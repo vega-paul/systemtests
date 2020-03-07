@@ -1,10 +1,10 @@
-# vega-system-tests - Regression Tests using PyTest
+# vega-system-tests - System Regression Tests using PyTest
 
 Requirements for testing gRPC:
 * python 3
 * pytest
-* [pytest.grpc][https://pypi.org/project/pytest-grpc]
-* [python grpcio][ https://pypi.org/project/grpcio]
+* [pytest.grpc](https://pypi.org/project/pytest-grpc)
+* [python grpcio](https://pypi.org/project/grpcio)
 * Running Vega Node
 * Running Tendermint
   Python protobuf files need to be rebuilt from the Node source proto files.<br>
