@@ -4,6 +4,7 @@ option go_package = "code.vegaprotocol.io/vega/proto/api";
 
 import "vega.proto";
 import "markets.proto";
+import "governance.proto";
 
 package api;
 
@@ -44,6 +45,15 @@ service trading {
 
   // Submit a signed transaction
   rpc SubmitTransaction(SubmitTransactionRequest) returns (SubmitTransactionResponse);
+
+
+  // Governance
+  
+  // Prepare proposal that can be sent out to the chain (via SubmitTransaction)
+  rpc PrepareProposal(PrepareProposalRequest) returns (PrepareProposalResponse);
+
+  // Prepare a vote to be put on the chain (via SubmitTransaction)
+  rpc PrepareVote(PrepareVoteRequest) returns (PrepareVoteResponse);
 }
 
 message SubmitTransactionRequest {
@@ -472,4 +482,24 @@ message CheckTokenRequest {
 
 message CheckTokenResponse {
   bool ok = 1;
+}
+
+message PrepareProposalRequest {
+  string partyID = 1 [(validator.field) = {string_not_empty : true}];
+  string reference = 2;
+  vega.ProposalTerms proposal = 3 [(validator.field) = {msg_exists : true}];
+}
+
+message PrepareProposalResponse {
+  bytes blob = 1;
+  vega.Proposal pendingProposal = 2;
+}
+
+message PrepareVoteRequest {
+  vega.Vote vote = 1 [(validator.field) = {msg_exists: true}];
+}
+
+message PrepareVoteResponse {
+  bytes blob = 1;
+  vega.Vote vote = 2;
 }

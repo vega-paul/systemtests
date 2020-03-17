@@ -1,7 +1,4 @@
 import grpc
-import sys
-import os
-import google.rpc as rpc
 from google.rpc import status_pb2, error_details_pb2
 
 def is_status_detail(x):

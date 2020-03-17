@@ -71,6 +71,16 @@ class tradingStub(object):
         request_serializer=trading__pb2.SubmitTransactionRequest.SerializeToString,
         response_deserializer=trading__pb2.SubmitTransactionResponse.FromString,
         )
+    self.PrepareProposal = channel.unary_unary(
+        '/api.trading/PrepareProposal',
+        request_serializer=trading__pb2.PrepareProposalRequest.SerializeToString,
+        response_deserializer=trading__pb2.PrepareProposalResponse.FromString,
+        )
+    self.PrepareVote = channel.unary_unary(
+        '/api.trading/PrepareVote',
+        request_serializer=trading__pb2.PrepareVoteRequest.SerializeToString,
+        response_deserializer=trading__pb2.PrepareVoteResponse.FromString,
+        )
 
 
 class tradingServicer(object):
@@ -154,6 +164,22 @@ class tradingServicer(object):
     context.set_details('Method not implemented!')
     raise NotImplementedError('Method not implemented!')
 
+  def PrepareProposal(self, request, context):
+    """Governance
+
+    Prepare proposal that can be sent out to the chain (via SubmitTransaction)
+    """
+    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+    context.set_details('Method not implemented!')
+    raise NotImplementedError('Method not implemented!')
+
+  def PrepareVote(self, request, context):
+    """Prepare a vote to be put on the chain (via SubmitTransaction)
+    """
+    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+    context.set_details('Method not implemented!')
+    raise NotImplementedError('Method not implemented!')
+
 
 def add_tradingServicer_to_server(servicer, server):
   rpc_method_handlers = {
@@ -211,6 +237,16 @@ def add_tradingServicer_to_server(servicer, server):
           servicer.SubmitTransaction,
           request_deserializer=trading__pb2.SubmitTransactionRequest.FromString,
           response_serializer=trading__pb2.SubmitTransactionResponse.SerializeToString,
+      ),
+      'PrepareProposal': grpc.unary_unary_rpc_method_handler(
+          servicer.PrepareProposal,
+          request_deserializer=trading__pb2.PrepareProposalRequest.FromString,
+          response_serializer=trading__pb2.PrepareProposalResponse.SerializeToString,
+      ),
+      'PrepareVote': grpc.unary_unary_rpc_method_handler(
+          servicer.PrepareVote,
+          request_deserializer=trading__pb2.PrepareVoteRequest.FromString,
+          response_serializer=trading__pb2.PrepareVoteResponse.SerializeToString,
       ),
   }
   generic_handler = grpc.method_handlers_generic_handler(
