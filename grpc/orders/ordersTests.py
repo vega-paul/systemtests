@@ -87,8 +87,10 @@ def george_pub_key(george_auth_token):
 def tt1_auth_token():
     #local
     response = requests.post(conftest.token_fetch_url, data='{ "wallet": "tt1_wallet","passphrase":"Password1$"}')
-    json_resp = json.loads(response.text)
-    return json_resp['Data']
+    j = response.json()
+    if "error" in j:
+        raise Exception(j["error"])
+    return j['Data']
 
 @pytest.fixture(scope='module')
 def tt1_pub_key(tt1_auth_token):
