@@ -411,74 +411,73 @@ def test_SubmitNegativePriceMarketOrder(grpc_stub_trd, grpc_stub_trd_data,george
     assert (str(e_info.value) == "Value out of range: -1")
 
 
-# def test_CancelGTCOrder(grpc_stub_trd, grpc_stub_trd_data, orders_subscribe_req,george_auth_token):
-#      from trading_pb2 import CancelOrderRequest
-#      from trading_pb2 import SubmitOrderRequest
-#      from trading_pb2 import VegaTimeResponse
-#      vt_req = VegaTimeResponse()
-#      request = SubmitOrderRequest(
-#          submission=vega_pb2.OrderSubmission(marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67', partyID='george', size=5),token=george_auth_token)
-#      request.submission.type = vega_pb2.Order.Type.LIMIT
-#      request.submission.timeInForce = vega_pb2.Order.TimeInForce.GTC
-#      request.submission.side = vega_pb2.Side.Buy
-#      request.submission.price = 6
-#      #request.submission.expiresAt = int(grpc_stub_trd_data.GetVegaTime(vt_req).timestamp) + 120000000000
-#      response = grpc_stub_trd.SubmitOrder(request)
-#      jsons = json.loads(MessageToJson(response))
-# #      response = grpc_stub_trd_data.OrdersSubscribe(orders_subscribe_req)
-#      checked = False
-#      for ordStream in orders_subscribe_req:
-#          for i in range(0, len(ordStream.orders)):
-#              if ordStream.orders[i].reference == jsons['reference']:
-#                  request = CancelOrderRequest(cancellation=vega_pb2.OrderCancellation(partyID="george",
-#                                                                                       marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67',
-#                                                                                       orderID=ordStream.orders[i].id),token=george_auth_token)
-#                  #Auth V2
-#                  #response = grpc_stub_trd.PrepareCancelOrder(request)
-#                  response = grpc_stub_trd.CancelOrder(request)
-#                  json_resp = json.loads(MessageToJson(response, including_default_value_fields=True))
-#                  #Auth v2
-#                  #assert (json_resp['pendingOrder']['status'] == 'Cancelled')
-#                  assert (json_resp['status'] == 'Cancelled')
-#                  checked = True
-#          break
-#      assert (checked)
-
-# def test_CancelGTTOrder(grpc_stub_trd, grpc_stub_trd_data, orders_subscribe_req_tt1,tt1_auth_token):
-#      from trading_pb2 import CancelOrderRequest
-#      from trading_pb2 import SubmitOrderRequest
-#      from trading_pb2 import VegaTimeResponse
-#      vt_req = VegaTimeResponse()
-#      request = SubmitOrderRequest(
-#          submission=vega_pb2.OrderSubmission(marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67', partyID='test_trader_1',
-#                                              size=5),token=tt1_auth_token)
-#      request.submission.type = vega_pb2.Order.Type.LIMIT
-#      request.submission.timeInForce = vega_pb2.Order.TimeInForce.GTT
-#      request.submission.side = vega_pb2.Side.Buy
-#      request.submission.price = 6
-#      request.submission.expiresAt = int(grpc_stub_trd_data.GetVegaTime(vt_req).timestamp) + 120000000000
-#      #Auth v2
-#      #response = grpc_stub_trd.PrepareSubmitOrder(request)
-#      response = grpc_stub_trd.SubmitOrder(request)
-#      jsons = json.loads(MessageToJson(response))
-#      # response = grpc_stub_trd_data.OrdersSubscribe(orders_subscribe_req_tt1)
-#      checked = False
-#      for ordStream in orders_subscribe_req_tt1:
-#          for i in range(0, len(ordStream.orders)):
-#              if ordStream.orders[i].reference == jsons['reference']:
-#                  request = CancelOrderRequest(cancellation=vega_pb2.OrderCancellation(partyID="test_trader_1",
-#                                                                                       marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67',
-#                                                                                       orderID=ordStream.orders[i].id),token=tt1_auth_token)
-#                  #Auth V2
-#                  #response = grpc_stub_trd.PrepareCancelOrder(request)
-#                  response = grpc_stub_trd.CancelOrder(request)
-#                  jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-#                  # Auth V2
-#                  #assert (jsons['pendingOrder']['status'] == 'Cancelled')
-#                  assert (jsons['status'] == 'Cancelled')
-#                  checked = True
-#          break
-#      assert(checked)
+def test_CancelGTCOrder(grpc_stub_trd, grpc_stub_trd_data, orders_subscribe_req,george_auth_token):
+     from trading_pb2 import CancelOrderRequest
+     from trading_pb2 import SubmitOrderRequest
+     from trading_pb2 import VegaTimeResponse
+     vt_req = VegaTimeResponse()
+     request = SubmitOrderRequest(
+         submission=vega_pb2.OrderSubmission(marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67', partyID='george', size=5),token=george_auth_token)
+     request.submission.type = vega_pb2.Order.Type.LIMIT
+     request.submission.timeInForce = vega_pb2.Order.TimeInForce.GTC
+     request.submission.side = vega_pb2.Side.Buy
+     request.submission.price = 6
+     response = grpc_stub_trd.SubmitOrder(request)
+     jsons = json.loads(MessageToJson(response))
+#      response = grpc_stub_trd_data.OrdersSubscribe(orders_subscribe_req)
+     checked = False
+     for ordStream in orders_subscribe_req:
+         for i in range(0, len(ordStream.orders)):
+             if ordStream.orders[i].reference == jsons['reference']:
+                 request = CancelOrderRequest(cancellation=vega_pb2.OrderCancellation(partyID="george",
+                                                                                      marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67',
+                                                                                      orderID=ordStream.orders[i].id),token=george_auth_token)
+                 #Auth V2
+                 #response = grpc_stub_trd.PrepareCancelOrder(request)
+                 response = grpc_stub_trd.CancelOrder(request)
+                 json_resp = json.loads(MessageToJson(response, including_default_value_fields=True))
+                 #Auth v2
+                 #assert (json_resp['pendingOrder']['status'] == 'Cancelled')
+                 assert (json_resp['status'] == 'Cancelled')
+                 checked = True
+         break
+     assert (checked)
+@pytest.mark.crashtendermint
+def test_CancelGTTOrder(grpc_stub_trd, grpc_stub_trd_data, orders_subscribe_req_tt1,tt1_auth_token):
+     from trading_pb2 import CancelOrderRequest
+     from trading_pb2 import SubmitOrderRequest
+     from trading_pb2 import VegaTimeResponse
+     vt_req = VegaTimeResponse()
+     request = SubmitOrderRequest(
+         submission=vega_pb2.OrderSubmission(marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67', partyID='test_trader_1',
+                                             size=5),token=tt1_auth_token)
+     request.submission.type = vega_pb2.Order.Type.LIMIT
+     request.submission.timeInForce = vega_pb2.Order.TimeInForce.GTT
+     request.submission.side = vega_pb2.Side.Buy
+     request.submission.price = 6
+     request.submission.expiresAt = int(grpc_stub_trd_data.GetVegaTime(vt_req).timestamp) + 120000000000
+     #Auth v2
+     #response = grpc_stub_trd.PrepareSubmitOrder(request)
+     response = grpc_stub_trd.SubmitOrder(request)
+     jsons = json.loads(MessageToJson(response))
+     # response = grpc_stub_trd_data.OrdersSubscribe(orders_subscribe_req_tt1)
+     checked = False
+     for ordStream in orders_subscribe_req_tt1:
+         for i in range(0, len(ordStream.orders)):
+             if ordStream.orders[i].reference == jsons['reference']:
+                 request = CancelOrderRequest(cancellation=vega_pb2.OrderCancellation(partyID="test_trader_1",
+                                                                                      marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67',
+                                                                                      orderID=ordStream.orders[i].id),token=tt1_auth_token)
+                 #Auth V2
+                 #response = grpc_stub_trd.PrepareCancelOrder(request)
+                 response = grpc_stub_trd.CancelOrder(request)
+                 jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+                 # Auth V2
+                 #assert (jsons['pendingOrder']['status'] == 'Cancelled')
+                 assert (jsons['status'] == 'Cancelled')
+                 checked = True
+         break
+     assert(checked)
 
 def test_FilledGTTOrder(grpc_stub_trd, grpc_stub_trd_data, orders_subscribe_req_tt3,tt3_auth_token,tt4_auth_token):
     request = SubmitOrderRequest(
@@ -625,42 +624,47 @@ def test_PartiallyFilledGTTOrder(grpc_stub_trd, grpc_stub_trd_data, orders_subsc
            break
     assert (orderChecked)
 
-# def test_SameTraderGTTOrder(grpc_stub_trd, grpc_stub_trd_data, orders_subscribe_req_tt1,tt1_auth_token):
-#     from trading_pb2 import SubmitOrderRequest
-#     from trading_pb2 import VegaTimeResponse
-#     vt_req = VegaTimeResponse()
-#     request = SubmitOrderRequest(
-#         submission=vega_pb2.OrderSubmission(marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67', partyID='test_trader_1',
-#                                             size=2),token=tt1_auth_token)
-#     request.submission.type = vega_pb2.Order.Type.LIMIT
-#     request.submission.timeInForce = vega_pb2.Order.TimeInForce.GTT
-#     request.submission.side = vega_pb2.Side.Buy
-#     request.submission.price = 15
-#     request.submission.expiresAt = int(grpc_stub_trd_data.GetVegaTime(vt_req).timestamp) + 120000000000
-#     #Auth v2
-#     #response = grpc_stub_trd.PrepareSubmitOrder(request)
-#     response = grpc_stub_trd.SubmitOrder(request)
-#     jsons = json.loads(MessageToJson(response))
-#     request = SubmitOrderRequest(
-#         submission=vega_pb2.OrderSubmission(marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67', partyID='test_trader_1',
-#                                             size=2),token=tt1_auth_token)
-#     request.submission.type = vega_pb2.Order.Type.LIMIT
-#     request.submission.timeInForce = vega_pb2.Order.TimeInForce.GTT
-#     request.submission.side = vega_pb2.Side.Sell
-#     request.submission.price = 15
-#     request.submission.expiresAt = int(grpc_stub_trd_data.GetVegaTime(vt_req).timestamp) + 120000000000
-#     response = grpc_stub_trd.SubmitOrder(request)
-#     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-#     # response = grpc_stub_trd_data.OrdersSubscribe(orders_subscribe_req_tt1)
-#     for ordStream in orders_subscribe_req_tt1:
-#         for i in range(0, len(ordStream.orders)):
-#             for j in range(0, len(jsons)):
-#                 if ordStream.orders[i].reference[i] == jsons['reference'][j]:
-#                     assert (ordStream.orders[i].status == vega_pb2.Order.Status.Active or ordStream.orders[
-#                         i].status == vega_pb2.Order.Status.Filled)
-#                     assert (ordStream.orders[i].status == vega_pb2.Order.Status.Active)
-#                     assert (ordStream.orders[i].type) == vega_pb2.Order.Type.LIMIT
-#                     assert (ordStream.orders[i].timeInForce == vega_pb2.Order.TimeInForce.GTT)
+def test_SameTraderGTTOrder(grpc_stub_trd, grpc_stub_trd_data, orders_subscribe_req_tt1,tt1_auth_token):
+    from trading_pb2 import SubmitOrderRequest
+    from trading_pb2 import VegaTimeResponse
+    vt_req = VegaTimeResponse()
+    request = SubmitOrderRequest(
+        submission=vega_pb2.OrderSubmission(marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67', partyID='test_trader_1',
+                                            size=2),token=tt1_auth_token)
+    request.submission.type = vega_pb2.Order.Type.LIMIT
+    request.submission.timeInForce = vega_pb2.Order.TimeInForce.GTT
+    request.submission.side = vega_pb2.Side.Buy
+    request.submission.price = 15
+    request.submission.expiresAt = int(grpc_stub_trd_data.GetVegaTime(vt_req).timestamp) + 120000000000
+    #Auth v2
+    #response = grpc_stub_trd.PrepareSubmitOrder(request)
+    response = grpc_stub_trd.SubmitOrder(request)
+    jsons = json.loads(MessageToJson(response))
+    request = SubmitOrderRequest(
+        submission=vega_pb2.OrderSubmission(marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67', partyID='test_trader_1',
+                                            size=2),token=tt1_auth_token)
+    request.submission.type = vega_pb2.Order.Type.LIMIT
+    request.submission.timeInForce = vega_pb2.Order.TimeInForce.GTT
+    request.submission.side = vega_pb2.Side.Sell
+    request.submission.price = 15
+    request.submission.expiresAt = int(grpc_stub_trd_data.GetVegaTime(vt_req).timestamp) + 120000000000
+    # Auth v2
+    # response = grpc_stub_trd.PrepareSubmitOrder(request)
+    response = grpc_stub_trd.SubmitOrder(request)
+    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+    # response = grpc_stub_trd_data.OrdersSubscribe(orders_subscribe_req_tt1)
+    for ordStream in orders_subscribe_req_tt1:
+        for i in range(0, len(ordStream.orders)):
+            for j in range(0, len(jsons)):
+                if ordStream.orders[i].reference[i] == jsons['reference'][j]:
+                    assert False, "Trader should not be allowed to trade with himself"
+                    # assert (ordStream.orders[i].status == vega_pb2.Order.Status.Active or ordStream.orders[
+                    #     i].status == vega_pb2.Order.Status.Filled)
+                    # assert (ordStream.orders[i].status == vega_pb2.Order.Status.Active)
+                    # assert (ordStream.orders[i].type) == vega_pb2.Order.Type.LIMIT
+                    # assert (ordStream.orders[i].timeInForce == vega_pb2.Order.TimeInForce.GTT)
+        break
+
 def test_CancelPartiallyFilledGTTOrder(grpc_stub_trd,grpc_stub_trd_data,orders_subscribe_req_tt2,tt1_auth_token,tt2_auth_token):
        vt_req = VegaTimeResponse()
        request = SubmitOrderRequest(submission=vega_pb2.OrderSubmission(marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67', \
