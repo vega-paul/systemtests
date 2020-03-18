@@ -365,7 +365,7 @@ def test_TradesByMarket(grpc_stub_trd_data):
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     assert (len(jsons['trades']) > 0)
 
-def test_PartyAccountsRequest(grpc_stub_trd,grpc_stub_trd_data):
+def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd,grpc_stub_trd_data):
     request = PositionsByPartyRequest(partyID='tt_5')
     response = grpc_stub_trd_data.PositionsByParty(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
