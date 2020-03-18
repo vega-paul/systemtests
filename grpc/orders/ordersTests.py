@@ -72,41 +72,31 @@ def orders_subscribe_req_tt7(grpc_stub_trd_data):
 @pytest.fixture(scope='module')
 def george_auth_token():
     #local
-    try:
-        response = requests.post(conftest.token_fetch_url, data='{ "wallet": "george","passphrase":"Password1$"}')
-        json_resp = json.loads(response.text)
-        return json_resp['Data']
-    except:
-        return None
+    response = requests.post(conftest.token_fetch_url, data='{ "wallet": "george","passphrase":"Password1$"}')
+    json_resp = json.loads(response.text)
+    return json_resp['Data']
 
 @pytest.fixture(scope='module')
 def george_pub_key(george_auth_token):
-    try:
-       hdrs = 'Authorization: Bearer ' + george_auth_token
-       pub_key_resp = requests.post(conftest.pub_key_fetch_url, headers=hdrs, data='{"passphrase":"Password1$", "meta" : []}')
-       return pub_key_resp['Data']
-    except:
-        return None
+    hdrs = 'Authorization: Bearer ' + george_auth_token
+    pub_key_resp = requests.post(conftest.pub_key_fetch_url, headers=hdrs, data='{"passphrase":"Password1$", "meta" : []}')
+    return pub_key_resp['Data']
     #dev
 
 @pytest.fixture(scope='module')
 def tt1_auth_token():
     #local
-    try:
-       response = requests.post(conftest.token_fetch_url, data='{ "wallet": "tt1_wallet","passphrase":"Password1$"}')
-       json_resp = json.loads(response.text)
-       return json_resp['Data']
-    except:
-        return None
+    response = requests.post(conftest.token_fetch_url, data='{ "wallet": "tt1_wallet","passphrase":"Password1$"}')
+    j = response.json()
+    if "error" in j:
+        raise Exception(j["error"])
+    return j['Data']
 
 @pytest.fixture(scope='module')
 def tt1_pub_key(tt1_auth_token):
-    try:
-       hdrs = 'Authorization: Bearer ' + tt1_auth_token
-       pub_key_resp = requests.post(conftest.pub_key_fetch_url, headers=hdrs, data='{"passphrase":"Password1$", "meta" : []}')
-       return pub_key_resp['Data']
-    except:
-        return None
+    hdrs = 'Authorization: Bearer ' + tt1_auth_token
+    pub_key_resp = requests.post(conftest.pub_key_fetch_url, headers=hdrs, data='{"passphrase":"Password1$", "meta" : []}')
+    return pub_key_resp['Data']
     #dev
 
 @pytest.fixture(scope='module')
@@ -118,73 +108,52 @@ def tt2_auth_token():
 
 @pytest.fixture(scope='module')
 def tt2_pub_key(tt2_auth_token):
-    try:
-        hdrs = 'Authorization: Bearer ' + tt2_auth_token
-        pub_key_resp = requests.post(conftest.pub_key_fetch_url, headers=hdrs, data='{"passphrase":"Password1$", "meta" : []}')
-        return pub_key_resp['Data']
-    except:
-        return None
+    hdrs = 'Authorization: Bearer ' + tt2_auth_token
+    pub_key_resp = requests.post(conftest.pub_key_fetch_url, headers=hdrs, data='{"passphrase":"Password1$", "meta" : []}')
+    return pub_key_resp['Data']
     #dev
 
 @pytest.fixture(scope='module')
 def tt3_auth_token():
     #local
-    try:
-       response = requests.post(conftest.token_fetch_url, data='{ "wallet": "tt2_wallet","passphrase":"Password1$"}')
-       json_resp = json.loads(response.text)
-       return json_resp['Data']
-    except:
-        return None
+    response = requests.post(conftest.token_fetch_url, data='{ "wallet": "tt2_wallet","passphrase":"Password1$"}')
+    json_resp = json.loads(response.text)
+    return json_resp['Data']
 
 @pytest.fixture(scope='module')
 def tt3_pub_key(tt3_auth_token):
-    try:
-        hdrs = 'Authorization: Bearer ' + tt3_auth_token
-        pub_key_resp = requests.post(conftest.pub_key_fetch_url, headers=hdrs, data='{"passphrase":"Password1$", "meta" : []}')
-        return pub_key_resp['Data']
-    except:
-        return None
+    hdrs = 'Authorization: Bearer ' + tt3_auth_token
+    pub_key_resp = requests.post(conftest.pub_key_fetch_url, headers=hdrs, data='{"passphrase":"Password1$", "meta" : []}')
+    return pub_key_resp['Data']
     #dev
 
 @pytest.fixture(scope='module')
 def tt4_auth_token():
     #local
-    try:
-        response = requests.post(conftest.token_fetch_url, data='{ "wallet": "tt4_wallet","passphrase":"Password1$"}')
-        json_resp = json.loads(response.text)
-        return json_resp['Data']
-    except:
-        return None
+    response = requests.post(conftest.token_fetch_url, data='{ "wallet": "tt4_wallet","passphrase":"Password1$"}')
+    json_resp = json.loads(response.text)
+    return json_resp['Data']
 
 @pytest.fixture(scope='module')
 def tt4_pub_key(tt4_auth_token):
-    try:
-        hdrs = 'Authorization: Bearer ' + tt4_auth_token
-        pub_key_resp = requests.post(conftest.pub_key_fetch_url, headers=hdrs, data='{"passphrase":"Password1$", "meta" : []}')
-        return pub_key_resp['Data']
-    except:
-        return None
+    hdrs = 'Authorization: Bearer ' + tt4_auth_token
+    pub_key_resp = requests.post(conftest.pub_key_fetch_url, headers=hdrs, data='{"passphrase":"Password1$", "meta" : []}')
+    return pub_key_resp['Data']
 
     #dev
 
 @pytest.fixture(scope='module')
 def tt5_auth_token():
     #local
-    try:
-        response = requests.post(conftest.token_fetch_url, data='{ "wallet": "tt5_wallet","passphrase":"Password1$"}')
-        json_resp = json.loads(response.text)
-        return json_resp['Data']
-    except:
-        return None
+    response = requests.post(conftest.token_fetch_url, data='{ "wallet": "tt5_wallet","passphrase":"Password1$"}')
+    json_resp = json.loads(response.text)
+    return json_resp['Data']
 
 @pytest.fixture(scope='module')
 def tt5_pub_key(tt5_auth_token):
-    try:
-        hdrs = 'Authorization: Bearer ' + tt5_auth_token
-        pub_key_resp = requests.post(conftest.pub_key_fetch_url, headers=hdrs, data='{"passphrase":"Password1$", "meta" : []}')
-        return pub_key_resp['Data']
-    except:
-        return None
+    hdrs = 'Authorization: Bearer ' + tt5_auth_token
+    pub_key_resp = requests.post(conftest.pub_key_fetch_url, headers=hdrs, data='{"passphrase":"Password1$", "meta" : []}')
+    return pub_key_resp['Data']
     #dev
 
 @pytest.fixture(scope='module',autouse=True)
