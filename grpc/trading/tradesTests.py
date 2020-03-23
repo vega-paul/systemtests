@@ -232,8 +232,6 @@ def FilledFOKOrder(grpc_stub_trd,grpc_stub_trd_data,orders_subscribe_req_tt1,ord
     #     time.sleep(1)
 
 def test_TradesByGTCBuyOrder(grpc_stub_trd_data,FilledGTCOrder):
-
-       for ordId in FilledGTCOrder:
             request = TradesByOrderRequest(orderID=FilledGTCOrder['id'])
             response = grpc_stub_trd_data.TradesByOrder(request)
             jsons = json.loads(MessageToJson(response,including_default_value_fields=True))
@@ -246,7 +244,6 @@ def test_TradesByGTCBuyOrder(grpc_stub_trd_data,FilledGTCOrder):
             assert(jsons['trades'][0]['size']  == FilledGTCOrder['size'])
 
 def test_TradesByGTTBuyOrder(grpc_stub_trd_data,FilledGTTOrder):
-       for ordId in FilledGTTOrder:
             request = TradesByOrderRequest(orderID=FilledGTTOrder['id'])
             response = grpc_stub_trd_data.TradesByOrder(request)
             jsons = json.loads(MessageToJson(response,including_default_value_fields=True))
@@ -257,7 +254,6 @@ def test_TradesByGTTBuyOrder(grpc_stub_trd_data,FilledGTTOrder):
             assert(jsons['trades'][0]['size']  == FilledGTTOrder['size'])
 
 def test_TradesByIOCBuyOrder(grpc_stub_trd_data,FilledIOCOrder):
-       for ordId in FilledIOCOrder:
             request = TradesByOrderRequest(orderID=FilledIOCOrder['id'])
             response = grpc_stub_trd_data.TradesByOrder(request)
             jsons = json.loads(MessageToJson(response,including_default_value_fields=True))
@@ -268,7 +264,6 @@ def test_TradesByIOCBuyOrder(grpc_stub_trd_data,FilledIOCOrder):
             assert(jsons['trades'][0]['size']  == FilledIOCOrder['size'])
 
 def test_TradesByFOKBuyOrder(grpc_stub_trd_data,FilledFOKOrder):
-       for ordId in FilledFOKOrder:
             request = TradesByOrderRequest(orderID=FilledFOKOrder['id'])
             response = grpc_stub_trd_data.TradesByOrder(request)
             jsons = json.loads(MessageToJson(response,including_default_value_fields=True))

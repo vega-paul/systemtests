@@ -1,6 +1,8 @@
 import grpc
 import pytest
 import sys
+import os
+import time
 
 ENVS = {
     "devnet": {
@@ -16,6 +18,18 @@ ENVS = {
 }
 
 ENV = "local"
+
+@pytest.fixture(scope='module',autouse=True)
+def vega_tendermint_start_up():
+    os.system('rm -rf "$HOME/.vega/"*store')
+    os.system('/home/djordje/go/bin/vega node &')
+    os.system('/home/djordje/tendermint/tendermint_v.0.32.9 unsafe_reset_all')
+    os.system('/home/djordje/tendermint/tendermint_v.0.32.9 node &')
+    time.sleep(10)
+    yield
+    os.system('pkill vega')
+    os.system('pkill tendermint_v.0.32.9')
+
 
 
 @pytest.fixture(scope='module')

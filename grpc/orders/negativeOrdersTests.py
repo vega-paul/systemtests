@@ -17,11 +17,9 @@ import conftest
 
 from trading_pb2 import NotifyTraderAccountRequest
 from trading_pb2 import OrdersSubscribeRequest
-from trading_pb2 import MarketsDataResponse
 from trading_pb2 import PartyAccountsRequest
 from trading_pb2 import SubmitOrderRequest
 from trading_pb2 import OrderByReferenceRequest
-from trading_pb2 import CancelOrderRequest
 from trading_pb2 import VegaTimeResponse
 vt_req = VegaTimeResponse()
 
