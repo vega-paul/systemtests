@@ -1,0 +1,29 @@
+---
+
+kind: pipeline
+name: default
+type: docker
+
+platform:
+  arch: amd64
+  os: linux
+
+steps:
+  - name: test
+    image: docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline:1.11.13
+    pull: always
+    environment: {}
+    commands:
+      - /usr/local/bin/multilint
+
+  - name: markdownspellcheck
+    image: docker.pkg.github.com/vegaprotocol/devops-infra/markdownspellcheck:latest
+    pull: always
+    environment: {}
+    commands:
+      - mdspell --en-gb --ignore-acronyms --ignore-numbers --no-suggestions --report '**/*.md'
+
+volumes: []
+
+image_pull_secrets:
+  - dockerconfig
