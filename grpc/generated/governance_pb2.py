@@ -12,6 +12,7 @@ _sym_db = _symbol_database.Default()
 
 
 import validator_pb2 as validator__pb2
+import markets_pb2 as markets__pb2
 
 
 DESCRIPTOR = _descriptor.FileDescriptor(
@@ -19,9 +20,9 @@ DESCRIPTOR = _descriptor.FileDescriptor(
   package='vega',
   syntax='proto3',
   serialized_options=b'Z\037code.vegaprotocol.io/vega/proto',
-  serialized_pb=b'\n\x10governance.proto\x12\x04vega\x1a\x0fvalidator.proto\"\xa1\x01\n\x14NetworkConfiguration\x12\x19\n\x11minCloseInSeconds\x18\x01 \x01(\x03\x12\x19\n\x11maxCloseInSeconds\x18\x02 \x01(\x03\x12\x19\n\x11minEnactInSeconds\x18\x03 \x01(\x03\x12\x19\n\x11maxEnactInSeconds\x18\x04 \x01(\x03\x12\x1d\n\x15minParticipationStake\x18\x05 \x01(\x04\"\x0e\n\x0cUpdateMarket\"\x0b\n\tNewMarket\"D\n\rUpdateNetwork\x12\x33\n\x07\x63hanges\x18\x01 \x01(\x0b\x32\x1a.vega.NetworkConfigurationB\x06\xe2\xdf\x1f\x02 \x01\"\x86\x02\n\rProposalTerms\x12 \n\x10\x63losingTimestamp\x18\x01 \x01(\x03\x42\x06\xe2\xdf\x1f\x02\x10\x00\x12\"\n\x12\x65nactmentTimestamp\x18\x02 \x01(\x03\x42\x06\xe2\xdf\x1f\x02\x10\x00\x12%\n\x15minParticipationStake\x18\x03 \x01(\x04\x42\x06\xe2\xdf\x1f\x02\x10\x00\x12*\n\x0cupdateMarket\x18\x65 \x01(\x0b\x32\x12.vega.UpdateMarketH\x00\x12$\n\tnewMarket\x18\x66 \x01(\x0b\x32\x0f.vega.NewMarketH\x00\x12,\n\rupdateNetwork\x18g \x01(\x0b\x32\x13.vega.UpdateNetworkH\x00\x42\x08\n\x06\x63hange\"\x83\x02\n\x08Proposal\x12\n\n\x02ID\x18\x01 \x01(\t\x12\x11\n\treference\x18\x02 \x01(\t\x12\x17\n\x07partyID\x18\x03 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12,\n\x05state\x18\x04 \x01(\x0e\x32\x14.vega.Proposal.StateB\x07\xe2\xdf\x1f\x03\x88\x01\x01\x12\x11\n\ttimestamp\x18\x05 \x01(\x03\x12*\n\x05terms\x18\x06 \x01(\x0b\x32\x13.vega.ProposalTermsB\x06\xe2\xdf\x1f\x02 \x01\"R\n\x05State\x12\n\n\x06\x46\x41ILED\x10\x00\x12\x08\n\x04OPEN\x10\x01\x12\n\n\x06PASSED\x10\x02\x12\x0c\n\x08REJECTED\x10\x03\x12\x0c\n\x08\x44\x45\x43LINED\x10\x04\x12\x0b\n\x07\x45NACTED\x10\x05\"\x7f\n\x04Vote\x12\x17\n\x07partyID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12(\n\x05value\x18\x02 \x01(\x0e\x32\x10.vega.Vote.ValueB\x07\xe2\xdf\x1f\x03\x88\x01\x01\x12\x1a\n\nproposalID\x18\x03 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"\x18\n\x05Value\x12\x06\n\x02NO\x10\x00\x12\x07\n\x03YES\x10\x01\x42!Z\x1f\x63ode.vegaprotocol.io/vega/protob\x06proto3'
+  serialized_pb=b'\n\x10governance.proto\x12\x04vega\x1a\x0fvalidator.proto\x1a\rmarkets.proto\"\xa1\x01\n\x14NetworkConfiguration\x12\x19\n\x11minCloseInSeconds\x18\x01 \x01(\x03\x12\x19\n\x11maxCloseInSeconds\x18\x02 \x01(\x03\x12\x19\n\x11minEnactInSeconds\x18\x03 \x01(\x03\x12\x19\n\x11maxEnactInSeconds\x18\x04 \x01(\x03\x12\x1d\n\x15minParticipationStake\x18\x05 \x01(\x04\"\x0e\n\x0cUpdateMarket\"2\n\tNewMarket\x12%\n\x07\x63hanges\x18\x01 \x01(\x0b\x32\x0c.vega.MarketB\x06\xe2\xdf\x1f\x02 \x01\"D\n\rUpdateNetwork\x12\x33\n\x07\x63hanges\x18\x01 \x01(\x0b\x32\x1a.vega.NetworkConfigurationB\x06\xe2\xdf\x1f\x02 \x01\"\x86\x02\n\rProposalTerms\x12 \n\x10\x63losingTimestamp\x18\x01 \x01(\x03\x42\x06\xe2\xdf\x1f\x02\x10\x00\x12\"\n\x12\x65nactmentTimestamp\x18\x02 \x01(\x03\x42\x06\xe2\xdf\x1f\x02\x10\x00\x12%\n\x15minParticipationStake\x18\x03 \x01(\x04\x42\x06\xe2\xdf\x1f\x02\x10\x00\x12*\n\x0cupdateMarket\x18\x65 \x01(\x0b\x32\x12.vega.UpdateMarketH\x00\x12$\n\tnewMarket\x18\x66 \x01(\x0b\x32\x0f.vega.NewMarketH\x00\x12,\n\rupdateNetwork\x18g \x01(\x0b\x32\x13.vega.UpdateNetworkH\x00\x42\x08\n\x06\x63hange\"a\n\x0cProposalVote\x12 \n\x08proposal\x18\x01 \x01(\x0b\x32\x0e.vega.Proposal\x12\x17\n\x03yes\x18\x02 \x03(\x0b\x32\n.vega.Vote\x12\x16\n\x02no\x18\x03 \x03(\x0b\x32\n.vega.Vote\"\x83\x02\n\x08Proposal\x12\n\n\x02ID\x18\x01 \x01(\t\x12\x11\n\treference\x18\x02 \x01(\t\x12\x17\n\x07partyID\x18\x03 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12,\n\x05state\x18\x04 \x01(\x0e\x32\x14.vega.Proposal.StateB\x07\xe2\xdf\x1f\x03\x88\x01\x01\x12\x11\n\ttimestamp\x18\x05 \x01(\x03\x12*\n\x05terms\x18\x06 \x01(\x0b\x32\x13.vega.ProposalTermsB\x06\xe2\xdf\x1f\x02 \x01\"R\n\x05State\x12\n\n\x06\x46\x41ILED\x10\x00\x12\x08\n\x04OPEN\x10\x01\x12\n\n\x06PASSED\x10\x02\x12\x0c\n\x08REJECTED\x10\x03\x12\x0c\n\x08\x44\x45\x43LINED\x10\x04\x12\x0b\n\x07\x45NACTED\x10\x05\"\x7f\n\x04Vote\x12\x17\n\x07partyID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12(\n\x05value\x18\x02 \x01(\x0e\x32\x10.vega.Vote.ValueB\x07\xe2\xdf\x1f\x03\x88\x01\x01\x12\x1a\n\nproposalID\x18\x03 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"\x18\n\x05Value\x12\x06\n\x02NO\x10\x00\x12\x07\n\x03YES\x10\x01\x42!Z\x1f\x63ode.vegaprotocol.io/vega/protob\x06proto3'
   ,
-  dependencies=[validator__pb2.DESCRIPTOR,])
+  dependencies=[validator__pb2.DESCRIPTOR,markets__pb2.DESCRIPTOR,])
 
 
 
@@ -58,8 +59,8 @@ _PROPOSAL_STATE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=749,
-  serialized_end=831,
+  serialized_start=902,
+  serialized_end=984,
 )
 _sym_db.RegisterEnumDescriptor(_PROPOSAL_STATE)
 
@@ -80,8 +81,8 @@ _VOTE_VALUE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=936,
-  serialized_end=960,
+  serialized_start=1089,
+  serialized_end=1113,
 )
 _sym_db.RegisterEnumDescriptor(_VOTE_VALUE)
 
@@ -140,8 +141,8 @@ _NETWORKCONFIGURATION = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=44,
-  serialized_end=205,
+  serialized_start=59,
+  serialized_end=220,
 )
 
 
@@ -164,8 +165,8 @@ _UPDATEMARKET = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=207,
-  serialized_end=221,
+  serialized_start=222,
+  serialized_end=236,
 )
 
 
@@ -176,6 +177,13 @@ _NEWMARKET = _descriptor.Descriptor(
   file=DESCRIPTOR,
   containing_type=None,
   fields=[
+    _descriptor.FieldDescriptor(
+      name='changes', full_name='vega.NewMarket.changes', index=0,
+      number=1, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=b'\342\337\037\002 \001', file=DESCRIPTOR),
   ],
   extensions=[
   ],
@@ -188,8 +196,8 @@ _NEWMARKET = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=223,
-  serialized_end=234,
+  serialized_start=238,
+  serialized_end=288,
 )
 
 
@@ -219,8 +227,8 @@ _UPDATENETWORK = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=236,
-  serialized_end=304,
+  serialized_start=290,
+  serialized_end=358,
 )
 
 
@@ -288,8 +296,53 @@ _PROPOSALTERMS = _descriptor.Descriptor(
       name='change', full_name='vega.ProposalTerms.change',
       index=0, containing_type=None, fields=[]),
   ],
-  serialized_start=307,
-  serialized_end=569,
+  serialized_start=361,
+  serialized_end=623,
+)
+
+
+_PROPOSALVOTE = _descriptor.Descriptor(
+  name='ProposalVote',
+  full_name='vega.ProposalVote',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='proposal', full_name='vega.ProposalVote.proposal', index=0,
+      number=1, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR),
+    _descriptor.FieldDescriptor(
+      name='yes', full_name='vega.ProposalVote.yes', index=1,
+      number=2, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR),
+    _descriptor.FieldDescriptor(
+      name='no', full_name='vega.ProposalVote.no', index=2,
+      number=3, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=625,
+  serialized_end=722,
 )
 
 
@@ -355,8 +408,8 @@ _PROPOSAL = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=572,
-  serialized_end=831,
+  serialized_start=725,
+  serialized_end=984,
 )
 
 
@@ -401,10 +454,11 @@ _VOTE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=833,
-  serialized_end=960,
+  serialized_start=986,
+  serialized_end=1113,
 )
 
+_NEWMARKET.fields_by_name['changes'].message_type = markets__pb2._MARKET
 _UPDATENETWORK.fields_by_name['changes'].message_type = _NETWORKCONFIGURATION
 _PROPOSALTERMS.fields_by_name['updateMarket'].message_type = _UPDATEMARKET
 _PROPOSALTERMS.fields_by_name['newMarket'].message_type = _NEWMARKET
@@ -418,6 +472,9 @@ _PROPOSALTERMS.fields_by_name['newMarket'].containing_oneof = _PROPOSALTERMS.one
 _PROPOSALTERMS.oneofs_by_name['change'].fields.append(
   _PROPOSALTERMS.fields_by_name['updateNetwork'])
 _PROPOSALTERMS.fields_by_name['updateNetwork'].containing_oneof = _PROPOSALTERMS.oneofs_by_name['change']
+_PROPOSALVOTE.fields_by_name['proposal'].message_type = _PROPOSAL
+_PROPOSALVOTE.fields_by_name['yes'].message_type = _VOTE
+_PROPOSALVOTE.fields_by_name['no'].message_type = _VOTE
 _PROPOSAL.fields_by_name['state'].enum_type = _PROPOSAL_STATE
 _PROPOSAL.fields_by_name['terms'].message_type = _PROPOSALTERMS
 _PROPOSAL_STATE.containing_type = _PROPOSAL
@@ -428,6 +485,7 @@ DESCRIPTOR.message_types_by_name['UpdateMarket'] = _UPDATEMARKET
 DESCRIPTOR.message_types_by_name['NewMarket'] = _NEWMARKET
 DESCRIPTOR.message_types_by_name['UpdateNetwork'] = _UPDATENETWORK
 DESCRIPTOR.message_types_by_name['ProposalTerms'] = _PROPOSALTERMS
+DESCRIPTOR.message_types_by_name['ProposalVote'] = _PROPOSALVOTE
 DESCRIPTOR.message_types_by_name['Proposal'] = _PROPOSAL
 DESCRIPTOR.message_types_by_name['Vote'] = _VOTE
 _sym_db.RegisterFileDescriptor(DESCRIPTOR)
@@ -467,6 +525,13 @@ ProposalTerms = _reflection.GeneratedProtocolMessageType('ProposalTerms', (_mess
   })
 _sym_db.RegisterMessage(ProposalTerms)
 
+ProposalVote = _reflection.GeneratedProtocolMessageType('ProposalVote', (_message.Message,), {
+  'DESCRIPTOR' : _PROPOSALVOTE,
+  '__module__' : 'governance_pb2'
+  # @@protoc_insertion_point(class_scope:vega.ProposalVote)
+  })
+_sym_db.RegisterMessage(ProposalVote)
+
 Proposal = _reflection.GeneratedProtocolMessageType('Proposal', (_message.Message,), {
   'DESCRIPTOR' : _PROPOSAL,
   '__module__' : 'governance_pb2'
@@ -483,6 +548,7 @@ _sym_db.RegisterMessage(Vote)
 
 
 DESCRIPTOR._options = None
+_NEWMARKET.fields_by_name['changes']._options = None
 _UPDATENETWORK.fields_by_name['changes']._options = None
 _PROPOSALTERMS.fields_by_name['closingTimestamp']._options = None
 _PROPOSALTERMS.fields_by_name['enactmentTimestamp']._options = None

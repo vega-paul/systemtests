@@ -2,6 +2,7 @@
 import grpc
 
 from google.protobuf import empty_pb2 as google_dot_protobuf_dot_empty__pb2
+import governance_pb2 as governance__pb2
 import trading_pb2 as trading__pb2
 import vega_pb2 as vega__pb2
 
@@ -324,6 +325,16 @@ class trading_dataStub(object):
         request_serializer=trading__pb2.OrdersByPartyRequest.SerializeToString,
         response_deserializer=trading__pb2.OrdersByPartyResponse.FromString,
         )
+    self.OrderByID = channel.unary_unary(
+        '/api.trading_data/OrderByID',
+        request_serializer=trading__pb2.OrderByIDRequest.SerializeToString,
+        response_deserializer=vega__pb2.Order.FromString,
+        )
+    self.OrderByReferenceID = channel.unary_unary(
+        '/api.trading_data/OrderByReferenceID',
+        request_serializer=trading__pb2.OrderByReferenceIDRequest.SerializeToString,
+        response_deserializer=vega__pb2.Order.FromString,
+        )
     self.MarginLevels = channel.unary_unary(
         '/api.trading_data/MarginLevels',
         request_serializer=trading__pb2.MarginLevelsRequest.SerializeToString,
@@ -363,6 +374,31 @@ class trading_dataStub(object):
         '/api.trading_data/TradesByParty',
         request_serializer=trading__pb2.TradesByPartyRequest.SerializeToString,
         response_deserializer=trading__pb2.TradesByPartyResponse.FromString,
+        )
+    self.GetProposals = channel.unary_unary(
+        '/api.trading_data/GetProposals',
+        request_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
+        response_deserializer=trading__pb2.GetProposalsResponse.FromString,
+        )
+    self.GetOpenProposals = channel.unary_unary(
+        '/api.trading_data/GetOpenProposals',
+        request_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
+        response_deserializer=trading__pb2.GetProposalsResponse.FromString,
+        )
+    self.GetProposalByID = channel.unary_unary(
+        '/api.trading_data/GetProposalByID',
+        request_serializer=trading__pb2.GetProposalByIDRequest.SerializeToString,
+        response_deserializer=governance__pb2.ProposalVote.FromString,
+        )
+    self.GetProposalByReference = channel.unary_unary(
+        '/api.trading_data/GetProposalByReference',
+        request_serializer=trading__pb2.GetProposalByReferenceRequest.SerializeToString,
+        response_deserializer=governance__pb2.ProposalVote.FromString,
+        )
+    self.ObserveProposals = channel.unary_stream(
+        '/api.trading_data/ObserveProposals',
+        request_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
+        response_deserializer=governance__pb2.ProposalVote.FromString,
         )
     self.Statistics = channel.unary_unary(
         '/api.trading_data/Statistics',
@@ -519,6 +555,20 @@ class trading_dataServicer(object):
     context.set_details('Method not implemented!')
     raise NotImplementedError('Method not implemented!')
 
+  def OrderByID(self, request, context):
+    """Get a specific order by orderID
+    """
+    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+    context.set_details('Method not implemented!')
+    raise NotImplementedError('Method not implemented!')
+
+  def OrderByReferenceID(self, request, context):
+    """Get a specific order by referenceID
+    """
+    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+    context.set_details('Method not implemented!')
+    raise NotImplementedError('Method not implemented!')
+
   def MarginLevels(self, request, context):
     """Parties
 
@@ -576,6 +626,43 @@ class trading_dataServicer(object):
 
   def TradesByParty(self, request, context):
     """Get a list of Trades by Party
+    """
+    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+    context.set_details('Method not implemented!')
+    raise NotImplementedError('Method not implemented!')
+
+  def GetProposals(self, request, context):
+    """Governance
+
+    Get all proposals
+    """
+    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+    context.set_details('Method not implemented!')
+    raise NotImplementedError('Method not implemented!')
+
+  def GetOpenProposals(self, request, context):
+    """Get all OPEN proposals
+    """
+    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+    context.set_details('Method not implemented!')
+    raise NotImplementedError('Method not implemented!')
+
+  def GetProposalByID(self, request, context):
+    """Get a proposal by ID
+    """
+    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+    context.set_details('Method not implemented!')
+    raise NotImplementedError('Method not implemented!')
+
+  def GetProposalByReference(self, request, context):
+    """Get a proposal by reference
+    """
+    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+    context.set_details('Method not implemented!')
+    raise NotImplementedError('Method not implemented!')
+
+  def ObserveProposals(self, request, context):
+    """Subscribe to a stream of updates to proposal data
     """
     context.set_code(grpc.StatusCode.UNIMPLEMENTED)
     context.set_details('Method not implemented!')
@@ -723,6 +810,16 @@ def add_trading_dataServicer_to_server(servicer, server):
           request_deserializer=trading__pb2.OrdersByPartyRequest.FromString,
           response_serializer=trading__pb2.OrdersByPartyResponse.SerializeToString,
       ),
+      'OrderByID': grpc.unary_unary_rpc_method_handler(
+          servicer.OrderByID,
+          request_deserializer=trading__pb2.OrderByIDRequest.FromString,
+          response_serializer=vega__pb2.Order.SerializeToString,
+      ),
+      'OrderByReferenceID': grpc.unary_unary_rpc_method_handler(
+          servicer.OrderByReferenceID,
+          request_deserializer=trading__pb2.OrderByReferenceIDRequest.FromString,
+          response_serializer=vega__pb2.Order.SerializeToString,
+      ),
       'MarginLevels': grpc.unary_unary_rpc_method_handler(
           servicer.MarginLevels,
           request_deserializer=trading__pb2.MarginLevelsRequest.FromString,
@@ -762,6 +859,31 @@ def add_trading_dataServicer_to_server(servicer, server):
           servicer.TradesByParty,
           request_deserializer=trading__pb2.TradesByPartyRequest.FromString,
           response_serializer=trading__pb2.TradesByPartyResponse.SerializeToString,
+      ),
+      'GetProposals': grpc.unary_unary_rpc_method_handler(
+          servicer.GetProposals,
+          request_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
+          response_serializer=trading__pb2.GetProposalsResponse.SerializeToString,
+      ),
+      'GetOpenProposals': grpc.unary_unary_rpc_method_handler(
+          servicer.GetOpenProposals,
+          request_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
+          response_serializer=trading__pb2.GetProposalsResponse.SerializeToString,
+      ),
+      'GetProposalByID': grpc.unary_unary_rpc_method_handler(
+          servicer.GetProposalByID,
+          request_deserializer=trading__pb2.GetProposalByIDRequest.FromString,
+          response_serializer=governance__pb2.ProposalVote.SerializeToString,
+      ),
+      'GetProposalByReference': grpc.unary_unary_rpc_method_handler(
+          servicer.GetProposalByReference,
+          request_deserializer=trading__pb2.GetProposalByReferenceRequest.FromString,
+          response_serializer=governance__pb2.ProposalVote.SerializeToString,
+      ),
+      'ObserveProposals': grpc.unary_stream_rpc_method_handler(
+          servicer.ObserveProposals,
+          request_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
+          response_serializer=governance__pb2.ProposalVote.SerializeToString,
       ),
       'Statistics': grpc.unary_unary_rpc_method_handler(
           servicer.Statistics,

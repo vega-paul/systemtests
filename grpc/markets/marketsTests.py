@@ -24,8 +24,19 @@ from trading_pb2 import NotifyTraderAccountRequest
 from trading_pb2 import SubmitOrderRequest
 from trading_pb2 import VegaTimeResponse
 vt_req = VegaTimeResponse()
-
+MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 marketList = ['LBXRA65PN4FN5HBWRI2YBCOYDG2PBGYU', 'RTJVFCMFZZQQLLYVSXTWEN62P6AH6OCN','VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67']
+
+@pytest.fixture(scope='function',autouse=True)
+def createWallets_topUpAccounts(grpc_stub_trd,wallet_create_auth,traders=['md_1','md_2']):
+    for trader in traders:
+        token = wallet_create_auth(trader,conftest.good_pass)
+        req = NotifyTraderAccountRequest(
+        notif=vega_pb2.NotifyTraderAccount(traderID=token, amount=10000000)
+        )
+        response = grpc_stub_trd.NotifyTraderAccount(req)
+        assert (str(response).rstrip('\n') == "submitted: true")
+        conftest.tradersTokenDict[trader] = token
 
 def test_Markets(grpc_stub_trd_data):
     gpe = Empty()
@@ -152,79 +163,73 @@ def test_MarketDepthEmpty(grpc_stub_trd_data):
             assert (jsons['sell'] == [])
         else:
             assert False
-def test_MarketDepthEmptyFilledOrder(grpc_stub_trd_data,grpc_stub_trd):
 
-    request = NotifyTraderAccountRequest(notif=vega_pb2.NotifyTraderAccount(traderID="md_1", amount=10000000))
-    response = grpc_stub_trd.NotifyTraderAccount(request)
-    assert (str(response).rstrip('\n') == "submitted: true")
-    request = NotifyTraderAccountRequest(notif=vega_pb2.NotifyTraderAccount(traderID="md_2", amount=10000000))
-    response = grpc_stub_trd.NotifyTraderAccount(request)
-    assert (str(response).rstrip('\n') == "submitted: true")
-    request = SubmitOrderRequest(
-        submission=vega_pb2.OrderSubmission(marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67', partyID='md_1',
-                                            size=19))
-    request.submission.type = vega_pb2.Order.Type.LIMIT
-    request.submission.timeInForce = vega_pb2.Order.TimeInForce.GTT
-    request.submission.side = vega_pb2.Side.Buy
-    request.submission.price = 11
-    request.submission.expiresAt = int(grpc_stub_trd_data.GetVegaTime(vt_req).timestamp) + 120000000000
-    # AuthV2
-    # grpc_stub_trd.PrepareSubmitOrder(request)
-    grpc_stub_trd.SubmitOrder(request)
-    # jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    request = SubmitOrderRequest(
-        submission=vega_pb2.OrderSubmission(marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67', partyID='md_2',
-                                            size=19))
-    request.submission.type = vega_pb2.Order.Type.LIMIT
-    request.submission.timeInForce = vega_pb2.Order.TimeInForce.GTT
-    request.submission.side = vega_pb2.Side.Sell
-    request.submission.price = 11
-    request.submission.expiresAt = int(grpc_stub_trd_data.GetVegaTime(vt_req).timestamp) + 120000000000
-    response = grpc_stub_trd.SubmitOrder(request)
-    json.loads(MessageToJson(response, including_default_value_fields=True))
+def test_MarketDepthExpiredOrder(wallet_create_auth,grpc_stub_trd,grpc_stub_trd_data,Limit_Order_Submit):
+
+    Limit_Order_Submit(market=MarketID, size=15, price=33, side='Buy',
+                                   trader='md_1', tforce=vega_pb2.Order.TimeInForce.GTT, expireInSecs=2)
     time.sleep(4)
-    request = MarketDepthRequest(marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67')
+    request = MarketDepthRequest(marketID=MarketID)
     response = grpc_stub_trd_data.MarketDepth(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     if response:
-            assert (jsons['marketID'] == 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67')
+            assert (jsons['marketID'] == MarketID)
             assert (jsons['buy'] == [])
             assert (jsons['sell'] == [])
     else:
             assert False
 
-def test_MarketDepthSellOnly(grpc_stub_trd_data,grpc_stub_trd):
+def test_MarketDepthEmptyFilledOrder(wallet_create_auth,grpc_stub_trd,grpc_stub_trd_data,Limit_Order_Submit):
 
-    request = NotifyTraderAccountRequest(notif=vega_pb2.NotifyTraderAccount(traderID="md_1", amount=1000000))
-    response = grpc_stub_trd.NotifyTraderAccount(request)
-    assert (str(response).rstrip('\n') == "submitted: true")
-    request = SubmitOrderRequest(
-        submission=vega_pb2.OrderSubmission(marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67', partyID='md_1', size=5))
-    request.submission.type = vega_pb2.Order.Type.LIMIT
-    request.submission.timeInForce = vega_pb2.Order.TimeInForce.GTC
-    request.submission.side = vega_pb2.Side.Sell
-    request.submission.price = 70
-    # request.submission.type = vega_pb2.Order.Type.LIMIT
-    # request.submission.timeInForce = vega_pb2.Order.TimeInForce.GTT
-    # request.submission.side = vega_pb2.Side.Sell
-    # request.submission.price = 11
-    # request.submission.expiresAt = int(grpc_stub_trd_data.GetVegaTime(vt_req).timestamp) + 120000000000
-    # for AuthV2
-    # response = grpc_stub_trd.PrepareSubmitOrder(request)
-    response = grpc_stub_trd.SubmitOrder(request)
-    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    print(jsons)
+    Limit_Order_Submit(market=MarketID, size=10, price=38, side='Buy',
+                                   trader='md_1', tforce=vega_pb2.Order.TimeInForce.GTT, expireInSecs=120)
+    Limit_Order_Submit(market=MarketID, size=10, price=38, side='Sell',
+                                   trader='md_2', tforce=vega_pb2.Order.TimeInForce.GTT, expireInSecs=120)
     time.sleep(4)
-    request = MarketDepthRequest(marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67')
+    request = MarketDepthRequest(marketID=MarketID)
     response = grpc_stub_trd_data.MarketDepth(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     if response:
-            print(jsons)
-            assert (jsons['marketID'] == 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67')
+            assert (jsons['marketID'] == MarketID)
             assert (jsons['buy'] == [])
-            assert (jsons['sell'][0]['price'] == '70')
+            assert (jsons['sell'] == [])
+    else:
+            assert False
+
+def test_MarketDepthSellOnly(grpc_stub_trd_data,Limit_Order_Submit):
+    Limit_Order_Submit(market=MarketID, size=5, price=30, side='Sell',
+                       trader='md_1', tforce=vega_pb2.Order.TimeInForce.GTT, expireInSecs=120)
+    time.sleep(4)
+    request = MarketDepthRequest(marketID=MarketID)
+    response = grpc_stub_trd_data.MarketDepth(request)
+    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+    if response:
+            assert (jsons['marketID'] == MarketID)
+            assert (jsons['buy'] == [])
+            assert (jsons['sell'][0]['price'] == '30')
             assert (jsons['sell'][0]['numberOfOrders'] == '1')
             assert (jsons['sell'][0]['volume'] == '5')
             assert (jsons['sell'][0]['cumulativeVolume'] == '5')
     else:
             assert False
+    Limit_Order_Submit(market=MarketID, size=5, price=30, side='Buy',
+                       trader='md_2', tforce=vega_pb2.Order.TimeInForce.GTT, expireInSecs=120)
+
+def test_MarketDepthBuyOnly(grpc_stub_trd_data,Limit_Order_Submit):
+    Limit_Order_Submit(market=MarketID, size=7, price=29, side='Buy',
+                       trader='md_1', tforce=vega_pb2.Order.TimeInForce.GTT, expireInSecs=120)
+    time.sleep(4)
+    request = MarketDepthRequest(marketID=MarketID)
+    response = grpc_stub_trd_data.MarketDepth(request)
+    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+    if response:
+            assert (jsons['marketID'] == MarketID)
+            assert (jsons['sell'] == [])
+            assert (jsons['buy'][0]['price'] == '29')
+            assert (jsons['buy'][0]['numberOfOrders'] == '1')
+            assert (jsons['buy'][0]['volume'] == '7')
+            assert (jsons['buy'][0]['cumulativeVolume'] == '7')
+    else:
+            assert False
+    Limit_Order_Submit(market=MarketID, size=5, price=30, side='Sell',
+                       trader='md_2', tforce=vega_pb2.Order.TimeInForce.GTT, expireInSecs=120)

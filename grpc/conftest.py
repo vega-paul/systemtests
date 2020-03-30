@@ -185,6 +185,8 @@ def wallet_sign_tx():
         else:
             r = wallet.signtx(tnx,pubKey)
             if r.status_code != 200:
+                print(r.status_code)
+                print(r.json())
                 sys.exit("Failed to sign tx")
             return r.json()["Data"]
 
@@ -412,7 +414,10 @@ def Limit_Order_Submit_Exception(grpc_stub_trd,grpc_stub_trd_data):
         elif side == 'Sell':
             request.submission.side = vega_pb2.Side.Sell
         request.submission.size = size
-        request.submission.price = price
+        try:
+            request.submission.price = price
+        except ValueError as e:
+            return str(e)
         request.submission.partyID = pubKey
         if expireInSecs:
            request.submission.expiresAt = int(grpc_stub_trd_data.GetVegaTime(vt_req).timestamp) + secsExpire #120000000000
