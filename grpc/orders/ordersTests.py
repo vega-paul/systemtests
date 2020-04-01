@@ -2,230 +2,379 @@ import json
 import os
 import sys
 import time
-import grpc
+import conftest
 import pytest
+from google.protobuf.json_format import MessageToJson
+import vega_pb2
 
 sys.path.append(os.path.abspath('grpc'))
 sys.path.append(os.path.abspath('grpc/generated'))
-from google.protobuf.json_format import MessageToJson
-import vega_pb2
-import exceptionHandler
-
-import conftest
-
 from trading_pb2 import NotifyTraderAccountRequest
 from trading_pb2 import OrderByReferenceRequest
 from trading_pb2 import OrderByMarketAndIdRequest
-from trading_pb2 import OrdersByMarketRequest
-
 from trading_pb2 import VegaTimeResponse
+
 vt_req = VegaTimeResponse()
 
-
-    # return orders_sub_req
+# return orders_sub_req
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 
 
 # @pytest.fixture(scope='module')
 # def george_wallet_login(wallet_conn_login):
 #     return wallet_conn_login("george", "Password1$")
-    #local
-    # try:
-    #     response = requests.post(conftest.token_fetch_url, data='{ "wallet": "george","passphrase":"Password1$"}')
-    #     json_resp = json.loads(response.text)
-    #     return json_resp['Data']
-    # except:
-    #     return None
+# local
+# try:
+#     response = requests.post(conftest.token_fetch_url,
+#     data='{ "wallet": "george","passphrase":"Password1$"}')
+#     json_resp = json.loads(response.text)
+#     return json_resp['Data']
+# except:
+#     return None
 # @pytest.fixture(scope='module')
 # def george_pub_key(george_auth_token):
 #     try:
 #         hdrs = 'Authorization: Bearer ' + george_auth_token
-#         pub_key_resp = requests.post(conftest.pub_key_fetch_url, headers=hdrs, data='{"passphrase":"Password1$", "meta" : []}')
+#         pub_key_resp = requests.post(conftest.pub_key_fetch_url,
+#         headers=hdrs, data='{"passphrase":"Password1$", "meta" : []}')
 #         return pub_key_resp['Data']
 #     except:
 #         return None
 #     #dev
 
 
-
-@pytest.fixture(scope='function',autouse=True)
-def createWallets_topUpAccounts(grpc_stub_trd,wallet_create_auth,traders=['george','test_trader_1','test_trader_2',\
-                                                                          'test_trader_3','test_trader_4',\
-                                       'test_trader_5','test_trader_6','test_trader_7']):
+@pytest.fixture(scope='function', autouse=True)
+def createWallets_topUpAccounts(grpc_stub_trd,
+                                wallet_create_auth,
+                                traders=['george', 'test_trader_1',
+                                         'test_trader_2',
+                                         'test_trader_3', 'test_trader_4',
+                                         'test_trader_5', 'test_trader_6',
+                                         'test_trader_7']):
     for trader in traders:
-        token = wallet_create_auth(trader,conftest.good_pass)
+        token = wallet_create_auth(trader, conftest.good_pass)
         req = NotifyTraderAccountRequest(
-        notif=vega_pb2.NotifyTraderAccount(traderID=token, amount=10000000)
+            notif=vega_pb2.NotifyTraderAccount(traderID=token,
+                                               amount=10000000)
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert (str(response).rstrip('\n') == "submitted: true")
+        assert str(response).rstrip('\n') == "submitted: true"
         conftest.tradersTokenDict[trader] = token
 
-@pytest.mark.stoppefok
-def test_StoppedFOKOrder(Market_Order_Submit,CheckOrderOnStream):
-    ord_ref = Market_Order_Submit(market=MarketID, size=50, side='Buy', trader='george', tforce=vega_pb2.Order.TimeInForce.FOK)
-    assert CheckOrderOnStream(market=MarketID,trader='george',ordRef=ord_ref,size=50,
-                              status=vega_pb2.Order.Status.Stopped,tforce=vega_pb2.Order.TimeInForce.FOK,ordtype=vega_pb2.Order.Type.MARKET) is not None
 
-def test_RejectedFOKOrder(Market_Order_Submit,CheckOrderOnStream):
-    ord_ref = Market_Order_Submit(market=MarketID, size=2500000000, side='Buy', trader='george', tforce=vega_pb2.Order.TimeInForce.FOK)
-    assert CheckOrderOnStream(market=MarketID,trader='george',ordRef=ord_ref,size=2500000000,
-                              status=vega_pb2.Order.Status.Rejected,tforce=vega_pb2.Order.TimeInForce.FOK,ordtype=vega_pb2.Order.Type.MARKET) is not None
-
-def test_FilledFOKOrder(Market_Order_Submit,Limit_Order_Submit,CheckOrderOnStream):
-    Limit_Order_Submit(market=MarketID, size=15, price=11, side='Buy',
-                                   trader='test_trader_5', tforce=vega_pb2.Order.TimeInForce.GTC)
-    ord_ref = Market_Order_Submit(market=MarketID, size=15, side='Sell', trader='george', tforce=vega_pb2.Order.TimeInForce.FOK)
-    assert CheckOrderOnStream(market=MarketID,trader='george',ordRef=ord_ref,size=15,
-                              status=vega_pb2.Order.Status.Filled,tforce=vega_pb2.Order.TimeInForce.FOK,ordtype=vega_pb2.Order.Type.MARKET) is not None
-
-def test_StoppedIOCOrder(CheckOrderOnStream,Market_Order_Submit):
-    ord_ref = Market_Order_Submit(market=MarketID, size=100, side='Buy', trader='test_trader_1',
-                                  tforce=vega_pb2.Order.TimeInForce.IOC)
-    assert CheckOrderOnStream(market=MarketID, trader='test_trader_1', ordRef=ord_ref, size=100,
-                              status=vega_pb2.Order.Status.Stopped, tforce=vega_pb2.Order.TimeInForce.IOC,
+def test_StoppedFOKOrder(Market_Order_Submit, CheckOrderOnStream):
+    ord_ref = Market_Order_Submit(market=MarketID, size=50,
+                                  side='Buy',
+                                  trader='george',
+                                  tforce=vega_pb2.Order.TimeInForce.FOK)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='george',
+                              ordRef=ord_ref,
+                              size=50,
+                              status=vega_pb2.Order.Status.Stopped,
+                              tforce=vega_pb2.Order.TimeInForce.FOK,
                               ordtype=vega_pb2.Order.Type.MARKET) is not None
 
-def test_RejectedIOCOrder(CheckOrderOnStream,Market_Order_Submit):
-    ord_ref = Market_Order_Submit(market=MarketID, size=100000000000, side='Buy', trader='test_trader_1',
-                                  tforce=vega_pb2.Order.TimeInForce.IOC)
-    assert CheckOrderOnStream(market=MarketID, trader='test_trader_1', ordRef=ord_ref, size=100000000000,
-                              status=vega_pb2.Order.Status.Rejected, tforce=vega_pb2.Order.TimeInForce.IOC,
+
+def test_RejectedFOKOrder(Market_Order_Submit, CheckOrderOnStream):
+    ord_ref = Market_Order_Submit(market=MarketID, size=2500000000,
+                                  side='Buy',
+                                  trader='george',
+                                  tforce=vega_pb2.Order.TimeInForce.FOK)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='george',
+                              ordRef=ord_ref,
+                              size=2500000000,
+                              status=vega_pb2.Order.Status.Rejected,
+                              tforce=vega_pb2.Order.TimeInForce.FOK,
                               ordtype=vega_pb2.Order.Type.MARKET) is not None
 
-def test_FilledIOCOrder(CheckOrderOnStream,Limit_Order_Submit,Market_Order_Submit):
-    Limit_Order_Submit(market=MarketID, size=5, price=11, side='Buy',
-                       trader='test_trader_5', tforce=vega_pb2.Order.TimeInForce.GTC)
 
-    ord_ref = Market_Order_Submit(market=MarketID, size=5, side='Sell', trader='george',
-                                  tforce=vega_pb2.Order.TimeInForce.IOC)
-    assert CheckOrderOnStream(market=MarketID, trader='george', ordRef=ord_ref, size=5,
-                              status=vega_pb2.Order.Status.Filled, tforce=vega_pb2.Order.TimeInForce.IOC,
+def test_FilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
+                        CheckOrderOnStream):
+    Limit_Order_Submit(market=MarketID, size=15,
+                       price=11,
+                       side='Buy',
+                       trader='test_trader_5',
+                       tforce=vega_pb2.Order.TimeInForce.GTC)
+    ord_ref = Market_Order_Submit(market=MarketID, size=15,
+                                  side='Sell',
+                                  trader='george',
+                                  tforce=vega_pb2.Order.TimeInForce.FOK)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='george',
+                              ordRef=ord_ref,
+                              size=15,
+                              status=vega_pb2.Order.Status.Filled,
+                              tforce=vega_pb2.Order.TimeInForce.FOK,
                               ordtype=vega_pb2.Order.Type.MARKET) is not None
 
-def test_PartiallyFilledIOCOrder(CheckOrderOnStream,Limit_Order_Submit,Market_Order_Submit):
-    Limit_Order_Submit(market=MarketID, size=5, price=21, side='Buy',
-                       trader='test_trader_5', tforce=vega_pb2.Order.TimeInForce.GTC)
 
-    ord_ref = Market_Order_Submit(market=MarketID, size=20, side='Sell', trader='george',
+def test_StoppedIOCOrder(CheckOrderOnStream, Market_Order_Submit):
+    ord_ref = Market_Order_Submit(market=MarketID, size=100,
+                                  side='Buy',
+                                  trader='test_trader_1',
                                   tforce=vega_pb2.Order.TimeInForce.IOC)
-    assert CheckOrderOnStream(market=MarketID, trader='george', ordRef=ord_ref, size=20,
-                              status=vega_pb2.Order.Status.PartiallyFilled, tforce=vega_pb2.Order.TimeInForce.IOC,
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='test_trader_1',
+                              ordRef=ord_ref,
+                              size=100,
+                              status=vega_pb2.Order.Status.Stopped,
+                              tforce=vega_pb2.Order.TimeInForce.IOC,
                               ordtype=vega_pb2.Order.Type.MARKET) is not None
+
+
+def test_RejectedIOCOrder(CheckOrderOnStream,
+                          Market_Order_Submit):
+    ord_ref = Market_Order_Submit(market=MarketID,
+                                  size=100000000000,
+                                  side='Buy',
+                                  trader='test_trader_1',
+                                  tforce=vega_pb2.Order.TimeInForce.IOC)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='test_trader_1',
+                              ordRef=ord_ref, size=100000000000,
+                              status=vega_pb2.Order.Status.Rejected,
+                              tforce=vega_pb2.Order.TimeInForce.IOC,
+                              ordtype=vega_pb2.Order.Type.MARKET) is not None
+
+
+def test_FilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
+                        Market_Order_Submit):
+    Limit_Order_Submit(market=MarketID, size=5,
+                       price=11,
+                       side='Buy',
+                       trader='test_trader_5',
+                       tforce=vega_pb2.Order.TimeInForce.GTC)
+
+    ord_ref = Market_Order_Submit(market=MarketID,
+                                  size=5,
+                                  side='Sell',
+                                  trader='george',
+                                  tforce=vega_pb2.Order.TimeInForce.IOC)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='george',
+                              status=vega_pb2.Order.Status.Filled,
+                              tforce=vega_pb2.Order.TimeInForce.IOC,
+                              ordtype=vega_pb2.Order.Type.MARKET,
+                              ordRef=ord_ref, size=5) is not None
+
+
+def test_PartiallyFilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
+                                 Market_Order_Submit):
+    Limit_Order_Submit(market=MarketID, size=5, price=21,
+                       side='Buy',
+                       trader='test_trader_5',
+                       tforce=vega_pb2.Order.TimeInForce.GTC)
+
+    ord_ref = Market_Order_Submit(market=MarketID,
+                                  size=20,
+                                  side='Sell',
+                                  trader='george',
+                                  tforce=vega_pb2.Order.TimeInForce.IOC)
+    assert CheckOrderOnStream(market=MarketID, trader='george',
+                              status=vega_pb2.Order.Status.PartiallyFilled,
+                              tforce=vega_pb2.Order.TimeInForce.IOC,
+                              ordtype=vega_pb2.Order.Type.MARKET,
+                              ordRef=ord_ref, size=20) is not None
 
 
 def test_ActiveGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
-        ord_ref_1 = Limit_Order_Submit(market=MarketID, size=21, price=22, side='Buy',
-                                       trader='test_trader_2', tforce=vega_pb2.Order.TimeInForce.GTC)
-        assert CheckOrderOnStream(market=MarketID, trader='test_trader_2', size=21,
-                                  price=22, status=vega_pb2.Order.Status.Active, ordRef=ord_ref_1,
-                                  tforce=vega_pb2.Order.TimeInForce.GTC,
-                                  ordtype=vega_pb2.Order.Type.LIMIT) is not None
-
-
-def test_RejectedGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
-    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=500000000000, price=220000, side='Buy',
-                                   trader='test_trader_2', tforce=vega_pb2.Order.TimeInForce.GTC)
-    assert CheckOrderOnStream(market=MarketID, trader='test_trader_2', size=500000000000,
-                              price=220000, status=vega_pb2.Order.Status.Rejected, ordRef=ord_ref_1,
+    ord_ref_1 = Limit_Order_Submit(market=MarketID,
+                                   size=21,
+                                   price=22,
+                                   side='Buy',
+                                   trader='test_trader_2',
+                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='test_trader_2',
+                              size=21,
+                              price=22, status=vega_pb2.Order.Status.Active,
+                              ordRef=ord_ref_1,
                               tforce=vega_pb2.Order.TimeInForce.GTC,
                               ordtype=vega_pb2.Order.Type.LIMIT) is not None
 
 
-def test_FilledGTCOrder(CheckOrderOnStream,Limit_Order_Submit):
-    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,price=25, side='Buy',
-                                 trader='test_trader_5',tforce=vega_pb2.Order.TimeInForce.GTC)
+def test_RejectedGTCOrder(CheckOrderOnStream,
+                          Limit_Order_Submit):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID,
+                                   size=500000000000,
+                                   price=220000, side='Buy',
+                                   trader='test_trader_2',
+                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+    assert CheckOrderOnStream(market=MarketID, trader='test_trader_2',
+                              size=500000000000,
+                              price=220000,
+                              status=vega_pb2.Order.Status.Rejected,
+                              ordRef=ord_ref_1,
+                              tforce=vega_pb2.Order.TimeInForce.GTC,
+                              ordtype=vega_pb2.Order.Type.LIMIT) is not None
+
+
+def test_FilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
+                                   price=25, side='Buy',
+                                   trader='test_trader_5',
+                                   tforce=vega_pb2.Order.TimeInForce.GTC)
     assert CheckOrderOnStream(market=MarketID, trader='test_trader_5', size=19,
-                              price=25, status=vega_pb2.Order.Status.Active, ordRef=ord_ref_1, tforce=vega_pb2.Order.TimeInForce.GTC,
+                              price=25,
+                              status=vega_pb2.Order.Status.Active,
+                              ordRef=ord_ref_1,
+                              tforce=vega_pb2.Order.TimeInForce.GTC,
                               ordtype=vega_pb2.Order.Type.LIMIT) is not None
     Limit_Order_Submit(market=MarketID, size=19, price=25, side='Sell',
-                                 trader='test_trader_6', tforce=vega_pb2.Order.TimeInForce.GTC,)
-    assert CheckOrderOnStream(market=MarketID, trader='test_trader_5',  size=19,
-                              price=25,status=vega_pb2.Order.Status.Filled, ordRef=ord_ref_1,tforce=vega_pb2.Order.TimeInForce.GTC,
+                       trader='test_trader_6',
+                       tforce=vega_pb2.Order.TimeInForce.GTC)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='test_trader_5',
+                              size=19,
+                              price=25,
+                              status=vega_pb2.Order.Status.Filled,
+                              ordRef=ord_ref_1,
+                              tforce=vega_pb2.Order.TimeInForce.GTC,
                               ordtype=vega_pb2.Order.Type.LIMIT) is not None
 
-def test_PartiallyFilledGTCOrder(CheckOrderOnStream,Limit_Order_Submit):
-    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=16,price=35, side='Buy',
-                                 trader='test_trader_5',tforce=vega_pb2.Order.TimeInForce.GTC)
-    assert CheckOrderOnStream(market=MarketID, trader='test_trader_5', size=16,
-                              price=35, status=vega_pb2.Order.Status.Active, ordRef=ord_ref_1, tforce=vega_pb2.Order.TimeInForce.GTC,
+
+def test_PartiallyFilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=16, price=35,
+                                   side='Buy',
+                                   trader='test_trader_5',
+                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+    assert CheckOrderOnStream(market=MarketID, trader='test_trader_5',
+                              size=16,
+                              price=35,
+                              status=vega_pb2.Order.Status.Active,
+                              ordRef=ord_ref_1,
+                              tforce=vega_pb2.Order.TimeInForce.GTC,
                               ordtype=vega_pb2.Order.Type.LIMIT) is not None
-    Limit_Order_Submit(market=MarketID, size=10, price=35, side='Sell',
-                                 trader='test_trader_6', tforce=vega_pb2.Order.TimeInForce.GTC,)
-    assert CheckOrderOnStream(market=MarketID, trader='test_trader_5',  size=16,
-                              price=35,status=vega_pb2.Order.Status.Active, ordRef=ord_ref_1,tforce=vega_pb2.Order.TimeInForce.GTC,
+    Limit_Order_Submit(market=MarketID, size=10, price=35,
+                       side='Sell',
+                       trader='test_trader_6',
+                       tforce=vega_pb2.Order.TimeInForce.GTC)
+    assert CheckOrderOnStream(market=MarketID, trader='test_trader_5',
+                              size=16,
+                              price=35,
+                              status=vega_pb2.Order.Status.Active,
+                              ordRef=ord_ref_1,
+                              tforce=vega_pb2.Order.TimeInForce.GTC,
                               ordtype=vega_pb2.Order.Type.LIMIT) is not None
+
 
 def test_FilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit):
-        ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10, price=38, side='Buy',
-                                       trader='test_trader_3', tforce=vega_pb2.Order.TimeInForce.GTT, expireInSecs=120)
-        assert CheckOrderOnStream(market=MarketID, trader='test_trader_3', size=10,
-                                  price=38, status=vega_pb2.Order.Status.Active, ordRef=ord_ref_1,
-                                  tforce=vega_pb2.Order.TimeInForce.GTT,
-                                  ordtype=vega_pb2.Order.Type.LIMIT) is not None
-        ord_ref_2 = Limit_Order_Submit(market=MarketID, size=10, price=38, side='Sell',
-                                       trader='test_trader_4', tforce=vega_pb2.Order.TimeInForce.GTT, expireInSecs=120)
-        assert CheckOrderOnStream(market=MarketID, trader='test_trader_3', size=10,
-                                  price=38, status=vega_pb2.Order.Status.Filled, ordRef=ord_ref_1,
-                                  tforce=vega_pb2.Order.TimeInForce.GTT,
-                                  ordtype=vega_pb2.Order.Type.LIMIT) is not None
-        # assert CheckOrderOnStream(market=MarketID, trader='test_trader_4', ordRef=ord_ref_2,
-        #                          size=19,price=11, status=vega_pb2.Order.Status.Filled, tforce=vega_pb2.Order.TimeInForce.GTT,
-        #                          ordtype=vega_pb2.Order.Type.LIMIT)
-    #assert CheckOrderOnStream(market=MarketID, trader='test_trader_4', ordRef=ord_ref_2,
-    #                          size=19,price=11, status=vega_pb2.Order.Status.Filled, tforce=vega_pb2.Order.TimeInForce.GTT,
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10, price=38,
+                                   side='Buy',
+                                   trader='test_trader_3',
+                                   tforce=vega_pb2.Order.TimeInForce.GTT,
+                                   expireInSecs=120)
+    assert CheckOrderOnStream(market=MarketID, trader='test_trader_3',
+                              size=10,
+                              price=38,
+                              status=vega_pb2.Order.Status.Active,
+                              ordRef=ord_ref_1,
+                              tforce=vega_pb2.Order.TimeInForce.GTT,
+                              ordtype=vega_pb2.Order.Type.LIMIT) is not None
+    Limit_Order_Submit(market=MarketID, size=10, price=38, side='Sell',
+                       trader='test_trader_4',
+                       tforce=vega_pb2.Order.TimeInForce.GTT,
+                       expireInSecs=120)
+    assert CheckOrderOnStream(market=MarketID, trader='test_trader_3',
+                              size=10,
+                              price=38,
+                              status=vega_pb2.Order.Status.Filled,
+                              ordRef=ord_ref_1,
+                              tforce=vega_pb2.Order.TimeInForce.GTT,
+                              ordtype=vega_pb2.Order.Type.LIMIT) is not None
+    # assert CheckOrderOnStream(market=MarketID, trader='test_trader_4',
+    # ordRef=ord_ref_2,
+    #                          size=19,price=11,
+    #                          status=vega_pb2.Order.Status.Filled,
+    #                          tforce=vega_pb2.Order.TimeInForce.GTT,
     #                          ordtype=vega_pb2.Order.Type.LIMIT)
+
+
+# assert CheckOrderOnStream(market=MarketID,
+# trader='test_trader_4', ordRef=ord_ref_2,
+#                          size=19,price=11,
+#                          status=vega_pb2.Order.Status.Filled,
+#                          tforce=vega_pb2.Order.TimeInForce.GTT,
+#                          ordtype=vega_pb2.Order.Type.LIMIT)
 # def test_LastTrade(grpc_stub_trd_data):
 #       from trading_pb2 import LastTradeRequest
-#       request = LastTradeRequest(marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67')
+#       request = LastTradeRequest
+#       (marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67')
 #       response = grpc_stub_trd_data.LastTrade(request)
-#       jsons = json.loads(MessageToJson(response,including_default_value_fields=True))
+#       jsons = json.loads(MessageToJson
+#       (response,including_default_value_fields=True))
 #       print (jsons)
-#       assert(jsons['trade']['marketID']  == 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67')
+#       assert(jsons['trade']['marketID']  ==
+#       'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67')
 #       assert(jsons['trade']['price']  == '6')
 #       assert(jsons['trade']['buyer']  == 'test_trader_1')
 #       assert(jsons['trade']['seller']  == 'test_trader_2')
 
 
-def test_ExpiredGTTOrder(CheckOrderOnStream,Limit_Order_Submit):
-    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10, price=40, side='Sell',
-                                   trader='test_trader_5', tforce=vega_pb2.Order.TimeInForce.GTT, expireInSecs=4)
+def test_ExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10, price=40,
+                                   side='Sell',
+                                   trader='test_trader_5',
+                                   tforce=vega_pb2.Order.TimeInForce.GTT,
+                                   expireInSecs=4)
     time.sleep(3)
-    assert CheckOrderOnStream(market=MarketID, trader='test_trader_5', size=10,
-                              price=40, status=vega_pb2.Order.Status.Expired, ordRef=ord_ref_1,
+    assert CheckOrderOnStream(market=MarketID, trader='test_trader_5',
+                              size=10,
+                              price=40,
+                              status=vega_pb2.Order.Status.Expired,
+                              ordRef=ord_ref_1,
                               tforce=vega_pb2.Order.TimeInForce.GTT,
                               ordtype=vega_pb2.Order.Type.LIMIT) is not None
 
 
-def test_OrderByReference(grpc_stub_trd_data,Market_Order_Submit):
-    ord_ref = Market_Order_Submit(market=MarketID, size=15, side='Sell', trader='george', tforce=vega_pb2.Order.TimeInForce.FOK)
+@pytest.mark.xfail(reason="Issue #809")
+def test_OrderByReference(grpc_stub_trd_data, Market_Order_Submit):
+    ord_ref = Market_Order_Submit(market=MarketID,
+                                  size=15, side='Sell',
+                                  trader='george',
+                                  tforce=vega_pb2.Order.TimeInForce.FOK)
     request = OrderByReferenceRequest()
     request.reference = str(ord_ref)
     time.sleep(5)
     response = grpc_stub_trd_data.OrderByReference(request)
-    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    assert (jsons['order']['partyID'] == conftest.tradersTokenDict['george'])
+    jsons = json.loads(
+        MessageToJson(response,
+                      including_default_value_fields=True))
+    assert (jsons['order']['partyID'] ==
+            conftest.tradersTokenDict['george'])
     assert (jsons['order']['type'] == 'MARKET')
     assert (jsons['order']['marketID'] == MarketID)
     assert (jsons['order']['size'] == '15')
-    #assert (jsons['order']['remaining'] == '15')
+    # assert (jsons['order']['remaining'] == '15')
     assert (jsons['order']['timeInForce'] == 'FOK')
     assert (jsons['order']['reference'] == str(ord_ref))
     assert ('price' not in jsons['order'])
 
 
-
-def test_GetGTCOrderByMarketId(Limit_Order_Submit, grpc_stub_trd_data, CheckOrderOnStream):
-    ord_ref = Limit_Order_Submit(market=MarketID, size=19, price=25, side='Buy',
-                                   trader='test_trader_6', tforce=vega_pb2.Order.TimeInForce.GTC)
-    ordId = CheckOrderOnStream(market=MarketID, trader='test_trader_6', size=19,
-                              price=25, status=vega_pb2.Order.Status.Active, ordRef=ord_ref,
-                              tforce=vega_pb2.Order.TimeInForce.GTC,
-                              ordtype=vega_pb2.Order.Type.LIMIT)
-    request = OrderByMarketAndIdRequest(marketID=MarketID,orderID=ordId)
+def test_GetGTCOrderByMarketId(Limit_Order_Submit, grpc_stub_trd_data,
+                               CheckOrderOnStream):
+    ord_ref = Limit_Order_Submit(market=MarketID, size=19,
+                                 price=25,
+                                 side='Buy',
+                                 trader='test_trader_6',
+                                 tforce=vega_pb2.Order.TimeInForce.GTC)
+    ordid = CheckOrderOnStream(market=MarketID, trader='test_trader_6',
+                               size=19,
+                               price=25, status=vega_pb2.Order.Status.Active,
+                               ordRef=ord_ref,
+                               tforce=vega_pb2.Order.TimeInForce.GTC,
+                               ordtype=vega_pb2.Order.Type.LIMIT)
+    request = OrderByMarketAndIdRequest(
+        marketID=MarketID,
+        orderID=ordid)
     response = grpc_stub_trd_data.OrderByMarketAndID(request)
-    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    assert (jsons['order']['partyID'] == conftest.tradersTokenDict['test_trader_6'])
+    jsons = json.loads(
+        MessageToJson(response,
+                      including_default_value_fields=True))
+    assert (jsons['order']['partyID'] ==
+            conftest.tradersTokenDict['test_trader_6'])
     assert (jsons['order']['type'] == 'LIMIT')
     assert (jsons['order']['marketID'] == MarketID)
     assert (jsons['order']['size'] == '19')
@@ -233,24 +382,27 @@ def test_GetGTCOrderByMarketId(Limit_Order_Submit, grpc_stub_trd_data, CheckOrde
     assert (jsons['order']['remaining'] == '19')
     assert (jsons['order']['timeInForce'] == 'GTC')
     assert (jsons['order']['reference'] == str(ord_ref))
-    #assert (ordStream.orders[i].status == vega_pb2.Order.Status.Active)
-
-
+    # assert (ordStream.orders[i].status == vega_pb2.Order.Status.Active)
 
 # @pytest.mark.ordbymrkt
 # def test_NonActiveOrdersByMarket(grpc_stub_trd, grpc_stub_trd_data):
-#     request = OrdersByMarketRequest(marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67',open=False)
+#     request = OrdersByMarketRequest
+#     (marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67',open=False)
 #     response = grpc_stub_trd_data.OrdersByMarket(request)
-#     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+#     jsons = json.loads(MessageToJson(response,
+#     including_default_value_fields=True))
 #     print (jsons)
 #     assert len(jsons['orders']) == 16
 #     for i in range(0,len(jsons['orders'])):
 #         assert jsons['orders'][i].get('status') != 'Active'
 #
-# def test_ActiveOrdersByMarket(grpc_stub_trd, grpc_stub_trd_data):
-#     request = OrdersByMarketRequest(marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67',open=True)
+# def test_ActiveOrdersByMarket(grpc_stub_trd,
+# grpc_stub_trd_data):
+#     request = OrdersByMarketRequest
+#     (marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67',open=True)
 #     response = grpc_stub_trd_data.OrdersByMarket(request)
-#     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+#     jsons = json.loads(MessageToJson(response,
+#     including_default_value_fields=True))
 #     print (jsons)
 #     assert len(jsons['orders']) == 18
 #     for i in range(0,len(jsons['orders'])):
