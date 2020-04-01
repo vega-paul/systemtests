@@ -6,7 +6,9 @@ import base64
 import binascii
 import requests
 import json
+import time
 from typing import Any, Dict, List
+
 sys.path.append(os.path.abspath('grpc'))
 sys.path.append(os.path.abspath('grpc/generated'))
 from google.protobuf.json_format import MessageToJson
@@ -16,6 +18,7 @@ from trading_pb2 import SubmitOrderRequest
 from trading_pb2 import OrdersSubscribeRequest
 from trading_pb2 import SubmitTransactionRequest
 from trading_pb2 import VegaTimeResponse
+
 vt_req = VegaTimeResponse()
 import exceptionHandler
 
@@ -34,20 +37,30 @@ ENVS = {
 
 ENV = "local"
 
-# @pytest.fixture(scope='module',autouse=True)
-# def vega_tendermint_start_up():
-#     os.system('rm -rf "$HOME/.vega/"*store')
-#     os.system('/home/djordje/go/bin/vega node &')
-#     os.system('/home/djordje/tendermint/tendermint_v.0.32.9 unsafe_reset_all')
-#     os.system('/home/djordje/tendermint/tendermint_v.0.32.9 node &')
-#     os.system('/home/djordje/go/bin/vega wallet service run &')
-#     time.sleep(10)
-#     yield
-#     os.system('pkill vega')
-#     os.system('pkill tendermint_v.0.32.9')
+
+@pytest.fixture(scope='module', autouse=True)
+def vega_tendermint_start_up():
+    #      # os.system('rm -rf "$HOME/.vega/"*store')
+    #      # os.system('/src/go/bin/vega node &')
+    #      # os.system('/src/tendermint/tendermint_v.0.32.9 unsafe_reset_all')
+    #      # os.system('/src/tendermint/tendermint_v.0.32.9 node &')
+    #      # os.system('/src/go/bin/vega wallet service run &')
+    #
+    pass
+    # os.system('rm -rf "$HOME/.vega/"*store')
+    # os.system('$HOME/go/bin/vega node &')
+    # os.system('$HOME/tendermint/tendermint_v.0.32.9 unsafe_reset_all')
+    # os.system('$HOME/tendermint/tendermint_v.0.32.9 node &')
+    # os.system('$HOME/go/bin/vega wallet service run &')
+    # time.sleep(10)
+    # yield
+    # os.system('pkill vega')
+    # os.system('pkill tendermint_v.0.32.9')
+
 
 tradersTokenDict = {}
 good_pass = "Password1$"
+
 
 @pytest.fixture(scope='module')
 def grpc_channel():
@@ -78,16 +91,19 @@ def testuser1():
 
 @pytest.fixture(scope='module')
 def orders_subscribe_req(grpc_stub_trd_data):
-    def _orders_subscribe_req(market,pubKey):
-        orders_sub_req = OrdersSubscribeRequest(marketID=market, partyID=pubKey)
+    def _orders_subscribe_req(market, pubKey):
+        orders_sub_req = OrdersSubscribeRequest(
+            marketID=market, partyID=pubKey)
         return grpc_stub_trd_data.OrdersSubscribe(orders_sub_req)
+
     return _orders_subscribe_req
+
 
 class WalletClient(object):
 
     def __init__(
-        self,
-        url: str
+            self,
+            url: str
     ):
         self.token = ""
         self.url = url
@@ -100,9 +116,9 @@ class WalletClient(object):
         return {"Authorization": "Bearer " + self.token}
 
     def create(
-        self,
-        walletname: str,
-        passphrase: str
+            self,
+            walletname: str,
+            passphrase: str
     ) -> requests.Response:
         """
         Create a wallet using a wallet name and a passphrase. If a wallet
@@ -121,9 +137,9 @@ class WalletClient(object):
         return r
 
     def login(
-        self,
-        walletname: str,
-        passphrase: str
+            self,
+            walletname: str,
+            passphrase: str
     ) -> requests.Response:
         """
         Log in to an existing wallet. If the wallet does not exist, or if the
@@ -154,9 +170,9 @@ class WalletClient(object):
             "{}/api/v1/keys".format(self.url), headers=self._header())
 
     def generatekey(
-        self,
-        passphrase: str,
-        metadata: List[Dict[str, str]]
+            self,
+            passphrase: str,
+            metadata: List[Dict[str, str]]
     ) -> requests.Response:
         req = {
             "passphrase": passphrase,
@@ -175,26 +191,27 @@ class WalletClient(object):
         return self._httpsession.post(
             "{}/api/v1/messages".format(self.url), headers=self._header(),
             json=req)
+
+
 @pytest.fixture(scope='module')
 def wallet_sign_tx():
-    def _wallet_sign_tx(wname,wpass,tnx,pubKey):
+    def _wallet_sign_tx(wname, wpass, tnx, pubKey):
         wallet = WalletClient(ENVS[ENV]["authv2server"])
         r = wallet.login(wname, wpass)
         if r.status_code != 200:
             sys.exit("Failed to sign tx")
         else:
-            r = wallet.signtx(tnx,pubKey)
+            r = wallet.signtx(tnx, pubKey)
             if r.status_code != 200:
-                print(r.status_code)
-                print(r.json())
                 sys.exit("Failed to sign tx")
             return r.json()["Data"]
 
     return _wallet_sign_tx
 
+
 @pytest.fixture(scope='module')
 def wallet_create_auth():
-    def _wallet_create_auth(wname,wpass):
+    def _wallet_create_auth(wname, wpass):
         wallet = WalletClient(ENVS[ENV]["authv2server"])
 
         # attempt login
@@ -221,14 +238,18 @@ def wallet_create_auth():
             # one or more keypairs. use the zeroth one.
             pubKey = keypairs[0]["pub"]
         return pubKey
+
     return _wallet_create_auth
+
+
 @pytest.fixture(scope='module')
-def Limit_Order_Submit(grpc_stub_trd,grpc_stub_trd_data,wallet_sign_tx):
-    def _Limit_Order_Submit(market,size,side,price,trader,tforce, expireInSecs=None):
-        if expireInSecs:
-           secsExpire = int(expireInSecs) * 1000000000
+def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_tx):
+    def _Limit_Order_Submit(
+            market, size, side, price,
+            trader, tforce, expireInSecs=None):
         request = SubmitOrderRequest(
-            submission=vega_pb2.OrderSubmission(marketID=market))
+            submission=vega_pb2.OrderSubmission(
+                marketID=market))
         request.submission.type = vega_pb2.Order.Type.LIMIT
         if tforce == vega_pb2.Order.TimeInForce.GTT:
             oType = 'GTT'
@@ -238,19 +259,25 @@ def Limit_Order_Submit(grpc_stub_trd,grpc_stub_trd_data,wallet_sign_tx):
             assert False, 'Limit Order type not valid'
         request.submission.timeInForce = tforce
         if side == 'Buy':
-           request.submission.side = vega_pb2.Side.Buy
+            request.submission.side = vega_pb2.Side.Buy
         elif side == 'Sell':
             request.submission.side = vega_pb2.Side.Sell
         request.submission.size = size
         request.submission.price = price
         request.submission.partyID = tradersTokenDict[trader]
         if expireInSecs:
-           request.submission.expiresAt = int(grpc_stub_trd_data.GetVegaTime(vt_req).timestamp) + secsExpire #120000000000
+            request.submission.expiresAt = int(
+                grpc_stub_trd_data.GetVegaTime(
+                    vt_req).timestamp) + int(expireInSecs) \
+                                           * 1000000000  # 120000000000
         response = grpc_stub_trd.PrepareSubmitOrder(request)
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+        jsons = json.loads(
+            MessageToJson(response,
+                          including_default_value_fields=True))
         assert (jsons['blob'] != '')
         assert (jsons['pendingOrder']['id'] == '')
-        assert (jsons['pendingOrder']['partyID'] == tradersTokenDict[trader])
+        assert (jsons['pendingOrder']['partyID']
+                == tradersTokenDict[trader])
         assert (jsons['pendingOrder']['type'] == 'LIMIT')
         assert (jsons['pendingOrder']['marketID'] == market)
         assert (jsons['pendingOrder']['size'] == str(size))
@@ -260,7 +287,8 @@ def Limit_Order_Submit(grpc_stub_trd,grpc_stub_trd_data,wallet_sign_tx):
         assert (jsons['pendingOrder']['timeInForce'] == oType)
         ord_ref = jsons['pendingOrder']['reference']
         # Sign the tx
-        resp = wallet_sign_tx(trader, good_pass, base64.b64encode(response.blob).decode("ascii"),
+        resp = wallet_sign_tx(trader, good_pass,
+                              base64.b64encode(response.blob).decode("ascii"),
                               tradersTokenDict[trader])
         # Submit the signed transaction
         req = SubmitTransactionRequest(
@@ -273,23 +301,27 @@ def Limit_Order_Submit(grpc_stub_trd,grpc_stub_trd_data,wallet_sign_tx):
         response = grpc_stub_trd.SubmitTransaction(req)
         if not response.success:
             sys.exit("Failed to submit tx")
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
         assert jsons.get('success')
         return ord_ref
 
     return _Limit_Order_Submit
 
+
 @pytest.fixture(scope='module')
-def Market_Order_Submit(grpc_stub_trd,wallet_sign_tx):
-    def _Market_Order_Submit(market,size,side,trader,tforce):
+def Market_Order_Submit(grpc_stub_trd, wallet_sign_tx):
+    def _Market_Order_Submit(market, size,
+                             side, trader,
+                             tforce):
         req = SubmitOrderRequest(
             submission=vega_pb2.OrderSubmission(marketID=market))
         req.submission.type = vega_pb2.Order.Type.MARKET
         req.submission.timeInForce = tforce
         if side == 'Sell':
-           req.submission.side = vega_pb2.Side.Sell
+            req.submission.side = vega_pb2.Side.Sell
         elif side == 'Buy':
-           req.submission.side = vega_pb2.Side.Buy
+            req.submission.side = vega_pb2.Side.Buy
         req.submission.partyID = tradersTokenDict[trader]
         req.submission.size = size
         response = grpc_stub_trd.PrepareSubmitOrder(req)
@@ -328,77 +360,97 @@ def Market_Order_Submit(grpc_stub_trd,wallet_sign_tx):
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         assert jsons.get('success')
         return ord_ref
+
     return _Market_Order_Submit
+
 
 @pytest.fixture(scope='module')
 def CheckOrderOnStream(orders_subscribe_req):
-    def _CheckOrderOnStream(market, trader, status, tforce, ordtype, ordRef = None, price=None, size=None,remaining=None):
-        for ordStream in orders_subscribe_req(market,tradersTokenDict[trader]):
+    def _CheckOrderOnStream(market, trader, status,
+                            tforce, ordtype,
+                            ordRef=None, price=None,
+                            size=None,
+                            remaining=None):
+        for ordStream in orders_subscribe_req(market, tradersTokenDict[trader]):
             for i in range(0, len(ordStream.orders)):
+                print(ordStream.orders[i])
+                if ordStream.orders[i].reference == ordRef:
+                    # assert ordStream.orders[i].reference == ordRef
+                    # if ordStream.orders[i].status == vega_pb2.Order.Status.Filled:
                     print(ordStream.orders[i])
-                    if ordStream.orders[i].reference == ordRef:
-                        #assert ordStream.orders[i].reference == ordRef
-                         #if ordStream.orders[i].status == vega_pb2.Order.Status.Filled:
-                        print(ordStream.orders[i])
-                        assert ordStream.orders[i].status == status
-                        #assert ordStream.orders[i].type == vega_pb2.Order.Type.LIMIT
-                        assert ordStream.orders[i].type == ordtype
-                        #assert ordStream.orders[i].timeInForce == vega_pb2.Order.TimeInForce.GTT
-                        assert ordStream.orders[i].timeInForce == tforce
-                        if price:
-                           assert ordStream.orders[i].price == price
-                        if size:
-                           assert ordStream.orders[i].size == size
-                        if remaining:
-                            assert ordStream.orders[i].remaining == remaining
-                        return ordStream.orders[i].id
+                    assert ordStream.orders[i].status == status
+                    # assert ordStream.orders[i].type == vega_pb2.Order.Type.LIMIT
+                    assert ordStream.orders[i].type == ordtype
+                    # assert ordStream.orders[i].timeInForce == vega_pb2.Order.TimeInForce.GTT
+                    assert ordStream.orders[i].timeInForce == tforce
+                    if price:
+                        assert ordStream.orders[i].price == price
+                    if size:
+                        assert ordStream.orders[i].size == size
+                    if remaining:
+                        assert ordStream.orders[i].remaining == remaining
+                    return ordStream.orders[i].id
             break
         return None
+
     return _CheckOrderOnStream
+
 
 @pytest.fixture(scope='module')
 def Cancel_Order(grpc_stub_trd):
-    def _Cancel_Order(market,trader,orderId):
-         request = CancelOrderRequest(cancellation=vega_pb2.OrderCancellation(partyID=tradersTokenDict[trader],
-                                                                         marketID=market,
-                                                                          orderID=orderId))
-         response = grpc_stub_trd.PrepareCancelOrder(request)
-         json_resp = json.loads(MessageToJson(response, including_default_value_fields=True))
-         assert (json_resp['pendingOrder']['status'] == 'Cancelled')
+    def _Cancel_Order(market, trader, orderId):
+        request = CancelOrderRequest(
+            cancellation=vega_pb2.OrderCancellation(
+                partyID=tradersTokenDict[trader],
+                marketID=market,
+                orderID=orderId))
+        response = grpc_stub_trd.PrepareCancelOrder(request)
+        json_resp = json.loads(
+            MessageToJson(response,
+                          including_default_value_fields=True))
+        assert (json_resp['pendingOrder']['status'] == 'Cancelled')
+
     return _Cancel_Order
+
 
 @pytest.fixture(scope='module')
 def Exception_Order_Cancellation(grpc_stub_trd):
-    def _Exception_Order_Cancellation(market,trader,orderId,errMsg):
-         if trader not in tradersTokenDict:
-             pubKey = "39c5f3ba130789ac4967fcb3798fde310455444d07444b1d550061efb4fd2ae8"
-         else:
-             pubKey = tradersTokenDict[trader]
-         request = CancelOrderRequest(cancellation=vega_pb2.OrderCancellation(partyID=pubKey,
-                                                                         marketID=market,
-                                                                          orderID=orderId))
-         with pytest.raises(ValueError) as e_info:
-             try:
-                 grpc_stub_trd.PrepareCancelOrder(request)
-             except grpc.RpcError as e:
-                 if e.code() == grpc.StatusCode.INTERNAL:
-                     st, metadata = exceptionHandler.get_status_metadata(e)
-                 else:
-                     raise e
-             except Exception as e:
-                 raise e
-         assert errMsg in str(e_info.value)
+    def _Exception_Order_Cancellation(
+            market, trader,
+            orderId, errMsg):
+        if trader not in tradersTokenDict:
+            pubKey = "39c5f3ba130789ac4967fcb3798fde310455444d07444b1d550061efb4fd2ae8"
+        else:
+            pubKey = tradersTokenDict[trader]
+        request = CancelOrderRequest(
+            cancellation=vega_pb2.OrderCancellation(
+                partyID=pubKey,
+                marketID=market,
+                orderID=orderId))
+        with pytest.raises(ValueError) as e_info:
+            try:
+                grpc_stub_trd.PrepareCancelOrder(request)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.INTERNAL:
+                    exceptionHandler.get_status_metadata(e)
+                else:
+                    raise e
+            except Exception as e:
+                raise e
+        assert errMsg in str(e_info.value)
+
     return _Exception_Order_Cancellation
 
+
 @pytest.fixture(scope='module')
-def Limit_Order_Submit_Exception(grpc_stub_trd,grpc_stub_trd_data):
-    def _Limit_Order_Submit_Exception(market,size,side,price,trader,tforce, errMsg = None,expireInSecs=None):
+def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
+    def _Limit_Order_Submit_Exception(
+            market, size, side, price,
+            trader, tforce, errMsg=None, expireInSecs=None):
         if trader not in tradersTokenDict:
             pubKey = "39c5f3ba130789ac4967fcb3798fde310455444d07444b1d550061efb4fd2ae9"
         else:
             pubKey = tradersTokenDict[trader]
-        if expireInSecs:
-           secsExpire = int(expireInSecs) * 1000000000
         request = SubmitOrderRequest(
             submission=vega_pb2.OrderSubmission(marketID=market))
         request.submission.type = vega_pb2.Order.Type.LIMIT
@@ -410,7 +462,7 @@ def Limit_Order_Submit_Exception(grpc_stub_trd,grpc_stub_trd_data):
             assert False, 'Limit Order type not valid'
         request.submission.timeInForce = tforce
         if side == 'Buy':
-           request.submission.side = vega_pb2.Side.Buy
+            request.submission.side = vega_pb2.Side.Buy
         elif side == 'Sell':
             request.submission.side = vega_pb2.Side.Sell
         request.submission.size = size
@@ -420,7 +472,10 @@ def Limit_Order_Submit_Exception(grpc_stub_trd,grpc_stub_trd_data):
             return str(e)
         request.submission.partyID = pubKey
         if expireInSecs:
-           request.submission.expiresAt = int(grpc_stub_trd_data.GetVegaTime(vt_req).timestamp) + secsExpire #120000000000
+            request.submission.expiresAt = int(
+                grpc_stub_trd_data.GetVegaTime(vt_req).timestamp)\
+                                           + int(expireInSecs)\
+                                           * 1000000000  # 120000000000
         if pubKey == "39c5f3ba130789ac4967fcb3798fde310455444d07444b1d550061efb4fd2ae9":
             response = grpc_stub_trd.PrepareSubmitOrder(request)
             jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
@@ -433,7 +488,7 @@ def Limit_Order_Submit_Exception(grpc_stub_trd,grpc_stub_trd_data):
                     grpc_stub_trd.PrepareSubmitOrder(request)
                 except grpc.RpcError as e:
                     if e.code() == grpc.StatusCode.INTERNAL:
-                        st, metadata = exceptionHandler.get_status_metadata(e)
+                        exceptionHandler.get_status_metadata(e)
                     else:
                         raise e
                 except Exception as e:

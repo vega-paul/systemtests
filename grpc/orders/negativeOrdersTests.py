@@ -3,131 +3,123 @@ import sys
 import pytest
 import time
 import json
-import grpc
-sys.path.append(os.path.abspath('grpc'))
-sys.path.append(os.path.abspath('grpc/generated'))
-from google.protobuf.json_format import MessageToJson
 import vega_pb2
 import conftest
-import exceptionHandler
+from google.protobuf.json_format import MessageToJson
 
+sys.path.append(os.path.abspath('grpc'))
+sys.path.append(os.path.abspath('grpc/generated'))
 from trading_pb2 import NotifyTraderAccountRequest
 from trading_pb2 import OrderByReferenceRequest
+
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 MarketID_1 = 'LBXRA65PN4FN5HBWRI2YBCOYDG2PBGYU'
 
-@pytest.fixture(scope='module',autouse=True)
-def createWallets_topUpAccounts(grpc_stub_trd,wallet_create_auth,traders=['test_trader_8','test_trader_9']):
+
+@pytest.fixture(scope='module', autouse=True)
+def createWallets_topUpAccounts(grpc_stub_trd, wallet_create_auth,
+                                traders=['test_trader_8', 'test_trader_9']):
     for trader in traders:
-        token = wallet_create_auth(trader,conftest.good_pass)
+        token = wallet_create_auth(trader, conftest.good_pass)
         req = NotifyTraderAccountRequest(
-        notif=vega_pb2.NotifyTraderAccount(traderID=token, amount=100000000)
+            notif=vega_pb2.NotifyTraderAccount
+            (traderID=token, amount=100000000)
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert (str(response).rstrip('\n') == "submitted: true")
+        assert str(response).rstrip('\n') == "submitted: true"
         conftest.tradersTokenDict[trader] = token
     token = wallet_create_auth('nf_1_trader', conftest.good_pass)
     req = NotifyTraderAccountRequest(
         notif=vega_pb2.NotifyTraderAccount(traderID=token, amount=1)
     )
     response = grpc_stub_trd.NotifyTraderAccount(req)
-    assert (str(response).rstrip('\n') == "submitted: true")
+    assert str(response).rstrip('\n') == "submitted: true"
     conftest.tradersTokenDict['nf_1_trader'] = token
     print(token)
 
 
-# def test_MultiOrdsSameBuySellTraderGTTOrder(Limit_Order_Submit, CheckOrderOnStream):
-#     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=15, price=55, side='Sell',
-#                                    trader='test_trader_8', tforce=vega_pb2.Order.TimeInForce.GTT, expireInSecs=120)
-#     # assert CheckOrderOnStream(market=MarketID, trader='test_trader_8', size=5,
-#     #                           price=40, status=vega_pb2.Order.Status.Active, ordRef=ord_ref_1,
+# def test_MultiOrdsSameBuySellTraderGTTOrder(Limit_Order_Submit,
+# CheckOrderOnStream):
+#     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=15,
+#     price=55, side='Sell',
+#                                    trader='test_trader_8',
+#                                    tforce=vega_pb2.Order.TimeInForce.GTT,
+#                                    expireInSecs=120)
+#     # assert CheckOrderOnStream(market=MarketID,
+#     trader='test_trader_8', size=5,
+#     #                           price=40,
+#     status=vega_pb2.Order.Status.Active,
+#     ordRef=ord_ref_1,
 #     #                           tforce=vega_pb2.Order.TimeInForce.GTT,
-#     #                           ordtype=vega_pb2.Order.Type.LIMIT) is not None
-#     ord_ref_2 = Limit_Order_Submit(market=MarketID, size=15, price=53, side='Sell',
-#                                    trader='test_trader_9', tforce=vega_pb2.Order.TimeInForce.GTT, expireInSecs=120)
-#     ord_ref_3 = Limit_Order_Submit(market=MarketID, size=30, price=60, side='Buy',
-#                                    trader='test_trader_8', tforce=vega_pb2.Order.TimeInForce.GTT, expireInSecs=120)
+#     #                           ordtype=vega_pb2.Order.Type.LIMIT)
+#     is not None
+#     ord_ref_2 = Limit_Order_Submit(market=MarketID, size=15,
+#     price=53, side='Sell',
+#                                    trader='test_trader_9',
+#                                    tforce=vega_pb2.Order.TimeInForce.GTT,
+#                                    expireInSecs=120)
+#     ord_ref_3 = Limit_Order_Submit(market=MarketID,
+#     size=30,
+#                                    price=60, side='Buy',
+#                                    trader='test_trader_8',
+#                                    tforce=vega_pb2.Order.TimeInForce.GTT,
+#                                    expireInSecs=120)
 #     time.sleep(2)
-#     assert CheckOrderOnStream(market=MarketID, trader='test_trader_8', size=15,
-#                               price=50, status=vega_pb2.Order.Status.PartiallyFilled, ordRef=ord_ref_3,
+#     assert CheckOrderOnStream(market=MarketID,
+#     trader='test_trader_8',
+#     size=15,
+#                               price=50,
+#                               status=vega_pb2.Order.Status.PartiallyFilled,
+#                               ordRef=ord_ref_3,
 #                               tforce=vega_pb2.Order.TimeInForce.GTT,
 #                               ordtype=vega_pb2.Order.Type.LIMIT) is not None
 #
-#     assert CheckOrderOnStream(market=MarketID, trader='test_trader_9', size=15,
-#                               price=38, status=vega_pb2.Order.Status.Filled, ordRef=ord_ref_2,
+#     assert CheckOrderOnStream(market=MarketID, trader='test_trader_9',
+#     size=15,
+#                               price=38,
+#                               status=vega_pb2.Order.Status.Filled,
+#                               ordRef=ord_ref_2,
 #                               tforce=vega_pb2.Order.TimeInForce.GTT,
 #                               ordtype=vega_pb2.Order.Type.LIMIT) is not None
 
 def test_SubmitInvalidGTCOrder(Limit_Order_Submit_Exception):
-    Limit_Order_Submit_Exception(market=MarketID, size=21, price=22, side='Buy',
-                                   trader='test_trader_8', tforce=vega_pb2.Order.TimeInForce.GTC,expireInSecs=120,
-                                 errMsg = "non GTT order with expiry")
+    Limit_Order_Submit_Exception(market=MarketID, size=21,
+                                 price=22, side='Buy',
+                                 trader='test_trader_8',
+                                 tforce=vega_pb2.Order.TimeInForce.GTC,
+                                 expireInSecs=120,
+                                 errMsg="non GTT order with expiry")
+
 
 def test_SubmitZeroPriceGTCOrder(Limit_Order_Submit_Exception):
-    Limit_Order_Submit_Exception(market=MarketID, size=21, price=0, side='Buy',
-                                 trader='test_trader_8', tforce=vega_pb2.Order.TimeInForce.GTC,
-                                 errMsg="invalid limit order (missing required price")
+    Limit_Order_Submit_Exception(
+        market=MarketID,
+        size=21,
+        price=0, side='Buy',
+        trader='test_trader_8',
+        tforce=vega_pb2.Order.TimeInForce.GTC,
+        errMsg="invalid limit order (missing required price")
+
 
 def test_SubmitZeroSizeGTCOrder(Limit_Order_Submit_Exception):
-    Limit_Order_Submit_Exception(market=MarketID, size=0, price=100, side='Buy',
-                                 trader='test_trader_8', tforce=vega_pb2.Order.TimeInForce.GTC,
+    Limit_Order_Submit_Exception(market=MarketID, size=0,
+                                 price=100, side='Buy',
+                                 trader='test_trader_8',
+                                 tforce=vega_pb2.Order.TimeInForce.GTC,
                                  errMsg="order validation failed")
 
-def test_InvalidPartyGTCOrder(grpc_stub_trd,grpc_stub_trd_data,Limit_Order_Submit_Exception,CheckOrderOnStream):
-    ord_ref = Limit_Order_Submit_Exception(market=MarketID, size=10, price=10, side='Buy',
-                                 trader='anon', tforce=vega_pb2.Order.TimeInForce.GTC)
-    request = OrderByReferenceRequest()
-    request.reference = str(ord_ref)
-    #time.sleep(5)
-    # with pytest.raises(ValueError) as e_info:
-    #     try:
-    #         grpc_stub_trd_data.OrderByReference(request)
-    #     except grpc.RpcError as e:
-    #         if e.code() == grpc.StatusCode.INTERNAL:
-    #             st, metadata = exceptionHandler.get_status_metadata(e)
-    #         else:
-    #             raise e
-    #     except Exception as e:
-    #         raise e
-    # assert "abc" in str(e_info.value)
-    print(request.reference)
-    response = grpc_stub_trd_data.OrderByReference(request)
-    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    assert jsons['order']['status'] == 'Rejected', 'Invalid PartyId order not Rejected'
-    assert jsons['order']['reason'] == 'INVALID_PARTY_ID'
 
-
-
-
-
-def test_SameBuySellTraderGTTOrder(Limit_Order_Submit,CheckOrderOnStream):
-    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10, price=38, side='Buy',
-                                   trader='test_trader_8', tforce=vega_pb2.Order.TimeInForce.GTT, expireInSecs=120)
-    assert CheckOrderOnStream(market=MarketID, trader='test_trader_8', size=10,
-                              price=38, status=vega_pb2.Order.Status.Active, ordRef=ord_ref_1,
-                              tforce=vega_pb2.Order.TimeInForce.GTT,
-                              ordtype=vega_pb2.Order.Type.LIMIT) is not None
-    ord_ref_2 = Limit_Order_Submit(market=MarketID, size=10, price=38, side='Sell',
-                                   trader='test_trader_8', tforce=vega_pb2.Order.TimeInForce.GTT, expireInSecs=120)
-    assert CheckOrderOnStream(market=MarketID, trader='test_trader_8', size=10,
-                              price=38, status=vega_pb2.Order.Status.Stopped, ordRef=ord_ref_2,
-                              tforce=vega_pb2.Order.TimeInForce.GTT,
-                              ordtype=vega_pb2.Order.Type.LIMIT) is not None
-
-def test_InvalidPartyIdNotFilledGTTOrder(Limit_Order_Submit, Limit_Order_Submit_Exception,CheckOrderOnStream):
-    Limit_Order_Submit_Exception(market=MarketID, size=10, price=30, side='Sell',
-                                 trader='anon', tforce=vega_pb2.Order.TimeInForce.GTC)
-    ord_ref = Limit_Order_Submit(market=MarketID, size=10, price=30, side='Buy',
-                                   trader='test_trader_8', tforce=vega_pb2.Order.TimeInForce.GTT, expireInSecs=4)
-    time.sleep(3)
-    assert CheckOrderOnStream(market=MarketID, trader='test_trader_8', size=10,
-                              price=30, status=vega_pb2.Order.Status.Expired, ordRef=ord_ref,
-                              tforce=vega_pb2.Order.TimeInForce.GTT,
-                              ordtype=vega_pb2.Order.Type.LIMIT) is not None
-
-def test_NoFundsSubmitGTCOrder(grpc_stub_trd_data,Limit_Order_Submit):
-    ord_ref = Limit_Order_Submit(market=MarketID, size=10, price=10, side='Buy',
-                                           trader='nf_1_trader', tforce=vega_pb2.Order.TimeInForce.GTC)
+@pytest.mark.xfail(reason="Issue #809")
+def test_InvalidPartyGTCOrder(grpc_stub_trd, grpc_stub_trd_data,
+                              Limit_Order_Submit_Exception,
+                              CheckOrderOnStream):
+    ord_ref = \
+        Limit_Order_Submit_Exception(market=MarketID,
+                                     size=10,
+                                     price=10,
+                                     side='Buy',
+                                     trader='anon',
+                                     tforce=vega_pb2.Order.TimeInForce.GTC)
     request = OrderByReferenceRequest()
     request.reference = str(ord_ref)
     # time.sleep(5)
@@ -143,44 +135,152 @@ def test_NoFundsSubmitGTCOrder(grpc_stub_trd_data,Limit_Order_Submit):
     #         raise e
     # assert "abc" in str(e_info.value)
     print(request.reference)
-    print(conftest.tradersTokenDict['nf_1_trader'])
     response = grpc_stub_trd_data.OrderByReference(request)
-    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    assert jsons['order']['status'] == 'Rejected', 'Invalid PartyId order not Rejected'
-    assert jsons['order']['reason'] == 'MARGIN_CHECK_FAILED'
+    jsons = json.loads(MessageToJson(response,
+                                     including_default_value_fields=True))
+    assert jsons['order']['status'] == 'Rejected', \
+        'Invalid PartyId order not Rejected'
+    assert jsons['order']['reason'] == 'INVALID_PARTY_ID'
 
 
-def test_NoFundsSubmitGTTOrderAddFunds( grpc_stub_trd,grpc_stub_trd_data,wallet_create_auth,Limit_Order_Submit,CheckOrderOnStream):
-    ord_ref = Limit_Order_Submit(market=MarketID, size=10, price=30, side='Buy',
-                                 trader='nf_1_trader', tforce=vega_pb2.Order.TimeInForce.GTT, expireInSecs=10)
-    token = wallet_create_auth('nf_1_trader', conftest.good_pass)
-    req = NotifyTraderAccountRequest(
-        notif=vega_pb2.NotifyTraderAccount(traderID=token, amount=10000000)
-    )
-    response = grpc_stub_trd.NotifyTraderAccount(req)
-    assert (str(response).rstrip('\n') == "submitted: true")
-    conftest.tradersTokenDict['nf_1_trader'] = token
-
-    #request = OrderByReferenceRequest()
-    #request.reference = ord_ref
-    #time.sleep(2)
-    #response =grpc_stub_trd_data.OrderByReference(request)
-    #jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    #assert jsons['order']['status'] == 'Rejected', 'Insufficient Funds order not Rejected'
-    #assert jsons['order']['reason'] == 'MARGIN_CHECK_FAILED'
-    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10, price=30, side='Buy',
-                                   trader='nf_1_trader', tforce=vega_pb2.Order.TimeInForce.GTT, expireInSecs=120)
-    assert CheckOrderOnStream(market=MarketID, trader='nf_1_trader', size=10,
-                              price=30, status=vega_pb2.Order.Status.Active, ordRef=ord_ref_1,
+def test_SameBuySellTraderGTTOrder(Limit_Order_Submit,
+                                   CheckOrderOnStream):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10,
+                                   price=38,
+                                   side='Buy',
+                                   trader='test_trader_8',
+                                   tforce=vega_pb2.Order.TimeInForce.GTT,
+                                   expireInSecs=120)
+    assert CheckOrderOnStream(market=MarketID, trader='test_trader_8',
+                              size=10,
+                              price=38,
+                              status=vega_pb2.Order.Status.Active,
+                              ordRef=ord_ref_1,
+                              tforce=vega_pb2.Order.TimeInForce.GTT,
+                              ordtype=vega_pb2.Order.Type.LIMIT) is not None
+    ord_ref_2 = Limit_Order_Submit(market=MarketID, size=10,
+                                   price=38, side='Sell',
+                                   trader='test_trader_8',
+                                   tforce=vega_pb2.Order.TimeInForce.GTT,
+                                   expireInSecs=120)
+    assert CheckOrderOnStream(market=MarketID, trader='test_trader_8',
+                              size=10,
+                              price=38,
+                              status=vega_pb2.Order.Status.Stopped,
+                              ordRef=ord_ref_2,
                               tforce=vega_pb2.Order.TimeInForce.GTT,
                               ordtype=vega_pb2.Order.Type.LIMIT) is not None
 
+
+def test_InvalidPartyIdNotFilledGTTOrder(Limit_Order_Submit,
+                                         Limit_Order_Submit_Exception,
+                                         CheckOrderOnStream):
+    Limit_Order_Submit_Exception(market=MarketID,
+                                 size=10,
+                                 price=30,
+                                 side='Sell',
+                                 trader='anon',
+                                 tforce=vega_pb2.Order.TimeInForce.GTC)
+    ord_ref = Limit_Order_Submit(market=MarketID, size=10,
+                                 price=30,
+                                 side='Buy',
+                                 trader='test_trader_8',
+                                 tforce=vega_pb2.Order.TimeInForce.GTT,
+                                 expireInSecs=4)
+    time.sleep(3)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='test_trader_8',
+                              size=10,
+                              price=30,
+                              status=vega_pb2.Order.Status.Expired,
+                              ordRef=ord_ref,
+                              tforce=vega_pb2.Order.TimeInForce.GTT,
+                              ordtype=vega_pb2.Order.Type.LIMIT) is not None
+
+
+@pytest.mark.xfail(reason="Issue #809")
+def test_NoFundsSubmitGTCOrder(grpc_stub_trd_data,
+                               Limit_Order_Submit):
+    ord_ref = Limit_Order_Submit(market=MarketID,
+                                 size=10,
+                                 price=10,
+                                 side='Buy',
+                                 trader='nf_1_trader',
+                                 tforce=vega_pb2.Order.TimeInForce.GTC)
+    request = OrderByReferenceRequest()
+    request.reference = str(ord_ref)
+    # time.sleep(5)
+    # with pytest.raises(ValueError) as e_info:
+    #     try:
+    #         grpc_stub_trd_data.OrderByReference(request)
+    #     except grpc.RpcError as e:
+    #         if e.code() == grpc.StatusCode.INTERNAL:
+    #             st, metadata = exceptionHandler.get_status_metadata(e)
+    #         else:
+    #             raise e
+    #     except Exception as e:
+    #         raise e
+    # assert "abc" in str(e_info.value)
+    #print(request.reference)
+    #print(conftest.tradersTokenDict['nf_1_trader'])
+    response = grpc_stub_trd_data.OrderByReference(request)
+    jsons = json.loads(MessageToJson(response,
+                                     including_default_value_fields=True))
+    assert \
+        jsons['order']['status'] \
+        == 'Rejected', 'Invalid PartyId order not Rejected'
+    assert \
+        jsons['order']['reason'] == 'MARGIN_CHECK_FAILED'
+
+
+def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
+                                       grpc_stub_trd_data,
+                                       wallet_create_auth,
+                                       Limit_Order_Submit,
+                                       CheckOrderOnStream):
+    Limit_Order_Submit(market=MarketID, size=10,
+                       price=30,
+                       side='Buy',
+                       trader='nf_1_trader',
+                       tforce=vega_pb2.Order.TimeInForce.GTT,
+                       expireInSecs=10)
+    token = wallet_create_auth('nf_1_trader',
+                               conftest.good_pass)
+    req = NotifyTraderAccountRequest(
+        notif=vega_pb2.NotifyTraderAccount(traderID=token,
+                                           amount=10000000)
+    )
+    response = grpc_stub_trd.NotifyTraderAccount(req)
+    assert str(response).rstrip('\n') == "submitted: true"
+    conftest.tradersTokenDict['nf_1_trader'] = token
+
+    # request = OrderByReferenceRequest()
+    # request.reference = ord_ref
+    # time.sleep(2)
+    # response =grpc_stub_trd_data.OrderByReference(request)
+    # jsons = json.loads(MessageToJson(response,
+    # including_default_value_fields=True))
+    # assert jsons['order']['status'] == 'Rejected',
+    # 'Insufficient Funds order not Rejected'
+    # assert jsons['order']['reason'] ==
+    # 'MARGIN_CHECK_FAILED'
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10, price=30,
+                                   side='Buy',
+                                   trader='nf_1_trader',
+                                   tforce=vega_pb2.Order.TimeInForce.GTT,
+                                   expireInSecs=120)
+    assert CheckOrderOnStream(market=MarketID, trader='nf_1_trader',
+                              size=10,
+                              price=30, status=vega_pb2.Order.Status.Active,
+                              ordRef=ord_ref_1,
+                              tforce=vega_pb2.Order.TimeInForce.GTT,
+                              ordtype=vega_pb2.Order.Type.LIMIT) is not None
+
+
 def test_SubmitNegativePriceLimitOrder(Limit_Order_Submit_Exception):
-    assert "Value out of range: -1" == Limit_Order_Submit_Exception(market=MarketID, size=21, price=-1, side='Buy',
-                                 trader='test_trader_8', tforce=vega_pb2.Order.TimeInForce.GTC
-                                 )
-
-
-
-
-
+    assert "Value out of range: -1" == \
+           Limit_Order_Submit_Exception(market=MarketID,
+                                        size=21, price=-1, side='Buy',
+                                        trader='test_trader_8',
+                                        tforce=vega_pb2.Order.TimeInForce.GTC
+                                        )
