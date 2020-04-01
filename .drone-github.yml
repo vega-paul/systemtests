@@ -39,11 +39,11 @@ steps:
     depends_on:
       - markdownspellcheck
       - test
-    when:
-      ref:
-        - refs/heads/master
-        - refs/heads/develop
-        - refs/tags/*
+    # when:
+    #   ref:
+    #     - refs/heads/master
+    #     - refs/heads/develop
+    #     - refs/tags/*
 
 volumes:
   - name: dockersock
