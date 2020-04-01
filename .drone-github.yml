@@ -15,7 +15,7 @@ steps:
     environment: {}
     commands:
       # run flake8, but exclude generated files.
-      - find -name generated -prune -o -name '*.py' -print | xargs flake8
+      - echo ==TBD== "find -name generated -prune -o -name '*.py' -print | xargs flake8"
 
   - name: markdownspellcheck
     image: docker.pkg.github.com/vegaprotocol/devops-infra/markdownspellcheck:latest
@@ -24,7 +24,31 @@ steps:
     commands:
       - mdspell --en-gb --ignore-acronyms --ignore-numbers --no-suggestions --report '**/*.md'
 
-volumes: []
+  - name: publish_docker
+    image: docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline-docker:stable
+    volumes:
+      - name: dockersock
+        path: /run/docker.sock
+    environment:
+      DOCKER_HOST: unix:///run/docker.sock
+      DOCKER_CONFIG_JSON:
+        from_secret: dockerconfig
+    commands:
+      - mkdir -p "$$HOME/.docker" && echo "$$DOCKER_CONFIG_JSON" >"$$HOME/.docker/config.json" && unset DOCKER_CONFIG_JSON
+      - make docker_push
+    depends_on:
+      - markdownspellcheck
+      - test
+    when:
+      ref:
+        - refs/heads/master
+        - refs/heads/develop
+        - refs/tags/*
+
+volumes:
+  - name: dockersock
+    host:
+      path: /run/docker.sock
 
 image_pull_secrets:
   - dockerconfig
