@@ -16,6 +16,7 @@ import vega_pb2
 from trading_pb2 import CancelOrderRequest
 from trading_pb2 import SubmitOrderRequest
 from trading_pb2 import OrdersSubscribeRequest
+from trading_pb2 import OrderByIDRequest
 from trading_pb2 import SubmitTransactionRequest
 from trading_pb2 import VegaTimeResponse
 
@@ -408,6 +409,7 @@ def Cancel_Order(grpc_stub_trd):
         json_resp = json.loads(
             MessageToJson(response,
                           including_default_value_fields=True))
+        print(json_resp)
         assert (json_resp['pendingOrder']['status'] == 'Cancelled')
 
     return _Cancel_Order
@@ -496,3 +498,15 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
             assert errMsg in str(e_info.value)
 
     return _Limit_Order_Submit_Exception
+
+@pytest.fixture(scope='module')
+def Get_Order_ById(grpc_stub_trd_data):
+    def _Get_Order_ById(orderId):
+        request = OrderByIDRequest(
+            orderID=str(orderId))
+        response = grpc_stub_trd_data.OrderByID(request)
+        jsons = json.loads(
+            MessageToJson(
+                response, including_default_value_fields=True))
+        return jsons
+    return _Get_Order_ById

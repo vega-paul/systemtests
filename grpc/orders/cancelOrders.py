@@ -1,7 +1,9 @@
 import os
 import sys
 import pytest
+import time
 import conftest
+
 sys.path.append(os.path.abspath('grpc'))
 sys.path.append(os.path.abspath('grpc/generated'))
 import vega_pb2
@@ -24,9 +26,9 @@ def createWallets_topUpAccounts(grpc_stub_trd, wallet_create_auth,
         assert str(response).rstrip('\n') == "submitted: true"
         conftest.tradersTokenDict[trader] = token
 
-
+@pytest.mark.xfail(reason="Issue #813")
 def test_CancelGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
-                        Cancel_Order):
+                        Cancel_Order, Get_Order_ById):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
                                    trader='c_ord_tt1',
@@ -39,10 +41,14 @@ def test_CancelGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
                                ordtype=vega_pb2.Order.Type.LIMIT)
     assert isinstance(ordId, str)
     Cancel_Order(market=MarketID, trader='c_ord_tt1', orderId=ordId)
+    time.sleep(1)
+    response = Get_Order_ById(ordId)
+    assert response.get('status') == 'Cancelled'
 
 
+@pytest.mark.xfail(reason="Issue #813")
 def test_CancelGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
-                        Cancel_Order):
+                        Cancel_Order, Get_Order_ById):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10,
                                    price=40, side='Sell',
                                    trader='c_ord_tt2',
@@ -56,10 +62,14 @@ def test_CancelGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                ordtype=vega_pb2.Order.Type.LIMIT)
     assert isinstance(ordId, str)
     Cancel_Order(market=MarketID, trader='c_ord_tt2', orderId=ordId)
+    time.sleep(1)
+    response = Get_Order_ById(ordId)
+    assert response.get('status') == 'Cancelled'
 
 
 def test_CancelPartiallyFilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
-                                       Market_Order_Submit, Cancel_Order):
+                                       Market_Order_Submit, Cancel_Order,
+                                       Get_Order_ById):
     Limit_Order_Submit(market=MarketID, size=5, price=41,
                        side='Sell',
                        trader='c_ord_tt3',
@@ -74,10 +84,14 @@ def test_CancelPartiallyFilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                tforce=vega_pb2.Order.TimeInForce.IOC,
                                ordtype=vega_pb2.Order.Type.MARKET)
     Cancel_Order(market=MarketID, trader='c_ord_tt4', orderId=ordId)
+    time.sleep(1)
+    response = Get_Order_ById(ordId)
+    assert response.get('status') == 'PartiallyFilled'
 
 
 def test_CancelPartiallyFilledGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
-                                       Cancel_Order, Market_Order_Submit):
+                                       Cancel_Order, Market_Order_Submit,
+                                       Get_Order_ById):
     ord_ref = Limit_Order_Submit(market=MarketID, size=50,
                                  price=25, side='Buy',
                                  trader='c_ord_tt1',
@@ -94,10 +108,13 @@ def test_CancelPartiallyFilledGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
                                ordtype=vega_pb2.Order.Type.LIMIT)
     assert isinstance(ordId, str)
     Cancel_Order(market=MarketID, trader='c_ord_tt1', orderId=ordId)
+    time.sleep(1)
+    response = Get_Order_ById(ordId)
+    assert response.get('status') == 'Active'
 
 
 def test_CancelFilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
-                              Exception_Order_Cancellation):
+                              Exception_Order_Cancellation, Get_Order_ById):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10, price=40,
                                    side='Buy',
                                    trader='c_ord_tt4',
@@ -121,10 +138,12 @@ def test_CancelFilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
     Exception_Order_Cancellation(market=MarketID, trader='c_ord_tt5',
                                  orderId=ordId,
                                  errMsg="cancel order failure")
+    response = Get_Order_ById(ordId)
+    assert response.get('status') == 'Filled'
 
 
 def test_CancelFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
-                              Exception_Order_Cancellation):
+                              Exception_Order_Cancellation, Get_Order_ById):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10,
                                    price=41,
                                    side='Buy',
@@ -150,11 +169,13 @@ def test_CancelFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
     assert isinstance(ordId, str)
     Exception_Order_Cancellation(market=MarketID, trader='c_ord_tt5',
                                  orderId=ordId, errMsg="cancel order failure")
+    response = Get_Order_ById(ordId)
+    assert response.get('status') == 'Filled'
 
 
 def test_CancelFilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
                               Market_Order_Submit,
-                              Exception_Order_Cancellation):
+                              Exception_Order_Cancellation, Get_Order_ById):
     Limit_Order_Submit(market=MarketID, size=5,
                        price=41,
                        side='Sell',
@@ -176,11 +197,13 @@ def test_CancelFilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
     assert isinstance(ordId, str)
     Exception_Order_Cancellation(market=MarketID, trader='c_ord_tt4',
                                  orderId=ordId, errMsg="cancel order failure")
+    response = Get_Order_ById(ordId)
+    assert response.get('status') == 'Filled'
 
 
 def test_CancelFilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
                               CheckOrderOnStream,
-                              Exception_Order_Cancellation):
+                              Exception_Order_Cancellation, Get_Order_ById):
     Limit_Order_Submit(market=MarketID, size=15, price=42,
                        side='Buy',
                        trader='c_ord_tt4',
@@ -197,6 +220,32 @@ def test_CancelFilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
                                ordtype=vega_pb2.Order.Type.MARKET)
     Exception_Order_Cancellation(market=MarketID, trader='c_ord_tt5',
                                  orderId=ordId, errMsg="cancel order failure")
+    response = Get_Order_ById(ordId)
+    assert response.get('status') == 'Filled'
+
+
+@pytest.mark.xfail(reason="Issue #814")
+def test_CancelExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
+                               Exception_Order_Cancellation,
+                               Get_Order_ById):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=300, price=40,
+                                   side='Sell',
+                                   trader='c_ord_tt1',
+                                   tforce=vega_pb2.Order.TimeInForce.GTT,
+                                   expireInSecs=4)
+    time.sleep(3)
+    ordId = CheckOrderOnStream(market=MarketID, trader='c_ord_tt1',
+                               size=300,
+                               price=40,
+                               status=vega_pb2.Order.Status.Expired,
+                               ordRef=ord_ref_1,
+                               tforce=vega_pb2.Order.TimeInForce.GTT,
+                               ordtype=vega_pb2.Order.Type.LIMIT)
+    Exception_Order_Cancellation(market=MarketID, trader='c_ord_tt1',
+                                 orderId=ordId, errMsg="cancel order failure")
+    # Cancel_Order(market=MarketID, trader='c_ord_tt1', orderId=ordId)
+    response = Get_Order_ById(ordId)
+    assert response.get('status') == 'Expired'
 
 
 def test_CancelInvalidOrderId(Exception_Order_Cancellation):
@@ -230,4 +279,44 @@ def test_CancelInvalidMarketId(Limit_Order_Submit,
     assert isinstance(ordId, str)
     Exception_Order_Cancellation(market=MarketID_1,
                                  trader='c_ord_tt1',
+                                 orderId=ordId, errMsg="cancel order failure")
+
+
+def test_CancelIncorrectPartyId(Limit_Order_Submit,
+                                CheckOrderOnStream,
+                                Exception_Order_Cancellation):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
+                                   price=25, side='Buy',
+                                   trader='c_ord_tt1',
+                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+    ordId = CheckOrderOnStream(market=MarketID, trader='c_ord_tt1',
+                               size=19,
+                               price=25,
+                               status=vega_pb2.Order.Status.Active,
+                               ordRef=ord_ref_1,
+                               tforce=vega_pb2.Order.TimeInForce.GTC,
+                               ordtype=vega_pb2.Order.Type.LIMIT)
+    assert isinstance(ordId, str)
+    Exception_Order_Cancellation(market=MarketID,
+                                 trader='c_ord_tt2',
+                                 orderId=ordId, errMsg="cancel order failure")
+
+
+def test_CancelNonExistPartyId(Limit_Order_Submit,
+                                CheckOrderOnStream,
+                                Exception_Order_Cancellation):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
+                                   price=25, side='Buy',
+                                   trader='c_ord_tt1',
+                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+    ordId = CheckOrderOnStream(market=MarketID, trader='c_ord_tt1',
+                               size=19,
+                               price=25,
+                               status=vega_pb2.Order.Status.Active,
+                               ordRef=ord_ref_1,
+                               tforce=vega_pb2.Order.TimeInForce.GTC,
+                               ordtype=vega_pb2.Order.Type.LIMIT)
+    assert isinstance(ordId, str)
+    Exception_Order_Cancellation(market=MarketID,
+                                 trader='anon',
                                  orderId=ordId, errMsg="cancel order failure")
