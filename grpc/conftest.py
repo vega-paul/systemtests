@@ -48,7 +48,7 @@ def vega_tendermint_start_up():
     #      # os.system('/src/tendermint/tendermint_v.0.32.9 node &')
     #      # os.system('/src/go/bin/vega wallet service run &')
     #
-    # pass
+    pass
     # os.system('rm -rf "$HOME/.vega/"*store')
     # os.system('$HOME/go/bin/vega node &')
     # os.system('$HOME/tendermint/tendermint_v.0.32.9 unsafe_reset_all')
