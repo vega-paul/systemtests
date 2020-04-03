@@ -42,8 +42,6 @@ steps:
     when:
       ref:
         - refs/heads/master
-        - refs/heads/develop
-        - refs/tags/*
 
 volumes:
   - name: dockersock
