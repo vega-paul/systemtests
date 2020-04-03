@@ -2,21 +2,26 @@ import os
 import sys
 import pytest
 import time
+import json
 import conftest
 
 sys.path.append(os.path.abspath('grpc'))
 sys.path.append(os.path.abspath('grpc/generated'))
 import vega_pb2
 from trading_pb2 import NotifyTraderAccountRequest
+from trading_pb2 import PositionsByPartyRequest
+from trading_pb2 import PartyAccountsRequest
+from google.protobuf.json_format import MessageToJson
 
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 MarketID_1 = 'LBXRA65PN4FN5HBWRI2YBCOYDG2PBGYU'
 
-
-@pytest.fixture(scope='function', autouse=True)
-def createWallets_topUpAccounts(grpc_stub_trd, wallet_create_auth,
+tradersBTCBal = {}
+@pytest.fixture(scope='module', autouse=True)
+def createWallets_topUpAccounts(grpc_stub_trd, GetAccBalance,
+                                wallet_create_auth,
                                 traders=['c_ord_tt1', 'c_ord_tt2', 'c_ord_tt3',
-                                         'c_ord_tt4', 'c_ord_tt5']):
+                                         'c_ord_tt4', 'c_ord_tt5', 'c_ord_tt6']):
     for trader in traders:
         token = wallet_create_auth(trader, conftest.good_pass)
         req = NotifyTraderAccountRequest(
@@ -25,44 +30,47 @@ def createWallets_topUpAccounts(grpc_stub_trd, wallet_create_auth,
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert str(response).rstrip('\n') == "submitted: true"
         conftest.tradersTokenDict[trader] = token
+        print(trader, " - ", token)
+    tradersBTCBal['c_ord_tt6'] = GetAccBalance(market='!', trader='c_ord_tt6', asset="BTC")
+    print(tradersBTCBal['c_ord_tt6'])
 
-@pytest.mark.xfail(reason="Issue #813")
+
 def test_CancelGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
                         Cancel_Order, Get_Order_ById):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
-                                   trader='c_ord_tt1',
+                                   trader='c_ord_tt6',
                                    tforce=vega_pb2.Order.TimeInForce.GTC)
-    ordId = CheckOrderOnStream(market=MarketID, trader='c_ord_tt1',
+    ordId = CheckOrderOnStream(market=MarketID, trader='c_ord_tt6',
                                size=19,
                                price=25, status=vega_pb2.Order.Status.Active,
                                ordRef=ord_ref_1,
                                tforce=vega_pb2.Order.TimeInForce.GTC,
                                ordtype=vega_pb2.Order.Type.LIMIT)
     assert isinstance(ordId, str)
-    Cancel_Order(market=MarketID, trader='c_ord_tt1', orderId=ordId)
-    time.sleep(1)
+    Cancel_Order(market=MarketID, trader='c_ord_tt6', orderId=ordId)
+    time.sleep(3)
     response = Get_Order_ById(ordId)
     assert response.get('status') == 'Cancelled'
 
 
-@pytest.mark.xfail(reason="Issue #813")
 def test_CancelGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                         Cancel_Order, Get_Order_ById):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10,
                                    price=40, side='Sell',
-                                   trader='c_ord_tt2',
+                                   trader='c_ord_tt6',
                                    tforce=vega_pb2.Order.TimeInForce.GTT,
                                    expireInSecs=120)
-    ordId = CheckOrderOnStream(market=MarketID, trader='c_ord_tt2',
+    ordId = CheckOrderOnStream(market=MarketID, trader='c_ord_tt6',
                                size=10,
                                price=40, status=vega_pb2.Order.Status.Active,
                                ordRef=ord_ref_1,
                                tforce=vega_pb2.Order.TimeInForce.GTT,
                                ordtype=vega_pb2.Order.Type.LIMIT)
     assert isinstance(ordId, str)
-    Cancel_Order(market=MarketID, trader='c_ord_tt2', orderId=ordId)
-    time.sleep(1)
+    time.sleep(2)
+    Cancel_Order(market=MarketID, trader='c_ord_tt6', orderId=ordId)
+    time.sleep(3)
     response = Get_Order_ById(ordId)
     assert response.get('status') == 'Cancelled'
 
@@ -83,6 +91,7 @@ def test_CancelPartiallyFilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                status=vega_pb2.Order.Status.PartiallyFilled,
                                tforce=vega_pb2.Order.TimeInForce.IOC,
                                ordtype=vega_pb2.Order.Type.MARKET)
+    time.sleep(2)
     Cancel_Order(market=MarketID, trader='c_ord_tt4', orderId=ordId)
     time.sleep(1)
     response = Get_Order_ById(ordId)
@@ -108,9 +117,9 @@ def test_CancelPartiallyFilledGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
                                ordtype=vega_pb2.Order.Type.LIMIT)
     assert isinstance(ordId, str)
     Cancel_Order(market=MarketID, trader='c_ord_tt1', orderId=ordId)
-    time.sleep(1)
+    time.sleep(2)
     response = Get_Order_ById(ordId)
-    assert response.get('status') == 'Active'
+    assert response.get('status') == 'Cancelled'
 
 
 def test_CancelFilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
@@ -224,9 +233,9 @@ def test_CancelFilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
     assert response.get('status') == 'Filled'
 
 
-@pytest.mark.xfail(reason="Issue #814")
+
 def test_CancelExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
-                               Exception_Order_Cancellation,
+                               Cancel_Order,
                                Get_Order_ById):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=300, price=40,
                                    side='Sell',
@@ -241,9 +250,10 @@ def test_CancelExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                ordRef=ord_ref_1,
                                tforce=vega_pb2.Order.TimeInForce.GTT,
                                ordtype=vega_pb2.Order.Type.LIMIT)
-    Exception_Order_Cancellation(market=MarketID, trader='c_ord_tt1',
-                                 orderId=ordId, errMsg="cancel order failure")
-    # Cancel_Order(market=MarketID, trader='c_ord_tt1', orderId=ordId)
+    # Exception_Order_Cancellation(market=MarketID, trader='c_ord_tt1',
+    #                             orderId=ordId, errMsg="cancel order failure")
+    Cancel_Order(market=MarketID, trader='c_ord_tt1', orderId=ordId)
+    time.sleep(3)
     response = Get_Order_ById(ordId)
     assert response.get('status') == 'Expired'
 
@@ -303,8 +313,8 @@ def test_CancelIncorrectPartyId(Limit_Order_Submit,
 
 
 def test_CancelNonExistPartyId(Limit_Order_Submit,
-                                CheckOrderOnStream,
-                                Exception_Order_Cancellation):
+                               CheckOrderOnStream,
+                               Exception_Order_Cancellation):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
                                    trader='c_ord_tt1',
@@ -320,3 +330,32 @@ def test_CancelNonExistPartyId(Limit_Order_Submit,
     Exception_Order_Cancellation(market=MarketID,
                                  trader='anon',
                                  orderId=ordId, errMsg="cancel order failure")
+
+
+def test_CheckPositionsAccountsForCancelledOrders(grpc_stub_trd_data):
+    request = PositionsByPartyRequest(
+        partyID=conftest.tradersTokenDict['c_ord_tt6'])
+    response = grpc_stub_trd_data.PositionsByParty(request)
+    jsons = json.loads(MessageToJson(response,
+                                     including_default_value_fields=True))
+    assert (abs(int(jsons['positions'][0]['openVolume'])) == 0)
+    assert (abs(int(jsons['positions'][0]['unrealisedPNL'])) == 0)
+    assert (abs(int(jsons['positions'][0]['realisedPNL'])) == 0)
+    assert (int(jsons['positions'][0]['averageEntryPrice']) == 0)
+    request = PartyAccountsRequest(partyID=conftest.tradersTokenDict['c_ord_tt6'])
+    response = grpc_stub_trd_data.PartyAccounts(request)
+    if response:
+        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+        i = 0
+        print(jsons['accounts'])
+        for i in range(0, len(jsons['accounts'])):
+            if 'type' in jsons['accounts'][i]:
+                if jsons['accounts'][i]['type'] == 'GENERAL' and (
+                        jsons['accounts'][i]['asset'] == 'BTC'
+                        or jsons['accounts'][i]['asset'] == 'VUSD') :
+                    assert tradersBTCBal['c_ord_tt6'] == int(jsons['accounts'][i]['balance'])
+                elif jsons['accounts'][i]['type'] == 'MARGIN':
+                    assert 0 == int(jsons['accounts'][i]['balance']),\
+                        "Margin not set to 0"
+    else:
+        assert False

@@ -4,11 +4,10 @@ import sys
 import os
 import base64
 import binascii
-import requests
 import json
+import requests
 import time
 from typing import Any, Dict, List
-
 sys.path.append(os.path.abspath('grpc'))
 sys.path.append(os.path.abspath('grpc/generated'))
 from google.protobuf.json_format import MessageToJson
@@ -18,7 +17,9 @@ from trading_pb2 import SubmitOrderRequest
 from trading_pb2 import OrdersSubscribeRequest
 from trading_pb2 import OrderByIDRequest
 from trading_pb2 import SubmitTransactionRequest
+from trading_pb2 import AccountsSubscribeRequest
 from trading_pb2 import VegaTimeResponse
+from trading_pb2 import WithdrawRequest
 
 vt_req = VegaTimeResponse()
 import exceptionHandler
@@ -47,7 +48,7 @@ def vega_tendermint_start_up():
     #      # os.system('/src/tendermint/tendermint_v.0.32.9 node &')
     #      # os.system('/src/go/bin/vega wallet service run &')
     #
-    pass
+    # pass
     # os.system('rm -rf "$HOME/.vega/"*store')
     # os.system('$HOME/go/bin/vega node &')
     # os.system('$HOME/tendermint/tendermint_v.0.32.9 unsafe_reset_all')
@@ -100,11 +101,21 @@ def orders_subscribe_req(grpc_stub_trd_data):
     return _orders_subscribe_req
 
 
+@pytest.fixture(scope='module')
+def accounts_subscribe_req(grpc_stub_trd_data):
+    def _accounts_subscribe_req(market, pubKey, asset):
+        accounts_sub_req = AccountsSubscribeRequest(marketID=market, partyID=pubKey, asset=asset)
+        accounts_sub_req.type = vega_pb2.AccountType.GENERAL
+        return grpc_stub_trd_data.AccountsSubscribe(accounts_sub_req)
+
+    return _accounts_subscribe_req
+
+
 class WalletClient(object):
 
     def __init__(
-            self,
-            url: str
+        self,
+        url: str
     ):
         self.token = ""
         self.url = url
@@ -117,9 +128,9 @@ class WalletClient(object):
         return {"Authorization": "Bearer " + self.token}
 
     def create(
-            self,
-            walletname: str,
-            passphrase: str
+        self,
+        walletname: str,
+        passphrase: str
     ) -> requests.Response:
         """
         Create a wallet using a wallet name and a passphrase. If a wallet
@@ -130,17 +141,18 @@ class WalletClient(object):
             "wallet": walletname,
             "passphrase": passphrase
         }
-        r = self._httpsession.post(self.url + "/api/v1/wallets", json=req)
+        url = "{}/api/v1/wallets".format(self.url)
+        r = self._httpsession.post(url, json=req)
         if r.status_code != 200:
             self.token = ""
         else:
-            self.token = r.json()["Data"]
+            self.token = r.json()["token"]
         return r
 
     def login(
-            self,
-            walletname: str,
-            passphrase: str
+        self,
+        walletname: str,
+        passphrase: str
     ) -> requests.Response:
         """
         Log in to an existing wallet. If the wallet does not exist, or if the
@@ -151,48 +163,110 @@ class WalletClient(object):
             "wallet": walletname,
             "passphrase": passphrase
         }
-        r = self._httpsession.post(
-            "{}/api/v1/auth/token".format(self.url), json=req)
+        url = "{}/api/v1/auth/token".format(self.url)
+        r = self._httpsession.post(url, json=req)
         if r.status_code == 200:
-            self.token = r.json()["Data"]
+            self.token = r.json()["token"]
         else:
             self.token = ""
         return r
 
     def logout(self) -> requests.Response:
-        r = self._httpsession.delete(
-            "{}/api/v1/auth/token".format(self.url), headers=self._header())
+        """
+        Log out from a wallet. The token is deleted from the WalletClient
+        object.
+        """
+        url = "{}/api/v1/auth/token".format(self.url)
+        r = self._httpsession.delete(url, headers=self._header())
         if r.status_code == 200:
             self.token = ""
         return r
 
+    def getkey(
+        self,
+        pubKey: str
+    ) -> requests.Response:
+        """
+        Get keypair information (excluding private key).
+
+        pubKey must be a hex-encoded string.
+        """
+        url = "{}/api/v1/keys/{}".format(self.url, pubKey)
+        return self._httpsession.get(url, headers=self._header())
+
+    def taintkey(
+        self,
+        pubKey: str,
+        passphrase: str
+    ) -> requests.Response:
+        """
+        Label a keypair as tainted.
+
+        pubKey must be a hex-encoded string.
+        """
+        req = {
+            "passphrase": passphrase
+        }
+        url = "{}/api/v1/keys/{}/taint".format(self.url, pubKey)
+        return self._httpsession.put(url, headers=self._header(), json=req)
+
     def listkeys(self) -> requests.Response:
-        return self._httpsession.get(
-            "{}/api/v1/keys".format(self.url), headers=self._header())
+        """
+        List information (excluding private keys) on all keypairs.
+        """
+        url = "{}/api/v1/keys".format(self.url)
+        return self._httpsession.get(url, headers=self._header())
 
     def generatekey(
-            self,
-            passphrase: str,
-            metadata: List[Dict[str, str]]
+        self,
+        passphrase: str,
+        metadata: List[Dict[str, str]]
     ) -> requests.Response:
+        """
+        Generate a new keypair with the given metadata.
+        """
         req = {
             "passphrase": passphrase,
             "meta": metadata
         }
-        return self._httpsession.post(
-            "{}/api/v1/keys".format(self.url), json=req,
-            headers=self._header())
+        url = "{}/api/v1/keys".format(self.url)
+        return self._httpsession.post(url, headers=self._header(), json=req)
 
     def signtx(self, tx, pubKey) -> requests.Response:
+        """
+        Sign a transaction.
+
+        tx must be a base64-encoded string, e.g.
+        tx = base64.b64encode(b"someblob").decode("ascii")
+
+        pubKey must be a hex-encoded string.
+        """
         req = {
             "tx": tx,
             "pubKey": pubKey,
             "propagate": False
         }
-        return self._httpsession.post(
-            "{}/api/v1/messages".format(self.url), headers=self._header(),
-            json=req)
+        url = "{}/api/v1/messages".format(self.url)
+        return self._httpsession.post(url, headers=self._header(), json=req)
 
+    def updatekeymetadata(
+        self,
+        pubKey: str,
+        passphrase: str,
+        metadata: List[Dict[str, str]]
+    ) -> requests.Response:
+        """
+        Update the metadata for a keypair. Any existing metadata is removed,
+        and replaced with the supplied metadata.
+
+        pubKey must be a hex-encoded string.
+        """
+        req = {
+            "passphrase": passphrase,
+            "meta": metadata
+        }
+        url = "{}/api/v1/keys/{}/metadata".format(self.url, pubKey)
+        return self._httpsession.put(url, headers=self._header(), json=req)
 
 @pytest.fixture(scope='module')
 def wallet_sign_tx():
@@ -205,10 +279,9 @@ def wallet_sign_tx():
             r = wallet.signtx(tnx, pubKey)
             if r.status_code != 200:
                 sys.exit("Failed to sign tx")
-            return r.json()["Data"]
+            return r.json()["signedTx"]
 
     return _wallet_sign_tx
-
 
 @pytest.fixture(scope='module')
 def wallet_create_auth():
@@ -228,19 +301,46 @@ def wallet_create_auth():
         if r.status_code != 200:
             sys.exit("Failed to list wallet keypairs")
 
-        keypairs = r.json()["Data"]
+        keypairs = r.json()["keys"]
         if len(keypairs) == 0:
             # zero keypairs. create one.
             r = wallet.generatekey(wpass, [])
             if r.status_code != 200:
                 sys.exit("Failed to generate keypair")
-            pubKey = r.json()["Data"]
+            pubKey = r.json()["key"].get('pub')
         else:
             # one or more keypairs. use the zeroth one.
-            pubKey = keypairs[0]["pub"]
+            pubKey = keypairs[0]['pub']
         return pubKey
 
     return _wallet_create_auth
+
+
+@pytest.fixture(scope='module')
+def wallet_new_token():
+    def _wallet_new_token(wname, wpass):
+        wallet = WalletClient(ENVS[ENV]["authv2server"])
+
+        # attempt login
+        r = wallet.login(wname, wpass)
+        if r.status_code != 200:
+            # failed. try creating a wallet
+            r = wallet.create(wname, wpass)
+            if r.status_code != 200:
+                sys.exit("Failed to login or create a wallet")
+
+        # get list of keypairs
+        r = wallet.listkeys()
+        if r.status_code != 200:
+            sys.exit("Failed to list wallet keypairs")
+
+        r = wallet.generatekey(wpass, [])
+        if r.status_code != 200:
+                sys.exit("Failed to generate keypair")
+        pubKey = r.json()["key"].get('pub')
+        return pubKey
+
+    return _wallet_new_token
 
 
 @pytest.fixture(scope='module')
@@ -366,6 +466,20 @@ def Market_Order_Submit(grpc_stub_trd, wallet_sign_tx):
 
 
 @pytest.fixture(scope='module')
+def GetAccBalance(accounts_subscribe_req):
+    def _GetAccBalance(market, trader, asset):
+        accs = accounts_subscribe_req(
+            market, tradersTokenDict[trader], asset)
+        for acc in accs:
+            if acc.asset == asset and acc.type == vega_pb2.AccountType.GENERAL:
+                return acc.balance
+            if accs.done():
+                break
+
+    return _GetAccBalance
+
+
+@pytest.fixture(scope='module')
 def CheckOrderOnStream(orders_subscribe_req):
     def _CheckOrderOnStream(market, trader, status,
                             tforce, ordtype,
@@ -374,7 +488,7 @@ def CheckOrderOnStream(orders_subscribe_req):
                             remaining=None):
         for ordStream in orders_subscribe_req(market, tradersTokenDict[trader]):
             for i in range(0, len(ordStream.orders)):
-                print(ordStream.orders[i])
+                # print(ordStream.orders[i])
                 if ordStream.orders[i].reference == ordRef:
                     # assert ordStream.orders[i].reference == ordRef
                     # if ordStream.orders[i].status == vega_pb2.Order.Status.Filled:
@@ -398,7 +512,7 @@ def CheckOrderOnStream(orders_subscribe_req):
 
 
 @pytest.fixture(scope='module')
-def Cancel_Order(grpc_stub_trd):
+def Cancel_Order(grpc_stub_trd, wallet_sign_tx):
     def _Cancel_Order(market, trader, orderId):
         request = CancelOrderRequest(
             cancellation=vega_pb2.OrderCancellation(
@@ -411,6 +525,21 @@ def Cancel_Order(grpc_stub_trd):
                           including_default_value_fields=True))
         print(json_resp)
         assert (json_resp['pendingOrder']['status'] == 'Cancelled')
+        resp = wallet_sign_tx(trader, good_pass, base64.b64encode(response.blob).decode("ascii"),
+                              tradersTokenDict[trader])
+        # Submit the signed transaction
+        req = SubmitTransactionRequest(
+            tx=vega_pb2.SignedBundle(
+                data=base64.b64decode(resp["data"]),
+                sig=base64.b64decode(resp["sig"]),
+                pubKey=binascii.unhexlify(resp["pubKey"])
+            )
+        )
+        response = grpc_stub_trd.SubmitTransaction(req)
+        if not response.success:
+            sys.exit("Failed to submit tx")
+        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+        assert jsons.get('success')
 
     return _Cancel_Order
 
@@ -475,8 +604,8 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
         request.submission.partyID = pubKey
         if expireInSecs:
             request.submission.expiresAt = int(
-                grpc_stub_trd_data.GetVegaTime(vt_req).timestamp)\
-                                           + int(expireInSecs)\
+                grpc_stub_trd_data.GetVegaTime(vt_req).timestamp) \
+                                           + int(expireInSecs) \
                                            * 1000000000  # 120000000000
         if pubKey == "39c5f3ba130789ac4967fcb3798fde310455444d07444b1d550061efb4fd2ae9":
             response = grpc_stub_trd.PrepareSubmitOrder(request)
@@ -499,6 +628,7 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
 
     return _Limit_Order_Submit_Exception
 
+
 @pytest.fixture(scope='module')
 def Get_Order_ById(grpc_stub_trd_data):
     def _Get_Order_ById(orderId):
@@ -509,4 +639,38 @@ def Get_Order_ById(grpc_stub_trd_data):
             MessageToJson(
                 response, including_default_value_fields=True))
         return jsons
+
     return _Get_Order_ById
+
+
+@pytest.fixture(scope='module')
+def Exception_Withdrawal(grpc_stub_trd):
+    def _Exception_Withdrawal(
+            trader, amt,
+            asset, errMsg):
+        if trader not in tradersTokenDict:
+            pubKey = "39c5f3ba130789ac4967fcb3798fde310455444d07444b1d550061efb4fd2ae8"
+        else:
+            pubKey = tradersTokenDict[trader]
+        request = WithdrawRequest(
+                withdraw=vega_pb2.Withdraw(
+                    partyID=pubKey,
+                    amount=amt,
+                    asset=asset))
+        response = grpc_stub_trd.Withdraw(request)
+        js = json.loads(MessageToJson(response, including_default_value_fields=True))
+        print(js)
+
+        # with pytest.raises(ValueError) as e_info:
+        #     try:
+        #         grpc_stub_trd.Withdraw(request)
+        #     except grpc.RpcError as e:
+        #         if e.code() == grpc.StatusCode.INTERNAL:
+        #             exceptionHandler.get_status_metadata(e)
+        #         else:
+        #             raise e
+        #     except Exception as e:
+        #         raise e
+        # assert errMsg in str(e_info.value)
+
+    return _Exception_Withdrawal

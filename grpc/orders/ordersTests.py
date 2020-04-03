@@ -46,7 +46,7 @@ MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 #     #dev
 
 
-@pytest.fixture(scope='function', autouse=True)
+@pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
                                 traders=['george', 'test_trader_1',
@@ -112,8 +112,9 @@ def test_FilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
                               tforce=vega_pb2.Order.TimeInForce.FOK,
                               ordtype=vega_pb2.Order.Type.MARKET) is not None
 
+
 def test_StoppedFOK_MatchPartially(Market_Order_Submit, Limit_Order_Submit,
-                        CheckOrderOnStream):
+                                   CheckOrderOnStream):
     Limit_Order_Submit(market=MarketID, size=15,
                        price=11,
                        side='Buy',
@@ -130,6 +131,7 @@ def test_StoppedFOK_MatchPartially(Market_Order_Submit, Limit_Order_Submit,
                               status=vega_pb2.Order.Status.Stopped,
                               tforce=vega_pb2.Order.TimeInForce.FOK,
                               ordtype=vega_pb2.Order.Type.MARKET) is not None
+
 
 def test_StoppedIOC_NonMatch(CheckOrderOnStream, Market_Order_Submit):
     ord_ref = Market_Order_Submit(market=MarketID, size=100,
@@ -151,9 +153,9 @@ def test_StoppedIOC_PartialMatch(CheckOrderOnStream, Market_Order_Submit):
                                   trader='test_trader_1',
                                   tforce=vega_pb2.Order.TimeInForce.IOC)
     Market_Order_Submit(market=MarketID, size=14,
-                                  side='Sell',
-                                  trader='george',
-                                  tforce=vega_pb2.Order.TimeInForce.FOK)
+                        side='Sell',
+                        trader='george',
+                        tforce=vega_pb2.Order.TimeInForce.FOK)
 
     assert CheckOrderOnStream(market=MarketID,
                               trader='test_trader_1',
@@ -163,8 +165,9 @@ def test_StoppedIOC_PartialMatch(CheckOrderOnStream, Market_Order_Submit):
                               tforce=vega_pb2.Order.TimeInForce.IOC,
                               ordtype=vega_pb2.Order.Type.MARKET) is not None
 
+
 def test_RejectedIOC_MarginCheckFail(CheckOrderOnStream,
-                          Market_Order_Submit):
+                                     Market_Order_Submit):
     ord_ref = Market_Order_Submit(market=MarketID,
                                   size=100000000000,
                                   side='Buy',
@@ -235,7 +238,7 @@ def test_ActiveGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
 
 
 def test_RejectedGTC_MarginCheckFail(CheckOrderOnStream,
-                          Limit_Order_Submit):
+                                     Limit_Order_Submit):
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=500000000000,
                                    price=220000, side='Buy',
@@ -460,7 +463,7 @@ def test_OrdersByPartyId(grpc_stub_trd_data):
                conftest.tradersTokenDict['test_trader_1']
 
 
-def test_OrdersByOrderId(grpc_stub_trd_data,Get_Order_ById):
+def test_OrdersByOrderId(grpc_stub_trd_data, Get_Order_ById):
     ord_id = ''
     request = OrdersByPartyRequest(
         partyID=conftest.tradersTokenDict['test_trader_2'])
@@ -502,3 +505,30 @@ def test_OrderByReferenceId(grpc_stub_trd_data):
                conftest.tradersTokenDict['test_trader_4']
     else:
         assert False
+
+
+# def test_OrderNewWalletKeyPair(Market_Order_Submit,
+#                                wallet_new_token,
+#                                Limit_Order_Submit,
+#                                CheckOrderOnStream):
+#     print(conftest.tradersTokenDict['george'])
+#     conftest.tradersTokenDict['george'] = wallet_new_token(
+#         'george', conftest.good_pass)
+#     print(conftest.tradersTokenDict['george'])
+#
+#     Limit_Order_Submit(market=MarketID, size=15,
+#                        price=11,
+#                        side='Buy',
+#                        trader='test_trader_5',
+#                        tforce=vega_pb2.Order.TimeInForce.GTC)
+#     ord_ref = Market_Order_Submit(market=MarketID, size=15,
+#                                   side='Sell',
+#                                   trader='george',
+#                                   tforce=vega_pb2.Order.TimeInForce.FOK)
+#     assert CheckOrderOnStream(market=MarketID,
+#                               trader='george',
+#                               ordRef=ord_ref,
+#                               size=15,
+#                               status=vega_pb2.Order.Status.Filled,
+#                               tforce=vega_pb2.Order.TimeInForce.FOK,
+#                               ordtype=vega_pb2.Order.Type.MARKET) is not None
