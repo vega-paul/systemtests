@@ -30,3 +30,10 @@ python3 -m grpc_tools.protoc \
     governance.proto \
     trading.proto
 ```
+
+## CI
+
+Drone CI runs `flake8` and a markdown spell-checker.
+
+If those succeed, and if the branch is `master`, then a docker image is built
+and pushed to [github `system-tests` packages](https://github.com/vegaprotocol/system-tests/packages).
