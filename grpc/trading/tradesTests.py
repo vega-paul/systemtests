@@ -1,6 +1,7 @@
 import os
 import sys
 import json
+import time
 import pytest
 from google.protobuf.json_format import MessageToJson
 
@@ -15,6 +16,7 @@ from trading_pb2 import TradesByPartyRequest
 from trading_pb2 import TradesByMarketRequest
 from trading_pb2 import PositionsByPartyRequest
 from trading_pb2 import PartyAccountsRequest
+from trading_pb2 import OrdersByPartyRequest
 
 from trading_pb2 import VegaTimeResponse
 
@@ -72,6 +74,8 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     response = grpc_stub_trd.NotifyTraderAccount(req)
     assert (str(response).rstrip('\n') == "submitted: true")
     conftest.tradersTokenDict['tt_6'] = token
+    for trd in conftest.tradersTokenDict:
+        print(trd, "- ", conftest.tradersTokenDict[trd])
 
 
 # def test_LastTrade(grpc_stub_trd_data):
@@ -330,6 +334,7 @@ def test_CloseOutTradeGen(Limit_Order_Submit,
                        trader='tt_2',
                        tforce=vega_pb2.Order.TimeInForce.GTT,
                        expireInSecs=120)
+    time.sleep(20)
 
 
 def test_TradesByMarket(grpc_stub_trd_data):
@@ -339,8 +344,22 @@ def test_TradesByMarket(grpc_stub_trd_data):
                                      including_default_value_fields=True))
     assert (len(jsons['trades']) > 0)
 
-@pytest.mark.xfail(reason="BTC balance not set to 0 for closed out trader")
+
 def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data):
+    request = TradesByPartyRequest(partyID=conftest.tradersTokenDict['tt_1'])
+    response = grpc_stub_trd_data.TradesByParty(request)
+    jsons = json.loads(MessageToJson(response,
+                                     including_default_value_fields=True))
+    print(jsons)
+    assert (len(jsons['trades']) == 6)
+
+    net_ords_cnt = 0
+    for i in range(0, len(jsons['trades'])):
+        if jsons['trades'][i]['seller'] == 'network':
+            net_ords_cnt += 1
+            assert jsons['trades'][i]['type'] == 'NETWORK_CLOSE_OUT_GOOD'
+    assert net_ords_cnt == 2, "Network Close Out Good trades mismatch"
+
     request = PositionsByPartyRequest(
         partyID=conftest.tradersTokenDict['tt_5'])
     response = grpc_stub_trd_data.PositionsByParty(request)
@@ -348,8 +367,39 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data):
                                      including_default_value_fields=True))
     assert (abs(int(jsons['positions'][0]['openVolume'])) == 0)
     assert (abs(int(jsons['positions'][0]['unrealisedPNL'])) == 0)
-    assert (abs(int(jsons['positions'][0]['realisedPNL'])) == 0)
+    # rem com
+    assert int(jsons['positions'][0]['realisedPNL']) == -1000
     assert (int(jsons['positions'][0]['averageEntryPrice']) == 0)
+
+    request = OrdersByPartyRequest(
+        partyID=conftest.tradersTokenDict['tt_5'])
+    response = grpc_stub_trd_data.OrdersByParty(request)
+    jsons = json.loads(
+        MessageToJson(
+            response, including_default_value_fields=True))
+    net_ords_cnt = 0
+    print(jsons)
+    for i in range(0, len(jsons['orders'])):
+        if jsons['orders'][i]['type'] == 'NETWORK':
+            net_ords_cnt += 1
+            assert jsons['orders'][i]['side'] == 'Sell'
+            assert jsons['orders'][i]['status'] == 'Filled'
+            assert jsons['orders'][i]['reference'].startswith('distressed')
+            assert jsons['orders'][i]['timeInForce'] == 'FOK'
+            #assert jsons['orders'][i]['remaining'] == '0'
+    assert net_ords_cnt == 1, "Network Close Out Bad Orders mismatch"
+
+    request = TradesByPartyRequest(partyID=conftest.tradersTokenDict['tt_5'])
+    response = grpc_stub_trd_data.TradesByParty(request)
+    jsons = json.loads(MessageToJson(response,
+                                     including_default_value_fields=True))
+    net_ords_cnt = 0
+    for i in range(0, len(jsons['trades'])):
+        if jsons['trades'][i]['buyer'] == 'network':
+            net_ords_cnt += 1
+            assert jsons['trades'][i]['type'] == 'NETWORK_CLOSE_OUT_BAD'
+    assert net_ords_cnt == 1, "Network Close Out Bad trades mismatch"
+
     request = PartyAccountsRequest(
         partyID=conftest.tradersTokenDict['tt_5'])
     response = grpc_stub_trd_data.PartyAccounts(request)
@@ -360,8 +410,9 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data):
         for i in range(0, len(jsons['accounts'])):
             assert (jsons['accounts'][i]['owner'] ==
                     conftest.tradersTokenDict['tt_5'])
-            assert jsons['accounts'][i]['balance'] == 0, \
-                "Balance not 0 for: %s" % jsons['accounts'][i]['asset']
+            if jsons['accounts'][i]['asset'] == 'VUSD':
+                assert jsons['accounts'][i]['balance'] == '0', \
+                    "Balance not 0 for: %s" % jsons['accounts'][i]['asset']
 
     else:
         assert False

@@ -28,6 +28,7 @@ def createWallets_topUpAccounts(grpc_stub_trd, wallet_create_auth,
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert str(response).rstrip('\n') == "submitted: true"
         conftest.tradersTokenDict[trader] = token
+        print(token)
     token = wallet_create_auth('nf_1_trader', conftest.good_pass)
     req = NotifyTraderAccountRequest(
         notif=vega_pb2.NotifyTraderAccount(traderID=token, amount=1)
@@ -284,3 +285,80 @@ def test_SubmitNegativePriceLimitOrder(Limit_Order_Submit_Exception):
                                         trader='test_trader_8',
                                         tforce=vega_pb2.Order.TimeInForce.GTC
                                         )
+
+
+def test_AmendZeroPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
+                                Exception_Amend_Order,
+                                Get_Order_ById):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID,
+                                   size=10,
+                                   price=5,
+                                   side='Buy',
+                                   trader='test_trader_8',
+                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+    ord_id = CheckOrderOnStream(market=MarketID,
+                                trader='test_trader_8',
+                                size=10,
+                                price=5,
+                                status=vega_pb2.Order.Status.Active,
+                                ordRef=ord_ref_1,
+                                tforce=vega_pb2.Order.TimeInForce.GTC,
+                                ordtype=vega_pb2.Order.Type.LIMIT)
+    Exception_Amend_Order(market=MarketID,
+                          trader='test_trader_8',
+                          orderId=ord_id,
+                          errMsg='amend order failure',
+                          price=0)
+    response = Get_Order_ById(ord_id)
+    print(response)
+
+
+def test_AmendNegPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
+                               Exception_Amend_Order,
+                               Get_Order_ById):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID,
+                                   size=10,
+                                   price=15,
+                                   side='Buy',
+                                   trader='test_trader_8',
+                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+    ord_id = CheckOrderOnStream(market=MarketID,
+                                trader='test_trader_8',
+                                size=10,
+                                price=15, status=vega_pb2.Order.Status.Active,
+                                ordRef=ord_ref_1,
+                                tforce=vega_pb2.Order.TimeInForce.GTC,
+                                ordtype=vega_pb2.Order.Type.LIMIT)
+    assert "Value out of range: -1" == \
+           Exception_Amend_Order(market=MarketID,
+                                 trader='test_trader_8',
+                                 orderId=ord_id,
+                                 price=-1)
+    response = Get_Order_ById(ord_id)
+    print(response)
+
+
+def test_AmendExpiredGTTOrder(CheckOrderOnStream,
+                              Limit_Order_Submit,
+                              Exception_Amend_Order,
+                              Get_Order_ById):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=300, price=40,
+                                   side='Sell',
+                                   trader='test_trader_8',
+                                   tforce=vega_pb2.Order.TimeInForce.GTT,
+                                   expireInSecs=4)
+    time.sleep(3)
+    ord_id = CheckOrderOnStream(market=MarketID, trader='test_trader_8',
+                                size=300,
+                                price=40,
+                                status=vega_pb2.Order.Status.Expired,
+                                ordRef=ord_ref_1,
+                                tforce=vega_pb2.Order.TimeInForce.GTT,
+                                ordtype=vega_pb2.Order.Type.LIMIT)
+    Exception_Amend_Order(market=MarketID,
+                          trader='test_trader_8',
+                          orderId=ord_id,
+                          errMsg='amend order failure',
+                          price=0)
+    response = Get_Order_ById(ord_id)
+    print(response)

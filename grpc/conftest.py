@@ -8,6 +8,7 @@ import json
 import requests
 import time
 from typing import Any, Dict, List
+
 sys.path.append(os.path.abspath('grpc'))
 sys.path.append(os.path.abspath('grpc/generated'))
 from google.protobuf.json_format import MessageToJson
@@ -20,6 +21,7 @@ from trading_pb2 import SubmitTransactionRequest
 from trading_pb2 import AccountsSubscribeRequest
 from trading_pb2 import VegaTimeResponse
 from trading_pb2 import WithdrawRequest
+from trading_pb2 import AmendOrderRequest
 
 vt_req = VegaTimeResponse()
 import exceptionHandler
@@ -114,8 +116,8 @@ def accounts_subscribe_req(grpc_stub_trd_data):
 class WalletClient(object):
 
     def __init__(
-        self,
-        url: str
+            self,
+            url: str
     ):
         self.token = ""
         self.url = url
@@ -128,9 +130,9 @@ class WalletClient(object):
         return {"Authorization": "Bearer " + self.token}
 
     def create(
-        self,
-        walletname: str,
-        passphrase: str
+            self,
+            walletname: str,
+            passphrase: str
     ) -> requests.Response:
         """
         Create a wallet using a wallet name and a passphrase. If a wallet
@@ -150,9 +152,9 @@ class WalletClient(object):
         return r
 
     def login(
-        self,
-        walletname: str,
-        passphrase: str
+            self,
+            walletname: str,
+            passphrase: str
     ) -> requests.Response:
         """
         Log in to an existing wallet. If the wallet does not exist, or if the
@@ -183,8 +185,8 @@ class WalletClient(object):
         return r
 
     def getkey(
-        self,
-        pubKey: str
+            self,
+            pubKey: str
     ) -> requests.Response:
         """
         Get keypair information (excluding private key).
@@ -195,9 +197,9 @@ class WalletClient(object):
         return self._httpsession.get(url, headers=self._header())
 
     def taintkey(
-        self,
-        pubKey: str,
-        passphrase: str
+            self,
+            pubKey: str,
+            passphrase: str
     ) -> requests.Response:
         """
         Label a keypair as tainted.
@@ -218,9 +220,9 @@ class WalletClient(object):
         return self._httpsession.get(url, headers=self._header())
 
     def generatekey(
-        self,
-        passphrase: str,
-        metadata: List[Dict[str, str]]
+            self,
+            passphrase: str,
+            metadata: List[Dict[str, str]]
     ) -> requests.Response:
         """
         Generate a new keypair with the given metadata.
@@ -250,10 +252,10 @@ class WalletClient(object):
         return self._httpsession.post(url, headers=self._header(), json=req)
 
     def updatekeymetadata(
-        self,
-        pubKey: str,
-        passphrase: str,
-        metadata: List[Dict[str, str]]
+            self,
+            pubKey: str,
+            passphrase: str,
+            metadata: List[Dict[str, str]]
     ) -> requests.Response:
         """
         Update the metadata for a keypair. Any existing metadata is removed,
@@ -267,6 +269,7 @@ class WalletClient(object):
         }
         url = "{}/api/v1/keys/{}/metadata".format(self.url, pubKey)
         return self._httpsession.put(url, headers=self._header(), json=req)
+
 
 @pytest.fixture(scope='module')
 def wallet_sign_tx():
@@ -282,6 +285,7 @@ def wallet_sign_tx():
             return r.json()["signedTx"]
 
     return _wallet_sign_tx
+
 
 @pytest.fixture(scope='module')
 def wallet_create_auth():
@@ -336,7 +340,7 @@ def wallet_new_token():
 
         r = wallet.generatekey(wpass, [])
         if r.status_code != 200:
-                sys.exit("Failed to generate keypair")
+            sys.exit("Failed to generate keypair")
         pubKey = r.json()["key"].get('pub')
         return pubKey
 
@@ -653,10 +657,10 @@ def Exception_Withdrawal(grpc_stub_trd):
         else:
             pubKey = tradersTokenDict[trader]
         request = WithdrawRequest(
-                withdraw=vega_pb2.Withdraw(
-                    partyID=pubKey,
-                    amount=amt,
-                    asset=asset))
+            withdraw=vega_pb2.Withdraw(
+                partyID=pubKey,
+                amount=amt,
+                asset=asset))
         response = grpc_stub_trd.Withdraw(request)
         js = json.loads(MessageToJson(response, including_default_value_fields=True))
         print(js)
@@ -674,3 +678,89 @@ def Exception_Withdrawal(grpc_stub_trd):
         # assert errMsg in str(e_info.value)
 
     return _Exception_Withdrawal
+
+
+@pytest.fixture(scope='module')
+def Amend_Order(grpc_stub_trd, wallet_sign_tx):
+    def _Amend_Order(market, trader, orderId, price=None,
+                     sizeDelta=None, expiresAt=None,
+                     timeInForce=None):
+        request = AmendOrderRequest(
+                amendment=vega_pb2.OrderAmendment(
+                    partyID=tradersTokenDict[trader],
+                    marketID=market,
+                    orderID=orderId,
+                    price=price,
+                    sizeDelta=sizeDelta,
+                    expiresAt=expiresAt,
+                    timeInForce=timeInForce))
+        # elif sizeDelta and price is None and \
+        #         expiresAt is None and timeInForce is None:
+        #     request = AmendOrderRequest(
+        #         amendment=vega_pb2.OrderAmendment(
+        #             partyID=tradersTokenDict[trader],
+        #             marketID=market,
+        #             orderID=orderId,
+        #             sizeDelta=sizeDelta))
+        response = grpc_stub_trd.PrepareAmendOrder(request)
+        json_resp = json.loads(
+            MessageToJson(response,
+                          including_default_value_fields=True))
+        print(json_resp)
+        assert (json_resp['pendingOrder']['status'] == 'Active')
+        resp = wallet_sign_tx(trader, good_pass, base64.b64encode(response.blob).decode("ascii"),
+                              tradersTokenDict[trader])
+        # Submit the signed transaction
+        req = SubmitTransactionRequest(
+            tx=vega_pb2.SignedBundle(
+                data=base64.b64decode(resp["data"]),
+                sig=base64.b64decode(resp["sig"]),
+                pubKey=binascii.unhexlify(resp["pubKey"])
+            )
+        )
+        response = grpc_stub_trd.SubmitTransaction(req)
+        if not response.success:
+            sys.exit("Failed to submit tx")
+        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+        assert jsons.get('success')
+
+    return _Amend_Order
+
+
+@pytest.fixture(scope='module')
+def Exception_Amend_Order(grpc_stub_trd, wallet_sign_tx):
+    def _Exception_Amend_Order(market, trader, orderId, errMsg=None, price=None,
+                               sizeDelta=None, expiresAt=None,
+                               timeInForce=None):
+        # if price and sizeDelta is None and \
+        #         expiresAt is None and timeInForce is None:
+        request = AmendOrderRequest(
+                amendment=vega_pb2.OrderAmendment(
+                    partyID=tradersTokenDict[trader],
+                    marketID=market,
+                    orderID=orderId))
+        try:
+            request.amendment.price = price
+        except ValueError as e:
+            return str(e)
+        # elif sizeDelta and price is None and \
+        #         expiresAt is None and timeInForce is None:
+        #     request = AmendOrderRequest(
+        #         amendment=vega_pb2.OrderAmendment(
+        #             partyID=tradersTokenDict[trader],
+        #             marketID=market,
+        #             orderID=orderId,
+        #             sizeDelta=sizeDelta))
+        with pytest.raises(ValueError) as e_info:
+            try:
+                grpc_stub_trd.PrepareAmendOrder(request)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.INTERNAL:
+                    exceptionHandler.get_status_metadata(e)
+                else:
+                    raise e
+            except Exception as e:
+                raise e
+        assert errMsg in str(e_info.value)
+
+    return _Exception_Amend_Order

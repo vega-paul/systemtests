@@ -17,6 +17,8 @@ MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 MarketID_1 = 'LBXRA65PN4FN5HBWRI2YBCOYDG2PBGYU'
 
 tradersBTCBal = {}
+
+
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd, GetAccBalance,
                                 wallet_create_auth,
@@ -233,7 +235,6 @@ def test_CancelFilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
     assert response.get('status') == 'Filled'
 
 
-
 def test_CancelExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                Cancel_Order,
                                Get_Order_ById):
@@ -352,10 +353,10 @@ def test_CheckPositionsAccountsForCancelledOrders(grpc_stub_trd_data):
             if 'type' in jsons['accounts'][i]:
                 if jsons['accounts'][i]['type'] == 'GENERAL' and (
                         jsons['accounts'][i]['asset'] == 'BTC'
-                        or jsons['accounts'][i]['asset'] == 'VUSD') :
+                        or jsons['accounts'][i]['asset'] == 'VUSD'):
                     assert tradersBTCBal['c_ord_tt6'] == int(jsons['accounts'][i]['balance'])
                 elif jsons['accounts'][i]['type'] == 'MARGIN':
-                    assert 0 == int(jsons['accounts'][i]['balance']),\
+                    assert 0 == int(jsons['accounts'][i]['balance']), \
                         "Margin not set to 0"
     else:
         assert False
