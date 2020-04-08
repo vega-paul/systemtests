@@ -1,5 +1,5 @@
 import sys
-import hackPEP8 as hackPEP
+import hackPEP8 as hackPEP  # noqa: F401
 import grpc
 import pytest
 import base64
@@ -8,11 +8,10 @@ import json
 import requests
 from typing import Any, Dict, List
 from google.protobuf.json_format import MessageToJson
-
-with hackPEP.context():
-    from ..generated import vega_pb2
-    from ..generated import trading_pb2 as trd
-    from ..generated import exceptionHandler
+# with hackPEP.context():
+import vega_pb2
+import trading_pb2 as trd
+import exceptionHandler
 
 vt_req = trd.VegaTimeResponse()
 
