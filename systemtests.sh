@@ -25,12 +25,13 @@ vegawallet_logfile=/tmp/vegawallet.log
 kill_proc() {
 	pidfile="$1"
 	pid="$(cat "$pidfile")"
+	echo -n "Killing $pid ..."
 	while pgrep -F "$pidfile" 1>/dev/null ; do
-		echo "Killing $pid..."
+		echo -n " X"
 		kill "$pid"
 		sleep 1
 	done
-	echo "Killed $pid"
+	echo " done."
 	rm -f "$pidfile"
 }
 
