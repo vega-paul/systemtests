@@ -1,9 +1,7 @@
 import pytest
 import time
-import json
 import vega_pb2
 import conftest
-from google.protobuf.json_format import MessageToJson
 import trading_pb2 as trd
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 MarketID_1 = 'LBXRA65PN4FN5HBWRI2YBCOYDG2PBGYU'
@@ -103,38 +101,38 @@ def test_SubmitZeroSizeGTCOrder(Limit_Order_Submit_Exception):
                                  errMsg="order validation failed")
 
 
-@pytest.mark.xfail(reason="Issue #809")
-def test_InvalidPartyGTCOrder(grpc_stub_trd, grpc_stub_trd_data,
-                              Limit_Order_Submit_Exception,
-                              CheckOrderOnStream):
-    ord_ref = Limit_Order_Submit_Exception(
-        market=MarketID,
-        size=10,
-        price=10,
-        side='Buy',
-        trader='anon',
-        tforce=vega_pb2.Order.TimeInForce.GTC)
-    request = trd.OrderByReferenceRequest()
-    request.reference = str(ord_ref)
-    # time.sleep(5)
-    # with pytest.raises(ValueError) as e_info:
-    #     try:
-    #         grpc_stub_trd_data.OrderByReference(request)
-    #     except grpc.RpcError as e:
-    #         if e.code() == grpc.StatusCode.INTERNAL:
-    #             st, metadata = exceptionHandler.get_status_metadata(e)
-    #         else:
-    #             raise e
-    #     except Exception as e:
-    #         raise e
-    # assert "abc" in str(e_info.value)
-    print(request.reference)
-    response = grpc_stub_trd_data.OrderByReference(request)
-    jsons = json.loads(MessageToJson(response,
-                                     including_default_value_fields=True))
-    assert jsons['order']['status'] == 'Rejected', \
-        'Invalid PartyId order not Rejected'
-    assert jsons['order']['reason'] == 'INVALID_PARTY_ID'
+# @pytest.mark.xfail(reason="Issue #809")
+# def test_InvalidPartyGTCOrder(grpc_stub_trd, grpc_stub_trd_data,
+#                               Limit_Order_Submit_Exception,
+#                               CheckOrderOnStream):
+#     ord_ref = Limit_Order_Submit_Exception(
+#         market=MarketID,
+#         size=10,
+#         price=10,
+#         side='Buy',
+#         trader='anon',
+#         tforce=vega_pb2.Order.TimeInForce.GTC)
+#     request = trd.OrderByReferenceRequest()
+#     request.reference = str(ord_ref)
+#     # time.sleep(5)
+#     # with pytest.raises(ValueError) as e_info:
+#     #     try:
+#     #         grpc_stub_trd_data.OrderByReference(request)
+#     #     except grpc.RpcError as e:
+#     #         if e.code() == grpc.StatusCode.INTERNAL:
+#     #             st, metadata = exceptionHandler.get_status_metadata(e)
+#     #         else:
+#     #             raise e
+#     #     except Exception as e:
+#     #         raise e
+#     # assert "abc" in str(e_info.value)
+#     print(request.reference)
+#     response = grpc_stub_trd_data.OrderByReference(request)
+#     jsons = json.loads(MessageToJson(response,
+#                                      including_default_value_fields=True))
+#     assert jsons['order']['status'] == 'Rejected', \
+#         'Invalid PartyId order not Rejected'
+#     assert jsons['order']['reason'] == 'INVALID_PARTY_ID'
 
 
 def test_SameBuySellTraderGTTOrder(Limit_Order_Submit,
@@ -192,40 +190,40 @@ def test_InvalidPartyIdNotFilledGTTOrder(Limit_Order_Submit,
                               ordtype=vega_pb2.Order.Type.LIMIT) is not None
 
 
-@pytest.mark.xfail(reason="Issue #809")
-def test_NoFundsSubmitGTCOrder(grpc_stub_trd_data,
-                               Limit_Order_Submit):
-    ord_ref = Limit_Order_Submit(market=MarketID,
-                                 size=10,
-                                 price=10,
-                                 side='Buy',
-                                 trader='nf_1_trader',
-                                 tforce=vega_pb2.Order.TimeInForce.GTC)
-    request = trd.OrderByReferenceRequest()
-    request.reference = str(ord_ref)
-    # time.sleep(5)
-    # with pytest.raises(ValueError) as e_info:
-    #     try:
-    #         grpc_stub_trd_data.OrderByReference(request)
-    #     except grpc.RpcError as e:
-    #         if e.code() == grpc.StatusCode.INTERNAL:
-    #             st, metadata = exceptionHandler.get_status_metadata(e)
-    #         else:
-    #             raise e
-    #     except Exception as e:
-    #         raise e
-    # assert "abc" in str(e_info.value)
-    # print(request.reference)
-    # print(conftest.tradersTokenDict['nf_1_trader'])
-    response = grpc_stub_trd_data.OrderByReference(request)
-    jsons = json.loads(MessageToJson(response,
-                                     including_default_value_fields=True))
-    assert \
-        jsons['order']['status'] \
-        == 'Rejected', 'Invalid PartyId order not Rejected'
-    assert \
-        jsons['order']['reason'] == 'MARGIN_CHECK_FAILED'
-
+# @pytest.mark.xfail(reason="Issue #809")
+# def test_NoFundsSubmitGTCOrder(grpc_stub_trd_data,
+#                                Limit_Order_Submit):
+#     ord_ref = Limit_Order_Submit(market=MarketID,
+#                                  size=10,
+#                                  price=10,
+#                                  side='Buy',
+#                                  trader='nf_1_trader',
+#                                  tforce=vega_pb2.Order.TimeInForce.GTC)
+#     request = trd.OrderByReferenceRequest()
+#     request.reference = str(ord_ref)
+#     # time.sleep(5)
+#     # with pytest.raises(ValueError) as e_info:
+#     #     try:
+#     #         grpc_stub_trd_data.OrderByReference(request)
+#     #     except grpc.RpcError as e:
+#     #         if e.code() == grpc.StatusCode.INTERNAL:
+#     #             st, metadata = exceptionHandler.get_status_metadata(e)
+#     #         else:
+#     #             raise e
+#     #     except Exception as e:
+#     #         raise e
+#     # assert "abc" in str(e_info.value)
+#     # print(request.reference)
+#     # print(conftest.tradersTokenDict['nf_1_trader'])
+#     response = grpc_stub_trd_data.OrderByReference(request)
+#     jsons = json.loads(MessageToJson(response,
+#                                      including_default_value_fields=True))
+#     assert \
+#         jsons['order']['status'] \
+#         == 'Rejected', 'Invalid PartyId order not Rejected'
+#     assert \
+#         jsons['order']['reason'] == 'MARGIN_CHECK_FAILED'
+#
 
 def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
                                        grpc_stub_trd_data,

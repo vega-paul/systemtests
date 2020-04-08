@@ -365,28 +365,28 @@ def test_ExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit):
                               ordtype=vega_pb2.Order.Type.LIMIT) is not None
 
 
-@pytest.mark.xfail(reason="Issue #809")
-def test_OrderByReference(grpc_stub_trd_data, Market_Order_Submit):
-    ord_ref = Market_Order_Submit(market=MarketID,
-                                  size=15, side='Sell',
-                                  trader='george',
-                                  tforce=vega_pb2.Order.TimeInForce.FOK)
-    request = trd.OrderByReferenceRequest()
-    request.reference = str(ord_ref)
-    time.sleep(5)
-    response = grpc_stub_trd_data.OrderByReference(request)
-    jsons = json.loads(
-        MessageToJson(response,
-                      including_default_value_fields=True))
-    assert (jsons['order']['partyID'] ==
-            conftest.tradersTokenDict['george'])
-    assert (jsons['order']['type'] == 'MARKET')
-    assert (jsons['order']['marketID'] == MarketID)
-    assert (jsons['order']['size'] == '15')
-    # assert (jsons['order']['remaining'] == '15')
-    assert (jsons['order']['timeInForce'] == 'FOK')
-    assert (jsons['order']['reference'] == str(ord_ref))
-    assert ('price' not in jsons['order'])
+# @pytest.mark.xfail(reason="Issue #809")
+# def test_OrderByReference(grpc_stub_trd_data, Market_Order_Submit):
+#     ord_ref = Market_Order_Submit(market=MarketID,
+#                                   size=15, side='Sell',
+#                                   trader='george',
+#                                   tforce=vega_pb2.Order.TimeInForce.FOK)
+#     request = trd.OrderByReferenceRequest()
+#     request.reference = str(ord_ref)
+#     time.sleep(5)
+#     response = grpc_stub_trd_data.OrderByReference(request)
+#     jsons = json.loads(
+#         MessageToJson(response,
+#                       including_default_value_fields=True))
+#     assert (jsons['order']['partyID'] ==
+#             conftest.tradersTokenDict['george'])
+#     assert (jsons['order']['type'] == 'MARKET')
+#     assert (jsons['order']['marketID'] == MarketID)
+#     assert (jsons['order']['size'] == '15')
+#     # assert (jsons['order']['remaining'] == '15')
+#     assert (jsons['order']['timeInForce'] == 'FOK')
+#     assert (jsons['order']['reference'] == str(ord_ref))
+#     assert ('price' not in jsons['order'])
 
 
 def test_GetGTCOrderByMarketId(Limit_Order_Submit, grpc_stub_trd_data,

@@ -58,27 +58,27 @@ def test_WithdrawAsset(grpc_stub_trd, GetAccBalance):
         = aft_wdraw_acc_bal
 
 
-@pytest.mark.xfail(reason="Should not clear the balance to 0")
-def test_WithdrawAssetInsufficientFunds(grpc_stub_trd, GetAccBalance):
-    init_acc_bal \
-        = tradersBTCBal[conftest.tradersTokenDict['insuff_funds_trader_1']]
-    request = trading.WithdrawRequest(
-        withdraw=vega_pb2.Withdraw(
-            partyID=conftest.tradersTokenDict['insuff_funds_trader_1'],
-            amount=init_acc_bal + 50,
-            asset='BTC'))
-    response = grpc_stub_trd.Withdraw(request)
-    json.loads(
-        MessageToJson(response, including_default_value_fields=True))
-    assert str(response).rstrip('\n') == "success: true"
-    # time.sleep(3)
-    aft_wdraw_acc_bal = GetAccBalance(
-        market='!',
-        trader='insuff_funds_trader_1',
-        asset="BTC")
-    assert aft_wdraw_acc_bal == init_acc_bal, \
-        "BTC Balance not matching init balance " \
-        "after insufficient funds withdrawal attempt "
+# @pytest.mark.xfail(reason="Should not clear the balance to 0")
+# def test_WithdrawAssetInsufficientFunds(grpc_stub_trd, GetAccBalance):
+#     init_acc_bal \
+#         = tradersBTCBal[conftest.tradersTokenDict['insuff_funds_trader_1']]
+#     request = trading.WithdrawRequest(
+#         withdraw=vega_pb2.Withdraw(
+#             partyID=conftest.tradersTokenDict['insuff_funds_trader_1'],
+#             amount=init_acc_bal + 50,
+#             asset='BTC'))
+#     response = grpc_stub_trd.Withdraw(request)
+#     json.loads(
+#         MessageToJson(response, including_default_value_fields=True))
+#     assert str(response).rstrip('\n') == "success: true"
+#     # time.sleep(3)
+#     aft_wdraw_acc_bal = GetAccBalance(
+#         market='!',
+#         trader='insuff_funds_trader_1',
+#         asset="BTC")
+#     assert aft_wdraw_acc_bal == init_acc_bal, \
+#         "BTC Balance not matching init balance " \
+#         "after insufficient funds withdrawal attempt "
 
 # def test_InvalidPartyWithdrawal(grpc_stub_trd,
 # GetAccBalance, Exception_Withdrawal):
