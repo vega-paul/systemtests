@@ -10,9 +10,9 @@ from typing import Any, Dict, List
 from google.protobuf.json_format import MessageToJson
 
 with hackPEP.context():
-    from generated import vega_pb2
-    from generated import trading_pb2 as trd
-    from generated import exceptionHandler
+    from ..generated import vega_pb2
+    from ..generated import trading_pb2 as trd
+    from ..generated import exceptionHandler
 
 vt_req = trd.VegaTimeResponse()
 
