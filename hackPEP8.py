@@ -7,5 +7,3 @@ class context:
 
     def __exit__(self, *args):
         pass
-
-

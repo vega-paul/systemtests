@@ -54,6 +54,7 @@ def vega_tendermint_start_up():
 
 tradersTokenDict = {}
 good_pass = "Password1$"
+bad_pass = "Iambad1$"
 
 
 @pytest.fixture(scope='module')
