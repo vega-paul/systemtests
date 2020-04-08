@@ -33,7 +33,12 @@ python3 -m grpc_tools.protoc \
 
 ## CI
 
-Drone CI runs `flake8` and a markdown spell-checker.
+Drone CI for the `system-tests` repo:
 
-If those succeed, and if the branch is `master`, then a docker image is built
-and pushed to [github `system-tests` packages](https://github.com/vegaprotocol/system-tests/packages).
+* Run `flake8` and a markdown spell-checker.
+* Build a docker container image and push it to https://github.com/vegaprotocol/system-tests/packages.
+
+Drone CI for the `vega` (formerly `trading-core`) repo:
+* Build the app (in `cmd/vega/vega`).
+* (Run many tests.)
+* Run `system-tests` using the latest version of the container built in the `system-tests` CI pipeline.
