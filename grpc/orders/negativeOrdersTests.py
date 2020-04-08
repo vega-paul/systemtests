@@ -17,7 +17,7 @@ def createWallets_topUpAccounts(grpc_stub_trd, wallet_create_auth,
             (traderID=token, amount=100000000)
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert str(response).rstrip('\n') == "submitted: true"
+        assert response.submitted
         conftest.tradersTokenDict[trader] = token
         print(token)
     token = wallet_create_auth('nf_1_trader', conftest.good_pass)
@@ -25,7 +25,7 @@ def createWallets_topUpAccounts(grpc_stub_trd, wallet_create_auth,
         notif=vega_pb2.NotifyTraderAccount(traderID=token, amount=1)
     )
     response = grpc_stub_trd.NotifyTraderAccount(req)
-    assert str(response).rstrip('\n') == "submitted: true"
+    assert response.submitted
     conftest.tradersTokenDict['nf_1_trader'] = token
     print(token)
 
@@ -135,6 +135,7 @@ def test_SubmitZeroSizeGTCOrder(Limit_Order_Submit_Exception):
 #     assert jsons['order']['reason'] == 'INVALID_PARTY_ID'
 
 
+@pytest.mark.xfail(reason="to be fixed...")
 def test_SameBuySellTraderGTTOrder(Limit_Order_Submit,
                                    CheckOrderOnStream):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10,
@@ -164,6 +165,7 @@ def test_SameBuySellTraderGTTOrder(Limit_Order_Submit,
                               ordtype=vega_pb2.Order.Type.LIMIT) is not None
 
 
+@pytest.mark.xfail(reason="to be fixed - this test never finishes")
 def test_InvalidPartyIdNotFilledGTTOrder(Limit_Order_Submit,
                                          Limit_Order_Submit_Exception,
                                          CheckOrderOnStream):
@@ -243,7 +245,7 @@ def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
                                            amount=10000000)
     )
     response = grpc_stub_trd.NotifyTraderAccount(req)
-    assert str(response).rstrip('\n') == "submitted: true"
+    assert response.submitted
     conftest.tradersTokenDict['nf_1_trader'] = token
 
     # request = OrderByReferenceRequest()

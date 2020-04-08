@@ -49,7 +49,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                                                amount=10000000)
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert str(response).rstrip('\n') == "submitted: true"
+        assert response.submitted
         conftest.tradersTokenDict[trader] = token
 
 

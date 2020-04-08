@@ -25,7 +25,7 @@ def createWallets_topUpAccounts(grpc_stub_trd, GetAccBalance,
             notif=vega_pb2.NotifyTraderAccount(traderID=token, amount=10000000)
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert str(response).rstrip('\n') == "submitted: true"
+        assert response.submitted
         conftest.tradersTokenDict[trader] = token
         print(trader, " - ", token)
     tradersBTCBal['c_ord_tt6'] = GetAccBalance(
