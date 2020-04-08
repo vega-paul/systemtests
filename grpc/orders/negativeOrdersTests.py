@@ -1,17 +1,10 @@
-import os
-import sys
 import pytest
 import time
 import json
 import vega_pb2
 import conftest
 from google.protobuf.json_format import MessageToJson
-
-sys.path.append(os.path.abspath('grpc'))
-sys.path.append(os.path.abspath('grpc/generated'))
-from trading_pb2 import NotifyTraderAccountRequest
-from trading_pb2 import OrderByReferenceRequest
-
+import trading_pb2 as trd
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 MarketID_1 = 'LBXRA65PN4FN5HBWRI2YBCOYDG2PBGYU'
 
@@ -21,7 +14,7 @@ def createWallets_topUpAccounts(grpc_stub_trd, wallet_create_auth,
                                 traders=['test_trader_8', 'test_trader_9']):
     for trader in traders:
         token = wallet_create_auth(trader, conftest.good_pass)
-        req = NotifyTraderAccountRequest(
+        req = trd.NotifyTraderAccountRequest(
             notif=vega_pb2.NotifyTraderAccount
             (traderID=token, amount=100000000)
         )
@@ -30,7 +23,7 @@ def createWallets_topUpAccounts(grpc_stub_trd, wallet_create_auth,
         conftest.tradersTokenDict[trader] = token
         print(token)
     token = wallet_create_auth('nf_1_trader', conftest.good_pass)
-    req = NotifyTraderAccountRequest(
+    req = trd.NotifyTraderAccountRequest(
         notif=vega_pb2.NotifyTraderAccount(traderID=token, amount=1)
     )
     response = grpc_stub_trd.NotifyTraderAccount(req)
@@ -121,7 +114,7 @@ def test_InvalidPartyGTCOrder(grpc_stub_trd, grpc_stub_trd_data,
         side='Buy',
         trader='anon',
         tforce=vega_pb2.Order.TimeInForce.GTC)
-    request = OrderByReferenceRequest()
+    request = trd.OrderByReferenceRequest()
     request.reference = str(ord_ref)
     # time.sleep(5)
     # with pytest.raises(ValueError) as e_info:
@@ -208,7 +201,7 @@ def test_NoFundsSubmitGTCOrder(grpc_stub_trd_data,
                                  side='Buy',
                                  trader='nf_1_trader',
                                  tforce=vega_pb2.Order.TimeInForce.GTC)
-    request = OrderByReferenceRequest()
+    request = trd.OrderByReferenceRequest()
     request.reference = str(ord_ref)
     # time.sleep(5)
     # with pytest.raises(ValueError) as e_info:
@@ -247,7 +240,7 @@ def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
                        expireInSecs=10)
     token = wallet_create_auth('nf_1_trader',
                                conftest.good_pass)
-    req = NotifyTraderAccountRequest(
+    req = trd.NotifyTraderAccountRequest(
         notif=vega_pb2.NotifyTraderAccount(traderID=token,
                                            amount=10000000)
     )
@@ -287,6 +280,7 @@ def test_SubmitNegativePriceLimitOrder(Limit_Order_Submit_Exception):
                                         )
 
 
+@pytest.mark.amendzero
 def test_AmendZeroPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                 Exception_Amend_Order,
                                 Get_Order_ById):
@@ -360,5 +354,35 @@ def test_AmendExpiredGTTOrder(CheckOrderOnStream,
                           orderId=ord_id,
                           errMsg='amend order failure',
                           price=0)
+    response = Get_Order_ById(ord_id)
+    print(response)
+
+
+def test_AmendSizePartiallyFilledIOCOrder(CheckOrderOnStream,
+                                          Limit_Order_Submit,
+                                          Market_Order_Submit,
+                                          Get_Order_ById,
+                                          Exception_Amend_Order):
+    Limit_Order_Submit(market=MarketID, size=5, price=21,
+                       side='Buy',
+                       trader='test_trader_8',
+                       tforce=vega_pb2.Order.TimeInForce.GTC)
+
+    ord_ref = Market_Order_Submit(market=MarketID,
+                                  size=300,
+                                  side='Sell',
+                                  trader='test_trader_9',
+                                  tforce=vega_pb2.Order.TimeInForce.IOC)
+    ord_id = CheckOrderOnStream(market=MarketID, trader='test_trader_9',
+                                status=vega_pb2.Order.Status.PartiallyFilled,
+                                tforce=vega_pb2.Order.TimeInForce.IOC,
+                                ordtype=vega_pb2.Order.Type.MARKET,
+                                ordRef=ord_ref, size=300)
+    Exception_Amend_Order(market=MarketID,
+                          trader='test_trader_9',
+                          orderId=ord_id,
+                          price=100,
+                          errMsg='amend order failure',
+                          sizeDelta=10)
     response = Get_Order_ById(ord_id)
     print(response)

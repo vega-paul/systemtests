@@ -1,16 +1,7 @@
-import json
-import os
-import sys
-import time
 import conftest
 import pytest
-from google.protobuf.json_format import MessageToJson
 import vega_pb2
-
-sys.path.append(os.path.abspath('grpc'))
-sys.path.append(os.path.abspath('grpc/generated'))
-from trading_pb2 import NotifyTraderAccountRequest
-
+import trading_pb2 as trd
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 
 
@@ -20,7 +11,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                                 traders=['amo_1', 'amo_2']):
     for trader in traders:
         token = wallet_create_auth(trader, conftest.good_pass)
-        req = NotifyTraderAccountRequest(
+        req = trd.NotifyTraderAccountRequest(
             notif=vega_pb2.NotifyTraderAccount(traderID=token,
                                                amount=10000000)
         )
@@ -82,7 +73,6 @@ def test_AmendSizeAddGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
     print(response)
 
 
-@pytest.mark.zeropriceamend
 def test_AmendSizeReduceGTCOrder(CheckOrderOnStream,
                                  Limit_Order_Submit,
                                  Amend_Order,

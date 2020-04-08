@@ -1,24 +1,12 @@
 import json
-import os
-import sys
 import time
 import conftest
 import pytest
-
-sys.path.append(os.path.abspath('grpc'))
-sys.path.append(os.path.abspath('grpc/generated'))
 import vega_pb2
-from trading_pb2 import MarketsDataResponse
-from trading_pb2 import MarketDepthRequest
-from trading_pb2 import VegaTimeResponse
-from trading_pb2 import NotifyTraderAccountRequest
-from trading_pb2 import MarketDataByIDRequest
-from trading_pb2 import MarketByIDRequest
-
+import trading_pb2 as trd
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
-
-vt_req = VegaTimeResponse()
+vt_req = trd.VegaTimeResponse()
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 marketList = ['LBXRA65PN4FN5HBWRI2YBCOYDG2PBGYU',
               'RTJVFCMFZZQQLLYVSXTWEN62P6AH6OCN',
@@ -30,7 +18,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth, traders=['md_1', 'md_2']):
     for trader in traders:
         token = wallet_create_auth(trader, conftest.good_pass)
-        req = NotifyTraderAccountRequest(
+        req = trd.NotifyTraderAccountRequest(
             notif=vega_pb2.NotifyTraderAccount(traderID=token,
                                                amount=10000000)
         )
@@ -124,7 +112,7 @@ def test_Markets(grpc_stub_trd_data):
 
 
 def test_MarketsData(grpc_stub_trd_data):
-    request = MarketsDataResponse()
+    request = trd.MarketsDataResponse()
     response = grpc_stub_trd_data.MarketsData(request)
     if response:
         jsons = json.loads(
@@ -152,7 +140,7 @@ def test_MarketsData(grpc_stub_trd_data):
 
 def test_MarketDataById(grpc_stub_trd_data):
     for market in marketList:
-        request = MarketDataByIDRequest(marketID=market)
+        request = trd.MarketDataByIDRequest(marketID=market)
         response = grpc_stub_trd_data.MarketDataByID(request)
         if response:
             jsons = json.loads(
@@ -179,7 +167,7 @@ def test_MarketDataById(grpc_stub_trd_data):
 
 def test_GetMarketsByID(grpc_stub_trd_data):
     for market in marketList:
-        request = MarketByIDRequest(marketID=market)
+        request = trd.MarketByIDRequest(marketID=market)
         response = grpc_stub_trd_data.MarketByID(request)
         if response:
             jsons = json.loads(
@@ -265,7 +253,7 @@ def test_GetMarketsByID(grpc_stub_trd_data):
 
 def test_MarketDepthEmpty(grpc_stub_trd_data):
     for market in marketList:
-        request = MarketDepthRequest(marketID=market)
+        request = trd.MarketDepthRequest(marketID=market)
         response = grpc_stub_trd_data.MarketDepth(request)
         if response:
             jsons = json.loads(
@@ -290,7 +278,7 @@ def test_MarketDepthExpiredOrder(wallet_create_auth,
         tforce=vega_pb2.Order.TimeInForce.GTT,
         expireInSecs=2)
     time.sleep(4)
-    request = MarketDepthRequest(marketID=MarketID)
+    request = trd.MarketDepthRequest(marketID=MarketID)
     response = grpc_stub_trd_data.MarketDepth(request)
     jsons = json.loads(
         MessageToJson(response, including_default_value_fields=True))
@@ -321,7 +309,7 @@ def test_MarketDepthEmptyFilledOrder(wallet_create_auth,
         tforce=vega_pb2.Order.TimeInForce.GTT,
         expireInSecs=120)
     time.sleep(4)
-    request = MarketDepthRequest(marketID=MarketID)
+    request = trd.MarketDepthRequest(marketID=MarketID)
     response = grpc_stub_trd_data.MarketDepth(request)
     jsons = json.loads(
         MessageToJson(response, including_default_value_fields=True))
@@ -344,7 +332,7 @@ def test_MarketDepthSellOnly(grpc_stub_trd_data,
         tforce=vega_pb2.Order.TimeInForce.GTT,
         expireInSecs=120)
     time.sleep(4)
-    request = MarketDepthRequest(marketID=MarketID)
+    request = trd.MarketDepthRequest(marketID=MarketID)
     response = grpc_stub_trd_data.MarketDepth(request)
     jsons = json.loads(
         MessageToJson(response, including_default_value_fields=True))
@@ -378,7 +366,7 @@ def test_MarketDepthBuyOnly(grpc_stub_trd_data,
         tforce=vega_pb2.Order.TimeInForce.GTT,
         expireInSecs=120)
     time.sleep(4)
-    request = MarketDepthRequest(marketID=MarketID)
+    request = trd.MarketDepthRequest(marketID=MarketID)
     response = grpc_stub_trd_data.MarketDepth(request)
     jsons = json.loads(
         MessageToJson(response, including_default_value_fields=True))

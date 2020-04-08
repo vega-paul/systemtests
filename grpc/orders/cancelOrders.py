@@ -1,16 +1,9 @@
-import os
-import sys
 import pytest
 import time
 import json
 import conftest
-
-sys.path.append(os.path.abspath('grpc'))
-sys.path.append(os.path.abspath('grpc/generated'))
 import vega_pb2
-from trading_pb2 import NotifyTraderAccountRequest
-from trading_pb2 import PositionsByPartyRequest
-from trading_pb2 import PartyAccountsRequest
+import trading_pb2 as trd
 from google.protobuf.json_format import MessageToJson
 
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
@@ -22,18 +15,21 @@ tradersBTCBal = {}
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd, GetAccBalance,
                                 wallet_create_auth,
-                                traders=['c_ord_tt1', 'c_ord_tt2', 'c_ord_tt3',
-                                         'c_ord_tt4', 'c_ord_tt5', 'c_ord_tt6']):
+                                traders=['c_ord_tt1', 'c_ord_tt2',
+                                         'c_ord_tt3',
+                                         'c_ord_tt4', 'c_ord_tt5',
+                                         'c_ord_tt6']):
     for trader in traders:
         token = wallet_create_auth(trader, conftest.good_pass)
-        req = NotifyTraderAccountRequest(
+        req = trd.NotifyTraderAccountRequest(
             notif=vega_pb2.NotifyTraderAccount(traderID=token, amount=10000000)
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert str(response).rstrip('\n') == "submitted: true"
         conftest.tradersTokenDict[trader] = token
         print(trader, " - ", token)
-    tradersBTCBal['c_ord_tt6'] = GetAccBalance(market='!', trader='c_ord_tt6', asset="BTC")
+    tradersBTCBal['c_ord_tt6'] = GetAccBalance(
+        market='!', trader='c_ord_tt6', asset="BTC")
     print(tradersBTCBal['c_ord_tt6'])
 
 
@@ -334,7 +330,7 @@ def test_CancelNonExistPartyId(Limit_Order_Submit,
 
 
 def test_CheckPositionsAccountsForCancelledOrders(grpc_stub_trd_data):
-    request = PositionsByPartyRequest(
+    request = trd.PositionsByPartyRequest(
         partyID=conftest.tradersTokenDict['c_ord_tt6'])
     response = grpc_stub_trd_data.PositionsByParty(request)
     jsons = json.loads(MessageToJson(response,
@@ -343,10 +339,12 @@ def test_CheckPositionsAccountsForCancelledOrders(grpc_stub_trd_data):
     assert (abs(int(jsons['positions'][0]['unrealisedPNL'])) == 0)
     assert (abs(int(jsons['positions'][0]['realisedPNL'])) == 0)
     assert (int(jsons['positions'][0]['averageEntryPrice']) == 0)
-    request = PartyAccountsRequest(partyID=conftest.tradersTokenDict['c_ord_tt6'])
+    request = trd.PartyAccountsRequest(
+        partyID=conftest.tradersTokenDict['c_ord_tt6'])
     response = grpc_stub_trd_data.PartyAccounts(request)
     if response:
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
         i = 0
         print(jsons['accounts'])
         for i in range(0, len(jsons['accounts'])):
@@ -354,7 +352,8 @@ def test_CheckPositionsAccountsForCancelledOrders(grpc_stub_trd_data):
                 if jsons['accounts'][i]['type'] == 'GENERAL' and (
                         jsons['accounts'][i]['asset'] == 'BTC'
                         or jsons['accounts'][i]['asset'] == 'VUSD'):
-                    assert tradersBTCBal['c_ord_tt6'] == int(jsons['accounts'][i]['balance'])
+                    assert tradersBTCBal['c_ord_tt6'] == \
+                           int(jsons['accounts'][i]['balance'])
                 elif jsons['accounts'][i]['type'] == 'MARGIN':
                     assert 0 == int(jsons['accounts'][i]['balance']), \
                         "Margin not set to 0"

@@ -1,28 +1,11 @@
-import os
-import sys
 import json
 import time
+import conftest
 import pytest
 from google.protobuf.json_format import MessageToJson
-
-sys.path.append(os.path.abspath('grpc'))
-sys.path.append(os.path.abspath('grpc/generated'))
 import vega_pb2
-import conftest
-
-from trading_pb2 import NotifyTraderAccountRequest
-from trading_pb2 import TradesByOrderRequest
-from trading_pb2 import TradesByPartyRequest
-from trading_pb2 import TradesByMarketRequest
-from trading_pb2 import PositionsByPartyRequest
-from trading_pb2 import PartyAccountsRequest
-from trading_pb2 import OrdersByPartyRequest
-
-from trading_pb2 import VegaTimeResponse
-
-vt_req = VegaTimeResponse()
-
-# return orders_sub_req
+import trading_pb2 as trd
+vt_req = trd.VegaTimeResponse()
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 
 
@@ -32,7 +15,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                                 traders=['tt_1', 'tt_2']):
     for trader in traders:
         token = wallet_create_auth(trader, conftest.good_pass)
-        req = NotifyTraderAccountRequest(
+        req = trd.NotifyTraderAccountRequest(
             notif=vega_pb2.NotifyTraderAccount(traderID=token,
                                                amount=10000000)
         )
@@ -41,7 +24,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         conftest.tradersTokenDict[trader] = token
         print(trader, "- ", token)
     token = wallet_create_auth('tt_3', conftest.good_pass)
-    req = NotifyTraderAccountRequest(
+    req = trd.NotifyTraderAccountRequest(
         notif=vega_pb2.NotifyTraderAccount(traderID=token,
                                            amount=10000000)
     )
@@ -50,7 +33,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     conftest.tradersTokenDict['tt_3'] = token
 
     token = wallet_create_auth('tt_4', conftest.good_pass)
-    req = NotifyTraderAccountRequest(
+    req = trd.NotifyTraderAccountRequest(
         notif=vega_pb2.NotifyTraderAccount(traderID=token,
                                            amount=500000)
     )
@@ -59,7 +42,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     conftest.tradersTokenDict['tt_4'] = token
 
     token = wallet_create_auth('tt_5', conftest.good_pass)
-    req = NotifyTraderAccountRequest(
+    req = trd.NotifyTraderAccountRequest(
         notif=vega_pb2.NotifyTraderAccount(traderID=token,
                                            amount=1000)
     )
@@ -68,14 +51,14 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     conftest.tradersTokenDict['tt_5'] = token
 
     token = wallet_create_auth('tt_6', conftest.good_pass)
-    req = NotifyTraderAccountRequest(
+    req = trd.NotifyTraderAccountRequest(
         notif=vega_pb2.NotifyTraderAccount(traderID=token, amount=100000000)
     )
     response = grpc_stub_trd.NotifyTraderAccount(req)
     assert (str(response).rstrip('\n') == "submitted: true")
     conftest.tradersTokenDict['tt_6'] = token
-    for trd in conftest.tradersTokenDict:
-        print(trd, "- ", conftest.tradersTokenDict[trd])
+    for trder in conftest.tradersTokenDict:
+        print(trder, "- ", conftest.tradersTokenDict[trder])
 
 
 # def test_LastTrade(grpc_stub_trd_data):
@@ -119,7 +102,7 @@ def test_TradesByGTCBuyOrder(grpc_stub_trd_data, CheckOrderOnStream,
 
     assert ord_id is not None
 
-    request = TradesByOrderRequest(orderID=ord_id)
+    request = trd.TradesByOrderRequest(orderID=ord_id)
     response = grpc_stub_trd_data.TradesByOrder(request)
     jsons = json.loads(MessageToJson(response,
                                      including_default_value_fields=True))
@@ -161,7 +144,7 @@ def test_TradesByGTTBuyOrder(grpc_stub_trd_data,
         ordtype=vega_pb2.Order.Type.LIMIT)
     assert ord_id is not None
 
-    request = TradesByOrderRequest(orderID=ord_id)
+    request = trd.TradesByOrderRequest(orderID=ord_id)
     response = grpc_stub_trd_data.TradesByOrder(request)
     jsons = json.loads(MessageToJson(response,
                                      including_default_value_fields=True))
@@ -203,7 +186,7 @@ def test_TradesByIOCBuyOrder(grpc_stub_trd_data,
         ordtype=vega_pb2.Order.Type.MARKET)
     assert isinstance(ord_id, str)
 
-    request = TradesByOrderRequest(orderID=ord_id)
+    request = trd.TradesByOrderRequest(orderID=ord_id)
     response = grpc_stub_trd_data.TradesByOrder(request)
     jsons = json.loads(MessageToJson(response,
                                      including_default_value_fields=True))
@@ -237,7 +220,7 @@ def test_TradesByFOKBuyOrder(grpc_stub_trd_data,
         status=vega_pb2.Order.Status.Filled,
         tforce=vega_pb2.Order.TimeInForce.FOK,
         ordtype=vega_pb2.Order.Type.MARKET)
-    request = TradesByOrderRequest(orderID=ord_id)
+    request = trd.TradesByOrderRequest(orderID=ord_id)
     response = grpc_stub_trd_data.TradesByOrder(request)
     jsons = json.loads(MessageToJson(response,
                                      including_default_value_fields=True))
@@ -251,12 +234,12 @@ def test_TradesByFOKBuyOrder(grpc_stub_trd_data,
 
 
 def test_TradesByParty(grpc_stub_trd_data):
-    request = TradesByPartyRequest(
+    request = trd.TradesByPartyRequest(
         partyID=conftest.tradersTokenDict['tt_1'])
     response = grpc_stub_trd_data.TradesByParty(request)
     tt_1_jsons = json.loads(MessageToJson(response,
                                           including_default_value_fields=True))
-    request = TradesByPartyRequest(
+    request = trd.TradesByPartyRequest(
         partyID=conftest.tradersTokenDict['tt_2'])
     response = grpc_stub_trd_data.TradesByParty(request)
     tt_2_jsons = json.loads(MessageToJson(response,
@@ -265,12 +248,12 @@ def test_TradesByParty(grpc_stub_trd_data):
 
 
 def test_PositionsByParty(grpc_stub_trd_data):
-    request = PositionsByPartyRequest(
+    request = trd.PositionsByPartyRequest(
         partyID=conftest.tradersTokenDict['tt_1'])
     response = grpc_stub_trd_data.PositionsByParty(request)
     tt_1_jsons = json.loads(MessageToJson(response,
                                           including_default_value_fields=True))
-    request = PositionsByPartyRequest(
+    request = trd.PositionsByPartyRequest(
         partyID=conftest.tradersTokenDict['tt_2'])
     response = grpc_stub_trd_data.PositionsByParty(request)
     tt_2_jsons = json.loads(MessageToJson(response,
@@ -338,7 +321,7 @@ def test_CloseOutTradeGen(Limit_Order_Submit,
 
 
 def test_TradesByMarket(grpc_stub_trd_data):
-    request = TradesByMarketRequest(marketID=MarketID)
+    request = trd.TradesByMarketRequest(marketID=MarketID)
     response = grpc_stub_trd_data.TradesByMarket(request)
     jsons = json.loads(MessageToJson(response,
                                      including_default_value_fields=True))
@@ -346,7 +329,8 @@ def test_TradesByMarket(grpc_stub_trd_data):
 
 
 def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data):
-    request = TradesByPartyRequest(partyID=conftest.tradersTokenDict['tt_1'])
+    request = trd.TradesByPartyRequest(
+        partyID=conftest.tradersTokenDict['tt_1'])
     response = grpc_stub_trd_data.TradesByParty(request)
     jsons = json.loads(MessageToJson(response,
                                      including_default_value_fields=True))
@@ -360,7 +344,7 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data):
             assert jsons['trades'][i]['type'] == 'NETWORK_CLOSE_OUT_GOOD'
     assert net_ords_cnt == 2, "Network Close Out Good trades mismatch"
 
-    request = PositionsByPartyRequest(
+    request = trd.PositionsByPartyRequest(
         partyID=conftest.tradersTokenDict['tt_5'])
     response = grpc_stub_trd_data.PositionsByParty(request)
     jsons = json.loads(MessageToJson(response,
@@ -371,7 +355,7 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data):
     assert int(jsons['positions'][0]['realisedPNL']) == -1000
     assert (int(jsons['positions'][0]['averageEntryPrice']) == 0)
 
-    request = OrdersByPartyRequest(
+    request = trd.OrdersByPartyRequest(
         partyID=conftest.tradersTokenDict['tt_5'])
     response = grpc_stub_trd_data.OrdersByParty(request)
     jsons = json.loads(
@@ -384,12 +368,14 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data):
             net_ords_cnt += 1
             assert jsons['orders'][i]['side'] == 'Sell'
             assert jsons['orders'][i]['status'] == 'Filled'
-            assert jsons['orders'][i]['reference'].startswith('distressed')
+            assert jsons['orders'][i]['reference']\
+                .startswith('distressed')
             assert jsons['orders'][i]['timeInForce'] == 'FOK'
-            #assert jsons['orders'][i]['remaining'] == '0'
+            # assert jsons['orders'][i]['remaining'] == '0'
     assert net_ords_cnt == 1, "Network Close Out Bad Orders mismatch"
 
-    request = TradesByPartyRequest(partyID=conftest.tradersTokenDict['tt_5'])
+    request = trd.TradesByPartyRequest(
+        partyID=conftest.tradersTokenDict['tt_5'])
     response = grpc_stub_trd_data.TradesByParty(request)
     jsons = json.loads(MessageToJson(response,
                                      including_default_value_fields=True))
@@ -400,7 +386,7 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data):
             assert jsons['trades'][i]['type'] == 'NETWORK_CLOSE_OUT_BAD'
     assert net_ords_cnt == 1, "Network Close Out Bad trades mismatch"
 
-    request = PartyAccountsRequest(
+    request = trd.PartyAccountsRequest(
         partyID=conftest.tradersTokenDict['tt_5'])
     response = grpc_stub_trd_data.PartyAccounts(request)
     if response:
