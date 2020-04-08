@@ -1,5 +1,5 @@
-import hackPEP8
 import sys
+import hackPEP8 as hackPEP
 import grpc
 import pytest
 import base64
@@ -9,10 +9,10 @@ import requests
 from typing import Any, Dict, List
 from google.protobuf.json_format import MessageToJson
 
-with hackPEP8.context():
+with hackPEP.context():
     import vega_pb2
     import trading_pb2 as trd
-    from generated import exceptionHandler
+    import exceptionHandler
 
 vt_req = trd.VegaTimeResponse()
 
@@ -69,13 +69,13 @@ def grpc_channel():
 
 @pytest.fixture(scope='module')
 def grpc_stub_trd_data(grpc_channel):
-    from generated.trading_pb2_grpc import trading_dataStub
+    from trading_pb2_grpc import trading_dataStub
     return trading_dataStub(grpc_channel)
 
 
 @pytest.fixture(scope='module')
 def grpc_stub_trd(grpc_channel):
-    from generated.trading_pb2_grpc import tradingStub
+    from trading_pb2_grpc import tradingStub
     return tradingStub(grpc_channel)
 
 
