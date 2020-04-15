@@ -6,6 +6,8 @@ import base64
 import binascii
 import json
 import requests
+import string
+import random
 from typing import Any, Dict, List
 from google.protobuf.json_format import MessageToJson
 # with hackPEP.context():
@@ -102,6 +104,17 @@ def accounts_subscribe_req(grpc_stub_trd_data):
         return grpc_stub_trd_data.AccountsSubscribe(accounts_sub_req)
 
     return _accounts_subscribe_req
+
+
+@pytest.fixture(scope='module')
+def param_req(request):
+    return request.param
+
+
+def stringRand(size):
+    return ''.join(random.SystemRandom().choice(
+        string.ascii_uppercase + string.digits)
+                   for _ in range(size))
 
 
 class WalletClient(object):
@@ -268,11 +281,13 @@ def wallet_sign_tx():
         wallet = WalletClient(ENVS[ENV]["authv2server"])
         r = wallet.login(wname, wpass)
         if r.status_code != 200:
-            sys.exit("Failed to sign tx")
+            # sys.exit("Failed to login")
+            return r.text
         else:
             r = wallet.signtx(tnx, pubKey)
             if r.status_code != 200:
-                sys.exit("Failed to sign tx")
+                # sys.exit("Failed to sign tx")
+                return r.text
             return r.json()["signedTx"]
 
     return _wallet_sign_tx
@@ -493,7 +508,7 @@ def CheckOrderOnStream(orders_subscribe_req):
                     # assert ordStream.orders[i].reference == ordRef
                     # if ordStream.orders[i].status
                     # == vega_pb2.Order.Status.Filled:
-                    print(ordStream.orders[i])
+                    # print(ordStream.orders[i])
                     assert ordStream.orders[i].status == status
                     # assert ordStream.orders[i].type
                     # == vega_pb2.Order.Type.LIMIT
@@ -616,7 +631,7 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
             response = grpc_stub_trd.PrepareSubmitOrder(request)
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True))
-            print(jsons)
+            # print(jsons)
             assert (jsons['pendingOrder']['id'] == '')
             return jsons['pendingOrder']['reference']
         else:
@@ -686,27 +701,47 @@ def Exception_Withdrawal(grpc_stub_trd):
 
 
 @pytest.fixture(scope='module')
-def Amend_Order(grpc_stub_trd, wallet_sign_tx):
-    def _Amend_Order(market, trader, orderId, price=None,
-                     sizeDelta=None, expiresAt=None,
-                     timeInForce=None):
+def Amend_Order_Request(grpc_stub_trd,
+                        grpc_stub_trd_data):
+    def _Amend_Order_Request(market, trader,
+                             orderId,
+                             price=None,
+                             sizeDelta=None, expireInSecs=None,
+                             timeInForce=None):
         request = trd.AmendOrderRequest(
             amendment=vega_pb2.OrderAmendment(
                 partyID=tradersTokenDict[trader],
                 marketID=market,
-                orderID=orderId,
-                price=price,
-                sizeDelta=sizeDelta,
-                expiresAt=expiresAt,
-                timeInForce=timeInForce))
-        # elif sizeDelta and price is None and \
-        #         expiresAt is None and timeInForce is None:
-        #     request = AmendOrderRequest(
-        #         amendment=vega_pb2.OrderAmendment(
-        #             partyID=tradersTokenDict[trader],
-        #             marketID=market,
-        #             orderID=orderId,
-        #             sizeDelta=sizeDelta))
+                orderID=orderId))
+        if price:
+            request.amendment.price = price
+        if sizeDelta:
+            request.amendment.sizeDelta = sizeDelta
+        if timeInForce:
+            request.amendment.timeInForce = timeInForce
+        if expireInSecs:
+            request.amendment.expiresAt = int(
+                grpc_stub_trd_data.GetVegaTime(
+                    vt_req).timestamp) + int(expireInSecs) \
+                                          * 1000000000
+        return request
+
+    return _Amend_Order_Request
+
+
+@pytest.fixture(scope='module')
+def Amend_Order(grpc_stub_trd, Amend_Order_Request,
+                wallet_sign_tx):
+    def _Amend_Order(market, trader, orderId, price=None,
+                     sizeDelta=None, expireInSecs=None,
+                     timeInForce=None):
+        request = Amend_Order_Request(market=market,
+                                      trader=trader,
+                                      orderId=orderId,
+                                      price=price,
+                                      sizeDelta=sizeDelta,
+                                      expireInSecs=expireInSecs,
+                                      timeInForce=timeInForce)
         response = grpc_stub_trd.PrepareAmendOrder(request)
         json_resp = json.loads(
             MessageToJson(response,
@@ -735,32 +770,25 @@ def Amend_Order(grpc_stub_trd, wallet_sign_tx):
 
 
 @pytest.fixture(scope='module')
-def Exception_Amend_Order(grpc_stub_trd, wallet_sign_tx):
+def Exception_Amend_Order(grpc_stub_trd, Amend_Order_Request,
+                          wallet_sign_tx):
     def _Exception_Amend_Order(market, trader,
                                orderId,
                                errMsg=None,
                                price=None,
-                               sizeDelta=None, expiresAt=None,
+                               sizeDelta=None, expireInSecs=None,
                                timeInForce=None):
-        # if price and sizeDelta is None and \
-        #         expiresAt is None and timeInForce is None:
-        request = trd.AmendOrderRequest(
-            amendment=vega_pb2.OrderAmendment(
-                partyID=tradersTokenDict[trader],
-                marketID=market,
-                orderID=orderId))
-        try:
-            request.amendment.price = price
-        except ValueError as e:
-            return str(e)
-        # elif sizeDelta and price is None and \
-        #         expiresAt is None and timeInForce is None:
-        #     request = AmendOrderRequest(
-        #         amendment=vega_pb2.OrderAmendment(
-        #             partyID=tradersTokenDict[trader],
-        #             marketID=market,
-        #             orderID=orderId,
-        #             sizeDelta=sizeDelta))
+        request = Amend_Order_Request(market=market,
+                                      trader=trader,
+                                      orderId=orderId,
+                                      price=price,
+                                      sizeDelta=sizeDelta,
+                                      expireInSecs=expireInSecs,
+                                      timeInForce=timeInForce)
+        # try:
+        #     request.amendment.price = price
+        # except ValueError as e:
+        #     return str(e)
         with pytest.raises(ValueError) as e_info:
             try:
                 grpc_stub_trd.PrepareAmendOrder(request)
@@ -774,3 +802,22 @@ def Exception_Amend_Order(grpc_stub_trd, wallet_sign_tx):
         assert errMsg in str(e_info.value)
 
     return _Exception_Amend_Order
+
+
+@pytest.fixture(scope='module')
+def PrepSub_Market_Order(grpc_stub_trd):
+    def _Wallet_Test_PrepSub_Order(marketId, trader):
+        req = trd.SubmitOrderRequest(
+            submission=vega_pb2.OrderSubmission(marketID=marketId))
+        req.submission.type = vega_pb2.Order.Type.MARKET
+        req.submission.side = vega_pb2.Side.Buy
+        req.submission.timeInForce = vega_pb2.Order.TimeInForce.FOK
+        req.submission.partyID = tradersTokenDict[trader]
+        req.submission.size = 10
+        response = grpc_stub_trd.PrepareSubmitOrder(req)
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
+        assert (jsons['blob'] != '')
+        return response
+
+    return _Wallet_Test_PrepSub_Order

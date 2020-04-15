@@ -14,19 +14,19 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
                                 traders=['pacc_1']):
     for trader in traders:
-        token = wallet_create_auth(trader, conftest.good_pass)
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
         req = trd.NotifyTraderAccountRequest(
             notif=vega_pb2.NotifyTraderAccount(
-                traderID=token, amount=10000000)
+                traderID=pubKey, amount=10000000)
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert str(response).rstrip('\n') == "submitted: true"
-        conftest.tradersTokenDict[trader] = token
+        conftest.tradersTokenDict[trader] = pubKey
 
 
 def test_PartyAccountsRequest(grpc_stub_trd_data):
-    for token in conftest.tradersTokenDict:
-        request = trd.PartyAccountsRequest(partyID=token)
+    for pubKey in conftest.tradersTokenDict:
+        request = trd.PartyAccountsRequest(partyID=pubKey)
         response = grpc_stub_trd_data.PartyAccounts(request)
         if response:
             jsons = json.loads(
@@ -35,11 +35,24 @@ def test_PartyAccountsRequest(grpc_stub_trd_data):
             i = 0
             for i in range(0, len(jsons['accounts'])):
                 print(jsons['accounts'])
-                assert (jsons['accounts'][i]['owner'] == token)
+                assert (jsons['accounts'][i]['owner'] == pubKey)
                 assert ('asset' in jsons['accounts'][i])
                 assert ('type' in jsons['accounts'][i])
                 assert jsons['accounts'][i]['type'] != 'MARGIN', \
                     "There should be no Margin account if no orders placed"
                 assert 'balance' in jsons['accounts'][i] == '1000'
+        else:
+            assert False
+
+
+def test_MarginLevels(grpc_stub_trd_data):
+    for pubKey in conftest.tradersTokenDict:
+        request = trd.MarginLevelsRequest(partyID=pubKey)
+        response = grpc_stub_trd_data.MarginLevels(request)
+        if response:
+            jsons = json.loads(
+                MessageToJson(
+                    response, including_default_value_fields=True))
+            assert(jsons['marginLevels'] == [])
         else:
             assert False
