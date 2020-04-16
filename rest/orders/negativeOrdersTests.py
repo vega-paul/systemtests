@@ -25,7 +25,7 @@ def test_PrepareSubmitOrder_emptysubmission():
     ]:
         code = 0
         try:
-            response = func(url, json={})
+            func(url, json={})
         except requests.exceptions.ConnectionError:
             # Do not call assert from an except block. This keeps the pytest
             # stacktrace short.
