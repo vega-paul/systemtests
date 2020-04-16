@@ -67,10 +67,15 @@ run_test() {
 	# tests
 	PYTHONPATH=/grpc/generated pytest "$testfile"
 	code="$?"
-	# if test "$code" -gt 0 ; then
-	# 	cat "$veganode_logfile"
-	# 	cat "$tendermint_logfile"
-	# fi
+	if test "$code" -gt 0 ; then
+		echo "pytest exited with code $code"
+	fi
+
+	# Check if the vega process died
+	if ! pgrep -F "$veganode_pidfile" 1>/dev/null ; then
+		cat "$veganode_logfile"
+		code=1
+	fi
 
 	# tidy up
 	kill_proc "$veganode_pidfile"
