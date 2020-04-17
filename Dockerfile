@@ -9,3 +9,4 @@ RUN wget -q "https://github.com/tendermint/tendermint/releases/download/${TENDER
 	rm tendermint_*.zip
 ADD systemtests.sh /usr/local/bin/
 ADD grpc /grpc
+ADD rest /rest

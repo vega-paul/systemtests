@@ -6,9 +6,7 @@
 
 # Run command:
 #
-# docker run --rm -ti \
-#     -v "$PWD:/src" -w /src --entrypoint systemtests.sh \
-#     docker.pkg.github.com/vegaprotocol/system-tests/system-tests:latest
+# docker run --rm -ti -v "$PWD:/src" -w /src --entrypoint systemtests.sh docker.pkg.github.com/vegaprotocol/system-tests/system-tests:latest
 
 vega="$PWD/cmd/vega/vega"
 if ! test -x "$vega" ; then
@@ -88,7 +86,7 @@ run_test() {
 run_tests() {
 	codefile="$(mktemp)"
 	echo 0 >"$codefile"
-	find /grpc/ -name '*Tests.py' | sort | while read -r filename
+	find /grpc /rest -name '*Tests.py' | sort | while read -r filename
 	do
 		run_test "$filename"
 		test "$?" -gt 0 && echo 1 >"$codefile"
