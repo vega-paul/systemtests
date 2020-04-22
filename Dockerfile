@@ -1,6 +1,7 @@
 FROM python:3.7-stretch
 
 ADD requirements.txt /
+RUN apt update && apt install -y jq
 RUN pip3 install -r requirements.txt && rm -rf /root/.cache
 ENV GETH_VERSION="1.9.13-cbc4ac26"
 RUN wget -q -O - https://gethstore.blob.core.windows.net/builds/geth-linux-amd64-${GETH_VERSION}.tar.gz | tar zxf - && \

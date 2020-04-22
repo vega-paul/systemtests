@@ -3,4 +3,5 @@ gRPC
 proto
 protobuf
 pytest
+regex
 tendermint

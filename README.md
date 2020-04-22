@@ -39,6 +39,37 @@ Drone CI for the `system-tests` repo:
 * Build a docker container image and push it to https://github.com/vegaprotocol/system-tests/packages.
 
 Drone CI for the `vega` (formerly `trading-core`) repo:
+
 * Build the app (in `cmd/vega/vega`).
 * (Run many tests.)
 * Run `system-tests` using the latest version of the container built in the `system-tests` CI pipeline.
+
+## Running locally
+
+```shell
+cd .../system-tests
+# Either pull a container image:
+make docker_pull
+# Or build a local container image:
+make docker_build
+
+# Switch projects
+cd .../vega
+make build # the systemtests script requires a binary in cmd/vega/
+
+# Run system-tests
+docker run --rm -ti -v "$PWD:/src" -w /src --entrypoint systemtests.sh docker.pkg.github.com/vegaprotocol/system-tests/system-tests:latest
+```
+
+### Script arguments
+
+* `-f fileregex` Run only pytest files that match `fileregex` (a bash extended regex). The default is `.`, i.e. run all pytest files.
+* `-v thing` Make "thing" verbose. Use `-v all` to make everything verbose.
+* `-s thing` Make "thing" silent. Use `-s all` to make everything silent.
+
+Note that `-v` and `-s` can be combined to make include/exclude lists. Examples:
+
+* `-v all -s something` Make everything except `something` verbose.
+* `-s all -v something` Make everything except `something` silent.
+
+Check `systemtests.sh` and look for `parse_args` for details on what things can be made verbose/silent.

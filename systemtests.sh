@@ -4,9 +4,7 @@
 # with $PWD pointing to the trading-core source, and with a "$vega" binary built
 # in $PWD/cmd/vega/vega.
 
-# Run command:
-#
-# docker run --rm -ti -v "$PWD:/src" -w /src --entrypoint systemtests.sh docker.pkg.github.com/vegaprotocol/system-tests/system-tests:latest
+# See README.md for a docker command to run this script.
 
 vega="$PWD/cmd/vega/vega"
 if ! test -x "$vega" ; then
@@ -46,34 +44,44 @@ chainwallet_ethereum_passphrase_file="$(mktemp)"
 chmod 0600 "$chainwallet_ethereum_passphrase_file"
 echo -n "$chainwallet_ethereum_passphrase" >"$chainwallet_ethereum_passphrase_file"
 
+pytest_logfile=/tmp/pytest.log
+echo "===" >"$pytest_logfile"
+
 kill_proc() {
 	pidfile="$1"
 	pid="$(cat "$pidfile")"
-	# echo -n "Killing $pid ..."
+	test -n "$verbose_kill" && echo -n "Killing $pid ($pidfile) ... "
 	while pgrep -F "$pidfile" 1>/dev/null ; do
-		# echo -n " X"
-		kill "$pid"
+		test -n "$verbose_kill" && echo -n ". "
+		kill "$pid" 1>/dev/null
 		sleep 1
 	done
-	# echo " done."
+	test -n "$verbose_kill" && echo "done."
 	rm -f "$pidfile"
 }
 
 run_test() {
 	local code
-	testfile="$1"
-	echo "=== $testfile ==="
+	local codefile
 
-	# vega node
-	echo "===" >"$veganode_logfile"
-	init_veganode
-	"$vega" node -C "$veganode_dir" --nodewallet-passphrase "$nodewallet_passphrase_file" 1>>"$veganode_logfile" 2>&1 &
+	testfile="$1"
+	echo -e "\n\n=== $testfile ==="
+
+	# reinit vega node
+	rm -rf "$veganode_dir" "$vegaimport_dir"
+	cp -a "$veganode_dir.backup" "$veganode_dir"
+	cp -a "$vegaimport_dir.backup" "$vegaimport_dir"
+
+	# run vega node
+	"$vega" node -C "$veganode_dir" --nodewallet-passphrase "$nodewallet_passphrase_file" 1>"$veganode_logfile" 2>&1 &
 	echo "$!" >"$veganode_pidfile"
 
-	# vega wallet
-	rm -rf "$vegawallet_dir" && mkdir -p "$vegawallet_dir" # dir must exist
-	"$vega" wallet service init -r "$vegawallet_dir" --genrsakey -f 1>"$vegawallet_logfile" 2>&1
-	"$vega" wallet service run -r "$vegawallet_dir" 1>>"$vegawallet_logfile" 2>&1 &
+	# reinit vega wallet
+	rm -rf "$vegawallet_dir"
+	cp -a "$vegawallet_dir.backup" "$vegawallet_dir"
+
+	# run vega wallet
+	"$vega" wallet service run -r "$vegawallet_dir" 1>"$vegawallet_logfile" 2>&1 &
 	echo "$!" >"$vegawallet_pidfile"
 
 	# tendermint
@@ -82,9 +90,31 @@ run_test() {
 	tendermint node --home "$tendermint_dir" 1>>"$tendermint_logfile" 2>&1 &
 	echo "$!" >"$tendermint_pidfile"
 
-	# tests
-	PYTHONPATH=/grpc/generated pytest "$testfile"
-	code="$?"
+	test -n "$verbose_vegawait" && echo -n "Waiting for vega+tendermint to become ready. Block height: "
+	while true ; do
+		height="$(curl -s http://localhost:3003/statistics | jq -r .blockHeight)"
+		if test -z "$height" ; then
+			test -n "$verbose_vegawait" && echo -n ". "
+		elif test "$height" == null ; then
+			echo "Statistics endpoint does not contain blockHeight."
+			return 1
+		elif test "$height" -ge 1 ; then
+			test -n "$verbose_vegawait" && echo "$height ok."
+			break
+		else
+			test -n "$verbose_vegawait" && echo -n "$height "
+		fi
+		sleep 1
+	done
+
+	# run test
+	codefile="$(mktemp)"
+	(
+		PYTHONPATH=/grpc/generated pytest "$testfile"
+		echo "$?" >"$codefile"
+	) 2>&1 | tee -a "$pytest_logfile"
+	code="$(cat "$codefile")"
+	rm -f "$codefile"
 	if test "$code" -gt 0 ; then
 		echo "pytest exited with code $code"
 	fi
@@ -92,6 +122,12 @@ run_test() {
 	# Check if the vega process died
 	if ! pgrep -F "$veganode_pidfile" 1>/dev/null ; then
 		cat "$veganode_logfile"
+		code=1
+	fi
+
+	# Check if the tendermint process died
+	if ! pgrep -F "$tendermint_pidfile" 1>/dev/null ; then
+		cat "$tendermint_logfile"
 		code=1
 	fi
 
@@ -104,59 +140,134 @@ run_test() {
 }
 
 run_tests() {
+	local codefile
+
+	init_veganode
+	init_vegawallet
+
 	codefile="$(mktemp)"
 	echo 0 >"$codefile"
-	find /grpc /rest -name '*Tests.py' | sort | while read -r filename
+	find /grpc /rest -name '*Tests.py' | grep -E "$file_regex" | sort | while read -r filename
 	do
 		run_test "$filename"
 		test "$?" -gt 0 && echo 1 >"$codefile"
 	done
 	code="$(cat "$codefile")"
 	rm -f "$codefile"
+	echo -e "\n\n=== Test summary ==="
+	grep '^\.\./[A-Za-z/0-9-]*\.py ' "$pytest_logfile"
 	return "$code"
 }
 
 init_veganode() {
 	rm -rf "$veganode_dir" # no need to re-create the dir
-	rm -rf "$vegaimport_dir" && mkdir -p -m 0700 "$vegaimport_dir"
+	rm -rf "$vegaimport_dir" && mkdir -p "$vegaimport_dir" && chmod 0700 "$vegaimport_dir"
 
-	"$vega" init -r "$veganode_dir" --nodewallet-passphrase "$nodewallet_passphrase_file" 1>>"$veganode_logfile" 2>&1
+	test -n "$verbose_vegainit" && echo "Intialising vega"
+	"$vega" init -r "$veganode_dir" --nodewallet-passphrase "$nodewallet_passphrase_file"
 
-	# Generate chainwallet: Vega
-	"$vega" wallet genkey -r "$veganode_dir" --name="$chainwallet_vega_name" --passphrase="$chainwallet_vega_passphrase" 1>>"$veganode_logfile" 2>&1
+	test -n "$verbose_vegainit" && echo "Generating chainwallet: Vega"
+	"$vega" wallet genkey -r "$veganode_dir" --name="$chainwallet_vega_name" --passphrase="$chainwallet_vega_passphrase"
 	chainwallet_vega_file="$vegaimport_dir/$chainwallet_vega_name"
 	mv "$veganode_dir/wallets/$chainwallet_vega_name" "$chainwallet_vega_file"
 	chmod 0600 "$chainwallet_vega_file"
 
-	# Import chainwallet: Vega
+	test -n "$verbose_vegainit" && echo "Importing chainwallet: Vega"
 	"$vega" nodewallet import \
 		-r "$veganode_dir" \
 		-c vega \
 		--passphrase "$nodewallet_passphrase" \
 		--wallet-passphrase "$chainwallet_vega_passphrase" \
-		--wallet-path "$chainwallet_vega_file" \
-		1>>"$veganode_logfile" 2>&1
+		--wallet-path "$chainwallet_vega_file"
 	## WARNING: Do not: rm "$chainwallet_vega_file"
 	##          The wallet file is not really imported. Its location is recorded.
 
-	# Generate chainwallet: Ethereum
-	tmpfile="$(geth account new --password "$chainwallet_ethereum_passphrase_file" 2>/dev/null | awk '/Path of the secret key file/ {print $NF}')" 1>>"$veganode_logfile" 2>&1
+	test -n "$verbose_vegainit" && echo "Generating chainwallet: Ethereum"
+	tmpfile="$(geth account new --password "$chainwallet_ethereum_passphrase_file" 2>/dev/null | awk '/Path of the secret key file/ {print $NF}')"
 	chainwallet_ethereum_file="$vegaimport_dir/$chainwallet_ethereum_name"
 	mv "$tmpfile" "$chainwallet_ethereum_file"
 
-	# Import chainwallet: Ethereum
+	test -n "$verbose_vegainit" && echo "Importing chainwallet: Ethereum"
 	"$vega" nodewallet import \
 		-r "$veganode_dir" \
 		-c ethereum \
 		--passphrase "$nodewallet_passphrase" \
 		--wallet-passphrase "$chainwallet_ethereum_passphrase" \
-		--wallet-path "$chainwallet_ethereum_file" \
-		1>>"$veganode_logfile" 2>&1
+		--wallet-path "$chainwallet_ethereum_file"
 	## WARNING: Do not: rm "$chainwallet_ethereum_file"
 	##          The wallet file is not really imported. Its location is recorded.
+
+	cp -a "$veganode_dir" "$veganode_dir.backup"
+	cp -a "$vegaimport_dir" "$vegaimport_dir.backup"
+}
+
+init_vegawallet() {
+	rm -rf "$vegawallet_dir" && mkdir -p "$vegawallet_dir" # dir must exist
+
+	test -n "$verbose_vegainit" && echo "Intialising vega wallet"
+	"$vega" wallet service init -r "$vegawallet_dir" --genrsakey -f
+
+	cp -a "$vegawallet_dir" "$vegawallet_dir.backup"
+}
+
+parse_args() {
+	# set defaults
+	file_regex="."
+	verbose_kill=""
+	verbose_vegainit=""
+	verbose_vegawait=""
+
+	# List allowed things to be settable as verbose/silent.
+	allowed_vars=("kill" "vegainit" "vegawait")
+	allowed_vars_regex="^(all$(for v in "${allowed_vars[@]}" ; do echo -n "|$v" ; done))$"
+
+	while getopts 'f:v:s:h' flag; do
+		case "$flag" in
+		f)
+			file_regex="${OPTARG}"
+			;;
+		[sv])
+			if echo "${OPTARG}" | grep -qE "$allowed_vars_regex" ; then
+				val=""
+				test "$flag" == v && val=true
+				if test "${OPTARG}" == all ; then
+					# Set all vars.
+					for v in "${allowed_vars[@]}" ; do
+						eval "verbose_$v='$val'"
+					done
+				else
+					# Set one var
+					eval "verbose_${OPTARG}='$val'"
+				fi
+			else
+				echo "Invalid option argument for -$flag: ${OPTARG}"
+				exit 1
+			fi
+			;;
+		h)
+			echo "Command line arguments:"
+			echo
+			echo "    -f regex  Run only pytest files that match regex. Default: \".\" (i.e. run all pytest files)"
+			echo "    -v thing  Make \"thing\" verbose"
+			echo "    -s thing  Make \"thing\" silent"
+			echo
+			echo "Valid values for \"thing\":"
+			echo
+			for v in "${allowed_vars[@]}" ; do
+				echo "    $v"
+			done
+			exit 0
+			;;
+		*)
+			echo "Invalid option: $flag"
+			exit 1
+			;;
+		esac
+	done
 }
 
 # # #
 
+parse_args "$@"
 run_tests
 exit "$?"
