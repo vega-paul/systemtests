@@ -577,7 +577,7 @@ def test_CancelOrderTaintedKey(grpc_stub_trd,
     wcli.login('wt_1', conftest.good_pass)
     new_key = wcli.getkey(conftest.tradersTokenDict['wt_1'])
     if new_key.json()["key"].get('tainted'):
-        GenNewKeyAddFunds('wt_1', 1000000)
+        GenNewKeyAddFunds('wt_1', 10000000)
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
                                    trader='wt_1',

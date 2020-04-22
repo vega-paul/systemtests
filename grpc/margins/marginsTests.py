@@ -46,4 +46,12 @@ def test_MarginLevel_StoppedFOK(Market_Order_Submit, grpc_stub_trd_data,
         jsons = json.loads(
             MessageToJson(
                 response, including_default_value_fields=True))
-        assert (jsons['marginLevels'] == [])
+        print(jsons)
+        assert jsons['marginLevels'][0]['marketID'] == MarketID
+        assert jsons['marginLevels'][0]
+        ['partyID'] == conftest.tradersTokenDict['margt_1']
+        assert 'collateralReleaseLevel' in jsons['marginLevels'][0]
+        assert 'searchLevel' in jsons['marginLevels'][0]
+        assert 'initialMargin' in jsons['marginLevels'][0]
+        assert 'maintenanceMargin' in jsons['marginLevels'][0]
+        assert 'timestamp' in jsons['marginLevels'][0]
