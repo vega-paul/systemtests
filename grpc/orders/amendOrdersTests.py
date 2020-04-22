@@ -264,7 +264,7 @@ def test_AmendPriceTaintedKey(CheckOrderOnStream,
     wcli.login('amo_1', conftest.good_pass)
     new_key = wcli.getkey(conftest.tradersTokenDict['amo_1'])
     if new_key.json()["key"].get('tainted'):
-        GenNewKeyAddFunds('amo_1', 1000000)
+        GenNewKeyAddFunds('amo_1', 10000000)
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=21,
                                    price=22,
