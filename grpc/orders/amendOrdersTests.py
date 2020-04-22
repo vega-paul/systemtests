@@ -254,7 +254,8 @@ def test_AmendPriceDifferentPubKey(CheckOrderOnStream,
     response = Get_Order_ById(ord_id)
     print(response)
 
-
+    
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1516")
 def test_AmendPriceTaintedKey(CheckOrderOnStream,
                               Limit_Order_Submit,
                               grpc_stub_trd,
