@@ -155,7 +155,7 @@ run_tests() {
 	code="$(cat "$codefile")"
 	rm -f "$codefile"
 	echo -e "\n\n=== Test summary ==="
-	grep '^\.\./[A-Za-z/0-9-]*\.py ' "$pytest_logfile"
+	grep '^\.\./[.A-Za-z/0-9-]*\.py ' "$pytest_logfile"
 	return "$code"
 }
 

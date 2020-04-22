@@ -58,7 +58,7 @@ cd .../vega
 make build # the systemtests script requires a binary in cmd/vega/
 
 # Run system-tests
-docker run --rm -ti -v "$PWD:/src" -w /src --entrypoint systemtests.sh docker.pkg.github.com/vegaprotocol/system-tests/system-tests:latest
+docker run --rm -ti -v "$PWD:/ci/project" -w /ci/project --entrypoint systemtests.sh docker.pkg.github.com/vegaprotocol/system-tests/system-tests:latest
 ```
 
 ### Script arguments
