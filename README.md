@@ -21,14 +21,7 @@ Do the same for `markets.proto`, `validator.proto` and `governance.proto` (will 
 Run command from `grpc` folder:
 
 ```shell
-python3 -m grpc_tools.protoc \
-    -Iproto --python_out=generated \
-    --grpc_python_out=generated \
-    vega.proto \
-    markets.proto \
-    validator.proto \
-    governance.proto \
-    trading.proto
+python3 -m grpc_tools.protoc -Iproto --python_out=generated --grpc_python_out=generated vega.proto markets.proto validator.proto governance.proto trading.proto
 ```
 
 ## CI

@@ -8,6 +8,7 @@ import json
 import requests
 import string
 import random
+import os
 from typing import Any, Dict, List
 from google.protobuf.json_format import MessageToJson
 # with hackPEP.context():
@@ -35,14 +36,14 @@ ENV = "local"
 
 @pytest.fixture(scope='module', autouse=True)
 def vega_tendermint_start_up():
-    #      # os.system('rm -rf "$HOME/.vega/"*store')
+    #      # os.system('rm -rf "$HOME/.vega/"*[r,e]store')
     #      # os.system('/src/go/bin/vega node &')
     #      # os.system('/src/tendermint/tendermint_v.0.32.9 unsafe_reset_all')
     #      # os.system('/src/tendermint/tendermint_v.0.32.9 node &')
     #      # os.system('/src/go/bin/vega wallet service run &')
     #
     pass
-    # os.system('rm -rf "$HOME/.vega/"*store')
+    # os.system('rm -rf "$HOME/.vega/"[r,e]*store')
     # os.system('$HOME/go/bin/vega node &')
     # os.system('$HOME/tendermint/tendermint_v.0.32.9 unsafe_reset_all')
     # os.system('$HOME/tendermint/tendermint_v.0.32.9 node &')
@@ -56,6 +57,19 @@ def vega_tendermint_start_up():
 tradersTokenDict = {}
 good_pass = "Password1$"
 bad_pass = "Iambad1$"
+
+
+def random_metadata() -> List[Dict[str, str]]:
+    return [
+        {
+            "key": "".join(
+                random.choice(string.ascii_uppercase)
+                for i in range(10)),
+            "value": "".join(
+                random.choice(string.ascii_lowercase)
+                for i in range(10))
+        }
+    ]
 
 
 @pytest.fixture(scope='module')
@@ -304,6 +318,8 @@ def wallet_create_auth():
             # failed. try creating a wallet
             r = wallet.create(wname, wpass)
             if r.status_code != 200:
+                print(r.status_code)
+                print(r.text)
                 sys.exit("Failed to login or create a wallet")
 
         # get list of keypairs
@@ -354,6 +370,25 @@ def wallet_new_token():
 
 
 @pytest.fixture(scope='module')
+def GenNewKeyAddFunds(grpc_stub_trd):
+    def _GenNewKeyAddFunds(trader, amount):
+        wcli = WalletClient(ENVS[ENV]["authv2server"])
+        wcli.login(trader, good_pass)
+        meta = random_metadata()
+        r = wcli.generatekey(good_pass, meta)
+        tradersTokenDict[trader] = r.json()["key"].get('pub')
+        req = trd.NotifyTraderAccountRequest(
+            notif=vega_pb2.NotifyTraderAccount(
+                traderID=tradersTokenDict[trader],
+                amount=amount)
+        )
+        response = grpc_stub_trd.NotifyTraderAccount(req)
+        assert str(response).rstrip('\n') == "submitted: true"
+
+    return _GenNewKeyAddFunds
+
+
+@pytest.fixture(scope='module')
 def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
                        wallet_sign_tx):
     def _Limit_Order_Submit(
@@ -377,6 +412,7 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
         request.submission.size = size
         request.submission.price = price
         request.submission.partyID = tradersTokenDict[trader]
+        print(tradersTokenDict[trader])
         if expireInSecs:
             request.submission.expiresAt = int(
                 grpc_stub_trd_data.GetVegaTime(
@@ -402,6 +438,7 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
         resp = wallet_sign_tx(trader, good_pass,
                               base64.b64encode(response.blob).decode("ascii"),
                               tradersTokenDict[trader])
+
         # Submit the signed transaction
         req = trd.SubmitTransactionRequest(
             tx=vega_pb2.SignedBundle(
@@ -571,17 +608,21 @@ def Exception_Order_Cancellation(grpc_stub_trd):
     def _Exception_Order_Cancellation(
             market, trader,
             orderId, errMsg):
-        if trader not in tradersTokenDict:
-            pubKey = \
-                "39c5f3ba130789ac4967fcb3798" \
-                "fde310455444d07444b1d550061efb4fd2ae8"
-        else:
-            pubKey = tradersTokenDict[trader]
         request = trd.CancelOrderRequest(
             cancellation=vega_pb2.OrderCancellation(
-                partyID=pubKey,
-                marketID=market,
-                orderID=orderId))
+            ))
+        if market:
+            request.cancellation.marketID = market
+        if trader:
+            if trader not in tradersTokenDict:
+                request.cancellation.partyID = binascii.b2a_hex(os.urandom(64))
+            else:
+                request.cancellation.partyID = tradersTokenDict[trader]
+        if orderId:
+            request.cancellation.orderID = orderId
+        # partyID = pubKey,
+        # marketID = market,
+        # orderID = orderId
         with pytest.raises(ValueError) as e_info:
             try:
                 grpc_stub_trd.PrepareCancelOrder(request)
@@ -670,9 +711,7 @@ def Exception_Withdrawal(grpc_stub_trd):
             trader, amt,
             asset, errMsg):
         if trader not in tradersTokenDict:
-            pubKey = \
-                "39c5f3ba130789ac4967fcb3798f" \
-                "de310455444d07444b1d550061efb4fd2ae8"
+            pubKey = binascii.b2a_hex(os.urandom(64))
         else:
             pubKey = tradersTokenDict[trader]
         request = trd.WithdrawRequest(
@@ -714,7 +753,10 @@ def Amend_Order_Request(grpc_stub_trd,
                 marketID=market,
                 orderID=orderId))
         if price:
-            request.amendment.price = price
+            try:
+                request.amendment.price = price
+            except ValueError as e:
+                return str(e)
         if sizeDelta:
             request.amendment.sizeDelta = sizeDelta
         if timeInForce:
@@ -785,10 +827,10 @@ def Exception_Amend_Order(grpc_stub_trd, Amend_Order_Request,
                                       sizeDelta=sizeDelta,
                                       expireInSecs=expireInSecs,
                                       timeInForce=timeInForce)
-        # try:
-        #     request.amendment.price = price
-        # except ValueError as e:
-        #     return str(e)
+        if isinstance(request, str):
+            assert errMsg in request
+            return
+        request.amendment.price = price
         with pytest.raises(ValueError) as e_info:
             try:
                 grpc_stub_trd.PrepareAmendOrder(request)
@@ -806,7 +848,7 @@ def Exception_Amend_Order(grpc_stub_trd, Amend_Order_Request,
 
 @pytest.fixture(scope='module')
 def PrepSub_Market_Order(grpc_stub_trd):
-    def _Wallet_Test_PrepSub_Order(marketId, trader):
+    def _PrepSub_Market_Order(marketId, trader):
         req = trd.SubmitOrderRequest(
             submission=vega_pb2.OrderSubmission(marketID=marketId))
         req.submission.type = vega_pb2.Order.Type.MARKET
@@ -820,4 +862,54 @@ def PrepSub_Market_Order(grpc_stub_trd):
         assert (jsons['blob'] != '')
         return response
 
-    return _Wallet_Test_PrepSub_Order
+    return _PrepSub_Market_Order
+
+
+@pytest.fixture(scope='module')
+def PrepSub_Args_Order(grpc_stub_trd):
+    def _PrepSub_BadArgs_Order(marketId,
+                               trader,
+                               ordType,
+                               side,
+                               size,
+                               tif,
+                               errMsg):
+        req = trd.SubmitOrderRequest(
+            submission=vega_pb2.OrderSubmission())
+        if marketId:
+            req.submission.marketID = marketId
+        if ordType:
+            req.submission.type = ordType  # vega_pb2.Order.Type.MARKET
+        if side:
+            req.submission.side = side
+            # vega_pb2.Side.Buy
+        if tif:
+            req.submission.timeInForce = tif
+            # vega_pb2.Order.TimeInForce.FOK
+        if trader:
+            req.submission.partyID = tradersTokenDict[trader]
+        if size:
+            try:
+                req.submission.size = size
+            except ValueError as e:
+                assert errMsg in str(e)
+                return
+        with pytest.raises(ValueError) as e_info:
+            try:
+                grpc_stub_trd.PrepareSubmitOrder(req)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.INTERNAL:
+                    exceptionHandler.get_status_metadata(e)
+                else:
+                    raise e
+            except Exception as e:
+                raise e
+        assert errMsg in str(e_info.value)
+        # response = grpc_stub_trd.PrepareSubmitOrder(req)
+        # jsons = json.loads(
+        #     MessageToJson(response, including_default_value_fields=True))
+        # print(jsons)
+        # assert(jsons == 'abc')
+        # return response
+
+    return _PrepSub_BadArgs_Order

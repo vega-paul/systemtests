@@ -371,7 +371,7 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data):
             assert jsons['orders'][i]['reference']\
                 .startswith('distressed')
             assert jsons['orders'][i]['timeInForce'] == 'FOK'
-            # assert jsons['orders'][i]['remaining'] == '0'
+            assert jsons['orders'][i]['remaining'] == '0'
     assert net_ords_cnt == 1, "Network Close Out Bad Orders mismatch"
 
     request = trd.TradesByPartyRequest(

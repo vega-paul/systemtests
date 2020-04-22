@@ -111,7 +111,7 @@ message Order {
   string reference = 13;
   OrderError reason = 14;
   int64 updatedAt = 15;
-  
+
   // Versioning support for amends, orders start at version 1 and increment
   // after each successful amend
   uint64 version = 16;
@@ -323,6 +323,15 @@ message OrderCancellation {
   string orderID = 1 [(validator.field) = {string_not_empty: true}];
   string marketID = 2 [(validator.field) = {string_not_empty: true}];
   string partyID = 3 [(validator.field) = {string_not_empty: true}];
+}
+
+message NodeRegistration {
+  bytes pubKey = 1 [(validator.field) = {string_not_empty: true}];
+}
+
+message NodeVote {
+  bytes pubKey = 1 [(validator.field) = {string_not_empty: true}];
+  string reference = 2 [(validator.field) = {string_not_empty: true}];
 }
 
 enum AccountType {

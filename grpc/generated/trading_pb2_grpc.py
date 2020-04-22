@@ -32,26 +32,6 @@ class tradingStub(object):
         request_serializer=trading__pb2.AmendOrderRequest.SerializeToString,
         response_deserializer=trading__pb2.PrepareAmendOrderResponse.FromString,
         )
-    self.SubmitOrder = channel.unary_unary(
-        '/api.trading/SubmitOrder',
-        request_serializer=trading__pb2.SubmitOrderRequest.SerializeToString,
-        response_deserializer=vega__pb2.PendingOrder.FromString,
-        )
-    self.CancelOrder = channel.unary_unary(
-        '/api.trading/CancelOrder',
-        request_serializer=trading__pb2.CancelOrderRequest.SerializeToString,
-        response_deserializer=vega__pb2.PendingOrder.FromString,
-        )
-    self.AmendOrder = channel.unary_unary(
-        '/api.trading/AmendOrder',
-        request_serializer=trading__pb2.AmendOrderRequest.SerializeToString,
-        response_deserializer=vega__pb2.PendingOrder.FromString,
-        )
-    self.SignIn = channel.unary_unary(
-        '/api.trading/SignIn',
-        request_serializer=trading__pb2.SignInRequest.SerializeToString,
-        response_deserializer=trading__pb2.SignInResponse.FromString,
-        )
     self.NotifyTraderAccount = channel.unary_unary(
         '/api.trading/NotifyTraderAccount',
         request_serializer=trading__pb2.NotifyTraderAccountRequest.SerializeToString,
@@ -61,11 +41,6 @@ class tradingStub(object):
         '/api.trading/Withdraw',
         request_serializer=trading__pb2.WithdrawRequest.SerializeToString,
         response_deserializer=trading__pb2.WithdrawResponse.FromString,
-        )
-    self.CheckToken = channel.unary_unary(
-        '/api.trading/CheckToken',
-        request_serializer=trading__pb2.CheckTokenRequest.SerializeToString,
-        response_deserializer=trading__pb2.CheckTokenResponse.FromString,
         )
     self.SubmitTransaction = channel.unary_unary(
         '/api.trading/SubmitTransaction',
@@ -109,34 +84,6 @@ class tradingServicer(object):
     context.set_details('Method not implemented!')
     raise NotImplementedError('Method not implemented!')
 
-  def SubmitOrder(self, request, context):
-    """Submit an Order
-    """
-    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-    context.set_details('Method not implemented!')
-    raise NotImplementedError('Method not implemented!')
-
-  def CancelOrder(self, request, context):
-    """Cancel an Order
-    """
-    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-    context.set_details('Method not implemented!')
-    raise NotImplementedError('Method not implemented!')
-
-  def AmendOrder(self, request, context):
-    """Amend an Order
-    """
-    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-    context.set_details('Method not implemented!')
-    raise NotImplementedError('Method not implemented!')
-
-  def SignIn(self, request, context):
-    """Sign In
-    """
-    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-    context.set_details('Method not implemented!')
-    raise NotImplementedError('Method not implemented!')
-
   def NotifyTraderAccount(self, request, context):
     """Request balance increase
     """
@@ -146,13 +93,6 @@ class tradingServicer(object):
 
   def Withdraw(self, request, context):
     """Request withdrawal
-    """
-    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-    context.set_details('Method not implemented!')
-    raise NotImplementedError('Method not implemented!')
-
-  def CheckToken(self, request, context):
-    """Check an API token
     """
     context.set_code(grpc.StatusCode.UNIMPLEMENTED)
     context.set_details('Method not implemented!')
@@ -199,26 +139,6 @@ def add_tradingServicer_to_server(servicer, server):
           request_deserializer=trading__pb2.AmendOrderRequest.FromString,
           response_serializer=trading__pb2.PrepareAmendOrderResponse.SerializeToString,
       ),
-      'SubmitOrder': grpc.unary_unary_rpc_method_handler(
-          servicer.SubmitOrder,
-          request_deserializer=trading__pb2.SubmitOrderRequest.FromString,
-          response_serializer=vega__pb2.PendingOrder.SerializeToString,
-      ),
-      'CancelOrder': grpc.unary_unary_rpc_method_handler(
-          servicer.CancelOrder,
-          request_deserializer=trading__pb2.CancelOrderRequest.FromString,
-          response_serializer=vega__pb2.PendingOrder.SerializeToString,
-      ),
-      'AmendOrder': grpc.unary_unary_rpc_method_handler(
-          servicer.AmendOrder,
-          request_deserializer=trading__pb2.AmendOrderRequest.FromString,
-          response_serializer=vega__pb2.PendingOrder.SerializeToString,
-      ),
-      'SignIn': grpc.unary_unary_rpc_method_handler(
-          servicer.SignIn,
-          request_deserializer=trading__pb2.SignInRequest.FromString,
-          response_serializer=trading__pb2.SignInResponse.SerializeToString,
-      ),
       'NotifyTraderAccount': grpc.unary_unary_rpc_method_handler(
           servicer.NotifyTraderAccount,
           request_deserializer=trading__pb2.NotifyTraderAccountRequest.FromString,
@@ -228,11 +148,6 @@ def add_tradingServicer_to_server(servicer, server):
           servicer.Withdraw,
           request_deserializer=trading__pb2.WithdrawRequest.FromString,
           response_serializer=trading__pb2.WithdrawResponse.SerializeToString,
-      ),
-      'CheckToken': grpc.unary_unary_rpc_method_handler(
-          servicer.CheckToken,
-          request_deserializer=trading__pb2.CheckTokenRequest.FromString,
-          response_serializer=trading__pb2.CheckTokenResponse.SerializeToString,
       ),
       'SubmitTransaction': grpc.unary_unary_rpc_method_handler(
           servicer.SubmitTransaction,
@@ -334,6 +249,11 @@ class trading_dataStub(object):
         '/api.trading_data/OrderByReferenceID',
         request_serializer=trading__pb2.OrderByReferenceIDRequest.SerializeToString,
         response_deserializer=vega__pb2.Order.FromString,
+        )
+    self.OrderVersionsByID = channel.unary_unary(
+        '/api.trading_data/OrderVersionsByID',
+        request_serializer=trading__pb2.OrderVersionsByIDRequest.SerializeToString,
+        response_deserializer=trading__pb2.OrderVersionsResponse.FromString,
         )
     self.MarginLevels = channel.unary_unary(
         '/api.trading_data/MarginLevels',
@@ -564,6 +484,13 @@ class trading_dataServicer(object):
 
   def OrderByReferenceID(self, request, context):
     """Get a specific order by referenceID
+    """
+    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+    context.set_details('Method not implemented!')
+    raise NotImplementedError('Method not implemented!')
+
+  def OrderVersionsByID(self, request, context):
+    """Get all versions of the order by its orderID
     """
     context.set_code(grpc.StatusCode.UNIMPLEMENTED)
     context.set_details('Method not implemented!')
@@ -819,6 +746,11 @@ def add_trading_dataServicer_to_server(servicer, server):
           servicer.OrderByReferenceID,
           request_deserializer=trading__pb2.OrderByReferenceIDRequest.FromString,
           response_serializer=vega__pb2.Order.SerializeToString,
+      ),
+      'OrderVersionsByID': grpc.unary_unary_rpc_method_handler(
+          servicer.OrderVersionsByID,
+          request_deserializer=trading__pb2.OrderVersionsByIDRequest.FromString,
+          response_serializer=trading__pb2.OrderVersionsResponse.SerializeToString,
       ),
       'MarginLevels': grpc.unary_unary_rpc_method_handler(
           servicer.MarginLevels,
