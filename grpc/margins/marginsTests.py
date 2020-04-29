@@ -23,7 +23,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert response.submitted
-        conftest.tradersTokenDict[trader] = pubKey
+        conftest.walletsPubKeys[trader] = pubKey
 
 
 def test_MarginLevel_StoppedFOK(Market_Order_Submit, grpc_stub_trd_data,
@@ -40,7 +40,7 @@ def test_MarginLevel_StoppedFOK(Market_Order_Submit, grpc_stub_trd_data,
                               tforce=vega_pb2.Order.TimeInForce.FOK,
                               ordtype=vega_pb2.Order.Type.MARKET) is not None
     request = trd.MarginLevelsRequest(
-        partyID=conftest.tradersTokenDict['margt_1'])
+        partyID=conftest.walletsPubKeys['margt_1'])
     response = grpc_stub_trd_data.MarginLevels(request)
     if response:
         jsons = json.loads(
@@ -49,7 +49,7 @@ def test_MarginLevel_StoppedFOK(Market_Order_Submit, grpc_stub_trd_data,
         print(jsons)
         assert jsons['marginLevels'][0]['marketID'] == MarketID
         assert jsons['marginLevels'][0]
-        ['partyID'] == conftest.tradersTokenDict['margt_1']
+        ['partyID'] == conftest.walletsPubKeys['margt_1']
         assert 'collateralReleaseLevel' in jsons['marginLevels'][0]
         assert 'searchLevel' in jsons['marginLevels'][0]
         assert 'initialMargin' in jsons['marginLevels'][0]

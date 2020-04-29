@@ -5,6 +5,7 @@ import trading_pb2 as trd
 import base64
 from google.protobuf.json_format import MessageToJson
 import json
+import time
 
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 
@@ -19,18 +20,27 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         req = trd.NotifyTraderAccountRequest(
             notif=vega_pb2.NotifyTraderAccount(traderID=pubKey,
-                                               amount=10000000)
+                                               amount=100000000)
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert response.submitted
-        conftest.tradersTokenDict[trader] = pubKey
+        conftest.walletsPubKeys[trader] = pubKey
         r = wcli.login(trader, conftest.good_pass)
         assert r.status_code == 200
-        exist_key = wcli.getkey(conftest.tradersTokenDict[trader])
+        exist_key = wcli.getkey(conftest.walletsPubKeys[trader])
         if exist_key.json()["key"].get('tainted'):
             GenNewKeyAddFunds(trader, 100000000)
+    pubKey = wallet_create_auth('amo_3', conftest.good_pass)
+    req = trd.NotifyTraderAccountRequest(
+        notif=vega_pb2.NotifyTraderAccount(traderID=pubKey,
+                                           amount=500000)
+    )
+    response = grpc_stub_trd.NotifyTraderAccount(req)
+    assert (str(response).rstrip('\n') == "submitted: true")
+    conftest.walletsPubKeys['amo_3'] = pubKey
 
 
+@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1588")
 def test_AmendPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                             Amend_Order,
                             Get_Order_ById):
@@ -53,13 +63,14 @@ def test_AmendPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                 price=20
                 )
     response = Get_Order_ById(ord_id)
+    assert response['price'] == '20'
     print(response)
 
 
 @pytest.mark.xfail(reason="Issue #92")
-def test_AmendSizeAddGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
-                              Amend_Order,
-                              Get_Order_ById):
+def test_AmendSizeIncreaseGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
+                                   Amend_Order,
+                                   Get_Order_ById):
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=21,
                                    price=22,
@@ -83,6 +94,7 @@ def test_AmendSizeAddGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
     print(response)
 
 
+@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1588")
 def test_AmendSizeReduceGTCOrder(CheckOrderOnStream,
                                  Limit_Order_Submit,
                                  Amend_Order,
@@ -108,6 +120,7 @@ def test_AmendSizeReduceGTCOrder(CheckOrderOnStream,
                 timeInForce=vega_pb2.Order.TimeInForce.GTC,
                 sizeDelta=-5)
     response = Get_Order_ById(ord_id)
+    assert response['size'] == '5'
     print(response)
 
 
@@ -245,7 +258,7 @@ def test_AmendPriceDifferentPubKey(CheckOrderOnStream,
                                 ordRef=ord_ref_1,
                                 tforce=vega_pb2.Order.TimeInForce.GTC,
                                 ordtype=vega_pb2.Order.Type.LIMIT)
-    GenNewKeyAddFunds('amo_1', 1000000)
+    GenNewKeyAddFunds('amo_1', 100000000)
     Exception_Amend_Order(market=MarketID,
                           trader='amo_1',
                           orderId=ord_id,
@@ -255,7 +268,6 @@ def test_AmendPriceDifferentPubKey(CheckOrderOnStream,
     print(response)
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1516")
 def test_AmendPriceTaintedKey(CheckOrderOnStream,
                               Limit_Order_Submit,
                               grpc_stub_trd,
@@ -263,9 +275,9 @@ def test_AmendPriceTaintedKey(CheckOrderOnStream,
                               GenNewKeyAddFunds):
     wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["authv2server"])
     wcli.login('amo_1', conftest.good_pass)
-    new_key = wcli.getkey(conftest.tradersTokenDict['amo_1'])
-    if new_key.json()["key"].get('tainted'):
-        GenNewKeyAddFunds('amo_1', 10000000)
+    # new_key = wcli.getkey(conftest.walletsPubKeys['amo_1'])
+    # if new_key.json()["key"].get('tainted'):
+    #     GenNewKeyAddFunds('amo_1', 10000000)
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=21,
                                    price=22,
@@ -280,11 +292,11 @@ def test_AmendPriceTaintedKey(CheckOrderOnStream,
                                 tforce=vega_pb2.Order.TimeInForce.GTC,
                                 ordtype=vega_pb2.Order.Type.LIMIT)
     assert isinstance(ord_id, str)
-    wcli.taintkey(conftest.tradersTokenDict['amo_1'],
+    wcli.taintkey(conftest.walletsPubKeys['amo_1'],
                   conftest.good_pass)
     request = trd.AmendOrderRequest(
         amendment=vega_pb2.OrderAmendment(
-            partyID=conftest.tradersTokenDict['amo_1'],
+            partyID=conftest.walletsPubKeys['amo_1'],
             marketID=MarketID,
             orderID=ord_id))
     request.amendment.price = 15
@@ -295,8 +307,37 @@ def test_AmendPriceTaintedKey(CheckOrderOnStream,
     print(json_resp)
     assert (json_resp['pendingOrder']['status'] == 'Active')
     r = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
-                    conftest.tradersTokenDict['amo_1'])
+                    conftest.walletsPubKeys['amo_1'])
     assert r.status_code == 403
     assert r.text == '{"error":"public key is tainted"}'
+    response = Get_Order_ById(ord_id)
+    print(response)
+
+
+@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1588")
+def test_AmendPriceMarginCheckFail(CheckOrderOnStream,
+                                   Limit_Order_Submit,
+                                   Exception_Amend_Order,
+                                   Get_Order_ById,
+                                   GenNewKeyAddFunds):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID,
+                                   size=5,
+                                   price=10,
+                                   side='Buy',
+                                   trader='amo_3',
+                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+    ord_id = CheckOrderOnStream(market=MarketID,
+                                trader='amo_3',
+                                size=5,
+                                price=10, status=vega_pb2.Order.Status.Active,
+                                ordRef=ord_ref_1,
+                                tforce=vega_pb2.Order.TimeInForce.GTC,
+                                ordtype=vega_pb2.Order.Type.LIMIT)
+    Exception_Amend_Order(market=MarketID,
+                          trader='amo_3',
+                          orderId=ord_id,
+                          errMsg='amend order failure',
+                          sizeDelta=500,
+                          price=300)
     response = Get_Order_ById(ord_id)
     print(response)

@@ -21,11 +21,11 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert str(response).rstrip('\n') == "submitted: true"
-        conftest.tradersTokenDict[trader] = pubKey
+        conftest.walletsPubKeys[trader] = pubKey
 
 
 def test_PartyAccountsRequest(grpc_stub_trd_data):
-    for pubKey in conftest.tradersTokenDict:
+    for pubKey in conftest.walletsPubKeys:
         request = trd.PartyAccountsRequest(partyID=pubKey)
         response = grpc_stub_trd_data.PartyAccounts(request)
         if response:
@@ -46,7 +46,7 @@ def test_PartyAccountsRequest(grpc_stub_trd_data):
 
 
 def test_MarginLevels(grpc_stub_trd_data):
-    for pubKey in conftest.tradersTokenDict:
+    for pubKey in conftest.walletsPubKeys:
         request = trd.MarginLevelsRequest(partyID=pubKey)
         response = grpc_stub_trd_data.MarginLevels(request)
         if response:

@@ -28,7 +28,7 @@ def createWallets_topUpAccounts(grpc_stub_trd, GetAccBalance,
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert response.submitted
-        conftest.tradersTokenDict[trader] = token
+        conftest.walletsPubKeys[trader] = token
         print(trader, " - ", token)
     tradersBTCBal['c_ord_tt6'] = GetAccBalance(
         market='!', trader='c_ord_tt6', asset="BTC")
@@ -409,7 +409,7 @@ def test_CancelNonExistPartyId(Limit_Order_Submit,
 
 def test_CheckPositionsAccountsForCancelledOrders(grpc_stub_trd_data):
     request = trd.PositionsByPartyRequest(
-        partyID=conftest.tradersTokenDict['c_ord_tt6'])
+        partyID=conftest.walletsPubKeys['c_ord_tt6'])
     response = grpc_stub_trd_data.PositionsByParty(request)
     jsons = json.loads(MessageToJson(response,
                                      including_default_value_fields=True))
@@ -418,7 +418,7 @@ def test_CheckPositionsAccountsForCancelledOrders(grpc_stub_trd_data):
     assert (abs(int(jsons['positions'][0]['realisedPNL'])) == 0)
     assert (int(jsons['positions'][0]['averageEntryPrice']) == 0)
     request = trd.PartyAccountsRequest(
-        partyID=conftest.tradersTokenDict['c_ord_tt6'])
+        partyID=conftest.walletsPubKeys['c_ord_tt6'])
     response = grpc_stub_trd_data.PartyAccounts(request)
     if response:
         jsons = json.loads(

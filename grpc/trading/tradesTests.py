@@ -21,7 +21,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert (str(response).rstrip('\n') == "submitted: true")
-        conftest.tradersTokenDict[trader] = token
+        conftest.walletsPubKeys[trader] = token
         print(trader, "- ", token)
     token = wallet_create_auth('tt_3', conftest.good_pass)
     req = trd.NotifyTraderAccountRequest(
@@ -30,7 +30,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     )
     response = grpc_stub_trd.NotifyTraderAccount(req)
     assert (str(response).rstrip('\n') == "submitted: true")
-    conftest.tradersTokenDict['tt_3'] = token
+    conftest.walletsPubKeys['tt_3'] = token
 
     token = wallet_create_auth('tt_4', conftest.good_pass)
     req = trd.NotifyTraderAccountRequest(
@@ -39,7 +39,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     )
     response = grpc_stub_trd.NotifyTraderAccount(req)
     assert (str(response).rstrip('\n') == "submitted: true")
-    conftest.tradersTokenDict['tt_4'] = token
+    conftest.walletsPubKeys['tt_4'] = token
 
     token = wallet_create_auth('tt_5', conftest.good_pass)
     req = trd.NotifyTraderAccountRequest(
@@ -48,7 +48,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     )
     response = grpc_stub_trd.NotifyTraderAccount(req)
     assert (str(response).rstrip('\n') == "submitted: true")
-    conftest.tradersTokenDict['tt_5'] = token
+    conftest.walletsPubKeys['tt_5'] = token
 
     token = wallet_create_auth('tt_6', conftest.good_pass)
     req = trd.NotifyTraderAccountRequest(
@@ -56,9 +56,9 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     )
     response = grpc_stub_trd.NotifyTraderAccount(req)
     assert (str(response).rstrip('\n') == "submitted: true")
-    conftest.tradersTokenDict['tt_6'] = token
-    for trder in conftest.tradersTokenDict:
-        print(trder, "- ", conftest.tradersTokenDict[trder])
+    conftest.walletsPubKeys['tt_6'] = token
+    for trder in conftest.walletsPubKeys:
+        print(trder, "- ", conftest.walletsPubKeys[trder])
 
 
 # def test_LastTrade(grpc_stub_trd_data):
@@ -109,9 +109,9 @@ def test_TradesByGTCBuyOrder(grpc_stub_trd_data, CheckOrderOnStream,
     assert (len(jsons['trades']) > 0)
     assert (jsons['trades'][0]['sellOrder'] == ord_id)
     assert (jsons['trades'][0]['buyer'] ==
-            conftest.tradersTokenDict['tt_1'])
+            conftest.walletsPubKeys['tt_1'])
     assert (jsons['trades'][0]['seller'] ==
-            conftest.tradersTokenDict['tt_2'])
+            conftest.walletsPubKeys['tt_2'])
     assert (jsons['trades'][0]['price'] == '100')
     assert (jsons['trades'][0]['size'] == '19')
 
@@ -151,9 +151,9 @@ def test_TradesByGTTBuyOrder(grpc_stub_trd_data,
     assert (jsons['trades'][0]['sellOrder']
             == ord_id)
     assert (jsons['trades'][0]['buyer']
-            == conftest.tradersTokenDict['tt_1'])
+            == conftest.walletsPubKeys['tt_1'])
     assert (jsons['trades'][0]['seller']
-            == conftest.tradersTokenDict['tt_2'])
+            == conftest.walletsPubKeys['tt_2'])
     assert (jsons['trades'][0]['price']
             == '100')
     assert (jsons['trades'][0]['size']
@@ -192,9 +192,9 @@ def test_TradesByIOCBuyOrder(grpc_stub_trd_data,
                                      including_default_value_fields=True))
     assert (jsons['trades'][0]['sellOrder'] == ord_id)
     assert (jsons['trades'][0]['buyer'] ==
-            conftest.tradersTokenDict['tt_1'])
+            conftest.walletsPubKeys['tt_1'])
     assert (jsons['trades'][0]['seller'] ==
-            conftest.tradersTokenDict['tt_2'])
+            conftest.walletsPubKeys['tt_2'])
     assert (jsons['trades'][0]['price'] == '100')
     assert (jsons['trades'][0]['size'] == '50')
 
@@ -226,21 +226,21 @@ def test_TradesByFOKBuyOrder(grpc_stub_trd_data,
                                      including_default_value_fields=True))
     assert (jsons['trades'][0]['sellOrder'] == ord_id)
     assert (jsons['trades'][0]['buyer'] ==
-            conftest.tradersTokenDict['tt_1'])
+            conftest.walletsPubKeys['tt_1'])
     assert (jsons['trades'][0]['seller'] ==
-            conftest.tradersTokenDict['tt_2'])
+            conftest.walletsPubKeys['tt_2'])
     assert (jsons['trades'][0]['price'] == '100')
     assert (jsons['trades'][0]['size'] == '20')
 
 
 def test_TradesByParty(grpc_stub_trd_data):
     request = trd.TradesByPartyRequest(
-        partyID=conftest.tradersTokenDict['tt_1'])
+        partyID=conftest.walletsPubKeys['tt_1'])
     response = grpc_stub_trd_data.TradesByParty(request)
     tt_1_jsons = json.loads(MessageToJson(response,
                                           including_default_value_fields=True))
     request = trd.TradesByPartyRequest(
-        partyID=conftest.tradersTokenDict['tt_2'])
+        partyID=conftest.walletsPubKeys['tt_2'])
     response = grpc_stub_trd_data.TradesByParty(request)
     tt_2_jsons = json.loads(MessageToJson(response,
                                           including_default_value_fields=True))
@@ -249,12 +249,12 @@ def test_TradesByParty(grpc_stub_trd_data):
 
 def test_PositionsByParty(grpc_stub_trd_data):
     request = trd.PositionsByPartyRequest(
-        partyID=conftest.tradersTokenDict['tt_1'])
+        partyID=conftest.walletsPubKeys['tt_1'])
     response = grpc_stub_trd_data.PositionsByParty(request)
     tt_1_jsons = json.loads(MessageToJson(response,
                                           including_default_value_fields=True))
     request = trd.PositionsByPartyRequest(
-        partyID=conftest.tradersTokenDict['tt_2'])
+        partyID=conftest.walletsPubKeys['tt_2'])
     response = grpc_stub_trd_data.PositionsByParty(request)
     tt_2_jsons = json.loads(MessageToJson(response,
                                           including_default_value_fields=True))
@@ -330,7 +330,7 @@ def test_TradesByMarket(grpc_stub_trd_data):
 
 def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data):
     request = trd.TradesByPartyRequest(
-        partyID=conftest.tradersTokenDict['tt_1'])
+        partyID=conftest.walletsPubKeys['tt_1'])
     response = grpc_stub_trd_data.TradesByParty(request)
     jsons = json.loads(MessageToJson(response,
                                      including_default_value_fields=True))
@@ -345,7 +345,7 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data):
     assert net_ords_cnt == 2, "Network Close Out Good trades mismatch"
 
     request = trd.PositionsByPartyRequest(
-        partyID=conftest.tradersTokenDict['tt_5'])
+        partyID=conftest.walletsPubKeys['tt_5'])
     response = grpc_stub_trd_data.PositionsByParty(request)
     jsons = json.loads(MessageToJson(response,
                                      including_default_value_fields=True))
@@ -356,7 +356,7 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data):
     assert (int(jsons['positions'][0]['averageEntryPrice']) == 0)
 
     request = trd.OrdersByPartyRequest(
-        partyID=conftest.tradersTokenDict['tt_5'])
+        partyID=conftest.walletsPubKeys['tt_5'])
     response = grpc_stub_trd_data.OrdersByParty(request)
     jsons = json.loads(
         MessageToJson(
@@ -375,7 +375,7 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data):
     assert net_ords_cnt == 1, "Network Close Out Bad Orders mismatch"
 
     request = trd.TradesByPartyRequest(
-        partyID=conftest.tradersTokenDict['tt_5'])
+        partyID=conftest.walletsPubKeys['tt_5'])
     response = grpc_stub_trd_data.TradesByParty(request)
     jsons = json.loads(MessageToJson(response,
                                      including_default_value_fields=True))
@@ -387,7 +387,7 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data):
     assert net_ords_cnt == 1, "Network Close Out Bad trades mismatch"
 
     request = trd.PartyAccountsRequest(
-        partyID=conftest.tradersTokenDict['tt_5'])
+        partyID=conftest.walletsPubKeys['tt_5'])
     response = grpc_stub_trd_data.PartyAccounts(request)
     if response:
         jsons = json.loads(MessageToJson(response,
@@ -395,7 +395,7 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data):
         i = 0
         for i in range(0, len(jsons['accounts'])):
             assert (jsons['accounts'][i]['owner'] ==
-                    conftest.tradersTokenDict['tt_5'])
+                    conftest.walletsPubKeys['tt_5'])
             if jsons['accounts'][i]['asset'] == 'VUSD':
                 assert jsons['accounts'][i]['balance'] == '0', \
                     "Balance not 0 for: %s" % jsons['accounts'][i]['asset']

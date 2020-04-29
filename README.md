@@ -18,10 +18,13 @@ Copy `vega.proto`, `markets.proto`, `governance.proto` and `trading.proto` from 
 **NOTE**: In `trading.proto` change line: `import "proto/vega.proto"` to `import "vega.proto"`.
 Do the same for `markets.proto`, `validator.proto` and `governance.proto` (will be automated in the future).
 
-Run command from `grpc` folder:
-
 ```shell
-python3 -m grpc_tools.protoc -Iproto --python_out=generated --grpc_python_out=generated vega.proto markets.proto validator.proto governance.proto trading.proto
+cd grpc
+python3 -m grpc_tools.protoc -Iproto \ 
+--python_out=generated \
+--grpc_python_out=generated \
+vega.proto markets.proto validator.proto \
+governance.proto assets.proto trading.proto
 ```
 
 ## CI

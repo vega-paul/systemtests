@@ -9,11 +9,15 @@ import requests
 import string
 import random
 import os
+import calendar
+import time
 from typing import Any, Dict, List
 from google.protobuf.json_format import MessageToJson
 # with hackPEP.context():
 import vega_pb2
 import trading_pb2 as trd
+import governance_pb2 as gov
+import markets_pb2 as mrkt
 import exceptionHandler
 
 vt_req = trd.VegaTimeResponse()
@@ -54,7 +58,7 @@ def vega_tendermint_start_up():
     # os.system('pkill tendermint_v.0.32.9')
 
 
-tradersTokenDict = {}
+walletsPubKeys = {}
 good_pass = "Password1$"
 bad_pass = "Iambad1$"
 
@@ -121,6 +125,17 @@ def accounts_subscribe_req(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
+def margins_subscribe_req(grpc_stub_trd_data):
+    def _margins_subscribe_req(market, pubKey, asset):
+        accounts_sub_req = trd.AccountsSubscribeRequest(
+            marketID=market, partyID=pubKey, asset=asset)
+        accounts_sub_req.type = vega_pb2.AccountType.GENERAL
+        return grpc_stub_trd_data.AccountsSubscribe(accounts_sub_req)
+
+    return _margins_subscribe_req
+
+
+@pytest.fixture(scope='module')
 def param_req(request):
     return request.param
 
@@ -129,6 +144,17 @@ def stringRand(size):
     return ''.join(random.SystemRandom().choice(
         string.ascii_uppercase + string.digits)
                    for _ in range(size))
+
+
+@pytest.fixture(scope='module')
+def AddSecsToVegaTime(grpc_stub_trd_data):
+    def _AddSecsToVegaTime(secs):
+        return int(
+            grpc_stub_trd_data.GetVegaTime(
+                vt_req).timestamp) + int(secs) \
+               * 1000000000
+
+    return _AddSecsToVegaTime
 
 
 class WalletClient(object):
@@ -343,6 +369,33 @@ def wallet_create_auth():
 
 
 @pytest.fixture(scope='module')
+def wallet_sign_submit_tnx(grpc_stub_trd,
+                           wallet_sign_tx):
+    def _wallet_sign_submit_tnx(trader, prep_resp):
+        # Sign the tx
+        resp = wallet_sign_tx(trader, good_pass,
+                              base64.b64encode(prep_resp.blob).decode("ascii"),
+                              walletsPubKeys[trader])
+
+        # Submit the signed transaction
+        req = trd.SubmitTransactionRequest(
+            tx=vega_pb2.SignedBundle(
+                data=base64.b64decode(resp["data"]),
+                sig=base64.b64decode(resp["sig"]),
+                pubKey=binascii.unhexlify(resp["pubKey"])
+            )
+        )
+        response = grpc_stub_trd.SubmitTransaction(req)
+        if not response.success:
+            assert False
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
+        assert jsons.get('success')
+
+    return _wallet_sign_submit_tnx
+
+
+@pytest.fixture(scope='module')
 def wallet_new_token():
     def _wallet_new_token(wname, wpass):
         wallet = WalletClient(ENVS[ENV]["authv2server"])
@@ -376,10 +429,11 @@ def GenNewKeyAddFunds(grpc_stub_trd):
         wcli.login(trader, good_pass)
         meta = random_metadata()
         r = wcli.generatekey(good_pass, meta)
-        tradersTokenDict[trader] = r.json()["key"].get('pub')
+        walletsPubKeys[trader] = r.json()["key"].get('pub')
+        print(walletsPubKeys[trader])
         req = trd.NotifyTraderAccountRequest(
             notif=vega_pb2.NotifyTraderAccount(
-                traderID=tradersTokenDict[trader],
+                traderID=walletsPubKeys[trader],
                 amount=amount)
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
@@ -390,7 +444,7 @@ def GenNewKeyAddFunds(grpc_stub_trd):
 
 @pytest.fixture(scope='module')
 def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
-                       wallet_sign_tx):
+                       wallet_sign_submit_tnx):
     def _Limit_Order_Submit(
             market, size, side, price,
             trader, tforce, expireInSecs=None):
@@ -411,8 +465,8 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
             request.submission.side = vega_pb2.Side.Sell
         request.submission.size = size
         request.submission.price = price
-        request.submission.partyID = tradersTokenDict[trader]
-        print(tradersTokenDict[trader])
+        request.submission.partyID = walletsPubKeys[trader]
+        # print(walletsPubKeys[trader])
         if expireInSecs:
             request.submission.expiresAt = int(
                 grpc_stub_trd_data.GetVegaTime(
@@ -425,7 +479,7 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
         assert (jsons['blob'] != '')
         assert (jsons['pendingOrder']['id'] == '')
         assert (jsons['pendingOrder']['partyID']
-                == tradersTokenDict[trader])
+                == walletsPubKeys[trader])
         assert (jsons['pendingOrder']['type'] == 'LIMIT')
         assert (jsons['pendingOrder']['marketID'] == market)
         assert (jsons['pendingOrder']['size'] == str(size))
@@ -434,32 +488,14 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
         assert (jsons['pendingOrder']['side'] == side)
         assert (jsons['pendingOrder']['timeInForce'] == oType)
         ord_ref = jsons['pendingOrder']['reference']
-        # Sign the tx
-        resp = wallet_sign_tx(trader, good_pass,
-                              base64.b64encode(response.blob).decode("ascii"),
-                              tradersTokenDict[trader])
-
-        # Submit the signed transaction
-        req = trd.SubmitTransactionRequest(
-            tx=vega_pb2.SignedBundle(
-                data=base64.b64decode(resp["data"]),
-                sig=base64.b64decode(resp["sig"]),
-                pubKey=binascii.unhexlify(resp["pubKey"])
-            )
-        )
-        response = grpc_stub_trd.SubmitTransaction(req)
-        if not response.success:
-            sys.exit("Failed to submit tx")
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True))
-        assert jsons.get('success')
+        wallet_sign_submit_tnx(trader, response)
         return ord_ref
 
     return _Limit_Order_Submit
 
 
 @pytest.fixture(scope='module')
-def Market_Order_Submit(grpc_stub_trd, wallet_sign_tx):
+def Market_Order_Submit(grpc_stub_trd, wallet_sign_submit_tnx):
     def _Market_Order_Submit(market, size,
                              side, trader,
                              tforce):
@@ -471,9 +507,24 @@ def Market_Order_Submit(grpc_stub_trd, wallet_sign_tx):
             req.submission.side = vega_pb2.Side.Sell
         elif side == 'Buy':
             req.submission.side = vega_pb2.Side.Buy
-        req.submission.partyID = tradersTokenDict[trader]
+        req.submission.partyID = walletsPubKeys[trader]
         req.submission.size = size
-        response = grpc_stub_trd.PrepareSubmitOrder(req)
+        #response = grpc_stub_trd.PrepareSubmitOrder(req)
+        with pytest.raises(ValueError) as e_info:
+            try:
+                grpc_stub_trd.PrepareSubmitOrder(req)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.INTERNAL:
+                    exceptionHandler.get_status_metadata(e)
+                else:
+                    raise e
+            except Exception as e:
+                raise e
+        assert 'abc' in str(e_info.value)
+
+
+
+
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
         if tforce == vega_pb2.Order.TimeInForce.FOK:
@@ -484,7 +535,7 @@ def Market_Order_Submit(grpc_stub_trd, wallet_sign_tx):
             assert False, 'Market Order type not valid'
         assert (jsons['blob'] != '')
         assert (jsons['pendingOrder']['id'] == '')
-        assert (jsons['pendingOrder']['partyID'] == tradersTokenDict[trader])
+        assert (jsons['pendingOrder']['partyID'] == walletsPubKeys[trader])
         assert (jsons['pendingOrder']['type'] == 'MARKET')
         assert (jsons['pendingOrder']['marketID'] == market)
         assert (jsons['pendingOrder']['size'] == str(size))
@@ -493,24 +544,7 @@ def Market_Order_Submit(grpc_stub_trd, wallet_sign_tx):
         assert (jsons['pendingOrder']['side'] == side)
         assert (jsons['pendingOrder']['timeInForce'] == oType)
         ord_ref = jsons['pendingOrder']['reference']
-        # Sign the tx
-        resp = wallet_sign_tx(trader, good_pass,
-                              base64.b64encode(response.blob).decode("ascii"),
-                              tradersTokenDict[trader])
-        # Submit the signed transaction
-        req = trd.SubmitTransactionRequest(
-            tx=vega_pb2.SignedBundle(
-                data=base64.b64decode(resp["data"]),
-                sig=base64.b64decode(resp["sig"]),
-                pubKey=binascii.unhexlify(resp["pubKey"])
-            )
-        )
-        response = grpc_stub_trd.SubmitTransaction(req)
-        if not response.success:
-            sys.exit("Failed to submit tx")
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True))
-        assert jsons.get('success')
+        wallet_sign_submit_tnx(trader, response)
         return ord_ref
 
     return _Market_Order_Submit
@@ -520,7 +554,7 @@ def Market_Order_Submit(grpc_stub_trd, wallet_sign_tx):
 def GetAccBalance(accounts_subscribe_req):
     def _GetAccBalance(market, trader, asset):
         accs = accounts_subscribe_req(
-            market, tradersTokenDict[trader], asset)
+            market, walletsPubKeys[trader], asset)
         for acc in accs:
             if acc.asset == asset and acc.type == vega_pb2.AccountType.GENERAL:
                 return acc.balance
@@ -538,7 +572,7 @@ def CheckOrderOnStream(orders_subscribe_req):
                             size=None,
                             remaining=None, reason=None):
         for ordStream in orders_subscribe_req(
-                market, tradersTokenDict[trader]):
+                market, walletsPubKeys[trader]):
             for i in range(0, len(ordStream.orders)):
                 # print(ordStream.orders[i])
                 if ordStream.orders[i].reference == ordRef:
@@ -569,11 +603,11 @@ def CheckOrderOnStream(orders_subscribe_req):
 
 
 @pytest.fixture(scope='module')
-def Cancel_Order(grpc_stub_trd, wallet_sign_tx):
+def Cancel_Order(grpc_stub_trd, wallet_sign_submit_tnx):
     def _Cancel_Order(market, trader, orderId):
         request = trd.CancelOrderRequest(
             cancellation=vega_pb2.OrderCancellation(
-                partyID=tradersTokenDict[trader],
+                partyID=walletsPubKeys[trader],
                 marketID=market,
                 orderID=orderId))
         response = grpc_stub_trd.PrepareCancelOrder(request)
@@ -582,23 +616,7 @@ def Cancel_Order(grpc_stub_trd, wallet_sign_tx):
                           including_default_value_fields=True))
         print(json_resp)
         assert (json_resp['pendingOrder']['status'] == 'Cancelled')
-        resp = wallet_sign_tx(trader, good_pass,
-                              base64.b64encode(response.blob).decode("ascii"),
-                              tradersTokenDict[trader])
-        # Submit the signed transaction
-        req = trd.SubmitTransactionRequest(
-            tx=vega_pb2.SignedBundle(
-                data=base64.b64decode(resp["data"]),
-                sig=base64.b64decode(resp["sig"]),
-                pubKey=binascii.unhexlify(resp["pubKey"])
-            )
-        )
-        response = grpc_stub_trd.SubmitTransaction(req)
-        if not response.success:
-            sys.exit("Failed to submit tx")
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True))
-        assert jsons.get('success')
+        wallet_sign_submit_tnx(trader, response)
 
     return _Cancel_Order
 
@@ -614,10 +632,10 @@ def Exception_Order_Cancellation(grpc_stub_trd):
         if market:
             request.cancellation.marketID = market
         if trader:
-            if trader not in tradersTokenDict:
+            if trader not in walletsPubKeys:
                 request.cancellation.partyID = binascii.b2a_hex(os.urandom(64))
             else:
-                request.cancellation.partyID = tradersTokenDict[trader]
+                request.cancellation.partyID = walletsPubKeys[trader]
         if orderId:
             request.cancellation.orderID = orderId
         # partyID = pubKey,
@@ -643,11 +661,11 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
     def _Limit_Order_Submit_Exception(
             market, size, side, price,
             trader, tforce, errMsg=None, expireInSecs=None):
-        if trader not in tradersTokenDict:
+        if trader not in walletsPubKeys:
             pubKey = "39c5f3ba130789ac4967fcb37" \
                      "98fde310455444d07444b1d550061efb4fd2ae9"
         else:
-            pubKey = tradersTokenDict[trader]
+            pubKey = walletsPubKeys[trader]
         request = trd.SubmitOrderRequest(
             submission=vega_pb2.OrderSubmission(marketID=market))
         request.submission.type = vega_pb2.Order.Type.LIMIT
@@ -710,10 +728,10 @@ def Exception_Withdrawal(grpc_stub_trd):
     def _Exception_Withdrawal(
             trader, amt,
             asset, errMsg):
-        if trader not in tradersTokenDict:
+        if trader not in walletsPubKeys:
             pubKey = binascii.b2a_hex(os.urandom(64))
         else:
-            pubKey = tradersTokenDict[trader]
+            pubKey = walletsPubKeys[trader]
         request = trd.WithdrawRequest(
             withdraw=vega_pb2.Withdraw(
                 partyID=pubKey,
@@ -749,7 +767,7 @@ def Amend_Order_Request(grpc_stub_trd,
                              timeInForce=None):
         request = trd.AmendOrderRequest(
             amendment=vega_pb2.OrderAmendment(
-                partyID=tradersTokenDict[trader],
+                partyID=walletsPubKeys[trader],
                 marketID=market,
                 orderID=orderId))
         if price:
@@ -773,7 +791,7 @@ def Amend_Order_Request(grpc_stub_trd,
 
 @pytest.fixture(scope='module')
 def Amend_Order(grpc_stub_trd, Amend_Order_Request,
-                wallet_sign_tx):
+                wallet_sign_submit_tnx):
     def _Amend_Order(market, trader, orderId, price=None,
                      sizeDelta=None, expireInSecs=None,
                      timeInForce=None):
@@ -790,23 +808,7 @@ def Amend_Order(grpc_stub_trd, Amend_Order_Request,
                           including_default_value_fields=True))
         print(json_resp)
         assert (json_resp['pendingOrder']['status'] == 'Active')
-        resp = wallet_sign_tx(trader, good_pass,
-                              base64.b64encode(response.blob).decode("ascii"),
-                              tradersTokenDict[trader])
-        # Submit the signed transaction
-        req = trd.SubmitTransactionRequest(
-            tx=vega_pb2.SignedBundle(
-                data=base64.b64decode(resp["data"]),
-                sig=base64.b64decode(resp["sig"]),
-                pubKey=binascii.unhexlify(resp["pubKey"])
-            )
-        )
-        response = grpc_stub_trd.SubmitTransaction(req)
-        if not response.success:
-            sys.exit("Failed to submit tx")
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True))
-        assert jsons.get('success')
+        wallet_sign_submit_tnx(trader, response)
 
     return _Amend_Order
 
@@ -854,7 +856,7 @@ def PrepSub_Market_Order(grpc_stub_trd):
         req.submission.type = vega_pb2.Order.Type.MARKET
         req.submission.side = vega_pb2.Side.Buy
         req.submission.timeInForce = vega_pb2.Order.TimeInForce.FOK
-        req.submission.partyID = tradersTokenDict[trader]
+        req.submission.partyID = walletsPubKeys[trader]
         req.submission.size = 10
         response = grpc_stub_trd.PrepareSubmitOrder(req)
         jsons = json.loads(
@@ -887,7 +889,7 @@ def PrepSub_Args_Order(grpc_stub_trd):
             req.submission.timeInForce = tif
             # vega_pb2.Order.TimeInForce.FOK
         if trader:
-            req.submission.partyID = tradersTokenDict[trader]
+            req.submission.partyID = walletsPubKeys[trader]
         if size:
             try:
                 req.submission.size = size
@@ -913,3 +915,287 @@ def PrepSub_Args_Order(grpc_stub_trd):
         # return response
 
     return _PrepSub_BadArgs_Order
+
+
+@pytest.fixture(scope='module')
+def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
+                                        grpc_stub_trd_data,
+                                        wallet_sign_submit_tnx):
+    def _NewMarket_Proposal_Chain_Submission(trader,
+                                             ref,
+                                             marketId,
+                                             stakePcnt,
+                                             closeTimeOffSec,
+                                             enactTimeOffSec,
+                                             validTimeOffSec,
+                                             name,
+                                             ins_id,
+                                             ins_code,
+                                             ins_name,
+                                             ins_base,
+                                             ins_quote,
+                                             ins_markprice,
+                                             f_maturity,
+                                             f_asset,
+                                             eth_contrId,
+                                             eth_evt,
+                                             eth_val,
+                                             sfac_slev,
+                                             sfac_imrg,
+                                             sfac_crel,
+                                             rmod_ravp,
+                                             rmod_tau,
+                                             rmodp_r,
+                                             rmodp_sgm,
+                                             rmodp_mu,
+                                             dec
+                                             ):
+        tags = []
+        tags.extend(['asset_class:fx/crypto', 'product:futures'])
+        request = trd.PrepareProposalRequest(
+            partyID=walletsPubKeys[trader],
+            # reference=stringRand(15),
+            proposal=gov.ProposalTerms(
+                closingTimestamp=
+                calendar.timegm(time.gmtime()) + closeTimeOffSec,
+                enactmentTimestamp=
+                calendar.timegm(time.gmtime()) + enactTimeOffSec,
+                minParticipationStake=stakePcnt,
+                validationTimestamp=
+                calendar.timegm(time.gmtime()) + validTimeOffSec,
+                newMarket=gov.NewMarket(
+                    changes=mrkt.Market(
+                        id=marketId,
+                        name=name,  # 'GBPUSD/AUG20',
+                        tradableInstrument=mrkt.TradableInstrument(
+                            instrument=mrkt.Instrument(
+                                id=ins_id,  # 'Crypto/GBPUSD/Futures/Aug20',
+                                code=ins_code,  # 'CRYPTO:GBPUSD/AUG20',
+                                name=ins_name,  # 'Aug 2020 GBP vs USD future',
+                                baseName=ins_base,  # 'GBP',
+                                quoteName=ins_quote,  # 'USD',
+                                metadata=mrkt.InstrumentMetadata(
+                                    tags=tags),
+                                initialMarkPrice=ins_markprice,  # 130000,
+                                future=mrkt.Future(
+                                    maturity=f_maturity,
+                                    # '2020-08-30T22:59:59Z',
+                                    asset=f_asset,  # 'VUSD',
+                                    ethereumEvent=mrkt.EthereumEvent(
+                                        contractID=eth_contrId,
+                                        # '0x0B484706fdAF3A4F24b2266446B1cb6d648E3cC1',
+                                        event=eth_evt,  # 'price_changed',
+                                        value=eth_val))),  # 126000))),
+                            marginCalculator=mrkt.MarginCalculator(
+                                scalingFactors=mrkt.ScalingFactors(
+                                    searchLevel=sfac_slev,  # 1.1,
+                                    initialMargin=sfac_imrg,  # 1.2,
+                                    collateralRelease=sfac_crel)),
+                            # 1.4)),
+                            logNormalRiskModel=mrkt.LogNormalRiskModel(
+                                riskAversionParameter=rmod_ravp,
+                                # 0.01,
+                                tau=rmod_tau,
+                                # 0.00011407711613050422,
+                                params=mrkt.LogNormalModelParams(
+                                    r=rmodp_r,  # 0.016,
+                                    sigma=rmodp_sgm,  # 0.09,
+                                    mu=rmodp_mu))),  # 0.1
+                        decimalPlaces=dec,  # 5,
+                        continuous=mrkt.ContinuousTrading(tickSize=1))
+
+                )))
+        if ref:
+            request.reference = ref
+        response = grpc_stub_trd.PrepareProposal(request)
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
+        assert jsons['blob'] != ''
+        wallet_sign_submit_tnx(trader, response)
+
+    return _NewMarket_Proposal_Chain_Submission
+
+
+@pytest.fixture(scope='module')
+def Exception_NewMarket_Proposal(grpc_stub_trd,
+                                 grpc_stub_trd_data,
+                                 ):
+    def _Exception_NewMarket_Proposal(errMsg,
+                                      trader,
+                                      ref,
+                                      marketId,
+                                      stakePcnt,
+                                      closeTimeOffSec,
+                                      enactTimeOffSec,
+                                      validTimeOffSec,
+                                      name,
+                                      ins_id,
+                                      ins_code,
+                                      ins_name,
+                                      ins_base,
+                                      ins_quote,
+                                      ins_markprice,
+                                      f_maturity,
+                                      f_asset,
+                                      eth_contrId,
+                                      eth_evt,
+                                      eth_val,
+                                      sfac_slev,
+                                      sfac_imrg,
+                                      sfac_crel,
+                                      rmod_ravp,
+                                      rmod_tau,
+                                      rmodp_r,
+                                      rmodp_sgm,
+                                      rmodp_mu,
+                                      dec
+                                      ):
+        tags = []
+        tags.extend(['asset_class:fx/crypto', 'product:futures'])
+        request = trd.PrepareProposalRequest(
+            partyID=walletsPubKeys[trader],
+            # reference=stringRand(15),
+            proposal=gov.ProposalTerms(
+                closingTimestamp=
+                calendar.timegm(time.gmtime()) + closeTimeOffSec,
+                enactmentTimestamp=
+                calendar.timegm(time.gmtime()) + enactTimeOffSec,
+                minParticipationStake=stakePcnt,
+                validationTimestamp=
+                calendar.timegm(time.gmtime()) + validTimeOffSec,
+                newMarket=gov.NewMarket(
+                    changes=mrkt.Market(
+                        id=marketId,
+                        name=name,  # 'GBPUSD/AUG20',
+                        tradableInstrument=mrkt.TradableInstrument(
+                            instrument=mrkt.Instrument(
+                                id=ins_id,  # 'Crypto/GBPUSD/Futures/Aug20',
+                                code=ins_code,  # 'CRYPTO:GBPUSD/AUG20',
+                                name=ins_name,  # 'Aug 2020 GBP vs USD future',
+                                baseName=ins_base,  # 'GBP',
+                                quoteName=ins_quote,  # 'USD',
+                                metadata=mrkt.InstrumentMetadata(
+                                    tags=tags),
+                                initialMarkPrice=ins_markprice,  # 130000,
+                                future=mrkt.Future(
+                                    maturity=f_maturity,
+                                    # '2020-08-30T22:59:59Z',
+                                    asset=f_asset,  # 'VUSD',
+                                    ethereumEvent=mrkt.EthereumEvent(
+                                        contractID=eth_contrId,
+                                        # '0x0B484706fdAF3A4F24b2266446B1cb6d648E3cC1',
+                                        event=eth_evt,  # 'price_changed',
+                                        value=eth_val))),  # 126000))),
+                            marginCalculator=mrkt.MarginCalculator(
+                                scalingFactors=mrkt.ScalingFactors(
+                                    searchLevel=sfac_slev,  # 1.1,
+                                    initialMargin=sfac_imrg,  # 1.2,
+                                    collateralRelease=sfac_crel)),
+                            # 1.4)),
+                            logNormalRiskModel=mrkt.LogNormalRiskModel(
+                                riskAversionParameter=rmod_ravp,
+                                # 0.01,
+                                tau=rmod_tau,
+                                # 0.00011407711613050422,
+                                params=mrkt.LogNormalModelParams(
+                                    r=rmodp_r,  # 0.016,
+                                    sigma=rmodp_sgm,  # 0.09,
+                                    mu=rmodp_mu))),  # 0.1
+                        decimalPlaces=dec,  # 5,
+                        continuous=mrkt.ContinuousTrading(tickSize=1))
+
+                )))
+        if ref:
+            request.reference = ref
+        with pytest.raises(ValueError) as e_info:
+            try:
+                grpc_stub_trd.PrepareProposal(request)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.INTERNAL:
+                    st, metadata = exceptionHandler.get_status_metadata(e)
+                else:
+                    raise e
+            except Exception as e:
+                raise e
+        assert errMsg in str(e_info.value)
+        # response = grpc_stub_trd.PrepareProposal(request)
+        # jsons = json.loads(
+        #     MessageToJson(response, including_default_value_fields=True))
+        # assert jsons['blob'] != ''
+        #
+        # wcli = WalletClient(ENVS[ENV]["authv2server"])
+        # wcli.login(trader, good_pass)
+        # resp = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
+        #                    walletsPubKeys[trader])
+        # if 'signedTx' in resp.json():
+        #     signed_tnx = resp.json()["signedTx"]
+        #     req = trd.SubmitTransactionRequest(
+        #         tx=vega_pb2.SignedBundle(
+        #             data=base64.b64decode(signed_tnx.get("data")),
+        #             sig=base64.b64decode(signed_tnx.get("sig")),
+        #             pubKey=binascii.unhexlify(
+        #                 walletsPubKeys[trader])
+        #         ))
+        #     resp = grpc_stub_trd.SubmitTransaction(req)
+        #     jsons = json.loads(
+        #         MessageToJson(resp, including_default_value_fields=True))
+        #     print(jsons)
+        #     assert jsons.get('success')
+
+    return _Exception_NewMarket_Proposal
+
+
+@pytest.fixture(scope='module')
+def Vote_Proposal_Chain_Submission(grpc_stub_trd,
+                                   grpc_stub_trd_data,
+                                   wallet_sign_submit_tnx):
+    def _Vote_Proposal_Chain_Submission(trader,
+                                        propID,
+                                        voteYN):
+        voteVal = None
+        if voteYN.lower() == 'y':
+            voteVal = gov.Vote.Value.YES
+        elif voteYN.lower() == 'n':
+            voteVal = gov.Vote.Value.NO
+        request = trd.PrepareVoteRequest(vote=gov.Vote(
+            value=voteVal,
+            partyID=walletsPubKeys[trader],
+            proposalID=propID))
+        response = grpc_stub_trd.PrepareVote(request)
+        # jsons = json.loads(
+        #             MessageToJson(response, including_default_value_fields=True))
+        # print(jsons)
+        wallet_sign_submit_tnx(trader, response)
+
+    return _Vote_Proposal_Chain_Submission
+
+
+@pytest.fixture(scope='module')
+def Exception_Vote_Proposal(grpc_stub_trd
+                            ):
+    def _Exception_Vote_Proposal(errMsg,
+                                 trader,
+                                 propID,
+                                 voteYN):
+        voteVal = None
+        if voteYN.lower() == 'y':
+            voteVal = gov.Vote.Value.YES
+        elif voteYN.lower() == 'n':
+            voteVal = gov.Vote.Value.NO
+        request = trd.PrepareVoteRequest(vote=gov.Vote(
+            value=voteVal,
+            partyID=walletsPubKeys[trader],
+            proposalID=propID))
+        with pytest.raises(ValueError) as e_info:
+            try:
+                grpc_stub_trd.PrepareVote(request)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.INTERNAL:
+                    exceptionHandler.get_status_metadata(e)
+                else:
+                    raise e
+            except Exception as e:
+                raise e
+        assert errMsg in str(e_info.value)
+
+    return _Exception_Vote_Proposal

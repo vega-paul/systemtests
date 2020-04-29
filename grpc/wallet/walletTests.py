@@ -28,10 +28,10 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert str(response).rstrip('\n') == "submitted: true"
-        conftest.tradersTokenDict[trader] = pubKey
+        conftest.walletsPubKeys[trader] = pubKey
         r = wcli.login(trader, conftest.good_pass)
         assert r.status_code == 200
-        exist_key = wcli.getkey(conftest.tradersTokenDict[trader])
+        exist_key = wcli.getkey(conftest.walletsPubKeys[trader])
         if exist_key.json()["key"].get('tainted'):
             GenNewKeyAddFunds(trader, 100000000)
         print(trader, "-", pubKey)
@@ -50,7 +50,7 @@ def test_Logout_GetKey(wallet_create_auth):
     wcli.logout()
     with pytest.raises(Exception) as e_info:
         try:
-            wcli.getkey(conftest.tradersTokenDict['wt_1'])
+            wcli.getkey(conftest.walletsPubKeys['wt_1'])
         except Exception as e:
             raise e
     assert 'not logged in' in str(e_info.value)
@@ -76,7 +76,7 @@ def test_Logout_UpdateMeta(wallet_create_auth):
     wcli.logout()
     with pytest.raises(Exception) as e_info:
         try:
-            wcli.updatekeymetadata(conftest.tradersTokenDict['wt_1'],
+            wcli.updatekeymetadata(conftest.walletsPubKeys['wt_1'],
                                    conftest.good_pass,
                                    conftest.random_metadata())
         except Exception as e:
@@ -88,7 +88,7 @@ def test_UpdateMetaNonOwner(wallet_create_auth):
     wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["authv2server"])
     r = wcli.login('wt_1', conftest.good_pass)
     assert r.status_code == 200
-    r = wcli.updatekeymetadata(conftest.tradersTokenDict['wt_2'],
+    r = wcli.updatekeymetadata(conftest.walletsPubKeys['wt_2'],
                                conftest.good_pass,
                                conftest.random_metadata())
     assert r.status_code == 403
@@ -122,7 +122,7 @@ def test_UpdateMetaWrongPass(wallet_create_auth):
     wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["authv2server"])
     r = wcli.login('wt_1', conftest.good_pass)
     assert r.status_code == 200
-    r = wcli.updatekeymetadata(conftest.tradersTokenDict['wt_1'],
+    r = wcli.updatekeymetadata(conftest.walletsPubKeys['wt_1'],
                                conftest.bad_pass,
                                conftest.random_metadata())
     assert r.status_code == 403
@@ -133,12 +133,12 @@ def test_UpdateMetaNoData(wallet_create_auth):
     wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["authv2server"])
     r = wcli.login('wt_1', conftest.good_pass)
     assert r.status_code == 200
-    r = wcli.updatekeymetadata(conftest.tradersTokenDict['wt_1'],
+    r = wcli.updatekeymetadata(conftest.walletsPubKeys['wt_1'],
                                conftest.good_pass,
                                [])
     assert r.status_code == 200
     assert r.text == '{"success":true}'
-    r = wcli.getkey(conftest.tradersTokenDict['wt_1'])
+    r = wcli.getkey(conftest.walletsPubKeys['wt_1'])
     j_key = json.loads(r.text)
     assert j_key['key'].get('meta') == []
 
@@ -148,12 +148,12 @@ def test_UpdateMeta(wallet_create_auth):
     r = wcli.login('wt_1', conftest.good_pass)
     assert r.status_code == 200
     meta = conftest.random_metadata()
-    r = wcli.updatekeymetadata(conftest.tradersTokenDict['wt_1'],
+    r = wcli.updatekeymetadata(conftest.walletsPubKeys['wt_1'],
                                conftest.good_pass,
                                meta)
     assert r.status_code == 200
     assert r.text == '{"success":true}'
-    r = wcli.getkey(conftest.tradersTokenDict['wt_1'])
+    r = wcli.getkey(conftest.walletsPubKeys['wt_1'])
     j_key = json.loads(r.text)
     assert j_key['key'].get('meta') == meta
 
@@ -164,12 +164,12 @@ def test_UpdateMetaEmptyVal(wallet_create_auth):
     assert r.status_code == 200
     meta = conftest.random_metadata()
     meta[0]['value'] = ''
-    r = wcli.updatekeymetadata(conftest.tradersTokenDict['wt_1'],
+    r = wcli.updatekeymetadata(conftest.walletsPubKeys['wt_1'],
                                conftest.good_pass,
                                meta)
     assert r.status_code == 200
     assert r.text == '{"success":true}'
-    r = wcli.getkey(conftest.tradersTokenDict['wt_1'])
+    r = wcli.getkey(conftest.walletsPubKeys['wt_1'])
     j_key = json.loads(r.text)
     assert j_key['key'].get('meta') == meta
 
@@ -180,12 +180,12 @@ def test_UpdateMetaEmptyKey(wallet_create_auth):
     assert r.status_code == 200
     meta = conftest.random_metadata()
     meta[0]['key'] = ''
-    r = wcli.updatekeymetadata(conftest.tradersTokenDict['wt_1'],
+    r = wcli.updatekeymetadata(conftest.walletsPubKeys['wt_1'],
                                conftest.good_pass,
                                meta)
     assert r.status_code == 200
     assert r.text == '{"success":true}'
-    r = wcli.getkey(conftest.tradersTokenDict['wt_1'])
+    r = wcli.getkey(conftest.walletsPubKeys['wt_1'])
     j_key = json.loads(r.text)
     assert j_key['key'].get('meta') == meta
 
@@ -196,12 +196,12 @@ def test_UpdateMetaLargeKey(wallet_create_auth):
     assert r.status_code == 200
     meta = conftest.random_metadata()
     meta[0]['key'] = conftest.stringRand(10000)
-    r = wcli.updatekeymetadata(conftest.tradersTokenDict['wt_1'],
+    r = wcli.updatekeymetadata(conftest.walletsPubKeys['wt_1'],
                                conftest.good_pass,
                                meta)
     assert r.status_code == 200
     assert r.text == '{"success":true}'
-    r = wcli.getkey(conftest.tradersTokenDict['wt_1'])
+    r = wcli.getkey(conftest.walletsPubKeys['wt_1'])
     j_key = json.loads(r.text)
     assert j_key['key'].get('meta') == meta
 
@@ -212,12 +212,12 @@ def test_UpdateMetaLargeVal(wallet_create_auth):
     assert r.status_code == 200
     meta = conftest.random_metadata()
     meta[0]['value'] = conftest.stringRand(10000)
-    r = wcli.updatekeymetadata(conftest.tradersTokenDict['wt_1'],
+    r = wcli.updatekeymetadata(conftest.walletsPubKeys['wt_1'],
                                conftest.good_pass,
                                meta)
     assert r.status_code == 200
     assert r.text == '{"success":true}'
-    r = wcli.getkey(conftest.tradersTokenDict['wt_1'])
+    r = wcli.getkey(conftest.walletsPubKeys['wt_1'])
     j_key = json.loads(r.text)
     assert j_key['key'].get('meta') == meta
 
@@ -232,7 +232,7 @@ def test_Logout_SignTnx(grpc_stub_trd, PrepSub_Market_Order):
         try:
             # Sign the tx
             wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
-                        conftest.tradersTokenDict['wt_1'])
+                        conftest.walletsPubKeys['wt_1'])
         except Exception as e:
             raise e
     assert 'not logged in' in str(e_info.value)
@@ -244,7 +244,7 @@ def test_SignTnxSubmitDifferentTrader(grpc_stub_trd,
     wcli.login('wt_1', conftest.good_pass)
     response = PrepSub_Market_Order(MarketID, 'wt_1')
     resp = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
-                       conftest.tradersTokenDict['wt_1'])
+                       conftest.walletsPubKeys['wt_1'])
     if 'signedTx' in resp.json():
         signed_tnx = resp.json()["signedTx"]
         req = trd.SubmitTransactionRequest(
@@ -252,7 +252,7 @@ def test_SignTnxSubmitDifferentTrader(grpc_stub_trd,
                 data=base64.b64decode(signed_tnx.get("data")),
                 sig=base64.b64decode(signed_tnx.get("sig")),
                 pubKey=binascii.unhexlify(
-                    conftest.tradersTokenDict['wt_2'])
+                    conftest.walletsPubKeys['wt_2'])
             ))
         with pytest.raises(Exception) as e_info:
             try:
@@ -271,11 +271,11 @@ def test_MetaUpdtFail_SignTnx(grpc_stub_trd, PrepSub_Market_Order):
     assert r.status_code == 200
     response = PrepSub_Market_Order(MarketID, 'wt_1')
     meta = conftest.random_metadata()
-    r = wcli.updatekeymetadata(conftest.tradersTokenDict['wt_1'],
+    r = wcli.updatekeymetadata(conftest.walletsPubKeys['wt_1'],
                                conftest.bad_pass, meta)
     assert r.status_code == 403
     r = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
-                    conftest.tradersTokenDict['wt_1'])
+                    conftest.walletsPubKeys['wt_1'])
     assert r.status_code == 200
 
 
@@ -284,7 +284,7 @@ def test_SignTnxNotLoggedIn(grpc_stub_trd, PrepSub_Market_Order):
     wcli.login('wt_1', conftest.good_pass)
     response = PrepSub_Market_Order(MarketID, 'wt_1')
     r = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
-                    conftest.tradersTokenDict['wt_2'])
+                    conftest.walletsPubKeys['wt_2'])
     assert r.status_code == 403
     assert r.text == '{"error":"public key does not exist"}'
 
@@ -293,11 +293,11 @@ def test_TaintKey_SignTnx(grpc_stub_trd, PrepSub_Market_Order):
     wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["authv2server"])
     r = wcli.login('wt_1', conftest.good_pass)
     assert r.status_code == 200
-    wcli.taintkey(conftest.tradersTokenDict['wt_1'],
+    wcli.taintkey(conftest.walletsPubKeys['wt_1'],
                   conftest.good_pass)
     response = PrepSub_Market_Order(MarketID, 'wt_1')
     r = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
-                    conftest.tradersTokenDict['wt_1'])
+                    conftest.walletsPubKeys['wt_1'])
     assert r.status_code == 403
     assert r.text == '{"error":"public key is tainted"}'
     # wcli.generatekey(conftest.good_pass, "[]")
@@ -308,18 +308,18 @@ def test_MetaUpdtTaintKey_SignTnx(grpc_stub_trd,
     wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["authv2server"])
     r = wcli.login('wt_1', conftest.good_pass)
     assert r.status_code == 200
-    wcli.taintkey(conftest.tradersTokenDict['wt_1'],
+    wcli.taintkey(conftest.walletsPubKeys['wt_1'],
                   conftest.good_pass)
     response = PrepSub_Market_Order(MarketID, 'wt_1')
     meta = conftest.random_metadata()
-    wcli.updatekeymetadata(conftest.tradersTokenDict['wt_1'],
+    wcli.updatekeymetadata(conftest.walletsPubKeys['wt_1'],
                            conftest.good_pass, meta)
-    r = wcli.getkey(conftest.tradersTokenDict['wt_1'])
+    r = wcli.getkey(conftest.walletsPubKeys['wt_1'])
     j_key = json.loads(r.text)
     assert j_key['key'].get('meta') == meta
-    # conftest.tradersTokenDict['wt_1'] = r.json()["key"].get('pub')
+    # conftest.walletsPubKeys['wt_1'] = r.json()["key"].get('pub')
     r = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
-                    conftest.tradersTokenDict['wt_1'])
+                    conftest.walletsPubKeys['wt_1'])
     assert r.status_code == 403
     assert r.text == '{"error":"public key is tainted"}'
 
@@ -334,7 +334,7 @@ def test_SignTnxInvalidSig(grpc_stub_trd, PrepSub_Market_Order,
     wcli.login('wt_2', conftest.good_pass)
     response = PrepSub_Market_Order(MarketID, 'wt_2')
     resp = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
-                       conftest.tradersTokenDict['wt_2'])
+                       conftest.walletsPubKeys['wt_2'])
     if 'signedTx' in resp.json():
         signed_tnx = resp.json()["signedTx"]
         req = trd.SubmitTransactionRequest(
@@ -342,7 +342,7 @@ def test_SignTnxInvalidSig(grpc_stub_trd, PrepSub_Market_Order,
                 data=base64.b64decode(signed_tnx.get("data")),
                 sig=base64.b64decode(param_req),
                 pubKey=binascii.unhexlify(
-                    conftest.tradersTokenDict['wt_2'])
+                    conftest.walletsPubKeys['wt_2'])
             ))
         with pytest.raises(Exception) as e_info:
             try:
@@ -365,7 +365,7 @@ def test_SignTnxInvalidData(grpc_stub_trd, PrepSub_Market_Order,
     wcli.login('wt_2', conftest.good_pass)
     response = PrepSub_Market_Order(MarketID, 'wt_2')
     resp = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
-                       conftest.tradersTokenDict['wt_2'])
+                       conftest.walletsPubKeys['wt_2'])
     if 'signedTx' in resp.json():
         signed_tnx = resp.json()["signedTx"]
         req = trd.SubmitTransactionRequest(
@@ -373,7 +373,7 @@ def test_SignTnxInvalidData(grpc_stub_trd, PrepSub_Market_Order,
                 data=base64.b64decode(param_req),
                 sig=base64.b64decode(signed_tnx.get("sig")),
                 pubKey=binascii.unhexlify(
-                    conftest.tradersTokenDict['wt_2'])
+                    conftest.walletsPubKeys['wt_2'])
             ))
         with pytest.raises(Exception) as e_info:
             try:
@@ -395,7 +395,7 @@ def test_SignTnxInvalidPubKey(grpc_stub_trd, PrepSub_Market_Order,
     wcli.login('wt_2', conftest.good_pass)
     response = PrepSub_Market_Order(MarketID, 'wt_2')
     resp = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
-                       conftest.tradersTokenDict['wt_2'])
+                       conftest.walletsPubKeys['wt_2'])
     if 'signedTx' in resp.json():
         signed_tnx = resp.json()["signedTx"]
         req = trd.SubmitTransactionRequest(
@@ -421,7 +421,7 @@ def test_SignTnxNoData(grpc_stub_trd, PrepSub_Market_Order):
     wcli.login('wt_2', conftest.good_pass)
     response = PrepSub_Market_Order(MarketID, 'wt_2')
     resp = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
-                       conftest.tradersTokenDict['wt_2'])
+                       conftest.walletsPubKeys['wt_2'])
     if 'signedTx' in resp.json():
         resp.json()["signedTx"]
         req = trd.SubmitTransactionRequest(
@@ -445,7 +445,7 @@ def test_SignTnxPubSigReverse(grpc_stub_trd, PrepSub_Market_Order):
     wcli.login('wt_2', conftest.good_pass)
     response = PrepSub_Market_Order(MarketID, 'wt_2')
     resp = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
-                       conftest.tradersTokenDict['wt_2'])
+                       conftest.walletsPubKeys['wt_2'])
     if 'signedTx' in resp.json():
         signed_tnx = resp.json()["signedTx"]
         req = trd.SubmitTransactionRequest(
@@ -453,7 +453,7 @@ def test_SignTnxPubSigReverse(grpc_stub_trd, PrepSub_Market_Order):
                 data=base64.b64decode(signed_tnx.get("sig")),
                 sig=base64.b64decode(signed_tnx.get("data")),
                 pubKey=binascii.unhexlify(
-                    conftest.tradersTokenDict['wt_2'])
+                    conftest.walletsPubKeys['wt_2'])
             ))
         with pytest.raises(Exception) as e_info:
             try:
@@ -473,7 +473,7 @@ def test_SignTnxInvalidPass(wallet_sign_tx, PrepSub_Market_Order,
     response = PrepSub_Market_Order(MarketID, 'wt_1')
     r = wallet_sign_tx('wt_1', conftest.bad_pass,
                        base64.b64encode(response.blob).decode("ascii"),
-                       conftest.tradersTokenDict['wt_1'])
+                       conftest.walletsPubKeys['wt_1'])
     # assert r.status_code == 403
     assert r == '{"error":"wallet does not exist"}'
 
@@ -487,7 +487,7 @@ def test_SignNoTnx(wallet_sign_tx, PrepSub_Market_Order,
     PrepSub_Market_Order(MarketID, 'wt_1')
     r = wallet_sign_tx('wt_1', conftest.good_pass,
                        '',
-                       conftest.tradersTokenDict['wt_1'])
+                       conftest.walletsPubKeys['wt_1'])
     # assert r.status_code == 403
     assert r == '{"error":"missing tx field"}'
 
@@ -515,13 +515,13 @@ def test_SignTnxDifferentMarket(wallet_sign_tx, PrepSub_Market_Order,
     resp = wallet_sign_tx('wt_2', conftest.good_pass,
                           base64.b64encode(dec_blob).decode("ascii"),
                           # base64.b64encode(response.blob).decode("ascii"),
-                          conftest.tradersTokenDict['wt_2'])
+                          conftest.walletsPubKeys['wt_2'])
     req = trd.SubmitTransactionRequest(
         tx=vega_pb2.SignedBundle(
             data=base64.b64decode(resp["data"]),
             sig=base64.b64decode(resp["sig"]),
             pubKey=binascii.unhexlify(
-                conftest.tradersTokenDict['wt_2'])
+                conftest.walletsPubKeys['wt_2'])
         ))
     resp = grpc_stub_trd.SubmitTransaction(req)
     js = json.loads(
@@ -535,21 +535,21 @@ def test_SignTnxTaintKeySubmit(grpc_stub_trd,
     wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["authv2server"])
     wcli.login('wt_1', conftest.good_pass)
     response = PrepSub_Market_Order(MarketID, 'wt_1')
-    new_key = wcli.getkey(conftest.tradersTokenDict['wt_1'])
+    new_key = wcli.getkey(conftest.walletsPubKeys['wt_1'])
     if new_key.json()["key"].get('tainted'):
         GenNewKeyAddFunds('wt_1', 1000000)
     resp = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
-                       conftest.tradersTokenDict['wt_1'])
+                       conftest.walletsPubKeys['wt_1'])
     if 'signedTx' in resp.json():
         signed_tnx = resp.json()["signedTx"]
-        wcli.taintkey(conftest.tradersTokenDict['wt_1'],
+        wcli.taintkey(conftest.walletsPubKeys['wt_1'],
                       conftest.good_pass)
         req = trd.SubmitTransactionRequest(
             tx=vega_pb2.SignedBundle(
                 data=base64.b64decode(signed_tnx.get("data")),
                 sig=base64.b64decode(signed_tnx.get("sig")),
                 pubKey=binascii.unhexlify(
-                    conftest.tradersTokenDict['wt_1'])
+                    conftest.walletsPubKeys['wt_1'])
             ))
         resp = grpc_stub_trd.SubmitTransaction(req)
         js = json.loads(
@@ -575,7 +575,7 @@ def test_CancelOrderTaintedKey(grpc_stub_trd,
                                GenNewKeyAddFunds):
     wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["authv2server"])
     wcli.login('wt_1', conftest.good_pass)
-    new_key = wcli.getkey(conftest.tradersTokenDict['wt_1'])
+    new_key = wcli.getkey(conftest.walletsPubKeys['wt_1'])
     if new_key.json()["key"].get('tainted'):
         GenNewKeyAddFunds('wt_1', 10000000)
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
@@ -590,11 +590,11 @@ def test_CancelOrderTaintedKey(grpc_stub_trd,
                                tforce=vega_pb2.Order.TimeInForce.GTC,
                                ordtype=vega_pb2.Order.Type.LIMIT)
     assert isinstance(ordId, str)
-    wcli.taintkey(conftest.tradersTokenDict['wt_1'],
+    wcli.taintkey(conftest.walletsPubKeys['wt_1'],
                   conftest.good_pass)
     request = trd.CancelOrderRequest(
         cancellation=vega_pb2.OrderCancellation(
-            partyID=conftest.tradersTokenDict['wt_1'],
+            partyID=conftest.walletsPubKeys['wt_1'],
             marketID=MarketID,
             orderID=ordId))
     response = grpc_stub_trd.PrepareCancelOrder(request)
@@ -604,7 +604,7 @@ def test_CancelOrderTaintedKey(grpc_stub_trd,
     print(json_resp)
     assert (json_resp['pendingOrder']['status'] == 'Cancelled')
     r = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
-                    conftest.tradersTokenDict['wt_1'])
+                    conftest.walletsPubKeys['wt_1'])
     assert r.status_code == 403
     assert r.text == '{"error":"public key is tainted"}'
 
@@ -618,7 +618,7 @@ def test_SignTnxTrimTnxLength(wallet_sign_tx, PrepSub_Market_Order,
     blob_str = blob_str[5:]
     r = wallet_sign_tx('wt_1', conftest.good_pass,
                        blob_str,
-                       conftest.tradersTokenDict['wt_1'])
+                       conftest.walletsPubKeys['wt_1'])
     assert '"illegal base64 data at input byte 237"' in r
 
 
@@ -631,7 +631,7 @@ def test_SignTnxTAddTnxLength(wallet_sign_tx, PrepSub_Market_Order,
     blob_str = blob_str + conftest.stringRand(10)
     r = wallet_sign_tx('wt_1', conftest.good_pass,
                        blob_str,
-                       conftest.tradersTokenDict['wt_1'])
+                       conftest.walletsPubKeys['wt_1'])
     assert '"illegal base64 data at input byte 244"' in r
 
 
@@ -644,7 +644,7 @@ def test_SignTnxBuffOverflow(wallet_sign_tx, PrepSub_Market_Order,
     blob_str = blob_str + conftest.stringRand(1000)
     r = wallet_sign_tx('wt_1', conftest.good_pass,
                        blob_str,
-                       conftest.tradersTokenDict['wt_1'])
+                       conftest.walletsPubKeys['wt_1'])
     assert '"illegal base64 data at input byte 244"' in r
 
 
@@ -657,7 +657,7 @@ def test_ListKeys(wallet_create_auth):
     j_keys = json.loads(keys.text)
     check = False
     for i in range(0, len(j_keys['keys'])):
-        if conftest.tradersTokenDict['wt_1'] == j_keys['keys'][i].get('pub'):
+        if conftest.walletsPubKeys['wt_1'] == j_keys['keys'][i].get('pub'):
             check = True
             break
     assert check

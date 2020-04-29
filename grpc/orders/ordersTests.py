@@ -50,7 +50,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert response.submitted
-        conftest.tradersTokenDict[trader] = token
+        conftest.walletsPubKeys[trader] = token
 
 
 def test_StoppedFOK_NonMatch(Market_Order_Submit, CheckOrderOnStream):
@@ -379,7 +379,7 @@ def test_ExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit):
 #         MessageToJson(response,
 #                       including_default_value_fields=True))
 #     assert (jsons['order']['partyID'] ==
-#             conftest.tradersTokenDict['george'])
+#             conftest.walletsPubKeys['george'])
 #     assert (jsons['order']['type'] == 'MARKET')
 #     assert (jsons['order']['marketID'] == MarketID)
 #     assert (jsons['order']['size'] == '15')
@@ -410,7 +410,7 @@ def test_GetGTCOrderByMarketId(Limit_Order_Submit, grpc_stub_trd_data,
         MessageToJson(response,
                       including_default_value_fields=True))
     assert (jsons['order']['partyID'] ==
-            conftest.tradersTokenDict['test_trader_6'])
+            conftest.walletsPubKeys['test_trader_6'])
     assert (jsons['order']['type'] == 'LIMIT')
     assert (jsons['order']['marketID'] == MarketID)
     assert (jsons['order']['size'] == '19')
@@ -447,20 +447,20 @@ def test_GetGTCOrderByMarketId(Limit_Order_Submit, grpc_stub_trd_data,
 
 def test_OrdersByPartyId(grpc_stub_trd_data):
     request = trd.OrdersByPartyRequest(
-        partyID=conftest.tradersTokenDict['test_trader_1'])
+        partyID=conftest.walletsPubKeys['test_trader_1'])
     response = grpc_stub_trd_data.OrdersByParty(request)
     jsons = json.loads(
         MessageToJson(
             response, including_default_value_fields=True))
     for i in range(0, len(jsons['orders'])):
         assert jsons['orders'][i].get('partyID') == \
-               conftest.tradersTokenDict['test_trader_1']
+               conftest.walletsPubKeys['test_trader_1']
 
 
 def test_OrdersByOrderId(grpc_stub_trd_data, Get_Order_ById):
     ord_id = ''
     request = trd.OrdersByPartyRequest(
-        partyID=conftest.tradersTokenDict['test_trader_2'])
+        partyID=conftest.walletsPubKeys['test_trader_2'])
     response = grpc_stub_trd_data.OrdersByParty(request)
     jsons = json.loads(
         MessageToJson(
@@ -472,7 +472,7 @@ def test_OrdersByOrderId(grpc_stub_trd_data, Get_Order_ById):
         response = Get_Order_ById(ord_id)
         assert \
             response.get('partyID') \
-            == conftest.tradersTokenDict['test_trader_2']
+            == conftest.walletsPubKeys['test_trader_2']
     else:
         assert False
 
@@ -480,7 +480,7 @@ def test_OrdersByOrderId(grpc_stub_trd_data, Get_Order_ById):
 def test_OrderByReferenceId(grpc_stub_trd_data):
     ref_id = ''
     request = trd.OrdersByPartyRequest(
-        partyID=conftest.tradersTokenDict['test_trader_4'])
+        partyID=conftest.walletsPubKeys['test_trader_4'])
     response = grpc_stub_trd_data.OrdersByParty(request)
     jsons = json.loads(
         MessageToJson(
@@ -498,7 +498,7 @@ def test_OrderByReferenceId(grpc_stub_trd_data):
                 response, including_default_value_fields=True))
         assert \
             jsons.get('partyID') \
-            == conftest.tradersTokenDict['test_trader_4']
+            == conftest.walletsPubKeys['test_trader_4']
     else:
         assert False
 
@@ -506,10 +506,10 @@ def test_OrderByReferenceId(grpc_stub_trd_data):
 #                                wallet_new_token,
 #                                Limit_Order_Submit,
 #                                CheckOrderOnStream):
-#     print(conftest.tradersTokenDict['george'])
-#     conftest.tradersTokenDict['george'] = wallet_new_token(
+#     print(conftest.walletsPubKeys['george'])
+#     conftest.walletsPubKeys['george'] = wallet_new_token(
 #         'george', conftest.good_pass)
-#     print(conftest.tradersTokenDict['george'])
+#     print(conftest.walletsPubKeys['george'])
 #
 #     Limit_Order_Submit(market=MarketID, size=15,
 #                        price=11,

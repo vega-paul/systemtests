@@ -30,7 +30,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert response.submitted
-        conftest.tradersTokenDict[trader] = token
+        conftest.walletsPubKeys[trader] = token
         print(trader, "- ", token)
         tradersBTCBal[token] = GetAccBalance(
             market='!', trader=trader, asset="BTC")
@@ -38,10 +38,10 @@ def createWallets_topUpAccounts(grpc_stub_trd,
 
 def test_WithdrawAsset(grpc_stub_trd, GetAccBalance):
     init_acc_bal \
-        = tradersBTCBal[conftest.tradersTokenDict['withdraw_funds_trader_1']]
+        = tradersBTCBal[conftest.walletsPubKeys['withdraw_funds_trader_1']]
     request = trading.WithdrawRequest(
         withdraw=vega_pb2.Withdraw(
-            partyID=conftest.tradersTokenDict['withdraw_funds_trader_1'],
+            partyID=conftest.walletsPubKeys['withdraw_funds_trader_1'],
             amount=50,
             asset='BTC'))
     response = grpc_stub_trd.Withdraw(request)
@@ -54,17 +54,17 @@ def test_WithdrawAsset(grpc_stub_trd, GetAccBalance):
         trader='withdraw_funds_trader_1',
         asset="BTC")
     assert aft_wdraw_acc_bal == init_acc_bal - 50
-    tradersBTCBal[conftest.tradersTokenDict['withdraw_funds_trader_1']]\
+    tradersBTCBal[conftest.walletsPubKeys['withdraw_funds_trader_1']]\
         = aft_wdraw_acc_bal
 
 
 # @pytest.mark.xfail(reason="Should not clear the balance to 0")
 # def test_WithdrawAssetInsufficientFunds(grpc_stub_trd, GetAccBalance):
 #     init_acc_bal \
-#         = tradersBTCBal[conftest.tradersTokenDict['insuff_funds_trader_1']]
+#         = tradersBTCBal[conftest.walletsPubKeys['insuff_funds_trader_1']]
 #     request = trading.WithdrawRequest(
 #         withdraw=vega_pb2.Withdraw(
-#             partyID=conftest.tradersTokenDict['insuff_funds_trader_1'],
+#             partyID=conftest.walletsPubKeys['insuff_funds_trader_1'],
 #             amount=init_acc_bal + 50,
 #             asset='BTC'))
 #     response = grpc_stub_trd.Withdraw(request)
@@ -83,12 +83,12 @@ def test_WithdrawAsset(grpc_stub_trd, GetAccBalance):
 # def test_InvalidPartyWithdrawal(grpc_stub_trd,
 # GetAccBalance, Exception_Withdrawal):
 #     #init_acc_bal =
-#     tradersBTCBal[conftest.tradersTokenDict['withdraw_funds_trader_1']]
+#     tradersBTCBal[conftest.walletsPubKeys['withdraw_funds_trader_1']]
 #     Exception_Withdrawal
 #     (trader='non_exist', amt=100, asset='BTC', errMsg="abc")
 #     # request = trading.WithdrawRequest(
 #     #     withdraw=vega_pb2.Withdraw(
-#     #         partyID=conftest.tradersTokenDict['withdraw_funds_trader_1'],
+#     #         partyID=conftest.walletsPubKeys['withdraw_funds_trader_1'],
 #     #         amount=0,
 #     #         asset='BTC'))
 #     # response = grpc_stub_trd.Withdraw(request)
@@ -102,5 +102,5 @@ def test_WithdrawAsset(grpc_stub_trd, GetAccBalance):
 #     #     asset="BTC")
 #     # assert aft_wdraw_acc_bal == init_acc_bal
 #     # tradersBTCBal
-#     [conftest.tradersTokenDict['withdraw_funds_trader_1']]
+#     [conftest.walletsPubKeys['withdraw_funds_trader_1']]
 #     = aft_wdraw_acc_bal

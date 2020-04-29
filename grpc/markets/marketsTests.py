@@ -24,7 +24,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert str(response).rstrip('\n') == "submitted: true"
-        conftest.tradersTokenDict[trader] = token
+        conftest.walletsPubKeys[trader] = token
 
 
 def test_Markets(grpc_stub_trd_data):
@@ -35,7 +35,7 @@ def test_Markets(grpc_stub_trd_data):
             MessageToJson(response, including_default_value_fields=True))
         for i in range(0, len(jsons['markets'])):
             print(jsons['markets'][i])
-            assert ('id' in jsons['markets'][i])
+            assert ('ids' in jsons['markets'][i])
             assert ('name' in jsons['markets'][i])
             assert ('tradableInstrument' in
                     jsons['markets'][i])
@@ -138,7 +138,6 @@ def test_MarketsData(grpc_stub_trd_data):
         assert False
 
 
-@pytest.mark.xfail(reason="to be fixed...")
 def test_MarketDataByID(grpc_stub_trd_data):
     for market in marketList:
         request = trd.MarketDataByIDRequest(marketID=market)
