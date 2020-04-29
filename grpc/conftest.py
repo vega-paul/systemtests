@@ -509,22 +509,7 @@ def Market_Order_Submit(grpc_stub_trd, wallet_sign_submit_tnx):
             req.submission.side = vega_pb2.Side.Buy
         req.submission.partyID = walletsPubKeys[trader]
         req.submission.size = size
-        #response = grpc_stub_trd.PrepareSubmitOrder(req)
-        with pytest.raises(ValueError) as e_info:
-            try:
-                grpc_stub_trd.PrepareSubmitOrder(req)
-            except grpc.RpcError as e:
-                if e.code() == grpc.StatusCode.INTERNAL:
-                    exceptionHandler.get_status_metadata(e)
-                else:
-                    raise e
-            except Exception as e:
-                raise e
-        assert 'abc' in str(e_info.value)
-
-
-
-
+        response = grpc_stub_trd.PrepareSubmitOrder(req)
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
         if tforce == vega_pb2.Order.TimeInForce.FOK:
@@ -956,13 +941,13 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
             partyID=walletsPubKeys[trader],
             # reference=stringRand(15),
             proposal=gov.ProposalTerms(
-                closingTimestamp=
-                calendar.timegm(time.gmtime()) + closeTimeOffSec,
-                enactmentTimestamp=
-                calendar.timegm(time.gmtime()) + enactTimeOffSec,
+                closingTimestamp=calendar.timegm(
+                    time.gmtime()) + closeTimeOffSec,
+                enactmentTimestamp=calendar.timegm(
+                    time.gmtime()) + enactTimeOffSec,
                 minParticipationStake=stakePcnt,
-                validationTimestamp=
-                calendar.timegm(time.gmtime()) + validTimeOffSec,
+                validationTimestamp=calendar.timegm(
+                    time.gmtime()) + validTimeOffSec,
                 newMarket=gov.NewMarket(
                     changes=mrkt.Market(
                         id=marketId,
@@ -1056,13 +1041,13 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
             partyID=walletsPubKeys[trader],
             # reference=stringRand(15),
             proposal=gov.ProposalTerms(
-                closingTimestamp=
-                calendar.timegm(time.gmtime()) + closeTimeOffSec,
-                enactmentTimestamp=
-                calendar.timegm(time.gmtime()) + enactTimeOffSec,
+                closingTimestamp=calendar.timegm(
+                    time.gmtime()) + closeTimeOffSec,
+                enactmentTimestamp=calendar.timegm(
+                    time.gmtime()) + enactTimeOffSec,
                 minParticipationStake=stakePcnt,
-                validationTimestamp=
-                calendar.timegm(time.gmtime()) + validTimeOffSec,
+                validationTimestamp=calendar.timegm(
+                    time.gmtime()) + validTimeOffSec,
                 newMarket=gov.NewMarket(
                     changes=mrkt.Market(
                         id=marketId,
@@ -1162,9 +1147,6 @@ def Vote_Proposal_Chain_Submission(grpc_stub_trd,
             partyID=walletsPubKeys[trader],
             proposalID=propID))
         response = grpc_stub_trd.PrepareVote(request)
-        # jsons = json.loads(
-        #             MessageToJson(response, including_default_value_fields=True))
-        # print(jsons)
         wallet_sign_submit_tnx(trader, response)
 
     return _Vote_Proposal_Chain_Submission

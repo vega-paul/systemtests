@@ -5,7 +5,6 @@ import trading_pb2 as trd
 import base64
 from google.protobuf.json_format import MessageToJson
 import json
-import time
 
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 
