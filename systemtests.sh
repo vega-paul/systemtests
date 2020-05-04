@@ -138,7 +138,18 @@ run_test() {
 
 	return "$code"
 }
-
+# need to test against latest protobuffs from vega src hence recompile for python
+compile_protobufs() {
+ #!/bin/sh
+cp -rf $PWD/proto/*.proto /grpc/proto/
+cp -rf $PWD/proto/api/trading.proto /grpc/proto
+for i in `ls /grpc/proto/*.proto`; do
+   sed -i -e 's/github.com\/mwitkow\/go-proto-validators\///g' $i
+   sed -i -e 's/"proto\/\([[:alnum:]]*\.proto\)"/"\1"/gI' $i
+done
+python3 -m grpc_tools.protoc -I/grpc/proto  --python_out=/grpc/generated --grpc_python_out=/grpc/generated \
+vega.proto markets.proto validator.proto governance.proto assets.proto trading.proto
+}
 run_tests() {
 	local codefile
 
@@ -269,5 +280,6 @@ parse_args() {
 # # #
 
 parse_args "$@"
+compile_protobufs
 run_tests
 exit "$?"

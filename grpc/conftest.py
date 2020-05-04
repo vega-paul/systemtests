@@ -579,6 +579,7 @@ def CheckOrderOnStream(orders_subscribe_req):
                     if remaining:
                         assert ordStream.orders[i].remaining == remaining
                     if reason:
+                        print(ordStream.orders[i].reason)
                         assert ordStream.orders[i].reason == reason
                     return ordStream.orders[i].id
             break
@@ -1181,3 +1182,21 @@ def Exception_Vote_Proposal(grpc_stub_trd
         assert errMsg in str(e_info.value)
 
     return _Exception_Vote_Proposal
+
+
+@pytest.fixture(scope='module')
+def CheckVoteForProposalId(grpc_stub_trd_data):
+    def _CheckVoteForProposalId(trader, propId, vote):
+        req = trd.GetProposalByIDRequest(ID=propId)
+        resp = grpc_stub_trd_data.GetProposalByID(req)
+        jsons = json.loads(
+            MessageToJson(resp, including_default_value_fields=True))
+        voteCheck = False
+        for j in range(0, len(jsons[vote])):
+            if jsons[vote][j]['partyID'] == \
+                    walletsPubKeys[trader] and \
+                    jsons[vote][j]['proposalID'] == propId and \
+                    jsons[vote][j]['value'] == vote.upper():
+                voteCheck = True
+        return voteCheck
+    return _CheckVoteForProposalId

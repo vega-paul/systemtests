@@ -94,6 +94,16 @@ def test_SubmitZeroPriceGTCOrder(Limit_Order_Submit_Exception):
         errMsg="invalid limit order (missing required price")
 
 
+# def test_SubmitInvalidMarketId(Limit_Order_Submit_Exception):
+#     Limit_Order_Submit_Exception(
+#         market=MarketID,
+#         size=21,
+#         price=32, side='Buy',
+#         trader='test_trader_8',
+#         tforce=vega_pb2.Order.TimeInForce.GTC,
+#         errMsg="INVALID_MARKET_ID")
+
+
 def test_SubmitZeroSizeGTCOrder(Limit_Order_Submit_Exception):
     Limit_Order_Submit_Exception(market=MarketID, size=0,
                                  price=100, side='Buy',
