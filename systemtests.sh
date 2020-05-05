@@ -155,7 +155,7 @@ run_tests() {
 	code="$(cat "$codefile")"
 	rm -f "$codefile"
 	echo -e "\n\n=== Test summary ==="
-	grep -E '(^__|\[[1 ][0-9][0-9]%\]$)' "$pytest_logfile" | tr -d _
+	grep --text -E '(^__|\[[1 ][0-9][0-9]%\]$)' "$pytest_logfile" | tr -d _
 	return "$code"
 }
 
