@@ -151,7 +151,7 @@ def create_Test_Proposals(grpc_stub_trd_data,
     #                                propID=jsons['proposal']['ID'],
     #                                voteYN='Y')
     # time.sleep(70)
-    # req = trd.GetProposalByIDRequest(ID=jsons['proposal']['ID'])
+    # req = trd.GetProposalByIDRequest(ProposalID=jsons['proposal']['ID'])
     # resp = grpc_stub_trd_data.GetProposalByID(req)
     # jsons = json.loads(
     #     MessageToJson(resp, including_default_value_fields=True))
@@ -210,7 +210,7 @@ def create_Test_Proposals(grpc_stub_trd_data,
     #                                propID=jsons['proposal']['ID'],
     #                                voteYN='N')
     # time.sleep(70)
-    # req = trd.GetProposalByIDRequest(ID=jsons['proposal']['ID'])
+    # req = trd.GetProposalByIDRequest(ProposalID=jsons['proposal']['ID'])
     # resp = grpc_stub_trd_data.GetProposalByID(req)
     # jsons = json.loads(
     #     MessageToJson(resp, including_default_value_fields=True))
@@ -283,7 +283,7 @@ def test_Vote_Y_Proposal_Passed(grpc_stub_trd_data,
                                    propID=jsons['proposal']['ID'],
                                    voteYN='Y')
     time.sleep(65)
-    req = trd.GetProposalByIDRequest(ID=jsons['proposal']['ID'])
+    req = trd.GetProposalByIDRequest(ProposalID=jsons['proposal']['ID'])
     resp = grpc_stub_trd_data.GetProposalByID(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
@@ -344,7 +344,7 @@ def test_Vote_N_Decline(grpc_stub_trd_data,
                                    propID=jsons['proposal']['ID'],
                                    voteYN='N')
     time.sleep(70)
-    req = trd.GetProposalByIDRequest(ID=jsons['proposal']['ID'])
+    req = trd.GetProposalByIDRequest(ProposalID=jsons['proposal']['ID'])
     resp = grpc_stub_trd_data.GetProposalByID(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
@@ -353,7 +353,7 @@ def test_Vote_N_Decline(grpc_stub_trd_data,
     assert jsons['proposal']['state'] == 'DECLINED'
 
     time.sleep(30)
-    req = trd.GetProposalByIDRequest(ID=jsons['proposal']['ID'])
+    req = trd.GetProposalByIDRequest(ProposalID=jsons['proposal']['ID'])
     resp = grpc_stub_trd_data.GetProposalByID(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
@@ -415,7 +415,7 @@ def test_Vote_Y_Enacted_Fail(grpc_stub_trd_data,
                                    propID=jsons['proposal']['ID'],
                                    voteYN='Y')
     time.sleep(95)
-    req = trd.GetProposalByIDRequest(ID=jsons['proposal']['ID'])
+    req = trd.GetProposalByIDRequest(ProposalID=jsons['proposal']['ID'])
     resp = grpc_stub_trd_data.GetProposalByID(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
@@ -480,7 +480,7 @@ def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
                                    propID=jsons['proposal']['ID'],
                                    voteYN='n')
     time.sleep(95)
-    req = trd.GetProposalByIDRequest(ID=jsons['proposal']['ID'])
+    req = trd.GetProposalByIDRequest(ProposalID=jsons['proposal']['ID'])
     resp = grpc_stub_trd_data.GetProposalByID(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
@@ -547,7 +547,7 @@ def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
                                    propID=jsons['proposal']['ID'],
                                    voteYN='Y')
     time.sleep(95)
-    req = trd.GetProposalByIDRequest(ID=jsons['proposal']['ID'])
+    req = trd.GetProposalByIDRequest(ProposalID=jsons['proposal']['ID'])
     resp = grpc_stub_trd_data.GetProposalByID(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
@@ -682,7 +682,7 @@ def test_NewMarketRejectProposal(grpc_stub_trd_data,
     assert jsons['proposal']['ID'] != ''
     assert jsons['proposal']['partyID'] == conftest.walletsPubKeys['nfg_1']
 
-    req = trd.GetProposalByIDRequest(ID=jsons['proposal']['ID'])
+    req = trd.GetProposalByIDRequest(ProposalID=jsons['proposal']['ID'])
     resp = grpc_stub_trd_data.GetProposalByID(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
@@ -852,7 +852,7 @@ def test_VoteRejectProposal(grpc_stub_trd_data,
                                        propID=rejPropId,
                                        voteYN='N')
         time.sleep(2)
-        req = trd.GetProposalByIDRequest(ID=rejPropId)
+        req = trd.GetProposalByIDRequest(ProposalID=rejPropId)
         resp = grpc_stub_trd_data.GetProposalByID(req)
         jsons = json.loads(
             MessageToJson(resp, including_default_value_fields=True))
@@ -889,7 +889,7 @@ def test_VoteTwice_Y_SameUser(grpc_stub_trd_data,
                                    propID=pytest.ProposalID_Open,
                                    voteYN='Y')
     time.sleep(2)
-    req = trd.GetProposalByIDRequest(ID=pytest.ProposalID_Open)
+    req = trd.GetProposalByIDRequest(ProposalID=pytest.ProposalID_Open)
     resp = grpc_stub_trd_data.GetProposalByID(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
@@ -911,7 +911,7 @@ def test_VoteInvalidProposalID(grpc_stub_trd_data,
                                    propID=invPropId,
                                    voteYN='Y')
     time.sleep(2)
-    req = trd.GetProposalByIDRequest(ID=invPropId)
+    req = trd.GetProposalByIDRequest(ProposalID=invPropId)
     try:
         grpc_stub_trd_data.GetProposalByID(req)
         assert False, "GetProposalByID - not thrown Exception"
