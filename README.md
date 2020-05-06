@@ -2,7 +2,7 @@
 
 [![Build Status](https://drone-github.ops.vega.xyz/api/badges/vegaprotocol/system-tests/status.svg)](https://drone-github.ops.vega.xyz/vegaprotocol/system-tests)
 
-Requirements for testing gRPC:
+Requirements for testing using gRPC:
 * `python3`
 * `pytest`
 * [`pytest-grpc`](https://pypi.org/project/pytest-grpc)
@@ -10,22 +10,6 @@ Requirements for testing gRPC:
 * Running Vega Node
 * Running Tendermint
 * Running Vega Wallet
-
-Python protobuf files need to be rebuilt from the Node source proto files.
-
-Copy `vega.proto`, `markets.proto`, `governance.proto` and `trading.proto` from Node source to `grpc` folder.
-
-**NOTE**: In `trading.proto` change line: `import "proto/vega.proto"` to `import "vega.proto"`.
-Do the same for `markets.proto`, `validator.proto` and `governance.proto` (will be automated in the future).
-
-```shell
-cd grpc
-python3 -m grpc_tools.protoc -Iproto \ 
---python_out=generated \
---grpc_python_out=generated \
-vega.proto markets.proto validator.proto \
-governance.proto assets.proto trading.proto
-```
 
 ## CI
 
