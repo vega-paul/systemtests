@@ -19,7 +19,7 @@ def createWallets_topUpAccounts(grpc_stub_trd, wallet_create_auth,
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert response.submitted
-        conftest.tradersTokenDict[trader] = pubKey
+        conftest.walletsPubKeys[trader] = pubKey
         print(trader, " - ", pubKey)
     pubKey = wallet_create_auth('nf_1_trader', conftest.good_pass)
     req = trd.NotifyTraderAccountRequest(
@@ -27,7 +27,7 @@ def createWallets_topUpAccounts(grpc_stub_trd, wallet_create_auth,
     )
     response = grpc_stub_trd.NotifyTraderAccount(req)
     assert response.submitted
-    conftest.tradersTokenDict['nf_1_trader'] = pubKey
+    conftest.walletsPubKeys['nf_1_trader'] = pubKey
     print('nf_1_trader', " - ", pubKey)
 
 
@@ -245,7 +245,7 @@ def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
     )
     response = grpc_stub_trd.NotifyTraderAccount(req)
     assert response.submitted
-    conftest.tradersTokenDict['nf_1_trader'] = token
+    conftest.walletsPubKeys['nf_1_trader'] = token
 
     # request = OrderByReferenceRequest()
     # request.reference = ord_ref

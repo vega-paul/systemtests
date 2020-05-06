@@ -1,8 +1,8 @@
 import pytest
 import time
 import json
-import random
-import string
+import binascii
+import os
 import conftest
 import vega_pb2
 import trading_pb2 as trd
@@ -33,6 +33,7 @@ def createWallets_topUpAccounts(grpc_stub_trd, GetAccBalance,
     tradersBTCBal['c_ord_tt6'] = GetAccBalance(
         market='!', trader='c_ord_tt6', asset="BTC")
     print(tradersBTCBal['c_ord_tt6'])
+    conftest.walletsPubKeys['c_ord_tt7'] = binascii.b2a_hex(os.urandom(64))
 
 
 def test_CancelGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
@@ -314,7 +315,7 @@ def test_CancelInvalidOrderId(Cancel_Order,
 
 def test_CancelAllParamsInvalid(Cancel_Order, Get_Order_ById):
     Cancel_Order(market=conftest.stringRand(10),
-                 trader='non_exist',
+                 trader='c_ord_tt7',
                  orderId="V1234001877-0000000118",
                  )
     time.sleep(3)
@@ -362,17 +363,13 @@ def test_CancelIncorrectMarketId(Limit_Order_Submit,
                                tforce=vega_pb2.Order.TimeInForce.GTC,
                                ordtype=vega_pb2.Order.Type.LIMIT)
     assert isinstance(ordId, str)
-    # Exception_Order_Cancellation(market=MarketID_1,
-    #                              trader='c_ord_tt1',
-    #                              orderId=ordId, errMsg="cancel order failure")
     Cancel_Order(market=MarketID_1, trader='c_ord_tt1', orderId=ordId)
     time.sleep(3)
     response = Get_Order_ById(ordId)
     assert response.get('status') == 'Active'
 
 
-# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1611")
-@pytest.mark.canc
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1611")
 def test_CancelIncorrectPartyId(Limit_Order_Submit,
                                 CheckOrderOnStream,
                                 Cancel_Order, Get_Order_ById):
@@ -528,7 +525,8 @@ def test_CancelOrderIdOverflow(Limit_Order_Submit,
     #     trader='c_ord_tt1',
     #     orderId=conftest.stringRand(10000),
     #     errMsg="cancel order failure")
-    Cancel_Order(market=MarketID, trader='c_ord_tt2', orderId=conftest.stringRand(100000))
+    Cancel_Order(market=MarketID, trader='c_ord_tt2',
+                 orderId=conftest.stringRand(100000))
     time.sleep(3)
     # response = Get_Order_ById(ordId)
     # assert response.get('status') == 'Active'

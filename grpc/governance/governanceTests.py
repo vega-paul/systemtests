@@ -57,179 +57,180 @@ def create_Test_Proposals(grpc_stub_trd_data,
                           ):
     pass
     # OPEN
-    ref = conftest.stringRand(15)
-    mrktOpen = conftest.stringRand(25)
-    NewMarket_Proposal_Chain_Submission(
-        # errMsg='abc',
-        trader='pt_1',
-        ref=ref,
-        marketId=mrktOpen,
-        stakePcnt=1,
-        closeTimeOffSec=50000,
-        enactTimeOffSec=2000000,
-        validTimeOffSec=1,
-        name='GBPUSD/AUG20',
-        ins_id='Crypto/GBPUSD/Futures/Aug20',
-        ins_code='CRYPTO:GBPUSD/AUG20',
-        ins_name='Aug 2020 GBP vs USD future',
-        ins_base='GBP',
-        ins_quote='USD',
-        ins_markprice=13000,
-        f_maturity='2020-08-30T22:59:59Z',
-        f_asset='VUSD',
-        eth_contrId='0x0B484706fdAF3A4F24b2266446B1cb6d648E3cC1',
-        eth_evt='price_changed',
-        eth_val=126000,
-        sfac_slev=1.1,
-        sfac_imrg=1.2,
-        sfac_crel=1.4,
-        rmod_ravp=0.01,
-        rmod_tau=0.00011407711613050422,
-        rmodp_r=0.016,
-        rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        dec=5
-    )
-    time.sleep(2)
-    req = trd.GetProposalByReferenceRequest(Reference=ref)
-    resp = grpc_stub_trd_data.GetProposalByReference(req)
-    jsons = json.loads(
-        MessageToJson(resp, including_default_value_fields=True))
-    print(jsons)
-    assert jsons['proposal']['reference'] == ref
-    assert jsons['proposal']['state'] == 'OPEN'
-    assert jsons['proposal']['ID'] != ''
-    pytest.MarketID_Open = mrktOpen
-    pytest.ProposalID_Open = jsons['proposal']['ID']
+    # ref = conftest.stringRand(15)
+    # mrktOpen = conftest.stringRand(25)
+    # NewMarket_Proposal_Chain_Submission(
+    #     # errMsg='abc',
+    #     trader='pt_1',
+    #     ref=ref,
+    #     marketId=mrktOpen,
+    #     stakePcnt=1,
+    #     closeTimeOffSec=50000,
+    #     enactTimeOffSec=2000000,
+    #     validTimeOffSec=1,
+    #     name='GBPUSD/AUG20',
+    #     ins_id='Crypto/GBPUSD/Futures/Aug20',
+    #     ins_code='CRYPTO:GBPUSD/AUG20',
+    #     ins_name='Aug 2020 GBP vs USD future',
+    #     ins_base='GBP',
+    #     ins_quote='USD',
+    #     ins_markprice=13000,
+    #     f_maturity='2020-08-30T22:59:59Z',
+    #     f_asset='VUSD',
+    #     eth_contrId='0x0B484706fdAF3A4F24b2266446B1cb6d648E3cC1',
+    #     eth_evt='price_changed',
+    #     eth_val=126000,
+    #     sfac_slev=1.1,
+    #     sfac_imrg=1.2,
+    #     sfac_crel=1.4,
+    #     rmod_ravp=0.01,
+    #     rmod_tau=0.00011407711613050422,
+    #     rmodp_r=0.016,
+    #     rmodp_sgm=0.09,
+    #     rmodp_mu=0.1,
+    #     dec=5
+    # )
+    # time.sleep(2)
+    # req = trd.GetProposalByReferenceRequest(Reference=ref)
+    # resp = grpc_stub_trd_data.GetProposalByReference(req)
+    # jsons = json.loads(
+    #     MessageToJson(resp, including_default_value_fields=True))
+    # print(jsons)
+    # assert jsons['proposal']['reference'] == ref
+    # assert jsons['proposal']['state'] == 'OPEN'
+    # assert jsons['proposal']['ID'] != ''
+    # pytest.MarketID_Open = mrktOpen
+    # pytest.ProposalID_Open = jsons['proposal']['ID']
 
     # ENACTED
-    ref = conftest.stringRand(15)
-    mrktId = conftest.stringRand(25)
-    print(ref)
-    NewMarket_Proposal_Chain_Submission(
-        # errMsg='abc',
-        trader='pt_1',
-        ref=ref,
-        marketId=mrktId,
-        stakePcnt=1,
-        closeTimeOffSec=61,
-        enactTimeOffSec=65,
-        validTimeOffSec=1,
-        name='GBPUSD/AUG20',
-        ins_id='Crypto/GBPUSD/Futures/Aug20',
-        ins_code='CRYPTO:GBPUSD/AUG20',
-        ins_name='Aug 2020 GBP vs USD future',
-        ins_base='GBP',
-        ins_quote='USD',
-        ins_markprice=13000,
-        f_maturity='2020-08-30T22:59:59Z',
-        f_asset='VUSD',
-        eth_contrId='0x0B484706fdAF3A4F24b2266446B1cb6d648E3cC1',
-        eth_evt='price_changed',
-        eth_val=126000,
-        sfac_slev=1.1,
-        sfac_imrg=1.2,
-        sfac_crel=1.4,
-        rmod_ravp=0.01,
-        rmod_tau=0.00011407711613050422,
-        rmodp_r=0.016,
-        rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        dec=5
-    )
-    time.sleep(2)
-    req = trd.GetProposalByReferenceRequest(Reference=ref)
-    resp = grpc_stub_trd_data.GetProposalByReference(req)
-    jsons = json.loads(
-        MessageToJson(resp, including_default_value_fields=True))
-    print(jsons)
-    assert jsons['proposal']['reference'] == ref
-    assert jsons['proposal']['state'] == 'OPEN'
-    assert jsons['proposal']['ID'] != ''
-    assert jsons['proposal']['partyID'] == conftest.walletsPubKeys['pt_1']
-    Vote_Proposal_Chain_Submission(trader='pt_2',
-                                   propID=jsons['proposal']['ID'],
-                                   voteYN='Y')
-    time.sleep(70)
-    req = trd.GetProposalByIDRequest(ID=jsons['proposal']['ID'])
-    resp = grpc_stub_trd_data.GetProposalByID(req)
-    jsons = json.loads(
-        MessageToJson(resp, including_default_value_fields=True))
-    print(jsons)
-    assert jsons['proposal']['reference'] == ref
-    assert jsons['proposal']['state'] == 'ENACTED'
-    pytest.MarketID_Enacted = mrktId
-    pytest.ProposalID_Enacted = jsons['proposal']['ID']
+    # ref = conftest.stringRand(15)
+    # mrktId = conftest.stringRand(25)
+    # print(ref)
+    # NewMarket_Proposal_Chain_Submission(
+    #     # errMsg='abc',
+    #     trader='pt_1',
+    #     ref=ref,
+    #     marketId=mrktId,
+    #     stakePcnt=1,
+    #     closeTimeOffSec=61,
+    #     enactTimeOffSec=65,
+    #     validTimeOffSec=1,
+    #     name='GBPUSD/AUG20',
+    #     ins_id='Crypto/GBPUSD/Futures/Aug20',
+    #     ins_code='CRYPTO:GBPUSD/AUG20',
+    #     ins_name='Aug 2020 GBP vs USD future',
+    #     ins_base='GBP',
+    #     ins_quote='USD',
+    #     ins_markprice=13000,
+    #     f_maturity='2020-08-30T22:59:59Z',
+    #     f_asset='VUSD',
+    #     eth_contrId='0x0B484706fdAF3A4F24b2266446B1cb6d648E3cC1',
+    #     eth_evt='price_changed',
+    #     eth_val=126000,
+    #     sfac_slev=1.1,
+    #     sfac_imrg=1.2,
+    #     sfac_crel=1.4,
+    #     rmod_ravp=0.01,
+    #     rmod_tau=0.00011407711613050422,
+    #     rmodp_r=0.016,
+    #     rmodp_sgm=0.09,
+    #     rmodp_mu=0.1,
+    #     dec=5
+    # )
+    # time.sleep(2)
+    # req = trd.GetProposalByReferenceRequest(Reference=ref)
+    # resp = grpc_stub_trd_data.GetProposalByReference(req)
+    # jsons = json.loads(
+    #     MessageToJson(resp, including_default_value_fields=True))
+    # print(jsons)
+    # assert jsons['proposal']['reference'] == ref
+    # assert jsons['proposal']['state'] == 'OPEN'
+    # assert jsons['proposal']['ID'] != ''
+    # assert jsons['proposal']['partyID'] == conftest.walletsPubKeys['pt_1']
+    # Vote_Proposal_Chain_Submission(trader='pt_2',
+    #                                propID=jsons['proposal']['ID'],
+    #                                voteYN='Y')
+    # time.sleep(70)
+    # req = trd.GetProposalByIDRequest(ID=jsons['proposal']['ID'])
+    # resp = grpc_stub_trd_data.GetProposalByID(req)
+    # jsons = json.loads(
+    #     MessageToJson(resp, including_default_value_fields=True))
+    # print(jsons)
+    # assert jsons['proposal']['reference'] == ref
+    # assert jsons['proposal']['state'] == 'ENACTED'
+    # pytest.MarketID_Enacted = mrktId
+    # pytest.ProposalID_Enacted = jsons['proposal']['ID']
 
     # DECLINED
-    ref = conftest.stringRand(15)
-    print(ref)
-    mrktId_dec = conftest.stringRand(25)
-    NewMarket_Proposal_Chain_Submission(
-        # errMsg='abc',
-        trader='pt_1',
-        ref=ref,
-        marketId=mrktId_dec,
-        stakePcnt=1,
-        closeTimeOffSec=61,
-        enactTimeOffSec=90,
-        validTimeOffSec=1,
-        name='GBPUSD/AUG20',
-        ins_id='Crypto/GBPUSD/Futures/Aug20',
-        ins_code='CRYPTO:GBPUSD/AUG20',
-        ins_name='Aug 2020 GBP vs USD future',
-        ins_base='GBP',
-        ins_quote='USD',
-        ins_markprice=13000,
-        f_maturity='2020-08-30T22:59:59Z',
-        f_asset='VUSD',
-        eth_contrId='0x0B484706fdAF3A4F24b2266446B1cb6d648E3cC1',
-        eth_evt='price_changed',
-        eth_val=126000,
-        sfac_slev=1.1,
-        sfac_imrg=1.2,
-        sfac_crel=1.4,
-        rmod_ravp=0.01,
-        rmod_tau=0.00011407711613050422,
-        rmodp_r=0.016,
-        rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        dec=5
-    )
-    time.sleep(2)
-    req = trd.GetProposalByReferenceRequest(Reference=ref)
-    resp = grpc_stub_trd_data.GetProposalByReference(req)
-    jsons = json.loads(
-        MessageToJson(resp, including_default_value_fields=True))
-    print(jsons)
-    assert jsons['proposal']['reference'] == ref
-    assert jsons['proposal']['state'] == 'OPEN'
-    assert jsons['proposal']['ID'] != ''
-    assert jsons['proposal']['partyID'] == conftest.walletsPubKeys['pt_1']
-    Vote_Proposal_Chain_Submission(trader='pt_2',
-                                   propID=jsons['proposal']['ID'],
-                                   voteYN='N')
-    time.sleep(70)
-    req = trd.GetProposalByIDRequest(ID=jsons['proposal']['ID'])
-    resp = grpc_stub_trd_data.GetProposalByID(req)
-    jsons = json.loads(
-        MessageToJson(resp, including_default_value_fields=True))
-    print(jsons)
-    assert jsons['proposal']['reference'] == ref
-    assert jsons['proposal']['state'] == 'DECLINED'
+    # ref = conftest.stringRand(15)
+    # print(ref)
+    # mrktId_dec = conftest.stringRand(25)
+    # NewMarket_Proposal_Chain_Submission(
+    #     # errMsg='abc',
+    #     trader='pt_1',
+    #     ref=ref,
+    #     marketId=mrktId_dec,
+    #     stakePcnt=1,
+    #     closeTimeOffSec=61,
+    #     enactTimeOffSec=90,
+    #     validTimeOffSec=1,
+    #     name='GBPUSD/AUG20',
+    #     ins_id='Crypto/GBPUSD/Futures/Aug20',
+    #     ins_code='CRYPTO:GBPUSD/AUG20',
+    #     ins_name='Aug 2020 GBP vs USD future',
+    #     ins_base='GBP',
+    #     ins_quote='USD',
+    #     ins_markprice=13000,
+    #     f_maturity='2020-08-30T22:59:59Z',
+    #     f_asset='VUSD',
+    #     eth_contrId='0x0B484706fdAF3A4F24b2266446B1cb6d648E3cC1',
+    #     eth_evt='price_changed',
+    #     eth_val=126000,
+    #     sfac_slev=1.1,
+    #     sfac_imrg=1.2,
+    #     sfac_crel=1.4,
+    #     rmod_ravp=0.01,
+    #     rmod_tau=0.00011407711613050422,
+    #     rmodp_r=0.016,
+    #     rmodp_sgm=0.09,
+    #     rmodp_mu=0.1,
+    #     dec=5
+    # )
+    # time.sleep(2)
+    # req = trd.GetProposalByReferenceRequest(Reference=ref)
+    # resp = grpc_stub_trd_data.GetProposalByReference(req)
+    # jsons = json.loads(
+    #     MessageToJson(resp, including_default_value_fields=True))
+    # print(jsons)
+    # assert jsons['proposal']['reference'] == ref
+    # assert jsons['proposal']['state'] == 'OPEN'
+    # assert jsons['proposal']['ID'] != ''
+    # assert jsons['proposal']['partyID'] == conftest.walletsPubKeys['pt_1']
+    # Vote_Proposal_Chain_Submission(trader='pt_2',
+    #                                propID=jsons['proposal']['ID'],
+    #                                voteYN='N')
+    # time.sleep(70)
+    # req = trd.GetProposalByIDRequest(ID=jsons['proposal']['ID'])
+    # resp = grpc_stub_trd_data.GetProposalByID(req)
+    # jsons = json.loads(
+    #     MessageToJson(resp, including_default_value_fields=True))
+    # print(jsons)
+    # assert jsons['proposal']['reference'] == ref
+    # assert jsons['proposal']['state'] == 'DECLINED'
+    #
+    # time.sleep(30)
+    # req = trd.GetProposalByIDRequest(ID=jsons['proposal']['ID'])
+    # resp = grpc_stub_trd_data.GetProposalByID(req)
+    # jsons = json.loads(
+    #     MessageToJson(resp, including_default_value_fields=True))
+    # print(jsons)
+    # assert jsons['proposal']['reference'] == ref
+    # assert jsons['proposal']['state'] == 'DECLINED'
+    # pytest.MarketID_Declined = mrktId_dec
+    # pytest.ProposalID_Declined = jsons['proposal']['ID']
 
-    time.sleep(30)
-    req = trd.GetProposalByIDRequest(ID=jsons['proposal']['ID'])
-    resp = grpc_stub_trd_data.GetProposalByID(req)
-    jsons = json.loads(
-        MessageToJson(resp, including_default_value_fields=True))
-    print(jsons)
-    assert jsons['proposal']['reference'] == ref
-    assert jsons['proposal']['state'] == 'DECLINED'
-    pytest.MarketID_Declined = mrktId_dec
-    pytest.ProposalID_Declined = jsons['proposal']['ID']
 
-
+@pytest.mark.skip(reason="Configure governance/config.go")
 @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1603")
 def test_Vote_Y_Proposal_Passed(grpc_stub_trd_data,
                                 NewMarket_Proposal_Chain_Submission,
@@ -291,6 +292,7 @@ def test_Vote_Y_Proposal_Passed(grpc_stub_trd_data,
     assert jsons['proposal']['state'] == 'PASSED'
 
 
+@pytest.mark.skip(reason="Configure governance/config.go")
 def test_Vote_N_Decline(grpc_stub_trd_data,
                         NewMarket_Proposal_Chain_Submission,
                         Vote_Proposal_Chain_Submission
@@ -360,6 +362,7 @@ def test_Vote_N_Decline(grpc_stub_trd_data,
     assert jsons['proposal']['state'] == 'DECLINED'
 
 
+@pytest.mark.skip(reason="Configure governance/config.go")
 @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1604")
 def test_Vote_Y_Enacted_Fail(grpc_stub_trd_data,
                              NewMarket_Proposal_Chain_Submission,
@@ -421,6 +424,7 @@ def test_Vote_Y_Enacted_Fail(grpc_stub_trd_data,
     assert jsons['proposal']['state'] == 'FAILED'
 
 
+@pytest.mark.skip(reason="Configure governance/config.go")
 @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1605")
 def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
                                NewMarket_Proposal_Chain_Submission,
@@ -485,6 +489,7 @@ def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
     assert jsons['proposal']['state'] == 'DECLINED'
 
 
+@pytest.mark.skip(reason="Configure governance/config.go")
 def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
                                 NewMarket_Proposal_Chain_Submission,
                                 Vote_Proposal_Chain_Submission
@@ -795,6 +800,7 @@ def test_NewMarketInValidStake(grpc_stub_trd_data,
     print(jsons)
 
 
+@pytest.mark.skip(reason="Configure governance/config.go")
 def test_Vote_Y_Own_OpenProposal(Vote_Proposal_Chain_Submission,
                                  CheckVoteForProposalId):
     Vote_Proposal_Chain_Submission(trader='pt_1',
@@ -806,6 +812,7 @@ def test_Vote_Y_Own_OpenProposal(Vote_Proposal_Chain_Submission,
                                   'yes')
 
 
+@pytest.mark.skip(reason="Configure governance/config.go")
 def test_Vote_Y_OpenProposal(CheckVoteForProposalId,
                              Vote_Proposal_Chain_Submission):
     Vote_Proposal_Chain_Submission(trader='pt_2',
@@ -817,6 +824,7 @@ def test_Vote_Y_OpenProposal(CheckVoteForProposalId,
                                   'yes')
 
 
+@pytest.mark.skip(reason="Configure governance/config.go")
 def test_Vote_N_OpenProposal(CheckVoteForProposalId,
                              Vote_Proposal_Chain_Submission):
     Vote_Proposal_Chain_Submission(trader='pt_3',
@@ -828,6 +836,7 @@ def test_Vote_N_OpenProposal(CheckVoteForProposalId,
                                   'no')
 
 
+@pytest.mark.skip(reason="Configure governance/config.go")
 def test_VoteRejectProposal(grpc_stub_trd_data,
                             Vote_Proposal_Chain_Submission):
     gpe = Empty()
@@ -850,6 +859,7 @@ def test_VoteRejectProposal(grpc_stub_trd_data,
         assert jsons['no'] == []
 
 
+@pytest.mark.skip(reason="Configure governance/config.go")
 def test_VoteBoth_Y_N_Open(CheckVoteForProposalId,
                            Vote_Proposal_Chain_Submission):
     Vote_Proposal_Chain_Submission(trader='pt_4',
@@ -868,6 +878,7 @@ def test_VoteBoth_Y_N_Open(CheckVoteForProposalId,
                                       'yes')
 
 
+@pytest.mark.skip(reason="Configure governance/config.go")
 def test_VoteTwice_Y_SameUser(grpc_stub_trd_data,
                               Vote_Proposal_Chain_Submission):
     Vote_Proposal_Chain_Submission(trader='pt_5',
@@ -892,6 +903,7 @@ def test_VoteTwice_Y_SameUser(grpc_stub_trd_data,
     assert voteCnt == 1
 
 
+@pytest.mark.skip(reason="Configure governance/config.go")
 def test_VoteInvalidProposalID(grpc_stub_trd_data,
                                Vote_Proposal_Chain_Submission):
     invPropId = 'P9999999999-9999999999'
@@ -910,6 +922,7 @@ def test_VoteInvalidProposalID(grpc_stub_trd_data,
             assert 'proposal not found' in str(e)
 
 
+@pytest.mark.skip(reason="Configure governance/config.go")
 def test_VoteEnactedMarket(CheckVoteForProposalId,
                            Vote_Proposal_Chain_Submission):
     Vote_Proposal_Chain_Submission(trader='pt_4',
@@ -921,6 +934,7 @@ def test_VoteEnactedMarket(CheckVoteForProposalId,
                                       'yes')
 
 
+@pytest.mark.skip(reason="Configure governance/config.go")
 def test_VoteDeclinedMarket(CheckVoteForProposalId,
                             Vote_Proposal_Chain_Submission):
     Vote_Proposal_Chain_Submission(trader='pt_5',
@@ -932,6 +946,7 @@ def test_VoteDeclinedMarket(CheckVoteForProposalId,
                                       'yes')
 
 
+@pytest.mark.skip(reason="Configure governance/config.go")
 def test_NewMarketClosedProposal(grpc_stub_trd_data,
                                  # Exception_NewMarket_Proposal):
                                  NewMarket_Proposal_Chain_Submission):
@@ -980,6 +995,7 @@ def test_NewMarketClosedProposal(grpc_stub_trd_data,
     assert jsons['proposal']['partyID'] == conftest.walletsPubKeys['pt_1']
 
 
+@pytest.mark.skip(reason="Configure governance/config.go")
 @pytest.mark.xfail(reason='https://github.com/vegaprotocol/vega/issues/1606')
 def test_SubmitEnactedGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
     ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
@@ -997,6 +1013,7 @@ def test_SubmitEnactedGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
                               ordtype=vega_pb2.Order.Type.LIMIT) is not None
 
 
+@pytest.mark.skip(reason="Configure governance/config.go")
 def test_SubmitDeclMrktGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
     ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Declined,
                                    size=21,
@@ -1014,6 +1031,7 @@ def test_SubmitDeclMrktGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
                               ordtype=vega_pb2.Order.Type.LIMIT) is not None
 
 
+@pytest.mark.skip(reason="Configure governance/config.go")
 def test_SubmitMrktOpenGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
     ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Open,
                                    size=21,
