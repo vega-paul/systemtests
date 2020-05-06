@@ -31,6 +31,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
             GenNewKeyAddFunds(trader, 100000000)
 
 
+@pytest.mark.skip(reason='Amend functionality - WIP')
 def test_AmendPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                             Amend_Order,
                             Get_Order_ById):
@@ -56,33 +57,34 @@ def test_AmendPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
     print(response)
 
 
-@pytest.mark.xfail(reason="Issue #92")
+@pytest.mark.skip(reason='Amend functionality - WIP')
 def test_AmendSizeAddGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                               Amend_Order,
                               Get_Order_ById):
-    ord_ref_1 = Limit_Order_Submit(market=MarketID,
-                                   size=21,
-                                   price=22,
-                                   side='Buy',
-                                   trader='amo_1',
-                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+    ord_ref = Limit_Order_Submit(market=MarketID,
+                                 size=21,
+                                 price=22,
+                                 side='Buy',
+                                 trader='amo_1',
+                                 tforce=vega_pb2.Order.TimeInForce.GTC)
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='amo_1',
                                 size=21,
                                 price=22, status=vega_pb2.Order.Status.Active,
-                                ordRef=ord_ref_1,
+                                ordRef=ord_ref,
                                 tforce=vega_pb2.Order.TimeInForce.GTC,
                                 ordtype=vega_pb2.Order.Type.LIMIT)
     # remove price when validation refactored
     Amend_Order(market=MarketID,
                 trader='amo_1',
                 orderId=ord_id,
-                price=22,
                 sizeDelta=5)
     response = Get_Order_ById(ord_id)
     print(response)
+    assert response['size'] == '26'
 
 
+@pytest.mark.skip(reason='Amend functionality - WIP')
 def test_AmendSizeReduceGTCOrder(CheckOrderOnStream,
                                  Limit_Order_Submit,
                                  Amend_Order,
@@ -109,9 +111,11 @@ def test_AmendSizeReduceGTCOrder(CheckOrderOnStream,
                 sizeDelta=-5)
     response = Get_Order_ById(ord_id)
     print(response)
+    assert response['size'] == '5'
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1516")
+# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1516")
+@pytest.mark.skip(reason='Amend functionality - WIP')
 def test_AmendInvSizeGTCOrder(CheckOrderOnStream,
                               Limit_Order_Submit,
                               Exception_Amend_Order,
@@ -140,7 +144,8 @@ def test_AmendInvSizeGTCOrder(CheckOrderOnStream,
     print(response)
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1516")
+# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1516")
+@pytest.mark.skip(reason='Amend functionality - WIP')
 def test_AmendSizeToZeroGTCOrder(CheckOrderOnStream,
                                  Limit_Order_Submit,
                                  Exception_Amend_Order,
@@ -173,7 +178,7 @@ def test_AmendSizeToZeroGTCOrder(CheckOrderOnStream,
 
 def test_AmendTraderGTCOrder(CheckOrderOnStream,
                              Limit_Order_Submit,
-                             Exception_Amend_Order,
+                             Amend_Order,
                              Get_Order_ById):
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=10,
@@ -190,14 +195,20 @@ def test_AmendTraderGTCOrder(CheckOrderOnStream,
                                 ordtype=vega_pb2.Order.Type.LIMIT)
     # should remove price when validation gets refactored
     # error message also shows: 'Key not found'
-    Exception_Amend_Order(market=MarketID,
-                          trader='amo_2',
-                          orderId=ord_id,
-                          errMsg='amend order failure',
-                          price=30,
-                          sizeDelta=-5)
+    # Exception_Amend_Order(market=MarketID,
+    #                       trader='amo_2',
+    #                       orderId=ord_id,
+    #                       errMsg='amend order failure',
+    #                       price=30,
+    #                       sizeDelta=-5)
+    Amend_Order(market=MarketID,
+                trader='amo_2',
+                orderId=ord_id,
+                # price=30,
+                sizeDelta=-5)
     response = Get_Order_ById(ord_id)
     print(response)
+    assert response['size'] == '10'
 
 
 def test_AmendGTCToGTTOrder(CheckOrderOnStream,
@@ -227,6 +238,7 @@ def test_AmendGTCToGTTOrder(CheckOrderOnStream,
     print(response)
 
 
+@pytest.mark.skip(reason='Amend functionality - WIP')
 def test_AmendPriceDifferentPubKey(CheckOrderOnStream,
                                    Limit_Order_Submit,
                                    Exception_Amend_Order,
@@ -293,7 +305,7 @@ def test_AmendPriceTaintedKey(CheckOrderOnStream,
         MessageToJson(response,
                       including_default_value_fields=True))
     print(json_resp)
-    assert (json_resp['pendingOrder']['status'] == 'Active')
+    # assert (json_resp['pendingOrder']['status'] == 'Active')
     r = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
                     conftest.tradersTokenDict['amo_1'])
     assert r.status_code == 403

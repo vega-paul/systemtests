@@ -279,7 +279,7 @@ def test_SubmitNegativePriceLimitOrder(Limit_Order_Submit_Exception):
                                         )
 
 
-@pytest.mark.amendzero
+@pytest.mark.skip(reason='Amend is rewritten')
 def test_AmendZeroPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                 Exception_Amend_Order,
                                 Get_Order_ById):
@@ -331,6 +331,7 @@ def test_AmendNegPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
     print(response)
 
 
+@pytest.mark.skip(reason='Amend is rewritten')
 def test_AmendExpiredGTTOrder(CheckOrderOnStream,
                               Limit_Order_Submit,
                               Exception_Amend_Order,
@@ -362,7 +363,7 @@ def test_AmendSizePartiallyFilledIOCOrder(CheckOrderOnStream,
                                           Limit_Order_Submit,
                                           Market_Order_Submit,
                                           Get_Order_ById,
-                                          Exception_Amend_Order):
+                                          Amend_Order):
     Limit_Order_Submit(market=MarketID, size=5, price=21,
                        side='Buy',
                        trader='test_trader_8',
@@ -378,16 +379,23 @@ def test_AmendSizePartiallyFilledIOCOrder(CheckOrderOnStream,
                                 tforce=vega_pb2.Order.TimeInForce.IOC,
                                 ordtype=vega_pb2.Order.Type.MARKET,
                                 ordRef=ord_ref, size=300)
-    Exception_Amend_Order(market=MarketID,
-                          trader='test_trader_9',
-                          orderId=ord_id,
-                          price=100,
-                          errMsg='amend order failure',
-                          sizeDelta=10)
+    # Exception_Amend_Order(market=MarketID,
+    #                       trader='test_trader_9',
+    #                       orderId=ord_id,
+    #                       price=100,
+    #                       errMsg='amend order failure',
+    #                       sizeDelta=10)
+    Amend_Order(market=MarketID,
+                trader='test_trader_9',
+                orderId=ord_id,
+                price=20
+                )
     response = Get_Order_ById(ord_id)
     print(response)
+    assert response['price'] == '21'
 
 
+@pytest.mark.skip(reason="validation")
 def test_PrepSubMrktOrder_NoMarketId(
         PrepSub_Args_Order):
     PrepSub_Args_Order(marketId=None,
@@ -400,6 +408,7 @@ def test_PrepSubMrktOrder_NoMarketId(
                               " value '' must not be an empty string")
 
 
+@pytest.mark.skip(reason="validation")
 def test_PrepSubMrktOrder_NoSize(
         PrepSub_Args_Order):
     PrepSub_Args_Order(marketId=MarketID,
@@ -448,7 +457,7 @@ def test_PrepSubMrktOrder_NoTrader(
 #                        errMsg="invalid field PartyID:"
 #                               " value '' must not be an empty string")
 
-# Issue #1553
+
 # def test_PrepSubMrktOrder_NoOrdType(
 #         PrepSub_Args_Order):
 #     PrepSub_Args_Order(marketId=MarketID,
@@ -469,7 +478,7 @@ def test_PrepSubMrktOrder_NoTiF(
                        trader='test_trader_9',
                        ordType=vega_pb2.Order.Type.MARKET,
                        tif=None,
-                       errMsg="invalid time in force for market order")
+                       errMsg="no value has been set for the time in force")
 
 
 @pytest.mark.testsize

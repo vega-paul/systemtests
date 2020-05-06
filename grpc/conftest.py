@@ -423,17 +423,19 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
             MessageToJson(response,
                           including_default_value_fields=True))
         assert (jsons['blob'] != '')
-        assert (jsons['pendingOrder']['id'] == '')
-        assert (jsons['pendingOrder']['partyID']
-                == tradersTokenDict[trader])
-        assert (jsons['pendingOrder']['type'] == 'LIMIT')
-        assert (jsons['pendingOrder']['marketID'] == market)
-        assert (jsons['pendingOrder']['size'] == str(size))
-        assert (jsons['pendingOrder']['price'] == str(price))
-        assert (jsons['pendingOrder']['status'] == 'Active')
-        assert (jsons['pendingOrder']['side'] == side)
-        assert (jsons['pendingOrder']['timeInForce'] == oType)
-        ord_ref = jsons['pendingOrder']['reference']
+        # assert (jsons['pendingOrder']['id'] == '')
+        # assert (jsons['pendingOrder']['partyID']
+        #         == tradersTokenDict[trader])
+        # assert (jsons['pendingOrder']['type'] == 'LIMIT')
+        # assert (jsons['pendingOrder']['marketID'] == market)
+        # assert (jsons['pendingOrder']['size'] == str(size))
+        # assert (jsons['pendingOrder']['price'] == str(price))
+        # assert (jsons['pendingOrder']['status'] == 'Active')
+        # assert (jsons['pendingOrder']['side'] == side)
+        # assert (jsons['pendingOrder']['timeInForce'] == oType)
+        # ord_ref = jsons['pendingOrder']['reference']
+        assert jsons['submitID'] != ''
+        ord_ref = jsons['submitID']
         # Sign the tx
         resp = wallet_sign_tx(trader, good_pass,
                               base64.b64encode(response.blob).decode("ascii"),
@@ -482,17 +484,19 @@ def Market_Order_Submit(grpc_stub_trd, wallet_sign_tx):
             oType = 'IOC'
         else:
             assert False, 'Market Order type not valid'
+        print(jsons)
         assert (jsons['blob'] != '')
-        assert (jsons['pendingOrder']['id'] == '')
-        assert (jsons['pendingOrder']['partyID'] == tradersTokenDict[trader])
-        assert (jsons['pendingOrder']['type'] == 'MARKET')
-        assert (jsons['pendingOrder']['marketID'] == market)
-        assert (jsons['pendingOrder']['size'] == str(size))
-        assert (jsons['pendingOrder']['price'] == '0')
-        assert (jsons['pendingOrder']['status'] == 'Active')
-        assert (jsons['pendingOrder']['side'] == side)
-        assert (jsons['pendingOrder']['timeInForce'] == oType)
-        ord_ref = jsons['pendingOrder']['reference']
+        # assert (jsons['pendingOrder']['id'] == '')
+        # assert (jsons['pendingOrder']['partyID'] == tradersTokenDict[trader])
+        # assert (jsons['pendingOrder']['type'] == 'MARKET')
+        # assert (jsons['pendingOrder']['marketID'] == market)
+        # assert (jsons['pendingOrder']['size'] == str(size))
+        # assert (jsons['pendingOrder']['price'] == '0')
+        # assert (jsons['pendingOrder']['status'] == 'Active')
+        # assert (jsons['pendingOrder']['side'] == side)
+        # assert (jsons['pendingOrder']['timeInForce'] == oType)
+        assert jsons['submitID'] != ''
+        ord_ref = jsons['submitID']
         # Sign the tx
         resp = wallet_sign_tx(trader, good_pass,
                               base64.b64encode(response.blob).decode("ascii"),
@@ -569,6 +573,49 @@ def CheckOrderOnStream(orders_subscribe_req):
 
 
 @pytest.fixture(scope='module')
+def ValidateOrderId(orders_subscribe_req):
+    def _ValidateOrderId(ordId, market=None,
+                         trader=None, status=None,
+                         tforce=None, ordtype=None,
+                         subId=None, price=None,
+                         size=None,
+                         remaining=None, reason=None):
+        for ordStream in orders_subscribe_req(
+                market, tradersTokenDict[trader]):
+            for i in range(0, len(ordStream.orders)):
+                # print(ordStream.orders[i])
+                if ordStream.orders[i].id == ordId:
+                    if subId:
+                        assert ordStream.orders[i].reference == subId
+                    # if ordStream.orders[i].status
+                    # == vega_pb2.Order.Status.Filled:
+                    # print(ordStream.orders[i])
+                    if status:
+                        assert ordStream.orders[i].status == status
+                    # assert ordStream.orders[i].type
+                    # == vega_pb2.Order.Type.LIMIT
+                    if ordtype:
+                        assert ordStream.orders[i].type == ordtype
+                    # assert ordStream.orders[i].timeInForce
+                    # == vega_pb2.Order.TimeInForce.GTT
+                    if tforce:
+                        assert ordStream.orders[i].timeInForce == tforce
+                    if price:
+                        assert ordStream.orders[i].price == price
+                    if size:
+                        assert ordStream.orders[i].size == size
+                    if remaining:
+                        assert ordStream.orders[i].remaining == remaining
+                    if reason:
+                        assert ordStream.orders[i].reason == reason
+                    return True
+            break
+        return False
+
+    return _ValidateOrderId
+
+
+@pytest.fixture(scope='module')
 def Cancel_Order(grpc_stub_trd, wallet_sign_tx):
     def _Cancel_Order(market, trader, orderId):
         request = trd.CancelOrderRequest(
@@ -581,7 +628,6 @@ def Cancel_Order(grpc_stub_trd, wallet_sign_tx):
             MessageToJson(response,
                           including_default_value_fields=True))
         print(json_resp)
-        assert (json_resp['pendingOrder']['status'] == 'Cancelled')
         resp = wallet_sign_tx(trader, good_pass,
                               base64.b64encode(response.blob).decode("ascii"),
                               tradersTokenDict[trader])
@@ -673,8 +719,10 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True))
             # print(jsons)
-            assert (jsons['pendingOrder']['id'] == '')
-            return jsons['pendingOrder']['reference']
+            # assert (jsons['pendingOrder']['id'] == '')
+            # return jsons['pendingOrder']['reference']
+            assert jsons['submitID'] != ''
+            return jsons['submitID']
         else:
             with pytest.raises(ValueError) as e_info:
                 try:
@@ -693,14 +741,18 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
 
 @pytest.fixture(scope='module')
 def Get_Order_ById(grpc_stub_trd_data):
-    def _Get_Order_ById(orderId):
+    def _Get_Order_ById(orderId, ver=1):
         request = trd.OrderByIDRequest(
-            orderID=str(orderId))
-        response = grpc_stub_trd_data.OrderByID(request)
-        jsons = json.loads(
-            MessageToJson(
-                response, including_default_value_fields=True))
-        return jsons
+            orderID=str(orderId),
+            version=ver)
+        try:
+            response = grpc_stub_trd_data.OrderByID(request)
+            jsons = json.loads(
+                MessageToJson(
+                    response, including_default_value_fields=True))
+            return jsons
+        except grpc.RpcError as e:
+            return str(e)
 
     return _Get_Order_ById
 
@@ -754,7 +806,7 @@ def Amend_Order_Request(grpc_stub_trd,
                 orderID=orderId))
         if price:
             try:
-                request.amendment.price = price
+                request.amendment.price.value = price
             except ValueError as e:
                 return str(e)
         if sizeDelta:
@@ -762,7 +814,7 @@ def Amend_Order_Request(grpc_stub_trd,
         if timeInForce:
             request.amendment.timeInForce = timeInForce
         if expireInSecs:
-            request.amendment.expiresAt = int(
+            request.amendment.expiresAt.value = int(
                 grpc_stub_trd_data.GetVegaTime(
                     vt_req).timestamp) + int(expireInSecs) \
                                           * 1000000000
@@ -789,7 +841,7 @@ def Amend_Order(grpc_stub_trd, Amend_Order_Request,
             MessageToJson(response,
                           including_default_value_fields=True))
         print(json_resp)
-        assert (json_resp['pendingOrder']['status'] == 'Active')
+        # assert (json_resp['pendingOrder']['status'] == 'Active')
         resp = wallet_sign_tx(trader, good_pass,
                               base64.b64encode(response.blob).decode("ascii"),
                               tradersTokenDict[trader])
@@ -830,7 +882,7 @@ def Exception_Amend_Order(grpc_stub_trd, Amend_Order_Request,
         if isinstance(request, str):
             assert errMsg in request
             return
-        request.amendment.price = price
+        request.amendment.price.value = price
         with pytest.raises(ValueError) as e_info:
             try:
                 grpc_stub_trd.PrepareAmendOrder(request)
