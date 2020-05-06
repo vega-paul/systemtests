@@ -477,6 +477,38 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
             MessageToJson(response,
                           including_default_value_fields=True))
         assert (jsons['blob'] != '')
+        # assert (jsons['pendingOrder']['id'] == '')
+        # assert (jsons['pendingOrder']['partyID']
+        #         == tradersTokenDict[trader])
+        # assert (jsons['pendingOrder']['type'] == 'LIMIT')
+        # assert (jsons['pendingOrder']['marketID'] == market)
+        # assert (jsons['pendingOrder']['size'] == str(size))
+        # assert (jsons['pendingOrder']['price'] == str(price))
+        # assert (jsons['pendingOrder']['status'] == 'Active')
+        # assert (jsons['pendingOrder']['side'] == side)
+        # assert (jsons['pendingOrder']['timeInForce'] == oType)
+        # ord_ref = jsons['pendingOrder']['reference']
+        assert jsons['submitID'] != ''
+        ord_ref = jsons['submitID']
+        # Sign the tx
+        resp = wallet_sign_tx(trader, good_pass,
+                              base64.b64encode(response.blob).decode("ascii"),
+                              tradersTokenDict[trader])
+
+        # Submit the signed transaction
+        req = trd.SubmitTransactionRequest(
+            tx=vega_pb2.SignedBundle(
+                data=base64.b64decode(resp["data"]),
+                sig=base64.b64decode(resp["sig"]),
+                pubKey=binascii.unhexlify(resp["pubKey"])
+            )
+        )
+        response = grpc_stub_trd.SubmitTransaction(req)
+        if not response.success:
+            sys.exit("Failed to submit tx")
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
+        assert jsons.get('success')
         assert (jsons['pendingOrder']['id'] == '')
         assert (jsons['pendingOrder']['partyID']
                 == walletsPubKeys[trader])
@@ -519,16 +551,45 @@ def Market_Order_Submit(grpc_stub_trd, wallet_sign_submit_tnx):
         else:
             assert False, 'Market Order type not valid'
         assert (jsons['blob'] != '')
-        assert (jsons['pendingOrder']['id'] == '')
-        assert (jsons['pendingOrder']['partyID'] == walletsPubKeys[trader])
-        assert (jsons['pendingOrder']['type'] == 'MARKET')
-        assert (jsons['pendingOrder']['marketID'] == market)
-        assert (jsons['pendingOrder']['size'] == str(size))
-        assert (jsons['pendingOrder']['price'] == '0')
-        assert (jsons['pendingOrder']['status'] == 'Active')
-        assert (jsons['pendingOrder']['side'] == side)
-        assert (jsons['pendingOrder']['timeInForce'] == oType)
-        ord_ref = jsons['pendingOrder']['reference']
+        # assert (jsons['pendingOrder']['id'] == '')
+        # assert (jsons['pendingOrder']['partyID'] == tradersTokenDict[trader])
+        # assert (jsons['pendingOrder']['type'] == 'MARKET')
+        # assert (jsons['pendingOrder']['marketID'] == market)
+        # assert (jsons['pendingOrder']['size'] == str(size))
+        # assert (jsons['pendingOrder']['price'] == '0')
+        # assert (jsons['pendingOrder']['status'] == 'Active')
+        # assert (jsons['pendingOrder']['side'] == side)
+        # assert (jsons['pendingOrder']['timeInForce'] == oType)
+        assert jsons['submitID'] != ''
+        ord_ref = jsons['submitID']
+        # Sign the tx
+        resp = wallet_sign_tx(trader, good_pass,
+                              base64.b64encode(response.blob).decode("ascii"),
+                              tradersTokenDict[trader])
+        # Submit the signed transaction
+        req = trd.SubmitTransactionRequest(
+            tx=vega_pb2.SignedBundle(
+                data=base64.b64decode(resp["data"]),
+                sig=base64.b64decode(resp["sig"]),
+                pubKey=binascii.unhexlify(resp["pubKey"])
+            )
+        )
+        response = grpc_stub_trd.SubmitTransaction(req)
+        if not response.success:
+            sys.exit("Failed to submit tx")
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
+        # assert jsons.get('success')
+        # assert (jsons['pendingOrder']['id'] == '')
+        # assert (jsons['pendingOrder']['partyID'] == walletsPubKeys[trader])
+        # assert (jsons['pendingOrder']['type'] == 'MARKET')
+        # assert (jsons['pendingOrder']['marketID'] == market)
+        # assert (jsons['pendingOrder']['size'] == str(size))
+        # assert (jsons['pendingOrder']['price'] == '0')
+        # assert (jsons['pendingOrder']['status'] == 'Active')
+        # assert (jsons['pendingOrder']['side'] == side)
+        # assert (jsons['pendingOrder']['timeInForce'] == oType)
+        # ord_ref = jsons['pendingOrder']['reference']
         wallet_sign_submit_tnx(trader, response)
         return ord_ref
 
@@ -677,8 +738,10 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True))
             # print(jsons)
-            assert (jsons['pendingOrder']['id'] == '')
-            return jsons['pendingOrder']['reference']
+            # assert (jsons['pendingOrder']['id'] == '')
+            # return jsons['pendingOrder']['reference']
+            assert jsons['submitID'] != ''
+            return jsons['submitID']
         else:
             with pytest.raises(ValueError) as e_info:
                 try:
@@ -697,14 +760,18 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
 
 @pytest.fixture(scope='module')
 def Get_Order_ById(grpc_stub_trd_data):
-    def _Get_Order_ById(orderId):
+    def _Get_Order_ById(orderId, ver=1):
         request = trd.OrderByIDRequest(
-            orderID=str(orderId))
-        response = grpc_stub_trd_data.OrderByID(request)
-        jsons = json.loads(
-            MessageToJson(
-                response, including_default_value_fields=True))
-        return jsons
+            orderID=str(orderId),
+            version=ver)
+        try:
+            response = grpc_stub_trd_data.OrderByID(request)
+            jsons = json.loads(
+                MessageToJson(
+                    response, including_default_value_fields=True))
+            return jsons
+        except grpc.RpcError as e:
+            return str(e)
 
     return _Get_Order_ById
 
@@ -758,7 +825,7 @@ def Amend_Order_Request(grpc_stub_trd,
                 orderID=orderId))
         if price:
             try:
-                request.amendment.price = price
+                request.amendment.price.value = price
             except ValueError as e:
                 return str(e)
         if sizeDelta:
@@ -766,7 +833,7 @@ def Amend_Order_Request(grpc_stub_trd,
         if timeInForce:
             request.amendment.timeInForce = timeInForce
         if expireInSecs:
-            request.amendment.expiresAt = int(
+            request.amendment.expiresAt.value = int(
                 grpc_stub_trd_data.GetVegaTime(
                     vt_req).timestamp) + int(expireInSecs) \
                                           * 1000000000
@@ -793,7 +860,7 @@ def Amend_Order(grpc_stub_trd, Amend_Order_Request,
             MessageToJson(response,
                           including_default_value_fields=True))
         print(json_resp)
-        assert (json_resp['pendingOrder']['status'] == 'Active')
+       # assert (json_resp['pendingOrder']['status'] == 'Active')
         wallet_sign_submit_tnx(trader, response)
 
     return _Amend_Order
@@ -818,7 +885,7 @@ def Exception_Amend_Order(grpc_stub_trd, Amend_Order_Request,
         if isinstance(request, str):
             assert errMsg in request
             return
-        request.amendment.price = price
+        request.amendment.price.value = price
         with pytest.raises(ValueError) as e_info:
             try:
                 grpc_stub_trd.PrepareAmendOrder(request)

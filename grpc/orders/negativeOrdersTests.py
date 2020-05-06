@@ -19,7 +19,7 @@ def createWallets_topUpAccounts(grpc_stub_trd, wallet_create_auth,
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert response.submitted
-        conftest.walletsPubKeys[trader] = pubKey
+        conftest.tradersTokenDict[trader] = pubKey
         print(trader, " - ", pubKey)
     pubKey = wallet_create_auth('nf_1_trader', conftest.good_pass)
     req = trd.NotifyTraderAccountRequest(
@@ -27,7 +27,7 @@ def createWallets_topUpAccounts(grpc_stub_trd, wallet_create_auth,
     )
     response = grpc_stub_trd.NotifyTraderAccount(req)
     assert response.submitted
-    conftest.walletsPubKeys['nf_1_trader'] = pubKey
+    conftest.tradersTokenDict['nf_1_trader'] = pubKey
     print('nf_1_trader', " - ", pubKey)
 
 
@@ -92,16 +92,6 @@ def test_SubmitZeroPriceGTCOrder(Limit_Order_Submit_Exception):
         trader='test_trader_8',
         tforce=vega_pb2.Order.TimeInForce.GTC,
         errMsg="invalid limit order (missing required price")
-
-
-# def test_SubmitInvalidMarketId(Limit_Order_Submit_Exception):
-#     Limit_Order_Submit_Exception(
-#         market=MarketID,
-#         size=21,
-#         price=32, side='Buy',
-#         trader='test_trader_8',
-#         tforce=vega_pb2.Order.TimeInForce.GTC,
-#         errMsg="INVALID_MARKET_ID")
 
 
 def test_SubmitZeroSizeGTCOrder(Limit_Order_Submit_Exception):
@@ -225,7 +215,7 @@ def test_InvalidPartyIdNotFilledGTTOrder(Limit_Order_Submit,
 #     #         raise e
 #     # assert "abc" in str(e_info.value)
 #     # print(request.reference)
-#     # print(conftest.walletsPubKeys['nf_1_trader'])
+#     # print(conftest.tradersTokenDict['nf_1_trader'])
 #     response = grpc_stub_trd_data.OrderByReference(request)
 #     jsons = json.loads(MessageToJson(response,
 #                                      including_default_value_fields=True))
@@ -255,7 +245,7 @@ def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
     )
     response = grpc_stub_trd.NotifyTraderAccount(req)
     assert response.submitted
-    conftest.walletsPubKeys['nf_1_trader'] = token
+    conftest.tradersTokenDict['nf_1_trader'] = token
 
     # request = OrderByReferenceRequest()
     # request.reference = ord_ref
@@ -289,7 +279,7 @@ def test_SubmitNegativePriceLimitOrder(Limit_Order_Submit_Exception):
                                         )
 
 
-@pytest.mark.amendzero
+@pytest.mark.skip(reason='Amend is rewritten')
 def test_AmendZeroPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                 Exception_Amend_Order,
                                 Get_Order_ById):
@@ -341,6 +331,7 @@ def test_AmendNegPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
     print(response)
 
 
+@pytest.mark.skip(reason='Amend is rewritten')
 def test_AmendExpiredGTTOrder(CheckOrderOnStream,
                               Limit_Order_Submit,
                               Exception_Amend_Order,
@@ -372,7 +363,7 @@ def test_AmendSizePartiallyFilledIOCOrder(CheckOrderOnStream,
                                           Limit_Order_Submit,
                                           Market_Order_Submit,
                                           Get_Order_ById,
-                                          Exception_Amend_Order):
+                                          Amend_Order):
     Limit_Order_Submit(market=MarketID, size=5, price=21,
                        side='Buy',
                        trader='test_trader_8',
@@ -388,45 +379,23 @@ def test_AmendSizePartiallyFilledIOCOrder(CheckOrderOnStream,
                                 tforce=vega_pb2.Order.TimeInForce.IOC,
                                 ordtype=vega_pb2.Order.Type.MARKET,
                                 ordRef=ord_ref, size=300)
-    Exception_Amend_Order(market=MarketID,
-                          trader='test_trader_9',
-                          orderId=ord_id,
-                          price=100,
-                          errMsg='amend order failure',
-                          sizeDelta=10)
+    # Exception_Amend_Order(market=MarketID,
+    #                       trader='test_trader_9',
+    #                       orderId=ord_id,
+    #                       price=100,
+    #                       errMsg='amend order failure',
+    #                       sizeDelta=10)
+    Amend_Order(market=MarketID,
+                trader='test_trader_9',
+                orderId=ord_id,
+                price=20
+                )
     response = Get_Order_ById(ord_id)
     print(response)
+    assert response['price'] == '21'
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1571")
-def test_AmendOrderDifferentMarket(CheckOrderOnStream,
-                                   Limit_Order_Submit,
-                                   Market_Order_Submit,
-                                   Get_Order_ById,
-                                   Exception_Amend_Order):
-    ord_ref_1 = Limit_Order_Submit(market=MarketID,
-                                   size=21,
-                                   price=22,
-                                   side='Buy',
-                                   trader='test_trader_9',
-                                   tforce=vega_pb2.Order.TimeInForce.GTC)
-    ord_id = CheckOrderOnStream(market=MarketID,
-                                trader='test_trader_9',
-                                size=21,
-                                price=22, status=vega_pb2.Order.Status.Active,
-                                ordRef=ord_ref_1,
-                                tforce=vega_pb2.Order.TimeInForce.GTC,
-                                ordtype=vega_pb2.Order.Type.LIMIT)
-    Exception_Amend_Order(market=MarketID_1,
-                          trader='test_trader_9',
-                          orderId=ord_id,
-                          price=100,
-                          errMsg='amend order failure',
-                          sizeDelta=10)
-    response = Get_Order_ById(ord_id)
-    print(response)
-
-
+@pytest.mark.skip(reason="validation")
 def test_PrepSubMrktOrder_NoMarketId(
         PrepSub_Args_Order):
     PrepSub_Args_Order(marketId=None,
@@ -439,6 +408,7 @@ def test_PrepSubMrktOrder_NoMarketId(
                               " value '' must not be an empty string")
 
 
+@pytest.mark.skip(reason="validation")
 def test_PrepSubMrktOrder_NoSize(
         PrepSub_Args_Order):
     PrepSub_Args_Order(marketId=MarketID,
@@ -475,32 +445,29 @@ def test_PrepSubMrktOrder_NoTrader(
                               " value '' must not be an empty string")
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1553")
-# errMsg to be modified once bug fixed
-def test_PrepSubMrktOrder_NoSide(
-        PrepSub_Args_Order):
-    PrepSub_Args_Order(marketId=MarketID,
-                       size=10,
-                       side=None,
-                       trader='test_trader_9',
-                       ordType=vega_pb2.Order.Type.MARKET,
-                       tif=vega_pb2.Order.TimeInForce.FOK,
-                       errMsg="invalid field PartyID:"
-                              " value '' must not be an empty string")
+# @pytest.mark.nomrkt
+# def test_PrepSubMrktOrder_NoSide(
+#         PrepSub_Args_Order):
+#     PrepSub_Args_Order(marketId=MarketID,
+#                        size=10,
+#                        side=None,
+#                        trader='test_trader_9',
+#                        ordType=vega_pb2.Order.Type.MARKET,
+#                        tif=vega_pb2.Order.TimeInForce.FOK,
+#                        errMsg="invalid field PartyID:"
+#                               " value '' must not be an empty string")
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1553")
-# errMsg to be modified once bug fixed
-def test_PrepSubMrktOrder_NoOrdType(
-        PrepSub_Args_Order):
-    PrepSub_Args_Order(marketId=MarketID,
-                       size=10,
-                       side=vega_pb2.Side.Buy,
-                       trader='test_trader_9',
-                       ordType=None,
-                       tif=vega_pb2.Order.TimeInForce.FOK,
-                       errMsg="invalid field PartyID:"
-                              " value '' must not be an empty string")
+# def test_PrepSubMrktOrder_NoOrdType(
+#         PrepSub_Args_Order):
+#     PrepSub_Args_Order(marketId=MarketID,
+#                        size=10,
+#                        side=vega_pb2.Side.Buy,
+#                        trader='test_trader_9',
+#                        ordType=None,
+#                        tif=vega_pb2.Order.TimeInForce.FOK,
+#                        errMsg="invalid field PartyID:"
+#                               " value '' must not be an empty string")
 
 
 def test_PrepSubMrktOrder_NoTiF(
@@ -511,9 +478,10 @@ def test_PrepSubMrktOrder_NoTiF(
                        trader='test_trader_9',
                        ordType=vega_pb2.Order.Type.MARKET,
                        tif=None,
-                       errMsg="invalid time in force for market order")
+                       errMsg="no value has been set for the time in force")
 
 
+@pytest.mark.testsize
 def test_PrepSubMrktOrder_InvalidTiF(
         PrepSub_Args_Order):
     PrepSub_Args_Order(marketId=MarketID,

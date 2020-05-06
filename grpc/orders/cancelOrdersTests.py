@@ -75,7 +75,6 @@ def test_CancelGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
     assert response.get('status') == 'Cancelled'
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1516")
 def test_CancelCancelledOrder(CheckOrderOnStream, Limit_Order_Submit,
                               Cancel_Order, Get_Order_ById,
                               Exception_Order_Cancellation):
@@ -97,9 +96,10 @@ def test_CancelCancelledOrder(CheckOrderOnStream, Limit_Order_Submit,
     response = Get_Order_ById(ordId)
     assert response.get('status') == 'Cancelled'
     time.sleep(2)
-    Exception_Order_Cancellation(market=MarketID, trader='c_ord_tt6',
-                                 orderId=ordId,
-                                 errMsg="cancel order failure")
+    Cancel_Order(market=MarketID, trader='c_ord_tt6', orderId=ordId)
+    time.sleep(3)
+    response = Get_Order_ById(ordId)
+    assert response.get('status') == 'Cancelled'
 
 
 def test_CancelPartiallyFilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
@@ -149,9 +149,8 @@ def test_CancelPartiallyFilledGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
     assert response.get('status') == 'Cancelled'
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1516")
 def test_CancelFilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
-                              Exception_Order_Cancellation, Get_Order_ById):
+                              Cancel_Order, Get_Order_ById):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10, price=40,
                                    side='Buy',
                                    trader='c_ord_tt4',
@@ -172,16 +171,14 @@ def test_CancelFilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                tforce=vega_pb2.Order.TimeInForce.GTC,
                                ordtype=vega_pb2.Order.Type.LIMIT)
     assert isinstance(ordId, str)
-    Exception_Order_Cancellation(market=MarketID, trader='c_ord_tt4',
-                                 orderId=ordId,
-                                 errMsg="cancel order failure")
+    Cancel_Order(market=MarketID, trader='c_ord_tt1', orderId=ordId)
+    time.sleep(2)
     response = Get_Order_ById(ordId)
     assert response.get('status') == 'Filled'
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1516")
 def test_CancelFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
-                              Exception_Order_Cancellation, Get_Order_ById):
+                              Cancel_Order, Get_Order_ById):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10,
                                    price=41,
                                    side='Buy',
@@ -205,16 +202,15 @@ def test_CancelFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                tforce=vega_pb2.Order.TimeInForce.GTT,
                                ordtype=vega_pb2.Order.Type.LIMIT)
     assert isinstance(ordId, str)
-    Exception_Order_Cancellation(market=MarketID, trader='c_ord_tt5',
-                                 orderId=ordId, errMsg="cancel order failure")
+    Cancel_Order(market=MarketID, trader='c_ord_tt1', orderId=ordId)
+    time.sleep(2)
     response = Get_Order_ById(ordId)
     assert response.get('status') == 'Filled'
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1516")
 def test_CancelFilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
                               Market_Order_Submit,
-                              Exception_Order_Cancellation, Get_Order_ById):
+                              Cancel_Order, Get_Order_ById):
     Limit_Order_Submit(market=MarketID, size=5,
                        price=41,
                        side='Sell',
@@ -234,16 +230,15 @@ def test_CancelFilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                tforce=vega_pb2.Order.TimeInForce.IOC,
                                ordtype=vega_pb2.Order.Type.MARKET)
     assert isinstance(ordId, str)
-    Exception_Order_Cancellation(market=MarketID, trader='c_ord_tt4',
-                                 orderId=ordId, errMsg="cancel order failure")
+    Cancel_Order(market=MarketID, trader='c_ord_tt1', orderId=ordId)
+    time.sleep(2)
     response = Get_Order_ById(ordId)
     assert response.get('status') == 'Filled'
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1516")
 def test_CancelFilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
                               CheckOrderOnStream,
-                              Exception_Order_Cancellation, Get_Order_ById):
+                              Cancel_Order, Get_Order_ById):
     Limit_Order_Submit(market=MarketID, size=15, price=42,
                        side='Buy',
                        trader='c_ord_tt4',
@@ -258,13 +253,13 @@ def test_CancelFilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
                                status=vega_pb2.Order.Status.Filled,
                                tforce=vega_pb2.Order.TimeInForce.FOK,
                                ordtype=vega_pb2.Order.Type.MARKET)
-    Exception_Order_Cancellation(market=MarketID, trader='c_ord_tt5',
-                                 orderId=ordId, errMsg="cancel order failure")
+    assert isinstance(ordId, str)
+    Cancel_Order(market=MarketID, trader='c_ord_tt1', orderId=ordId)
+    time.sleep(2)
     response = Get_Order_ById(ordId)
     assert response.get('status') == 'Filled'
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1516")
 def test_CancelStoppedIOC(CheckOrderOnStream, Market_Order_Submit,
                           Cancel_Order, Get_Order_ById):
     ord_ref = Market_Order_Submit(market=MarketID, size=100,
@@ -282,7 +277,7 @@ def test_CancelStoppedIOC(CheckOrderOnStream, Market_Order_Submit,
     Cancel_Order(market=MarketID, trader='c_ord_tt1',
                  orderId=ordId)
     response = Get_Order_ById(ordId)
-    assert response.get('status') == 'Cancelled'
+    assert response.get('status') == 'Stopped'
 
 
 def test_CancelExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
@@ -301,32 +296,35 @@ def test_CancelExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                ordRef=ord_ref_1,
                                tforce=vega_pb2.Order.TimeInForce.GTT,
                                ordtype=vega_pb2.Order.Type.LIMIT)
-    # Exception_Order_Cancellation(market=MarketID, trader='c_ord_tt1',
-    #                             orderId=ordId, errMsg="cancel order failure")
     Cancel_Order(market=MarketID, trader='c_ord_tt1', orderId=ordId)
     time.sleep(3)
     response = Get_Order_ById(ordId)
     assert response.get('status') == 'Expired'
 
 
-def test_CancelInvalidOrderId(Exception_Order_Cancellation):
-    Exception_Order_Cancellation(market=MarketID,
-                                 trader='c_ord_tt5',
-                                 orderId="V1234001877-0000000118",
-                                 errMsg="cancel order failure")
+def test_CancelInvalidOrderId(Cancel_Order,
+                              Get_Order_ById):
+    Cancel_Order(market=MarketID,
+                 trader='c_ord_tt5',
+                 orderId="V1234001877-0000000118")
+    time.sleep(3)
+    response = Get_Order_ById("V1234001877-0000000118")
+    assert 'order not found' in str(response)
 
 
-def test_CancelAllParamsInvalid(Exception_Order_Cancellation):
-    Exception_Order_Cancellation(market=''.join(random.SystemRandom().choice(
-        string.ascii_uppercase + string.digits) for _ in range(1000)),
-                                 trader='non_exist',
-                                 orderId="V1234001877-0000000118",
-                                 errMsg="cancel order failure")
+def test_CancelAllParamsInvalid(Cancel_Order, Get_Order_ById):
+    Cancel_Order(market=conftest.stringRand(10),
+                 trader='non_exist',
+                 orderId="V1234001877-0000000118",
+                 )
+    time.sleep(3)
+    response = Get_Order_ById("V1234001877-0000000118")
+    assert 'order not found' in str(response)
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1516")
-def test_CancelInvalidPubKey(Exception_Order_Cancellation, Limit_Order_Submit,
-                             CheckOrderOnStream):
+@pytest.mark.skip(reason="PrepareCancelOrder rewrite")
+def test_CancelInvalidPubKey(Cancel_Order, Limit_Order_Submit,
+                             CheckOrderOnStream, Get_Order_ById):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
                                    trader='c_ord_tt1',
@@ -339,15 +337,19 @@ def test_CancelInvalidPubKey(Exception_Order_Cancellation, Limit_Order_Submit,
                                tforce=vega_pb2.Order.TimeInForce.GTC,
                                ordtype=vega_pb2.Order.Type.LIMIT)
     assert isinstance(ordId, str)
-    Exception_Order_Cancellation(market=MarketID,
-                                 trader='not_there',
-                                 orderId=ordId,
-                                 errMsg="cancel order failure")
+    Cancel_Order(market=MarketID, trader='c_ord_tt1', orderId=ordId)
+    time.sleep(2)
+    # Exception_Order_Cancellation(market=MarketID,
+    #                              trader='not_there',
+    #                              orderId=ordId,
+    #                              errMsg="cancel order failure")
+    response = Get_Order_ById(ordId)
+    assert response.get('status') == 'Expired'
 
 
 def test_CancelIncorrectMarketId(Limit_Order_Submit,
                                  CheckOrderOnStream,
-                                 Exception_Order_Cancellation):
+                                 Cancel_Order, Get_Order_ById):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
                                    trader='c_ord_tt1',
@@ -360,15 +362,20 @@ def test_CancelIncorrectMarketId(Limit_Order_Submit,
                                tforce=vega_pb2.Order.TimeInForce.GTC,
                                ordtype=vega_pb2.Order.Type.LIMIT)
     assert isinstance(ordId, str)
-    Exception_Order_Cancellation(market=MarketID_1,
-                                 trader='c_ord_tt1',
-                                 orderId=ordId, errMsg="cancel order failure")
+    # Exception_Order_Cancellation(market=MarketID_1,
+    #                              trader='c_ord_tt1',
+    #                              orderId=ordId, errMsg="cancel order failure")
+    Cancel_Order(market=MarketID_1, trader='c_ord_tt1', orderId=ordId)
+    time.sleep(3)
+    response = Get_Order_ById(ordId)
+    assert response.get('status') == 'Active'
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1516")
+# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1611")
+@pytest.mark.canc
 def test_CancelIncorrectPartyId(Limit_Order_Submit,
                                 CheckOrderOnStream,
-                                Exception_Order_Cancellation):
+                                Cancel_Order, Get_Order_ById):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
                                    trader='c_ord_tt1',
@@ -381,12 +388,13 @@ def test_CancelIncorrectPartyId(Limit_Order_Submit,
                                tforce=vega_pb2.Order.TimeInForce.GTC,
                                ordtype=vega_pb2.Order.Type.LIMIT)
     assert isinstance(ordId, str)
-    Exception_Order_Cancellation(market=MarketID,
-                                 trader='c_ord_tt2',
-                                 orderId=ordId, errMsg="cancel order failure")
+    Cancel_Order(market=MarketID, trader='c_ord_tt2', orderId=ordId)
+    time.sleep(3)
+    response = Get_Order_ById(ordId)
+    assert response.get('status') == 'Active'
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1516")
+@pytest.mark.skip(reason="PrepareCancelOrder")
 def test_CancelNonExistPartyId(Limit_Order_Submit,
                                CheckOrderOnStream,
                                Exception_Order_Cancellation):
@@ -499,9 +507,10 @@ def test_CancelNoOrderId(Limit_Order_Submit,
                                  orderId=None, errMsg="cancel order failure")
 
 
+@pytest.mark.skip(reason="removed from PrepareCancelOrder")
 def test_CancelOrderIdOverflow(Limit_Order_Submit,
                                CheckOrderOnStream,
-                               Exception_Order_Cancellation):
+                               Cancel_Order):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
                                    trader='c_ord_tt1',
@@ -514,8 +523,12 @@ def test_CancelOrderIdOverflow(Limit_Order_Submit,
                                tforce=vega_pb2.Order.TimeInForce.GTC,
                                ordtype=vega_pb2.Order.Type.LIMIT)
     assert isinstance(ordId, str)
-    Exception_Order_Cancellation(
-        market=MarketID,
-        trader='c_ord_tt1',
-        orderId=conftest.stringRand(10000),
-        errMsg="cancel order failure")
+    # Exception_Order_Cancellation(
+    #     market=MarketID,
+    #     trader='c_ord_tt1',
+    #     orderId=conftest.stringRand(10000),
+    #     errMsg="cancel order failure")
+    Cancel_Order(market=MarketID, trader='c_ord_tt2', orderId=conftest.stringRand(100000))
+    time.sleep(3)
+    # response = Get_Order_ById(ordId)
+    # assert response.get('status') == 'Active'

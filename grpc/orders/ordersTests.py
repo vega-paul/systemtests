@@ -52,7 +52,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         assert response.submitted
         conftest.walletsPubKeys[trader] = token
 
-
+@pytest.mark.fok
 def test_StoppedFOK_NonMatch(Market_Order_Submit, CheckOrderOnStream):
     ord_ref = Market_Order_Submit(market=MarketID, size=50,
                                   side='Buy',
