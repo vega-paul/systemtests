@@ -455,7 +455,7 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
             submission=vega_pb2.OrderSubmission(
                 marketID=market))
         request.submission.type = vega_pb2.Order.Type.LIMIT
-        if tforce != vega_pb2.Order.TimeInForce.GTT or \
+        if tforce != vega_pb2.Order.TimeInForce.GTT and \
                 tforce != vega_pb2.Order.TimeInForce.GTC:
             assert False, 'Limit Order type not valid'
         request.submission.timeInForce = tforce
@@ -514,7 +514,7 @@ def Market_Order_Submit(grpc_stub_trd, wallet_sign_submit_tnx):
         response = grpc_stub_trd.PrepareSubmitOrder(req)
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
-        if tforce != vega_pb2.Order.TimeInForce.FOK or \
+        if tforce != vega_pb2.Order.TimeInForce.FOK and \
                 tforce != vega_pb2.Order.TimeInForce.IOC:
             assert False, 'Market Order type not valid'
         assert (jsons['blob'] != '')
