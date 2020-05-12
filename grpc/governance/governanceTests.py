@@ -159,7 +159,7 @@ def create_Test_Proposals(grpc_stub_trd_data,
     # assert jsons['proposal']['reference'] == ref
     # assert jsons['proposal']['state'] == 'ENACTED'
     # pytest.MarketID_Enacted = mrktId
-    # pytest.ID_Enacted = jsons['proposal']['ID']
+    # pytest.ProposalID_Enacted = jsons['proposal']['ID']
 
     # DECLINED
     # ref = conftest.stringRand(15)

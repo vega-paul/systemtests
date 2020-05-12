@@ -5,8 +5,8 @@ option go_package = "code.vegaprotocol.io/vega/proto";
 
 import "validator.proto";
 
-import "proto/markets.proto";
-import "proto/assets.proto";
+import "markets.proto";
+import "assets.proto";
 
 message NetworkConfiguration {
   int64 minCloseInSeconds = 1;

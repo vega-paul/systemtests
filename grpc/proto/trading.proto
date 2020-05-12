@@ -2,9 +2,9 @@ syntax = "proto3";
 
 option go_package = "code.vegaprotocol.io/vega/proto/api";
 
-import "proto/vega.proto";
-import "proto/markets.proto";
-import "proto/governance.proto";
+import "vega.proto";
+import "markets.proto";
+import "governance.proto";
 
 package api;
 
