@@ -733,10 +733,10 @@ def test_NewMarketValidProposal(grpc_stub_trd_data,
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
     print(jsons)
-    assert jsons['proposal']['reference'] == ref
-    assert jsons['proposal']['state'] == 'OPEN'
-    assert jsons['proposal']['ID'] != ''
-    assert jsons['proposal']['partyID'] == conftest.walletsPubKeys['pt_1']
+    assert jsons['proposal']['proposal']['reference'] == ref
+    assert jsons['proposal']['proposal']['state'] == 'OPEN'
+    assert jsons['proposal']['proposal']['ID'] != ''
+    assert jsons['proposal']['proposal']['partyID'] == conftest.walletsPubKeys['pt_1']
 
 
 def test_GetAllProposals(grpc_stub_trd_data):
@@ -745,15 +745,15 @@ def test_GetAllProposals(grpc_stub_trd_data):
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
     print(jsons)
-    assert len(jsons['proposals']) > 0
+    assert len(jsons['data']) > 0
 
 
 def test_GetOpenProposals(grpc_stub_trd_data):
-    gpe = Empty()
-    resp = grpc_stub_trd_data.GetOpenProposals(gpe)
+    req = trd.GetProposalsByStateRequest(state=trd.OptionalProposalState(value='OPEN'))
+    resp = grpc_stub_trd_data.GetProposals(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
-    assert len(jsons['proposals']) > 0
+    assert len(jsons['data']) > 0
 
 
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1591")
@@ -844,9 +844,9 @@ def test_VoteRejectProposal(grpc_stub_trd_data,
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
     rejPropId = None
-    for i in range(0, len(jsons['proposals'])):
-        if jsons['proposals'][i]['proposal']['state'] == 'REJECTED':
-            rejPropId = jsons['proposals'][i]['proposal']['ID']
+    for i in range(0, len(jsons['proposal'])):
+        if jsons['proposal'][i]['proposal']['state'] == 'REJECTED':
+            rejPropId = jsons['proposal'][i]['proposal']['ID']
     if rejPropId:
         Vote_Proposal_Chain_Submission(trader='pt_4',
                                        propID=rejPropId,
