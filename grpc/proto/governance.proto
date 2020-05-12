@@ -3,7 +3,7 @@ syntax = "proto3";
 package vega;
 option go_package = "code.vegaprotocol.io/vega/proto";
 
-import "github.com/mwitkow/go-proto-validators/validator.proto";
+import "validator.proto";
 
 import "proto/markets.proto";
 import "proto/assets.proto";

@@ -9,7 +9,7 @@ import "proto/governance.proto";
 package api;
 
 import "google/protobuf/empty.proto";
-import "github.com/mwitkow/go-proto-validators/validator.proto";
+import "validator.proto";
 
 service trading {
 
