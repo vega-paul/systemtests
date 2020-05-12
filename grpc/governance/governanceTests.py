@@ -677,12 +677,13 @@ def test_NewMarketRejectProposal(grpc_stub_trd_data,
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
     print(jsons)
-    assert jsons['proposal']['proposal']['reference'] == ref
-    assert jsons['proposal']['proposal']['state'] == 'REJECTED'
-    assert jsons['proposal']['proposal']['ID'] != ''
-    assert jsons['proposal']['proposal']['partyID'] == conftest.walletsPubKeys['nfg_1']
+    proposal = jsons['proposal']['proposal']
+    assert proposal['reference'] == ref
+    assert proposal['state'] == 'REJECTED'
+    assert proposal['ID'] != ''
+    assert proposal['partyID'] == conftest.walletsPubKeys['nfg_1']
 
-    req = trd.GetProposalByIDRequest(proposalID=jsons['proposal']['proposal']['ID'])
+    req = trd.GetProposalByIDRequest(proposalID=proposal['ID'])
     resp = grpc_stub_trd_data.GetProposalByID(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
@@ -733,10 +734,11 @@ def test_NewMarketValidProposal(grpc_stub_trd_data,
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
     print(jsons)
-    assert jsons['proposal']['proposal']['reference'] == ref
-    assert jsons['proposal']['proposal']['state'] == 'OPEN'
-    assert jsons['proposal']['proposal']['ID'] != ''
-    assert jsons['proposal']['proposal']['partyID'] == conftest.walletsPubKeys['pt_1']
+    proposal = jsons['proposal']['proposal']
+    assert proposal['reference'] == ref
+    assert proposal['state'] == 'OPEN'
+    assert proposal['ID'] != ''
+    assert proposal['partyID'] == conftest.walletsPubKeys['pt_1']
 
 
 def test_GetAllProposals(grpc_stub_trd_data):
@@ -749,7 +751,8 @@ def test_GetAllProposals(grpc_stub_trd_data):
 
 
 def test_GetOpenProposals(grpc_stub_trd_data):
-    req = trd.GetProposalsByStateRequest(state=trd.OptionalProposalState(value='OPEN'))
+    open=trd.OptionalProposalState(value='OPEN')
+    req = trd.GetProposalsByStateRequest(state=open)
     resp = grpc_stub_trd_data.GetProposals(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
