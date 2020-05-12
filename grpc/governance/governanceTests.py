@@ -751,7 +751,7 @@ def test_GetAllProposals(grpc_stub_trd_data):
 
 
 def test_GetOpenProposals(grpc_stub_trd_data):
-    open=trd.OptionalProposalState(value='OPEN')
+    open = trd.OptionalProposalState(value='OPEN')
     req = trd.GetProposalsByStateRequest(state=open)
     resp = grpc_stub_trd_data.GetProposals(req)
     jsons = json.loads(
