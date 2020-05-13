@@ -740,6 +740,7 @@ def test_GetNewMarketProposals(grpc_stub_trd_data, param_req):
     assert len(jsons['data']) > 0
 
 
+@pytest.mark.skip(reason="Not yet implemented")
 def test_GetProposalsByParty(grpc_stub_trd_data):
     req = trd.GetProposalsByPartyRequest(
         partyID=conftest.walletsPubKeys['pt_1']
@@ -751,6 +752,7 @@ def test_GetProposalsByParty(grpc_stub_trd_data):
     assert len(jsons['data']) > 0
 
 
+@pytest.mark.skip(reason="Not yet implemented")
 def test_GetRejectedProposalsByParty(grpc_stub_trd_data):
     req = trd.GetProposalsByPartyRequest(
         partyID=conftest.walletsPubKeys['nfg_1']
@@ -763,6 +765,7 @@ def test_GetRejectedProposalsByParty(grpc_stub_trd_data):
     assert len(jsons['data']) > 0
 
 
+@pytest.mark.skip(reason="Not yet implemented")
 def test_GetOpenProposalsByParty(grpc_stub_trd_data):
     req = trd.GetProposalsByPartyRequest(
         partyID=conftest.walletsPubKeys['pt_1']
