@@ -6,6 +6,7 @@ import vega_pb2
 import trading_pb2 as trd
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
+
 vt_req = trd.VegaTimeResponse()
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 marketList = ['LBXRA65PN4FN5HBWRI2YBCOYDG2PBGYU',
@@ -308,6 +309,45 @@ def test_MarketDepthEmptyFilledOrder(wallet_create_auth,
         trader='md_2',
         tforce=vega_pb2.Order.TimeInForce.GTT,
         expireInSecs=120)
+    time.sleep(4)
+    request = trd.MarketDepthRequest(marketID=MarketID)
+    response = grpc_stub_trd_data.MarketDepth(request)
+    jsons = json.loads(
+        MessageToJson(response, including_default_value_fields=True))
+    if response:
+        assert (jsons['marketID'] == MarketID)
+        assert (jsons['buy'] == [])
+        assert (jsons['sell'] == [])
+    else:
+        assert False
+
+
+@pytest.mark.canord
+def test_MarketDepthCancelOrder(Cancel_Order,
+                                CheckOrderOnStream,
+                                Get_Order_ById,
+                                grpc_stub_trd_data,
+                                Limit_Order_Submit):
+    ord_ref = Limit_Order_Submit(
+        market=MarketID, size=10,
+        price=38,
+        side='Buy',
+        trader='md_1',
+        tforce=vega_pb2.Order.TimeInForce.GTT,
+        expireInSecs=120)
+    ordId = CheckOrderOnStream(market=MarketID,
+                               trader='md_1',
+                               size=10,
+                               price=38,
+                               status=vega_pb2.Order.Status.Active,
+                               ordRef=ord_ref,
+                               tforce=vega_pb2.Order.TimeInForce.GTT,
+                               ordtype=vega_pb2.Order.Type.LIMIT)
+    assert isinstance(ordId, str)
+    Cancel_Order(market=MarketID, trader='md_1', orderId=ordId)
+    time.sleep(2)
+    response = Get_Order_ById(ordId)
+    assert response.get('status') == 'Cancelled'
     time.sleep(4)
     request = trd.MarketDepthRequest(marketID=MarketID)
     response = grpc_stub_trd_data.MarketDepth(request)

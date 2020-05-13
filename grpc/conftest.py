@@ -488,17 +488,6 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
             MessageToJson(response,
                           including_default_value_fields=True))
         assert (jsons['blob'] != '')
-        # assert (jsons['pendingOrder']['id'] == '')
-        # assert (jsons['pendingOrder']['partyID']
-        #         == tradersTokenDict[trader])
-        # assert (jsons['pendingOrder']['type'] == 'LIMIT')
-        # assert (jsons['pendingOrder']['marketID'] == market)
-        # assert (jsons['pendingOrder']['size'] == str(size))
-        # assert (jsons['pendingOrder']['price'] == str(price))
-        # assert (jsons['pendingOrder']['status'] == 'Active')
-        # assert (jsons['pendingOrder']['side'] == side)
-        # assert (jsons['pendingOrder']['timeInForce'] == oType)
-        # ord_ref = jsons['pendingOrder']['reference']
         assert jsons['submitID'] != ''
         ord_ref = jsons['submitID']
         wallet_sign_submit_tnx(trader, response)
@@ -560,19 +549,12 @@ def CheckOrderOnStream(orders_subscribe_req):
                             remaining=None, reason=None):
         for ordStream in orders_subscribe_req(
                 market, walletsPubKeys[trader]):
+            # print(ordStream.orders)
             for i in range(0, len(ordStream.orders)):
                 # print(ordStream.orders[i])
                 if ordStream.orders[i].reference == ordRef:
-                    # assert ordStream.orders[i].reference == ordRef
-                    # if ordStream.orders[i].status
-                    # == vega_pb2.Order.Status.Filled:
-                    # print(ordStream.orders[i])
                     assert ordStream.orders[i].status == status
-                    # assert ordStream.orders[i].type
-                    # == vega_pb2.Order.Type.LIMIT
                     assert ordStream.orders[i].type == ordtype
-                    # assert ordStream.orders[i].timeInForce
-                    # == vega_pb2.Order.TimeInForce.GTT
                     assert ordStream.orders[i].timeInForce == tforce
                     if price:
                         assert ordStream.orders[i].price == price
@@ -581,7 +563,7 @@ def CheckOrderOnStream(orders_subscribe_req):
                     if remaining:
                         assert ordStream.orders[i].remaining == remaining
                     if reason:
-                        print(ordStream.orders[i].reason)
+                        # print(ordStream.orders[i].reason)
                         assert ordStream.orders[i].reason == reason
                     return ordStream.orders[i].id
             break
@@ -700,7 +682,7 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
 
 @pytest.fixture(scope='module')
 def Get_Order_ById(grpc_stub_trd_data):
-    def _Get_Order_ById(orderId, ver=1):
+    def _Get_Order_ById(orderId, ver=0):
         request = trd.OrderByIDRequest(
             orderID=str(orderId),
             version=ver)
@@ -751,6 +733,29 @@ def Exception_Withdrawal(grpc_stub_trd):
 
 
 @pytest.fixture(scope='module')
+def Amend_Order(grpc_stub_trd, Amend_Order_Request,
+                wallet_sign_submit_tnx):
+    def _Amend_Order(market, trader, orderId, price=None,
+                     sizeDelta=None, expireInSecs=None,
+                     timeInForce=None):
+        request = Amend_Order_Request(market=market,
+                                      trader=trader,
+                                      orderId=orderId,
+                                      price=price,
+                                      sizeDelta=sizeDelta,
+                                      expireInSecs=expireInSecs,
+                                      timeInForce=timeInForce)
+        response = grpc_stub_trd.PrepareAmendOrder(request)
+        json_resp = json.loads(
+            MessageToJson(response,
+                          including_default_value_fields=True))
+        print(json_resp)
+        wallet_sign_submit_tnx(trader, response)
+
+    return _Amend_Order
+
+
+@pytest.fixture(scope='module')
 def Amend_Order_Request(grpc_stub_trd,
                         grpc_stub_trd_data):
     def _Amend_Order_Request(market, trader,
@@ -783,27 +788,22 @@ def Amend_Order_Request(grpc_stub_trd,
 
 
 @pytest.fixture(scope='module')
-def Amend_Order(grpc_stub_trd, Amend_Order_Request,
-                wallet_sign_submit_tnx):
-    def _Amend_Order(market, trader, orderId, price=None,
-                     sizeDelta=None, expireInSecs=None,
-                     timeInForce=None):
-        request = Amend_Order_Request(market=market,
-                                      trader=trader,
-                                      orderId=orderId,
-                                      price=price,
-                                      sizeDelta=sizeDelta,
-                                      expireInSecs=expireInSecs,
-                                      timeInForce=timeInForce)
-        response = grpc_stub_trd.PrepareAmendOrder(request)
-        json_resp = json.loads(
-            MessageToJson(response,
-                          including_default_value_fields=True))
-        print(json_resp)
-        # assert (json_resp['pendingOrder']['status'] == 'Active')
-        wallet_sign_submit_tnx(trader, response)
+def Check_Amend_Order(grpc_stub_trd, Get_Order_ById):
+    def _Check_Amend_Order(market, trader, orderId, price=None,
+                           size=None, side=None,
+                           timeInForce=None):
+        # request = Amend_Order_Request(market=market,
+        #                               trader=trader,
+        #                               orderId=orderId,
+        #                               price=price,
+        #                               sizeDelta=sizeDelta,
+        #                               expireInSecs=expireInSecs,
+        #                               timeInForce=timeInForce)
+        response = Get_Order_ById(orderId)
+        print(response)
+        assert response == 'abc'
 
-    return _Amend_Order
+    return _Check_Amend_Order
 
 
 @pytest.fixture(scope='module')
