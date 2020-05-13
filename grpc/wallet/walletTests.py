@@ -576,7 +576,6 @@ def test_SignTnxTaintKeySubmit(grpc_stub_trd,
         assert False, resp.json()
 
 
-@pytest.mark.canceltaint
 def test_CancelOrderTaintedKey(grpc_stub_trd,
                                Limit_Order_Submit,
                                CheckOrderOnStream,

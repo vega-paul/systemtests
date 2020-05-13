@@ -297,28 +297,68 @@ class trading_dataStub(object):
         )
     self.GetProposals = channel.unary_unary(
         '/api.trading_data/GetProposals',
-        request_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
-        response_deserializer=trading__pb2.GetProposalsResponse.FromString,
+        request_serializer=trading__pb2.GetProposalsByStateRequest.SerializeToString,
+        response_deserializer=trading__pb2.GetGovernanceDataResponse.FromString,
         )
-    self.GetOpenProposals = channel.unary_unary(
-        '/api.trading_data/GetOpenProposals',
-        request_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
-        response_deserializer=trading__pb2.GetProposalsResponse.FromString,
+    self.GetProposalsByParty = channel.unary_unary(
+        '/api.trading_data/GetProposalsByParty',
+        request_serializer=trading__pb2.GetProposalsByPartyRequest.SerializeToString,
+        response_deserializer=trading__pb2.GetGovernanceDataResponse.FromString,
+        )
+    self.GetVotesByParty = channel.unary_unary(
+        '/api.trading_data/GetVotesByParty',
+        request_serializer=trading__pb2.GetVotesByPartyRequest.SerializeToString,
+        response_deserializer=trading__pb2.GetVotesResponse.FromString,
+        )
+    self.GetNewMarketProposals = channel.unary_unary(
+        '/api.trading_data/GetNewMarketProposals',
+        request_serializer=trading__pb2.GetProposalsByStateRequest.SerializeToString,
+        response_deserializer=trading__pb2.GetGovernanceDataResponse.FromString,
+        )
+    self.GetUpdateMarketProposals = channel.unary_unary(
+        '/api.trading_data/GetUpdateMarketProposals',
+        request_serializer=trading__pb2.GetUpdateMarketProposalsRequest.SerializeToString,
+        response_deserializer=trading__pb2.GetGovernanceDataResponse.FromString,
+        )
+    self.GetNetworkParametersProposals = channel.unary_unary(
+        '/api.trading_data/GetNetworkParametersProposals',
+        request_serializer=trading__pb2.GetProposalsByStateRequest.SerializeToString,
+        response_deserializer=trading__pb2.GetGovernanceDataResponse.FromString,
+        )
+    self.GetNewAssetProposals = channel.unary_unary(
+        '/api.trading_data/GetNewAssetProposals',
+        request_serializer=trading__pb2.GetProposalsByStateRequest.SerializeToString,
+        response_deserializer=trading__pb2.GetGovernanceDataResponse.FromString,
         )
     self.GetProposalByID = channel.unary_unary(
         '/api.trading_data/GetProposalByID',
         request_serializer=trading__pb2.GetProposalByIDRequest.SerializeToString,
-        response_deserializer=governance__pb2.ProposalVote.FromString,
+        response_deserializer=trading__pb2.GetProposalResponse.FromString,
         )
     self.GetProposalByReference = channel.unary_unary(
         '/api.trading_data/GetProposalByReference',
         request_serializer=trading__pb2.GetProposalByReferenceRequest.SerializeToString,
-        response_deserializer=governance__pb2.ProposalVote.FromString,
+        response_deserializer=trading__pb2.GetProposalResponse.FromString,
         )
-    self.ObserveProposals = channel.unary_stream(
-        '/api.trading_data/ObserveProposals',
+    self.ObserveGovernance = channel.unary_stream(
+        '/api.trading_data/ObserveGovernance',
         request_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
-        response_deserializer=governance__pb2.ProposalVote.FromString,
+        response_deserializer=governance__pb2.GovernanceData.FromString,
+        )
+    self.ObservePartyProposals = channel.unary_stream(
+        '/api.trading_data/ObservePartyProposals',
+        request_serializer=trading__pb2.ObservePartyProposalsRequest.SerializeToString,
+        response_deserializer=governance__pb2.GovernanceData.FromString,
+        )
+    self.ObservePartyVotes = channel.unary_stream(
+        '/api.trading_data/ObservePartyVotes',
+        request_serializer=trading__pb2.ObservePartyVotesRequest.SerializeToString,
+        response_deserializer=governance__pb2.Vote.FromString,
+        )
+    self.ObserveProposalVotes = channel.unary_stream(
+        '/api.trading_data/ObserveProposalVotes',
+        request_serializer=trading__pb2.ObserveProposalVotesRequest.SerializeToString,
+        response_deserializer=governance__pb2.Vote.FromString,
         )
     self.Statistics = channel.unary_unary(
         '/api.trading_data/Statistics',
@@ -561,35 +601,91 @@ class trading_dataServicer(object):
   def GetProposals(self, request, context):
     """Governance
 
-    Get all proposals
+    Get governance data (proposals and votes) for all proposals
     """
     context.set_code(grpc.StatusCode.UNIMPLEMENTED)
     context.set_details('Method not implemented!')
     raise NotImplementedError('Method not implemented!')
 
-  def GetOpenProposals(self, request, context):
-    """Get all OPEN proposals
+  def GetProposalsByParty(self, request, context):
+    """Get governance data (proposals and votes) for proposals by party authoring them
+    """
+    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+    context.set_details('Method not implemented!')
+    raise NotImplementedError('Method not implemented!')
+
+  def GetVotesByParty(self, request, context):
+    """Get votes by party casting them
+    """
+    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+    context.set_details('Method not implemented!')
+    raise NotImplementedError('Method not implemented!')
+
+  def GetNewMarketProposals(self, request, context):
+    """Get governance data (proposals and votes) for proposals that aim creating new markets
+    """
+    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+    context.set_details('Method not implemented!')
+    raise NotImplementedError('Method not implemented!')
+
+  def GetUpdateMarketProposals(self, request, context):
+    """Get governance data (proposals and votes) for proposals that aim updating markets
+    """
+    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+    context.set_details('Method not implemented!')
+    raise NotImplementedError('Method not implemented!')
+
+  def GetNetworkParametersProposals(self, request, context):
+    """Get governance data (proposals and votes) for proposals that aim updating Vega network parameters
+    """
+    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+    context.set_details('Method not implemented!')
+    raise NotImplementedError('Method not implemented!')
+
+  def GetNewAssetProposals(self, request, context):
+    """Get governance data (proposals and votes) for proposals aiming to create new assets
     """
     context.set_code(grpc.StatusCode.UNIMPLEMENTED)
     context.set_details('Method not implemented!')
     raise NotImplementedError('Method not implemented!')
 
   def GetProposalByID(self, request, context):
-    """Get a proposal by ID
+    """Get governance data (proposals and votes) for a proposal located by ID
     """
     context.set_code(grpc.StatusCode.UNIMPLEMENTED)
     context.set_details('Method not implemented!')
     raise NotImplementedError('Method not implemented!')
 
   def GetProposalByReference(self, request, context):
-    """Get a proposal by reference
+    """Get governance data (proposals and votes) for a proposal located by reference
     """
     context.set_code(grpc.StatusCode.UNIMPLEMENTED)
     context.set_details('Method not implemented!')
     raise NotImplementedError('Method not implemented!')
 
-  def ObserveProposals(self, request, context):
-    """Subscribe to a stream of updates to proposal data
+  def ObserveGovernance(self, request, context):
+    """Subscribe to a stream of all governance updates
+    """
+    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+    context.set_details('Method not implemented!')
+    raise NotImplementedError('Method not implemented!')
+
+  def ObservePartyProposals(self, request, context):
+    """Subscribe to a stream of proposal updates
+    """
+    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+    context.set_details('Method not implemented!')
+    raise NotImplementedError('Method not implemented!')
+
+  def ObservePartyVotes(self, request, context):
+    """Subscribe to a stream of votes cast by a specific party
+    """
+    context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+    context.set_details('Method not implemented!')
+    raise NotImplementedError('Method not implemented!')
+
+  def ObserveProposalVotes(self, request, context):
+    """Subscribe to a stream of proposal votes
     """
     context.set_code(grpc.StatusCode.UNIMPLEMENTED)
     context.set_details('Method not implemented!')
@@ -794,28 +890,68 @@ def add_trading_dataServicer_to_server(servicer, server):
       ),
       'GetProposals': grpc.unary_unary_rpc_method_handler(
           servicer.GetProposals,
-          request_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
-          response_serializer=trading__pb2.GetProposalsResponse.SerializeToString,
+          request_deserializer=trading__pb2.GetProposalsByStateRequest.FromString,
+          response_serializer=trading__pb2.GetGovernanceDataResponse.SerializeToString,
       ),
-      'GetOpenProposals': grpc.unary_unary_rpc_method_handler(
-          servicer.GetOpenProposals,
-          request_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
-          response_serializer=trading__pb2.GetProposalsResponse.SerializeToString,
+      'GetProposalsByParty': grpc.unary_unary_rpc_method_handler(
+          servicer.GetProposalsByParty,
+          request_deserializer=trading__pb2.GetProposalsByPartyRequest.FromString,
+          response_serializer=trading__pb2.GetGovernanceDataResponse.SerializeToString,
+      ),
+      'GetVotesByParty': grpc.unary_unary_rpc_method_handler(
+          servicer.GetVotesByParty,
+          request_deserializer=trading__pb2.GetVotesByPartyRequest.FromString,
+          response_serializer=trading__pb2.GetVotesResponse.SerializeToString,
+      ),
+      'GetNewMarketProposals': grpc.unary_unary_rpc_method_handler(
+          servicer.GetNewMarketProposals,
+          request_deserializer=trading__pb2.GetProposalsByStateRequest.FromString,
+          response_serializer=trading__pb2.GetGovernanceDataResponse.SerializeToString,
+      ),
+      'GetUpdateMarketProposals': grpc.unary_unary_rpc_method_handler(
+          servicer.GetUpdateMarketProposals,
+          request_deserializer=trading__pb2.GetUpdateMarketProposalsRequest.FromString,
+          response_serializer=trading__pb2.GetGovernanceDataResponse.SerializeToString,
+      ),
+      'GetNetworkParametersProposals': grpc.unary_unary_rpc_method_handler(
+          servicer.GetNetworkParametersProposals,
+          request_deserializer=trading__pb2.GetProposalsByStateRequest.FromString,
+          response_serializer=trading__pb2.GetGovernanceDataResponse.SerializeToString,
+      ),
+      'GetNewAssetProposals': grpc.unary_unary_rpc_method_handler(
+          servicer.GetNewAssetProposals,
+          request_deserializer=trading__pb2.GetProposalsByStateRequest.FromString,
+          response_serializer=trading__pb2.GetGovernanceDataResponse.SerializeToString,
       ),
       'GetProposalByID': grpc.unary_unary_rpc_method_handler(
           servicer.GetProposalByID,
           request_deserializer=trading__pb2.GetProposalByIDRequest.FromString,
-          response_serializer=governance__pb2.ProposalVote.SerializeToString,
+          response_serializer=trading__pb2.GetProposalResponse.SerializeToString,
       ),
       'GetProposalByReference': grpc.unary_unary_rpc_method_handler(
           servicer.GetProposalByReference,
           request_deserializer=trading__pb2.GetProposalByReferenceRequest.FromString,
-          response_serializer=governance__pb2.ProposalVote.SerializeToString,
+          response_serializer=trading__pb2.GetProposalResponse.SerializeToString,
       ),
-      'ObserveProposals': grpc.unary_stream_rpc_method_handler(
-          servicer.ObserveProposals,
+      'ObserveGovernance': grpc.unary_stream_rpc_method_handler(
+          servicer.ObserveGovernance,
           request_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
-          response_serializer=governance__pb2.ProposalVote.SerializeToString,
+          response_serializer=governance__pb2.GovernanceData.SerializeToString,
+      ),
+      'ObservePartyProposals': grpc.unary_stream_rpc_method_handler(
+          servicer.ObservePartyProposals,
+          request_deserializer=trading__pb2.ObservePartyProposalsRequest.FromString,
+          response_serializer=governance__pb2.GovernanceData.SerializeToString,
+      ),
+      'ObservePartyVotes': grpc.unary_stream_rpc_method_handler(
+          servicer.ObservePartyVotes,
+          request_deserializer=trading__pb2.ObservePartyVotesRequest.FromString,
+          response_serializer=governance__pb2.Vote.SerializeToString,
+      ),
+      'ObserveProposalVotes': grpc.unary_stream_rpc_method_handler(
+          servicer.ObserveProposalVotes,
+          request_deserializer=trading__pb2.ObserveProposalVotesRequest.FromString,
+          response_serializer=governance__pb2.Vote.SerializeToString,
       ),
       'Statistics': grpc.unary_unary_rpc_method_handler(
           servicer.Statistics,

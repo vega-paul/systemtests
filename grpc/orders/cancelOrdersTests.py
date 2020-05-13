@@ -520,13 +520,30 @@ def test_CancelOrderIdOverflow(Limit_Order_Submit,
                                tforce=vega_pb2.Order.TimeInForce.GTC,
                                ordtype=vega_pb2.Order.Type.LIMIT)
     assert isinstance(ordId, str)
-    # Exception_Order_Cancellation(
-    #     market=MarketID,
-    #     trader='c_ord_tt1',
-    #     orderId=conftest.stringRand(10000),
-    #     errMsg="cancel order failure")
     Cancel_Order(market=MarketID, trader='c_ord_tt2',
                  orderId=conftest.stringRand(100000))
     time.sleep(3)
     # response = Get_Order_ById(ordId)
     # assert response.get('status') == 'Active'
+
+
+def test_CancelNewPubKey(Limit_Order_Submit,
+                         CheckOrderOnStream,
+                         Exception_Order_Cancellation,
+                         GenNewKeyAddFunds):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
+                                   price=25, side='Buy',
+                                   trader='c_ord_tt1',
+                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+    ordId = CheckOrderOnStream(market=MarketID, trader='c_ord_tt1',
+                               size=19,
+                               price=25,
+                               status=vega_pb2.Order.Status.Active,
+                               ordRef=ord_ref_1,
+                               tforce=vega_pb2.Order.TimeInForce.GTC,
+                               ordtype=vega_pb2.Order.Type.LIMIT)
+    assert isinstance(ordId, str)
+    GenNewKeyAddFunds('c_ord_tt1', 1000000)
+    Exception_Order_Cancellation(market=None,
+                                 trader='c_ord_tt1',
+                                 orderId=ordId, errMsg="cancel order failure")

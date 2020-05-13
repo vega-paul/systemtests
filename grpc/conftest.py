@@ -59,6 +59,7 @@ def vega_tendermint_start_up():
 
 
 walletsPubKeys = {}
+orders = {}
 good_pass = "Password1$"
 bad_pass = "Iambad1$"
 
@@ -133,6 +134,16 @@ def margins_subscribe_req(grpc_stub_trd_data):
         return grpc_stub_trd_data.AccountsSubscribe(accounts_sub_req)
 
     return _margins_subscribe_req
+
+
+@pytest.fixture(scope='module')
+def positions_subscribe_req(grpc_stub_trd_data):
+    def _positions_subscribe_req(pubKey):
+        pos_sub_req = trd.PositionsSubscribeRequest(
+            partyID=pubKey)
+        return grpc_stub_trd_data.PositionsSubscribe(pos_sub_req)
+
+    return _positions_subscribe_req
 
 
 @pytest.fixture(scope='module')
@@ -1183,17 +1194,43 @@ def Exception_Vote_Proposal(grpc_stub_trd
 @pytest.fixture(scope='module')
 def CheckVoteForProposalId(grpc_stub_trd_data):
     def _CheckVoteForProposalId(trader, propId, vote):
-        req = trd.GetProposalByIDRequest(ID=propId)
+        req = trd.GetProposalByIDRequest(proposalID=propId)
         resp = grpc_stub_trd_data.GetProposalByID(req)
         jsons = json.loads(
             MessageToJson(resp, including_default_value_fields=True))
         voteCheck = False
-        for j in range(0, len(jsons[vote])):
-            if jsons[vote][j]['partyID'] == \
-                    walletsPubKeys[trader] and \
-                    jsons[vote][j]['proposalID'] == propId and \
-                    jsons[vote][j]['value'] == vote.upper():
-                voteCheck = True
+        vl = [x for x in jsons if jsons[x] == vote]
+        if vl:
+            for j in range(0, len(jsons[vote])):
+                if jsons[vote][j]['partyID'] == \
+                        walletsPubKeys[trader] and \
+                        jsons[vote][j]['proposalID'] == propId and \
+                        jsons[vote][j]['value'] == vote.upper():
+                    voteCheck = True
         return voteCheck
 
     return _CheckVoteForProposalId
+
+
+@pytest.fixture(scope='module')
+def GetIdAssertProposal():
+    def _GetIdAssertProposal(resp,
+                             ref,
+                             state,
+                             partyId=None):
+        jsons = json.loads(
+            MessageToJson(resp, including_default_value_fields=True))
+        print(jsons)
+        # uncomment when bug fixed #1635
+        # if ref:
+        #     assert jsons['proposal']['reference'] == ref
+        # if state:
+        #     assert jsons['proposal']['state'] == 'OPEN'
+        # assert jsons['proposal']['ID'] != ''
+        # if partyId and partyId in conftest.walletsPubKeys:
+        #     assert jsons['proposal']['partyID'] ==
+        #     conftest.walletsPubKeys[partyId]
+        # remove ['proposal'] when fixed
+        return jsons['proposal']['proposal']['ID']
+
+    return _GetIdAssertProposal
