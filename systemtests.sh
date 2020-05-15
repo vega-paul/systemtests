@@ -92,11 +92,13 @@ run_test() {
 
 	test -n "$verbose_vegawait" && echo -n "Waiting for vega+tendermint to become ready. Block height: "
 	while true ; do
-		height="$(curl -s http://localhost:3003/statistics | jq -r .blockHeight)"
+		stats="$(curl -s http://localhost:3003/statistics)"
+		height="$(echo "$stats" | jq -r .blockHeight)"
 		if test -z "$height" ; then
 			test -n "$verbose_vegawait" && echo -n ". "
 		elif test "$height" == null ; then
 			echo "Statistics endpoint does not contain blockHeight."
+			echo "$stats"
 			return 1
 		elif test "$height" -ge 1 ; then
 			test -n "$verbose_vegawait" && echo "$height ok."
@@ -110,7 +112,7 @@ run_test() {
 	# run test
 	codefile="$(mktemp)"
 	(
-		PYTHONPATH=/grpc/generated pytest "$testfile"
+		pytest "$testfile"
 		echo "$?" >"$codefile"
 	) 2>&1 | tee -a "$pytest_logfile"
 	code="$(cat "$codefile")"
@@ -138,18 +140,7 @@ run_test() {
 
 	return "$code"
 }
-# need to test against latest protobuffs from vega src hence recompile for python
-compile_protobufs() {
- #!/bin/sh
-cp -rf $PWD/proto/*.proto /grpc/proto/
-cp -rf $PWD/proto/api/trading.proto /grpc/proto
-for i in `ls /grpc/proto/*.proto`; do
-   sed -i -e 's/github.com\/mwitkow\/go-proto-validators\///g' $i
-   sed -i -e 's/"proto\/\([[:alnum:]]*\.proto\)"/"\1"/gI' $i
-done
-python3 -m grpc_tools.protoc -I/grpc/proto  --python_out=/grpc/generated --grpc_python_out=/grpc/generated \
-vega.proto markets.proto validator.proto governance.proto assets.proto trading.proto
-}
+
 run_tests() {
 	local codefile
 
@@ -280,6 +271,5 @@ parse_args() {
 # # #
 
 parse_args "$@"
-compile_protobufs
 run_tests
 exit "$?"

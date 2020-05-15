@@ -1,6 +1,6 @@
 import sys
 sys.path.append("grpc")
-sys.path.append("grpc/generated")
+sys.path.append("proto")
 
 # class context:
 #     def __enter__(self):

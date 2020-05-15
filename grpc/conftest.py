@@ -1,23 +1,28 @@
-import sys
-import hackPEP8 as hackPEP  # noqa: F401
-import grpc
-import pytest
 import base64
 import binascii
+import calendar
+import grpc
 import json
+import os
+import pytest
+import random
 import requests
 import string
-import random
-import os
-import calendar
+import sys
 import time
+
 from typing import Any, Dict, List
 from google.protobuf.json_format import MessageToJson
-# with hackPEP.context():
-import vega_pb2
-import trading_pb2 as trd
-import governance_pb2 as gov
-import markets_pb2 as mrkt
+
+from proto import (
+    governance as gov,
+    markets as mrkt,
+    vega as vega_pb2
+)
+from proto.api import (
+    trading as trd,
+    trading_grpc
+)
 import exceptionHandler
 
 vt_req = trd.VegaTimeResponse()
@@ -25,37 +30,15 @@ vt_req = trd.VegaTimeResponse()
 ENVS = {
     "devnet": {
         "grpc_node": "geo.d.vega.xyz:3002",
-        "authv1server": "https://auth.d.vega.xyz",
-        "authv2server": "https://wallet.d.vega.xyz"
+        "walletserver": "https://wallet.d.vega.xyz"
     },
     "local": {
         "grpc_node": "127.0.0.1:3002",
-        "authv1server": "http://127.0.0.1:12345",
-        "authv2server": "http://127.0.0.1:1789"
+        "walletserver": "http://127.0.0.1:1789"
     }
 }
 
 ENV = "local"
-
-
-@pytest.fixture(scope='module', autouse=True)
-def vega_tendermint_start_up():
-    #      # os.system('rm -rf "$HOME/.vega/"*[r,e]store')
-    #      # os.system('/src/go/bin/vega node &')
-    #      # os.system('/src/tendermint/tendermint_v.0.32.9 unsafe_reset_all')
-    #      # os.system('/src/tendermint/tendermint_v.0.32.9 node &')
-    #      # os.system('/src/go/bin/vega wallet service run &')
-    #
-    pass
-    # os.system('rm -rf "$HOME/.vega/"[r,e]*store')
-    # os.system('$HOME/go/bin/vega node &')
-    # os.system('$HOME/tendermint/tendermint_v.0.32.9 unsafe_reset_all')
-    # os.system('$HOME/tendermint/tendermint_v.0.32.9 node &')
-    # os.system('$HOME/go/bin/vega wallet service run &')
-    # time.sleep(10)
-    # yield
-    # os.system('pkill vega')
-    # os.system('pkill tendermint_v.0.32.9')
 
 
 walletsPubKeys = {}
@@ -89,14 +72,12 @@ def grpc_channel():
 
 @pytest.fixture(scope='module')
 def grpc_stub_trd_data(grpc_channel):
-    from trading_pb2_grpc import trading_dataStub
-    return trading_dataStub(grpc_channel)
+    return trading_grpc.trading_dataStub(grpc_channel)
 
 
 @pytest.fixture(scope='module')
 def grpc_stub_trd(grpc_channel):
-    from trading_pb2_grpc import tradingStub
-    return tradingStub(grpc_channel)
+    return trading_grpc.tradingStub(grpc_channel)
 
 
 @pytest.fixture(scope='module')
@@ -329,7 +310,7 @@ class WalletClient(object):
 @pytest.fixture(scope='module')
 def wallet_sign_tx():
     def _wallet_sign_tx(wname, wpass, tnx, pubKey):
-        wallet = WalletClient(ENVS[ENV]["authv2server"])
+        wallet = WalletClient(ENVS[ENV]["walletserver"])
         r = wallet.login(wname, wpass)
         if r.status_code != 200:
             # sys.exit("Failed to login")
@@ -347,7 +328,7 @@ def wallet_sign_tx():
 @pytest.fixture(scope='module')
 def wallet_create_auth():
     def _wallet_create_auth(wname, wpass):
-        wallet = WalletClient(ENVS[ENV]["authv2server"])
+        wallet = WalletClient(ENVS[ENV]["walletserver"])
 
         # attempt login
         r = wallet.login(wname, wpass)
@@ -412,7 +393,7 @@ def wallet_sign_submit_tnx(grpc_stub_trd,
 @pytest.fixture(scope='module')
 def wallet_new_token():
     def _wallet_new_token(wname, wpass):
-        wallet = WalletClient(ENVS[ENV]["authv2server"])
+        wallet = WalletClient(ENVS[ENV]["walletserver"])
 
         # attempt login
         r = wallet.login(wname, wpass)
@@ -439,7 +420,7 @@ def wallet_new_token():
 @pytest.fixture(scope='module')
 def GenNewKeyAddFunds(grpc_stub_trd):
     def _GenNewKeyAddFunds(trader, amount):
-        wcli = WalletClient(ENVS[ENV]["authv2server"])
+        wcli = WalletClient(ENVS[ENV]["walletserver"])
         wcli.login(trader, good_pass)
         meta = random_metadata()
         r = wcli.generatekey(good_pass, meta)
@@ -1116,7 +1097,7 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
         #     MessageToJson(response, including_default_value_fields=True))
         # assert jsons['blob'] != ''
         #
-        # wcli = WalletClient(ENVS[ENV]["authv2server"])
+        # wcli = WalletClient(ENVS[ENV]["walletserver"])
         # wcli.login(trader, good_pass)
         # resp = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
         #                    walletsPubKeys[trader])

@@ -1,9 +1,12 @@
 import json
-import conftest
 import pytest
+
 from google.protobuf.json_format import MessageToJson
-import vega_pb2
-import trading_pb2 as trd
+
+import conftest
+from proto import vega
+from proto.api import trading as trd
+
 
 vt_req = trd.VegaTimeResponse()
 
@@ -18,8 +21,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         req = trd.NotifyTraderAccountRequest(
-            notif=vega_pb2.NotifyTraderAccount(traderID=pubKey,
-                                               amount=10000000)
+            notif=vega.NotifyTraderAccount(traderID=pubKey, amount=10000000)
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert response.submitted
@@ -31,14 +33,14 @@ def test_MarginLevel_StoppedFOK(Market_Order_Submit, grpc_stub_trd_data,
     ord_ref = Market_Order_Submit(market=MarketID, size=50,
                                   side='Buy',
                                   trader='margt_1',
-                                  tforce=vega_pb2.Order.TimeInForce.FOK)
+                                  tforce=vega.Order.TimeInForce.FOK)
     assert CheckOrderOnStream(market=MarketID,
                               trader='margt_1',
                               ordRef=ord_ref,
                               size=50,
-                              status=vega_pb2.Order.Status.Stopped,
-                              tforce=vega_pb2.Order.TimeInForce.FOK,
-                              ordtype=vega_pb2.Order.Type.MARKET) is not None
+                              status=vega.Order.Status.Stopped,
+                              tforce=vega.Order.TimeInForce.FOK,
+                              ordtype=vega.Order.Type.MARKET) is not None
     request = trd.MarginLevelsRequest(
         partyID=conftest.walletsPubKeys['margt_1'])
     response = grpc_stub_trd_data.MarginLevels(request)

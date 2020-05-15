@@ -11,6 +11,12 @@ Requirements for testing using gRPC:
 * Running Tendermint
 * Running Vega Wallet
 
+## proto files
+
+To pull proto files from `$GOPATH/src/code.vegaprotocol.io/vega`, run `make preproto`.
+
+To generate python files from proto files, run `make proto`.
+
 ## CI
 
 Drone CI for the `system-tests` repo:
@@ -36,6 +42,7 @@ make docker_build
 # Switch projects
 cd .../vega
 make build # the systemtests script requires a binary in cmd/vega/
+ln -s vega-linux-amd64 cmd/vega/vega # or substitute your GOOS+GOARCH.
 
 # Run system-tests
 docker run --rm -ti -v "$PWD:/ci/project" -w /ci/project --entrypoint systemtests.sh docker.pkg.github.com/vegaprotocol/system-tests/system-tests:latest
