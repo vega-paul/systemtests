@@ -1,14 +1,19 @@
-import json
-import conftest
-import pytest
 import grpc
-import exceptionHandler
-from google.protobuf.json_format import MessageToJson
-from google.protobuf.empty_pb2 import Empty
-import vega_pb2
-import trading_pb2 as trd
-import governance_pb2 as gov
+import json
+import pytest
 import time
+
+from google.protobuf.empty_pb2 import Empty
+from google.protobuf.json_format import MessageToJson
+
+import conftest
+import exceptionHandler
+from proto import (
+    governance as gov,
+    vega
+)
+from proto.api import trading as trd
+
 
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS77'
 
@@ -33,8 +38,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         req = trd.NotifyTraderAccountRequest(
-            notif=vega_pb2.NotifyTraderAccount(traderID=pubKey,
-                                               amount=10000000)
+            notif=vega.NotifyTraderAccount(traderID=pubKey, amount=10000000)
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert response.submitted
@@ -42,8 +46,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         print(trader, " - ", pubKey)
     pubKey = wallet_create_auth('nfg_1', conftest.good_pass)
     req = trd.NotifyTraderAccountRequest(
-        notif=vega_pb2.NotifyTraderAccount(traderID=pubKey,
-                                           amount=0)
+        notif=vega.NotifyTraderAccount(traderID=pubKey, amount=0)
     )
     response = grpc_stub_trd.NotifyTraderAccount(req)
     assert (str(response).rstrip('\n') == "submitted: true")
@@ -616,14 +619,14 @@ def test_NewMarketRejectProposal(grpc_stub_trd_data,
     #     MessageToJson(response, including_default_value_fields=True))
     # assert jsons['blob'] != ''
     #
-    # wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["authv2server"])
+    # wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     # wcli.login('pt_1', conftest.good_pass)
     # resp = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
     #                    conftest.walletsPubKeys['pt_1'])
     # if 'signedTx' in resp.json():
     #     signed_tnx = resp.json()["signedTx"]
     #     req = trd.SubmitTransactionRequest(
-    #         tx=vega_pb2.SignedBundle(
+    #         tx=vega.SignedBundle(
     #             data=base64.b64decode(signed_tnx.get("data")),
     #             sig=base64.b64decode(signed_tnx.get("sig")),
     #             pubKey=binascii.unhexlify(
@@ -1051,14 +1054,14 @@ def test_SubmitEnactedGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
                                    price=22,
                                    side='Buy',
                                    trader='pt_2',
-                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+                                   tforce=vega.Order.TimeInForce.GTC)
     assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
                               trader='pt_2',
                               size=21,
-                              price=22, status=vega_pb2.Order.Status.Active,
+                              price=22, status=vega.Order.Status.Active,
                               ordRef=ord_ref_1,
-                              tforce=vega_pb2.Order.TimeInForce.GTC,
-                              ordtype=vega_pb2.Order.Type.LIMIT) is not None
+                              tforce=vega.Order.TimeInForce.GTC,
+                              ordtype=vega.Order.Type.LIMIT) is not None
 
 
 @pytest.mark.skip(reason="Configure governance/config.go minClose = 5")
@@ -1068,15 +1071,15 @@ def test_SubmitDeclMrktGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
                                    price=22,
                                    side='Buy',
                                    trader='pt_2',
-                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+                                   tforce=vega.Order.TimeInForce.GTC)
     assert CheckOrderOnStream(market=pytest.MarketID_Declined,
                               trader='pt_2',
                               size=21,
-                              price=22, status=vega_pb2.Order.Status.Rejected,
+                              price=22, status=vega.Order.Status.Rejected,
                               ordRef=ord_ref_1,
-                              reason=vega_pb2.OrderError.INVALID_MARKET_ID,
-                              tforce=vega_pb2.Order.TimeInForce.GTC,
-                              ordtype=vega_pb2.Order.Type.LIMIT) is not None
+                              reason=vega.OrderError.INVALID_MARKET_ID,
+                              tforce=vega.Order.TimeInForce.GTC,
+                              ordtype=vega.Order.Type.LIMIT) is not None
 
 
 @pytest.mark.skip(reason="Configure governance/config.go minClose = 5")
@@ -1086,12 +1089,12 @@ def test_SubmitMrktOpenGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
                                    price=22,
                                    side='Buy',
                                    trader='pt_2',
-                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+                                   tforce=vega.Order.TimeInForce.GTC)
     assert CheckOrderOnStream(market=pytest.MarketID_Open,
                               trader='pt_2',
                               size=21,
-                              price=22, status=vega_pb2.Order.Status.Rejected,
+                              price=22, status=vega.Order.Status.Rejected,
                               ordRef=ord_ref_1,
-                              reason=vega_pb2.OrderError.INVALID_MARKET_ID,
-                              tforce=vega_pb2.Order.TimeInForce.GTC,
-                              ordtype=vega_pb2.Order.Type.LIMIT) is not None
+                              reason=vega.OrderError.INVALID_MARKET_ID,
+                              tforce=vega.Order.TimeInForce.GTC,
+                              ordtype=vega.Order.Type.LIMIT) is not None

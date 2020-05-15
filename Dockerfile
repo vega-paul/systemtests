@@ -1,19 +1,27 @@
 FROM python:3.7-stretch
 
-ADD requirements.txt /
-RUN apt update && apt install -y jq
-RUN pip3 install -r requirements.txt && rm -rf /root/.cache
+RUN apt update && apt install -q -y jq --no-install-recommends
+
+ENV TENDERMINT_VERSION="v0.32.9"
+RUN wget -q "https://github.com/tendermint/tendermint/releases/download/${TENDERMINT_VERSION}/tendermint_${TENDERMINT_VERSION}_linux_amd64.zip" && \
+	unzip -j -d /usr/local/bin "tendermint_${TENDERMINT_VERSION}_linux_amd64.zip" && \
+	tendermint version && \
+	rm tendermint_*.zip
+
 ENV GETH_VERSION="1.9.13-cbc4ac26"
 RUN wget -q -O - https://gethstore.blob.core.windows.net/builds/geth-linux-amd64-${GETH_VERSION}.tar.gz | tar zxf - && \
 	mv /geth-linux-amd64-${GETH_VERSION}/geth /usr/local/bin/ && \
 	chown root:root /usr/local/bin/geth && \
 	chmod 0755 /usr/local/bin/geth && \
 	rm -rf /geth-linux-amd64-${GETH_VERSION}
-ENV TENDERMINT_VERSION="v0.32.9"
-RUN wget -q "https://github.com/tendermint/tendermint/releases/download/${TENDERMINT_VERSION}/tendermint_${TENDERMINT_VERSION}_linux_amd64.zip" && \
-	unzip -j -d /usr/local/bin "tendermint_${TENDERMINT_VERSION}_linux_amd64.zip" && \
-	tendermint version && \
-	rm tendermint_*.zip
+
+ADD requirements.txt /
+RUN pip3 install -r requirements.txt && rm -rf /root/.cache
+
+ENV PYTHONPATH=/:/grpc
+
+ADD proto /proto
 ADD grpc /grpc
 ADD rest /rest
+
 ADD systemtests.sh /usr/local/bin/

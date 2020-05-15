@@ -1,10 +1,14 @@
 import json
-import time
-import conftest
 import pytest
+import time
+
 from google.protobuf.json_format import MessageToJson
-import vega_pb2
-import trading_pb2 as trd
+
+import conftest
+from proto import vega
+from proto.api import trading as trd
+
+
 vt_req = trd.VegaTimeResponse()
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 
@@ -16,8 +20,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     for trader in traders:
         token = wallet_create_auth(trader, conftest.good_pass)
         req = trd.NotifyTraderAccountRequest(
-            notif=vega_pb2.NotifyTraderAccount(traderID=token,
-                                               amount=10000000)
+            notif=vega.NotifyTraderAccount(traderID=token, amount=10000000)
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert (str(response).rstrip('\n') == "submitted: true")
@@ -25,8 +28,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         print(trader, "- ", token)
     token = wallet_create_auth('tt_3', conftest.good_pass)
     req = trd.NotifyTraderAccountRequest(
-        notif=vega_pb2.NotifyTraderAccount(traderID=token,
-                                           amount=10000000)
+        notif=vega.NotifyTraderAccount(traderID=token, amount=10000000)
     )
     response = grpc_stub_trd.NotifyTraderAccount(req)
     assert (str(response).rstrip('\n') == "submitted: true")
@@ -34,8 +36,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
 
     token = wallet_create_auth('tt_4', conftest.good_pass)
     req = trd.NotifyTraderAccountRequest(
-        notif=vega_pb2.NotifyTraderAccount(traderID=token,
-                                           amount=500000)
+        notif=vega.NotifyTraderAccount(traderID=token, amount=500000)
     )
     response = grpc_stub_trd.NotifyTraderAccount(req)
     assert (str(response).rstrip('\n') == "submitted: true")
@@ -43,8 +44,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
 
     token = wallet_create_auth('tt_5', conftest.good_pass)
     req = trd.NotifyTraderAccountRequest(
-        notif=vega_pb2.NotifyTraderAccount(traderID=token,
-                                           amount=1000)
+        notif=vega.NotifyTraderAccount(traderID=token, amount=1000)
     )
     response = grpc_stub_trd.NotifyTraderAccount(req)
     assert (str(response).rstrip('\n') == "submitted: true")
@@ -52,7 +52,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
 
     token = wallet_create_auth('tt_6', conftest.good_pass)
     req = trd.NotifyTraderAccountRequest(
-        notif=vega_pb2.NotifyTraderAccount(traderID=token, amount=100000000)
+        notif=vega.NotifyTraderAccount(traderID=token, amount=100000000)
     )
     response = grpc_stub_trd.NotifyTraderAccount(req)
     assert (str(response).rstrip('\n') == "submitted: true")
@@ -84,21 +84,21 @@ def test_TradesByGTCBuyOrder(grpc_stub_trd_data, CheckOrderOnStream,
                        price=100,
                        side='Buy',
                        trader='tt_1',
-                       tforce=vega_pb2.Order.TimeInForce.GTC)
+                       tforce=vega.Order.TimeInForce.GTC)
 
     ord_ref = Limit_Order_Submit(market=MarketID,
                                  size=19,
                                  price=100,
                                  side='Sell',
                                  trader='tt_2',
-                                 tforce=vega_pb2.Order.TimeInForce.GTC)
+                                 tforce=vega.Order.TimeInForce.GTC)
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='tt_2', size=19,
                                 price=100,
-                                status=vega_pb2.Order.Status.Filled,
+                                status=vega.Order.Status.Filled,
                                 ordRef=ord_ref,
-                                tforce=vega_pb2.Order.TimeInForce.GTC,
-                                ordtype=vega_pb2.Order.Type.LIMIT)
+                                tforce=vega.Order.TimeInForce.GTC,
+                                ordtype=vega.Order.Type.LIMIT)
 
     assert ord_id is not None
 
@@ -124,7 +124,7 @@ def test_TradesByGTTBuyOrder(grpc_stub_trd_data,
                        price=100,
                        side='Buy',
                        trader='tt_1',
-                       tforce=vega_pb2.Order.TimeInForce.GTT,
+                       tforce=vega.Order.TimeInForce.GTT,
                        expireInSecs=120)
     ord_ref = Limit_Order_Submit(
         market=MarketID,
@@ -132,16 +132,16 @@ def test_TradesByGTTBuyOrder(grpc_stub_trd_data,
         price=100,
         side='Sell',
         trader='tt_2',
-        tforce=vega_pb2.Order.TimeInForce.GTT,
+        tforce=vega.Order.TimeInForce.GTT,
         expireInSecs=120)
     ord_id = CheckOrderOnStream(
         market=MarketID,
         trader='tt_2',
         ordRef=ord_ref,
         size=50,
-        status=vega_pb2.Order.Status.Filled,
-        tforce=vega_pb2.Order.TimeInForce.GTT,
-        ordtype=vega_pb2.Order.Type.LIMIT)
+        status=vega.Order.Status.Filled,
+        tforce=vega.Order.TimeInForce.GTT,
+        ordtype=vega.Order.Type.LIMIT)
     assert ord_id is not None
 
     request = trd.TradesByOrderRequest(orderID=ord_id)
@@ -170,20 +170,20 @@ def test_TradesByIOCBuyOrder(grpc_stub_trd_data,
         price=100,
         side='Buy',
         trader='tt_1',
-        tforce=vega_pb2.Order.TimeInForce.GTC)
+        tforce=vega.Order.TimeInForce.GTC)
     ord_ref = Market_Order_Submit(market=MarketID,
                                   size=50,
                                   side='Sell',
                                   trader='tt_2',
-                                  tforce=vega_pb2.Order.TimeInForce.IOC)
+                                  tforce=vega.Order.TimeInForce.IOC)
     ord_id = CheckOrderOnStream(
         market=MarketID,
         trader='tt_2',
         ordRef=ord_ref,
         size=50,
-        status=vega_pb2.Order.Status.Filled,
-        tforce=vega_pb2.Order.TimeInForce.IOC,
-        ordtype=vega_pb2.Order.Type.MARKET)
+        status=vega.Order.Status.Filled,
+        tforce=vega.Order.TimeInForce.IOC,
+        ordtype=vega.Order.Type.MARKET)
     assert isinstance(ord_id, str)
 
     request = trd.TradesByOrderRequest(orderID=ord_id)
@@ -208,18 +208,18 @@ def test_TradesByFOKBuyOrder(grpc_stub_trd_data,
                        price=100,
                        side='Buy',
                        trader='tt_1',
-                       tforce=vega_pb2.Order.TimeInForce.GTC)
+                       tforce=vega.Order.TimeInForce.GTC)
     ord_ref = Market_Order_Submit(
         market=MarketID, size=20, side='Sell',
         trader='tt_2',
-        tforce=vega_pb2.Order.TimeInForce.FOK)
+        tforce=vega.Order.TimeInForce.FOK)
     ord_id = CheckOrderOnStream(
         market=MarketID,
         trader='tt_2',
         ordRef=ord_ref, size=20,
-        status=vega_pb2.Order.Status.Filled,
-        tforce=vega_pb2.Order.TimeInForce.FOK,
-        ordtype=vega_pb2.Order.Type.MARKET)
+        status=vega.Order.Status.Filled,
+        tforce=vega.Order.TimeInForce.FOK,
+        ordtype=vega.Order.Type.MARKET)
     request = trd.TradesByOrderRequest(orderID=ord_id)
     response = grpc_stub_trd_data.TradesByOrder(request)
     jsons = json.loads(MessageToJson(response,
@@ -276,46 +276,46 @@ def test_CloseOutTradeGen(Limit_Order_Submit,
                            price=150,
                            side='Buy',
                            trader='tt_4',
-                           tforce=vega_pb2.Order.TimeInForce.GTC)
+                           tforce=vega.Order.TimeInForce.GTC)
     for i in range(0, 50):
         Limit_Order_Submit(market=MarketID,
                            size=2,
                            price=150,
                            side='Buy',
                            trader='tt_5',
-                           tforce=vega_pb2.Order.TimeInForce.GTC)
+                           tforce=vega.Order.TimeInForce.GTC)
         Limit_Order_Submit(market=MarketID,
                            size=2,
                            price=150,
                            side='Sell',
                            trader='tt_6',
-                           tforce=vega_pb2.Order.TimeInForce.GTC)
+                           tforce=vega.Order.TimeInForce.GTC)
         # time.sleep(0.5)
     Limit_Order_Submit(market=MarketID,
                        size=25,
                        price=100,
                        side='Buy',
                        trader='tt_1',
-                       tforce=vega_pb2.Order.TimeInForce.GTC)
+                       tforce=vega.Order.TimeInForce.GTC)
     Market_Order_Submit(market=MarketID,
                         size=25,
                         side='Sell',
                         trader='tt_2',
-                        tforce=vega_pb2.Order.TimeInForce.FOK)
+                        tforce=vega.Order.TimeInForce.FOK)
 
     Limit_Order_Submit(market=MarketID,
                        size=50,
                        price=100,
                        side='Buy',
                        trader='tt_1',
-                       tforce=vega_pb2.Order.TimeInForce.GTT,
+                       tforce=vega.Order.TimeInForce.GTT,
                        expireInSecs=120)
     Limit_Order_Submit(market=MarketID,
                        size=50,
                        price=100,
                        side='Sell',
                        trader='tt_2',
-                       tforce=vega_pb2.Order.TimeInForce.GTT,
+                       tforce=vega.Order.TimeInForce.GTT,
                        expireInSecs=120)
     time.sleep(20)
 

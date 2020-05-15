@@ -1,10 +1,13 @@
-import conftest
-import pytest
-import vega_pb2
-import trading_pb2 as trd
 import base64
-from google.protobuf.json_format import MessageToJson
 import json
+import pytest
+
+from google.protobuf.json_format import MessageToJson
+
+import conftest
+from proto import vega
+from proto.api import trading as trd
+
 
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 
@@ -14,12 +17,11 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
                                 GenNewKeyAddFunds,
                                 traders=['amo_1', 'amo_2']):
-    wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["authv2server"])
+    wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         req = trd.NotifyTraderAccountRequest(
-            notif=vega_pb2.NotifyTraderAccount(traderID=pubKey,
-                                               amount=100000000)
+            notif=vega.NotifyTraderAccount(traderID=pubKey, amount=100000000)
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert response.submitted
@@ -32,8 +34,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         print(trader, " - ", conftest.walletsPubKeys[trader])
     pubKey = wallet_create_auth('amo_3', conftest.good_pass)
     req = trd.NotifyTraderAccountRequest(
-        notif=vega_pb2.NotifyTraderAccount(traderID=pubKey,
-                                           amount=500000)
+        notif=vega.NotifyTraderAccount(traderID=pubKey, amount=500000)
     )
     response = grpc_stub_trd.NotifyTraderAccount(req)
     assert (str(response).rstrip('\n') == "submitted: true")
@@ -50,14 +51,14 @@ def test_AmendPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                    price=22,
                                    side='Buy',
                                    trader='amo_1',
-                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+                                   tforce=vega.Order.TimeInForce.GTC)
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='amo_1',
                                 size=21,
-                                price=22, status=vega_pb2.Order.Status.Active,
+                                price=22, status=vega.Order.Status.Active,
                                 ordRef=ord_ref_1,
-                                tforce=vega_pb2.Order.TimeInForce.GTC,
-                                ordtype=vega_pb2.Order.Type.LIMIT)
+                                tforce=vega.Order.TimeInForce.GTC,
+                                ordtype=vega.Order.Type.LIMIT)
     Amend_Order(market=MarketID,
                 trader='amo_1',
                 orderId=ord_id,
@@ -66,10 +67,10 @@ def test_AmendPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
     assert CheckOrderOnStream(market=MarketID,
                               trader='amo_1',
                               size=21,
-                              price=20, status=vega_pb2.Order.Status.Active,
+                              price=20, status=vega.Order.Status.Active,
                               ordRef=ord_ref_1,
-                              tforce=vega_pb2.Order.TimeInForce.GTC,
-                              ordtype=vega_pb2.Order.Type.LIMIT) is not None
+                              tforce=vega.Order.TimeInForce.GTC,
+                              ordtype=vega.Order.Type.LIMIT) is not None
 
 
 def test_AmendSizeIncreaseGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
@@ -80,14 +81,14 @@ def test_AmendSizeIncreaseGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                    price=22,
                                    side='Buy',
                                    trader='amo_1',
-                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+                                   tforce=vega.Order.TimeInForce.GTC)
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='amo_1',
                                 size=21,
-                                price=22, status=vega_pb2.Order.Status.Active,
+                                price=22, status=vega.Order.Status.Active,
                                 ordRef=ord_ref_1,
-                                tforce=vega_pb2.Order.TimeInForce.GTC,
-                                ordtype=vega_pb2.Order.Type.LIMIT)
+                                tforce=vega.Order.TimeInForce.GTC,
+                                ordtype=vega.Order.Type.LIMIT)
     # remove price when validation refactored
     Amend_Order(market=MarketID,
                 trader='amo_1',
@@ -97,10 +98,10 @@ def test_AmendSizeIncreaseGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
     assert CheckOrderOnStream(market=MarketID,
                               trader='amo_1',
                               size=26,
-                              price=22, status=vega_pb2.Order.Status.Active,
+                              price=22, status=vega.Order.Status.Active,
                               ordRef=ord_ref_1,
-                              tforce=vega_pb2.Order.TimeInForce.GTC,
-                              ordtype=vega_pb2.Order.Type.LIMIT) is not None
+                              tforce=vega.Order.TimeInForce.GTC,
+                              ordtype=vega.Order.Type.LIMIT) is not None
 
 
 # @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1588")
@@ -114,28 +115,28 @@ def test_AmendSizeReduceGTCOrder(CheckOrderOnStream,
                                    price=30,
                                    side='Sell',
                                    trader='amo_1',
-                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+                                   tforce=vega.Order.TimeInForce.GTC)
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='amo_1',
                                 size=10,
-                                price=30, status=vega_pb2.Order.Status.Active,
+                                price=30, status=vega.Order.Status.Active,
                                 ordRef=ord_ref_1,
-                                tforce=vega_pb2.Order.TimeInForce.GTC,
-                                ordtype=vega_pb2.Order.Type.LIMIT)
+                                tforce=vega.Order.TimeInForce.GTC,
+                                ordtype=vega.Order.Type.LIMIT)
     # remove price when validation refactored
     Amend_Order(market=MarketID,
                 trader='amo_1',
                 orderId=ord_id,
                 price=30,
-                timeInForce=vega_pb2.Order.TimeInForce.GTC,
+                timeInForce=vega.Order.TimeInForce.GTC,
                 sizeDelta=-5)
     assert CheckOrderOnStream(market=MarketID,
                               trader='amo_1',
                               size=5,
-                              price=30, status=vega_pb2.Order.Status.Active,
+                              price=30, status=vega.Order.Status.Active,
                               ordRef=ord_ref_1,
-                              tforce=vega_pb2.Order.TimeInForce.GTC,
-                              ordtype=vega_pb2.Order.Type.LIMIT) is not None
+                              tforce=vega.Order.TimeInForce.GTC,
+                              ordtype=vega.Order.Type.LIMIT) is not None
 
 
 def test_AmendInvSizeGTCOrder(CheckOrderOnStream,
@@ -147,28 +148,28 @@ def test_AmendInvSizeGTCOrder(CheckOrderOnStream,
                                    price=30,
                                    side='Sell',
                                    trader='amo_1',
-                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+                                   tforce=vega.Order.TimeInForce.GTC)
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='amo_1',
                                 size=10,
-                                price=30, status=vega_pb2.Order.Status.Active,
+                                price=30, status=vega.Order.Status.Active,
                                 ordRef=ord_ref_1,
-                                tforce=vega_pb2.Order.TimeInForce.GTC,
-                                ordtype=vega_pb2.Order.Type.LIMIT)
+                                tforce=vega.Order.TimeInForce.GTC,
+                                ordtype=vega.Order.Type.LIMIT)
     # remove price when validation refactored
     Amend_Order(market=MarketID,
                 trader='amo_1',
                 orderId=ord_id,
                 price=30,
-                timeInForce=vega_pb2.Order.TimeInForce.GTC,
+                timeInForce=vega.Order.TimeInForce.GTC,
                 sizeDelta=-15)
     assert CheckOrderOnStream(market=MarketID,
                               trader='amo_1',
                               size=10,
-                              price=30, status=vega_pb2.Order.Status.Cancelled,
+                              price=30, status=vega.Order.Status.Cancelled,
                               ordRef=ord_ref_1,
-                              tforce=vega_pb2.Order.TimeInForce.GTC,
-                              ordtype=vega_pb2.Order.Type.LIMIT) is not None
+                              tforce=vega.Order.TimeInForce.GTC,
+                              ordtype=vega.Order.Type.LIMIT) is not None
 
 
 # @pytest.mark.skip(reason="Amend rewritten")
@@ -181,14 +182,14 @@ def test_AmendSizeToZeroGTCOrder(CheckOrderOnStream,
                                    price=30,
                                    side='Sell',
                                    trader='amo_1',
-                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+                                   tforce=vega.Order.TimeInForce.GTC)
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='amo_1',
                                 size=10,
-                                price=30, status=vega_pb2.Order.Status.Active,
+                                price=30, status=vega.Order.Status.Active,
                                 ordRef=ord_ref_1,
-                                tforce=vega_pb2.Order.TimeInForce.GTC,
-                                ordtype=vega_pb2.Order.Type.LIMIT)
+                                tforce=vega.Order.TimeInForce.GTC,
+                                ordtype=vega.Order.Type.LIMIT)
     # should remove price when validation gets refactored
     # revisit error message whn sizeDelta is 0
     # Exception_Amend_Order(market=MarketID,
@@ -196,21 +197,21 @@ def test_AmendSizeToZeroGTCOrder(CheckOrderOnStream,
     #                       orderId=ord_id,
     #                       errMsg='no field amended when amending order',
     #                       price=30,
-    #                       timeInForce=vega_pb2.Order.TimeInForce.GTC,
+    #                       timeInForce=vega.Order.TimeInForce.GTC,
     #                       sizeDelta=0)
     Amend_Order(market=MarketID,
                 trader='amo_1',
                 orderId=ord_id,
                 price=30,
-                timeInForce=vega_pb2.Order.TimeInForce.GTC,
+                timeInForce=vega.Order.TimeInForce.GTC,
                 sizeDelta=-10)
     assert CheckOrderOnStream(market=MarketID,
                               trader='amo_1',
                               size=10,
-                              price=30, status=vega_pb2.Order.Status.Cancelled,
+                              price=30, status=vega.Order.Status.Cancelled,
                               ordRef=ord_ref_1,
-                              tforce=vega_pb2.Order.TimeInForce.GTC,
-                              ordtype=vega_pb2.Order.Type.LIMIT) is not None
+                              tforce=vega.Order.TimeInForce.GTC,
+                              ordtype=vega.Order.Type.LIMIT) is not None
 
 
 def test_AmendTraderGTCOrder(CheckOrderOnStream,
@@ -222,14 +223,14 @@ def test_AmendTraderGTCOrder(CheckOrderOnStream,
                                    price=30,
                                    side='Sell',
                                    trader='amo_1',
-                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+                                   tforce=vega.Order.TimeInForce.GTC)
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='amo_1',
                                 size=10,
-                                price=30, status=vega_pb2.Order.Status.Active,
+                                price=30, status=vega.Order.Status.Active,
                                 ordRef=ord_ref_1,
-                                tforce=vega_pb2.Order.TimeInForce.GTC,
-                                ordtype=vega_pb2.Order.Type.LIMIT)
+                                tforce=vega.Order.TimeInForce.GTC,
+                                ordtype=vega.Order.Type.LIMIT)
     # should remove price when validation gets refactored
     # error message also shows: 'Key not found'
     # Exception_Amend_Order(market=MarketID,
@@ -246,10 +247,10 @@ def test_AmendTraderGTCOrder(CheckOrderOnStream,
     assert CheckOrderOnStream(market=MarketID,
                               trader='amo_1',
                               size=10,
-                              price=30, status=vega_pb2.Order.Status.Active,
+                              price=30, status=vega.Order.Status.Active,
                               ordRef=ord_ref_1,
-                              tforce=vega_pb2.Order.TimeInForce.GTC,
-                              ordtype=vega_pb2.Order.Type.LIMIT) is not None
+                              tforce=vega.Order.TimeInForce.GTC,
+                              ordtype=vega.Order.Type.LIMIT) is not None
 
 
 def test_AmendGTCToGTTOrder(CheckOrderOnStream,
@@ -261,19 +262,19 @@ def test_AmendGTCToGTTOrder(CheckOrderOnStream,
                                    price=30,
                                    side='Sell',
                                    trader='amo_1',
-                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+                                   tforce=vega.Order.TimeInForce.GTC)
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='amo_1',
                                 size=10,
-                                price=30, status=vega_pb2.Order.Status.Active,
+                                price=30, status=vega.Order.Status.Active,
                                 ordRef=ord_ref_1,
-                                tforce=vega_pb2.Order.TimeInForce.GTC,
-                                ordtype=vega_pb2.Order.Type.LIMIT)
+                                tforce=vega.Order.TimeInForce.GTC,
+                                ordtype=vega.Order.Type.LIMIT)
     Amend_Order(market=MarketID,
                 trader='amo_1',
                 orderId=ord_id,
                 # price=10,
-                timeInForce=vega_pb2.Order.TimeInForce.GTT,
+                timeInForce=vega.Order.TimeInForce.GTT,
                 expireInSecs=60)
     # Check_Amend_Order(market=MarketID,
     #                   trader='amo_1',
@@ -281,16 +282,16 @@ def test_AmendGTCToGTTOrder(CheckOrderOnStream,
     #                   price=10,
     #                   size=10,
     #                   side='Sell',
-    #                   timeInForce=vega_pb2.Order.TimeInForce.GTT)
+    #                   timeInForce=vega.Order.TimeInForce.GTT)
 
     assert CheckOrderOnStream(market=MarketID,
                               trader='amo_1',
                               size=10,
                               price=30,
-                              status=vega_pb2.Order.Status.Active,
+                              status=vega.Order.Status.Active,
                               ordRef=ord_ref_1,
-                              tforce=vega_pb2.Order.TimeInForce.GTT,
-                              ordtype=vega_pb2.Order.Type.LIMIT) is not None
+                              tforce=vega.Order.TimeInForce.GTT,
+                              ordtype=vega.Order.Type.LIMIT) is not None
 
 
 @pytest.mark.skip(reason="Amend rewritten")
@@ -303,14 +304,14 @@ def test_AmendPriceDifferentPubKey(CheckOrderOnStream,
                                    price=22,
                                    side='Buy',
                                    trader='amo_1',
-                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+                                   tforce=vega.Order.TimeInForce.GTC)
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='amo_1',
                                 size=21,
-                                price=22, status=vega_pb2.Order.Status.Active,
+                                price=22, status=vega.Order.Status.Active,
                                 ordRef=ord_ref_1,
-                                tforce=vega_pb2.Order.TimeInForce.GTC,
-                                ordtype=vega_pb2.Order.Type.LIMIT)
+                                tforce=vega.Order.TimeInForce.GTC,
+                                ordtype=vega.Order.Type.LIMIT)
     GenNewKeyAddFunds('amo_1', 100000000)
     Amend_Order(market=MarketID,
                 trader='amo_1',
@@ -320,10 +321,10 @@ def test_AmendPriceDifferentPubKey(CheckOrderOnStream,
                               trader='amo_1',
                               size=21,
                               price=22,
-                              status=vega_pb2.Order.Status.Active,
+                              status=vega.Order.Status.Active,
                               ordRef=ord_ref_1,
-                              tforce=vega_pb2.Order.TimeInForce.GTC,
-                              ordtype=vega_pb2.Order.Type.LIMIT) is not None
+                              tforce=vega.Order.TimeInForce.GTC,
+                              ordtype=vega.Order.Type.LIMIT) is not None
 
 
 @pytest.mark.skip(reason="Amend rewritten")
@@ -332,7 +333,7 @@ def test_AmendPriceTaintedKey(CheckOrderOnStream,
                               grpc_stub_trd,
                               Get_Order_ById,
                               GenNewKeyAddFunds):
-    wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["authv2server"])
+    wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     wcli.login('amo_1', conftest.good_pass)
     # new_key = wcli.getkey(conftest.walletsPubKeys['amo_1'])
     # if new_key.json()["key"].get('tainted'):
@@ -342,19 +343,19 @@ def test_AmendPriceTaintedKey(CheckOrderOnStream,
                                    price=22,
                                    side='Buy',
                                    trader='amo_1',
-                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+                                   tforce=vega.Order.TimeInForce.GTC)
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='amo_1',
                                 size=21,
-                                price=22, status=vega_pb2.Order.Status.Active,
+                                price=22, status=vega.Order.Status.Active,
                                 ordRef=ord_ref_1,
-                                tforce=vega_pb2.Order.TimeInForce.GTC,
-                                ordtype=vega_pb2.Order.Type.LIMIT)
+                                tforce=vega.Order.TimeInForce.GTC,
+                                ordtype=vega.Order.Type.LIMIT)
     assert isinstance(ord_id, str)
     wcli.taintkey(conftest.walletsPubKeys['amo_1'],
                   conftest.good_pass)
     request = trd.AmendOrderRequest(
-        amendment=vega_pb2.OrderAmendment(
+        amendment=vega.OrderAmendment(
             partyID=conftest.walletsPubKeys['amo_1'],
             marketID=MarketID,
             orderID=ord_id))
@@ -382,14 +383,14 @@ def test_AmendPriceMarginCheckFail(CheckOrderOnStream,
                                    price=10,
                                    side='Buy',
                                    trader='amo_3',
-                                   tforce=vega_pb2.Order.TimeInForce.GTC)
+                                   tforce=vega.Order.TimeInForce.GTC)
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='amo_3',
                                 size=5,
-                                price=10, status=vega_pb2.Order.Status.Active,
+                                price=10, status=vega.Order.Status.Active,
                                 ordRef=ord_ref_1,
-                                tforce=vega_pb2.Order.TimeInForce.GTC,
-                                ordtype=vega_pb2.Order.Type.LIMIT)
+                                tforce=vega.Order.TimeInForce.GTC,
+                                ordtype=vega.Order.Type.LIMIT)
     Amend_Order(market=MarketID,
                 trader='amo_3',
                 orderId=ord_id,
@@ -398,7 +399,7 @@ def test_AmendPriceMarginCheckFail(CheckOrderOnStream,
     assert CheckOrderOnStream(market=MarketID,
                               trader='amo_3',
                               size=5,
-                              price=10, status=vega_pb2.Order.Status.Active,
+                              price=10, status=vega.Order.Status.Active,
                               ordRef=ord_ref_1,
-                              tforce=vega_pb2.Order.TimeInForce.GTC,
-                              ordtype=vega_pb2.Order.Type.LIMIT) is not None
+                              tforce=vega.Order.TimeInForce.GTC,
+                              ordtype=vega.Order.Type.LIMIT) is not None

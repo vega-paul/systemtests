@@ -1,14 +1,12 @@
 import json
 import pytest
-from google.protobuf.json_format import MessageToJson
-import vega_pb2
-import trading_pb2 as trading
-import conftest
 
-# from trading_pb2 import WithdrawRequest
-# from trading_pb2 import NotifyTraderAccountRequest
-#
-# from trading_pb2 import VegaTimeResponse
+from google.protobuf.json_format import MessageToJson
+
+import conftest
+from proto import vega
+from proto.api import trading
+
 
 vt_req = trading.VegaTimeResponse()
 
@@ -25,8 +23,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     for trader in traders:
         token = wallet_create_auth(trader, conftest.good_pass)
         req = trading.NotifyTraderAccountRequest(
-            notif=vega_pb2.NotifyTraderAccount(traderID=token,
-                                               amount=10000)
+            notif=vega.NotifyTraderAccount(traderID=token, amount=10000)
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert response.submitted
@@ -40,7 +37,7 @@ def test_WithdrawAsset(grpc_stub_trd, GetAccBalance):
     init_acc_bal \
         = tradersBTCBal[conftest.walletsPubKeys['withdraw_funds_trader_1']]
     request = trading.WithdrawRequest(
-        withdraw=vega_pb2.Withdraw(
+        withdraw=vega.Withdraw(
             partyID=conftest.walletsPubKeys['withdraw_funds_trader_1'],
             amount=50,
             asset='BTC'))
@@ -63,7 +60,7 @@ def test_WithdrawAsset(grpc_stub_trd, GetAccBalance):
 #     init_acc_bal \
 #         = tradersBTCBal[conftest.walletsPubKeys['insuff_funds_trader_1']]
 #     request = trading.WithdrawRequest(
-#         withdraw=vega_pb2.Withdraw(
+#         withdraw=vega.Withdraw(
 #             partyID=conftest.walletsPubKeys['insuff_funds_trader_1'],
 #             amount=init_acc_bal + 50,
 #             asset='BTC'))
@@ -87,7 +84,7 @@ def test_WithdrawAsset(grpc_stub_trd, GetAccBalance):
 #     Exception_Withdrawal
 #     (trader='non_exist', amt=100, asset='BTC', errMsg="abc")
 #     # request = trading.WithdrawRequest(
-#     #     withdraw=vega_pb2.Withdraw(
+#     #     withdraw=vega.Withdraw(
 #     #         partyID=conftest.walletsPubKeys['withdraw_funds_trader_1'],
 #     #         amount=0,
 #     #         asset='BTC'))

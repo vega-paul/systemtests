@@ -1,11 +1,14 @@
 import json
-import time
-import conftest
 import pytest
-import vega_pb2
-import trading_pb2 as trd
-from google.protobuf.json_format import MessageToJson
+import time
+
 from google.protobuf.empty_pb2 import Empty
+from google.protobuf.json_format import MessageToJson
+
+import conftest
+from proto import vega
+from proto.api import trading as trd
+
 
 vt_req = trd.VegaTimeResponse()
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
@@ -20,8 +23,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     for trader in traders:
         token = wallet_create_auth(trader, conftest.good_pass)
         req = trd.NotifyTraderAccountRequest(
-            notif=vega_pb2.NotifyTraderAccount(traderID=token,
-                                               amount=10000000)
+            notif=vega.NotifyTraderAccount(traderID=token, amount=10000000)
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert str(response).rstrip('\n') == "submitted: true"
@@ -276,7 +278,7 @@ def test_MarketDepthExpiredOrder(wallet_create_auth,
         price=33,
         side='Buy',
         trader='md_1',
-        tforce=vega_pb2.Order.TimeInForce.GTT,
+        tforce=vega.Order.TimeInForce.GTT,
         expireInSecs=2)
     time.sleep(4)
     request = trd.MarketDepthRequest(marketID=MarketID)
@@ -300,14 +302,14 @@ def test_MarketDepthEmptyFilledOrder(wallet_create_auth,
         price=38,
         side='Buy',
         trader='md_1',
-        tforce=vega_pb2.Order.TimeInForce.GTT,
+        tforce=vega.Order.TimeInForce.GTT,
         expireInSecs=120)
     Limit_Order_Submit(
         market=MarketID, size=10,
         price=38,
         side='Sell',
         trader='md_2',
-        tforce=vega_pb2.Order.TimeInForce.GTT,
+        tforce=vega.Order.TimeInForce.GTT,
         expireInSecs=120)
     time.sleep(4)
     request = trd.MarketDepthRequest(marketID=MarketID)
@@ -333,16 +335,16 @@ def test_MarketDepthCancelOrder(Cancel_Order,
         price=38,
         side='Buy',
         trader='md_1',
-        tforce=vega_pb2.Order.TimeInForce.GTT,
+        tforce=vega.Order.TimeInForce.GTT,
         expireInSecs=120)
     ordId = CheckOrderOnStream(market=MarketID,
                                trader='md_1',
                                size=10,
                                price=38,
-                               status=vega_pb2.Order.Status.Active,
+                               status=vega.Order.Status.Active,
                                ordRef=ord_ref,
-                               tforce=vega_pb2.Order.TimeInForce.GTT,
-                               ordtype=vega_pb2.Order.Type.LIMIT)
+                               tforce=vega.Order.TimeInForce.GTT,
+                               ordtype=vega.Order.Type.LIMIT)
     assert isinstance(ordId, str)
     Cancel_Order(market=MarketID, trader='md_1', orderId=ordId)
     time.sleep(2)
@@ -369,7 +371,7 @@ def test_MarketDepthSellOnly(grpc_stub_trd_data,
         price=30,
         side='Sell',
         trader='md_1',
-        tforce=vega_pb2.Order.TimeInForce.GTT,
+        tforce=vega.Order.TimeInForce.GTT,
         expireInSecs=120)
     time.sleep(4)
     request = trd.MarketDepthRequest(marketID=MarketID)
@@ -391,7 +393,7 @@ def test_MarketDepthSellOnly(grpc_stub_trd_data,
         price=30,
         side='Buy',
         trader='md_2',
-        tforce=vega_pb2.Order.TimeInForce.GTT,
+        tforce=vega.Order.TimeInForce.GTT,
         expireInSecs=120)
 
 
@@ -403,7 +405,7 @@ def test_MarketDepthBuyOnly(grpc_stub_trd_data,
         price=29,
         side='Buy',
         trader='md_1',
-        tforce=vega_pb2.Order.TimeInForce.GTT,
+        tforce=vega.Order.TimeInForce.GTT,
         expireInSecs=120)
     time.sleep(4)
     request = trd.MarketDepthRequest(marketID=MarketID)
@@ -423,5 +425,5 @@ def test_MarketDepthBuyOnly(grpc_stub_trd_data,
                        price=30,
                        side='Sell',
                        trader='md_2',
-                       tforce=vega_pb2.Order.TimeInForce.GTT,
+                       tforce=vega.Order.TimeInForce.GTT,
                        expireInSecs=120)

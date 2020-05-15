@@ -1,9 +1,12 @@
 import json
-import conftest
 import pytest
+
 from google.protobuf.json_format import MessageToJson
-import vega_pb2
-import trading_pb2 as trd
+
+import conftest
+from proto import vega
+from proto.api import trading as trd
+
 
 vt_req = trd.VegaTimeResponse()
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
@@ -16,7 +19,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         req = trd.NotifyTraderAccountRequest(
-            notif=vega_pb2.NotifyTraderAccount(
+            notif=vega.NotifyTraderAccount(
                 traderID=pubKey, amount=10000000)
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
