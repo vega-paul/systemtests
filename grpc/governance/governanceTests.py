@@ -64,6 +64,7 @@ def create_Test_Proposals(grpc_stub_trd_data,
     pass
     # OPEN
     # ref = conftest.stringRand(15)
+    # print(ref)
     # mrktOpen = conftest.stringRand(25)
     # NewMarket_Proposal_Chain_Submission(
     #     # errMsg='abc',
@@ -72,7 +73,7 @@ def create_Test_Proposals(grpc_stub_trd_data,
     #     marketId=mrktOpen,
     #     stakePcnt=1,
     #     closeTimeOffSec=50000,
-    #     enactTimeOffSec=2000000,
+    #     enactTimeOffSec=86000,
     #     validTimeOffSec=1,
     #     name='GBPUSD/AUG20',
     #     ins_id='Crypto/GBPUSD/Futures/Aug20',
@@ -231,7 +232,7 @@ def test_Vote_Y_Proposal_Passed(grpc_stub_trd_data,
         marketId=conftest.stringRand(25),
         stakePcnt=1,
         closeTimeOffSec=6,
-        enactTimeOffSec=2000000,
+        enactTimeOffSec=50000,
         validTimeOffSec=1,
         name='GBPUSD/AUG20',
         ins_id='Crypto/GBPUSD/Futures/Aug20',
@@ -326,16 +327,9 @@ def test_Vote_N_Decline(grpc_stub_trd_data,
     time.sleep(10)
     req = trd.GetProposalByIDRequest(proposalID=prop_id)
     respObj = grpc_stub_trd_data.GetProposalByID(req)
-    prop_id = GetIdAssertProposal(resp=respObj,
-                                  ref=ref,
-                                  state='DECLINED')
-
-    # time.sleep(30)
-    # req = trd.GetProposalByIDRequest(proposalID=prop_id)
-    # respObj = grpc_stub_trd_data.GetProposalByID(req)
-    # GetIdAssertProposal(resp=respObj,
-    #                     ref=ref,
-    #                     state='DECLINED')
+    GetIdAssertProposal(resp=respObj,
+                        ref=ref,
+                        state='DECLINED')
 
 
 @pytest.mark.skip(reason="Configure governance/config.go minClose = 5")
@@ -520,7 +514,6 @@ def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
                         state='ENACTED')
 
 
-# @pytest.mark.skip(reason="Broken  - works in develop branch")
 def test_NewMarketRejectProposal(grpc_stub_trd_data,
                                  GetIdAssertProposal,
                                  NewMarket_Proposal_Chain_Submission):
@@ -652,7 +645,6 @@ def test_NewMarketRejectProposal(grpc_stub_trd_data,
                         state='REJECTED')
 
 
-# @pytest.mark.skip(reason="Broken  - works in develop branch")
 def test_NewMarketValidProposal(grpc_stub_trd_data,
                                 GetIdAssertProposal,
                                 NewMarket_Proposal_Chain_Submission):
@@ -664,8 +656,8 @@ def test_NewMarketValidProposal(grpc_stub_trd_data,
         ref=ref,
         marketId=conftest.stringRand(25),
         stakePcnt=1,
-        closeTimeOffSec=500000,
-        enactTimeOffSec=2000000,
+        closeTimeOffSec=50000,
+        enactTimeOffSec=86000,
         validTimeOffSec=1,
         name='GBPUSD/AUG20',
         ins_id='Crypto/GBPUSD/Futures/Aug20',
@@ -698,7 +690,6 @@ def test_NewMarketValidProposal(grpc_stub_trd_data,
                         partyId='pt_1')
 
 
-# @pytest.mark.skip(reason="Broken  - works in develop branch")
 def test_GetAllProposals(grpc_stub_trd_data):
     gpe = Empty()
     resp = grpc_stub_trd_data.GetProposals(gpe)
@@ -746,7 +737,6 @@ def test_GetNewMarketProposals(grpc_stub_trd_data, param_req):
     assert len(jsons['data']) > 0
 
 
-# @pytest.mark.skip(reason="Not yet implemented")
 def test_GetProposalsByParty(grpc_stub_trd_data):
     req = trd.GetProposalsByPartyRequest(
         partyID=conftest.walletsPubKeys['pt_1']
@@ -758,7 +748,6 @@ def test_GetProposalsByParty(grpc_stub_trd_data):
     assert len(jsons['data']) > 0
 
 
-# @pytest.mark.skip(reason="Not yet implemented")
 def test_GetRejectedProposalsByParty(grpc_stub_trd_data):
     req = trd.GetProposalsByPartyRequest(
         partyID=conftest.walletsPubKeys['nfg_1']
@@ -771,7 +760,6 @@ def test_GetRejectedProposalsByParty(grpc_stub_trd_data):
     assert len(jsons['data']) > 0
 
 
-# @pytest.mark.skip(reason="Not yet implemented")
 def test_GetOpenProposalsByParty(grpc_stub_trd_data):
     req = trd.GetProposalsByPartyRequest(
         partyID=conftest.walletsPubKeys['pt_1']
@@ -808,8 +796,8 @@ def test_NewMarketInValidStake(grpc_stub_trd_data,
         ref=ref,
         marketId=conftest.stringRand(25),
         stakePcnt=110,
-        closeTimeOffSec=500000,
-        enactTimeOffSec=2000000,
+        closeTimeOffSec=50000,
+        enactTimeOffSec=86400,
         validTimeOffSec=1,
         name='GBPUSD/AUG20',
         ins_id='Crypto/GBPUSD/Futures/Aug20',
@@ -1013,7 +1001,7 @@ def test_NewMarketClosedProposal(grpc_stub_trd_data,
         marketId=conftest.stringRand(25),
         stakePcnt=1,
         closeTimeOffSec=5,
-        enactTimeOffSec=2000000,
+        enactTimeOffSec=86400,
         validTimeOffSec=1,
         name='GBPUSD/NOV20',
         ins_id='Crypto/GBPUSD/Futures/NOV20',

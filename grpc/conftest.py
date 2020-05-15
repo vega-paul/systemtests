@@ -90,7 +90,9 @@ def orders_subscribe_req(grpc_stub_trd_data):
     def _orders_subscribe_req(market, pubKey):
         orders_sub_req = trd.OrdersSubscribeRequest(
             marketID=market, partyID=pubKey)
-        return grpc_stub_trd_data.OrdersSubscribe(orders_sub_req)
+        ord_subs = grpc_stub_trd_data.OrdersSubscribe(
+            orders_sub_req, timeout=3)
+        return ord_subs
 
     return _orders_subscribe_req
 
@@ -101,7 +103,8 @@ def accounts_subscribe_req(grpc_stub_trd_data):
         accounts_sub_req = trd.AccountsSubscribeRequest(
             marketID=market, partyID=pubKey, asset=asset)
         accounts_sub_req.type = vega_pb2.AccountType.GENERAL
-        return grpc_stub_trd_data.AccountsSubscribe(accounts_sub_req)
+        return grpc_stub_trd_data.AccountsSubscribe(
+            accounts_sub_req, timeout=3)
 
     return _accounts_subscribe_req
 
@@ -112,7 +115,8 @@ def margins_subscribe_req(grpc_stub_trd_data):
         accounts_sub_req = trd.AccountsSubscribeRequest(
             marketID=market, partyID=pubKey, asset=asset)
         accounts_sub_req.type = vega_pb2.AccountType.GENERAL
-        return grpc_stub_trd_data.AccountsSubscribe(accounts_sub_req)
+        return grpc_stub_trd_data.AccountsSubscribe(
+            accounts_sub_req, timeout=3)
 
     return _margins_subscribe_req
 
@@ -122,7 +126,8 @@ def positions_subscribe_req(grpc_stub_trd_data):
     def _positions_subscribe_req(pubKey):
         pos_sub_req = trd.PositionsSubscribeRequest(
             partyID=pubKey)
-        return grpc_stub_trd_data.PositionsSubscribe(pos_sub_req)
+        return grpc_stub_trd_data.PositionsSubscribe(
+            pos_sub_req, timeout=3)
 
     return _positions_subscribe_req
 
@@ -147,6 +152,25 @@ def AddSecsToVegaTime(grpc_stub_trd_data):
                * 1000000000
 
     return _AddSecsToVegaTime
+
+
+@pytest.fixture(scope='module')
+def AddSubVegaTime(grpc_stub_trd_data):
+    def _AddSubNanoSeconds(secs):
+        if secs > 0:
+            return int(
+                grpc_stub_trd_data.GetVegaTime(
+                    vt_req).timestamp) + int(secs) \
+                   * 1000000000
+        elif secs < 0:
+            return int(
+                grpc_stub_trd_data.GetVegaTime(
+                    vt_req).timestamp) - abs(int(secs)) \
+                   * 1000000000
+        else:
+            return None
+
+    return _AddSubNanoSeconds
 
 
 class WalletClient(object):
@@ -527,27 +551,36 @@ def CheckOrderOnStream(orders_subscribe_req):
                             tforce, ordtype,
                             ordRef=None, price=None,
                             size=None,
-                            remaining=None, reason=None):
-        for ordStream in orders_subscribe_req(
-                market, walletsPubKeys[trader]):
-            # print(ordStream.orders)
-            for i in range(0, len(ordStream.orders)):
-                # print(ordStream.orders[i])
-                if ordStream.orders[i].reference == ordRef:
-                    assert ordStream.orders[i].status == status
-                    assert ordStream.orders[i].type == ordtype
-                    assert ordStream.orders[i].timeInForce == tforce
-                    if price:
-                        assert ordStream.orders[i].price == price
-                    if size:
-                        assert ordStream.orders[i].size == size
-                    if remaining:
-                        assert ordStream.orders[i].remaining == remaining
-                    if reason:
-                        # print(ordStream.orders[i].reason)
-                        assert ordStream.orders[i].reason == reason
-                    return ordStream.orders[i].id
-            break
+                            remaining=None, reason=None,
+                            expiresAt=None):
+        try:
+            ords_sub = orders_subscribe_req(
+                market, walletsPubKeys[trader])
+
+            for ordStream in ords_sub:
+                # print(dir(ordStream))
+                for i in range(0, len(ordStream.orders)):
+                    # print(ordStream.orders[i])
+                    if ordStream.orders[i].reference == ordRef:
+                        assert ordStream.orders[i].status == status
+                        assert ordStream.orders[i].type == ordtype
+                        assert ordStream.orders[i].timeInForce == tforce
+                        if price:
+                            assert ordStream.orders[i].price == price
+                        if size:
+                            assert ordStream.orders[i].size == size
+                        if remaining:
+                            assert ordStream.orders[i].remaining == remaining
+                        if reason:
+                            # print(ordStream.orders[i].reason)
+                            assert ordStream.orders[i].reason == reason
+                        if expiresAt:
+                            assert ordStream.orders[i].expiresAt == expiresAt
+                        return ordStream.orders[i].id
+                break
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                return None
         return None
 
     return _CheckOrderOnStream
@@ -738,7 +771,8 @@ def Amend_Order(grpc_stub_trd, Amend_Order_Request,
 
 @pytest.fixture(scope='module')
 def Amend_Order_Request(grpc_stub_trd,
-                        grpc_stub_trd_data):
+                        grpc_stub_trd_data,
+                        AddSubVegaTime):
     def _Amend_Order_Request(market, trader,
                              orderId,
                              price=None,
@@ -759,32 +793,10 @@ def Amend_Order_Request(grpc_stub_trd,
         if timeInForce:
             request.amendment.timeInForce = timeInForce
         if expireInSecs:
-            request.amendment.expiresAt.value = int(
-                grpc_stub_trd_data.GetVegaTime(
-                    vt_req).timestamp) + int(expireInSecs) \
-                                                * 1000000000
+            request.amendment.expiresAt.value = AddSubVegaTime(expireInSecs)
         return request
 
     return _Amend_Order_Request
-
-
-@pytest.fixture(scope='module')
-def Check_Amend_Order(grpc_stub_trd, Get_Order_ById):
-    def _Check_Amend_Order(market, trader, orderId, price=None,
-                           size=None, side=None,
-                           timeInForce=None):
-        # request = Amend_Order_Request(market=market,
-        #                               trader=trader,
-        #                               orderId=orderId,
-        #                               price=price,
-        #                               sizeDelta=sizeDelta,
-        #                               expireInSecs=expireInSecs,
-        #                               timeInForce=timeInForce)
-        response = Get_Order_ById(orderId)
-        print(response)
-        assert response == 'abc'
-
-    return _Check_Amend_Order
 
 
 @pytest.fixture(scope='module')
@@ -806,10 +818,15 @@ def Exception_Amend_Order(grpc_stub_trd, Amend_Order_Request,
         if isinstance(request, str):
             assert errMsg in request
             return
-        request.amendment.price.value = price
+        # request.amendment.price.value = price
         with pytest.raises(ValueError) as e_info:
             try:
-                grpc_stub_trd.PrepareAmendOrder(request)
+                response = grpc_stub_trd.PrepareAmendOrder(request)
+                json_resp = json.loads(
+                    MessageToJson(response,
+                                  including_default_value_fields=True))
+                print(json_resp)
+                assert json_resp == 'abc'
             except grpc.RpcError as e:
                 if e.code() == grpc.StatusCode.INTERNAL:
                     exceptionHandler.get_status_metadata(e)

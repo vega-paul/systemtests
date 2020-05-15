@@ -42,7 +42,78 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     print('amo_3 - ', pubKey)
 
 
-# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1588")
+@pytest.mark.parametrize("param_req", [60,
+                                       90])
+def test_AmendSubExpireTimeGTTOrder(CheckOrderOnStream,
+                                    Limit_Order_Submit,
+                                    Amend_Order,
+                                    Get_Order_ById,
+                                    AddSubVegaTime,
+                                    param_req):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID,
+                                   size=10,
+                                   price=30,
+                                   side='Sell',
+                                   trader='amo_2',
+                                   tforce=vega_pb2.Order.TimeInForce.GTT,
+                                   expireInSecs=120)
+    ord_id = CheckOrderOnStream(market=MarketID,
+                                trader='amo_2',
+                                size=10,
+                                price=30, status=vega_pb2.Order.Status.Active,
+                                ordRef=ord_ref_1,
+                                tforce=vega_pb2.Order.TimeInForce.GTT,
+                                ordtype=vega_pb2.Order.Type.LIMIT)
+    newExpireTime = AddSubVegaTime(param_req)
+    Amend_Order(market=MarketID,
+                trader='amo_2',
+                orderId=ord_id,
+                timeInForce=vega_pb2.Order.TimeInForce.GTT,
+                expireInSecs=param_req)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='amo_2',
+                              size=10,
+                              price=30,
+                              status=vega_pb2.Order.Status.Active,
+                              ordRef=ord_ref_1,
+                              tforce=vega_pb2.Order.TimeInForce.GTT,
+                              ordtype=vega_pb2.Order.Type.LIMIT,
+                              expiresAt=newExpireTime) is not None
+
+
+def test_AmendPastExpireNoTIFGTTOrder(CheckOrderOnStream,
+                                      Limit_Order_Submit,
+                                      Amend_Order,
+                                      ):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID,
+                                   size=10,
+                                   price=30,
+                                   side='Sell',
+                                   trader='amo_2',
+                                   tforce=vega_pb2.Order.TimeInForce.GTT,
+                                   expireInSecs=600)
+    ord_id = CheckOrderOnStream(market=MarketID,
+                                trader='amo_2',
+                                size=10,
+                                price=30, status=vega_pb2.Order.Status.Active,
+                                ordRef=ord_ref_1,
+                                tforce=vega_pb2.Order.TimeInForce.GTT,
+                                ordtype=vega_pb2.Order.Type.LIMIT)
+    Amend_Order(market=MarketID,
+                trader='amo_2',
+                orderId=ord_id,
+                expireInSecs=-60)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='amo_2',
+                              size=10,
+                              price=30,
+                              status=vega_pb2.Order.Status.Expired,
+                              ordRef=ord_ref_1,
+                              tforce=vega_pb2.Order.TimeInForce.GTT,
+                              ordtype=vega_pb2.Order.Type.LIMIT,
+                              ) is not None
+
+
 def test_AmendPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                             Amend_Order,
                             Get_Order_ById):
@@ -103,8 +174,6 @@ def test_AmendSizeIncreaseGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                               tforce=vega.Order.TimeInForce.GTC,
                               ordtype=vega.Order.Type.LIMIT) is not None
 
-
-# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1588")
 
 def test_AmendSizeReduceGTCOrder(CheckOrderOnStream,
                                  Limit_Order_Submit,
@@ -172,7 +241,6 @@ def test_AmendInvSizeGTCOrder(CheckOrderOnStream,
                               ordtype=vega.Order.Type.LIMIT) is not None
 
 
-# @pytest.mark.skip(reason="Amend rewritten")
 def test_AmendSizeToZeroGTCOrder(CheckOrderOnStream,
                                  Limit_Order_Submit,
                                  Amend_Order,
@@ -255,8 +323,7 @@ def test_AmendTraderGTCOrder(CheckOrderOnStream,
 
 def test_AmendGTCToGTTOrder(CheckOrderOnStream,
                             Limit_Order_Submit,
-                            Amend_Order,
-                            Check_Amend_Order):
+                            Amend_Order):
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=10,
                                    price=30,
@@ -276,14 +343,6 @@ def test_AmendGTCToGTTOrder(CheckOrderOnStream,
                 # price=10,
                 timeInForce=vega.Order.TimeInForce.GTT,
                 expireInSecs=60)
-    # Check_Amend_Order(market=MarketID,
-    #                   trader='amo_1',
-    #                   orderId=ord_id,
-    #                   price=10,
-    #                   size=10,
-    #                   side='Sell',
-    #                   timeInForce=vega.Order.TimeInForce.GTT)
-
     assert CheckOrderOnStream(market=MarketID,
                               trader='amo_1',
                               size=10,
@@ -294,7 +353,6 @@ def test_AmendGTCToGTTOrder(CheckOrderOnStream,
                               ordtype=vega.Order.Type.LIMIT) is not None
 
 
-@pytest.mark.skip(reason="Amend rewritten")
 def test_AmendPriceDifferentPubKey(CheckOrderOnStream,
                                    Limit_Order_Submit,
                                    Amend_Order,
@@ -327,7 +385,6 @@ def test_AmendPriceDifferentPubKey(CheckOrderOnStream,
                               ordtype=vega.Order.Type.LIMIT) is not None
 
 
-@pytest.mark.skip(reason="Amend rewritten")
 def test_AmendPriceTaintedKey(CheckOrderOnStream,
                               Limit_Order_Submit,
                               grpc_stub_trd,
@@ -335,9 +392,6 @@ def test_AmendPriceTaintedKey(CheckOrderOnStream,
                               GenNewKeyAddFunds):
     wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     wcli.login('amo_1', conftest.good_pass)
-    # new_key = wcli.getkey(conftest.walletsPubKeys['amo_1'])
-    # if new_key.json()["key"].get('tainted'):
-    #     GenNewKeyAddFunds('amo_1', 10000000)
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=21,
                                    price=22,
@@ -359,19 +413,14 @@ def test_AmendPriceTaintedKey(CheckOrderOnStream,
             partyID=conftest.walletsPubKeys['amo_1'],
             marketID=MarketID,
             orderID=ord_id))
-    request.amendment.price = 15
+    request.amendment.price.value = 15
     response = grpc_stub_trd.PrepareAmendOrder(request)
-    json_resp = json.loads(
-        MessageToJson(response,
-                      including_default_value_fields=True))
-    print(json_resp)
-    # assert (json_resp['pendingOrder']['status'] == 'Active')
     r = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
                     conftest.walletsPubKeys['amo_1'])
     assert r.status_code == 403
     assert r.text == '{"error":"public key is tainted"}'
-    response = Get_Order_ById(ord_id)
-    print(response)
+    # response = Get_Order_ById(ord_id)
+    # print(response)
 
 
 @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1656")
@@ -403,3 +452,70 @@ def test_AmendPriceMarginCheckFail(CheckOrderOnStream,
                               ordRef=ord_ref_1,
                               tforce=vega.Order.TimeInForce.GTC,
                               ordtype=vega.Order.Type.LIMIT) is not None
+
+
+def test_AmendMarketOrderFail(CheckOrderOnStream,
+                              Market_Order_Submit,
+                              Amend_Order):
+    ord_ref = Market_Order_Submit(market=MarketID,
+                                  size=5,
+                                  side='Buy',
+                                  trader='amo_2',
+                                  tforce=vega_pb2.Order.TimeInForce.IOC)
+    ord_id = CheckOrderOnStream(market=MarketID,
+                                trader='amo_2',
+                                ordRef=ord_ref, size=5,
+                                status=vega_pb2.Order.Status.Stopped,
+                                tforce=vega_pb2.Order.TimeInForce.IOC,
+                                ordtype=vega_pb2.Order.Type.MARKET
+                                )
+    Amend_Order(market=MarketID,
+                trader='amo_3',
+                orderId=ord_id,
+                sizeDelta=10,
+                price=5)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='amo_2',
+                              ordRef=ord_ref, size=15,
+                              status=vega_pb2.Order.Status.Stopped,
+                              tforce=vega_pb2.Order.TimeInForce.IOC,
+                              ordtype=vega_pb2.Order.Type.MARKET
+                              ) is None
+    # conftest.orders['test_trader_1'].append(ord_ref)
+
+
+@pytest.mark.xfail(reason='https://github.com/vegaprotocol/vega/issues/1661')
+@pytest.mark.am
+def test_AmendPastExpireTIFGTTOrder(CheckOrderOnStream,
+                                    Limit_Order_Submit,
+                                    Exception_Amend_Order,
+                                    ):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID,
+                                   size=10,
+                                   price=30,
+                                   side='Sell',
+                                   trader='amo_2',
+                                   tforce=vega_pb2.Order.TimeInForce.GTT,
+                                   expireInSecs=600)
+    ord_id = CheckOrderOnStream(market=MarketID,
+                                trader='amo_2',
+                                size=10,
+                                price=30, status=vega_pb2.Order.Status.Active,
+                                ordRef=ord_ref_1,
+                                tforce=vega_pb2.Order.TimeInForce.GTT,
+                                ordtype=vega_pb2.Order.Type.LIMIT)
+    Exception_Amend_Order(market=MarketID,
+                          trader='amo_2',
+                          orderId=ord_id,
+                          timeInForce=vega_pb2.Order.TimeInForce.GTT,
+                          errMsg='invalid expiration datetime',
+                          expireInSecs=-60)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='amo_2',
+                              size=10,
+                              price=30,
+                              status=vega_pb2.Order.Status.Expired,
+                              ordRef=ord_ref_1,
+                              tforce=vega_pb2.Order.TimeInForce.GTT,
+                              ordtype=vega_pb2.Order.Type.LIMIT,
+                              ) is not None
