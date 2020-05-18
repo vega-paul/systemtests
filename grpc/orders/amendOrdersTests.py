@@ -1,9 +1,5 @@
 import base64
-import json
 import pytest
-
-from google.protobuf.json_format import MessageToJson
-
 import conftest
 from proto import vega
 from proto.api import trading as trd
@@ -55,29 +51,29 @@ def test_AmendSubExpireTimeGTTOrder(CheckOrderOnStream,
                                    price=30,
                                    side='Sell',
                                    trader='amo_2',
-                                   tforce=vega_pb2.Order.TimeInForce.GTT,
+                                   tforce=vega.Order.TimeInForce.GTT,
                                    expireInSecs=120)
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='amo_2',
                                 size=10,
-                                price=30, status=vega_pb2.Order.Status.Active,
+                                price=30, status=vega.Order.Status.Active,
                                 ordRef=ord_ref_1,
-                                tforce=vega_pb2.Order.TimeInForce.GTT,
-                                ordtype=vega_pb2.Order.Type.LIMIT)
+                                tforce=vega.Order.TimeInForce.GTT,
+                                ordtype=vega.Order.Type.LIMIT)
     newExpireTime = AddSubVegaTime(param_req)
     Amend_Order(market=MarketID,
                 trader='amo_2',
                 orderId=ord_id,
-                timeInForce=vega_pb2.Order.TimeInForce.GTT,
+                timeInForce=vega.Order.TimeInForce.GTT,
                 expireInSecs=param_req)
     assert CheckOrderOnStream(market=MarketID,
                               trader='amo_2',
                               size=10,
                               price=30,
-                              status=vega_pb2.Order.Status.Active,
+                              status=vega.Order.Status.Active,
                               ordRef=ord_ref_1,
-                              tforce=vega_pb2.Order.TimeInForce.GTT,
-                              ordtype=vega_pb2.Order.Type.LIMIT,
+                              tforce=vega.Order.TimeInForce.GTT,
+                              ordtype=vega.Order.Type.LIMIT,
                               expiresAt=newExpireTime) is not None
 
 
@@ -90,15 +86,15 @@ def test_AmendPastExpireNoTIFGTTOrder(CheckOrderOnStream,
                                    price=30,
                                    side='Sell',
                                    trader='amo_2',
-                                   tforce=vega_pb2.Order.TimeInForce.GTT,
+                                   tforce=vega.Order.TimeInForce.GTT,
                                    expireInSecs=600)
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='amo_2',
                                 size=10,
-                                price=30, status=vega_pb2.Order.Status.Active,
+                                price=30, status=vega.Order.Status.Active,
                                 ordRef=ord_ref_1,
-                                tforce=vega_pb2.Order.TimeInForce.GTT,
-                                ordtype=vega_pb2.Order.Type.LIMIT)
+                                tforce=vega.Order.TimeInForce.GTT,
+                                ordtype=vega.Order.Type.LIMIT)
     Amend_Order(market=MarketID,
                 trader='amo_2',
                 orderId=ord_id,
@@ -107,10 +103,10 @@ def test_AmendPastExpireNoTIFGTTOrder(CheckOrderOnStream,
                               trader='amo_2',
                               size=10,
                               price=30,
-                              status=vega_pb2.Order.Status.Expired,
+                              status=vega.Order.Status.Expired,
                               ordRef=ord_ref_1,
-                              tforce=vega_pb2.Order.TimeInForce.GTT,
-                              ordtype=vega_pb2.Order.Type.LIMIT,
+                              tforce=vega.Order.TimeInForce.GTT,
+                              ordtype=vega.Order.Type.LIMIT,
                               ) is not None
 
 
@@ -382,7 +378,7 @@ def test_AmendPriceDifferentPubKey(CheckOrderOnStream,
                               status=vega.Order.Status.Active,
                               ordRef=ord_ref_1,
                               tforce=vega.Order.TimeInForce.GTC,
-                              ordtype=vega.Order.Type.LIMIT) is not None
+                              ordtype=vega.Order.Type.LIMIT) is None
 
 
 def test_AmendPriceTaintedKey(CheckOrderOnStream,
@@ -461,13 +457,13 @@ def test_AmendMarketOrderFail(CheckOrderOnStream,
                                   size=5,
                                   side='Buy',
                                   trader='amo_2',
-                                  tforce=vega_pb2.Order.TimeInForce.IOC)
+                                  tforce=vega.Order.TimeInForce.IOC)
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='amo_2',
                                 ordRef=ord_ref, size=5,
-                                status=vega_pb2.Order.Status.Stopped,
-                                tforce=vega_pb2.Order.TimeInForce.IOC,
-                                ordtype=vega_pb2.Order.Type.MARKET
+                                status=vega.Order.Status.Stopped,
+                                tforce=vega.Order.TimeInForce.IOC,
+                                ordtype=vega.Order.Type.MARKET
                                 )
     Amend_Order(market=MarketID,
                 trader='amo_3',
@@ -477,9 +473,9 @@ def test_AmendMarketOrderFail(CheckOrderOnStream,
     assert CheckOrderOnStream(market=MarketID,
                               trader='amo_2',
                               ordRef=ord_ref, size=15,
-                              status=vega_pb2.Order.Status.Stopped,
-                              tforce=vega_pb2.Order.TimeInForce.IOC,
-                              ordtype=vega_pb2.Order.Type.MARKET
+                              status=vega.Order.Status.Stopped,
+                              tforce=vega.Order.TimeInForce.IOC,
+                              ordtype=vega.Order.Type.MARKET
                               ) is None
     # conftest.orders['test_trader_1'].append(ord_ref)
 
@@ -495,27 +491,27 @@ def test_AmendPastExpireTIFGTTOrder(CheckOrderOnStream,
                                    price=30,
                                    side='Sell',
                                    trader='amo_2',
-                                   tforce=vega_pb2.Order.TimeInForce.GTT,
+                                   tforce=vega.Order.TimeInForce.GTT,
                                    expireInSecs=600)
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='amo_2',
                                 size=10,
-                                price=30, status=vega_pb2.Order.Status.Active,
+                                price=30, status=vega.Order.Status.Active,
                                 ordRef=ord_ref_1,
-                                tforce=vega_pb2.Order.TimeInForce.GTT,
-                                ordtype=vega_pb2.Order.Type.LIMIT)
+                                tforce=vega.Order.TimeInForce.GTT,
+                                ordtype=vega.Order.Type.LIMIT)
     Exception_Amend_Order(market=MarketID,
                           trader='amo_2',
                           orderId=ord_id,
-                          timeInForce=vega_pb2.Order.TimeInForce.GTT,
+                          timeInForce=vega.Order.TimeInForce.GTT,
                           errMsg='invalid expiration datetime',
                           expireInSecs=-60)
     assert CheckOrderOnStream(market=MarketID,
                               trader='amo_2',
                               size=10,
                               price=30,
-                              status=vega_pb2.Order.Status.Expired,
+                              status=vega.Order.Status.Expired,
                               ordRef=ord_ref_1,
-                              tforce=vega_pb2.Order.TimeInForce.GTT,
-                              ordtype=vega_pb2.Order.Type.LIMIT,
+                              tforce=vega.Order.TimeInForce.GTT,
+                              ordtype=vega.Order.Type.LIMIT,
                               ) is not None
