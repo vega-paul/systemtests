@@ -290,7 +290,7 @@ def test_MarketBestBid(grpc_stub_trd_data,
         # jsons['marketData']['bestOfferPrice'])) / 2))
 
 
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1667")
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1667")
 def test_MarketBestAsk(grpc_stub_trd_data,
                        Limit_Order_Submit):
     Limit_Order_Submit(market=MarketID, size=25,
