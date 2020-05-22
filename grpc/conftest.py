@@ -13,6 +13,7 @@ import time
 
 from typing import Any, Dict, List
 from google.protobuf.json_format import MessageToJson
+from google.protobuf.empty_pb2 import Empty
 
 from proto import (
     governance as gov,
@@ -39,7 +40,6 @@ ENVS = {
 }
 
 ENV = "local"
-
 
 walletsPubKeys = {}
 orders = {}
@@ -110,15 +110,15 @@ def accounts_subscribe_req(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
-def margins_subscribe_req(grpc_stub_trd_data):
-    def _margins_subscribe_req(market, pubKey, asset):
-        accounts_sub_req = trd.AccountsSubscribeRequest(
-            marketID=market, partyID=pubKey, asset=asset)
-        accounts_sub_req.type = vega_pb2.AccountType.GENERAL
-        return grpc_stub_trd_data.AccountsSubscribe(
-            accounts_sub_req, timeout=3)
+def marginlevs_subscribe_req(grpc_stub_trd_data):
+    def _marginlevs_subscribe_req(market, pubKey):
+        margins_sub_req = trd.MarginLevelsSubscribeRequest(
+            marketID=market, partyID=pubKey)
 
-    return _margins_subscribe_req
+        return grpc_stub_trd_data.MarginLevelsSubscribe(
+            margins_sub_req, timeout=5)
+
+    return _marginlevs_subscribe_req
 
 
 @pytest.fixture(scope='module')
@@ -130,6 +130,16 @@ def positions_subscribe_req(grpc_stub_trd_data):
             pos_sub_req, timeout=3)
 
     return _positions_subscribe_req
+
+
+@pytest.fixture(scope='module')
+def transfers_subscribe_req(grpc_stub_trd_data):
+    def _transfers_subscribe_req():
+        gpe = Empty()
+        return grpc_stub_trd_data.TransferResponsesSubscribe(
+            gpe, timeout=3)
+
+    return _transfers_subscribe_req
 
 
 @pytest.fixture(scope='module')
@@ -562,20 +572,31 @@ def CheckOrderOnStream(orders_subscribe_req):
                 for i in range(0, len(ordStream.orders)):
                     # print(ordStream.orders[i])
                     if ordStream.orders[i].reference == ordRef:
-                        assert ordStream.orders[i].status == status
-                        assert ordStream.orders[i].type == ordtype
-                        assert ordStream.orders[i].timeInForce == tforce
+                        assert ordStream.orders[i].status == status, \
+                            "Order status mismatch"
+                        assert ordStream.orders[i].type == ordtype, \
+                            "Order type mismatch"
+                        assert ordStream.orders[i].timeInForce == tforce, \
+                            "Order TiF mismatch"
                         if price:
-                            assert ordStream.orders[i].price == price
+                            assert ordStream.orders[i].price == price, \
+                                "Order Price mismatch"
                         if size:
-                            assert ordStream.orders[i].size == size
+                            assert ordStream.orders[i].size == size, \
+                                "Order Size mismatch"
                         if remaining:
-                            assert ordStream.orders[i].remaining == remaining
+                            assert \
+                                ordStream.orders[i].remaining == remaining, \
+                                "Order remaining mismatch"
                         if reason:
                             # print(ordStream.orders[i].reason)
-                            assert ordStream.orders[i].reason == reason
+                            assert \
+                                ordStream.orders[i].reason == reason, \
+                                "Order Reason mismatch"
                         if expiresAt:
-                            assert ordStream.orders[i].expiresAt == expiresAt
+                            assert \
+                                ordStream.orders[i].expiresAt == expiresAt, \
+                                "Order expiresAt mismatch"
                         return ordStream.orders[i].id
                 break
         except grpc.RpcError as e:
@@ -1219,16 +1240,177 @@ def GetIdAssertProposal():
         jsons = json.loads(
             MessageToJson(resp, including_default_value_fields=True))
         print(jsons)
-        # uncomment when bug fixed #1635
-        # if ref:
-        #     assert jsons['proposal']['reference'] == ref
-        # if state:
-        #     assert jsons['proposal']['state'] == 'OPEN'
-        # assert jsons['proposal']['ID'] != ''
-        # if partyId and partyId in conftest.walletsPubKeys:
-        #     assert jsons['proposal']['partyID'] ==
-        #     conftest.walletsPubKeys[partyId]
-        # remove ['proposal'] when fixed
+        # remove extra['proposal'] when fixed when bug fixed #1635
+        if ref:
+            assert jsons['proposal']['proposal']['reference'] == ref
+        if state:
+            assert jsons['proposal']['proposal']['state'] == state
+        assert jsons['proposal']['proposal']['ID'] != ''
+        if partyId and partyId in walletsPubKeys:
+            assert jsons['proposal']['proposal']['partyID'] == \
+                   walletsPubKeys[partyId]
         return jsons['proposal']['proposal']['ID']
 
     return _GetIdAssertProposal
+
+
+@pytest.fixture(scope='module')
+def CheckTransfers(transfers_subscribe_req):
+    def _CheckTransfers():
+        trans_sub = transfers_subscribe_req()
+
+        for tsub in trans_sub:
+            print(dir(tsub))
+            print(tsub)
+            assert tsub == 'abc'
+
+    return _CheckTransfers
+
+
+@pytest.fixture(scope='module')
+def CheckSubMarginLevels(margins_subscribe_req):
+    def _CheckMarginLevels(marketId,
+                           party,
+                           asset,
+                           initMargin):
+        m_sub = margins_subscribe_req(marketId, party)
+        for lev in m_sub:
+            assert lev.asset == asset
+            assert lev.initialMargin == int(initMargin)
+
+    return _CheckMarginLevels
+
+
+@pytest.fixture(scope='module')
+def CheckMarginLevels(grpc_stub_trd_data):
+    def _CheckMarginLevels(market, pubKey, asset, initMargin):
+        margin_lev_req = trd.MarginLevelsRequest(
+            marketID=market,
+            partyID=pubKey)
+
+        resp = grpc_stub_trd_data.MarginLevels(
+            margin_lev_req)
+        jsons = json.loads(
+            MessageToJson(resp, including_default_value_fields=True))
+        # print(dir(lev))
+        print(jsons)
+        checked = False
+        for i in range(0, len(jsons['marginLevels'])):
+            if jsons['marginLevels'][i]['asset'] == asset:
+                assert jsons['marginLevels'][i]['initialMargin'] == initMargin
+                checked = True
+        assert checked, "Margin levels not found"
+
+    return _CheckMarginLevels
+
+
+@pytest.fixture(scope='module')
+def AssertMarkPrice(grpc_stub_trd_data):
+    def _AssertMarkPrice(marketId,
+                         new_price):
+        request = trd.MarketsDataResponse()
+        response = grpc_stub_trd_data.MarketsData(request)
+        if response:
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True))
+            print(jsons)
+            checked = False
+            for i in range(0, len(jsons['marketsData'])):
+                if jsons['marketsData'][i]['market'] == marketId:
+                    assert jsons['marketsData'][i]['markPrice'] == new_price
+                    checked = True
+            assert checked, "No Mark Price"
+        else:
+            assert False, "No Mark Price"
+
+    return _AssertMarkPrice
+
+
+@pytest.fixture(scope='module')
+def CheckTradeByOrderId(grpc_stub_trd_data):
+    def _CheckTradeByOrderId(direction,
+                             orderId,
+                             buyer=None,
+                             seller=None,
+                             price=None,
+                             size=None):
+        request = trd.TradesByOrderRequest(orderID=orderId)
+        try:
+            response = grpc_stub_trd_data.TradesByOrder(request)
+        except grpc.RpcError as e:
+            assert False, str(e)
+        jsons = json.loads(MessageToJson(response,
+                                         including_default_value_fields=True))
+        if direction.lower() == 'sell':
+            assert (jsons['trades'][0]['sellOrder'] == orderId)
+        elif direction.lower() == 'buy':
+            assert (jsons['trades'][0]['buyOrder'] == orderId)
+        if buyer:
+            assert (jsons['trades'][0]['buyer'] ==
+                    walletsPubKeys[buyer])
+        if seller:
+            assert (jsons['trades'][0]['seller'] ==
+                    walletsPubKeys[seller])
+        if price:
+            assert (jsons['trades'][0]['price'] == price)
+        if size:
+            assert (jsons['trades'][0]['size'] == size)
+
+    return _CheckTradeByOrderId
+
+
+@pytest.fixture(scope='module')
+def CheckMarketAcctBal(grpc_stub_trd_data):
+    def _CheckMarketAcctBal(marketId,
+                            acctype,
+                            asset,
+                            balance):
+        req = trd.MarketAccountsRequest(marketID=marketId,
+                                        asset=asset)
+        response = grpc_stub_trd_data.MarketAccounts(req)
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
+        print(jsons)
+        checked = False
+        for i in range(0, len(jsons['accounts'])):
+            if jsons['accounts'][i]['type'] == acctype:
+                assert jsons['accounts'][i]['asset'] == 'VUSD'
+                assert jsons['accounts'][i]['balance'] == balance
+                checked = True
+        assert checked, "No account found"
+
+    return _CheckMarketAcctBal
+
+
+@pytest.fixture(scope='module')
+def AssertLastTrade(grpc_stub_trd_data):
+    def _AssertLastTrade(marketId,
+                         price,
+                         buyer,
+                         seller,
+                         size):
+
+        request = trd.LastTradeRequest(marketID=marketId)
+        response = grpc_stub_trd_data.LastTrade(request)
+        jsons = json.loads(MessageToJson(response,
+                                         including_default_value_fields=True))
+        print(jsons)
+        if marketId:
+            assert (jsons['trade']['marketID'] ==
+                    marketId)
+        if price:
+            assert jsons['trade']['price'] == price
+        if buyer:
+            if buyer in walletsPubKeys:
+                assert jsons['trade']['buyer'] == walletsPubKeys[buyer]
+            else:
+                assert jsons['trade']['buyer'] == buyer
+        if seller:
+            if seller in walletsPubKeys:
+                assert jsons['trade']['seller'] == walletsPubKeys[seller]
+            else:
+                assert jsons['trade']['seller'] == seller
+        if size:
+            assert jsons['trade']['size'] == size
+
+    return _AssertLastTrade

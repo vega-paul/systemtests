@@ -98,4 +98,5 @@ message Vote {
   string partyID    = 1;
   Value  value      = 2;
   string proposalID = 3;
+  int64  timestamp  = 4;
 }

@@ -1,13 +1,10 @@
 import json
 import pytest
 import time
-
 from google.protobuf.json_format import MessageToJson
-
 import conftest
 from proto import vega
 from proto.api import trading as trd
-
 
 vt_req = trd.VegaTimeResponse()
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
@@ -61,24 +58,9 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         print(trder, "- ", conftest.walletsPubKeys[trder])
 
 
-# def test_LastTrade(grpc_stub_trd_data):
-#       from trading_pb2 import LastTradeRequest
-
-# def test_LastTrade(grpc_stub_trd_data):
-#       from trading_pb2 import LastTradeRequest
-#       request = LastTradeRequest(marketID='VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67')
-#       response = grpc_stub_trd_data.LastTrade(request)
-#       jsons = json.loads(MessageToJson(response,
-#       including_default_value_fields=True))
-#       print (jsons)
-#       assert(jsons['trade']['marketID']  ==
-#       'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67')
-#       assert(jsons['trade']['price']  == '11')
-#       assert(jsons['trade']['buyer']  == 'tt_1')
-#       assert(jsons['trade']['seller']  == 'tt_2')
-#       assert(jsons['trade']['size']  == '19')
-def test_TradesByGTCBuyOrder(grpc_stub_trd_data, CheckOrderOnStream,
-                             Limit_Order_Submit):
+def test_TradeGTC_ToGTC(grpc_stub_trd_data, CheckOrderOnStream,
+                        Limit_Order_Submit,
+                        CheckTradeByOrderId):
     Limit_Order_Submit(market=MarketID,
                        size=19,
                        price=100,
@@ -101,24 +83,20 @@ def test_TradesByGTCBuyOrder(grpc_stub_trd_data, CheckOrderOnStream,
                                 ordtype=vega.Order.Type.LIMIT)
 
     assert ord_id is not None
-
-    request = trd.TradesByOrderRequest(orderID=ord_id)
-    response = grpc_stub_trd_data.TradesByOrder(request)
-    jsons = json.loads(MessageToJson(response,
-                                     including_default_value_fields=True))
-    assert (len(jsons['trades']) > 0)
-    assert (jsons['trades'][0]['sellOrder'] == ord_id)
-    assert (jsons['trades'][0]['buyer'] ==
-            conftest.walletsPubKeys['tt_1'])
-    assert (jsons['trades'][0]['seller'] ==
-            conftest.walletsPubKeys['tt_2'])
-    assert (jsons['trades'][0]['price'] == '100')
-    assert (jsons['trades'][0]['size'] == '19')
+    CheckTradeByOrderId(
+        direction='sell',
+        orderId=ord_id,
+        buyer='tt_1',
+        seller='tt_2',
+        price='100',
+        size='19'
+    )
 
 
-def test_TradesByGTTBuyOrder(grpc_stub_trd_data,
-                             Limit_Order_Submit,
-                             CheckOrderOnStream):
+def test_TradeGTT_ToGTT(grpc_stub_trd_data,
+                        Limit_Order_Submit,
+                        CheckOrderOnStream,
+                        CheckTradeByOrderId):
     Limit_Order_Submit(market=MarketID,
                        size=50,
                        price=100,
@@ -143,27 +121,21 @@ def test_TradesByGTTBuyOrder(grpc_stub_trd_data,
         tforce=vega.Order.TimeInForce.GTT,
         ordtype=vega.Order.Type.LIMIT)
     assert ord_id is not None
-
-    request = trd.TradesByOrderRequest(orderID=ord_id)
-    response = grpc_stub_trd_data.TradesByOrder(request)
-    jsons = json.loads(MessageToJson(response,
-                                     including_default_value_fields=True))
-    assert (jsons['trades'][0]['sellOrder']
-            == ord_id)
-    assert (jsons['trades'][0]['buyer']
-            == conftest.walletsPubKeys['tt_1'])
-    assert (jsons['trades'][0]['seller']
-            == conftest.walletsPubKeys['tt_2'])
-    assert (jsons['trades'][0]['price']
-            == '100')
-    assert (jsons['trades'][0]['size']
-            == '50')
+    CheckTradeByOrderId(
+        direction='sell',
+        orderId=ord_id,
+        buyer='tt_1',
+        seller='tt_2',
+        price='100',
+        size='50'
+    )
 
 
-def test_TradesByIOCBuyOrder(grpc_stub_trd_data,
-                             Limit_Order_Submit,
-                             Market_Order_Submit,
-                             CheckOrderOnStream):
+def test_TradeGTC_ToIOC(grpc_stub_trd_data,
+                        Limit_Order_Submit,
+                        Market_Order_Submit,
+                        CheckOrderOnStream,
+                        CheckTradeByOrderId):
     Limit_Order_Submit(
         market=MarketID,
         size=50,
@@ -186,23 +158,21 @@ def test_TradesByIOCBuyOrder(grpc_stub_trd_data,
         ordtype=vega.Order.Type.MARKET)
     assert isinstance(ord_id, str)
 
-    request = trd.TradesByOrderRequest(orderID=ord_id)
-    response = grpc_stub_trd_data.TradesByOrder(request)
-    jsons = json.loads(MessageToJson(response,
-                                     including_default_value_fields=True))
-    assert (jsons['trades'][0]['sellOrder'] == ord_id)
-    assert (jsons['trades'][0]['buyer'] ==
-            conftest.walletsPubKeys['tt_1'])
-    assert (jsons['trades'][0]['seller'] ==
-            conftest.walletsPubKeys['tt_2'])
-    assert (jsons['trades'][0]['price'] == '100')
-    assert (jsons['trades'][0]['size'] == '50')
+    CheckTradeByOrderId(
+        direction='sell',
+        orderId=ord_id,
+        buyer='tt_1',
+        seller='tt_2',
+        price='100',
+        size='50'
+    )
 
 
-def test_TradesByFOKBuyOrder(grpc_stub_trd_data,
-                             Market_Order_Submit,
-                             CheckOrderOnStream,
-                             Limit_Order_Submit):
+def test_TradeGTC_ToFOK(grpc_stub_trd_data,
+                        Market_Order_Submit,
+                        CheckOrderOnStream,
+                        Limit_Order_Submit,
+                        CheckTradeByOrderId):
     Limit_Order_Submit(market=MarketID,
                        size=20,
                        price=100,
@@ -220,17 +190,14 @@ def test_TradesByFOKBuyOrder(grpc_stub_trd_data,
         status=vega.Order.Status.Filled,
         tforce=vega.Order.TimeInForce.FOK,
         ordtype=vega.Order.Type.MARKET)
-    request = trd.TradesByOrderRequest(orderID=ord_id)
-    response = grpc_stub_trd_data.TradesByOrder(request)
-    jsons = json.loads(MessageToJson(response,
-                                     including_default_value_fields=True))
-    assert (jsons['trades'][0]['sellOrder'] == ord_id)
-    assert (jsons['trades'][0]['buyer'] ==
-            conftest.walletsPubKeys['tt_1'])
-    assert (jsons['trades'][0]['seller'] ==
-            conftest.walletsPubKeys['tt_2'])
-    assert (jsons['trades'][0]['price'] == '100')
-    assert (jsons['trades'][0]['size'] == '20')
+    CheckTradeByOrderId(
+        direction='sell',
+        orderId=ord_id,
+        buyer='tt_1',
+        seller='tt_2',
+        price='100',
+        size='20'
+    )
 
 
 def test_TradesByParty(grpc_stub_trd_data):
@@ -269,7 +236,8 @@ def test_PositionsByParty(grpc_stub_trd_data):
 
 
 def test_CloseOutTradeGen(Limit_Order_Submit,
-                          Market_Order_Submit):
+                          Market_Order_Submit,
+                          CheckTransfers):
     for i in range(0, 50):
         Limit_Order_Submit(market=MarketID,
                            size=2,
@@ -317,6 +285,7 @@ def test_CloseOutTradeGen(Limit_Order_Submit,
                        trader='tt_2',
                        tforce=vega.Order.TimeInForce.GTT,
                        expireInSecs=120)
+    # CheckTransfers()
     time.sleep(20)
 
 
@@ -328,7 +297,10 @@ def test_TradesByMarket(grpc_stub_trd_data):
     assert (len(jsons['trades']) > 0)
 
 
-def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data):
+def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data,
+                                              CheckMarketAcctBal,
+                                              AssertMarkPrice,
+                                              AssertLastTrade):
     request = trd.TradesByPartyRequest(
         partyID=conftest.walletsPubKeys['tt_1'])
     response = grpc_stub_trd_data.TradesByParty(request)
@@ -368,7 +340,7 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data):
             net_ords_cnt += 1
             assert jsons['orders'][i]['side'] == 'Sell'
             assert jsons['orders'][i]['status'] == 'Filled'
-            assert jsons['orders'][i]['reference']\
+            assert jsons['orders'][i]['reference'] \
                 .startswith('distressed')
             assert jsons['orders'][i]['timeInForce'] == 'FOK'
             assert jsons['orders'][i]['remaining'] == '0'
@@ -399,6 +371,53 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data):
             if jsons['accounts'][i]['asset'] == 'VUSD':
                 assert jsons['accounts'][i]['balance'] == '0', \
                     "Balance not 0 for: %s" % jsons['accounts'][i]['asset']
-
     else:
         assert False
+    CheckMarketAcctBal(marketId=MarketID,
+                       acctype='INSURANCE',
+                       asset='VUSD',
+                       balance='1000')
+    AssertMarkPrice(MarketID, '150')
+    AssertLastTrade(marketId=MarketID,
+                    price='100',
+                    buyer='network',
+                    seller='tt_5',
+                    size='75')
+
+
+def test_TradeGTT_ToIOC(grpc_stub_trd_data,
+                        Limit_Order_Submit,
+                        CheckOrderOnStream,
+                        CheckTradeByOrderId):
+    Limit_Order_Submit(market=MarketID,
+                       size=50,
+                       price=100,
+                       side='Buy',
+                       trader='tt_1',
+                       tforce=vega.Order.TimeInForce.GTT,
+                       expireInSecs=120)
+    ord_ref = Limit_Order_Submit(
+        market=MarketID,
+        size=50,
+        price=100,
+        side='Sell',
+        trader='tt_2',
+        tforce=vega.Order.TimeInForce.GTT,
+        expireInSecs=120)
+    ord_id = CheckOrderOnStream(
+        market=MarketID,
+        trader='tt_2',
+        ordRef=ord_ref,
+        size=50,
+        status=vega.Order.Status.Filled,
+        tforce=vega.Order.TimeInForce.GTT,
+        ordtype=vega.Order.Type.LIMIT)
+    assert ord_id is not None
+    CheckTradeByOrderId(
+        direction='sell',
+        orderId=ord_id,
+        buyer='tt_1',
+        seller='tt_2',
+        price='100',
+        size='50'
+    )

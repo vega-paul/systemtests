@@ -47,14 +47,15 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                                          'test_trader_5', 'test_trader_6',
                                          'test_trader_7']):
     for trader in traders:
-        token = wallet_create_auth(trader, conftest.good_pass)
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
         req = trd.NotifyTraderAccountRequest(
-            notif=vega.NotifyTraderAccount(traderID=token, amount=10000000)
+            notif=vega.NotifyTraderAccount(traderID=pubKey, amount=10000000)
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert response.submitted
-        conftest.walletsPubKeys[trader] = token
+        conftest.walletsPubKeys[trader] = pubKey
         conftest.orders[trader] = []
+        print(trader, " - ", pubKey)
 
 
 def test_StoppedFOK_NonMatch(Market_Order_Submit, CheckOrderOnStream):
@@ -88,28 +89,44 @@ def test_RejectedFOK_MarginCheckFail(Market_Order_Submit, CheckOrderOnStream):
 
 
 def test_FilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
-                        CheckOrderOnStream):
-    Limit_Order_Submit(market=MarketID, size=15,
-                       price=11,
+                        CheckOrderOnStream,
+                        CheckMarginLevels,
+                        CheckTransfers,
+                        AssertMarkPrice):
+    Limit_Order_Submit(market=MarketID, size=5,
+                       price=100,
                        side='Buy',
                        trader='test_trader_5',
                        tforce=vega.Order.TimeInForce.GTC)
-    ord_ref = Market_Order_Submit(market=MarketID, size=15,
+    time.sleep(2)
+    CheckMarginLevels(MarketID,
+                      conftest.walletsPubKeys['test_trader_5'],
+                      asset='VUSD',
+                      initMargin='445237')
+    ord_ref = Market_Order_Submit(market=MarketID, size=5,
                                   side='Sell',
                                   trader='george',
                                   tforce=vega.Order.TimeInForce.FOK)
     assert CheckOrderOnStream(market=MarketID,
                               trader='george',
                               ordRef=ord_ref,
-                              size=15,
+                              size=5,
                               status=vega.Order.Status.Filled,
                               tforce=vega.Order.TimeInForce.FOK,
                               ordtype=vega.Order.Type.MARKET) is not None
     conftest.orders['george'].append(ord_ref)
 
+    # CheckTransfers()
+    time.sleep(2)
+    AssertMarkPrice(MarketID, '100')
+    CheckMarginLevels(MarketID,
+                      conftest.walletsPubKeys['george'],
+                      asset='VUSD',
+                      initMargin='33')
+
 
 def test_StoppedFOK_MatchPartially(Market_Order_Submit, Limit_Order_Submit,
-                                   CheckOrderOnStream):
+                                   CheckOrderOnStream, AssertMarkPrice):
     Limit_Order_Submit(market=MarketID, size=15,
                        price=11,
                        side='Buy',
@@ -126,9 +143,12 @@ def test_StoppedFOK_MatchPartially(Market_Order_Submit, Limit_Order_Submit,
                               status=vega.Order.Status.Stopped,
                               tforce=vega.Order.TimeInForce.FOK,
                               ordtype=vega.Order.Type.MARKET) is not None
+    AssertMarkPrice(MarketID, '100')
 
 
-def test_StoppedIOC_NonMatch(CheckOrderOnStream, Market_Order_Submit):
+def test_StoppedIOC_NonMatch(CheckOrderOnStream,
+                             Market_Order_Submit,
+                             AssertMarkPrice):
     ord_ref = Market_Order_Submit(market=MarketID, size=100,
                                   side='Buy',
                                   trader='test_trader_1',
@@ -141,9 +161,11 @@ def test_StoppedIOC_NonMatch(CheckOrderOnStream, Market_Order_Submit):
                               tforce=vega.Order.TimeInForce.IOC,
                               ordtype=vega.Order.Type.MARKET) is not None
     conftest.orders['test_trader_1'].append(ord_ref)
+    AssertMarkPrice(MarketID, '100')
 
 
-def test_StoppedIOC_PartialMatch(CheckOrderOnStream, Market_Order_Submit):
+def test_StoppedIOC_PartialMatch(CheckOrderOnStream, Market_Order_Submit,
+                                 AssertMarkPrice):
     ord_ref = Market_Order_Submit(market=MarketID, size=100,
                                   side='Buy',
                                   trader='test_trader_1',
@@ -161,10 +183,12 @@ def test_StoppedIOC_PartialMatch(CheckOrderOnStream, Market_Order_Submit):
                               tforce=vega.Order.TimeInForce.IOC,
                               ordtype=vega.Order.Type.MARKET) is not None
     conftest.orders['test_trader_1'].append(ord_ref)
+    AssertMarkPrice(MarketID, '100')
 
 
 def test_RejectedIOC_MarginCheckFail(CheckOrderOnStream,
-                                     Market_Order_Submit):
+                                     Market_Order_Submit,
+                                     AssertMarkPrice):
     ord_ref = Market_Order_Submit(market=MarketID,
                                   size=100000000000,
                                   side='Buy',
@@ -179,12 +203,13 @@ def test_RejectedIOC_MarginCheckFail(CheckOrderOnStream,
                               reason=vega.OrderError.MARGIN_CHECK_FAILED
                               ) is not None
     conftest.orders['test_trader_1'].append(ord_ref)
+    AssertMarkPrice(MarketID, '11')
 
 
 def test_FilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
-                        Market_Order_Submit):
+                        Market_Order_Submit, AssertMarkPrice):
     Limit_Order_Submit(market=MarketID, size=5,
-                       price=11,
+                       price=15,
                        side='Buy',
                        trader='test_trader_5',
                        tforce=vega.Order.TimeInForce.GTC)
@@ -200,28 +225,33 @@ def test_FilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
                               tforce=vega.Order.TimeInForce.IOC,
                               ordtype=vega.Order.Type.MARKET,
                               ordRef=ord_ref, size=5) is not None
+    time.sleep(2)
+    AssertMarkPrice(MarketID, '15')
 
 
-def test_PartiallyFilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
-                                 Market_Order_Submit):
-    Limit_Order_Submit(market=MarketID, size=5, price=21,
-                       side='Buy',
-                       trader='test_trader_5',
-                       tforce=vega.Order.TimeInForce.GTC)
+# def test_PartiallyFilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
+#                                  Market_Order_Submit, AssertMarkPrice):
+#     Limit_Order_Submit(market=MarketID, size=5, price=21,
+#                        side='Buy',
+#                        trader='test_trader_5',
+#                        tforce=vega.Order.TimeInForce.GTC)
+#
+#     ord_ref = Market_Order_Submit(market=MarketID,
+#                                   size=15,
+#                                   side='Sell',
+#                                   trader='george',
+#                                   tforce=vega.Order.TimeInForce.IOC)
+#     assert CheckOrderOnStream(market=MarketID, trader='george',
+#                               status=vega.Order.Status.PartiallyFilled,
+#                               tforce=vega.Order.TimeInForce.IOC,
+#                               ordtype=vega.Order.Type.MARKET,
+#                               ordRef=ord_ref, size=15) is not None
+#     time.sleep(5)
+#     AssertMarkPrice(MarketID, '21')
 
-    ord_ref = Market_Order_Submit(market=MarketID,
-                                  size=1500,
-                                  side='Sell',
-                                  trader='george',
-                                  tforce=vega.Order.TimeInForce.IOC)
-    assert CheckOrderOnStream(market=MarketID, trader='george',
-                              status=vega.Order.Status.PartiallyFilled,
-                              tforce=vega.Order.TimeInForce.IOC,
-                              ordtype=vega.Order.Type.MARKET,
-                              ordRef=ord_ref, size=1500) is not None
 
-
-def test_ActiveGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
+def test_ActiveGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
+                        AssertMarkPrice):
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=21,
                                    price=22,
@@ -236,6 +266,9 @@ def test_ActiveGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
                               tforce=vega.Order.TimeInForce.GTC,
                               ordtype=vega.Order.Type.LIMIT) is not None
     conftest.orders['test_trader_2'].append(ord_ref_1)
+    time.sleep(4)
+    # uncomment when mark price bug fixed
+    # AssertMarkPrice(MarketID, '21')
 
 
 def test_RejectedGTC_MarginCheckFail(CheckOrderOnStream,
@@ -257,7 +290,8 @@ def test_RejectedGTC_MarginCheckFail(CheckOrderOnStream,
     conftest.orders['test_trader_2'].append(ord_ref_1)
 
 
-def test_FilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
+def test_FilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
+                        AssertMarkPrice):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
                                    trader='test_trader_5',
@@ -279,9 +313,12 @@ def test_FilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
                               ordRef=ord_ref_1,
                               tforce=vega.Order.TimeInForce.GTC,
                               ordtype=vega.Order.Type.LIMIT) is not None
+    time.sleep(2)
+    AssertMarkPrice(MarketID, '25')
 
 
-def test_PartiallyFilledGTC(CheckOrderOnStream, Limit_Order_Submit):
+def test_PartiallyFilledGTC(CheckOrderOnStream, Limit_Order_Submit,
+                            AssertMarkPrice):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=300, price=33,
                                    side='Buy',
                                    trader='test_trader_5',
@@ -304,9 +341,12 @@ def test_PartiallyFilledGTC(CheckOrderOnStream, Limit_Order_Submit):
                               ordRef=ord_ref_1,
                               tforce=vega.Order.TimeInForce.GTC,
                               ordtype=vega.Order.Type.LIMIT) is not None
+    # uncomment when mark price bug fixed
+    # AssertMarkPrice(MarketID, '33')
 
 
-def test_FilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit):
+def test_FilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
+                        AssertMarkPrice):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=500, price=38,
                                    side='Buy',
                                    trader='test_trader_3',
@@ -331,6 +371,8 @@ def test_FilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit):
                               tforce=vega.Order.TimeInForce.GTT,
                               ordtype=vega.Order.Type.LIMIT) is not None
     conftest.orders['test_trader_4'].append(oref)
+    # ucomment when mark price bug fixed
+    # AssertMarkPrice(MarketID, '38')
     # assert CheckOrderOnStream(market=MarketID, trader='test_trader_4',
     # ordRef=ord_ref_2,
     #                          size=19,price=11,
@@ -360,7 +402,8 @@ def test_FilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit):
 #       assert(jsons['trade']['seller']  == 'test_trader_2')
 
 
-def test_ExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit):
+def test_ExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
+                         AssertMarkPrice):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=300, price=40,
                                    side='Sell',
                                    trader='test_trader_5',
@@ -374,7 +417,7 @@ def test_ExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit):
                               ordRef=ord_ref_1,
                               tforce=vega.Order.TimeInForce.GTT,
                               ordtype=vega.Order.Type.LIMIT) is not None
-
+    AssertMarkPrice(MarketID, '38')
 
 # @pytest.mark.xfail(reason="Issue #809")
 # def test_OrderByReference(grpc_stub_trd_data, Market_Order_Submit):

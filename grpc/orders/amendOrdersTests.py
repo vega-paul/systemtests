@@ -4,7 +4,6 @@ import conftest
 from proto import vega
 from proto.api import trading as trd
 
-
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 
 
@@ -36,6 +35,35 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     assert (str(response).rstrip('\n') == "submitted: true")
     conftest.walletsPubKeys['amo_3'] = pubKey
     print('amo_3 - ', pubKey)
+
+
+def test_AmendMarketOrderFail(CheckOrderOnStream,
+                              Market_Order_Submit,
+                              Amend_Order):
+    ord_ref = Market_Order_Submit(market=MarketID,
+                                  size=15,
+                                  side='Buy',
+                                  trader='amo_2',
+                                  tforce=vega.Order.TimeInForce.IOC)
+    ord_id = CheckOrderOnStream(market=MarketID,
+                                trader='amo_2',
+                                ordRef=ord_ref, size=15,
+                                status=vega.Order.Status.Stopped,
+                                tforce=vega.Order.TimeInForce.IOC,
+                                ordtype=vega.Order.Type.MARKET
+                                )
+    Amend_Order(market=MarketID,
+                trader='amo_3',
+                orderId=ord_id,
+                sizeDelta=10,
+                price=5)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='amo_2',
+                              ordRef=ord_ref, size=15,
+                              status=vega.Order.Status.Stopped,
+                              tforce=vega.Order.TimeInForce.IOC,
+                              ordtype=vega.Order.Type.MARKET
+                              ) is None
 
 
 @pytest.mark.parametrize("param_req", [60,
@@ -75,6 +103,13 @@ def test_AmendSubExpireTimeGTTOrder(CheckOrderOnStream,
                               tforce=vega.Order.TimeInForce.GTT,
                               ordtype=vega.Order.Type.LIMIT,
                               expiresAt=newExpireTime) is not None
+
+
+'''
+Amends a GTT order setting the expiresAt to current
+time - 60 seconds:
+Result: Order Status will be set to Expired
+'''
 
 
 def test_AmendPastExpireNoTIFGTTOrder(CheckOrderOnStream,
@@ -450,38 +485,15 @@ def test_AmendPriceMarginCheckFail(CheckOrderOnStream,
                               ordtype=vega.Order.Type.LIMIT) is not None
 
 
-def test_AmendMarketOrderFail(CheckOrderOnStream,
-                              Market_Order_Submit,
-                              Amend_Order):
-    ord_ref = Market_Order_Submit(market=MarketID,
-                                  size=5,
-                                  side='Buy',
-                                  trader='amo_2',
-                                  tforce=vega.Order.TimeInForce.IOC)
-    ord_id = CheckOrderOnStream(market=MarketID,
-                                trader='amo_2',
-                                ordRef=ord_ref, size=5,
-                                status=vega.Order.Status.Stopped,
-                                tforce=vega.Order.TimeInForce.IOC,
-                                ordtype=vega.Order.Type.MARKET
-                                )
-    Amend_Order(market=MarketID,
-                trader='amo_3',
-                orderId=ord_id,
-                sizeDelta=10,
-                price=5)
-    assert CheckOrderOnStream(market=MarketID,
-                              trader='amo_2',
-                              ordRef=ord_ref, size=15,
-                              status=vega.Order.Status.Stopped,
-                              tforce=vega.Order.TimeInForce.IOC,
-                              ordtype=vega.Order.Type.MARKET
-                              ) is None
-    # conftest.orders['test_trader_1'].append(ord_ref)
+'''
+Amends a GTT order setting the expiresAt to current
+time - 60 seconds and setting the TiF to GTT during
+the amend request:
+Result: Order Status will be set to Expired
+'''
 
 
 @pytest.mark.xfail(reason='https://github.com/vegaprotocol/vega/issues/1661')
-@pytest.mark.am
 def test_AmendPastExpireTIFGTTOrder(CheckOrderOnStream,
                                     Limit_Order_Submit,
                                     Exception_Amend_Order,
@@ -515,3 +527,75 @@ def test_AmendPastExpireTIFGTTOrder(CheckOrderOnStream,
                               tforce=vega.Order.TimeInForce.GTT,
                               ordtype=vega.Order.Type.LIMIT,
                               ) is not None
+
+
+'''
+Amends a GTT order setting it TiF to GTC:
+Result: Order Status will be set to GTC
+'''
+
+
+@pytest.mark.skip(reason="needs bug raised")
+def test_AmendOrderGTT_ToGTC(CheckOrderOnStream,
+                             Limit_Order_Submit,
+                             Amend_Order):
+    ord_ref = Limit_Order_Submit(market=MarketID,
+                                 size=10,
+                                 price=30,
+                                 side='Sell',
+                                 trader='amo_1',
+                                 expireInSecs=600,
+                                 tforce=vega.Order.TimeInForce.GTT)
+    ord_id = CheckOrderOnStream(market=MarketID,
+                                trader='amo_1',
+                                size=10,
+                                price=30,
+                                status=vega.Order.Status.Active,
+                                ordRef=ord_ref,
+                                tforce=vega.Order.TimeInForce.GTT,
+                                ordtype=vega.Order.Type.LIMIT)
+    Amend_Order(market=MarketID,
+                trader='amo_1',
+                orderId=ord_id,
+                timeInForce=vega.Order.TimeInForce.GTC)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='amo_1',
+                              size=10,
+                              price=30,
+                              status=vega.Order.Status.Active,
+                              ordRef=ord_ref,
+                              tforce=vega.Order.TimeInForce.GTC,
+                              ordtype=vega.Order.Type.LIMIT) is not None
+
+
+@pytest.mark.skip(reason="needs bug raised")
+def test_AmendGTCToGTTExpireOrder(CheckOrderOnStream,
+                                  Limit_Order_Submit,
+                                  Amend_Order):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID,
+                                   size=10,
+                                   price=30,
+                                   side='Sell',
+                                   trader='amo_1',
+                                   tforce=vega.Order.TimeInForce.GTC)
+    ord_id = CheckOrderOnStream(market=MarketID,
+                                trader='amo_1',
+                                size=10,
+                                price=30, status=vega.Order.Status.Active,
+                                ordRef=ord_ref_1,
+                                tforce=vega.Order.TimeInForce.GTC,
+                                ordtype=vega.Order.Type.LIMIT)
+    Amend_Order(market=MarketID,
+                trader='amo_1',
+                orderId=ord_id,
+                # price=10,
+                timeInForce=vega.Order.TimeInForce.GTT,
+                expireInSecs=-60)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='amo_1',
+                              size=10,
+                              price=30,
+                              status=vega.Order.Status.Expired,
+                              ordRef=ord_ref_1,
+                              tforce=vega.Order.TimeInForce.GTT,
+                              ordtype=vega.Order.Type.LIMIT) is not None

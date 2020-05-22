@@ -8,7 +8,6 @@ import conftest
 from proto import vega
 from proto.api import trading as trd
 
-
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 MarketID_1 = 'LBXRA65PN4FN5HBWRI2YBCOYDG2PBGYU'
 
@@ -260,7 +259,7 @@ def test_InvalidPartyIdNotFilledGTTOrder(Limit_Order_Submit,
 #         jsons['order']['reason'] == 'MARGIN_CHECK_FAILED'
 #
 
-@pytest.mark.nofunds
+
 def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
                                        grpc_stub_trd_data,
                                        wallet_create_auth,
@@ -312,31 +311,35 @@ def test_SubmitNegativePriceLimitOrder(Limit_Order_Submit_Exception):
                                         )
 
 
-@pytest.mark.skip(reason='Amend is rewritten')
 def test_AmendZeroPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
-                                Exception_Amend_Order,
-                                Get_Order_ById):
-    ord_ref_1 = Limit_Order_Submit(market=MarketID,
-                                   size=10,
-                                   price=5,
-                                   side='Buy',
-                                   trader='test_trader_8',
-                                   tforce=vega.Order.TimeInForce.GTC)
+                                Exception_Amend_Order):
+    ord_ref = Limit_Order_Submit(market=MarketID,
+                                 size=10,
+                                 price=5,
+                                 side='Buy',
+                                 trader='test_trader_8',
+                                 tforce=vega.Order.TimeInForce.GTC)
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='test_trader_8',
                                 size=10,
                                 price=5,
                                 status=vega.Order.Status.Active,
-                                ordRef=ord_ref_1,
+                                ordRef=ord_ref,
                                 tforce=vega.Order.TimeInForce.GTC,
                                 ordtype=vega.Order.Type.LIMIT)
     Exception_Amend_Order(market=MarketID,
                           trader='test_trader_8',
+                          errMsg="no amended fields have been provided",
                           orderId=ord_id,
-                          errMsg='amend order failure',
                           price=0)
-    response = Get_Order_ById(ord_id)
-    print(response)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='test_trader_8',
+                              size=10,
+                              price=5,
+                              status=vega.Order.Status.Active,
+                              ordRef=ord_ref,
+                              tforce=vega.Order.TimeInForce.GTC,
+                              ordtype=vega.Order.Type.LIMIT) is None
 
 
 def test_AmendNegPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
@@ -364,34 +367,37 @@ def test_AmendNegPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
     print(response)
 
 
-@pytest.mark.skip(reason='Amend is rewritten')
 def test_AmendExpiredGTTOrder(CheckOrderOnStream,
                               Limit_Order_Submit,
-                              Exception_Amend_Order,
-                              Get_Order_ById):
-    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=300, price=40,
-                                   side='Sell',
-                                   trader='test_trader_8',
-                                   tforce=vega.Order.TimeInForce.GTT,
-                                   expireInSecs=4)
+                              Amend_Order):
+    ord_ref = Limit_Order_Submit(market=MarketID, size=300, price=40,
+                                 side='Sell',
+                                 trader='test_trader_8',
+                                 tforce=vega.Order.TimeInForce.GTT,
+                                 expireInSecs=4)
     time.sleep(3)
     ord_id = CheckOrderOnStream(market=MarketID, trader='test_trader_8',
                                 size=300,
                                 price=40,
                                 status=vega.Order.Status.Expired,
-                                ordRef=ord_ref_1,
+                                ordRef=ord_ref,
                                 tforce=vega.Order.TimeInForce.GTT,
                                 ordtype=vega.Order.Type.LIMIT)
-    Exception_Amend_Order(market=MarketID,
-                          trader='test_trader_8',
-                          orderId=ord_id,
-                          errMsg='amend order failure',
-                          price=0)
-    response = Get_Order_ById(ord_id)
-    print(response)
+    Amend_Order(market=MarketID,
+                trader='test_trader_8',
+                orderId=ord_id,
+                sizeDelta=20,
+                price=10)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='test_trader_8',
+                              size=320,
+                              price=10,
+                              status=vega.Order.Status.Expired,
+                              ordRef=ord_ref,
+                              tforce=vega.Order.TimeInForce.GTT,
+                              ordtype=vega.Order.Type.LIMIT) is None
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1516")
 def test_AmendSizePartiallyFilledIOCOrder(CheckOrderOnStream,
                                           Limit_Order_Submit,
                                           Market_Order_Submit,
@@ -412,20 +418,20 @@ def test_AmendSizePartiallyFilledIOCOrder(CheckOrderOnStream,
                                 tforce=vega.Order.TimeInForce.IOC,
                                 ordtype=vega.Order.Type.MARKET,
                                 ordRef=ord_ref, size=300)
-    # Exception_Amend_Order(market=MarketID,
-    #                       trader='test_trader_9',
-    #                       orderId=ord_id,
-    #                       price=100,
-    #                       errMsg='amend order failure',
-    #                       sizeDelta=10)
     Amend_Order(market=MarketID,
                 trader='test_trader_9',
                 orderId=ord_id,
                 price=20
                 )
-    response = Get_Order_ById(ord_id)
-    print(response)
-    assert response['price'] == '21'
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='test_trader_9',
+                              size=0,
+                              price=0,
+                              status=vega.Order.Status.PartiallyFilled,
+                              remaining=295,
+                              ordRef=ord_ref,
+                              tforce=vega.Order.TimeInForce.IOC,
+                              ordtype=vega.Order.Type.MARKET) is None
 
 
 @pytest.mark.skip(reason="validation")
@@ -526,7 +532,7 @@ def test_PrepSubMrktOrder_InvalidTiF(
                        errMsg="invalid time in force for market order")
 
 
-@pytest.mark.skip(readon="https://github.com/vegaprotocol/vega/issues/1634")
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1634")
 def test_WashGTTOrdChangeKey(Limit_Order_Submit,
                              CheckOrderOnStream,
                              GenNewKeyAddFunds):
