@@ -6,11 +6,7 @@
 
 # See README.md for a docker command to run this script.
 
-vega="$PWD/cmd/vega/vega"
-if ! test -x "$vega" ; then
-	echo "Cannot find $vega"
-	exit 1
-fi
+DEFAULT_VEGA="$PWD/cmd/vega/vega"
 
 tendermint_dir=/tmp/tendermint
 tendermint_pidfile=/tmp/tendermint.pid
@@ -218,58 +214,68 @@ parse_args() {
 	verbose_kill=""
 	verbose_vegainit=""
 	verbose_vegawait=""
+	vega="$DEFAULT_VEGA"
 
 	# List allowed things to be settable as verbose/silent.
 	allowed_vars=("kill" "vegainit" "vegawait")
 	allowed_vars_regex="^(all$(for v in "${allowed_vars[@]}" ; do echo -n "|$v" ; done))$"
 
-	while getopts 'f:v:s:h' flag; do
+	while getopts 'f:s:v:x:h' flag; do
 		case "$flag" in
 		f)
-			file_regex="${OPTARG}"
+			file_regex="$OPTARG"
 			;;
 		[sv])
-			if echo "${OPTARG}" | grep -qE "$allowed_vars_regex" ; then
+			if echo "$OPTARG" | grep -qE "$allowed_vars_regex" ; then
 				val=""
 				test "$flag" == v && val=true
-				if test "${OPTARG}" == all ; then
+				if test "$OPTARG" == all ; then
 					# Set all vars.
 					for v in "${allowed_vars[@]}" ; do
 						eval "verbose_$v='$val'"
 					done
 				else
 					# Set one var
-					eval "verbose_${OPTARG}='$val'"
+					eval "verbose_$OPTARG='$val'"
 				fi
 			else
-				echo "Invalid option argument for -$flag: ${OPTARG}"
-				exit 1
+				echo "Invalid option argument for -$flag: $OPTARG"
+				return 1
 			fi
+			;;
+		x)
+			vega="$OPTARG"
 			;;
 		h)
 			echo "Command line arguments:"
 			echo
-			echo "    -f regex  Run only pytest files that match regex. Default: \".\" (i.e. run all pytest files)"
-			echo "    -v thing  Make \"thing\" verbose"
-			echo "    -s thing  Make \"thing\" silent"
+			echo "    -f regex          Run only pytest files that match regex. Default: \".\" (i.e. run all pytest files)"
+			echo "    -v thing          Make \"thing\" verbose"
+			echo "    -s thing          Make \"thing\" silent"
+			echo "    -x /path/to/vega  Use specified vega binary (default: $DEFAULT_VEGA)"
 			echo
 			echo "Valid values for \"thing\":"
 			echo
 			for v in "${allowed_vars[@]}" ; do
 				echo "    $v"
 			done
-			exit 0
+			return 1
 			;;
 		*)
 			echo "Invalid option: $flag"
-			exit 1
+			return 1
 			;;
 		esac
 	done
+
+	if ! test -x "$vega" ; then
+		echo "File not found or not executable: $vega"
+		return 1
+	fi
 }
 
 # # #
 
-parse_args "$@"
+parse_args "$@" || exit 1
 run_tests
 exit "$?"
