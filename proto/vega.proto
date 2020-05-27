@@ -323,6 +323,7 @@ message OrderCancellation {
 
 message NodeRegistration {
   bytes pubKey = 1;
+  bytes chainPubKey = 2;
 }
 
 message NodeVote {

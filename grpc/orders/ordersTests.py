@@ -268,7 +268,7 @@ def test_ActiveGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
     conftest.orders['test_trader_2'].append(ord_ref_1)
     time.sleep(4)
     # uncomment when mark price bug fixed
-    # AssertMarkPrice(MarketID, '21')
+    AssertMarkPrice(MarketID, '15')
 
 
 def test_RejectedGTC_MarginCheckFail(CheckOrderOnStream,
@@ -319,66 +319,61 @@ def test_FilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
 
 def test_PartiallyFilledGTC(CheckOrderOnStream, Limit_Order_Submit,
                             AssertMarkPrice):
-    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=300, price=33,
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=30, price=33,
                                    side='Buy',
                                    trader='test_trader_5',
                                    tforce=vega.Order.TimeInForce.GTC)
     assert CheckOrderOnStream(market=MarketID, trader='test_trader_5',
-                              size=300,
+                              size=30,
                               price=33,
                               status=vega.Order.Status.Active,
                               ordRef=ord_ref_1,
                               tforce=vega.Order.TimeInForce.GTC,
                               ordtype=vega.Order.Type.LIMIT) is not None
-    Limit_Order_Submit(market=MarketID, size=100, price=33,
+    Limit_Order_Submit(market=MarketID, size=20, price=33,
                        side='Sell',
                        trader='test_trader_6',
                        tforce=vega.Order.TimeInForce.GTC)
     assert CheckOrderOnStream(market=MarketID, trader='test_trader_5',
-                              size=300,
+                              size=30,
                               price=33,
                               status=vega.Order.Status.Active,
                               ordRef=ord_ref_1,
                               tforce=vega.Order.TimeInForce.GTC,
                               ordtype=vega.Order.Type.LIMIT) is not None
-    # uncomment when mark price bug fixed
-    # AssertMarkPrice(MarketID, '33')
+    time.sleep(2)
+    AssertMarkPrice(MarketID, '33')
 
 
 def test_FilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                         AssertMarkPrice):
-    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=500, price=38,
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=50, price=38,
                                    side='Buy',
                                    trader='test_trader_3',
                                    tforce=vega.Order.TimeInForce.GTT,
                                    expireInSecs=120)
     assert CheckOrderOnStream(market=MarketID, trader='test_trader_3',
-                              size=500,
+                              size=50,
                               price=38,
                               status=vega.Order.Status.Active,
                               ordRef=ord_ref_1,
                               tforce=vega.Order.TimeInForce.GTT,
                               ordtype=vega.Order.Type.LIMIT) is not None
-    oref = Limit_Order_Submit(market=MarketID, size=500, price=38, side='Sell',
+    oref = Limit_Order_Submit(market=MarketID, size=50, price=38, side='Sell',
                               trader='test_trader_4',
                               tforce=vega.Order.TimeInForce.GTT,
                               expireInSecs=120)
     assert CheckOrderOnStream(market=MarketID, trader='test_trader_3',
-                              size=500,
+                              size=50,
                               price=38,
                               status=vega.Order.Status.Filled,
                               ordRef=ord_ref_1,
                               tforce=vega.Order.TimeInForce.GTT,
                               ordtype=vega.Order.Type.LIMIT) is not None
     conftest.orders['test_trader_4'].append(oref)
+    time.sleep(2)
     # ucomment when mark price bug fixed
-    # AssertMarkPrice(MarketID, '38')
-    # assert CheckOrderOnStream(market=MarketID, trader='test_trader_4',
-    # ordRef=ord_ref_2,
-    #                          size=19,price=11,
-    #                          status=vega.Order.Status.Filled,
-    #                          tforce=vega.Order.TimeInForce.GTT,
-    #                          ordtype=vega.Order.Type.LIMIT)
+    AssertMarkPrice(MarketID, '38')
 
 
 # assert CheckOrderOnStream(market=MarketID,
@@ -475,7 +470,6 @@ def test_GetGTCOrderByMarketId(Limit_Order_Submit, grpc_stub_trd_data,
     # assert (ordStream.orders[i].status == vega.Order.Status.Active)
 
 
-@pytest.mark.ordbymrkt
 @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/795")
 def test_NonActiveOrdersByMarket(grpc_stub_trd, grpc_stub_trd_data):
     request = trd.OrdersByMarketRequest(marketID=MarketID,

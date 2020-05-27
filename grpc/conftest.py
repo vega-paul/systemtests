@@ -1134,7 +1134,7 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
         # jsons = json.loads(
         #     MessageToJson(response, including_default_value_fields=True))
         # assert jsons['blob'] != ''
-        #
+        # #
         # wcli = WalletClient(ENVS[ENV]["walletserver"])
         # wcli.login(trader, good_pass)
         # resp = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
@@ -1217,14 +1217,16 @@ def CheckVoteForProposalId(grpc_stub_trd_data):
         resp = grpc_stub_trd_data.GetProposalByID(req)
         jsons = json.loads(
             MessageToJson(resp, including_default_value_fields=True))
+        print("json is: ", jsons)
         voteCheck = False
-        vl = [x for x in jsons if jsons[x] == vote]
+        vl = jsons['data'][vote]
+        print(vl)
         if vl:
-            for j in range(0, len(jsons[vote])):
-                if jsons[vote][j]['partyID'] == \
+            for j in range(0, len(jsons['data'][vote])):
+                if jsons['data'][vote][j]['partyID'] == \
                         walletsPubKeys[trader] and \
-                        jsons[vote][j]['proposalID'] == propId and \
-                        jsons[vote][j]['value'] == vote.upper():
+                        jsons['data'][vote][j]['proposalID'] == propId and \
+                        jsons['data'][vote][j]['value'] == vote.upper():
                     voteCheck = True
         return voteCheck
 
@@ -1242,14 +1244,14 @@ def GetIdAssertProposal():
         print(jsons)
         # remove extra['proposal'] when fixed when bug fixed #1635
         if ref:
-            assert jsons['proposal']['proposal']['reference'] == ref
+            assert jsons['data']['proposal']['reference'] == ref
         if state:
-            assert jsons['proposal']['proposal']['state'] == state
-        assert jsons['proposal']['proposal']['ID'] != ''
+            assert jsons['data']['proposal']['state'] == state
+        assert jsons['data']['proposal']['ID'] != ''
         if partyId and partyId in walletsPubKeys:
-            assert jsons['proposal']['proposal']['partyID'] == \
+            assert jsons['data']['proposal']['partyID'] == \
                    walletsPubKeys[partyId]
-        return jsons['proposal']['proposal']['ID']
+        return jsons['data']['proposal']['ID']
 
     return _GetIdAssertProposal
 

@@ -454,7 +454,7 @@ def test_AmendPriceTaintedKey(CheckOrderOnStream,
     # print(response)
 
 
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1656")
+# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1656")
 def test_AmendPriceMarginCheckFail(CheckOrderOnStream,
                                    Limit_Order_Submit,
                                    Amend_Order):
@@ -482,7 +482,7 @@ def test_AmendPriceMarginCheckFail(CheckOrderOnStream,
                               price=10, status=vega.Order.Status.Active,
                               ordRef=ord_ref_1,
                               tforce=vega.Order.TimeInForce.GTC,
-                              ordtype=vega.Order.Type.LIMIT) is not None
+                              ordtype=vega.Order.Type.LIMIT) is None
 
 
 '''
@@ -500,7 +500,7 @@ def test_AmendPastExpireTIFGTTOrder(CheckOrderOnStream,
                                     ):
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=10,
-                                   price=30,
+                                   price=40,
                                    side='Sell',
                                    trader='amo_2',
                                    tforce=vega.Order.TimeInForce.GTT,
@@ -508,7 +508,7 @@ def test_AmendPastExpireTIFGTTOrder(CheckOrderOnStream,
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='amo_2',
                                 size=10,
-                                price=30, status=vega.Order.Status.Active,
+                                price=35, status=vega.Order.Status.Active,
                                 ordRef=ord_ref_1,
                                 tforce=vega.Order.TimeInForce.GTT,
                                 ordtype=vega.Order.Type.LIMIT)
@@ -521,7 +521,7 @@ def test_AmendPastExpireTIFGTTOrder(CheckOrderOnStream,
     assert CheckOrderOnStream(market=MarketID,
                               trader='amo_2',
                               size=10,
-                              price=30,
+                              price=35,
                               status=vega.Order.Status.Expired,
                               ordRef=ord_ref_1,
                               tforce=vega.Order.TimeInForce.GTT,
@@ -535,66 +535,65 @@ Result: Order Status will be set to GTC
 '''
 
 
-@pytest.mark.skip(reason="needs bug raised")
 def test_AmendOrderGTT_ToGTC(CheckOrderOnStream,
                              Limit_Order_Submit,
                              Amend_Order):
     ord_ref = Limit_Order_Submit(market=MarketID,
                                  size=10,
-                                 price=30,
+                                 price=40,
                                  side='Sell',
-                                 trader='amo_1',
+                                 trader='amo_2',
                                  expireInSecs=600,
                                  tforce=vega.Order.TimeInForce.GTT)
     ord_id = CheckOrderOnStream(market=MarketID,
-                                trader='amo_1',
+                                trader='amo_2',
                                 size=10,
-                                price=30,
+                                price=40,
                                 status=vega.Order.Status.Active,
                                 ordRef=ord_ref,
                                 tforce=vega.Order.TimeInForce.GTT,
                                 ordtype=vega.Order.Type.LIMIT)
     Amend_Order(market=MarketID,
-                trader='amo_1',
+                trader='amo_2',
                 orderId=ord_id,
                 timeInForce=vega.Order.TimeInForce.GTC)
     assert CheckOrderOnStream(market=MarketID,
-                              trader='amo_1',
+                              trader='amo_2',
                               size=10,
-                              price=30,
+                              price=40,
                               status=vega.Order.Status.Active,
                               ordRef=ord_ref,
                               tforce=vega.Order.TimeInForce.GTC,
                               ordtype=vega.Order.Type.LIMIT) is not None
 
 
-@pytest.mark.skip(reason="needs bug raised")
+@pytest.mark.xfail(reason='https://github.com/vegaprotocol/vega/issues/1661')
 def test_AmendGTCToGTTExpireOrder(CheckOrderOnStream,
                                   Limit_Order_Submit,
                                   Amend_Order):
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=10,
-                                   price=30,
+                                   price=45,
                                    side='Sell',
-                                   trader='amo_1',
+                                   trader='amo_2',
                                    tforce=vega.Order.TimeInForce.GTC)
     ord_id = CheckOrderOnStream(market=MarketID,
-                                trader='amo_1',
+                                trader='amo_2',
                                 size=10,
-                                price=30, status=vega.Order.Status.Active,
+                                price=45, status=vega.Order.Status.Active,
                                 ordRef=ord_ref_1,
                                 tforce=vega.Order.TimeInForce.GTC,
                                 ordtype=vega.Order.Type.LIMIT)
     Amend_Order(market=MarketID,
-                trader='amo_1',
+                trader='amo_2',
                 orderId=ord_id,
                 # price=10,
                 timeInForce=vega.Order.TimeInForce.GTT,
                 expireInSecs=-60)
     assert CheckOrderOnStream(market=MarketID,
-                              trader='amo_1',
+                              trader='amo_2',
                               size=10,
-                              price=30,
+                              price=45,
                               status=vega.Order.Status.Expired,
                               ordRef=ord_ref_1,
                               tforce=vega.Order.TimeInForce.GTT,
