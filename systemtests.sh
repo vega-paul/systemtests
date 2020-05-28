@@ -87,6 +87,7 @@ run_test() {
 	echo "$!" >"$tendermint_pidfile"
 
 	test -n "$verbose_vegawait" && echo -n "Waiting for vega+tendermint to become ready. Block height: "
+	runtest=yes
 	while true ; do
 		stats="$(curl -s http://localhost:3003/statistics)"
 		height="$(echo "$stats" | jq -r .blockHeight)"
@@ -95,7 +96,8 @@ run_test() {
 		elif test "$height" == null ; then
 			echo "Statistics endpoint does not contain blockHeight."
 			echo "$stats"
-			return 1
+			runtest=no
+			break
 		elif test "$height" -ge 1 ; then
 			test -n "$verbose_vegawait" && echo "$height ok."
 			break
@@ -105,16 +107,20 @@ run_test() {
 		sleep 1
 	done
 
-	# run test
-	codefile="$(mktemp)"
-	(
-		pytest "$testfile"
-		echo "$?" >"$codefile"
-	) 2>&1 | tee -a "$pytest_logfile"
-	code="$(cat "$codefile")"
-	rm -f "$codefile"
-	if test "$code" -gt 0 ; then
-		echo "pytest exited with code $code"
+	if test "$runtest" == yes ; then
+		# run test
+		codefile="$(mktemp)"
+		(
+			pytest "$testfile"
+			echo "$?" >"$codefile"
+		) 2>&1 | tee -a "$pytest_logfile"
+		code="$(cat "$codefile")"
+		rm -f "$codefile"
+		if test "$code" -gt 0 ; then
+			echo "pytest exited with code $code"
+		fi
+	else
+		code=1
 	fi
 
 	# Check if the vega process died
