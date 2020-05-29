@@ -372,7 +372,7 @@ def test_CancelIncorrectMarketId(Limit_Order_Submit,
     assert response.get('status') == 'Active'
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1611")
+# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1611")
 def test_CancelIncorrectPartyId(Limit_Order_Submit,
                                 CheckOrderOnStream,
                                 Cancel_Order, Get_Order_ById):

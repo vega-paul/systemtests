@@ -143,6 +143,17 @@ def transfers_subscribe_req(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
+def votes_subscribe_req(grpc_stub_trd_data):
+    def _votes_subscribe_req(pubKey):
+        votes_sub_req = trd.ObservePartyVotesRequest(
+            partyID=pubKey)
+        return grpc_stub_trd_data.ObservePartyVotes(
+            votes_sub_req, timeout=5)
+
+    return _votes_subscribe_req
+
+
+@pytest.fixture(scope='module')
 def param_req(request):
     return request.param
 
@@ -1123,8 +1134,9 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
             try:
                 grpc_stub_trd.PrepareProposal(request)
             except grpc.RpcError as e:
-                if e.code() == grpc.StatusCode.INTERNAL:
-                    st, metadata = exceptionHandler.get_status_metadata(e)
+                if e.code() == grpc.StatusCode.INTERNAL or \
+                        e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                    exceptionHandler.get_status_metadata(e)
                 else:
                     raise e
             except Exception as e:
@@ -1160,7 +1172,8 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
 @pytest.fixture(scope='module')
 def Vote_Proposal_Chain_Submission(grpc_stub_trd,
                                    grpc_stub_trd_data,
-                                   wallet_sign_submit_tnx):
+                                   wallet_sign_submit_tnx,
+                                   votes_subscribe_req):
     def _Vote_Proposal_Chain_Submission(trader,
                                         propID,
                                         voteYN):
@@ -1175,7 +1188,22 @@ def Vote_Proposal_Chain_Submission(grpc_stub_trd,
             proposalID=propID))
         response = grpc_stub_trd.PrepareVote(request)
         wallet_sign_submit_tnx(trader, response)
-
+        check = False
+        try:
+            vot_sub = votes_subscribe_req(walletsPubKeys[trader])
+            for vote in vot_sub:
+                print(vote)
+                assert vote.partyID == walletsPubKeys[trader]
+                assert vote.proposalID == propID
+                assert vote.timestamp != ''
+                assert vote.value == voteVal
+                check = True
+                break
+            assert check, "Vote not received on stream"
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                return None
+        return check
     return _Vote_Proposal_Chain_Submission
 
 

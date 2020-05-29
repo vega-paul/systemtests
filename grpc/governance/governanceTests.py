@@ -148,9 +148,9 @@ def create_Test_Proposals(grpc_stub_trd_data,
                                   ref=ref,
                                   state='OPEN',
                                   partyId='pt_1')
-    Vote_Proposal_Chain_Submission(trader='pt_2',
-                                   propID=prop_id,
-                                   voteYN='Y')
+    assert Vote_Proposal_Chain_Submission(trader='pt_2',
+                                          propID=prop_id,
+                                          voteYN='Y') is True
     time.sleep(10)
     req = trd.GetProposalByIDRequest(proposalID=prop_id)
     respObj = grpc_stub_trd_data.GetProposalByID(req)
@@ -160,7 +160,7 @@ def create_Test_Proposals(grpc_stub_trd_data,
     pytest.MarketID_Enacted = mrktId
     pytest.ProposalID_Enacted = prop_id
     #
-    # # DECLINED
+    # DECLINED
     ref = conftest.stringRand(15)
     print(ref)
     mrktId_dec = conftest.stringRand(25)
@@ -202,9 +202,9 @@ def create_Test_Proposals(grpc_stub_trd_data,
                                   ref=ref,
                                   state='OPEN',
                                   partyId='pt_1')
-    Vote_Proposal_Chain_Submission(trader='pt_2',
-                                   propID=prop_id,
-                                   voteYN='N')
+    assert Vote_Proposal_Chain_Submission(trader='pt_2',
+                                          propID=prop_id,
+                                          voteYN='N') is True
     time.sleep(10)
     req = trd.GetProposalByIDRequest(proposalID=prop_id)
     respObj = grpc_stub_trd_data.GetProposalByID(req)
@@ -262,9 +262,9 @@ def test_Vote_Y_Proposal_Passed(grpc_stub_trd_data,
                                   ref=ref,
                                   state='OPEN',
                                   partyId='pt_1')
-    Vote_Proposal_Chain_Submission(trader='pt_2',
-                                   propID=prop_id,
-                                   voteYN='Y')
+    assert Vote_Proposal_Chain_Submission(trader='pt_2',
+                                          propID=prop_id,
+                                          voteYN='Y') is True
     time.sleep(5)
     req = trd.GetProposalByIDRequest(proposalID=prop_id)
     respObj = grpc_stub_trd_data.GetProposalByID(req)
@@ -320,9 +320,9 @@ def test_Vote_N_Decline(grpc_stub_trd_data,
                                   ref=ref,
                                   state='OPEN',
                                   partyId='pt_1')
-    Vote_Proposal_Chain_Submission(trader='pt_2',
-                                   propID=prop_id,
-                                   voteYN='N')
+    assert Vote_Proposal_Chain_Submission(trader='pt_2',
+                                          propID=prop_id,
+                                          voteYN='N') is True
     time.sleep(10)
     req = trd.GetProposalByIDRequest(proposalID=prop_id)
     respObj = grpc_stub_trd_data.GetProposalByID(req)
@@ -378,9 +378,9 @@ def test_Vote_Y_Enacted_Fail(grpc_stub_trd_data,
                                   ref=ref,
                                   state='OPEN',
                                   partyId='pt_1')
-    Vote_Proposal_Chain_Submission(trader='pt_2',
-                                   propID=prop_id,
-                                   voteYN='Y')
+    assert Vote_Proposal_Chain_Submission(trader='pt_2',
+                                          propID=prop_id,
+                                          voteYN='Y') is True
     time.sleep(10)
     req = trd.GetProposalByIDRequest(proposalID=prop_id)
     respObj = grpc_stub_trd_data.GetProposalByID(req)
@@ -436,12 +436,12 @@ def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
                                   ref=ref,
                                   state='OPEN',
                                   partyId='pt_1')
-    Vote_Proposal_Chain_Submission(trader='pt_2',
-                                   propID=prop_id,
-                                   voteYN='Y')
-    Vote_Proposal_Chain_Submission(trader='pt_3',
-                                   propID=prop_id,
-                                   voteYN='n')
+    assert Vote_Proposal_Chain_Submission(trader='pt_2',
+                                          propID=prop_id,
+                                          voteYN='Y') is True
+    assert Vote_Proposal_Chain_Submission(trader='pt_3',
+                                          propID=prop_id,
+                                          voteYN='n') is True
     time.sleep(10)
     req = trd.GetProposalByIDRequest(proposalID=prop_id)
     respObj = grpc_stub_trd_data.GetProposalByID(req)
@@ -496,15 +496,15 @@ def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
                                   ref=ref,
                                   state='OPEN',
                                   partyId='pt_1')
-    Vote_Proposal_Chain_Submission(trader='pt_2',
-                                   propID=prop_id,
-                                   voteYN='Y')
-    Vote_Proposal_Chain_Submission(trader='pt_3',
-                                   propID=prop_id,
-                                   voteYN='N')
-    Vote_Proposal_Chain_Submission(trader='pt_1',
-                                   propID=prop_id,
-                                   voteYN='Y')
+    assert Vote_Proposal_Chain_Submission(trader='pt_2',
+                                          propID=prop_id,
+                                          voteYN='Y') is True
+    assert Vote_Proposal_Chain_Submission(trader='pt_3',
+                                          propID=prop_id,
+                                          voteYN='N') is True
+    assert Vote_Proposal_Chain_Submission(trader='pt_1',
+                                          propID=prop_id,
+                                          voteYN='Y') is True
     time.sleep(10)
     req = trd.GetProposalByIDRequest(proposalID=prop_id)
     respObj = grpc_stub_trd_data.GetProposalByID(req)
@@ -629,7 +629,7 @@ def test_NewMarketRejectNoStake(grpc_stub_trd_data,
     #         MessageToJson(resp, including_default_value_fields=True))
     #     print(jsons)
     #     assert jsons.get('success') == True
-    time.sleep(2)
+    time.sleep(4)
     req = trd.GetProposalByReferenceRequest(Reference=ref)
     respObj = grpc_stub_trd_data.GetProposalByReference(req)
     prop_id = GetIdAssertProposal(resp=respObj,
@@ -680,7 +680,7 @@ def test_NewMarketValidProposal(grpc_stub_trd_data,
         rmodp_mu=0.1,
         dec=5
     )
-    time.sleep(2)
+    time.sleep(4)
     req = trd.GetProposalByReferenceRequest(Reference=ref)
     respObj = grpc_stub_trd_data.GetProposalByReference(req)
     GetIdAssertProposal(resp=respObj,
@@ -773,7 +773,7 @@ def test_GetOpenProposalsByParty(grpc_stub_trd_data):
 
 def test_GetVotesByParty(grpc_stub_trd_data):
     req = trd.GetVotesByPartyRequest(
-        partyID=conftest.walletsPubKeys['pt_1']
+        partyID=conftest.walletsPubKeys['pt_3']
     )
     resp = grpc_stub_trd_data.GetVotesByParty(req)
     jsons = json.loads(
@@ -782,13 +782,12 @@ def test_GetVotesByParty(grpc_stub_trd_data):
     assert len(jsons['votes']) > 0
 
 
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1591")
 def test_NewMarketInvalidStake(grpc_stub_trd_data,
                                Exception_NewMarket_Proposal):
     ref = conftest.stringRand(15)
     print(ref)
     Exception_NewMarket_Proposal(
-        errMsg='invalid stake',
+        errMsg='must be less than',
         trader='pt_1',
         ref=ref,
         marketId=conftest.stringRand(25),
@@ -818,20 +817,14 @@ def test_NewMarketInvalidStake(grpc_stub_trd_data,
         rmodp_mu=0.1,
         dec=5
     )
-    time.sleep(2)
-    req = trd.GetProposalByReferenceRequest(Reference=ref)
-    resp = grpc_stub_trd_data.GetProposalByReference(req)
-    jsons = json.loads(
-        MessageToJson(resp, including_default_value_fields=True))
-    print(jsons)
 
 
 # @pytest.mark.skip(reason="Configure governance/config.go minClose = 5")
 def test_Vote_Y_Own_OpenProposal(Vote_Proposal_Chain_Submission,
                                  CheckVoteForProposalId):
-    Vote_Proposal_Chain_Submission(trader='pt_1',
-                                   propID=pytest.ProposalID_Open,
-                                   voteYN='Y')
+    assert Vote_Proposal_Chain_Submission(trader='pt_1',
+                                          propID=pytest.ProposalID_Open,
+                                          voteYN='Y') is True
     time.sleep(2)
     assert CheckVoteForProposalId('pt_1',
                                   pytest.ProposalID_Open,
@@ -841,10 +834,10 @@ def test_Vote_Y_Own_OpenProposal(Vote_Proposal_Chain_Submission,
 # @pytest.mark.skip(reason="Configure governance/config.go minClose = 5")
 def test_Vote_Y_OpenProposal(CheckVoteForProposalId,
                              Vote_Proposal_Chain_Submission):
-    Vote_Proposal_Chain_Submission(trader='pt_2',
-                                   propID=pytest.ProposalID_Open,
-                                   voteYN='Y')
-    time.sleep(2)
+    assert Vote_Proposal_Chain_Submission(trader='pt_2',
+                                          propID=pytest.ProposalID_Open,
+                                          voteYN='Y') is True
+    time.sleep(4)
     assert CheckVoteForProposalId('pt_2',
                                   pytest.ProposalID_Open,
                                   'yes')
@@ -853,9 +846,9 @@ def test_Vote_Y_OpenProposal(CheckVoteForProposalId,
 # @pytest.mark.skip(reason="Configure governance/config.go minClose = 5")
 def test_Vote_N_OpenProposal(CheckVoteForProposalId,
                              Vote_Proposal_Chain_Submission):
-    Vote_Proposal_Chain_Submission(trader='pt_3',
-                                   propID=pytest.ProposalID_Open,
-                                   voteYN='N')
+    assert Vote_Proposal_Chain_Submission(trader='pt_3',
+                                          propID=pytest.ProposalID_Open,
+                                          voteYN='N') is True
     time.sleep(2)
     assert CheckVoteForProposalId('pt_3',
                                   pytest.ProposalID_Open,
@@ -874,9 +867,9 @@ def test_VoteRejectProposal(grpc_stub_trd_data,
         if jsons['data'][i]['proposal']['state'] == 'REJECTED':
             rejPropId = jsons['data'][i]['proposal']['ID']
     if rejPropId:
-        Vote_Proposal_Chain_Submission(trader='pt_4',
-                                       propID=rejPropId,
-                                       voteYN='N')
+        assert Vote_Proposal_Chain_Submission(trader='pt_4',
+                                              propID=rejPropId,
+                                              voteYN='N') is None
         time.sleep(2)
         req = trd.GetProposalByIDRequest(proposalID=rejPropId)
         resp = grpc_stub_trd_data.GetProposalByID(req)
@@ -891,13 +884,13 @@ def test_VoteRejectProposal(grpc_stub_trd_data,
 # @pytest.mark.skip(reason="Configure governance/config.go minClose = 5")
 def test_VoteBoth_Y_N_Open(CheckVoteForProposalId,
                            Vote_Proposal_Chain_Submission):
-    Vote_Proposal_Chain_Submission(trader='pt_4',
-                                   propID=pytest.ProposalID_Open,
-                                   voteYN='Y')
+    assert Vote_Proposal_Chain_Submission(trader='pt_4',
+                                          propID=pytest.ProposalID_Open,
+                                          voteYN='Y') is True
     time.sleep(2)
-    Vote_Proposal_Chain_Submission(trader='pt_4',
-                                   propID=pytest.ProposalID_Open,
-                                   voteYN='N')
+    assert Vote_Proposal_Chain_Submission(trader='pt_4',
+                                          propID=pytest.ProposalID_Open,
+                                          voteYN='N') is True
     time.sleep(2)
     assert CheckVoteForProposalId('pt_4',
                                   pytest.ProposalID_Open,
@@ -909,13 +902,13 @@ def test_VoteBoth_Y_N_Open(CheckVoteForProposalId,
 
 def test_VoteTwice_Y_SameUser(grpc_stub_trd_data,
                               Vote_Proposal_Chain_Submission):
-    Vote_Proposal_Chain_Submission(trader='pt_5',
-                                   propID=pytest.ProposalID_Open,
-                                   voteYN='Y')
+    assert Vote_Proposal_Chain_Submission(trader='pt_5',
+                                          propID=pytest.ProposalID_Open,
+                                          voteYN='Y') is True
     time.sleep(2)
-    Vote_Proposal_Chain_Submission(trader='pt_5',
-                                   propID=pytest.ProposalID_Open,
-                                   voteYN='Y')
+    assert Vote_Proposal_Chain_Submission(trader='pt_5',
+                                          propID=pytest.ProposalID_Open,
+                                          voteYN='Y') is True
     time.sleep(2)
     req = trd.GetProposalByIDRequest(proposalID=pytest.ProposalID_Open)
     resp = grpc_stub_trd_data.GetProposalByID(req)
@@ -938,9 +931,9 @@ def test_VoteTwice_Y_SameUser(grpc_stub_trd_data,
 def test_VoteInvalidProposalID(grpc_stub_trd_data,
                                Vote_Proposal_Chain_Submission):
     invPropId = 'P9999999999-9999999999'
-    Vote_Proposal_Chain_Submission(trader='pt_2',
-                                   propID=invPropId,
-                                   voteYN='Y')
+    assert Vote_Proposal_Chain_Submission(trader='pt_2',
+                                          propID=invPropId,
+                                          voteYN='Y') is None
     time.sleep(2)
     req = trd.GetProposalByIDRequest(proposalID=invPropId)
     with pytest.raises(ValueError) as e_info:
@@ -959,9 +952,9 @@ def test_VoteInvalidProposalID(grpc_stub_trd_data,
 # @pytest.mark.skip(reason="Configure governance/config.go minClose = 5")
 def test_VoteEnactedMarket(CheckVoteForProposalId,
                            Vote_Proposal_Chain_Submission):
-    Vote_Proposal_Chain_Submission(trader='pt_4',
-                                   propID=pytest.ProposalID_Enacted,
-                                   voteYN='Y')
+    assert Vote_Proposal_Chain_Submission(trader='pt_4',
+                                          propID=pytest.ProposalID_Enacted,
+                                          voteYN='Y') is None
     time.sleep(2)
     assert not CheckVoteForProposalId('pt_4',
                                       pytest.ProposalID_Enacted,
@@ -971,9 +964,9 @@ def test_VoteEnactedMarket(CheckVoteForProposalId,
 # @pytest.mark.skip(reason="Configure governance/config.go minClose = 5")
 def test_VoteDeclinedMarket(CheckVoteForProposalId,
                             Vote_Proposal_Chain_Submission):
-    Vote_Proposal_Chain_Submission(trader='pt_5',
-                                   propID=pytest.ProposalID_Declined,
-                                   voteYN='Y')
+    assert Vote_Proposal_Chain_Submission(trader='pt_5',
+                                          propID=pytest.ProposalID_Declined,
+                                          voteYN='Y') is None
     time.sleep(2)
     assert not CheckVoteForProposalId('pt_5',
                                       pytest.ProposalID_Declined,
@@ -1017,7 +1010,7 @@ def test_NewMarketClosedProposal(grpc_stub_trd_data,
         rmodp_mu=0.1,
         dec=5
     )
-    time.sleep(8)
+    time.sleep(10)
     req = trd.GetProposalByReferenceRequest(Reference=ref)
     respObj = grpc_stub_trd_data.GetProposalByReference(req)
     GetIdAssertProposal(resp=respObj,
