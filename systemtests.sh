@@ -135,6 +135,19 @@ run_test() {
 		code=1
 	fi
 
+	if test "$sleep_after_fail" == yes ; then
+		echo -e "\n\n\n"
+		echo "A test failed and -z was specified. Sleeping for a day."
+		echo
+		echo "Files of interest:"
+		echo "- $tendermint_logfile"
+		echo "- $veganode_logfile"
+		echo "- $vegawallet_logfile"
+		echo
+		echo "Now run: docker exec -ti system-tests /bin/bash"
+		sleep 86400 || true
+	fi
+
 	# tidy up
 	kill_proc "$veganode_pidfile"
 	kill_proc "$vegawallet_pidfile"
@@ -217,6 +230,7 @@ init_vegawallet() {
 parse_args() {
 	# set defaults
 	file_regex="."
+	sleep_after_fail=no
 	verbose_kill=""
 	verbose_vegainit=""
 	verbose_vegawait=""
@@ -226,10 +240,13 @@ parse_args() {
 	allowed_vars=("kill" "vegainit" "vegawait")
 	allowed_vars_regex="^(all$(for v in "${allowed_vars[@]}" ; do echo -n "|$v" ; done))$"
 
-	while getopts 'f:s:v:x:h' flag; do
+	while getopts 'f:s:v:x:zh' flag; do
 		case "$flag" in
 		f)
 			file_regex="$OPTARG"
+			;;
+		z)
+			sleep_after_fail=yes
 			;;
 		[sv])
 			if echo "$OPTARG" | grep -qE "$allowed_vars_regex" ; then
@@ -259,6 +276,7 @@ parse_args() {
 			echo "    -v thing          Make \"thing\" verbose"
 			echo "    -s thing          Make \"thing\" silent"
 			echo "    -x /path/to/vega  Use specified vega binary (default: $DEFAULT_VEGA)"
+			echo "    -z                Sleep for a day after a failed test. Use locally only, not in CI."
 			echo
 			echo "Valid values for \"thing\":"
 			echo
