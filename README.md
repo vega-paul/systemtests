@@ -45,7 +45,15 @@ make build # the systemtests script requires a binary in cmd/vega/
 ln -s vega-linux-amd64 cmd/vega/vega # or substitute your GOOS+GOARCH.
 
 # Run system-tests
-docker run --rm -ti -v "$PWD:/ci/project" -w /ci/project --entrypoint systemtests.sh docker.pkg.github.com/vegaprotocol/system-tests/system-tests:latest
+docker run --rm -ti \
+	-v "$PWD:/ci/project" \
+	-w /ci/project \
+	--entrypoint systemtests.sh \
+	docker.pkg.github.com/vegaprotocol/system-tests/system-tests:latest \
+		-f testSomething \
+		-v all \
+		-x /ci/project/cmd/vega/vega-linux-amd64 \
+		-z
 ```
 
 ### Script arguments
@@ -53,6 +61,8 @@ docker run --rm -ti -v "$PWD:/ci/project" -w /ci/project --entrypoint systemtest
 * `-f fileregex` Run only pytest files that match `fileregex` (a bash extended regex). The default is `.`, i.e. run all pytest files.
 * `-v thing` Make "thing" verbose. Use `-v all` to make everything verbose.
 * `-s thing` Make "thing" silent. Use `-s all` to make everything silent.
+* `-x /path/to/vega` Use specified vega binary (default: `$PWD/cmd/vega/vega`)
+* `-z` Sleep for a day after a failed test. Use locally only, not in CI.
 
 Note that `-v` and `-s` can be combined to make include/exclude lists. Examples:
 
