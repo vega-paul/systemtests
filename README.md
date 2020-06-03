@@ -61,7 +61,7 @@ docker run --rm -ti \
 * `-f fileregex` Run only pytest files that match `fileregex` (a bash extended regex). The default is `.`, i.e. run all pytest files.
 * `-v thing` Make "thing" verbose. Use `-v all` to make everything verbose.
 * `-s thing` Make "thing" silent. Use `-s all` to make everything silent.
-* `-x /path/to/vega` Use specified vega binary (default: `$PWD/cmd/vega/vega`)
+* `-x /path/to/vega` Use specified Vega binary (default: `$PWD/cmd/vega/vega`)
 * `-z` Sleep for a day after a failed test. Use locally only, not in CI.
 
 Note that `-v` and `-s` can be combined to make include/exclude lists. Examples:
