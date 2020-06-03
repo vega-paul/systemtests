@@ -117,7 +117,6 @@ def test_SubmitZeroExpireGTTOrder(Limit_Order_Submit_Exception):
                                  errMsg="invalid expiration datetime")
 
 
-@pytest.mark.zeroexpire
 def test_SubmitDistantFutureGTTOrder(Limit_Order_Submit,
                                      CheckOrderOnStream):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10,
@@ -367,9 +366,18 @@ def test_AmendNegPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
     print(response)
 
 
+'''
+Trader submits Limit order that soon expires.
+After expiry, trader attempts to amend the order price.
+Order is not amended.
+'''
+
+
 def test_AmendExpiredGTTOrder(CheckOrderOnStream,
                               Limit_Order_Submit,
-                              Amend_Order):
+                              Amend_Order,
+                              Get_Order_ById,
+                              Verify_Order):
     ord_ref = Limit_Order_Submit(market=MarketID, size=300, price=40,
                                  side='Sell',
                                  trader='test_trader_8',
@@ -386,8 +394,9 @@ def test_AmendExpiredGTTOrder(CheckOrderOnStream,
     Amend_Order(market=MarketID,
                 trader='test_trader_8',
                 orderId=ord_id,
-                sizeDelta=20,
-                price=10)
+                price=10,
+                sizeDelta=20
+                )
     assert CheckOrderOnStream(market=MarketID,
                               trader='test_trader_8',
                               size=320,
@@ -396,13 +405,34 @@ def test_AmendExpiredGTTOrder(CheckOrderOnStream,
                               ordRef=ord_ref,
                               tforce=vega.Order.TimeInForce.GTT,
                               ordtype=vega.Order.Type.LIMIT) is None
+    order = Get_Order_ById(ord_id)
+    Verify_Order(order, id=ord_id,
+                 marketId=MarketID,
+                 partyId='test_trader_8',
+                 size='300',
+                 price='40',
+                 remaining='300',
+                 tif='GTT',
+                 status='Expired',
+                 side='Sell',
+                 kind='LIMIT')
+
+
+'''
+Trader submits Limit order.
+Another Market order is submitted which is PartiallyFilled
+with Limit order.
+Trader attempts to amend PartiallyFilled order
+and it fails.
+'''
 
 
 def test_AmendSizePartiallyFilledIOCOrder(CheckOrderOnStream,
                                           Limit_Order_Submit,
                                           Market_Order_Submit,
                                           Get_Order_ById,
-                                          Amend_Order):
+                                          Amend_Order,
+                                          Verify_Order):
     Limit_Order_Submit(market=MarketID, size=5, price=21,
                        side='Buy',
                        trader='test_trader_8',
@@ -432,6 +462,17 @@ def test_AmendSizePartiallyFilledIOCOrder(CheckOrderOnStream,
                               ordRef=ord_ref,
                               tforce=vega.Order.TimeInForce.IOC,
                               ordtype=vega.Order.Type.MARKET) is None
+    order = Get_Order_ById(ord_id)
+    Verify_Order(order, id=ord_id,
+                 marketId=MarketID,
+                 partyId='test_trader_9',
+                 size='300',
+                 price='0',
+                 remaining='245',
+                 tif='IOC',
+                 status='PartiallyFilled',
+                 side='Sell',
+                 kind='MARKET')
 
 
 @pytest.mark.skip(reason="validation")
@@ -562,3 +603,49 @@ def test_WashGTTOrdChangeKey(Limit_Order_Submit,
                               ordRef=ord_ref_2,
                               tforce=vega.Order.TimeInForce.GTT,
                               ordtype=vega.Order.Type.LIMIT) is not None
+
+
+'''
+Limit GTC order has been submitted.
+Order is PartiallyFilled by a Market Order.
+User amends the price of the PartiallyFilled
+order. Order is successfully amended.
+'''
+
+
+@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1744")
+def test_AmendSizePartiallyFilledGTCOrder(CheckOrderOnStream,
+                                          Limit_Order_Submit,
+                                          Market_Order_Submit,
+                                          Get_Order_ById,
+                                          Amend_Order):
+    ord_ref = Limit_Order_Submit(market=MarketID, size=20, price=5,
+                                 side='Buy',
+                                 trader='test_trader_8',
+                                 tforce=vega.Order.TimeInForce.GTC)
+    ord_id = CheckOrderOnStream(market=MarketID,
+                                trader='test_trader_8',
+                                size=20,
+                                price=5, status=vega.Order.Status.Active,
+                                ordRef=ord_ref,
+                                tforce=vega.Order.TimeInForce.GTC,
+                                ordtype=vega.Order.Type.LIMIT)
+    Market_Order_Submit(market=MarketID,
+                        size=10,
+                        side='Sell',
+                        trader='test_trader_9',
+                        tforce=vega.Order.TimeInForce.IOC)
+    Amend_Order(market=MarketID,
+                trader='test_trader_8',
+                orderId=ord_id,
+                price=20
+                )
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='test_trader_8',
+                              size=10,
+                              price=20,
+                              status=vega.Order.Status.Active,
+                              remaining=10,
+                              ordRef=ord_ref,
+                              tforce=vega.Order.TimeInForce.GTC,
+                              ordtype=vega.Order.Type.LIMIT)

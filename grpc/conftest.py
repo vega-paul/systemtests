@@ -619,6 +619,45 @@ def CheckOrderOnStream(orders_subscribe_req):
 
 
 @pytest.fixture(scope='module')
+def Verify_Order(grpc_stub_trd, grpc_stub_trd_data):
+    def _Verify_Order(order, id, marketId,
+                      partyId,
+                      size,
+                      price,
+                      status,
+                      remaining,
+                      side,
+                      tif,
+                      kind):
+        if id:
+            assert order['id'] == id, 'Order ID mismatch'
+        if marketId:
+            assert order['marketID'] == marketId, 'Market ID mismatch'
+        if partyId:
+            if partyId in walletsPubKeys:
+                assert order['partyID'] == walletsPubKeys[partyId], \
+                    'PartyId mismatch'
+            else:
+                assert order['partyID'] == partyId
+        if size:
+            assert order['size'] == size, 'Size mismatch'
+        if price:
+            assert order['price'] == price, 'Price mismatch'
+        if remaining:
+            assert order['remaining'] == remaining, 'Remaining mismatch'
+        if status:
+            assert order['status'] == status, 'Status mismatch'
+        if tif:
+            assert order['timeInForce'] == tif, 'TiF mismatch'
+        if side:
+            assert order['side'] == side, 'Side mismatch'
+        if kind:
+            assert order['type'] == kind, 'Type mismatch'
+
+    return _Verify_Order
+
+
+@pytest.fixture(scope='module')
 def Cancel_Order(grpc_stub_trd, wallet_sign_submit_tnx):
     def _Cancel_Order(market, trader, orderId):
         request = trd.CancelOrderRequest(
@@ -745,6 +784,20 @@ def Get_Order_ById(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
+def Get_Party_OpenVolume(grpc_stub_trd_data):
+    def _Get_Party_OpenVolume(trader):
+        request = trd.PositionsByPartyRequest(
+            partyID=walletsPubKeys[trader])
+        response = grpc_stub_trd_data.PositionsByParty(request)
+        jsons = json.loads(MessageToJson(response,
+                                         including_default_value_fields=True))
+        print(jsons)
+        return abs(int(jsons['positions'][0]['openVolume']))
+
+    return _Get_Party_OpenVolume
+
+
+@pytest.fixture(scope='module')
 def Exception_Withdrawal(grpc_stub_trd):
     def _Exception_Withdrawal(
             trader, amt,
@@ -791,11 +844,18 @@ def Amend_Order(grpc_stub_trd, Amend_Order_Request,
                                       sizeDelta=sizeDelta,
                                       expireInSecs=expireInSecs,
                                       timeInForce=timeInForce)
-        response = grpc_stub_trd.PrepareAmendOrder(request)
-        json_resp = json.loads(
-            MessageToJson(response,
-                          including_default_value_fields=True))
-        print(json_resp)
+        print(orderId)
+        try:
+            response = grpc_stub_trd.PrepareAmendOrder(request)
+            json_resp = json.loads(
+                MessageToJson(response,
+                              including_default_value_fields=True))
+            print(json_resp)
+        except ValueError as e:
+            return str(e)
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(e)
         wallet_sign_submit_tnx(trader, response)
 
     return _Amend_Order
@@ -810,6 +870,8 @@ def Amend_Order_Request(grpc_stub_trd,
                              price=None,
                              sizeDelta=None, expireInSecs=None,
                              timeInForce=None):
+        if not orderId:
+            assert False, 'Order id must be specified'
         request = trd.AmendOrderRequest(
             amendment=vega_pb2.OrderAmendment(
                 partyID=walletsPubKeys[trader],
@@ -858,7 +920,7 @@ def Exception_Amend_Order(grpc_stub_trd, Amend_Order_Request,
                     MessageToJson(response,
                                   including_default_value_fields=True))
                 print(json_resp)
-                assert json_resp == 'abc'
+                # assert json_resp == 'abc'
             except grpc.RpcError as e:
                 if e.code() == grpc.StatusCode.INTERNAL:
                     exceptionHandler.get_status_metadata(e)
@@ -975,8 +1037,12 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                                              ):
         tags = []
         tags.extend(['asset_class:fx/crypto', 'product:futures'])
+        if trader not in walletsPubKeys:
+            pubKey = binascii.b2a_hex(os.urandom(64))
+        else:
+            pubKey = walletsPubKeys[trader]
         request = trd.PrepareProposalRequest(
-            partyID=walletsPubKeys[trader],
+            partyID=pubKey,
             # reference=stringRand(15),
             proposal=gov.ProposalTerms(
                 closingTimestamp=calendar.timegm(
@@ -1034,6 +1100,8 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
         assert jsons['blob'] != ''
+        if trader not in walletsPubKeys:
+            trader = random.choice(list(walletsPubKeys.keys()))
         wallet_sign_submit_tnx(trader, response)
 
     return _NewMarket_Proposal_Chain_Submission
@@ -1204,6 +1272,7 @@ def Vote_Proposal_Chain_Submission(grpc_stub_trd,
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
                 return None
         return check
+
     return _Vote_Proposal_Chain_Submission
 
 
@@ -1262,11 +1331,31 @@ def CheckVoteForProposalId(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
-def GetIdAssertProposal():
-    def _GetIdAssertProposal(resp,
-                             ref,
+def GetVoteCountForProposalId(grpc_stub_trd_data):
+    def _GetVoteCountForProposalId(propId, vote):
+        req = trd.GetProposalByIDRequest(proposalID=propId)
+        resp = grpc_stub_trd_data.GetProposalByID(req)
+        jsons = json.loads(
+            MessageToJson(resp, including_default_value_fields=True))
+        print("json is: ", jsons)
+        voteCount = 0
+        vl = jsons['data'][vote]
+        print(vl)
+        if vl:
+            for j in range(0, len(jsons['data'][vote])):
+                voteCount += 1
+        return voteCount
+
+    return _GetVoteCountForProposalId
+
+
+@pytest.fixture(scope='module')
+def GetIdAssertProposal(grpc_stub_trd_data):
+    def _GetIdAssertProposal(ref,
                              state,
                              partyId=None):
+        req = trd.GetProposalByReferenceRequest(Reference=ref)
+        resp = grpc_stub_trd_data.GetProposalByReference(req)
         jsons = json.loads(
             MessageToJson(resp, including_default_value_fields=True))
         print(jsons)
