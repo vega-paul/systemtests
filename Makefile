@@ -3,6 +3,7 @@
 GENERATED_DIR := .
 IMAGE := docker.pkg.github.com/vegaprotocol/system-tests/system-tests:latest
 TRADINGCORE := $(GOPATH)/src/code.vegaprotocol.io/vega
+VENV := /tmp/venv-python-api-client
 
 .PHONY: default
 default: help
@@ -55,6 +56,12 @@ spellcheck: ## Run markdown spellcheck container
 			--no-suggestions \
 			--report \
 			'**/*.md'
+
+.PHONY: venv
+venv:
+	@test -d "$(VENV)" || virtualenv -p /usr/bin/python3 "$(VENV)"
+	@. "$(VENV)/bin/activate" && \
+	pip install -r requirements.txt 1>/dev/null
 
 .PHONY: docker_pull
 docker_pull: ## Pull docker image from Gitlab registry
