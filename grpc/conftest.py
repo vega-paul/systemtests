@@ -91,7 +91,7 @@ def orders_subscribe_req(grpc_stub_trd_data):
         orders_sub_req = trd.OrdersSubscribeRequest(
             marketID=market, partyID=pubKey)
         ord_subs = grpc_stub_trd_data.OrdersSubscribe(
-            orders_sub_req, timeout=3)
+            orders_sub_req, timeout=5)
         return ord_subs
 
     return _orders_subscribe_req
@@ -638,7 +638,7 @@ def Verify_Order(grpc_stub_trd, grpc_stub_trd_data):
                 assert order['partyID'] == walletsPubKeys[partyId], \
                     'PartyId mismatch'
             else:
-                assert order['partyID'] == partyId
+                assert order['partyID'] == partyId, 'PartyId mismatch'
         if size:
             assert order['size'] == size, 'Size mismatch'
         if price:

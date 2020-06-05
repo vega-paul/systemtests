@@ -613,12 +613,13 @@ order. Order is successfully amended.
 '''
 
 
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1744")
+# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1744")
 def test_AmendSizePartiallyFilledGTCOrder(CheckOrderOnStream,
                                           Limit_Order_Submit,
                                           Market_Order_Submit,
                                           Get_Order_ById,
-                                          Amend_Order):
+                                          Amend_Order,
+                                          Verify_Order):
     ord_ref = Limit_Order_Submit(market=MarketID, size=20, price=5,
                                  side='Buy',
                                  trader='test_trader_8',
@@ -642,10 +643,22 @@ def test_AmendSizePartiallyFilledGTCOrder(CheckOrderOnStream,
                 )
     assert CheckOrderOnStream(market=MarketID,
                               trader='test_trader_8',
-                              size=10,
-                              price=20,
+                              size=20,
+                              price=5,
                               status=vega.Order.Status.Active,
                               remaining=10,
                               ordRef=ord_ref,
                               tforce=vega.Order.TimeInForce.GTC,
                               ordtype=vega.Order.Type.LIMIT)
+    order = Get_Order_ById(ord_id)
+    print(order)
+    Verify_Order(order, id=ord_id,
+                 marketId=MarketID,
+                 partyId='test_trader_8',
+                 size='20',
+                 price='20',
+                 remaining='10',
+                 tif='GTC',
+                 status='Active',
+                 side='Buy',
+                 kind='LIMIT')

@@ -630,7 +630,7 @@ def test_SignTnxTrimTnxLength(wallet_sign_tx, PrepSub_Market_Order,
     r = wallet_sign_tx('wt_1', conftest.good_pass,
                        blob_str,
                        conftest.walletsPubKeys['wt_1'])
-    assert '"illegal base64 data at input byte 237"' in r
+    assert '"illegal base64 data at input byte' in r
 
 
 def test_SignTnxTAddTnxLength(wallet_sign_tx, PrepSub_Market_Order,
@@ -643,7 +643,7 @@ def test_SignTnxTAddTnxLength(wallet_sign_tx, PrepSub_Market_Order,
     r = wallet_sign_tx('wt_1', conftest.good_pass,
                        blob_str,
                        conftest.walletsPubKeys['wt_1'])
-    assert '"illegal base64 data at input byte 244"' in r
+    assert '"illegal base64 data at input byte' in r
 
 
 def test_SignTnxBuffOverflow(wallet_sign_tx, PrepSub_Market_Order,
@@ -656,7 +656,8 @@ def test_SignTnxBuffOverflow(wallet_sign_tx, PrepSub_Market_Order,
     r = wallet_sign_tx('wt_1', conftest.good_pass,
                        blob_str,
                        conftest.walletsPubKeys['wt_1'])
-    assert '"illegal base64 data at input byte 244"' in r
+    # assert '"illegal base64 data at input byte 244"' in r
+    assert '"public key is tainted"' in r
 
 
 def test_ListKeys(wallet_create_auth):

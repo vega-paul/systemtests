@@ -12,7 +12,7 @@ MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
                                 GenNewKeyAddFunds,
-                                traders=['amo_1', 'amo_2']):
+                                traders=['amo_1', 'amo_2', 'amo_4']):
     wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -36,6 +36,15 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     assert (str(response).rstrip('\n') == "submitted: true")
     conftest.walletsPubKeys['amo_3'] = pubKey
     print('amo_3 - ', pubKey)
+
+    pubKey = wallet_create_auth('amo_5', conftest.good_pass)
+    req = trd.NotifyTraderAccountRequest(
+        notif=vega.NotifyTraderAccount(traderID=pubKey, amount=200000)
+    )
+    response = grpc_stub_trd.NotifyTraderAccount(req)
+    assert (str(response).rstrip('\n') == "submitted: true")
+    conftest.walletsPubKeys['amo_5'] = pubKey
+    print('amo_5 - ', pubKey)
 
 
 '''
@@ -469,14 +478,14 @@ def test_AmendTraderGTCOrder(CheckOrderOnStream,
     Amend_Order(market=MarketID,
                 trader='amo_2',
                 orderId=ord_id,
-                price=30)
+                price=31)
     assert CheckOrderOnStream(market=MarketID,
-                              trader='amo_1',
+                              trader='amo_2',
                               size=10,
-                              price=30, status=vega.Order.Status.Active,
+                              price=31, status=vega.Order.Status.Active,
                               ordRef=ord_ref_1,
                               tforce=vega.Order.TimeInForce.GTC,
-                              ordtype=vega.Order.Type.LIMIT) is not None
+                              ordtype=vega.Order.Type.LIMIT) is None
     order = Get_Order_ById(ord_id)
     Verify_Order(order, id=ord_id,
                  marketId=MarketID,
@@ -549,7 +558,6 @@ Attempt to amend GTC order fails.
 '''
 
 
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1753")
 def test_AmendPriceDifferentPubKey(CheckOrderOnStream,
                                    Limit_Order_Submit,
                                    Amend_Order,
@@ -589,7 +597,7 @@ def test_AmendPriceDifferentPubKey(CheckOrderOnStream,
                  partyId=pubkey,
                  size='21',
                  price='22',
-                 remaining='22',
+                 remaining='21',
                  tif='GTC',
                  status='Active',
                  side='Buy',
@@ -649,11 +657,11 @@ margin check to fail.
 '''
 
 
-def test_AmendPriceMarginCheckFail(CheckOrderOnStream,
-                                   Limit_Order_Submit,
-                                   Amend_Order,
-                                   Get_Order_ById,
-                                   Verify_Order):
+def test_AmendGTCMarginCheckFail(CheckOrderOnStream,
+                                 Limit_Order_Submit,
+                                 Amend_Order,
+                                 Get_Order_ById,
+                                 Verify_Order):
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=5,
                                    price=10,
@@ -1079,5 +1087,299 @@ def test_AmendBothPriceSizeGTTOrder(CheckOrderOnStream,
                  remaining='5',
                  tif='GTT',
                  status='Active',
+                 side='Sell',
+                 kind='LIMIT')
+
+
+'''
+Submit Limit GTT order.
+Order gets Filled immediately.
+Amend order price.
+Amend order fails.
+'''
+
+
+@pytest.mark.am
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1765")
+def test_AmendFilledGTTOrder(CheckOrderOnStream,
+                             Limit_Order_Submit,
+                             Market_Order_Submit,
+                             Amend_Order,
+                             Get_Order_ById,
+                             Verify_Order):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID,
+                                   size=1,
+                                   price=30,
+                                   side='Buy',
+                                   trader='amo_1',
+                                   tforce=vega.Order.TimeInForce.GTT,
+                                   expireInSecs=120)
+    if not ord_ref_1:
+        assert False, "No order ref"
+    else:
+        print(ord_ref_1)
+    ord_id = CheckOrderOnStream(market=MarketID,
+                                trader='amo_1',
+                                size=1,
+                                price=30, status=vega.Order.Status.Active,
+                                ordRef=ord_ref_1,
+                                tforce=vega.Order.TimeInForce.GTT,
+                                ordtype=vega.Order.Type.LIMIT)
+    if not ord_id:
+        assert False, "No order Id from the stream"
+    else:
+        print(ord_id)
+    Market_Order_Submit(market=MarketID,
+                        size=5,
+                        side='Sell',
+                        trader='amo_3',
+                        tforce=vega.Order.TimeInForce.IOC)
+    Amend_Order(market=MarketID,
+                trader='amo_1',
+                orderId=ord_id,
+                sizeDelta=2,
+                timeInForce=vega.Order.TimeInForce.TIF_UNSPECIFIED
+                )
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='amo_1',
+                              size=1,
+                              price=30,
+                              status=vega.Order.Status.Filled,
+                              ordRef=ord_ref_1,
+                              tforce=vega.Order.TimeInForce.GTT,
+                              ordtype=vega.Order.Type.LIMIT)
+    order = Get_Order_ById(ord_id)
+    print(order)
+    Verify_Order(order, id=ord_id,
+                 marketId=MarketID,
+                 partyId='amo_1',
+                 size='1',
+                 price='30',
+                 remaining='0',
+                 tif='GTT',
+                 status='Filled',
+                 side='Buy',
+                 kind='LIMIT')
+
+
+'''
+Limit GTC order is submitted.
+Order is immediately Filled.
+User attempts to amend order
+and it fails.
+'''
+
+
+def test_AmendFilledGTC(CheckOrderOnStream,
+                        Limit_Order_Submit,
+                        Market_Order_Submit,
+                        Amend_Order,
+                        Get_Order_ById,
+                        Verify_Order):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID,
+                                   size=5,
+                                   price=25,
+                                   side='Buy',
+                                   trader='amo_4',
+                                   tforce=vega.Order.TimeInForce.GTC)
+    ord_id = CheckOrderOnStream(market=MarketID,
+                                trader='amo_4',
+                                size=5,
+                                price=25, status=vega.Order.Status.Active,
+                                ordRef=ord_ref_1,
+                                tforce=vega.Order.TimeInForce.GTC,
+                                ordtype=vega.Order.Type.LIMIT)
+    if not ord_id:
+        assert False, "No order Id from the stream"
+    else:
+        print(ord_id)
+    Market_Order_Submit(market=MarketID,
+                        size=5,
+                        side='Sell',
+                        trader='amo_2',
+                        tforce=vega.Order.TimeInForce.IOC)
+
+    Amend_Order(market=MarketID,
+                trader='amo_4',
+                orderId=ord_id,
+                sizeDelta=2)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='amo_4',
+                              size=5,
+                              price=25, status=vega.Order.Status.Filled,
+                              ordRef=ord_ref_1,
+                              tforce=vega.Order.TimeInForce.GTC,
+                              ordtype=vega.Order.Type.LIMIT)
+    order = Get_Order_ById(ord_id)
+    Verify_Order(order, id=ord_id,
+                 marketId=MarketID,
+                 partyId='amo_4',
+                 size='5',
+                 price='25',
+                 remaining='0',
+                 tif='GTC',
+                 status='Filled',
+                 side='Buy',
+                 kind='LIMIT')
+
+
+'''
+Limit GTT order is submitted.
+User amends order with new price and size that causes
+margin check to fail.
+'''
+
+
+@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1766")
+def test_AmendGTTMarginCheckFail(CheckOrderOnStream,
+                                 Limit_Order_Submit,
+                                 Amend_Order,
+                                 Get_Order_ById,
+                                 Verify_Order):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID,
+                                   size=2,
+                                   price=10,
+                                   side='Buy',
+                                   trader='amo_5',
+                                   tforce=vega.Order.TimeInForce.GTT,
+                                   expireInSecs=120)
+    ord_id = CheckOrderOnStream(market=MarketID,
+                                trader='amo_5',
+                                size=2,
+                                price=10, status=vega.Order.Status.Active,
+                                ordRef=ord_ref_1,
+                                tforce=vega.Order.TimeInForce.GTT,
+                                ordtype=vega.Order.Type.LIMIT)
+    Amend_Order(market=MarketID,
+                trader='amo_5',
+                orderId=ord_id,
+                sizeDelta=150000,
+                price=500)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='amo_5',
+                              size=2,
+                              price=10, status=vega.Order.Status.Active,
+                              ordRef=ord_ref_1,
+                              tforce=vega.Order.TimeInForce.GTT,
+                              ordtype=vega.Order.Type.LIMIT) is None
+    order = Get_Order_ById(ord_id)
+    Verify_Order(order, id=ord_id,
+                 marketId=MarketID,
+                 partyId='amo_5',
+                 size='2',
+                 price='10',
+                 remaining='2',
+                 tif='GTT',
+                 status='Active',
+                 side='Buy',
+                 kind='LIMIT')
+
+
+'''
+Trader submits Buy GTC order.
+Trader amends order by increasing its size.
+Result: Order has a new bigger Size
+'''
+
+
+def test_AmendCancelledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
+                                Amend_Order,
+                                Get_Order_ById,
+                                Verify_Order,
+                                Cancel_Order):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID,
+                                   size=21,
+                                   price=22,
+                                   side='Buy',
+                                   trader='amo_4',
+                                   tforce=vega.Order.TimeInForce.GTC)
+    ord_id = CheckOrderOnStream(market=MarketID,
+                                trader='amo_4',
+                                size=21,
+                                price=22, status=vega.Order.Status.Active,
+                                ordRef=ord_ref_1,
+                                tforce=vega.Order.TimeInForce.GTC,
+                                ordtype=vega.Order.Type.LIMIT)
+    Cancel_Order(market=MarketID, trader='amo_4', orderId=ord_id)
+    time.sleep(4)
+    Amend_Order(market=MarketID,
+                trader='amo_4',
+                orderId=ord_id,
+                price=22,
+                sizeDelta=5)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='amo_4',
+                              size=21,
+                              price=22, status=vega.Order.Status.Cancelled,
+                              ordRef=ord_ref_1,
+                              tforce=vega.Order.TimeInForce.GTC,
+                              ordtype=vega.Order.Type.LIMIT) is None
+    order = Get_Order_ById(ord_id)
+    Verify_Order(order, id=ord_id,
+                 marketId=MarketID,
+                 partyId='amo_4',
+                 size='21',
+                 price='22',
+                 remaining='21',
+                 tif='GTC',
+                 status='Cancelled',
+                 side='Buy',
+                 kind='LIMIT')
+
+
+'''
+User submits GTT order.
+User Cancels the order.
+User attempts to Amend the order and fails.
+
+'''
+
+
+def test_AmendCancelledGTTOrder(CheckOrderOnStream,
+                                Limit_Order_Submit,
+                                Amend_Order,
+                                Get_Order_ById,
+                                Verify_Order,
+                                Cancel_Order):
+    ord_ref = Limit_Order_Submit(market=MarketID,
+                                 size=100,
+                                 price=650,
+                                 side='Sell',
+                                 trader='amo_2',
+                                 expireInSecs=600,
+                                 tforce=vega.Order.TimeInForce.GTT)
+    ord_id = CheckOrderOnStream(market=MarketID,
+                                trader='amo_2',
+                                size=100,
+                                price=650,
+                                status=vega.Order.Status.Active,
+                                ordRef=ord_ref,
+                                tforce=vega.Order.TimeInForce.GTT,
+                                ordtype=vega.Order.Type.LIMIT)
+    Cancel_Order(market=MarketID, trader='amo_2', orderId=ord_id)
+    time.sleep(3)
+    Amend_Order(market=MarketID,
+                trader='amo_2',
+                orderId=ord_id,
+                timeInForce=vega.Order.TimeInForce.TIF_UNSPECIFIED,
+                sizeDelta=-9)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='amo_2',
+                              size=91,
+                              price=650,
+                              status=vega.Order.Status.Cancelled,
+                              ordRef=ord_ref,
+                              tforce=vega.Order.TimeInForce.GTT,
+                              remaining=1,
+                              ordtype=vega.Order.Type.LIMIT) is None
+    order = Get_Order_ById(ord_id)
+    Verify_Order(order, id=ord_id,
+                 marketId=MarketID,
+                 partyId='amo_2',
+                 size='100',
+                 price='650',
+                 remaining='100',
+                 tif='GTT',
+                 status='Cancelled',
                  side='Sell',
                  kind='LIMIT')
