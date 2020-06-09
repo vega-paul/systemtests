@@ -9,21 +9,20 @@ from proto.api import trading as trd
 
 
 vt_req = trd.VegaTimeResponse()
-MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
+MarketID = "VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67"
 
 
-@pytest.fixture(scope='module', autouse=True)
-def createWallets_topUpAccounts(grpc_stub_trd,
-                                wallet_create_auth,
-                                traders=['pacc_1']):
+@pytest.fixture(scope="module", autouse=True)
+def createWallets_topUpAccounts(
+    grpc_stub_trd, wallet_create_auth, traders=["pacc_1"]
+):
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         req = trd.NotifyTraderAccountRequest(
-            notif=vega.NotifyTraderAccount(
-                traderID=pubKey, amount=10000000)
+            notif=vega.NotifyTraderAccount(traderID=pubKey, amount=10000000)
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert str(response).rstrip('\n') == "submitted: true"
+        assert str(response).rstrip("\n") == "submitted: true"
         conftest.walletsPubKeys[trader] = pubKey
 
 
@@ -33,17 +32,18 @@ def test_PartyAccountsRequest(grpc_stub_trd_data):
         response = grpc_stub_trd_data.PartyAccounts(request)
         if response:
             jsons = json.loads(
-                MessageToJson(
-                    response, including_default_value_fields=True))
+                MessageToJson(response, including_default_value_fields=True)
+            )
             i = 0
-            for i in range(0, len(jsons['accounts'])):
-                print(jsons['accounts'])
-                assert (jsons['accounts'][i]['owner'] == pubKey)
-                assert ('asset' in jsons['accounts'][i])
-                assert ('type' in jsons['accounts'][i])
-                assert jsons['accounts'][i]['type'] != 'MARGIN', \
-                    "There should be no Margin account if no orders placed"
-                assert 'balance' in jsons['accounts'][i] == '1000'
+            for i in range(0, len(jsons["accounts"])):
+                print(jsons["accounts"])
+                assert jsons["accounts"][i]["owner"] == pubKey
+                assert "asset" in jsons["accounts"][i]
+                assert "type" in jsons["accounts"][i]
+                assert (
+                    jsons["accounts"][i]["type"] != "MARGIN"
+                ), "There should be no Margin account if no orders placed"
+                assert "balance" in jsons["accounts"][i] == "1000"
         else:
             assert False
 
@@ -54,8 +54,8 @@ def test_MarginLevels(grpc_stub_trd_data):
         response = grpc_stub_trd_data.MarginLevels(request)
         if response:
             jsons = json.loads(
-                MessageToJson(
-                    response, including_default_value_fields=True))
-            assert(jsons['marginLevels'] == [])
+                MessageToJson(response, including_default_value_fields=True)
+            )
+            assert jsons["marginLevels"] == []
         else:
             assert False
