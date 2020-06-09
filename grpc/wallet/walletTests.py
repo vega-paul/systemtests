@@ -590,16 +590,16 @@ def test_CancelOrderTaintedKey(grpc_stub_trd,
     if new_key.json()["key"].get('tainted'):
         GenNewKeyAddFunds('wt_1', 10000000)
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
-                                   price=25, side='Buy',
+                                   price=25, side=vega.Side.SIDE_BUY,
                                    trader='wt_1',
-                                   tforce=vega.Order.TimeInForce.GTC)
+                                   tforce=vega.Order.TimeInForce.TIF_GTC)
     ordId = CheckOrderOnStream(market=MarketID, trader='wt_1',
                                size=19,
                                price=25,
-                               status=vega.Order.Status.Active,
+                               status=vega.Order.Status.STATUS_ACTIVE,
                                ordRef=ord_ref_1,
-                               tforce=vega.Order.TimeInForce.GTC,
-                               ordtype=vega.Order.Type.LIMIT)
+                               tforce=vega.Order.TimeInForce.TIF_GTC,
+                               ordtype=vega.Order.Type.TYPE_LIMIT)
     assert isinstance(ordId, str)
     wcli.taintkey(conftest.walletsPubKeys['wt_1'],
                   conftest.good_pass)
@@ -613,7 +613,7 @@ def test_CancelOrderTaintedKey(grpc_stub_trd,
         MessageToJson(response,
                       including_default_value_fields=True))
     print(json_resp)
-    # assert (json_resp['pendingOrder']['status'] == 'Cancelled')
+    # assert (json_resp['pendingOrder']['status'] == 'STATUS_CANCELLED')
     r = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
                     conftest.walletsPubKeys['wt_1'])
     assert r.status_code == 403

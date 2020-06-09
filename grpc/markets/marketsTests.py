@@ -273,9 +273,9 @@ def test_MarketBestBid(grpc_stub_trd_data,
                        Limit_Order_Submit):
     Limit_Order_Submit(market=MarketID, size=15,
                        price=11,
-                       side='Buy',
+                       side=vega.Side.SIDE_BUY,
                        trader='md_1',
-                       tforce=vega.Order.TimeInForce.GTC)
+                       tforce=vega.Order.TimeInForce.TIF_GTC)
     time.sleep(2)
     request = trd.MarketDataByIDRequest(marketID=MarketID)
     response = grpc_stub_trd_data.MarketDataByID(request)
@@ -295,9 +295,9 @@ def test_MarketBestAsk(grpc_stub_trd_data,
                        Limit_Order_Submit):
     Limit_Order_Submit(market=MarketID, size=25,
                        price=15,
-                       side='Sell',
+                       side=vega.Side.SIDE_SELL,
                        trader='md_2',
-                       tforce=vega.Order.TimeInForce.GTC)
+                       tforce=vega.Order.TimeInForce.TIF_GTC)
     time.sleep(2)
     request = trd.MarketDataByIDRequest(marketID=MarketID)
     response = grpc_stub_trd_data.MarketDataByID(request)
@@ -320,9 +320,9 @@ def test_MarketDepthExpiredOrder(wallet_create_auth,
         market=MarketID,
         size=15,
         price=33,
-        side='Buy',
+        side=vega.Side.SIDE_BUY,
         trader='md_1',
-        tforce=vega.Order.TimeInForce.GTT,
+        tforce=vega.Order.TimeInForce.TIF_GTT,
         expireInSecs=2)
     time.sleep(4)
     request = trd.MarketDepthRequest(marketID=MarketID)
@@ -344,16 +344,16 @@ def test_MarketDepthEmptyFilledOrder(wallet_create_auth,
     Limit_Order_Submit(
         market=MarketID, size=10,
         price=38,
-        side='Buy',
+        side=vega.Side.SIDE_BUY,
         trader='md_1',
-        tforce=vega.Order.TimeInForce.GTT,
+        tforce=vega.Order.TimeInForce.TIF_GTT,
         expireInSecs=120)
     Limit_Order_Submit(
         market=MarketID, size=10,
         price=38,
-        side='Sell',
+        side=vega.Side.SIDE_SELL,
         trader='md_2',
-        tforce=vega.Order.TimeInForce.GTT,
+        tforce=vega.Order.TimeInForce.TIF_GTT,
         expireInSecs=120)
     time.sleep(4)
     request = trd.MarketDepthRequest(marketID=MarketID)
@@ -376,23 +376,23 @@ def test_MarketDepthCancelOrder(Cancel_Order,
     ord_ref = Limit_Order_Submit(
         market=MarketID, size=10,
         price=38,
-        side='Buy',
+        side=vega.Side.SIDE_BUY,
         trader='md_1',
-        tforce=vega.Order.TimeInForce.GTT,
+        tforce=vega.Order.TimeInForce.TIF_GTT,
         expireInSecs=120)
     ordId = CheckOrderOnStream(market=MarketID,
                                trader='md_1',
                                size=10,
                                price=38,
-                               status=vega.Order.Status.Active,
+                               status=vega.Order.Status.STATUS_ACTIVE,
                                ordRef=ord_ref,
-                               tforce=vega.Order.TimeInForce.GTT,
-                               ordtype=vega.Order.Type.LIMIT)
+                               tforce=vega.Order.TimeInForce.TIF_GTT,
+                               ordtype=vega.Order.Type.TYPE_LIMIT)
     assert isinstance(ordId, str)
     Cancel_Order(market=MarketID, trader='md_1', orderId=ordId)
     time.sleep(2)
     response = Get_Order_ById(ordId)
-    assert response.get('status') == 'Cancelled'
+    assert response.get('status') == 'STATUS_CANCELLED'
     time.sleep(4)
     request = trd.MarketDepthRequest(marketID=MarketID)
     response = grpc_stub_trd_data.MarketDepth(request)
@@ -412,9 +412,9 @@ def test_MarketDepthSellOnly(grpc_stub_trd_data,
         market=MarketID,
         size=5,
         price=30,
-        side='Sell',
+        side=vega.Side.SIDE_SELL,
         trader='md_1',
-        tforce=vega.Order.TimeInForce.GTT,
+        tforce=vega.Order.TimeInForce.TIF_GTT,
         expireInSecs=120)
     time.sleep(4)
     request = trd.MarketDepthRequest(marketID=MarketID)
@@ -434,9 +434,9 @@ def test_MarketDepthSellOnly(grpc_stub_trd_data,
         market=MarketID,
         size=5,
         price=30,
-        side='Buy',
+        side=vega.Side.SIDE_BUY,
         trader='md_2',
-        tforce=vega.Order.TimeInForce.GTT,
+        tforce=vega.Order.TimeInForce.TIF_GTT,
         expireInSecs=120)
 
 
@@ -446,9 +446,9 @@ def test_MarketDepthBuyOnly(grpc_stub_trd_data,
         market=MarketID,
         size=7,
         price=29,
-        side='Buy',
+        side=vega.Side.SIDE_BUY,
         trader='md_1',
-        tforce=vega.Order.TimeInForce.GTT,
+        tforce=vega.Order.TimeInForce.TIF_GTT,
         expireInSecs=120)
     time.sleep(4)
     request = trd.MarketDepthRequest(marketID=MarketID)
@@ -466,7 +466,7 @@ def test_MarketDepthBuyOnly(grpc_stub_trd_data,
         assert False
     Limit_Order_Submit(market=MarketID, size=5,
                        price=30,
-                       side='Sell',
+                       side=vega.Side.SIDE_SELL,
                        trader='md_2',
-                       tforce=vega.Order.TimeInForce.GTT,
+                       tforce=vega.Order.TimeInForce.TIF_GTT,
                        expireInSecs=120)

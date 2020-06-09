@@ -102,7 +102,7 @@ def accounts_subscribe_req(grpc_stub_trd_data):
     def _accounts_subscribe_req(market, pubKey, asset):
         accounts_sub_req = trd.AccountsSubscribeRequest(
             marketID=market, partyID=pubKey, asset=asset)
-        accounts_sub_req.type = vega_pb2.AccountType.GENERAL
+        accounts_sub_req.type = vega_pb2.AccountType.ACCOUNT_TYPE_GENERAL
         return grpc_stub_trd_data.AccountsSubscribe(
             accounts_sub_req, timeout=3)
 
@@ -488,27 +488,26 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
     def _Limit_Order_Submit(
             market, size, side, price,
             trader, tforce, expireInSecs=None):
+        if tforce not in [
+            vega_pb2.Order.TimeInForce.TIF_GTT,
+            vega_pb2.Order.TimeInForce.TIF_GTC
+        ]:
+            assert False, 'Limit Order type not valid'
         request = trd.SubmitOrderRequest(
             submission=vega_pb2.OrderSubmission(
-                marketID=market))
-        request.submission.type = vega_pb2.Order.Type.LIMIT
-        if tforce != vega_pb2.Order.TimeInForce.GTT and \
-                tforce != vega_pb2.Order.TimeInForce.GTC:
-            assert False, 'Limit Order type not valid'
-        request.submission.timeInForce = tforce
-        if side == 'Buy':
-            request.submission.side = vega_pb2.Side.Buy
-        elif side == 'Sell':
-            request.submission.side = vega_pb2.Side.Sell
-        request.submission.size = size
-        request.submission.price = price
-        request.submission.partyID = walletsPubKeys[trader]
+                marketID=market,
+                partyID=walletsPubKeys[trader],
+                price=price,
+                side=side,
+                size=size,
+                timeInForce=tforce,
+                type=vega_pb2.Order.Type.TYPE_LIMIT
+            )
+        )
         # print(walletsPubKeys[trader])
         if expireInSecs:
-            request.submission.expiresAt = int(
-                grpc_stub_trd_data.GetVegaTime(
-                    vt_req).timestamp) + int(expireInSecs) \
-                                           * 1000000000  # 120000000000
+            timestamp = int(grpc_stub_trd_data.GetVegaTime(vt_req).timestamp)
+            request.submission.expiresAt = timestamp + int(expireInSecs) * 1000000000
         response = grpc_stub_trd.PrepareSubmitOrder(request)
         jsons = json.loads(
             MessageToJson(response,
@@ -524,24 +523,26 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
 
 @pytest.fixture(scope='module')
 def Market_Order_Submit(grpc_stub_trd, wallet_sign_submit_tnx):
-    def _Market_Order_Submit(market, size,
-                             side, trader,
-                             tforce):
+    def _Market_Order_Submit(
+        market, size, side, trader, tforce
+    ):
         req = trd.SubmitOrderRequest(
-            submission=vega_pb2.OrderSubmission(marketID=market))
-        req.submission.type = vega_pb2.Order.Type.MARKET
-        req.submission.timeInForce = tforce
-        if side == 'Sell':
-            req.submission.side = vega_pb2.Side.Sell
-        elif side == 'Buy':
-            req.submission.side = vega_pb2.Side.Buy
-        req.submission.partyID = walletsPubKeys[trader]
-        req.submission.size = size
+            submission=vega_pb2.OrderSubmission(
+                marketID=market,
+                partyID=walletsPubKeys[trader],
+                side=side,
+                size=size,
+                timeInForce=tforce,
+                type=vega_pb2.Order.Type.TYPE_MARKET
+            )
+        )
         response = grpc_stub_trd.PrepareSubmitOrder(req)
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
-        if tforce != vega_pb2.Order.TimeInForce.FOK and \
-                tforce != vega_pb2.Order.TimeInForce.IOC:
+        if tforce not in [
+            vega_pb2.Order.TimeInForce.TIF_FOK,
+            vega_pb2.Order.TimeInForce.TIF_IOC
+        ]:
             assert False, 'Market Order type not valid'
         assert (jsons['blob'] != '')
         assert jsons['submitID'] != ''
@@ -558,7 +559,7 @@ def GetAccBalance(accounts_subscribe_req):
         accs = accounts_subscribe_req(
             market, walletsPubKeys[trader], asset)
         for acc in accs:
-            if acc.asset == asset and acc.type == vega_pb2.AccountType.GENERAL:
+            if acc.asset == asset and acc.type == vega_pb2.AccountType.ACCOUNT_TYPE_GENERAL:
                 return acc.balance
             if accs.done():
                 break
@@ -568,12 +569,10 @@ def GetAccBalance(accounts_subscribe_req):
 
 @pytest.fixture(scope='module')
 def CheckOrderOnStream(orders_subscribe_req):
-    def _CheckOrderOnStream(market, trader, status,
-                            tforce, ordtype,
-                            ordRef=None, price=None,
-                            size=None,
-                            remaining=None, reason=None,
-                            expiresAt=None):
+    def _CheckOrderOnStream(
+        market, trader, status, tforce, ordtype, ordRef=None, price=None,
+        size=None, remaining=None, reason=None, expiresAt=None
+    ):
         try:
             ords_sub = orders_subscribe_req(
                 market, walletsPubKeys[trader])
@@ -650,7 +649,8 @@ def Verify_Order(grpc_stub_trd, grpc_stub_trd_data):
         if tif:
             assert order['timeInForce'] == tif, 'TiF mismatch'
         if side:
-            assert order['side'] == side, 'Side mismatch'
+            assert getattr(vega_pb2.Side, order['side']) == side, \
+                'Side mismatch'
         if kind:
             assert order['type'] == kind, 'Type mismatch'
 
@@ -722,12 +722,9 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
             pubKey = walletsPubKeys[trader]
         request = trd.SubmitOrderRequest(
             submission=vega_pb2.OrderSubmission(marketID=market))
-        request.submission.type = vega_pb2.Order.Type.LIMIT
+        request.submission.type = vega_pb2.Order.Type.TYPE_LIMIT
         request.submission.timeInForce = tforce
-        if side == 'Buy':
-            request.submission.side = vega_pb2.Side.Buy
-        elif side == 'Sell':
-            request.submission.side = vega_pb2.Side.Sell
+        request.submission.side = side
         request.submission.size = size
         try:
             request.submission.price = price
@@ -938,9 +935,9 @@ def PrepSub_Market_Order(grpc_stub_trd):
     def _PrepSub_Market_Order(marketId, trader):
         req = trd.SubmitOrderRequest(
             submission=vega_pb2.OrderSubmission(marketID=marketId))
-        req.submission.type = vega_pb2.Order.Type.MARKET
-        req.submission.side = vega_pb2.Side.Buy
-        req.submission.timeInForce = vega_pb2.Order.TimeInForce.FOK
+        req.submission.type = vega_pb2.Order.Type.TYPE_MARKET
+        req.submission.side = vega_pb2.Side.SIDE_BUY
+        req.submission.timeInForce = vega_pb2.Order.TimeInForce.TIF_FOK
         req.submission.partyID = walletsPubKeys[trader]
         req.submission.size = 10
         response = grpc_stub_trd.PrepareSubmitOrder(req)
@@ -966,13 +963,13 @@ def PrepSub_Args_Order(grpc_stub_trd):
         if marketId:
             req.submission.marketID = marketId
         if ordType:
-            req.submission.type = ordType  # vega_pb2.Order.Type.MARKET
+            req.submission.type = ordType  # vega_pb2.Order.Type.TYPE_MARKET
         if side:
             req.submission.side = side
-            # vega_pb2.Side.Buy
+            # vega_pb2.Side.SIDE_BUY
         if tif:
             req.submission.timeInForce = tif
-            # vega_pb2.Order.TimeInForce.FOK
+            # vega_pb2.Order.TimeInForce.TIF_FOK
         if trader:
             req.submission.partyID = walletsPubKeys[trader]
         if size:
@@ -1247,9 +1244,9 @@ def Vote_Proposal_Chain_Submission(grpc_stub_trd,
                                         voteYN):
         voteVal = None
         if voteYN.lower() == 'y':
-            voteVal = gov.Vote.Value.YES
+            voteVal = gov.Vote.Value.VALUE_YES
         elif voteYN.lower() == 'n':
-            voteVal = gov.Vote.Value.NO
+            voteVal = gov.Vote.Value.VALUE_NO
         request = trd.PrepareVoteRequest(vote=gov.Vote(
             value=voteVal,
             partyID=walletsPubKeys[trader],
@@ -1285,9 +1282,9 @@ def Exception_Vote_Proposal(grpc_stub_trd
                                  voteYN):
         voteVal = None
         if voteYN.lower() == 'y':
-            voteVal = gov.Vote.Value.YES
+            voteVal = gov.Vote.Value.VALUE_YES
         elif voteYN.lower() == 'n':
-            voteVal = gov.Vote.Value.NO
+            voteVal = gov.Vote.Value.VALUE_NO
         request = trd.PrepareVoteRequest(vote=gov.Vote(
             value=voteVal,
             partyID=walletsPubKeys[trader],
@@ -1316,14 +1313,14 @@ def CheckVoteForProposalId(grpc_stub_trd_data):
             MessageToJson(resp, including_default_value_fields=True))
         print("json is: ", jsons)
         voteCheck = False
-        vl = jsons['data'][vote]
+        vl = jsons['data'][vote.lower()]
         print(vl)
         if vl:
             for j in range(0, len(jsons['data'][vote])):
                 if jsons['data'][vote][j]['partyID'] == \
                         walletsPubKeys[trader] and \
                         jsons['data'][vote][j]['proposalID'] == propId and \
-                        jsons['data'][vote][j]['value'] == vote.upper():
+                        jsons['data'][vote][j]['value'] == "VALUE_" + vote.upper():
                     voteCheck = True
         return voteCheck
 
@@ -1351,23 +1348,22 @@ def GetVoteCountForProposalId(grpc_stub_trd_data):
 
 @pytest.fixture(scope='module')
 def GetIdAssertProposal(grpc_stub_trd_data):
-    def _GetIdAssertProposal(ref,
-                             state,
-                             partyId=None):
+    def _GetIdAssertProposal(ref, state, partyId=None):
         req = trd.GetProposalByReferenceRequest(Reference=ref)
         resp = grpc_stub_trd_data.GetProposalByReference(req)
         jsons = json.loads(
             MessageToJson(resp, including_default_value_fields=True))
         print(jsons)
-        # remove extra['proposal'] when fixed when bug fixed #1635
-        if ref:
-            assert jsons['data']['proposal']['reference'] == ref
-        if state:
-            assert jsons['data']['proposal']['state'] == state
+        if ref is not None:
+            refActual = jsons['data']['proposal']['reference']
+            assert refActual == ref
+        if state is not None:
+            stateActual = jsons['data']['proposal']['state']
+            assert getattr(gov.Proposal.State, stateActual) == state
         assert jsons['data']['proposal']['ID'] != ''
         if partyId and partyId in walletsPubKeys:
-            assert jsons['data']['proposal']['partyID'] == \
-                   walletsPubKeys[partyId]
+            partyIDActual = jsons['data']['proposal']['partyID']
+            assert partyIDActual == walletsPubKeys[partyId]
         return jsons['data']['proposal']['ID']
 
     return _GetIdAssertProposal

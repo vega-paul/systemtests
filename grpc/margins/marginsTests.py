@@ -31,16 +31,16 @@ def createWallets_topUpAccounts(grpc_stub_trd,
 def test_MarginLevel_StoppedFOK(Market_Order_Submit, grpc_stub_trd_data,
                                 CheckOrderOnStream):
     ord_ref = Market_Order_Submit(market=MarketID, size=50,
-                                  side='Buy',
+                                  side=vega.Side.SIDE_BUY,
                                   trader='margt_1',
-                                  tforce=vega.Order.TimeInForce.FOK)
+                                  tforce=vega.Order.TimeInForce.TIF_FOK)
     assert CheckOrderOnStream(market=MarketID,
                               trader='margt_1',
                               ordRef=ord_ref,
                               size=50,
-                              status=vega.Order.Status.Stopped,
-                              tforce=vega.Order.TimeInForce.FOK,
-                              ordtype=vega.Order.Type.MARKET) is not None
+                              status=vega.Order.Status.STATUS_STOPPED,
+                              tforce=vega.Order.TimeInForce.TIF_FOK,
+                              ordtype=vega.Order.Type.TYPE_MARKET) is not None
     request = trd.MarginLevelsRequest(
         partyID=conftest.walletsPubKeys['margt_1'])
     response = grpc_stub_trd_data.MarginLevels(request)

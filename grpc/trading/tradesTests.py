@@ -64,23 +64,23 @@ def test_TradeGTC_ToGTC(grpc_stub_trd_data, CheckOrderOnStream,
     Limit_Order_Submit(market=MarketID,
                        size=19,
                        price=100,
-                       side='Buy',
+                       side=vega.Side.SIDE_BUY,
                        trader='tt_1',
-                       tforce=vega.Order.TimeInForce.GTC)
+                       tforce=vega.Order.TimeInForce.TIF_GTC)
 
     ord_ref = Limit_Order_Submit(market=MarketID,
                                  size=19,
                                  price=100,
-                                 side='Sell',
+                                 side=vega.Side.SIDE_SELL,
                                  trader='tt_2',
-                                 tforce=vega.Order.TimeInForce.GTC)
+                                 tforce=vega.Order.TimeInForce.TIF_GTC)
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='tt_2', size=19,
                                 price=100,
-                                status=vega.Order.Status.Filled,
+                                status=vega.Order.Status.STATUS_FILLED,
                                 ordRef=ord_ref,
-                                tforce=vega.Order.TimeInForce.GTC,
-                                ordtype=vega.Order.Type.LIMIT)
+                                tforce=vega.Order.TimeInForce.TIF_GTC,
+                                ordtype=vega.Order.Type.TYPE_LIMIT)
 
     assert ord_id is not None
     CheckTradeByOrderId(
@@ -100,26 +100,26 @@ def test_TradeGTT_ToGTT(grpc_stub_trd_data,
     Limit_Order_Submit(market=MarketID,
                        size=50,
                        price=100,
-                       side='Buy',
+                       side=vega.Side.SIDE_BUY,
                        trader='tt_1',
-                       tforce=vega.Order.TimeInForce.GTT,
+                       tforce=vega.Order.TimeInForce.TIF_GTT,
                        expireInSecs=120)
     ord_ref = Limit_Order_Submit(
         market=MarketID,
         size=50,
         price=100,
-        side='Sell',
+        side=vega.Side.SIDE_SELL,
         trader='tt_2',
-        tforce=vega.Order.TimeInForce.GTT,
+        tforce=vega.Order.TimeInForce.TIF_GTT,
         expireInSecs=120)
     ord_id = CheckOrderOnStream(
         market=MarketID,
         trader='tt_2',
         ordRef=ord_ref,
         size=50,
-        status=vega.Order.Status.Filled,
-        tforce=vega.Order.TimeInForce.GTT,
-        ordtype=vega.Order.Type.LIMIT)
+        status=vega.Order.Status.STATUS_FILLED,
+        tforce=vega.Order.TimeInForce.TIF_GTT,
+        ordtype=vega.Order.Type.TYPE_LIMIT)
     assert ord_id is not None
     CheckTradeByOrderId(
         direction='sell',
@@ -140,22 +140,22 @@ def test_TradeGTC_ToIOC(grpc_stub_trd_data,
         market=MarketID,
         size=50,
         price=100,
-        side='Buy',
+        side=vega.Side.SIDE_BUY,
         trader='tt_1',
-        tforce=vega.Order.TimeInForce.GTC)
+        tforce=vega.Order.TimeInForce.TIF_GTC)
     ord_ref = Market_Order_Submit(market=MarketID,
                                   size=50,
-                                  side='Sell',
+                                  side=vega.Side.SIDE_SELL,
                                   trader='tt_2',
-                                  tforce=vega.Order.TimeInForce.IOC)
+                                  tforce=vega.Order.TimeInForce.TIF_IOC)
     ord_id = CheckOrderOnStream(
         market=MarketID,
         trader='tt_2',
         ordRef=ord_ref,
         size=50,
-        status=vega.Order.Status.Filled,
-        tforce=vega.Order.TimeInForce.IOC,
-        ordtype=vega.Order.Type.MARKET)
+        status=vega.Order.Status.STATUS_FILLED,
+        tforce=vega.Order.TimeInForce.TIF_IOC,
+        ordtype=vega.Order.Type.TYPE_MARKET)
     assert isinstance(ord_id, str)
 
     CheckTradeByOrderId(
@@ -176,20 +176,20 @@ def test_TradeGTC_ToFOK(grpc_stub_trd_data,
     Limit_Order_Submit(market=MarketID,
                        size=20,
                        price=100,
-                       side='Buy',
+                       side=vega.Side.SIDE_BUY,
                        trader='tt_1',
-                       tforce=vega.Order.TimeInForce.GTC)
+                       tforce=vega.Order.TimeInForce.TIF_GTC)
     ord_ref = Market_Order_Submit(
-        market=MarketID, size=20, side='Sell',
+        market=MarketID, size=20, side=vega.Side.SIDE_SELL,
         trader='tt_2',
-        tforce=vega.Order.TimeInForce.FOK)
+        tforce=vega.Order.TimeInForce.TIF_FOK)
     ord_id = CheckOrderOnStream(
         market=MarketID,
         trader='tt_2',
         ordRef=ord_ref, size=20,
-        status=vega.Order.Status.Filled,
-        tforce=vega.Order.TimeInForce.FOK,
-        ordtype=vega.Order.Type.MARKET)
+        status=vega.Order.Status.STATUS_FILLED,
+        tforce=vega.Order.TimeInForce.TIF_FOK,
+        ordtype=vega.Order.Type.TYPE_MARKET)
     CheckTradeByOrderId(
         direction='sell',
         orderId=ord_id,
@@ -242,48 +242,48 @@ def test_CloseOutTradeGen(Limit_Order_Submit,
         Limit_Order_Submit(market=MarketID,
                            size=2,
                            price=150,
-                           side='Buy',
+                           side=vega.Side.SIDE_BUY,
                            trader='tt_4',
-                           tforce=vega.Order.TimeInForce.GTC)
+                           tforce=vega.Order.TimeInForce.TIF_GTC)
     for i in range(0, 50):
         Limit_Order_Submit(market=MarketID,
                            size=2,
                            price=150,
-                           side='Buy',
+                           side=vega.Side.SIDE_BUY,
                            trader='tt_5',
-                           tforce=vega.Order.TimeInForce.GTC)
+                           tforce=vega.Order.TimeInForce.TIF_GTC)
         Limit_Order_Submit(market=MarketID,
                            size=2,
                            price=150,
-                           side='Sell',
+                           side=vega.Side.SIDE_SELL,
                            trader='tt_6',
-                           tforce=vega.Order.TimeInForce.GTC)
+                           tforce=vega.Order.TimeInForce.TIF_GTC)
         # time.sleep(0.5)
     Limit_Order_Submit(market=MarketID,
                        size=25,
                        price=100,
-                       side='Buy',
+                       side=vega.Side.SIDE_BUY,
                        trader='tt_1',
-                       tforce=vega.Order.TimeInForce.GTC)
+                       tforce=vega.Order.TimeInForce.TIF_GTC)
     Market_Order_Submit(market=MarketID,
                         size=25,
-                        side='Sell',
+                        side=vega.Side.SIDE_SELL,
                         trader='tt_2',
-                        tforce=vega.Order.TimeInForce.FOK)
+                        tforce=vega.Order.TimeInForce.TIF_FOK)
 
     Limit_Order_Submit(market=MarketID,
                        size=50,
                        price=100,
-                       side='Buy',
+                       side=vega.Side.SIDE_BUY,
                        trader='tt_1',
-                       tforce=vega.Order.TimeInForce.GTT,
+                       tforce=vega.Order.TimeInForce.TIF_GTT,
                        expireInSecs=120)
     Limit_Order_Submit(market=MarketID,
                        size=50,
                        price=100,
-                       side='Sell',
+                       side=vega.Side.SIDE_SELL,
                        trader='tt_2',
-                       tforce=vega.Order.TimeInForce.GTT,
+                       tforce=vega.Order.TimeInForce.TIF_GTT,
                        expireInSecs=120)
     # CheckTransfers()
     time.sleep(20)
@@ -338,7 +338,7 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data,
     for i in range(0, len(jsons['orders'])):
         if jsons['orders'][i]['type'] == 'NETWORK':
             net_ords_cnt += 1
-            assert jsons['orders'][i]['side'] == 'Sell'
+            assert jsons['orders'][i]['side'] == 'SIDE_SELL'
             assert jsons['orders'][i]['status'] == 'Filled'
             assert jsons['orders'][i]['reference'] \
                 .startswith('distressed')
@@ -392,26 +392,26 @@ def test_TradeGTT_ToIOC(grpc_stub_trd_data,
     Limit_Order_Submit(market=MarketID,
                        size=50,
                        price=100,
-                       side='Buy',
+                       side=vega.Side.SIDE_BUY,
                        trader='tt_1',
-                       tforce=vega.Order.TimeInForce.GTT,
+                       tforce=vega.Order.TimeInForce.TIF_GTT,
                        expireInSecs=120)
     ord_ref = Limit_Order_Submit(
         market=MarketID,
         size=50,
         price=100,
-        side='Sell',
+        side=vega.Side.SIDE_SELL,
         trader='tt_2',
-        tforce=vega.Order.TimeInForce.GTT,
+        tforce=vega.Order.TimeInForce.TIF_GTT,
         expireInSecs=120)
     ord_id = CheckOrderOnStream(
         market=MarketID,
         trader='tt_2',
         ordRef=ord_ref,
         size=50,
-        status=vega.Order.Status.Filled,
-        tforce=vega.Order.TimeInForce.GTT,
-        ordtype=vega.Order.Type.LIMIT)
+        status=vega.Order.Status.STATUS_FILLED,
+        tforce=vega.Order.TimeInForce.TIF_GTT,
+        ordtype=vega.Order.Type.TYPE_LIMIT)
     assert ord_id is not None
     CheckTradeByOrderId(
         direction='sell',
