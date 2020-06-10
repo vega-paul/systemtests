@@ -40,51 +40,51 @@ def createWallets_topUpAccounts(grpc_stub_trd, wallet_create_auth,
 #     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=15,
 #                                    price=55, side='Sell',
 #                                    trader='test_trader_8',
-#                                    tforce=vega.Order.TimeInForce.GTT,
+#                                    tforce='GTT',
 #                                    expireInSecs=120)
 #     # assert CheckOrderOnStream(market=MarketID,
 #     # trader='test_trader_8', size=5,
 #     #                            price=40,
-#     # status=vega.Order.Status.Active,
+#     # status='Active',
 #     # ordRef=ord_ref_1,
-#     #                            tforce=vega.Order.TimeInForce.GTT,
-#     #                            ordtype=vega.Order.Type.LIMIT)
+#     #                            tforce='GTT',
+#     #                            ordtype='Limit')
 #     # is not None
 #     ord_ref_2 = Limit_Order_Submit(market=MarketID, size=15,
 #                                    price=53, side='Sell',
 #                                    trader='test_trader_9',
-#                                    tforce=vega.Order.TimeInForce.GTT,
+#                                    tforce='GTT',
 #                                    expireInSecs=120)
 #     ord_ref_3 = Limit_Order_Submit(market=MarketID,
 #                                    size=30,
 #                                    price=60, side='Buy',
 #                                    trader='test_trader_8',
-#                                    tforce=vega.Order.TimeInForce.GTT,
+#                                    tforce='GTT',
 #                                    expireInSecs=120)
 #     time.sleep(2)
 #     assert CheckOrderOnStream(market=MarketID,
 #                               trader='test_trader_8',
 #                               size=15,
 #                               price=50,
-#                               status=vega.Order.Status.PartiallyFilled,
+#                               status='PartiallyFilled',
 #                               ordRef=ord_ref_3,
-#                               tforce=vega.Order.TimeInForce.GTT,
-#                               ordtype=vega.Order.Type.LIMIT) is not None
+#                               tforce='GTT',
+#                               ordtype='Limit') is not None
 #
 #     assert CheckOrderOnStream(market=MarketID, trader='test_trader_9',
 #                               size=15,
 #                               price=38,
-#                               status=vega.Order.Status.Filled,
+#                               status='Filled',
 #                               ordRef=ord_ref_2,
-#                               tforce=vega.Order.TimeInForce.GTT,
-#                               ordtype=vega.Order.Type.LIMIT) is not None
+#                               tforce='GTT',
+#                               ordtype='Limit') is not None
 
 
 def test_SubmitInvalidGTCOrder(Limit_Order_Submit_Exception):
     Limit_Order_Submit_Exception(market=MarketID, size=21,
                                  price=22, side='Buy',
                                  trader='test_trader_8',
-                                 tforce=vega.Order.TimeInForce.GTC,
+                                 tforce='GTC',
                                  expireInSecs=120,
                                  errMsg="non GTT order with expiry")
 
@@ -95,7 +95,7 @@ def test_SubmitZeroPriceGTCOrder(Limit_Order_Submit_Exception):
         size=21,
         price=0, side='Buy',
         trader='test_trader_8',
-        tforce=vega.Order.TimeInForce.GTC,
+        tforce='GTC',
         errMsg="invalid limit order (missing required price")
 
 
@@ -103,7 +103,7 @@ def test_SubmitZeroSizeGTCOrder(Limit_Order_Submit_Exception):
     Limit_Order_Submit_Exception(market=MarketID, size=0,
                                  price=100, side='Buy',
                                  trader='test_trader_8',
-                                 tforce=vega.Order.TimeInForce.GTC,
+                                 tforce='GTC',
                                  errMsg="order validation failed")
 
 
@@ -112,9 +112,39 @@ def test_SubmitZeroExpireGTTOrder(Limit_Order_Submit_Exception):
                                  price=38,
                                  side='Buy',
                                  trader='test_trader_8',
-                                 tforce=vega.Order.TimeInForce.GTT,
+                                 tforce='GTT',
                                  expireInSecs=0,
                                  errMsg="invalid expiration datetime")
+
+
+@pytest.mark.inv
+def test_SubmitInvalidMarketIdOrder(Limit_Order_Submit,
+                                    CheckOrderOnStream,
+                                    Get_Order_ByRef,
+                                    Verify_Order,
+                                    CheckTransfers,
+                                    CheckTraderAcctBal):
+    mId = conftest.stringRand(15)
+    ord_ref = Limit_Order_Submit(market=mId, size=5000,
+                                 price=70,
+                                 side='Sell',
+                                 trader='test_trader_8',
+                                 tforce='GTT',
+                                 expireInSecs=60)
+    assert CheckOrderOnStream(market=MarketID, trader='test_trader_8',
+                              size=10,
+                              price=38,
+                              status='Active',
+                              ordRef=ord_ref,
+                              tforce='GTT',
+                              ordtype='Limit') is None
+    order = Get_Order_ByRef(ord_ref)
+    print(order)
+    Verify_Order(order,
+                 status='Rejected',
+                 reason='InvalidMarketId')
+    # CheckTraderAcctBal('test_trader_8', 'VUSD',
+    #                   'MARGIN', 0)
 
 
 def test_SubmitDistantFutureGTTOrder(Limit_Order_Submit,
@@ -123,15 +153,15 @@ def test_SubmitDistantFutureGTTOrder(Limit_Order_Submit,
                                    price=38,
                                    side='Buy',
                                    trader='test_trader_8',
-                                   tforce=vega.Order.TimeInForce.GTT,
+                                   tforce='GTT',
                                    expireInSecs=1000000000)
     assert CheckOrderOnStream(market=MarketID, trader='test_trader_8',
                               size=10,
                               price=38,
-                              status=vega.Order.Status.Active,
+                              status='Active',
                               ordRef=ord_ref_1,
-                              tforce=vega.Order.TimeInForce.GTT,
-                              ordtype=vega.Order.Type.LIMIT) is not None
+                              tforce='GTT',
+                              ordtype='Limit') is not None
 
 
 # @pytest.mark.xfail(reason="Issue #809")
@@ -144,7 +174,7 @@ def test_SubmitDistantFutureGTTOrder(Limit_Order_Submit,
 #         price=10,
 #         side='Buy',
 #         trader='anon',
-#         tforce=vega.Order.TimeInForce.GTC)
+#         tforce='GTC')
 #     request = trd.OrderByReferenceRequest()
 #     request.reference = str(ord_ref)
 #     # time.sleep(5)
@@ -174,53 +204,53 @@ def test_WashGTTOrder(Limit_Order_Submit,
                                    price=38,
                                    side='Buy',
                                    trader='test_trader_8',
-                                   tforce=vega.Order.TimeInForce.GTT,
+                                   tforce='GTT',
                                    expireInSecs=120)
     assert CheckOrderOnStream(market=MarketID, trader='test_trader_8',
                               size=10,
                               price=38,
-                              status=vega.Order.Status.Active,
+                              status='Active',
                               ordRef=ord_ref_1,
-                              tforce=vega.Order.TimeInForce.GTT,
-                              ordtype=vega.Order.Type.LIMIT) is not None
+                              tforce='GTT',
+                              ordtype='Limit') is not None
     ord_ref_2 = Limit_Order_Submit(market=MarketID, size=10,
                                    price=38, side='Sell',
                                    trader='test_trader_8',
-                                   tforce=vega.Order.TimeInForce.GTT,
+                                   tforce='GTT',
                                    expireInSecs=120)
     assert CheckOrderOnStream(market=MarketID, trader='test_trader_8',
                               size=10,
                               price=38,
-                              status=vega.Order.Status.Stopped,
+                              status='Stopped',
                               ordRef=ord_ref_2,
-                              tforce=vega.Order.TimeInForce.GTT,
-                              ordtype=vega.Order.Type.LIMIT) is not None
+                              tforce='GTT',
+                              ordtype='Limit') is not None
 
 
-def test_InvalidPartyIdNotFilledGTTOrder(Limit_Order_Submit,
-                                         Limit_Order_Submit_Exception,
-                                         CheckOrderOnStream):
+def test_InvalidPartyIdExpiredGTTOrder(Limit_Order_Submit,
+                                       Limit_Order_Submit_Exception,
+                                       CheckOrderOnStream):
     Limit_Order_Submit_Exception(market=MarketID,
                                  size=10,
                                  price=30,
                                  side='Sell',
                                  trader='anon',
-                                 tforce=vega.Order.TimeInForce.GTC)
+                                 tforce='GTC')
     ord_ref = Limit_Order_Submit(market=MarketID, size=10,
                                  price=30,
                                  side='Buy',
                                  trader='test_trader_8',
-                                 tforce=vega.Order.TimeInForce.GTT,
+                                 tforce='GTT',
                                  expireInSecs=4)
     time.sleep(3)
     assert CheckOrderOnStream(market=MarketID,
                               trader='test_trader_8',
                               size=10,
                               price=30,
-                              status=vega.Order.Status.Expired,
+                              status='Expired',
                               ordRef=ord_ref,
-                              tforce=vega.Order.TimeInForce.GTT,
-                              ordtype=vega.Order.Type.LIMIT) is not None
+                              tforce='GTT',
+                              ordtype='Limit') is not None
 
 
 # @pytest.mark.xfail(reason="Issue #809")
@@ -231,7 +261,7 @@ def test_InvalidPartyIdNotFilledGTTOrder(Limit_Order_Submit,
 #                                  price=10,
 #                                  side='Buy',
 #                                  trader='nf_1_trader',
-#                                  tforce=vega.Order.TimeInForce.GTC)
+#                                  tforce='GTC')
 #     request = trd.OrderByReferenceRequest()
 #     request.reference = str(ord_ref)
 #     # time.sleep(5)
@@ -268,7 +298,7 @@ def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
                                 price=30,
                                 side='Buy',
                                 trader='nf_1_trader',
-                                tforce=vega.Order.TimeInForce.GTT,
+                                tforce='GTT',
                                 expireInSecs=10)
     token = wallet_create_auth('nf_1_trader',
                                conftest.good_pass)
@@ -285,20 +315,22 @@ def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
     response = grpc_stub_trd_data.OrderByReference(request)
     jsons = json.loads(MessageToJson(response,
                                      including_default_value_fields=True))
-    assert jsons['order']['status'] == 'Rejected', \
+    assert jsons['order']['status'] == conftest.statusStrD.get('Rejected'), \
         'Insufficient Funds order not Rejected'
-    assert jsons['order']['reason'] == 'MARGIN_CHECK_FAILED'
+    assert \
+        jsons['order']['reason'] ==\
+        conftest.orderErrorStrD.get('MarginCheckFailed')
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10, price=30,
                                    side='Buy',
                                    trader='nf_1_trader',
-                                   tforce=vega.Order.TimeInForce.GTT,
+                                   tforce='GTT',
                                    expireInSecs=120)
     assert CheckOrderOnStream(market=MarketID, trader='nf_1_trader',
                               size=10,
-                              price=30, status=vega.Order.Status.Active,
+                              price=30, status='Active',
                               ordRef=ord_ref_1,
-                              tforce=vega.Order.TimeInForce.GTT,
-                              ordtype=vega.Order.Type.LIMIT) is not None
+                              tforce='GTT',
+                              ordtype='Limit') is not None
 
 
 def test_SubmitNegativePriceLimitOrder(Limit_Order_Submit_Exception):
@@ -306,7 +338,7 @@ def test_SubmitNegativePriceLimitOrder(Limit_Order_Submit_Exception):
            Limit_Order_Submit_Exception(market=MarketID,
                                         size=21, price=-1, side='Buy',
                                         trader='test_trader_8',
-                                        tforce=vega.Order.TimeInForce.GTC
+                                        tforce='GTC'
                                         )
 
 
@@ -317,15 +349,15 @@ def test_AmendZeroPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                  price=5,
                                  side='Buy',
                                  trader='test_trader_8',
-                                 tforce=vega.Order.TimeInForce.GTC)
+                                 tforce='GTC')
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='test_trader_8',
                                 size=10,
                                 price=5,
-                                status=vega.Order.Status.Active,
+                                status='Active',
                                 ordRef=ord_ref,
-                                tforce=vega.Order.TimeInForce.GTC,
-                                ordtype=vega.Order.Type.LIMIT)
+                                tforce='GTC',
+                                ordtype='Limit')
     Exception_Amend_Order(market=MarketID,
                           trader='test_trader_8',
                           errMsg="no amended fields have been provided",
@@ -335,10 +367,10 @@ def test_AmendZeroPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                               trader='test_trader_8',
                               size=10,
                               price=5,
-                              status=vega.Order.Status.Active,
+                              status='Active',
                               ordRef=ord_ref,
-                              tforce=vega.Order.TimeInForce.GTC,
-                              ordtype=vega.Order.Type.LIMIT) is None
+                              tforce='GTC',
+                              ordtype='Limit') is None
 
 
 def test_AmendNegPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
@@ -349,14 +381,14 @@ def test_AmendNegPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                    price=15,
                                    side='Buy',
                                    trader='test_trader_8',
-                                   tforce=vega.Order.TimeInForce.GTC)
+                                   tforce='GTC')
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='test_trader_8',
                                 size=10,
-                                price=15, status=vega.Order.Status.Active,
+                                price=15, status='Active',
                                 ordRef=ord_ref_1,
-                                tforce=vega.Order.TimeInForce.GTC,
-                                ordtype=vega.Order.Type.LIMIT)
+                                tforce='GTC',
+                                ordtype='Limit')
     Exception_Amend_Order(market=MarketID,
                           trader='test_trader_8',
                           errMsg="Value out of range: -1",
@@ -381,16 +413,16 @@ def test_AmendExpiredGTTOrder(CheckOrderOnStream,
     ord_ref = Limit_Order_Submit(market=MarketID, size=300, price=40,
                                  side='Sell',
                                  trader='test_trader_8',
-                                 tforce=vega.Order.TimeInForce.GTT,
+                                 tforce='GTT',
                                  expireInSecs=4)
     time.sleep(3)
     ord_id = CheckOrderOnStream(market=MarketID, trader='test_trader_8',
                                 size=300,
                                 price=40,
-                                status=vega.Order.Status.Expired,
+                                status='Expired',
                                 ordRef=ord_ref,
-                                tforce=vega.Order.TimeInForce.GTT,
-                                ordtype=vega.Order.Type.LIMIT)
+                                tforce='GTT',
+                                ordtype='Limit')
     Amend_Order(market=MarketID,
                 trader='test_trader_8',
                 orderId=ord_id,
@@ -401,10 +433,10 @@ def test_AmendExpiredGTTOrder(CheckOrderOnStream,
                               trader='test_trader_8',
                               size=320,
                               price=10,
-                              status=vega.Order.Status.Expired,
+                              status='Expired',
                               ordRef=ord_ref,
-                              tforce=vega.Order.TimeInForce.GTT,
-                              ordtype=vega.Order.Type.LIMIT) is None
+                              tforce='GTT',
+                              ordtype='Limit') is None
     order = Get_Order_ById(ord_id)
     Verify_Order(order, id=ord_id,
                  marketId=MarketID,
@@ -415,7 +447,7 @@ def test_AmendExpiredGTTOrder(CheckOrderOnStream,
                  tif='GTT',
                  status='Expired',
                  side='Sell',
-                 kind='LIMIT')
+                 kind='Limit')
 
 
 '''
@@ -436,17 +468,17 @@ def test_AmendSizePartiallyFilledIOCOrder(CheckOrderOnStream,
     Limit_Order_Submit(market=MarketID, size=5, price=21,
                        side='Buy',
                        trader='test_trader_8',
-                       tforce=vega.Order.TimeInForce.GTC)
+                       tforce='GTC')
 
     ord_ref = Market_Order_Submit(market=MarketID,
                                   size=300,
                                   side='Sell',
                                   trader='test_trader_9',
-                                  tforce=vega.Order.TimeInForce.IOC)
+                                  tforce='IOC')
     ord_id = CheckOrderOnStream(market=MarketID, trader='test_trader_9',
-                                status=vega.Order.Status.PartiallyFilled,
-                                tforce=vega.Order.TimeInForce.IOC,
-                                ordtype=vega.Order.Type.MARKET,
+                                status='PartiallyFilled',
+                                tforce='IOC',
+                                ordtype='Market',
                                 ordRef=ord_ref, size=300)
     Amend_Order(market=MarketID,
                 trader='test_trader_9',
@@ -457,11 +489,11 @@ def test_AmendSizePartiallyFilledIOCOrder(CheckOrderOnStream,
                               trader='test_trader_9',
                               size=0,
                               price=0,
-                              status=vega.Order.Status.PartiallyFilled,
+                              status='PartiallyFilled',
                               remaining=295,
                               ordRef=ord_ref,
-                              tforce=vega.Order.TimeInForce.IOC,
-                              ordtype=vega.Order.Type.MARKET) is None
+                              tforce='IOC',
+                              ordtype='Market') is None
     order = Get_Order_ById(ord_id)
     Verify_Order(order, id=ord_id,
                  marketId=MarketID,
@@ -472,31 +504,29 @@ def test_AmendSizePartiallyFilledIOCOrder(CheckOrderOnStream,
                  tif='IOC',
                  status='PartiallyFilled',
                  side='Sell',
-                 kind='MARKET')
+                 kind='Market')
 
 
-@pytest.mark.skip(reason="validation")
 def test_PrepSubMrktOrder_NoMarketId(
         PrepSub_Args_Order):
     PrepSub_Args_Order(marketId=None,
                        size=10,
-                       side=vega.Side.Buy,
+                       side='Buy',
                        trader='test_trader_9',
-                       ordType=vega.Order.Type.MARKET,
-                       tif=vega.Order.TimeInForce.FOK,
+                       ordType='Market',
+                       tif='FOK',
                        errMsg="invalid field MarketID:"
                               " value '' must not be an empty string")
 
 
-@pytest.mark.skip(reason="validation")
 def test_PrepSubMrktOrder_NoSize(
         PrepSub_Args_Order):
     PrepSub_Args_Order(marketId=MarketID,
                        size=None,
-                       side=vega.Side.Buy,
+                       side='Buy',
                        trader='test_trader_9',
-                       ordType=vega.Order.Type.MARKET,
-                       tif=vega.Order.TimeInForce.FOK,
+                       ordType='Market',
+                       tif='FOK',
                        errMsg="order validation failed:"
                               " invalid field Size_:"
                               " value '0' must be greater than '0'")
@@ -506,10 +536,10 @@ def test_PrepSubMrktOrder_NegSize(
         PrepSub_Args_Order):
     PrepSub_Args_Order(marketId=MarketID,
                        size=-5,
-                       side=vega.Side.Buy,
+                       side='Buy',
                        trader='test_trader_9',
-                       ordType=vega.Order.Type.MARKET,
-                       tif=vega.Order.TimeInForce.FOK,
+                       ordType='Market',
+                       tif='FOK',
                        errMsg="Value out of range: -5")
 
 
@@ -517,60 +547,38 @@ def test_PrepSubMrktOrder_NoTrader(
         PrepSub_Args_Order):
     PrepSub_Args_Order(marketId=MarketID,
                        size=10,
-                       side=vega.Side.Buy,
+                       side='Buy',
                        trader=None,
-                       ordType=vega.Order.Type.MARKET,
-                       tif=vega.Order.TimeInForce.FOK,
+                       ordType='Market',
+                       tif='FOK',
                        errMsg="invalid field PartyID:"
                               " value '' must not be an empty string")
-
-
-# @pytest.mark.nomrkt
-# def test_PrepSubMrktOrder_NoSide(
-#         PrepSub_Args_Order):
-#     PrepSub_Args_Order(marketId=MarketID,
-#                        size=10,
-#                        side=None,
-#                        trader='test_trader_9',
-#                        ordType=vega.Order.Type.MARKET,
-#                        tif=vega.Order.TimeInForce.FOK,
-#                        errMsg="invalid field PartyID:"
-#                               " value '' must not be an empty string")
-
-
-# def test_PrepSubMrktOrder_NoOrdType(
-#         PrepSub_Args_Order):
-#     PrepSub_Args_Order(marketId=MarketID,
-#                        size=10,
-#                        side=vega.Side.Buy,
-#                        trader='test_trader_9',
-#                        ordType=None,
-#                        tif=vega.Order.TimeInForce.FOK,
-#                        errMsg="invalid field PartyID:"
-#                               " value '' must not be an empty string")
 
 
 def test_PrepSubMrktOrder_NoTiF(
         PrepSub_Args_Order):
     PrepSub_Args_Order(marketId=MarketID,
                        size=10,
-                       side=vega.Side.Buy,
+                       side='Buy',
                        trader='test_trader_9',
-                       ordType=vega.Order.Type.MARKET,
+                       ordType='Market',
                        tif=None,
                        errMsg="no value has been set for the time in force")
 
 
-@pytest.mark.testsize
+@pytest.mark.parametrize("param_req", ['GTC',
+                                       'GTT',
+                                       ],
+                         indirect=True)
 def test_PrepSubMrktOrder_InvalidTiF(
-        PrepSub_Args_Order):
+        PrepSub_Args_Order, param_req):
     PrepSub_Args_Order(marketId=MarketID,
                        size=10,
-                       side=vega.Side.Buy,
+                       side='Buy',
                        trader='test_trader_9',
-                       ordType=vega.Order.Type.MARKET,
-                       tif=vega.Order.TimeInForce.GTC,
-                       errMsg="invalid time in force for market order")
+                       ordType='Market',
+                       tif=param_req,
+                       errMsg="invalid")
 
 
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1634")
@@ -581,28 +589,28 @@ def test_WashGTTOrdChangeKey(Limit_Order_Submit,
                                    price=38,
                                    side='Buy',
                                    trader='test_trader_8',
-                                   tforce=vega.Order.TimeInForce.GTT,
+                                   tforce='GTT',
                                    expireInSecs=120)
     assert CheckOrderOnStream(market=MarketID, trader='test_trader_8',
                               size=10,
                               price=38,
-                              status=vega.Order.Status.Active,
+                              status='Active',
                               ordRef=ord_ref_1,
-                              tforce=vega.Order.TimeInForce.GTT,
-                              ordtype=vega.Order.Type.LIMIT) is not None
+                              tforce='GTT',
+                              ordtype='Limit') is not None
     GenNewKeyAddFunds('test_trader_8', 1000000)
     ord_ref_2 = Limit_Order_Submit(market=MarketID, size=10,
                                    price=38, side='Sell',
                                    trader='test_trader_8',
-                                   tforce=vega.Order.TimeInForce.GTT,
+                                   tforce='GTT',
                                    expireInSecs=120)
     assert CheckOrderOnStream(market=MarketID, trader='test_trader_8',
                               size=10,
                               price=38,
-                              status=vega.Order.Status.Stopped,
+                              status='Stopped',
                               ordRef=ord_ref_2,
-                              tforce=vega.Order.TimeInForce.GTT,
-                              ordtype=vega.Order.Type.LIMIT) is not None
+                              tforce='GTT',
+                              ordtype='Limit') is not None
 
 
 '''
@@ -613,7 +621,6 @@ order. Order is successfully amended.
 '''
 
 
-# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1744")
 def test_AmendSizePartiallyFilledGTCOrder(CheckOrderOnStream,
                                           Limit_Order_Submit,
                                           Market_Order_Submit,
@@ -623,19 +630,19 @@ def test_AmendSizePartiallyFilledGTCOrder(CheckOrderOnStream,
     ord_ref = Limit_Order_Submit(market=MarketID, size=20, price=5,
                                  side='Buy',
                                  trader='test_trader_8',
-                                 tforce=vega.Order.TimeInForce.GTC)
+                                 tforce='GTC')
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='test_trader_8',
                                 size=20,
-                                price=5, status=vega.Order.Status.Active,
+                                price=5, status='Active',
                                 ordRef=ord_ref,
-                                tforce=vega.Order.TimeInForce.GTC,
-                                ordtype=vega.Order.Type.LIMIT)
+                                tforce='GTC',
+                                ordtype='Limit')
     Market_Order_Submit(market=MarketID,
                         size=10,
                         side='Sell',
                         trader='test_trader_9',
-                        tforce=vega.Order.TimeInForce.IOC)
+                        tforce='IOC')
     Amend_Order(market=MarketID,
                 trader='test_trader_8',
                 orderId=ord_id,
@@ -645,11 +652,11 @@ def test_AmendSizePartiallyFilledGTCOrder(CheckOrderOnStream,
                               trader='test_trader_8',
                               size=20,
                               price=5,
-                              status=vega.Order.Status.Active,
+                              status='Active',
                               remaining=10,
                               ordRef=ord_ref,
-                              tforce=vega.Order.TimeInForce.GTC,
-                              ordtype=vega.Order.Type.LIMIT)
+                              tforce='GTC',
+                              ordtype='Limit')
     order = Get_Order_ById(ord_id)
     print(order)
     Verify_Order(order, id=ord_id,
@@ -661,4 +668,66 @@ def test_AmendSizePartiallyFilledGTCOrder(CheckOrderOnStream,
                  tif='GTC',
                  status='Active',
                  side='Buy',
-                 kind='LIMIT')
+                 kind='Limit')
+
+
+'''
+User submits an order where Type is unspecified
+Order is rejected
+'''
+
+
+@pytest.mark.parametrize("param_req", ['GTC',
+                                       'GTT',
+                                       ],
+                         indirect=True)
+def test_SubmitInvalidOrderType(PrepSub_Args_Order, param_req):
+    PrepSub_Args_Order(marketId=MarketID, size=20,
+                       side='Buy',
+                       trader='test_trader_8',
+                       tif=param_req,
+                       ordType='Unspecified',
+                       errMsg='no value has been set for the type')
+
+
+'''
+User submits an order where Type is unspecified
+Order is rejected
+'''
+
+
+@pytest.mark.parametrize("param_req", ['GTC',
+                                       'GTT',
+                                       ],
+                         indirect=True)
+def test_SubmitInvalidSideType(PrepSub_Args_Order, param_req):
+    PrepSub_Args_Order(marketId=MarketID, size=20,
+                       side='Unspecified',
+                       trader='test_trader_8',
+                       tif=param_req,
+                       ordType='Market',
+                       errMsg='no value has been set for the side')
+
+
+'''
+User submits an order where Type is Network
+Order is rejected
+'''
+
+
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1779")
+def test_SubmitNetworkOrderType(Generic_Market_Order, CheckOrderOnStream,
+                                Get_Order_ByRef):
+    ord_ref = Generic_Market_Order(market=MarketID, size=20,
+                                   side='Buy',
+                                   trader='test_trader_8',
+                                   tforce='GTC',
+                                   kind='Network')
+    assert CheckOrderOnStream(market=MarketID, trader='test_trader_8',
+                              size=20,
+                              status='Stopped',
+                              ordRef=ord_ref,
+                              tforce='GTC',
+                              ordtype='Network') is None
+    order = Get_Order_ByRef(ord_ref)
+    assert 'Inactive' not in order

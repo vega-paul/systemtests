@@ -13,7 +13,7 @@ MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
-                                traders=['tt_1', 'tt_2']):
+                                traders=['tt_1', 'tt_2', 'tt_7']):
     for trader in traders:
         token = wallet_create_auth(trader, conftest.good_pass)
         req = trd.NotifyTraderAccountRequest(
@@ -58,6 +58,11 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         print(trder, "- ", conftest.walletsPubKeys[trder])
 
 
+'''
+GTC order is matched with another GTC order.
+'''
+
+
 def test_TradeGTC_ToGTC(grpc_stub_trd_data, CheckOrderOnStream,
                         Limit_Order_Submit,
                         CheckTradeByOrderId):
@@ -66,21 +71,21 @@ def test_TradeGTC_ToGTC(grpc_stub_trd_data, CheckOrderOnStream,
                        price=100,
                        side='Buy',
                        trader='tt_1',
-                       tforce=vega.Order.TimeInForce.GTC)
+                       tforce='GTC')
 
     ord_ref = Limit_Order_Submit(market=MarketID,
                                  size=19,
                                  price=100,
                                  side='Sell',
                                  trader='tt_2',
-                                 tforce=vega.Order.TimeInForce.GTC)
+                                 tforce='GTC')
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='tt_2', size=19,
                                 price=100,
-                                status=vega.Order.Status.Filled,
+                                status='Filled',
                                 ordRef=ord_ref,
-                                tforce=vega.Order.TimeInForce.GTC,
-                                ordtype=vega.Order.Type.LIMIT)
+                                tforce='GTC',
+                                ordtype='Limit')
 
     assert ord_id is not None
     CheckTradeByOrderId(
@@ -93,6 +98,11 @@ def test_TradeGTC_ToGTC(grpc_stub_trd_data, CheckOrderOnStream,
     )
 
 
+'''
+GTT order is matched with another GTT order
+'''
+
+
 def test_TradeGTT_ToGTT(grpc_stub_trd_data,
                         Limit_Order_Submit,
                         CheckOrderOnStream,
@@ -102,7 +112,7 @@ def test_TradeGTT_ToGTT(grpc_stub_trd_data,
                        price=100,
                        side='Buy',
                        trader='tt_1',
-                       tforce=vega.Order.TimeInForce.GTT,
+                       tforce='GTT',
                        expireInSecs=120)
     ord_ref = Limit_Order_Submit(
         market=MarketID,
@@ -110,16 +120,16 @@ def test_TradeGTT_ToGTT(grpc_stub_trd_data,
         price=100,
         side='Sell',
         trader='tt_2',
-        tforce=vega.Order.TimeInForce.GTT,
+        tforce='GTT',
         expireInSecs=120)
     ord_id = CheckOrderOnStream(
         market=MarketID,
         trader='tt_2',
         ordRef=ord_ref,
         size=50,
-        status=vega.Order.Status.Filled,
-        tforce=vega.Order.TimeInForce.GTT,
-        ordtype=vega.Order.Type.LIMIT)
+        status='Filled',
+        tforce='GTT',
+        ordtype='Limit')
     assert ord_id is not None
     CheckTradeByOrderId(
         direction='sell',
@@ -129,6 +139,11 @@ def test_TradeGTT_ToGTT(grpc_stub_trd_data,
         price='100',
         size='50'
     )
+
+
+'''
+GTC order is matched with another IOC order
+'''
 
 
 def test_TradeGTC_ToIOC(grpc_stub_trd_data,
@@ -142,20 +157,20 @@ def test_TradeGTC_ToIOC(grpc_stub_trd_data,
         price=100,
         side='Buy',
         trader='tt_1',
-        tforce=vega.Order.TimeInForce.GTC)
+        tforce='GTC')
     ord_ref = Market_Order_Submit(market=MarketID,
                                   size=50,
                                   side='Sell',
                                   trader='tt_2',
-                                  tforce=vega.Order.TimeInForce.IOC)
+                                  tforce='IOC')
     ord_id = CheckOrderOnStream(
         market=MarketID,
         trader='tt_2',
         ordRef=ord_ref,
         size=50,
-        status=vega.Order.Status.Filled,
-        tforce=vega.Order.TimeInForce.IOC,
-        ordtype=vega.Order.Type.MARKET)
+        status='Filled',
+        tforce='IOC',
+        ordtype='Market')
     assert isinstance(ord_id, str)
 
     CheckTradeByOrderId(
@@ -168,6 +183,11 @@ def test_TradeGTC_ToIOC(grpc_stub_trd_data,
     )
 
 
+'''
+GTC order is matched with another FOK order
+'''
+
+
 def test_TradeGTC_ToFOK(grpc_stub_trd_data,
                         Market_Order_Submit,
                         CheckOrderOnStream,
@@ -178,18 +198,18 @@ def test_TradeGTC_ToFOK(grpc_stub_trd_data,
                        price=100,
                        side='Buy',
                        trader='tt_1',
-                       tforce=vega.Order.TimeInForce.GTC)
+                       tforce='GTC')
     ord_ref = Market_Order_Submit(
         market=MarketID, size=20, side='Sell',
         trader='tt_2',
-        tforce=vega.Order.TimeInForce.FOK)
+        tforce='FOK')
     ord_id = CheckOrderOnStream(
         market=MarketID,
         trader='tt_2',
         ordRef=ord_ref, size=20,
-        status=vega.Order.Status.Filled,
-        tforce=vega.Order.TimeInForce.FOK,
-        ordtype=vega.Order.Type.MARKET)
+        status='Filled',
+        tforce='FOK',
+        ordtype='Market')
     CheckTradeByOrderId(
         direction='sell',
         orderId=ord_id,
@@ -198,6 +218,12 @@ def test_TradeGTC_ToFOK(grpc_stub_trd_data,
         price='100',
         size='20'
     )
+
+
+'''
+Check trades from the parties that traded in previous
+tests.
+'''
 
 
 def test_TradesByParty(grpc_stub_trd_data):
@@ -212,6 +238,12 @@ def test_TradesByParty(grpc_stub_trd_data):
     tt_2_jsons = json.loads(MessageToJson(response,
                                           including_default_value_fields=True))
     assert (len(tt_1_jsons['trades']) == len(tt_2_jsons['trades']))
+
+
+'''
+Check positions of the parties that
+traded in previous tests.
+'''
 
 
 def test_PositionsByParty(grpc_stub_trd_data):
@@ -235,6 +267,11 @@ def test_PositionsByParty(grpc_stub_trd_data):
             == int(tt_2_jsons['positions'][0]['averageEntryPrice']))
 
 
+'''
+Generate trades that will close out trader tt_5
+'''
+
+
 def test_CloseOutTradeGen(Limit_Order_Submit,
                           Market_Order_Submit,
                           CheckTransfers):
@@ -244,49 +281,54 @@ def test_CloseOutTradeGen(Limit_Order_Submit,
                            price=150,
                            side='Buy',
                            trader='tt_4',
-                           tforce=vega.Order.TimeInForce.GTC)
+                           tforce='GTC')
     for i in range(0, 50):
         Limit_Order_Submit(market=MarketID,
                            size=2,
                            price=150,
                            side='Buy',
                            trader='tt_5',
-                           tforce=vega.Order.TimeInForce.GTC)
+                           tforce='GTC')
         Limit_Order_Submit(market=MarketID,
                            size=2,
                            price=150,
                            side='Sell',
                            trader='tt_6',
-                           tforce=vega.Order.TimeInForce.GTC)
+                           tforce='GTC')
         # time.sleep(0.5)
     Limit_Order_Submit(market=MarketID,
                        size=25,
                        price=100,
                        side='Buy',
                        trader='tt_1',
-                       tforce=vega.Order.TimeInForce.GTC)
+                       tforce='GTC')
     Market_Order_Submit(market=MarketID,
                         size=25,
                         side='Sell',
                         trader='tt_2',
-                        tforce=vega.Order.TimeInForce.FOK)
+                        tforce='FOK')
 
     Limit_Order_Submit(market=MarketID,
                        size=50,
                        price=100,
                        side='Buy',
                        trader='tt_1',
-                       tforce=vega.Order.TimeInForce.GTT,
+                       tforce='GTT',
                        expireInSecs=120)
     Limit_Order_Submit(market=MarketID,
                        size=50,
                        price=100,
                        side='Sell',
                        trader='tt_2',
-                       tforce=vega.Order.TimeInForce.GTT,
+                       tforce='GTT',
                        expireInSecs=120)
     # CheckTransfers()
     time.sleep(20)
+
+
+'''
+Check trades for the market.
+'''
 
 
 def test_TradesByMarket(grpc_stub_trd_data):
@@ -313,7 +355,9 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data,
     for i in range(0, len(jsons['trades'])):
         if jsons['trades'][i]['seller'] == 'network':
             net_ords_cnt += 1
-            assert jsons['trades'][i]['type'] == 'NETWORK_CLOSE_OUT_GOOD'
+            assert \
+                jsons['trades'][i]['type'] \
+                == conftest.tradeTypeStrD.get('CloseOutGood')
     assert net_ords_cnt == 2, "Network Close Out Good trades mismatch"
 
     request = trd.PositionsByPartyRequest(
@@ -336,13 +380,20 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data,
     net_ords_cnt = 0
     print(jsons)
     for i in range(0, len(jsons['orders'])):
-        if jsons['orders'][i]['type'] == 'NETWORK':
+        if jsons['orders'][i]['type'] ==\
+                conftest.orderTypeStrD.get('Network'):
             net_ords_cnt += 1
-            assert jsons['orders'][i]['side'] == 'Sell'
-            assert jsons['orders'][i]['status'] == 'Filled'
+            assert \
+                jsons['orders'][i]['side'] \
+                == conftest.sideStrD.get('Sell')
+            assert \
+                jsons['orders'][i]['status'] \
+                == conftest.statusStrD.get('Filled')
             assert jsons['orders'][i]['reference'] \
                 .startswith('distressed')
-            assert jsons['orders'][i]['timeInForce'] == 'FOK'
+            assert \
+                jsons['orders'][i]['timeInForce']\
+                == conftest.tifStrD.get('FOK')
             assert jsons['orders'][i]['remaining'] == '0'
     assert net_ords_cnt == 1, "Network Close Out Bad Orders mismatch"
 
@@ -355,7 +406,9 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data,
     for i in range(0, len(jsons['trades'])):
         if jsons['trades'][i]['buyer'] == 'network':
             net_ords_cnt += 1
-            assert jsons['trades'][i]['type'] == 'NETWORK_CLOSE_OUT_BAD'
+            assert \
+                jsons['trades'][i]['type'] \
+                == conftest.tradeTypeStrD.get('CloseOutBad')
     assert net_ords_cnt == 1, "Network Close Out Bad trades mismatch"
 
     request = trd.PartyAccountsRequest(
@@ -374,7 +427,7 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data,
     else:
         assert False
     CheckMarketAcctBal(marketId=MarketID,
-                       acctype='INSURANCE',
+                       acctype='Insurance',
                        asset='VUSD',
                        balance='1000')
     AssertMarkPrice(MarketID, '150')
@@ -383,6 +436,11 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data,
                     buyer='network',
                     seller='tt_5',
                     size='75')
+
+
+'''
+GTT trade is matched with an IOC trade
+'''
 
 
 def test_TradeGTT_ToIOC(grpc_stub_trd_data,
@@ -394,7 +452,7 @@ def test_TradeGTT_ToIOC(grpc_stub_trd_data,
                        price=100,
                        side='Buy',
                        trader='tt_1',
-                       tforce=vega.Order.TimeInForce.GTT,
+                       tforce='GTT',
                        expireInSecs=120)
     ord_ref = Limit_Order_Submit(
         market=MarketID,
@@ -402,16 +460,58 @@ def test_TradeGTT_ToIOC(grpc_stub_trd_data,
         price=100,
         side='Sell',
         trader='tt_2',
-        tforce=vega.Order.TimeInForce.GTT,
+        tforce='GTT',
         expireInSecs=120)
     ord_id = CheckOrderOnStream(
         market=MarketID,
         trader='tt_2',
         ordRef=ord_ref,
         size=50,
-        status=vega.Order.Status.Filled,
-        tforce=vega.Order.TimeInForce.GTT,
-        ordtype=vega.Order.Type.LIMIT)
+        status='Filled',
+        tforce='GTT',
+        ordtype='Limit')
+    assert ord_id is not None
+    CheckTradeByOrderId(
+        direction='sell',
+        orderId=ord_id,
+        buyer='tt_1',
+        seller='tt_2',
+        price='100',
+        size='50'
+    )
+
+
+'''
+GTT trade is matched with an FOK trade
+'''
+
+
+def test_TradeGTT_ToFOK(grpc_stub_trd_data,
+                        Limit_Order_Submit,
+                        CheckOrderOnStream,
+                        CheckTradeByOrderId,
+                        Market_Order_Submit):
+    Limit_Order_Submit(market=MarketID,
+                       size=50,
+                       price=100,
+                       side='Buy',
+                       trader='tt_1',
+                       tforce='GTT',
+                       expireInSecs=120)
+    ord_ref = Market_Order_Submit(
+        market=MarketID,
+        size=50,
+        side='Sell',
+        trader='tt_2',
+        tforce='FOK')
+    ord_id = CheckOrderOnStream(
+        market=MarketID,
+        trader='tt_2',
+        ordRef=ord_ref,
+        size=50,
+        status='Filled',
+        tforce='FOK',
+        ordtype='Market')
     assert ord_id is not None
     CheckTradeByOrderId(
         direction='sell',

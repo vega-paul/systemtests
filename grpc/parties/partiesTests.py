@@ -7,7 +7,6 @@ import conftest
 from proto import vega
 from proto.api import trading as trd
 
-
 vt_req = trd.VegaTimeResponse()
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 
@@ -41,7 +40,9 @@ def test_PartyAccountsRequest(grpc_stub_trd_data):
                 assert (jsons['accounts'][i]['owner'] == pubKey)
                 assert ('asset' in jsons['accounts'][i])
                 assert ('type' in jsons['accounts'][i])
-                assert jsons['accounts'][i]['type'] != 'MARGIN', \
+                assert \
+                    jsons['accounts'][i]['type'] != \
+                    conftest.accTypeStrD.get('Margin'), \
                     "There should be no Margin account if no orders placed"
                 assert 'balance' in jsons['accounts'][i] == '1000'
         else:
@@ -56,6 +57,6 @@ def test_MarginLevels(grpc_stub_trd_data):
             jsons = json.loads(
                 MessageToJson(
                     response, including_default_value_fields=True))
-            assert(jsons['marginLevels'] == [])
+            assert (jsons['marginLevels'] == [])
         else:
             assert False

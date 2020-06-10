@@ -33,14 +33,14 @@ def test_MarginLevel_StoppedFOK(Market_Order_Submit, grpc_stub_trd_data,
     ord_ref = Market_Order_Submit(market=MarketID, size=50,
                                   side='Buy',
                                   trader='margt_1',
-                                  tforce=vega.Order.TimeInForce.FOK)
+                                  tforce='FOK')
     assert CheckOrderOnStream(market=MarketID,
                               trader='margt_1',
                               ordRef=ord_ref,
                               size=50,
-                              status=vega.Order.Status.Stopped,
-                              tforce=vega.Order.TimeInForce.FOK,
-                              ordtype=vega.Order.Type.MARKET) is not None
+                              status='Stopped',
+                              tforce='FOK',
+                              ordtype='Market') is not None
     request = trd.MarginLevelsRequest(
         partyID=conftest.walletsPubKeys['margt_1'])
     response = grpc_stub_trd_data.MarginLevels(request)

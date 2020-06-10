@@ -9,7 +9,6 @@ from google.protobuf.json_format import MessageToJson
 import conftest
 import exceptionHandler
 from proto import (
-    governance as gov,
     vega
 )
 from proto.api import trading as trd
@@ -17,16 +16,35 @@ from proto.api import trading as trd
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS77'
 
 
+# #def pytest_configure():
+# MarketID_Enacted = None
+# MarketID_Declined = None
+# MarketID_Open = None
+# ProposalID_Enacted = None
+# ProposalID_Declined = None
+# ProposalID_Open = None
+# MarketID_Passed = None
+# ProposalID_Passed = None
+# MarketID_Rejected = None
+# ProposalID_Rejected = None
+
 def pytest_namespace():
     return {'MarketID_Enacted': None,
             'MarketID_Declined': None,
             'MarketID_Open': None,
             'ProposalID_Enacted': None,
             'ProposalID_Declined': None,
-            'ProposalID_Open': None}
+            'ProposalID_Open': None,
+            'MarketID_Passed': None,
+            'ProposalID_Passed': None,
+            'MarketID_Rejected': None,
+            'ProposalID_Rejected': None
+            }
 
 
 voters = set()
+global testpropMarkets
+testpropMarkets = {}
 
 
 @pytest.fixture(scope='module', autouse=True)
@@ -105,9 +123,10 @@ def create_Test_Proposals(grpc_stub_trd_data,
         dec=5
     )
     time.sleep(5)
-    prop_id = GetIdAssertProposal(ref=ref,
-                                  state='OPEN',
-                                  partyId='pt_1')
+    prop_id = GetIdAssertProposal(
+        ref=ref,
+        state=conftest.proposalStateStrD.get('Open'),
+        partyId='pt_1')
     pytest.MarketID_Open = mrktOpen
     pytest.ProposalID_Open = prop_id
 
@@ -147,16 +166,19 @@ def create_Test_Proposals(grpc_stub_trd_data,
         dec=5
     )
     time.sleep(5)
-    prop_id = GetIdAssertProposal(ref=ref,
-                                  state='OPEN',
-                                  partyId='pt_1')
+    prop_id = GetIdAssertProposal(
+        ref=ref,
+        state=conftest.proposalStateStrD.get('Open'),
+        partyId='pt_1')
     assert Vote_Proposal_Chain_Submission(trader='pt_2',
                                           propID=prop_id,
                                           voteYN='Y')
     time.sleep(10)
-    prop_id = GetIdAssertProposal(ref=ref,
-                                  state='ENACTED')
-    pytest.MarketID_Enacted = mrktId
+    prop_id = GetIdAssertProposal(
+        ref=ref,
+        state=conftest.proposalStateStrD.get('Enacted'))
+    # pytest.MarketID_Enacted = mrktId
+    pytest.MarketID_Enacted = prop_id
     pytest.ProposalID_Enacted = prop_id
     #
     # DECLINED
@@ -195,31 +217,21 @@ def create_Test_Proposals(grpc_stub_trd_data,
         dec=5
     )
     time.sleep(5)
-    prop_id = GetIdAssertProposal(ref=ref,
-                                  state='OPEN',
-                                  partyId='pt_1')
+    prop_id = GetIdAssertProposal(
+        ref=ref,
+        state=conftest.proposalStateStrD.get('Open'),
+        partyId='pt_1')
     assert Vote_Proposal_Chain_Submission(trader='pt_2',
                                           propID=prop_id,
                                           voteYN='N')
     time.sleep(10)
-    prop_id = GetIdAssertProposal(ref=ref,
-                                  state='DECLINED')
+    prop_id = GetIdAssertProposal(
+        ref=ref,
+        state=conftest.proposalStateStrD.get('Declined'))
     pytest.MarketID_Declined = mrktId_dec
     pytest.ProposalID_Declined = prop_id
 
-
-'''
-New Market Proposal has 1 YES vote and voting has closed.
-Proposal should be in the state PASSED, before it is Enacted.
-'''
-
-
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1603")
-def test_Vote_Y_Proposal_Passed(grpc_stub_trd_data,
-                                NewMarket_Proposal_Chain_Submission,
-                                Vote_Proposal_Chain_Submission,
-                                GetIdAssertProposal
-                                ):
+    # PASSED
     ref = conftest.stringRand(15)
     print(ref)
     NewMarket_Proposal_Chain_Submission(
@@ -254,16 +266,67 @@ def test_Vote_Y_Proposal_Passed(grpc_stub_trd_data,
         dec=5
     )
     time.sleep(3)
-    prop_id = GetIdAssertProposal(ref=ref,
-                                  state='OPEN',
-                                  partyId='pt_1')
+    prop_id = GetIdAssertProposal(
+        ref=ref,
+        state=conftest.proposalStateStrD.get('Open'),
+        partyId='pt_1')
     assert Vote_Proposal_Chain_Submission(trader='pt_2',
                                           propID=prop_id,
                                           voteYN='Y')
-    time.sleep(5)
-    GetIdAssertProposal(ref=ref,
-                        state='PASSED',
-                        )
+    time.sleep(6)
+    prop_id = GetIdAssertProposal(
+        ref=ref,
+        state=conftest.proposalStateStrD.get('Passed'),
+    )
+    pytest.MarketID_Passed = mrktId_dec
+    pytest.ProposalID_Passed = prop_id
+
+    # REJECTED
+    ref = conftest.stringRand(15)
+    print(ref)
+    NewMarket_Proposal_Chain_Submission(
+        trader='nfg_1',
+        ref=ref,
+        marketId=conftest.stringRand(25),
+        stakePcnt=1,
+        closeTimeOffSec=3,
+        enactTimeOffSec=300,
+        validTimeOffSec=1,
+        name='GBPUSD/AUG20',
+        ins_id='Crypto/GBPUSD/Futures/Aug20',
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='USD',
+        ins_markprice=130000,
+        f_maturity='2020-08-30T22:59:59Z',
+        f_asset='VUSD',
+        eth_contrId='0x0B484706fdAF3A4F24b2266446B1cb6d648E3cC1',
+        eth_evt='price_changed',
+        eth_val=126000,
+        sfac_slev=1.1,
+        sfac_imrg=1.2,
+        sfac_crel=1.4,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1,
+        dec=5
+    )
+    time.sleep(4)
+    prop_id = GetIdAssertProposal(
+        ref=ref,
+        state=conftest.proposalStateStrD.get('Rejected'),
+        partyId='nfg_1')
+    pytest.MarketID_Rejected = mrktId_dec
+    pytest.ProposalID_Rejected = prop_id
+
+    global testpropMarkets
+    testpropMarkets = {'Declined': pytest.MarketID_Declined,
+                       'Open': pytest.MarketID_Open,
+                       'Passed': pytest.MarketID_Passed,
+                       'Rejected': pytest.MarketID_Rejected}
 
 
 '''
@@ -312,14 +375,14 @@ def test_Vote_N_Decline(grpc_stub_trd_data,
     )
     time.sleep(3)
     prop_id = GetIdAssertProposal(ref=ref,
-                                  state='OPEN',
+                                  state=conftest.proposalStateStrD.get('Open'),
                                   partyId='pt_1')
     assert Vote_Proposal_Chain_Submission(trader='pt_2',
                                           propID=prop_id,
                                           voteYN='N')
     time.sleep(10)
     GetIdAssertProposal(ref=ref,
-                        state='DECLINED')
+                        state=conftest.proposalStateStrD.get('Declined'))
 
 
 '''
@@ -370,7 +433,7 @@ def test_Vote_Y_Enacted_Fail(grpc_stub_trd_data,
     )
     time.sleep(3)
     prop_id = GetIdAssertProposal(ref=ref,
-                                  state='OPEN',
+                                  state=conftest.proposalStateStrD.get('Open'),
                                   partyId='pt_1')
     assert Vote_Proposal_Chain_Submission(trader='pt_2',
                                           propID=prop_id,
@@ -427,7 +490,7 @@ def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
     )
     time.sleep(2)
     prop_id = GetIdAssertProposal(ref=ref,
-                                  state='OPEN',
+                                  state=conftest.proposalStateStrD.get('Open'),
                                   partyId='pt_1')
     assert Vote_Proposal_Chain_Submission(trader='pt_2',
                                           propID=prop_id,
@@ -437,7 +500,7 @@ def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
                                           voteYN='N') is True
     time.sleep(10)
     GetIdAssertProposal(ref=ref,
-                        state='DECLINED')
+                        state=conftest.proposalStateStrD.get('Declined'))
 
 
 '''
@@ -487,7 +550,7 @@ def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
     )
     time.sleep(2)
     prop_id = GetIdAssertProposal(ref=ref,
-                                  state='OPEN',
+                                  state=conftest.proposalStateStrD.get('Open'),
                                   partyId='pt_1')
     assert Vote_Proposal_Chain_Submission(trader='pt_2',
                                           propID=prop_id,
@@ -504,7 +567,7 @@ def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
     assert GetVoteCountForProposalId(prop_id,
                                      'no') == 1
     GetIdAssertProposal(ref=ref,
-                        state='ENACTED')
+                        state=conftest.proposalStateStrD.get('Enacted'))
 
 
 '''
@@ -550,7 +613,7 @@ def test_NewMarketRejectNoStake(grpc_stub_trd_data,
     )
     time.sleep(4)
     GetIdAssertProposal(ref=ref,
-                        state='REJECTED',
+                        state=conftest.proposalStateStrD.get('Rejected'),
                         partyId='nfg_1')
 
 
@@ -598,7 +661,7 @@ def test_NewMarketValidProposal(grpc_stub_trd_data,
     )
     time.sleep(4)
     GetIdAssertProposal(ref=ref,
-                        state='OPEN',
+                        state=conftest.proposalStateStrD.get('Open'),
                         partyId='pt_1')
 
 
@@ -621,17 +684,18 @@ Checks all of the available Proposal states on the Network.
 '''
 
 
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1604")
-@pytest.mark.parametrize("param_req", [gov.Proposal.State.ENACTED,
-                                       gov.Proposal.State.OPEN,
-                                       gov.Proposal.State.DECLINED,
-                                       gov.Proposal.State.REJECTED,
-                                       gov.Proposal.State.FAILED],
+@pytest.mark.parametrize("param_req",
+                         [conftest.proposalStateDict.get('Enacted'),
+                          conftest.proposalStateDict.get('Open'),
+                          conftest.proposalStateDict.get('Declined'),
+                          conftest.proposalStateDict.get('Rejected'),
+                          conftest.proposalStateDict.get('Passed')],
+                         # gov.Proposal.State.FAILED],
                          indirect=True)
-def test_GetProposalsByState(grpc_stub_trd_data, param_req):
-    req = trd.GetProposalsByStateRequest(
+def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
+    req = trd.GetProposalsRequest(
     )
-    req.state.value = param_req
+    req.selectInState.value = param_req
     resp = grpc_stub_trd_data.GetProposals(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
@@ -639,18 +703,19 @@ def test_GetProposalsByState(grpc_stub_trd_data, param_req):
     assert len(jsons['data']) > 0
 
 
-# @pytest.mark.skip(reason="Configure governance/config.go minClose = 5")
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1604")
-@pytest.mark.parametrize("param_req", [gov.Proposal.State.ENACTED,
-                                       gov.Proposal.State.OPEN,
-                                       gov.Proposal.State.DECLINED,
-                                       gov.Proposal.State.REJECTED,
-                                       gov.Proposal.State.FAILED],
+# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1604")
+@pytest.mark.parametrize("param_req",
+                         [conftest.proposalStateDict.get('Enacted'),
+                          conftest.proposalStateDict.get('Open'),
+                          conftest.proposalStateDict.get('Declined'),
+                          conftest.proposalStateDict.get('Rejected'),
+                          conftest.proposalStateDict.get('Passed')],
+                         # gov.Proposal.State.FAILED],
                          indirect=True)
 def test_GetNewMarketProposals(grpc_stub_trd_data, param_req):
-    req = trd.GetProposalsByStateRequest(
+    req = trd.GetNewMarketProposalsRequest(
     )
-    req.state.value = param_req
+    req.selectInState.value = param_req
     resp = grpc_stub_trd_data.GetNewMarketProposals(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
@@ -673,7 +738,7 @@ def test_GetRejectedProposalsByParty(grpc_stub_trd_data):
     req = trd.GetProposalsByPartyRequest(
         partyID=conftest.walletsPubKeys['nfg_1']
     )
-    req.selectInState.value = gov.Proposal.State.REJECTED
+    req.selectInState.value = conftest.proposalStateDict.get('Rejected')
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
@@ -685,7 +750,7 @@ def test_GetOpenProposalsByParty(grpc_stub_trd_data):
     req = trd.GetProposalsByPartyRequest(
         partyID=conftest.walletsPubKeys['pt_1']
     )
-    req.selectInState.value = gov.Proposal.State.OPEN
+    req.selectInState.value = conftest.proposalStateDict.get('Open')
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
@@ -961,29 +1026,31 @@ Vote is submitted on Rejected Proposal.
 '''
 
 
-def test_VoteRejectProposal(grpc_stub_trd_data,
+def test_VoteRejectProposal(CheckVoteForProposalId,
                             Vote_Proposal_Chain_Submission):
-    gpe = Empty()
-    resp = grpc_stub_trd_data.GetProposals(gpe)
-    jsons = json.loads(
-        MessageToJson(resp, including_default_value_fields=True))
-    rejPropId = None
-    for i in range(0, len(jsons['data'])):
-        if jsons['data'][i]['proposal']['state'] == 'REJECTED':
-            rejPropId = jsons['data'][i]['proposal']['ID']
-    if rejPropId:
-        assert Vote_Proposal_Chain_Submission(trader='pt_4',
-                                              propID=rejPropId,
-                                              voteYN='N') is None
-        time.sleep(2)
-        req = trd.GetProposalByIDRequest(proposalID=rejPropId)
-        resp = grpc_stub_trd_data.GetProposalByID(req)
-        jsons = json.loads(
-            MessageToJson(resp, including_default_value_fields=True))
-        if 'no' in jsons['data']:
-            assert jsons['data']['no'] == []
-        else:
-            assert False, "There is no 'No' vote for proposal"
+    assert Vote_Proposal_Chain_Submission(trader='pt_4',
+                                          propID=pytest.ProposalID_Rejected,
+                                          voteYN='N') is None
+    time.sleep(2)
+    assert not CheckVoteForProposalId('pt_4',
+                                      pytest.ProposalID_Rejected,
+                                      'no')
+
+
+'''
+Vote is submitted on Passed Proposal.
+'''
+
+
+def test_VotePassedProposal(CheckVoteForProposalId,
+                            Vote_Proposal_Chain_Submission):
+    assert Vote_Proposal_Chain_Submission(trader='pt_4',
+                                          propID=pytest.ProposalID_Passed,
+                                          voteYN='N') is None
+    time.sleep(2)
+    assert not CheckVoteForProposalId('pt_4',
+                                      pytest.ProposalID_Passed,
+                                      'no')
 
 
 '''
@@ -1017,7 +1084,8 @@ Single vote is only recorded.
 
 
 def test_VoteTwice_Y_SameUser(grpc_stub_trd_data,
-                              Vote_Proposal_Chain_Submission):
+                              Vote_Proposal_Chain_Submission,
+                              GetVoteCountForProposalId):
     assert Vote_Proposal_Chain_Submission(trader='pt_5',
                                           propID=pytest.ProposalID_Open,
                                           voteYN='Y')
@@ -1026,22 +1094,9 @@ def test_VoteTwice_Y_SameUser(grpc_stub_trd_data,
                                           propID=pytest.ProposalID_Open,
                                           voteYN='Y')
     time.sleep(2)
-    req = trd.GetProposalByIDRequest(proposalID=pytest.ProposalID_Open)
-    resp = grpc_stub_trd_data.GetProposalByID(req)
-    jsons = json.loads(
-        MessageToJson(resp, including_default_value_fields=True))
-    voteCnt = 0
-    print(jsons)
-    vl = jsons['data']['yes']
-    if vl:
-        for j in range(0, len(jsons['data']['yes'])):
-            if jsons['data']['yes'][j]['partyID'] == \
-                    conftest.walletsPubKeys['pt_5'] and \
-                    jsons['data']['yes'][j]['proposalID'] \
-                    == pytest.ProposalID_Open and \
-                    jsons['data']['yes'][j]['value'] == 'YES':
-                voteCnt += 1
-    assert voteCnt == 1, "Double votes should count as 1"
+    assert GetVoteCountForProposalId(propId=pytest.ProposalID_Open,
+                                     partyId='pt_5',
+                                     vote='yes') == 1
 
 
 '''
@@ -1149,7 +1204,7 @@ def test_NewMarketClosedProposal(grpc_stub_trd_data,
     )
     time.sleep(10)
     GetIdAssertProposal(ref=ref,
-                        state='DECLINED',
+                        state=conftest.proposalStateStrD.get('Declined'),
                         partyId='pt_1')
 
 
@@ -1158,67 +1213,45 @@ A Limit order has been submitted on a newly Enacted market.
 '''
 
 
-@pytest.mark.xfail(reason='https://github.com/vegaprotocol/vega/issues/1606')
 def test_SubmitEnactedGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
     ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                                    size=21,
                                    price=22,
                                    side='Buy',
                                    trader='pt_2',
-                                   tforce=vega.Order.TimeInForce.GTC)
+                                   tforce='GTC')
     assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
                               trader='pt_2',
                               size=21,
-                              price=22, status=vega.Order.Status.Active,
+                              price=22, status='Active',
                               ordRef=ord_ref_1,
-                              tforce=vega.Order.TimeInForce.GTC,
-                              ordtype=vega.Order.Type.LIMIT) is not None
+                              tforce='GTC',
+                              ordtype='Limit') is not None
 
 
 '''
-A Limit order has been submitted on a Declined proposal market.
-Order not found on the stream.
+A Limit order has been submitted on a Declined, Open,
+Rejected, Passed proposal market.
+Order is Rejected with Invalid Market Id.
 '''
 
 
-def test_SubmitDeclMrktGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
-    ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Declined,
-                                   size=21,
-                                   price=22,
-                                   side='Buy',
-                                   trader='pt_2',
-                                   tforce=vega.Order.TimeInForce.GTC)
-    assert CheckOrderOnStream(market=pytest.MarketID_Declined,
-                              trader='pt_2',
-                              size=21,
-                              price=22, status=vega.Order.Status.Rejected,
-                              ordRef=ord_ref_1,
-                              reason=vega.OrderError.INVALID_MARKET_ID,
-                              tforce=vega.Order.TimeInForce.GTC,
-                              ordtype=vega.Order.Type.LIMIT) is not None
-
-
-'''
-A Limit order has been submitted on a Open proposal market.
-Order not found on the stream.
-'''
-
-
-def test_SubmitMrktOpenGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
-    ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Open,
-                                   size=21,
-                                   price=22,
-                                   side='Buy',
-                                   trader='pt_2',
-                                   tforce=vega.Order.TimeInForce.GTC)
-    assert CheckOrderOnStream(market=pytest.MarketID_Open,
-                              trader='pt_2',
-                              size=21,
-                              price=22, status=vega.Order.Status.Rejected,
-                              ordRef=ord_ref_1,
-                              reason=vega.OrderError.INVALID_MARKET_ID,
-                              tforce=vega.Order.TimeInForce.GTC,
-                              ordtype=vega.Order.Type.LIMIT) is not None
+def test_SubmitUnEnactedMarketGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
+    for val in testpropMarkets.values():
+        ord_ref_1 = Limit_Order_Submit(market=val,
+                                       size=21,
+                                       price=22,
+                                       side='Buy',
+                                       trader='pt_2',
+                                       tforce='GTC')
+        assert CheckOrderOnStream(market=val,
+                                  trader='pt_2',
+                                  size=21,
+                                  price=22, status='Rejected',
+                                  ordRef=ord_ref_1,
+                                  reason='InvalidMarketId',
+                                  tforce='GTC',
+                                  ordtype='Limit') is not None
 
 
 '''
@@ -1254,7 +1287,7 @@ def test_HundredYesVoteProposal(grpc_stub_trd_data,
         ref=ref,
         marketId=conftest.stringRand(25),
         stakePcnt=1,
-        closeTimeOffSec=160,
+        closeTimeOffSec=180,
         enactTimeOffSec=860000,
         validTimeOffSec=1,
         name='GBPUSD/AUG20',
@@ -1281,7 +1314,7 @@ def test_HundredYesVoteProposal(grpc_stub_trd_data,
     )
     time.sleep(4)
     propId = GetIdAssertProposal(ref=ref,
-                                 state='OPEN',
+                                 state=conftest.proposalStateStrD.get('Open'),
                                  partyId='pt_1')
     for voter in voters:
         assert Vote_Proposal_Chain_Submission(trader=voter,
@@ -1292,5 +1325,5 @@ def test_HundredYesVoteProposal(grpc_stub_trd_data,
     assert GetVoteCountForProposalId(propId=propId,
                                      vote='no') == 0
     GetIdAssertProposal(ref=ref,
-                        state='OPEN',
+                        state=conftest.proposalStateStrD.get('Open'),
                         partyId='pt_1')

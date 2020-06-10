@@ -592,14 +592,14 @@ def test_CancelOrderTaintedKey(grpc_stub_trd,
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
                                    trader='wt_1',
-                                   tforce=vega.Order.TimeInForce.GTC)
+                                   tforce='GTC')
     ordId = CheckOrderOnStream(market=MarketID, trader='wt_1',
                                size=19,
                                price=25,
-                               status=vega.Order.Status.Active,
+                               status='Active',
                                ordRef=ord_ref_1,
-                               tforce=vega.Order.TimeInForce.GTC,
-                               ordtype=vega.Order.Type.LIMIT)
+                               tforce='GTC',
+                               ordtype='Limit')
     assert isinstance(ordId, str)
     wcli.taintkey(conftest.walletsPubKeys['wt_1'],
                   conftest.good_pass)
