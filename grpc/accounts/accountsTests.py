@@ -10,16 +10,18 @@ from proto.api import trading
 
 vt_req = trading.VegaTimeResponse()
 
-MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
+MarketID = "VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67"
 
 tradersBTCBal = {}
 
 
-@pytest.fixture(scope='module', autouse=True)
-def createWallets_topUpAccounts(grpc_stub_trd,
-                                wallet_create_auth, GetAccBalance,
-                                traders=['insuff_funds_trader_1',
-                                         'withdraw_funds_trader_1']):
+@pytest.fixture(scope="module", autouse=True)
+def createWallets_topUpAccounts(
+    grpc_stub_trd,
+    wallet_create_auth,
+    GetAccBalance,
+    traders=["insuff_funds_trader_1", "withdraw_funds_trader_1"],
+):
     for trader in traders:
         token = wallet_create_auth(trader, conftest.good_pass)
         req = trading.NotifyTraderAccountRequest(
@@ -30,29 +32,32 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         conftest.walletsPubKeys[trader] = token
         print(trader, "- ", token)
         tradersBTCBal[token] = GetAccBalance(
-            market='!', trader=trader, asset="BTC")
+            market="!", trader=trader, asset="BTC"
+        )
 
 
 def test_WithdrawAsset(grpc_stub_trd, GetAccBalance):
-    init_acc_bal \
-        = tradersBTCBal[conftest.walletsPubKeys['withdraw_funds_trader_1']]
+    init_acc_bal = tradersBTCBal[
+        conftest.walletsPubKeys["withdraw_funds_trader_1"]
+    ]
     request = trading.WithdrawRequest(
         withdraw=vega.Withdraw(
-            partyID=conftest.walletsPubKeys['withdraw_funds_trader_1'],
+            partyID=conftest.walletsPubKeys["withdraw_funds_trader_1"],
             amount=50,
-            asset='BTC'))
+            asset="BTC",
+        )
+    )
     response = grpc_stub_trd.Withdraw(request)
-    json.loads(
-        MessageToJson(response, including_default_value_fields=True))
-    assert str(response).rstrip('\n') == "success: true"
+    json.loads(MessageToJson(response, including_default_value_fields=True))
+    assert str(response).rstrip("\n") == "success: true"
     # time.sleep(3)
     aft_wdraw_acc_bal = GetAccBalance(
-        market='!',
-        trader='withdraw_funds_trader_1',
-        asset="BTC")
+        market="!", trader="withdraw_funds_trader_1", asset="BTC"
+    )
     assert aft_wdraw_acc_bal == init_acc_bal - 50
-    tradersBTCBal[conftest.walletsPubKeys['withdraw_funds_trader_1']]\
-        = aft_wdraw_acc_bal
+    tradersBTCBal[
+        conftest.walletsPubKeys["withdraw_funds_trader_1"]
+    ] = aft_wdraw_acc_bal
 
 
 # @pytest.mark.xfail(reason="Should not clear the balance to 0")

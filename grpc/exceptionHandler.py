@@ -7,8 +7,9 @@ def is_status_detail(x):
     Return True if a metadata is a grpc-status-details
     """
     if (
-        hasattr(x, 'key') and (hasattr(x, 'value')) and
-        x.key.startswith('grpc-status-details')
+        hasattr(x, "key")
+        and (hasattr(x, "value"))
+        and x.key.startswith("grpc-status-details")
     ):
         return True
     return False
@@ -43,7 +44,7 @@ def get_status_metadata(err):
     for det in st.details:
         val = unpack_details(det)
         unpacked.append(val)
-    st.ClearField(str('details'))
+    st.ClearField(str("details"))
     return (st, unpacked)
 
 
