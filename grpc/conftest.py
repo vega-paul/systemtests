@@ -687,9 +687,9 @@ def Generic_Market_Order(grpc_stub_trd, wallet_sign_submit_tnx):
                               tforce, kind):
         req = trd.SubmitOrderRequest(
             submission=vega_pb2.OrderSubmission(marketID=market))
-        req.submission.type = kind
+        req.submission.type = orderTypeDict.get(kind)
         req.submission.timeInForce = tifDict.get(tforce)
-        req.submission.side = side
+        req.submission.side = sideDict.get(side)
         req.submission.partyID = walletsPubKeys[trader]
         req.submission.size = size
         response = grpc_stub_trd.PrepareSubmitOrder(req)
