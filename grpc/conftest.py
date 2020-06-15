@@ -739,7 +739,7 @@ def CheckOrderOnStream(orders_subscribe_req):
             for ordStream in ords_sub:
                 # print(dir(ordStream))
                 for i in range(0, len(ordStream.orders)):
-                    # print(ordStream.orders[i])
+                    print(ordStream.orders[i])
                     if ordStream.orders[i].reference == ordRef:
                         assert \
                             ordStream.orders[i].status == \
@@ -1781,3 +1781,93 @@ def CheckTraderAcctBal(grpc_stub_trd_data):
             assert False
 
     return _CheckTraderAcctBal
+
+
+@pytest.fixture(scope='module')
+def CheckTradesForParty(grpc_stub_trd_data):
+    def _CheckNetworkTradesForParty(partyId,
+                                    direction,
+                                    nettradeType):
+        request = trd.TradesByPartyRequest(
+            partyID=walletsPubKeys[partyId])
+        response = grpc_stub_trd_data.TradesByParty(request)
+        jsons = json.loads(MessageToJson(response,
+                                         including_default_value_fields=True))
+        print(jsons)
+        net_ords_cnt = 0
+        for i in range(0, len(jsons['trades'])):
+            if jsons['trades'][i][direction] == 'network':
+                net_ords_cnt += 1
+                assert \
+                    jsons['trades'][i]['type'] \
+                    == tradeTypeStrD.get(nettradeType)
+        return net_ords_cnt
+
+    return _CheckNetworkTradesForParty
+
+
+@pytest.fixture(scope='module')
+def CheckPositionsForParty(grpc_stub_trd_data):
+    def _CheckPositionsForParty(trader,
+                                openVolume=None,
+                                unrealisedPNL=None,
+                                realisedPNL=None,
+                                averageEntryPrice=None):
+        request = trd.PositionsByPartyRequest(
+            partyID=walletsPubKeys[trader])
+        response = grpc_stub_trd_data.PositionsByParty(request)
+        jsons = json.loads(MessageToJson(response,
+                                         including_default_value_fields=True))
+        print(jsons)
+        if openVolume:
+            assert \
+                abs(int(jsons['positions'][0]['openVolume'])) == openVolume, \
+                'OpenVolume not matching'
+        if unrealisedPNL:
+            assert \
+                abs(int(jsons['positions'][0]['unrealisedPNL'])) \
+                == unrealisedPNL, \
+                'Unrealised PNL not matching'
+        if realisedPNL:
+            assert int(jsons['positions'][0]['realisedPNL']) == realisedPNL, \
+                'Realised PNL not matching'
+        if averageEntryPrice:
+            assert \
+                int(jsons['positions'][0]['averageEntryPrice']) \
+                == averageEntryPrice
+
+    return _CheckPositionsForParty
+
+
+@pytest.fixture(scope='module')
+def CheckNetworkOrder(grpc_stub_trd, grpc_stub_trd_data):
+    def _CheckNetworkOrder(
+            partyId=None,
+            side=None):
+        request = trd.OrdersByPartyRequest(
+            partyID=walletsPubKeys[partyId])
+        response = grpc_stub_trd_data.OrdersByParty(request)
+        jsons = json.loads(
+            MessageToJson(
+                response, including_default_value_fields=True))
+        net_ords_cnt = 0
+        print(jsons)
+        for i in range(0, len(jsons['orders'])):
+            if jsons['orders'][i]['type'] == \
+                    orderTypeStrD.get('Network'):
+                net_ords_cnt += 1
+                assert \
+                    jsons['orders'][i]['side'] \
+                    == sideStrD.get(side)
+                assert \
+                    jsons['orders'][i]['status'] \
+                    == statusStrD.get('Filled')
+                assert jsons['orders'][i]['reference'] \
+                    .startswith('distressed')
+                assert \
+                    jsons['orders'][i]['timeInForce'] \
+                    == tifStrD.get('FOK')
+                assert jsons['orders'][i]['remaining'] == '0'
+        return net_ords_cnt
+
+    return _CheckNetworkOrder

@@ -297,7 +297,7 @@ def test_ExpirePartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                    side='Buy',
                                    trader='test_trader_3',
                                    tforce='GTT',
-                                   expireInSecs=4)
+                                   expireInSecs=5)
     ord_id = CheckOrderOnStream(market=MarketID, trader='test_trader_3',
                                 size=70,
                                 price=25,
