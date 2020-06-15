@@ -710,11 +710,16 @@ def GetAccBalance(accounts_subscribe_req):
     def _GetAccBalance(market, trader, asset):
         accs = accounts_subscribe_req(
             market, walletsPubKeys[trader], asset)
-        for acc in accs:
-            if acc.asset == asset and acc.type == accTypeDict.get('General'):
-                return acc.balance
-            if accs.done():
-                break
+        try:
+            for acc in accs:
+                if acc.asset == asset and \
+                        acc.type == accTypeDict.get('General'):
+                    return acc.balance
+                # if accs.done():
+                #    break
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                return None
 
     return _GetAccBalance
 
@@ -724,7 +729,7 @@ def CheckOrderOnStream(orders_subscribe_req):
     def _CheckOrderOnStream(market, trader, status,
                             tforce, ordtype,
                             ordRef=None, price=None,
-                            size=None,
+                            size=None, side=None,
                             remaining=None, reason=None,
                             expiresAt=None):
         try:
@@ -753,6 +758,9 @@ def CheckOrderOnStream(orders_subscribe_req):
                         if size:
                             assert ordStream.orders[i].size == size, \
                                 "Order Size mismatch"
+                        if side:
+                            assert ordStream.orders[i].side == \
+                                   sideDict.get(side), "Order Side mismatch"
                         if remaining:
                             assert \
                                 ordStream.orders[i].remaining == remaining, \
@@ -789,6 +797,7 @@ def Verify_Order(grpc_stub_trd, grpc_stub_trd_data):
                       tif=None,
                       kind=None,
                       reason=None):
+        print(order)
         if id:
             assert order['id'] == id, 'Order ID mismatch'
         if marketId:
@@ -1648,8 +1657,8 @@ def AssertMarkPrice(grpc_stub_trd_data):
 
 @pytest.fixture(scope='module')
 def CheckTradeByOrderId(grpc_stub_trd_data):
-    def _CheckTradeByOrderId(direction,
-                             orderId,
+    def _CheckTradeByOrderId(direction=None,
+                             orderId=None,
                              buyer=None,
                              seller=None,
                              price=None,
@@ -1657,14 +1666,19 @@ def CheckTradeByOrderId(grpc_stub_trd_data):
         request = trd.TradesByOrderRequest(orderID=orderId)
         try:
             response = grpc_stub_trd_data.TradesByOrder(request)
+            print(response)
         except grpc.RpcError as e:
             assert False, str(e)
         jsons = json.loads(MessageToJson(response,
                                          including_default_value_fields=True))
-        if direction.lower() == 'sell':
-            assert (jsons['trades'][0]['sellOrder'] == orderId)
-        elif direction.lower() == 'buy':
-            assert (jsons['trades'][0]['buyOrder'] == orderId)
+        print(jsons)
+        if not jsons['trades']:
+            return None
+        if direction:
+            if direction.lower() == 'sell':
+                assert (jsons['trades'][0]['sellOrder'] == orderId)
+            elif direction.lower() == 'buy':
+                assert (jsons['trades'][0]['buyOrder'] == orderId)
         if buyer:
             assert (jsons['trades'][0]['buyer'] ==
                     walletsPubKeys[buyer])
@@ -1756,10 +1770,11 @@ def CheckTraderAcctBal(grpc_stub_trd_data):
                 assert (jsons['accounts'][i]['owner'] ==
                         walletsPubKeys[trader])
                 if jsons['accounts'][i]['asset'] == asset and \
-                        jsons['accounts'][i]['type'] == kind:
+                        jsons['accounts'][i]['type'] == accTypeStrD.get(kind):
                     assert jsons['accounts'][i]['balance'] == str(balance), \
-                        "Expected Balance for: %s : %s" % \
-                        (jsons['accounts'][i]['asset'], balance)
+                        "Expected Balance for: %s : %s, Got: %s" % \
+                        (jsons['accounts'][i]['asset'], balance,
+                         jsons['accounts'][i]['balance'])
                     checked = True
             assert checked, "Account for asset: %s not found" % asset
         else:

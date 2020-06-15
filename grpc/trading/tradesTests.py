@@ -13,7 +13,8 @@ MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
-                                traders=['tt_1', 'tt_2', 'tt_7']):
+                                traders=['tt_1', 'tt_2', 'tt_7',
+                                         'tt_8', 'tt_9']):
     for trader in traders:
         token = wallet_create_auth(trader, conftest.good_pass)
         req = trd.NotifyTraderAccountRequest(
@@ -339,10 +340,15 @@ def test_TradesByMarket(grpc_stub_trd_data):
     assert (len(jsons['trades']) > 0)
 
 
+'''
+'''
+
+
 def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data,
                                               CheckMarketAcctBal,
                                               AssertMarkPrice,
-                                              AssertLastTrade):
+                                              AssertLastTrade,
+                                              CheckTraderAcctBal):
     request = trd.TradesByPartyRequest(
         partyID=conftest.walletsPubKeys['tt_1'])
     response = grpc_stub_trd_data.TradesByParty(request)
@@ -380,7 +386,7 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data,
     net_ords_cnt = 0
     print(jsons)
     for i in range(0, len(jsons['orders'])):
-        if jsons['orders'][i]['type'] ==\
+        if jsons['orders'][i]['type'] == \
                 conftest.orderTypeStrD.get('Network'):
             net_ords_cnt += 1
             assert \
@@ -392,7 +398,7 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data,
             assert jsons['orders'][i]['reference'] \
                 .startswith('distressed')
             assert \
-                jsons['orders'][i]['timeInForce']\
+                jsons['orders'][i]['timeInForce'] \
                 == conftest.tifStrD.get('FOK')
             assert jsons['orders'][i]['remaining'] == '0'
     assert net_ords_cnt == 1, "Network Close Out Bad Orders mismatch"
@@ -410,22 +416,8 @@ def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data,
                 jsons['trades'][i]['type'] \
                 == conftest.tradeTypeStrD.get('CloseOutBad')
     assert net_ords_cnt == 1, "Network Close Out Bad trades mismatch"
-
-    request = trd.PartyAccountsRequest(
-        partyID=conftest.walletsPubKeys['tt_5'])
-    response = grpc_stub_trd_data.PartyAccounts(request)
-    if response:
-        jsons = json.loads(MessageToJson(response,
-                                         including_default_value_fields=True))
-        i = 0
-        for i in range(0, len(jsons['accounts'])):
-            assert (jsons['accounts'][i]['owner'] ==
-                    conftest.walletsPubKeys['tt_5'])
-            if jsons['accounts'][i]['asset'] == 'VUSD':
-                assert jsons['accounts'][i]['balance'] == '0', \
-                    "Balance not 0 for: %s" % jsons['accounts'][i]['asset']
-    else:
-        assert False
+    CheckTraderAcctBal('tt_5', 'VUSD',
+                       'General', 0)
     CheckMarketAcctBal(marketId=MarketID,
                        acctype='Insurance',
                        asset='VUSD',
@@ -446,7 +438,8 @@ GTT trade is matched with an IOC trade
 def test_TradeGTT_ToIOC(grpc_stub_trd_data,
                         Limit_Order_Submit,
                         CheckOrderOnStream,
-                        CheckTradeByOrderId):
+                        CheckTradeByOrderId,
+                        AssertMarkPrice):
     Limit_Order_Submit(market=MarketID,
                        size=50,
                        price=100,
@@ -479,6 +472,7 @@ def test_TradeGTT_ToIOC(grpc_stub_trd_data,
         price='100',
         size='50'
     )
+    AssertMarkPrice(MarketID, '100')
 
 
 '''
@@ -490,7 +484,8 @@ def test_TradeGTT_ToFOK(grpc_stub_trd_data,
                         Limit_Order_Submit,
                         CheckOrderOnStream,
                         CheckTradeByOrderId,
-                        Market_Order_Submit):
+                        Market_Order_Submit,
+                        AssertMarkPrice):
     Limit_Order_Submit(market=MarketID,
                        size=50,
                        price=100,
@@ -521,3 +516,39 @@ def test_TradeGTT_ToFOK(grpc_stub_trd_data,
         price='100',
         size='50'
     )
+    AssertMarkPrice(MarketID, '100')
+
+
+'''
+GTC order is not matched with Rejected order
+'''
+
+
+@pytest.mark.xfail(reason='https://github.com/vegaprotocol/vega/issues/1766')
+def test_NoTradeGTC_ToStopped(grpc_stub_trd_data,
+                              Market_Order_Submit,
+                              CheckOrderOnStream,
+                              Limit_Order_Submit,
+                              CheckTradeByOrderId):
+    Limit_Order_Submit(market=MarketID,
+                       size=20,
+                       price=120,
+                       side='Buy',
+                       trader='tt_8',
+                       tforce='GTC')
+    ord_ref = Market_Order_Submit(
+        market=MarketID, size=200000, side='Sell',
+        trader='tt_9',
+        tforce='FOK')
+    assert CheckOrderOnStream(
+        market=MarketID,
+        trader='tt_9',
+        ordRef=ord_ref,
+        size=200000,
+        side='Sell',
+        status='Rejected',
+        reason='MarginCheckFailed',
+        tforce='FOK',
+        ordtype='Market')
+
+    assert CheckTradeByOrderId() is None

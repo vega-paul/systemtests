@@ -33,6 +33,13 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         print(trader, " - ", pubKey)
 
 
+'''
+Submit GTC order.
+Retrieve order using OrderByMarketID
+and check fields and values.
+'''
+
+
 def test_GetGTCOrderByMarketId(Limit_Order_Submit, grpc_stub_trd_data,
                                CheckOrderOnStream, Verify_Order):
     ord_ref = Limit_Order_Submit(market=MarketID, size=19,
@@ -75,7 +82,14 @@ def test_NonActiveOrdersByMarket(grpc_stub_trd, grpc_stub_trd_data):
                                      including_default_value_fields=True))
     print(jsons)
     for i in range(0, len(jsons['orders'])):
-        assert jsons['orders'][i].get('status') != 'STATUS_ACTIVE'
+        assert jsons['orders'][i].get('status') !=\
+               conftest.statusStrD.get('Active')
+
+
+'''
+Check only orders with status Active
+are displayed.
+'''
 
 
 def test_ActiveOrdersByMarket(grpc_stub_trd,
@@ -87,7 +101,14 @@ def test_ActiveOrdersByMarket(grpc_stub_trd,
                                      including_default_value_fields=True))
     print(jsons)
     for i in range(0, len(jsons['orders'])):
-        assert jsons['orders'][i].get('status') == 'STATUS_ACTIVE'
+        assert jsons['orders'][i].get('status') !=\
+               conftest.statusStrD.get('Active')
+
+
+'''
+Check that orders belong to the give
+PartyId using OrdersByPart.
+'''
 
 
 def test_OrdersByPartyId(grpc_stub_trd_data):
@@ -102,6 +123,12 @@ def test_OrdersByPartyId(grpc_stub_trd_data):
                conftest.walletsPubKeys['test_trader_1']
         assert jsons['orders'][i].get(
             'reference') in conftest.orders['test_trader_1']
+
+
+'''
+Check that orders can be retrieved
+with OrdersByOrderId.
+'''
 
 
 def test_OrdersByOrderId(grpc_stub_trd_data, Get_Order_ById):
@@ -123,6 +150,12 @@ def test_OrdersByOrderId(grpc_stub_trd_data, Get_Order_ById):
         assert response.get('reference') in conftest.orders['test_trader_6']
     else:
         assert False
+
+
+'''
+Check that orders can be retrieved
+with OrdersByReferenceId.
+'''
 
 
 def test_OrderByReferenceId(grpc_stub_trd_data):

@@ -50,11 +50,14 @@ testpropMarkets = {}
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
+                                GenNewKeyAddFunds,
                                 traders=['pt_1',
                                          'pt_2',
                                          'pt_3',
                                          'pt_4',
-                                         'pt_5']):
+                                         'pt_5',
+                                         'pt_6']):
+    wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         req = trd.NotifyTraderAccountRequest(
@@ -63,6 +66,11 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert response.submitted
         conftest.walletsPubKeys[trader] = pubKey
+        r = wcli.login(trader, conftest.good_pass)
+        assert r.status_code == 200
+        exist_key = wcli.getkey(conftest.walletsPubKeys[trader])
+        if exist_key.json()["key"].get('tainted'):
+            GenNewKeyAddFunds(trader, 100000000)
         print(trader, " - ", pubKey)
     pubKey = wallet_create_auth('nfg_1', conftest.good_pass)
     req = trd.NotifyTraderAccountRequest(
@@ -965,7 +973,7 @@ def test_Vote_N_OpenProposal(CheckVoteForProposalId,
 
 
 '''
-PartyId with no stake votes No on an Open New Market Proposal.
+PartyId with no stake votes No and Yes on an Open New Market Proposal.
 Vote is rejected.
 '''
 
@@ -1023,6 +1031,7 @@ def test_Vote_No_Stake_AddFunds(CheckVoteForProposalId,
 
 '''
 Vote is submitted on Rejected Proposal.
+Vote is not included in total count.
 '''
 
 
@@ -1039,6 +1048,7 @@ def test_VoteRejectProposal(CheckVoteForProposalId,
 
 '''
 Vote is submitted on Passed Proposal.
+Vote is not included in total count.
 '''
 
 
@@ -1157,6 +1167,29 @@ def test_VoteDeclinedMarket(CheckVoteForProposalId,
     time.sleep(2)
     assert not CheckVoteForProposalId('pt_5',
                                       pytest.ProposalID_Declined,
+                                      'yes')
+
+
+'''
+Votes Yes on an Open New Market Proposal,
+with the tainted key in the wallet.
+Vote is rejected
+'''
+
+
+def test_Vote_Y_TaintedKey(CheckVoteForProposalId,
+                           Vote_Proposal_Chain_Submission):
+    wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    r = wcli.login('pt_6', conftest.good_pass)
+    assert r.status_code == 200
+    wcli.taintkey(conftest.walletsPubKeys['pt_6'],
+                  conftest.good_pass)
+    assert Vote_Proposal_Chain_Submission(trader='pt_6',
+                                          propID=pytest.ProposalID_Open,
+                                          voteYN='Y') is None
+    time.sleep(4)
+    assert not CheckVoteForProposalId('pt_6',
+                                      pytest.ProposalID_Open,
                                       'yes')
 
 

@@ -12,7 +12,8 @@ MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
                                 GenNewKeyAddFunds,
-                                traders=['amo_1', 'amo_2', 'amo_4']):
+                                traders=['amo_1', 'amo_2', 'amo_4',
+                                         'amo_6']):
     wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -402,7 +403,7 @@ def test_AmendInvSizeGTCOrder(CheckOrderOnStream,
 '''
 Trader submits Buy GTC order.
 Trader amends order by decreasing its size to 0.
-Result: Order is Expired
+Result: Order is Cancelled
 '''
 
 
@@ -733,7 +734,7 @@ def test_AmendPastExpireTIFGTTOrder(CheckOrderOnStream,
                 trader='amo_2',
                 orderId=ord_id,
                 timeInForce='GTT',
-                expireInSecs=-3)
+                expireInSecs=-15)
     assert CheckOrderOnStream(market=MarketID,
                               trader='amo_2',
                               size=10,
@@ -1101,7 +1102,7 @@ Amend order fails.
 
 
 @pytest.mark.am
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1765")
+# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1765")
 def test_AmendFilledGTTOrder(CheckOrderOnStream,
                              Limit_Order_Submit,
                              Market_Order_Submit,
@@ -1112,48 +1113,52 @@ def test_AmendFilledGTTOrder(CheckOrderOnStream,
                                    size=1,
                                    price=30,
                                    side='Buy',
-                                   trader='amo_1',
+                                   trader='amo_6',
                                    tforce='GTT',
                                    expireInSecs=120)
-    if not ord_ref_1:
-        assert False, "No order ref"
-    else:
-        print(ord_ref_1)
+    print(ord_ref_1)
+    assert ord_ref_1 is not None
+    # if not ord_ref_1:
+    #     assert False, "No order ref"
+    # else:
+
     ord_id = CheckOrderOnStream(market=MarketID,
-                                trader='amo_1',
+                                trader='amo_6',
                                 size=1,
-                                price=30, status='Active',
+                                price=30, status='Filled',
                                 ordRef=ord_ref_1,
                                 tforce='GTT',
                                 ordtype='Limit')
-    if not ord_id:
-        assert False, "No order Id from the stream"
-    else:
-        print(ord_id)
-    Market_Order_Submit(market=MarketID,
-                        size=5,
-                        side='Sell',
-                        trader='amo_3',
-                        tforce='IOC')
+    print(ord_id)
+    assert ord_id is not None
+    # if not ord_id:
+    #     assert False, "No order Id from the stream"
+    # else:
+
+    # Market_Order_Submit(market=MarketID,
+    #                     size=5,
+    #                     side='Sell',
+    #                     trader='amo_3',
+    #                     tforce='IOC')
     Amend_Order(market=MarketID,
-                trader='amo_1',
+                trader='amo_6',
                 orderId=ord_id,
                 sizeDelta=2,
                 timeInForce='Unspecified'
                 )
     assert CheckOrderOnStream(market=MarketID,
-                              trader='amo_1',
+                              trader='amo_6',
                               size=1,
                               price=30,
                               status='Filled',
                               ordRef=ord_ref_1,
                               tforce='GTT',
-                              ordtype='Limit')
+                              ordtype='Limit') is None
     order = Get_Order_ById(ord_id)
     print(order)
     Verify_Order(order, id=ord_id,
                  marketId=MarketID,
-                 partyId='amo_1',
+                 partyId='amo_6',
                  size='1',
                  price='30',
                  remaining='0',

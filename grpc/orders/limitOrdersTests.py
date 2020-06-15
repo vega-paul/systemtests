@@ -30,6 +30,12 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         print(trader, " - ", pubKey)
 
 
+'''
+User can submit a GTC order.
+Order status is set to Active.
+'''
+
+
 def test_ActiveGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                         AssertMarkPrice):
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
@@ -52,6 +58,13 @@ def test_ActiveGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
     AssertMarkPrice(MarketID, '1410000')
 
 
+'''
+User submits a GTC order where size and price
+are too big causing Margin Check Failure.
+Order status is set to Rejected.
+'''
+
+
 def test_RejectedGTC_MarginCheckFail(CheckOrderOnStream,
                                      Limit_Order_Submit):
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
@@ -69,6 +82,12 @@ def test_RejectedGTC_MarginCheckFail(CheckOrderOnStream,
                               reason='MarginCheckFailed'
                               ) is not None
     conftest.orders['test_trader_2'].append(ord_ref_1)
+
+
+'''
+Submit GTC order which gets Filled
+by another order. markPrice is updated.
+'''
 
 
 def test_FilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
@@ -98,6 +117,12 @@ def test_FilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
     AssertMarkPrice(MarketID, '25')
 
 
+'''
+Submits a GTC order which get PartiallyFilled(Active).
+markPrice is being updated.
+'''
+
+
 def test_PartiallyFilledGTC(CheckOrderOnStream, Limit_Order_Submit,
                             AssertMarkPrice):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=30, price=33,
@@ -124,6 +149,12 @@ def test_PartiallyFilledGTC(CheckOrderOnStream, Limit_Order_Submit,
                               ordtype='Limit') is not None
     time.sleep(2)
     AssertMarkPrice(MarketID, '33')
+
+
+'''
+Submit GTT order which gets Filled
+by another order. markPrice is updated.
+'''
 
 
 def test_FilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
@@ -157,6 +188,12 @@ def test_FilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
     AssertMarkPrice(MarketID, '38')
 
 
+'''
+Submit GTT order which Expires without
+being Filled. markPrice is not updated.
+'''
+
+
 def test_ExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                          AssertMarkPrice, Get_Order_ById, Verify_Order):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=300, price=40,
@@ -185,3 +222,123 @@ def test_ExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                  status='Expired',
                  side='Sell',
                  kind='Limit')
+
+
+'''
+Submit GTT order which gets Partially Filled
+by another order. markPrice is updated.
+'''
+
+
+def test_PartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
+                                 AssertMarkPrice, Get_Order_ById,
+                                 Verify_Order, CheckTradeByOrderId):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=50, price=20,
+                                   side='Buy',
+                                   trader='test_trader_3',
+                                   tforce='GTT',
+                                   expireInSecs=120)
+    ord_id = CheckOrderOnStream(market=MarketID, trader='test_trader_3',
+                                size=50,
+                                price=20,
+                                status='Active',
+                                ordRef=ord_ref_1,
+                                tforce='GTT',
+                                ordtype='Limit')
+    assert ord_id is not None
+    oref = Limit_Order_Submit(market=MarketID, size=50, price=20, side='Sell',
+                              trader='test_trader_4',
+                              tforce='GTT',
+                              expireInSecs=120)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='test_trader_3',
+                              size=50,
+                              price=20,
+                              status='Active',
+                              remaining=31,
+                              ordRef=ord_ref_1,
+                              tforce='GTT',
+                              ordtype='Limit') is not None
+    conftest.orders['test_trader_4'].append(oref)
+    time.sleep(2)
+    AssertMarkPrice(MarketID, '20')
+    order = Get_Order_ById(ord_id)
+    print(order)
+    Verify_Order(order, id=ord_id,
+                 marketId=MarketID,
+                 partyId='test_trader_3',
+                 size='50',
+                 price='20',
+                 remaining='31',
+                 tif='GTT',
+                 status='Active',
+                 side='Buy',
+                 kind='Limit')
+    CheckTradeByOrderId(
+        direction='buy',
+        orderId=ord_id,
+        buyer='test_trader_3',
+        seller='test_trader_4',
+        price='20',
+        size='19'
+    )
+
+
+'''
+Submit GTT order which gets Partially Filled
+and then Expires. markPrice is updated.
+'''
+
+
+def test_ExpirePartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
+                                       AssertMarkPrice, Get_Order_ById,
+                                       Verify_Order, CheckTradeByOrderId):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=70, price=25,
+                                   side='Buy',
+                                   trader='test_trader_3',
+                                   tforce='GTT',
+                                   expireInSecs=4)
+    ord_id = CheckOrderOnStream(market=MarketID, trader='test_trader_3',
+                                size=70,
+                                price=25,
+                                status='Active',
+                                ordRef=ord_ref_1,
+                                tforce='GTT',
+                                ordtype='Limit')
+    assert ord_id is not None
+    oref = Limit_Order_Submit(market=MarketID, size=50, price=25, side='Sell',
+                              trader='test_trader_4',
+                              tforce='GTT',
+                              expireInSecs=120)
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='test_trader_3',
+                              size=70,
+                              price=25,
+                              status='Active',
+                              remaining=20,
+                              ordRef=ord_ref_1,
+                              tforce='GTT',
+                              ordtype='Limit') is not None
+    conftest.orders['test_trader_4'].append(oref)
+    time.sleep(5)
+    AssertMarkPrice(MarketID, '25')
+    order = Get_Order_ById(ord_id)
+    print(order)
+    Verify_Order(order, id=ord_id,
+                 marketId=MarketID,
+                 partyId='test_trader_3',
+                 size='70',
+                 price='25',
+                 remaining='20',
+                 tif='GTT',
+                 status='Expired',
+                 side='Buy',
+                 kind='Limit')
+    CheckTradeByOrderId(
+        direction='buy',
+        orderId=ord_id,
+        buyer='test_trader_3',
+        seller='test_trader_4',
+        price='25',
+        size='50'
+    )

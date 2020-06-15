@@ -1,9 +1,5 @@
-import json
 import pytest
 import time
-
-from google.protobuf.json_format import MessageToJson
-
 import conftest
 from proto import vega
 from proto.api import trading as trd
@@ -80,6 +76,12 @@ def createWallets_topUpAccounts(grpc_stub_trd, wallet_create_auth,
 #                               ordtype='Limit') is not None
 
 
+'''
+Order fails to submit when
+expiresAt is specified for GTC order.
+'''
+
+
 def test_SubmitInvalidGTCOrder(Limit_Order_Submit_Exception):
     Limit_Order_Submit_Exception(market=MarketID, size=21,
                                  price=22, side='Buy',
@@ -87,6 +89,12 @@ def test_SubmitInvalidGTCOrder(Limit_Order_Submit_Exception):
                                  tforce='GTC',
                                  expireInSecs=120,
                                  errMsg="non GTT order with expiry")
+
+
+'''
+Order fails to submit when
+price is 0 for GTC orders
+'''
 
 
 def test_SubmitZeroPriceGTCOrder(Limit_Order_Submit_Exception):
@@ -99,12 +107,24 @@ def test_SubmitZeroPriceGTCOrder(Limit_Order_Submit_Exception):
         errMsg="invalid limit order (missing required price")
 
 
+'''
+Order fails to submit when
+size is 0 for GTC orders
+'''
+
+
 def test_SubmitZeroSizeGTCOrder(Limit_Order_Submit_Exception):
     Limit_Order_Submit_Exception(market=MarketID, size=0,
                                  price=100, side='Buy',
                                  trader='test_trader_8',
                                  tforce='GTC',
                                  errMsg="order validation failed")
+
+
+'''
+Order fails to submit when
+expiresAt 0 for GTT orders
+'''
 
 
 def test_SubmitZeroExpireGTTOrder(Limit_Order_Submit_Exception):
@@ -117,7 +137,15 @@ def test_SubmitZeroExpireGTTOrder(Limit_Order_Submit_Exception):
                                  errMsg="invalid expiration datetime")
 
 
-@pytest.mark.inv
+'''
+Order is submitted for an invalid Market Id.
+Order is rejected due to Invalid Market Id.
+There is no balance on the traders Margin
+account balance.
+'''
+
+
+@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1782")
 def test_SubmitInvalidMarketIdOrder(Limit_Order_Submit,
                                     CheckOrderOnStream,
                                     Get_Order_ByRef,
@@ -143,8 +171,14 @@ def test_SubmitInvalidMarketIdOrder(Limit_Order_Submit,
     Verify_Order(order,
                  status='Rejected',
                  reason='InvalidMarketId')
-    # CheckTraderAcctBal('test_trader_8', 'VUSD',
-    #                   'MARGIN', 0)
+    CheckTraderAcctBal('test_trader_8', 'VUSD',
+                       'Margin', 0)
+
+
+'''
+Limit order is submitted where expiresAt
+is set to couple of years
+'''
 
 
 def test_SubmitDistantFutureGTTOrder(Limit_Order_Submit,
@@ -198,8 +232,17 @@ def test_SubmitDistantFutureGTTOrder(Limit_Order_Submit,
 #     assert jsons['order']['reason'] == 'INVALID_PARTY_ID'
 
 
+'''
+Trader submits both Buy and Sell order
+trying to create a Wash Trade.
+Second Sell order is Stopped.
+'''
+
+
 def test_WashGTTOrder(Limit_Order_Submit,
-                      CheckOrderOnStream):
+                      CheckOrderOnStream,
+                      Get_Order_ByRef,
+                      Verify_Order):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10,
                                    price=38,
                                    side='Buy',
@@ -225,32 +268,42 @@ def test_WashGTTOrder(Limit_Order_Submit,
                               ordRef=ord_ref_2,
                               tforce='GTT',
                               ordtype='Limit') is not None
+    order = Get_Order_ByRef(ord_ref_1)
+    print(order)
+    Verify_Order(order,
+                 marketId=MarketID,
+                 partyId='test_trader_8',
+                 size='10',
+                 price='38',
+                 remaining='10',
+                 tif='GTT',
+                 status='Active',
+                 side='Buy',
+                 kind='Limit')
 
 
-def test_InvalidPartyIdExpiredGTTOrder(Limit_Order_Submit,
-                                       Limit_Order_Submit_Exception,
-                                       CheckOrderOnStream):
-    Limit_Order_Submit_Exception(market=MarketID,
-                                 size=10,
-                                 price=30,
-                                 side='Sell',
-                                 trader='anon',
-                                 tforce='GTC')
-    ord_ref = Limit_Order_Submit(market=MarketID, size=10,
-                                 price=30,
-                                 side='Buy',
-                                 trader='test_trader_8',
-                                 tforce='GTT',
-                                 expireInSecs=4)
-    time.sleep(3)
-    assert CheckOrderOnStream(market=MarketID,
-                              trader='test_trader_8',
-                              size=10,
-                              price=30,
-                              status='Expired',
-                              ordRef=ord_ref,
-                              tforce='GTT',
-                              ordtype='Limit') is not None
+'''
+
+'''
+
+# def test_InvalidPartyIdExpiredGTTOrder(Limit_Order_Submit,
+#                                        Limit_Order_Submit_Exception,
+#                                        CheckOrderOnStream):
+#     ord_ref = Limit_Order_Submit(market=MarketID, size=10,
+#                                  price=30,
+#                                  side='Buy',
+#                                  trader='test_trader_8',
+#                                  tforce='GTT',
+#                                  expireInSecs=4)
+#     time.sleep(3)
+#     assert CheckOrderOnStream(market=MarketID,
+#                               trader='test_trader_8',
+#                               size=10,
+#                               price=30,
+#                               status='Expired',
+#                               ordRef=ord_ref,
+#                               tforce='GTT',
+#                               ordtype='Limit') is None
 
 
 # @pytest.mark.xfail(reason="Issue #809")
@@ -289,11 +342,21 @@ def test_InvalidPartyIdExpiredGTTOrder(Limit_Order_Submit,
 #
 
 
+'''
+Trader has no funds in the wallet and submits
+an order. Order is Rejected.
+Trader adds funds to the wallet.
+Order remains Rejected.
+'''
+
+
 def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
                                        grpc_stub_trd_data,
                                        wallet_create_auth,
                                        Limit_Order_Submit,
-                                       CheckOrderOnStream):
+                                       CheckOrderOnStream,
+                                       Get_Order_ByRef,
+                                       Verify_Order):
     ordRef = Limit_Order_Submit(market=MarketID, size=10,
                                 price=30,
                                 side='Buy',
@@ -308,18 +371,19 @@ def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
     response = grpc_stub_trd.NotifyTraderAccount(req)
     assert response.submitted
     conftest.walletsPubKeys['nf_1_trader'] = token
-
-    request = trd.OrderByReferenceRequest()
-    request.reference = ordRef
     time.sleep(2)
-    response = grpc_stub_trd_data.OrderByReference(request)
-    jsons = json.loads(MessageToJson(response,
-                                     including_default_value_fields=True))
-    assert jsons['order']['status'] == conftest.statusStrD.get('Rejected'), \
-        'Insufficient Funds order not Rejected'
-    assert \
-        jsons['order']['reason'] ==\
-        conftest.orderErrorStrD.get('MarginCheckFailed')
+    order = Get_Order_ByRef(ordRef)
+    print(order)
+    Verify_Order(order,
+                 marketId=MarketID,
+                 partyId='nf_1_trader',
+                 size='10',
+                 price='30',
+                 remaining='10',
+                 tif='GTT',
+                 status='Rejected',
+                 side='Buy',
+                 kind='Limit')
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10, price=30,
                                    side='Buy',
                                    trader='nf_1_trader',
@@ -333,10 +397,20 @@ def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
                               ordtype='Limit') is not None
 
 
-def test_SubmitNegativePriceLimitOrder(Limit_Order_Submit_Exception):
+'''
+Limit Order has failed to submit with
+the negative price.
+'''
+
+
+@pytest.mark.parametrize("param_req", ['Buy',
+                                       'Sell'])
+def test_SubmitNegativePriceLimitOrder(Limit_Order_Submit_Exception,
+                                       param_req):
     assert "Value out of range: -1" == \
            Limit_Order_Submit_Exception(market=MarketID,
-                                        size=21, price=-1, side='Buy',
+                                        size=21, price=-1,
+                                        side=param_req,
                                         trader='test_trader_8',
                                         tforce='GTC'
                                         )
@@ -373,9 +447,17 @@ def test_AmendZeroPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                               ordtype='Limit') is None
 
 
+'''
+Trader attempts to amend order using negative price.
+Order is not amended.
+'''
+
+
 def test_AmendNegPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                Exception_Amend_Order,
-                               Get_Order_ById):
+                               Get_Order_ById,
+                               Verify_Order
+                               ):
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=10,
                                    price=15,
@@ -394,8 +476,18 @@ def test_AmendNegPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                           errMsg="Value out of range: -1",
                           orderId=ord_id,
                           price=-1)
-    response = Get_Order_ById(ord_id)
-    print(response)
+    order = Get_Order_ById(ord_id)
+    print(order)
+    Verify_Order(order, id=ord_id,
+                 marketId=MarketID,
+                 partyId='test_trader_8',
+                 size='10',
+                 price='15',
+                 remaining='10',
+                 tif='GTC',
+                 status='Active',
+                 side='Buy',
+                 kind='Limit')
 
 
 '''
@@ -500,11 +592,17 @@ def test_AmendSizePartiallyFilledIOCOrder(CheckOrderOnStream,
                  partyId='test_trader_9',
                  size='300',
                  price='0',
-                 remaining='245',
+                 # remaining='255',
                  tif='IOC',
                  status='PartiallyFilled',
                  side='Sell',
                  kind='Market')
+
+
+'''
+Submitting an order with no MarketID
+specified
+'''
 
 
 def test_PrepSubMrktOrder_NoMarketId(
@@ -519,6 +617,11 @@ def test_PrepSubMrktOrder_NoMarketId(
                               " value '' must not be an empty string")
 
 
+'''
+Submitting an order where size is 0
+'''
+
+
 def test_PrepSubMrktOrder_NoSize(
         PrepSub_Args_Order):
     PrepSub_Args_Order(marketId=MarketID,
@@ -530,6 +633,11 @@ def test_PrepSubMrktOrder_NoSize(
                        errMsg="order validation failed:"
                               " invalid field Size_:"
                               " value '0' must be greater than '0'")
+
+
+'''
+Submitting an order with negative size
+'''
 
 
 def test_PrepSubMrktOrder_NegSize(
@@ -555,6 +663,12 @@ def test_PrepSubMrktOrder_NoTrader(
                               " value '' must not be an empty string")
 
 
+'''
+Submitting an order where TimeInForce
+is not specified
+'''
+
+
 def test_PrepSubMrktOrder_NoTiF(
         PrepSub_Args_Order):
     PrepSub_Args_Order(marketId=MarketID,
@@ -566,8 +680,14 @@ def test_PrepSubMrktOrder_NoTiF(
                        errMsg="no value has been set for the time in force")
 
 
+'''
+Submitting an order where TimeInForce
+for Market order is incorrectly specified
+'''
+
+
 @pytest.mark.parametrize("param_req", ['GTC',
-                                       'GTT',
+                                       'GTT'
                                        ],
                          indirect=True)
 def test_PrepSubMrktOrder_InvalidTiF(
@@ -579,6 +699,17 @@ def test_PrepSubMrktOrder_InvalidTiF(
                        ordType='Market',
                        tif=param_req,
                        errMsg="invalid")
+
+
+def test_PrepSubMrktOrder_UnspecifiedTiF(
+        PrepSub_Args_Order):
+    PrepSub_Args_Order(marketId=MarketID,
+                       size=10,
+                       side='Buy',
+                       trader='test_trader_9',
+                       ordType='Market',
+                       tif='Unspecified',
+                       errMsg="no value")
 
 
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1634")
