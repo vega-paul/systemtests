@@ -40,19 +40,27 @@ make docker_pull
 make docker_build
 
 # Switch projects
-cd .../vega
-make build # the systemtests script requires a binary in cmd/vega/
-ln -s vega-linux-amd64 cmd/vega/vega # or substitute your GOOS+GOARCH.
+cd .../vega # trading-core
+
+# Build a binary with custom Governance parameters
+env \
+	VEGA_GOVERNANCE_MIN_CLOSE=5s \
+	VEGA_GOVERNANCE_MAX_CLOSE=8760h \
+	VEGA_GOVERNANCE_MIN_ENACT=5s \
+	VEGA_GOVERNANCE_MAX_ENACT=8760h \
+	VEGA_GOVERNANCE_MIN_PARTICIPATION_STAKE=1 \
+	./script/build.sh -a build -t linux/amd64 -s "-systemtests"
 
 # Run system-tests
 docker run --rm -ti \
+	--name system-tests \
 	-v "$PWD:/ci/project" \
 	-w /ci/project \
 	--entrypoint systemtests.sh \
 	docker.pkg.github.com/vegaprotocol/system-tests/system-tests:latest \
 		-f testSomething \
 		-v all \
-		-x /ci/project/cmd/vega/vega-linux-amd64 \
+		-x /ci/project/cmd/vega/vega-linux-amd64-systemtests \
 		-z
 ```
 
