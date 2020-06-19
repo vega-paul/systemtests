@@ -10,7 +10,7 @@ platform:
 
 steps:
   - name: test
-    image: docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline:1.11.13
+    image: docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline:latest
     pull: always
     environment: {}
     commands:

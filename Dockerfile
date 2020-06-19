@@ -2,7 +2,7 @@ FROM python:3.7-stretch
 
 RUN apt update && apt install -q -y jq --no-install-recommends
 
-ENV TENDERMINT_VERSION="v0.32.9"
+ENV TENDERMINT_VERSION="v0.33.5"
 RUN wget -q "https://github.com/tendermint/tendermint/releases/download/${TENDERMINT_VERSION}/tendermint_${TENDERMINT_VERSION}_linux_amd64.zip" && \
 	unzip -j -d /usr/local/bin "tendermint_${TENDERMINT_VERSION}_linux_amd64.zip" && \
 	tendermint version && \
