@@ -45,11 +45,13 @@ def pytest_namespace():
 voters = set()
 global testpropMarkets
 testpropMarkets = {}
+tradersTokenBal = {}
 
 
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
+                                GetAccBalance,
                                 GenNewKeyAddFunds,
                                 traders=['pt_1',
                                          'pt_2',
@@ -60,18 +62,25 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        req = trd.NotifyTraderAccountRequest(
-            notif=vega.NotifyTraderAccount(traderID=pubKey, amount=10000000)
-        )
-        response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert response.submitted
-        conftest.walletsPubKeys[trader] = pubKey
         r = wcli.login(trader, conftest.good_pass)
         assert r.status_code == 200
-        exist_key = wcli.getkey(conftest.walletsPubKeys[trader])
+        exist_key = wcli.getkey(pubKey)
         if exist_key.json()["key"].get('tainted'):
-            GenNewKeyAddFunds(trader, 100000000)
-        print(trader, " - ", pubKey)
+            print("Tainted key for trader: ", trader,
+                  pubKey)
+            GenNewKeyAddFunds(trader, 1000)
+        else:
+            req = trd.NotifyTraderAccountRequest(
+                notif=vega.NotifyTraderAccount(traderID=pubKey, amount=1000)
+            )
+            response = grpc_stub_trd.NotifyTraderAccount(req)
+            assert response.submitted
+            conftest.walletsPubKeys[trader] = pubKey
+        tradersTokenBal[pubKey] = GetAccBalance(
+            market="!", trader=trader, asset="VOTE"
+        )
+
+        print(trader, " - ", conftest.walletsPubKeys[trader])
     pubKey = wallet_create_auth('nfg_1', conftest.good_pass)
     req = trd.NotifyTraderAccountRequest(
         notif=vega.NotifyTraderAccount(traderID=pubKey, amount=0)
@@ -80,6 +89,10 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     assert (str(response).rstrip('\n') == "submitted: true")
     conftest.walletsPubKeys['nfg_1'] = pubKey
     print('nfg_1', " - ", pubKey)
+    tradersTokenBal[pubKey] = GetAccBalance(
+        market="!", trader='nfg_1', asset="VOTE"
+    )
+    print(tradersTokenBal)
 
 
 '''
@@ -457,7 +470,8 @@ Market should be in state Declined, on Enactment.
 '''
 
 
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1605")
+@pytest.mark.fl
+# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1605")
 def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
                                NewMarket_Proposal_Chain_Submission,
                                GetIdAssertProposal,
@@ -496,7 +510,7 @@ def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
         rmodp_mu=0.1,
         dec=5
     )
-    time.sleep(2)
+    time.sleep(3)
     prop_id = GetIdAssertProposal(ref=ref,
                                   state=conftest.proposalStateStrD.get('Open'),
                                   partyId='pt_1')
@@ -556,7 +570,7 @@ def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
         rmodp_mu=0.1,
         dec=5
     )
-    time.sleep(2)
+    time.sleep(3)
     prop_id = GetIdAssertProposal(ref=ref,
                                   state=conftest.proposalStateStrD.get('Open'),
                                   partyId='pt_1')
@@ -783,6 +797,7 @@ Proposal is Rejected.
 '''
 
 
+@pytest.mark.skip(reason="can no longer be execed due to net params changes")
 def test_NewMarketInvalidStake(grpc_stub_trd_data,
                                Exception_NewMarket_Proposal):
     ref = conftest.stringRand(15)
@@ -1306,7 +1321,7 @@ def test_HundredYesVoteProposal(grpc_stub_trd_data,
     for voter in voters:
         pubKey = wallet_create_auth(voter, conftest.good_pass)
         req = trd.NotifyTraderAccountRequest(
-            notif=vega.NotifyTraderAccount(traderID=pubKey, amount=10000000)
+            notif=vega.NotifyTraderAccount(traderID=pubKey, amount=1000)
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert response.submitted

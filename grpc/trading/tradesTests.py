@@ -442,7 +442,7 @@ Other traders trade and the mark price goes below
 traders orders price. Trader must be closed out.
 '''
 
-
+@pytest.mark.closeout
 def test_CloseOutTraderSellOrders(Limit_Order_Submit,
                                   Market_Order_Submit,
                                   CheckTransfers,

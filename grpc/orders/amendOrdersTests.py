@@ -706,10 +706,11 @@ def test_AmendGTCMarginCheckFail(CheckOrderOnStream,
 Amends a GTT order setting the expiresAt to current
 time - 60 seconds and setting the TiF to GTT during
 the amend request:
-Result: Order Status will remain Active
+Result: Order Status will be set to Expired
 '''
 
 
+# Can fail due to bug: https://github.com/vegaprotocol/vega/issues/1811
 def test_AmendPastExpireTIFGTTOrder(CheckOrderOnStream,
                                     Limit_Order_Submit,
                                     Amend_Order,
@@ -729,12 +730,12 @@ def test_AmendPastExpireTIFGTTOrder(CheckOrderOnStream,
                                 ordRef=ord_ref_1,
                                 tforce='GTT',
                                 ordtype='Limit')
-    time.sleep(5)
+    time.sleep(10)
     Amend_Order(market=MarketID,
                 trader='amo_2',
                 orderId=ord_id,
                 timeInForce='GTT',
-                expireInSecs=-15)
+                expireInSecs=-7)
     assert CheckOrderOnStream(market=MarketID,
                               trader='amo_2',
                               size=10,

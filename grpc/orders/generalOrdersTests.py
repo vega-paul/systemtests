@@ -101,7 +101,7 @@ def test_ActiveOrdersByMarket(grpc_stub_trd,
                                      including_default_value_fields=True))
     print(jsons)
     for i in range(0, len(jsons['orders'])):
-        assert jsons['orders'][i].get('status') !=\
+        assert jsons['orders'][i].get('status') ==\
                conftest.statusStrD.get('Active')
 
 

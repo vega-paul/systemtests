@@ -618,18 +618,22 @@ def test_PrepSubMrktOrder_NoMarketId(
 
 
 '''
-Submitting an order where size is 0
+Submitting a Market order where size is 0
 '''
 
 
+@pytest.mark.parametrize("param_req", ['IOC',
+                                       'FOK'
+                                       ],
+                         indirect=True)
 def test_PrepSubMrktOrder_NoSize(
-        PrepSub_Args_Order):
+        PrepSub_Args_Order, param_req):
     PrepSub_Args_Order(marketId=MarketID,
                        size=None,
                        side='Buy',
                        trader='test_trader_9',
                        ordType='Market',
-                       tif='FOK',
+                       tif=param_req,
                        errMsg="order validation failed:"
                               " invalid field Size_:"
                               " value '0' must be greater than '0'")
@@ -640,25 +644,38 @@ Submitting an order with negative size
 '''
 
 
+@pytest.mark.parametrize("param_req", ['IOC',
+                                       'FOK'
+                                       ],
+                         indirect=True)
 def test_PrepSubMrktOrder_NegSize(
-        PrepSub_Args_Order):
+        PrepSub_Args_Order, param_req):
     PrepSub_Args_Order(marketId=MarketID,
                        size=-5,
                        side='Buy',
                        trader='test_trader_9',
                        ordType='Market',
-                       tif='FOK',
+                       tif=param_req,
                        errMsg="Value out of range: -5")
 
 
+'''
+Submitting a Market order with no Trader
+'''
+
+
+@pytest.mark.parametrize("param_req", ['IOC',
+                                       'FOK'
+                                       ],
+                         indirect=True)
 def test_PrepSubMrktOrder_NoTrader(
-        PrepSub_Args_Order):
+        PrepSub_Args_Order, param_req):
     PrepSub_Args_Order(marketId=MarketID,
                        size=10,
                        side='Buy',
                        trader=None,
                        ordType='Market',
-                       tif='FOK',
+                       tif=param_req,
                        errMsg="invalid field PartyID:"
                               " value '' must not be an empty string")
 
@@ -669,13 +686,17 @@ is not specified
 '''
 
 
-def test_PrepSubMrktOrder_NoTiF(
-        PrepSub_Args_Order):
+@pytest.mark.parametrize("param_req", ['Market',
+                                       'Limit'
+                                       ],
+                         indirect=True)
+def test_PrepSubOrder_NoTiF(
+        PrepSub_Args_Order, param_req):
     PrepSub_Args_Order(marketId=MarketID,
                        size=10,
                        side='Buy',
                        trader='test_trader_9',
-                       ordType='Market',
+                       ordType=param_req,
                        tif=None,
                        errMsg="no value has been set for the time in force")
 
@@ -701,13 +722,23 @@ def test_PrepSubMrktOrder_InvalidTiF(
                        errMsg="invalid")
 
 
+'''
+Submitting an order where TimeInForce
+is Unspecified
+'''
+
+
+@pytest.mark.parametrize("param_req", ['Market',
+                                       'Limit'
+                                       ],
+                         indirect=True)
 def test_PrepSubMrktOrder_UnspecifiedTiF(
-        PrepSub_Args_Order):
+        PrepSub_Args_Order, param_req):
     PrepSub_Args_Order(marketId=MarketID,
                        size=10,
                        side='Buy',
                        trader='test_trader_9',
-                       ordType='Market',
+                       ordType=param_req,
                        tif='Unspecified',
                        errMsg="no value")
 
@@ -822,7 +853,7 @@ def test_SubmitInvalidOrderType(PrepSub_Args_Order, param_req):
 
 
 '''
-User submits an order where Type is unspecified
+User submits an order where Side is unspecified
 Order is rejected
 '''
 
@@ -846,19 +877,40 @@ Order is rejected
 '''
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1779")
-def test_SubmitNetworkOrderType(Generic_Market_Order, CheckOrderOnStream,
-                                Get_Order_ByRef):
-    ord_ref = Generic_Market_Order(market=MarketID, size=20,
-                                   side='Buy',
-                                   trader='test_trader_8',
-                                   tforce='GTC',
-                                   kind='Network')
-    assert CheckOrderOnStream(market=MarketID, trader='test_trader_8',
-                              size=20,
-                              status='Stopped',
-                              ordRef=ord_ref,
-                              tforce='GTC',
-                              ordtype='Network') is None
-    order = Get_Order_ByRef(ord_ref)
-    assert 'Inactive' not in order
+def test_SubmitNetworkOrderType(PrepSub_Args_Order):
+    PrepSub_Args_Order(marketId=MarketID, size=20,
+                       side='Buy',
+                       trader='test_trader_8',
+                       tif='GTC',
+                       ordType='Network',
+                       errMsg='unauthorized order type')
+
+
+'''
+User submits an order where few args are invalid.
+Order is rejected
+'''
+
+
+@pytest.mark.net
+def test_SubmitManyInvalidArgs(PrepSub_Args_Order):
+    PrepSub_Args_Order(marketId=MarketID, size=20,
+                       side='Unspecified',
+                       trader='test_trader_8',
+                       tif='Unspecified',
+                       ordType='Network',
+                       errMsg='no value has been set for the side')
+
+
+'''
+User submits an order where Side is not specified.
+Order is rejected
+'''
+
+
+def test_SubmitOrderNoSide(PrepSub_Args_Order):
+    PrepSub_Args_Order(marketId=MarketID, size=20,
+                       trader='test_trader_8',
+                       tif='GTC',
+                       ordType='Limit',
+                       errMsg='no value has been set for the side')

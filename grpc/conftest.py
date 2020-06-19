@@ -324,10 +324,12 @@ def AddSubVegaTime(grpc_stub_trd_data):
                     vt_req).timestamp) + int(secs) \
                    * 1000000000
         elif secs < 0:
-            return int(
+            newTime = int(
                 grpc_stub_trd_data.GetVegaTime(
                     vt_req).timestamp) - abs(int(secs)) \
                    * 1000000000
+            print(newTime)
+            return newTime
         else:
             return None
 
@@ -610,7 +612,7 @@ def GenNewKeyAddFunds(grpc_stub_trd):
         meta = random_metadata()
         r = wcli.generatekey(good_pass, meta)
         walletsPubKeys[trader] = r.json()["key"].get('pub')
-        print(walletsPubKeys[trader])
+        # print(walletsPubKeys[trader])
         req = trd.NotifyTraderAccountRequest(
             notif=vega_pb2.NotifyTraderAccount(
                 traderID=walletsPubKeys[trader],
@@ -1139,13 +1141,13 @@ def PrepSub_Market_Order(grpc_stub_trd):
 
 @pytest.fixture(scope='module')
 def PrepSub_Args_Order(grpc_stub_trd):
-    def _PrepSub_BadArgs_Order(marketId,
-                               trader,
-                               ordType,
-                               side,
-                               size,
-                               tif,
-                               errMsg):
+    def _PrepSub_BadArgs_Order(marketId=None,
+                               trader=None,
+                               ordType=None,
+                               side=None,
+                               size=None,
+                               tif=None,
+                               errMsg=None):
         req = trd.SubmitOrderRequest(
             submission=vega_pb2.OrderSubmission())
         if marketId:
@@ -1228,7 +1230,6 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                     time.gmtime()) + closeTimeOffSec,
                 enactmentTimestamp=calendar.timegm(
                     time.gmtime()) + enactTimeOffSec,
-                minParticipationStake=stakePcnt,
                 validationTimestamp=calendar.timegm(
                     time.gmtime()) + validTimeOffSec,
                 newMarket=gov.NewMarket(
@@ -1330,7 +1331,6 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                     time.gmtime()) + closeTimeOffSec,
                 enactmentTimestamp=calendar.timegm(
                     time.gmtime()) + enactTimeOffSec,
-                minParticipationStake=stakePcnt,
                 validationTimestamp=calendar.timegm(
                     time.gmtime()) + validTimeOffSec,
                 newMarket=gov.NewMarket(
@@ -1871,3 +1871,27 @@ def CheckNetworkOrder(grpc_stub_trd, grpc_stub_trd_data):
         return net_ords_cnt
 
     return _CheckNetworkOrder
+
+
+@pytest.fixture(scope='module')
+def GetActiveNetworkOrder(grpc_stub_trd, grpc_stub_trd_data):
+    def _GetActiveNetworkOrder(
+            partyId=None,
+            side=None):
+        request = trd.OrdersByPartyRequest(
+            partyID=walletsPubKeys[partyId])
+        response = grpc_stub_trd_data.OrdersByParty(request)
+        jsons = json.loads(
+            MessageToJson(
+                response, including_default_value_fields=True))
+
+        print(jsons)
+        for i in range(0, len(jsons['orders'])):
+            if jsons['orders'][i]['type'] == \
+                    orderTypeStrD.get('Network'):
+                if jsons['orders'][i]['status'] \
+                        == statusStrD.get('Active'):
+                    return jsons['orders'][i]['id']
+        return None
+
+    return _GetActiveNetworkOrder
