@@ -342,3 +342,129 @@ def test_ExpirePartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
         price='25',
         size='50'
     )
+
+
+'''
+User can submit a FOK Limit order.
+Order status is set to Filled.
+'''
+
+
+def test_FilledFOKOrder(CheckOrderOnStream, Limit_Order_Submit,
+                        AssertMarkPrice):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=1,
+                                   price=75, side='Buy',
+                                   trader='test_trader_5',
+                                   tforce='GTC')
+    assert CheckOrderOnStream(market=MarketID, trader='test_trader_5', size=1,
+                              price=75,
+                              status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GTC',
+                              ordtype='Limit') is not None
+    ord_ref_1 = Limit_Order_Submit(market=MarketID,
+                                   size=1,
+                                   price=75,
+                                   side='Sell',
+                                   trader='test_trader_2',
+                                   tforce='FOK')
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='test_trader_2',
+                              size=1,
+                              price=75,
+                              status='Filled',
+                              ordRef=ord_ref_1,
+                              tforce='FOK',
+                              ordtype='Limit') is not None
+    conftest.orders['test_trader_2'].append(ord_ref_1)
+    time.sleep(4)
+    AssertMarkPrice(MarketID, '75')
+
+
+'''
+User can submit a IOC Limit order.
+Order status is set to Filled.
+'''
+
+
+def test_FilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
+                        AssertMarkPrice):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=1,
+                                   price=77, side='Buy',
+                                   trader='test_trader_5',
+                                   tforce='GTC')
+    assert CheckOrderOnStream(market=MarketID, trader='test_trader_5', size=1,
+                              price=77,
+                              status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GTC',
+                              ordtype='Limit') is not None
+    ord_ref_1 = Limit_Order_Submit(market=MarketID,
+                                   size=1,
+                                   price=77,
+                                   side='Sell',
+                                   trader='test_trader_2',
+                                   tforce='IOC')
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='test_trader_2',
+                              size=1,
+                              price=77,
+                              status='Filled',
+                              ordRef=ord_ref_1,
+                              tforce='IOC',
+                              ordtype='Limit') is not None
+    conftest.orders['test_trader_2'].append(ord_ref_1)
+    time.sleep(4)
+    AssertMarkPrice(MarketID, '77')
+
+
+'''
+Submit IOC Limit order which can be only Partially Filled
+by another order. IOC order is Stopped.
+'''
+
+
+@pytest.mark.ioc
+def test_PartiallyFilled_IOCOrder(CheckOrderOnStream, Limit_Order_Submit,
+                                  AssertMarkPrice, Get_Order_ById,
+                                  Verify_Order, CheckTradeByOrderId):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=5, price=78,
+                                   side='Buy',
+                                   trader='test_trader_3',
+                                   tforce='GTC')
+    ord_id = CheckOrderOnStream(market=MarketID, trader='test_trader_3',
+                                size=5,
+                                price=78,
+                                status='Active',
+                                ordRef=ord_ref_1,
+                                tforce='GTC',
+                                ordtype='Limit')
+    assert ord_id is not None
+    oref = Limit_Order_Submit(market=MarketID, size=8, price=78, side='Sell',
+                              trader='test_trader_4',
+                              tforce='IOC')
+    ord_id = CheckOrderOnStream(market=MarketID,
+                                trader='test_trader_4',
+                                size=8,
+                                price=78,
+                                status='PartiallyFilled',
+                                remaining=3,
+                                ordRef=oref,
+                                tforce='IOC',
+                                ordtype='Limit')
+    assert ord_id is not None
+    conftest.orders['test_trader_4'].append(oref)
+    time.sleep(2)
+    AssertMarkPrice(MarketID, '78')
+    order = Get_Order_ById(ord_id)
+    print(order)
+    Verify_Order(order, id=ord_id,
+                 marketId=MarketID,
+                 partyId='test_trader_4',
+                 size='8',
+                 price='78',
+                 remaining='3',
+                 tif='IOC',
+                 status='PartiallyFilled',
+                 side='Sell',
+                 kind='Limit')

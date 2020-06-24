@@ -27,6 +27,7 @@ from proto.api import (
 import exceptionHandler
 
 vt_req = trd.VegaTimeResponse()
+max_wait = 20
 
 ENVS = {
     "devnet": {
@@ -244,7 +245,7 @@ def accounts_subscribe_req(grpc_stub_trd_data):
             marketID=market, partyID=pubKey, asset=asset)
         accounts_sub_req.type = accTypeDict.get('General')
         return grpc_stub_trd_data.AccountsSubscribe(
-            accounts_sub_req, timeout=3)
+            accounts_sub_req, timeout=5)
 
     return _accounts_subscribe_req
 
@@ -294,6 +295,17 @@ def votes_subscribe_req(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
+def party_proposals_subscribe_req(grpc_stub_trd_data):
+    def _party_proposals_sub_req(pubKey):
+        pprop_sub_req = trd.ObservePartyProposalsRequest(
+            partyID=pubKey)
+        return grpc_stub_trd_data.ObservePartyProposals(
+            pprop_sub_req, timeout=20)
+
+    return _party_proposals_sub_req
+
+
+@pytest.fixture(scope='module')
 def param_req(request):
     return request.param
 
@@ -327,7 +339,7 @@ def AddSubVegaTime(grpc_stub_trd_data):
             newTime = int(
                 grpc_stub_trd_data.GetVegaTime(
                     vt_req).timestamp) - abs(int(secs)) \
-                   * 1000000000
+                      * 1000000000
             print(newTime)
             return newTime
         else:
@@ -1190,7 +1202,7 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
     def _NewMarket_Proposal_Chain_Submission(trader,
                                              ref,
                                              marketId,
-                                             stakePcnt,
+                                             tickSize,
                                              closeTimeOffSec,
                                              enactTimeOffSec,
                                              validTimeOffSec,
@@ -1271,7 +1283,7 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                                     sigma=rmodp_sgm,  # 0.09,
                                     mu=rmodp_mu))),  # 0.1
                         decimalPlaces=dec,  # 5,
-                        continuous=mrkt.ContinuousTrading(tickSize=1))
+                        continuous=mrkt.ContinuousTrading(tickSize=tickSize))
 
                 )))
         if ref:
@@ -1295,7 +1307,7 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                                       trader,
                                       ref,
                                       marketId,
-                                      stakePcnt,
+                                      tickSize,
                                       closeTimeOffSec,
                                       enactTimeOffSec,
                                       validTimeOffSec,
@@ -1372,7 +1384,7 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                                     sigma=rmodp_sgm,  # 0.09,
                                     mu=rmodp_mu))),  # 0.1
                         decimalPlaces=dec,  # 5,
-                        continuous=mrkt.ContinuousTrading(tickSize=1))
+                        continuous=mrkt.ContinuousTrading(tickSize=tickSize))
 
                 )))
         if ref:
@@ -1560,27 +1572,66 @@ def GetVoteCountForParty(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
-def GetIdAssertProposal(grpc_stub_trd_data):
+def GetIdAssertProposal(grpc_stub_trd_data, party_proposals_subscribe_req):
     def _GetIdAssertProposal(ref,
                              state,
                              partyId=None):
-        req = trd.GetProposalByReferenceRequest(Reference=ref)
-        resp = grpc_stub_trd_data.GetProposalByReference(req)
-        jsons = json.loads(
-            MessageToJson(resp, including_default_value_fields=True))
-        print(jsons)
-        # remove extra['proposal'] when fixed when bug fixed #1635
-        if ref:
-            assert jsons['data']['proposal']['reference'] == ref
-        if state:
-            assert jsons['data']['proposal']['state'] == state
-        assert jsons['data']['proposal']['ID'] != ''
-        if partyId and partyId in walletsPubKeys:
-            assert jsons['data']['proposal']['partyID'] == \
-                   walletsPubKeys[partyId]
-        return jsons['data']['proposal']['ID']
+        pprops = party_proposals_subscribe_req(pubKey=walletsPubKeys[partyId])
+        for pprop in pprops:
+            print(pprop)
+            assert pprop.proposal.reference == ref
+            assert pprop.proposal.partyID == walletsPubKeys[partyId]
+            if pprop.proposal.state == proposalStateDict.get(state):
+                return pprop.proposal.ID
+        # req = trd.GetProposalByReferenceRequest(Reference=ref)
+        # try:
+        #     resp = grpc_stub_trd_data.GetProposalByReference(req)
+        #     jsons = json.loads(
+        #         MessageToJson(resp, including_default_value_fields=True))
+        #     print(jsons)
+        # except grpc.RpcError as e:
+        #     print(str(e))
+        #     assert False, str(e)
+        # if ref:
+        #     assert jsons['data']['proposal']['reference'] == ref
+        # if state:
+        #     assert jsons['data']['proposal']['state'] == state
+        # assert jsons['data']['proposal']['ID'] != ''
+        # if partyId and partyId in walletsPubKeys:
+        #     assert jsons['data']['proposal']['partyID'] == \
+        #            walletsPubKeys[partyId]
+        # return jsons['data']['proposal']['ID']
+        return None
 
     return _GetIdAssertProposal
+
+
+@pytest.fixture(scope='module')
+def CheckFinalProposalState(grpc_stub_trd_data):
+    def _CheckFinalProposalState(ref,
+                                 state,
+                                 partyId=None):
+        start = time.time()
+        while time.time() - start < max_wait:
+            req = trd.GetProposalByReferenceRequest(Reference=ref)
+            resp = grpc_stub_trd_data.GetProposalByReference(req)
+            jsons = json.loads(
+                MessageToJson(resp, including_default_value_fields=True))
+            print(jsons)
+            # if ref:
+            assert jsons['data']['proposal']['reference'] == ref
+            assert jsons['data']['proposal']['ID'] != ''
+            # if state:
+            if partyId and partyId in walletsPubKeys:
+                assert jsons['data']['proposal']['partyID'] == \
+                       walletsPubKeys[partyId]
+            if jsons['data']['proposal']['state'] \
+                    == proposalStateStrD.get(state):
+                return jsons['data']['proposal']['ID']
+            time.sleep(5)
+        return None
+
+    return _CheckFinalProposalState
 
 
 @pytest.fixture(scope='module')
@@ -1656,6 +1707,24 @@ def AssertMarkPrice(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
+def GetMarkPrice(grpc_stub_trd_data):
+    def _GetMarkPrice(marketId):
+        request = trd.MarketsDataResponse()
+        response = grpc_stub_trd_data.MarketsData(request)
+        if response:
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True))
+            print(jsons)
+            for i in range(0, len(jsons['marketsData'])):
+                if jsons['marketsData'][i]['market'] == marketId:
+                    return jsons['marketsData'][i]['markPrice']
+
+        return None
+
+    return _GetMarkPrice
+
+
+@pytest.fixture(scope='module')
 def CheckTradeByOrderId(grpc_stub_trd_data):
     def _CheckTradeByOrderId(direction=None,
                              orderId=None,
@@ -1714,6 +1783,27 @@ def CheckMarketAcctBal(grpc_stub_trd_data):
         assert checked, "No account found"
 
     return _CheckMarketAcctBal
+
+
+@pytest.fixture(scope='module')
+def GetPartyAccountBal(grpc_stub_trd_data):
+    def _GetPartyAccountBal(trader, accType, asset):
+        request = trd.PartyAccountsRequest(partyID=walletsPubKeys[trader])
+        response = grpc_stub_trd_data.PartyAccounts(request)
+        if response:
+            jsons = json.loads(
+                MessageToJson(
+                    response, including_default_value_fields=True))
+            # print(jsons['accounts'])
+            for i in range(0, len(jsons['accounts'])):
+
+                assert jsons['accounts'][i]['owner'] == walletsPubKeys[trader]
+                if jsons['accounts'][i]['type'] == accTypeStrD.get(accType) \
+                        and jsons['accounts'][i]['asset'] == asset:
+                    return jsons['accounts'][i]['balance']
+        return None
+
+    return _GetPartyAccountBal
 
 
 @pytest.fixture(scope='module')
@@ -1895,3 +1985,63 @@ def GetActiveNetworkOrder(grpc_stub_trd, grpc_stub_trd_data):
         return None
 
     return _GetActiveNetworkOrder
+
+
+@pytest.fixture(scope='module')
+def MarketDepthLoop():
+    def _MarketDepthLoop(jsons, depth, direction):
+        for i in range(len(depth)):
+            assert jsons[direction][i]['price'] \
+                   == depth[i].get('price')
+            assert \
+                jsons[direction][i]['numberOfOrders'] \
+                == depth[i].get('numberOfOrders')
+            assert \
+                jsons[direction][i]['volume'] \
+                == depth[i].get('volume')
+            assert \
+                jsons[direction][i]['cumulativeVolume'] \
+                == depth[i].get('cumulativeVolume')
+
+    return _MarketDepthLoop
+
+
+@pytest.fixture(scope='module')
+def CheckMarketDepth(grpc_stub_trd_data,
+                     MarketDepthLoop):
+    def _CheckMarketDepth(marketId,
+                          buydepth=None,
+                          selldepth=None
+                          ):
+        request = trd.MarketDepthRequest(marketID=marketId,
+                                         )
+        response = grpc_stub_trd_data.MarketDepth(request)
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
+        if jsons:
+            print(jsons)
+            assert (jsons['marketID'] == marketId)
+            if buydepth:
+                MarketDepthLoop(jsons, buydepth, 'buy')
+            else:
+                assert jsons['buy'] == []
+            if selldepth:
+                MarketDepthLoop(jsons, selldepth, 'sell')
+            else:
+                assert jsons['sell'] == []
+                # for i in range(selldepth):
+                #     assert jsons['sell'][i]['price'] \
+                #            == selldepth[i].get('price')
+                #     assert \
+                #         jsons['sell'][i]['numberOfOrders']\
+                #         == selldepth[i].get('numberOfOrders')
+                #     assert \
+                #         jsons['sell'][i]['volume']\
+                #         == selldepth[i].get('volume')
+                #     assert \
+                #         jsons['sell'][i]['cumulativeVolume']\
+                #         == selldepth[i].get('cumulativeVolume')
+        else:
+            assert False, "Couldn't get MarketDepth for market: %s" % marketId
+
+    return _CheckMarketDepth

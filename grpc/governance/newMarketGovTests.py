@@ -95,6 +95,90 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     print(tradersTokenBal)
 
 
+@pytest.fixture(scope='module', autouse=True)
+def setup_SmallerTokenAccounts(grpc_stub_trd,
+                               wallet_create_auth,
+                               GetAccBalance,
+                               GenNewKeyAddFunds,
+                               traders=['pt_7',
+                                        'pt_8',
+                                        'pt_9',
+                                        'pt_10',
+                                        'pt_11',
+                                        'pt_12']):
+    wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    for trader in traders:
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        r = wcli.login(trader, conftest.good_pass)
+        assert r.status_code == 200
+        exist_key = wcli.getkey(pubKey)
+        if exist_key.json()["key"].get('tainted'):
+            print("Tainted key for trader: ", trader,
+                  pubKey)
+            GenNewKeyAddFunds(trader, 1)
+        else:
+            req = trd.NotifyTraderAccountRequest(
+                notif=vega.NotifyTraderAccount(traderID=pubKey, amount=1)
+            )
+            response = grpc_stub_trd.NotifyTraderAccount(req)
+            assert response.submitted
+            conftest.walletsPubKeys[trader] = pubKey
+        tradersTokenBal[pubKey] = GetAccBalance(
+            market="!", trader=trader, asset="VOTE"
+        )
+
+        print(trader, " - ", conftest.walletsPubKeys[trader])
+    pubKey = wallet_create_auth('stok_1', conftest.good_pass)
+    req = trd.NotifyTraderAccountRequest(
+        notif=vega.NotifyTraderAccount(traderID=pubKey, amount=1)
+    )
+    response = grpc_stub_trd.NotifyTraderAccount(req)
+    assert (str(response).rstrip('\n') == "submitted: true")
+    conftest.walletsPubKeys['stok_1'] = pubKey
+    print('stok_1', " - ", pubKey)
+    tradersTokenBal[pubKey] = GetAccBalance(
+        market="!", trader='stok_1', asset="VOTE"
+    )
+    print(tradersTokenBal)
+
+
+@pytest.fixture(scope='module', autouse=True)
+def setup_MediumTokenAccounts(grpc_stub_trd,
+                              wallet_create_auth,
+                              GetAccBalance,
+                              GenNewKeyAddFunds,
+                              traders=['pt_13',
+                                       'pt_14',
+                                       'pt_15',
+                                       'pt_16',
+                                       'pt_17',
+                                       'pt_18']):
+    wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    for trader in traders:
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        r = wcli.login(trader, conftest.good_pass)
+        assert r.status_code == 200
+        exist_key = wcli.getkey(pubKey)
+        if exist_key.json()["key"].get('tainted'):
+            print("Tainted key for trader: ", trader,
+                  pubKey)
+            GenNewKeyAddFunds(trader, 100)
+        else:
+            req = trd.NotifyTraderAccountRequest(
+                notif=vega.NotifyTraderAccount(traderID=pubKey, amount=100)
+            )
+            response = grpc_stub_trd.NotifyTraderAccount(req)
+            assert response.submitted
+            conftest.walletsPubKeys[trader] = pubKey
+        tradersTokenBal[pubKey] = GetAccBalance(
+            market="!", trader=trader, asset="VOTE"
+        )
+
+        print(trader, " - ", conftest.walletsPubKeys[trader])
+
+    print(tradersTokenBal)
+
+
 '''
 Setup 3 NewMarket Proposals in State: OPEN, DECLINED
 and ENACTED
@@ -117,7 +201,7 @@ def create_Test_Proposals(grpc_stub_trd_data,
         trader='pt_1',
         ref=ref,
         marketId=mrktOpen,
-        stakePcnt=1,
+        tickSize=1,
         closeTimeOffSec=500000,
         enactTimeOffSec=860000,
         validTimeOffSec=1,
@@ -143,10 +227,10 @@ def create_Test_Proposals(grpc_stub_trd_data,
         rmodp_mu=0.1,
         dec=5
     )
-    time.sleep(5)
+    # time.sleep(5)
     prop_id = GetIdAssertProposal(
         ref=ref,
-        state=conftest.proposalStateStrD.get('Open'),
+        state='Open',
         partyId='pt_1')
     pytest.MarketID_Open = mrktOpen
     pytest.ProposalID_Open = prop_id
@@ -160,7 +244,7 @@ def create_Test_Proposals(grpc_stub_trd_data,
         trader='pt_1',
         ref=ref,
         marketId=mrktId,
-        stakePcnt=1,
+        tickSize=1,
         closeTimeOffSec=5,
         enactTimeOffSec=5,
         validTimeOffSec=1,
@@ -186,18 +270,19 @@ def create_Test_Proposals(grpc_stub_trd_data,
         rmodp_mu=0.1,
         dec=5
     )
-    time.sleep(5)
+    # time.sleep(4)
     prop_id = GetIdAssertProposal(
         ref=ref,
-        state=conftest.proposalStateStrD.get('Open'),
+        state='Open',
         partyId='pt_1')
     assert Vote_Proposal_Chain_Submission(trader='pt_2',
                                           propID=prop_id,
                                           voteYN='Y')
-    time.sleep(10)
+    # time.sleep(6)
     prop_id = GetIdAssertProposal(
         ref=ref,
-        state=conftest.proposalStateStrD.get('Enacted'))
+        state='Enacted',
+        partyId='pt_1')
     # pytest.MarketID_Enacted = mrktId
     pytest.MarketID_Enacted = prop_id
     pytest.ProposalID_Enacted = prop_id
@@ -211,7 +296,7 @@ def create_Test_Proposals(grpc_stub_trd_data,
         trader='pt_1',
         ref=ref,
         marketId=mrktId_dec,
-        stakePcnt=1,
+        tickSize=1,
         closeTimeOffSec=5,
         enactTimeOffSec=5,
         validTimeOffSec=1,
@@ -237,18 +322,19 @@ def create_Test_Proposals(grpc_stub_trd_data,
         rmodp_mu=0.1,
         dec=5
     )
-    time.sleep(5)
+    # time.sleep(2)
     prop_id = GetIdAssertProposal(
         ref=ref,
-        state=conftest.proposalStateStrD.get('Open'),
+        state='Open',
         partyId='pt_1')
     assert Vote_Proposal_Chain_Submission(trader='pt_2',
                                           propID=prop_id,
                                           voteYN='N')
-    time.sleep(10)
+    # time.sleep(6)
     prop_id = GetIdAssertProposal(
         ref=ref,
-        state=conftest.proposalStateStrD.get('Declined'))
+        state='Declined',
+        partyId='pt_1')
     pytest.MarketID_Declined = mrktId_dec
     pytest.ProposalID_Declined = prop_id
 
@@ -260,7 +346,7 @@ def create_Test_Proposals(grpc_stub_trd_data,
         trader='pt_1',
         ref=ref,
         marketId=conftest.stringRand(25),
-        stakePcnt=1,
+        tickSize=1,
         closeTimeOffSec=6,
         enactTimeOffSec=50000,
         validTimeOffSec=1,
@@ -286,18 +372,19 @@ def create_Test_Proposals(grpc_stub_trd_data,
         rmodp_mu=0.1,
         dec=5
     )
-    time.sleep(3)
+    # time.sleep(3)
     prop_id = GetIdAssertProposal(
         ref=ref,
-        state=conftest.proposalStateStrD.get('Open'),
+        state='Open',
         partyId='pt_1')
     assert Vote_Proposal_Chain_Submission(trader='pt_2',
                                           propID=prop_id,
                                           voteYN='Y')
-    time.sleep(6)
+    # time.sleep(6)
     prop_id = GetIdAssertProposal(
         ref=ref,
-        state=conftest.proposalStateStrD.get('Passed'),
+        state='Passed',
+        partyId='pt_1'
     )
     pytest.MarketID_Passed = mrktId_dec
     pytest.ProposalID_Passed = prop_id
@@ -309,7 +396,7 @@ def create_Test_Proposals(grpc_stub_trd_data,
         trader='nfg_1',
         ref=ref,
         marketId=conftest.stringRand(25),
-        stakePcnt=1,
+        tickSize=1,
         closeTimeOffSec=3,
         enactTimeOffSec=300,
         validTimeOffSec=1,
@@ -335,10 +422,10 @@ def create_Test_Proposals(grpc_stub_trd_data,
         rmodp_mu=0.1,
         dec=5
     )
-    time.sleep(4)
+    # time.sleep(4)
     prop_id = GetIdAssertProposal(
         ref=ref,
-        state=conftest.proposalStateStrD.get('Rejected'),
+        state='Rejected',
         partyId='nfg_1')
     pytest.MarketID_Rejected = mrktId_dec
     pytest.ProposalID_Rejected = prop_id
@@ -368,7 +455,7 @@ def test_Vote_N_Decline(grpc_stub_trd_data,
         trader='pt_1',
         ref=ref,
         marketId=conftest.stringRand(25),
-        stakePcnt=1,
+        tickSize=1,
         closeTimeOffSec=5,
         enactTimeOffSec=5,
         validTimeOffSec=1,
@@ -394,16 +481,17 @@ def test_Vote_N_Decline(grpc_stub_trd_data,
         rmodp_mu=0.1,
         dec=5
     )
-    time.sleep(3)
+    # time.sleep(3)
     prop_id = GetIdAssertProposal(ref=ref,
-                                  state=conftest.proposalStateStrD.get('Open'),
+                                  state='Open',
                                   partyId='pt_1')
     assert Vote_Proposal_Chain_Submission(trader='pt_2',
                                           propID=prop_id,
                                           voteYN='N')
-    time.sleep(10)
+    # time.sleep(5)
     GetIdAssertProposal(ref=ref,
-                        state=conftest.proposalStateStrD.get('Declined'))
+                        state='Declined',
+                        partyId='pt_1')
 
 
 '''
@@ -417,7 +505,8 @@ the proposal should be in FAILED state on Enactement.
 def test_Vote_Y_Enacted_Fail(grpc_stub_trd_data,
                              NewMarket_Proposal_Chain_Submission,
                              Vote_Proposal_Chain_Submission,
-                             GetIdAssertProposal
+                             GetIdAssertProposal,
+                             CheckFinalProposalState
                              ):
     ref = conftest.stringRand(15)
     print(ref)
@@ -426,7 +515,7 @@ def test_Vote_Y_Enacted_Fail(grpc_stub_trd_data,
         trader='pt_1',
         ref=ref,
         marketId=conftest.stringRand(25),
-        stakePcnt=1,
+        tickSize=1,
         closeTimeOffSec=5,
         enactTimeOffSec=5,
         validTimeOffSec=1,
@@ -452,16 +541,17 @@ def test_Vote_Y_Enacted_Fail(grpc_stub_trd_data,
         rmodp_mu=0.1,
         dec=5
     )
-    time.sleep(3)
+    # time.sleep(3)
     prop_id = GetIdAssertProposal(ref=ref,
-                                  state=conftest.proposalStateStrD.get('Open'),
+                                  state='Open',
                                   partyId='pt_1')
     assert Vote_Proposal_Chain_Submission(trader='pt_2',
                                           propID=prop_id,
                                           voteYN='Y') is True
-    time.sleep(10)
-    GetIdAssertProposal(ref=ref,
-                        state='FAILED')
+    # time.sleep(10)
+    CheckFinalProposalState(ref=ref,
+                            state='FAILED',
+                            partyId='pt_1')
 
 
 '''
@@ -470,12 +560,12 @@ Market should be in state Declined, on Enactment.
 '''
 
 
-@pytest.mark.fl
-# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1605")
+@pytest.mark.f
 def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
                                NewMarket_Proposal_Chain_Submission,
                                GetIdAssertProposal,
-                               Vote_Proposal_Chain_Submission
+                               Vote_Proposal_Chain_Submission,
+                               CheckFinalProposalState
                                ):
     ref = conftest.stringRand(15)
     print(ref)
@@ -484,7 +574,7 @@ def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
         trader='pt_1',
         ref=ref,
         marketId=conftest.stringRand(25),
-        stakePcnt=1,
+        tickSize=1,
         closeTimeOffSec=5,
         enactTimeOffSec=5,
         validTimeOffSec=1,
@@ -510,9 +600,9 @@ def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
         rmodp_mu=0.1,
         dec=5
     )
-    time.sleep(3)
+    # time.sleep(3)
     prop_id = GetIdAssertProposal(ref=ref,
-                                  state=conftest.proposalStateStrD.get('Open'),
+                                  state='Open',
                                   partyId='pt_1')
     assert Vote_Proposal_Chain_Submission(trader='pt_2',
                                           propID=prop_id,
@@ -521,8 +611,9 @@ def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
                                           propID=prop_id,
                                           voteYN='N') is True
     time.sleep(10)
-    GetIdAssertProposal(ref=ref,
-                        state=conftest.proposalStateStrD.get('Declined'))
+    CheckFinalProposalState(ref=ref,
+                            state='Declined',
+                            partyId='pt_1')
 
 
 '''
@@ -535,7 +626,8 @@ def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
                                 NewMarket_Proposal_Chain_Submission,
                                 GetIdAssertProposal,
                                 Vote_Proposal_Chain_Submission,
-                                GetVoteCountForProposalId
+                                GetVoteCountForProposalId,
+                                CheckFinalProposalState
                                 ):
     ref = conftest.stringRand(15)
     print(ref)
@@ -544,7 +636,7 @@ def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
         trader='pt_1',
         ref=ref,
         marketId=conftest.stringRand(25),
-        stakePcnt=1,
+        tickSize=1,
         closeTimeOffSec=8,
         enactTimeOffSec=8,
         validTimeOffSec=1,
@@ -570,9 +662,9 @@ def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
         rmodp_mu=0.1,
         dec=5
     )
-    time.sleep(3)
+    # time.sleep(3)
     prop_id = GetIdAssertProposal(ref=ref,
-                                  state=conftest.proposalStateStrD.get('Open'),
+                                  state='Open',
                                   partyId='pt_1')
     assert Vote_Proposal_Chain_Submission(trader='pt_2',
                                           propID=prop_id,
@@ -588,8 +680,9 @@ def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
                                      'yes') == 2
     assert GetVoteCountForProposalId(prop_id,
                                      'no') == 1
-    GetIdAssertProposal(ref=ref,
-                        state=conftest.proposalStateStrD.get('Enacted'))
+    CheckFinalProposalState(ref=ref,
+                            state='Enacted',
+                            partyId='pt_1')
 
 
 '''
@@ -607,7 +700,7 @@ def test_NewMarketRejectNoStake(grpc_stub_trd_data,
         trader='nfg_1',
         ref=ref,
         marketId=conftest.stringRand(25),
-        stakePcnt=1,
+        tickSize=1,
         closeTimeOffSec=3,
         enactTimeOffSec=300,
         validTimeOffSec=1,
@@ -633,9 +726,9 @@ def test_NewMarketRejectNoStake(grpc_stub_trd_data,
         rmodp_mu=0.1,
         dec=5
     )
-    time.sleep(4)
+    # time.sleep(4)
     GetIdAssertProposal(ref=ref,
-                        state=conftest.proposalStateStrD.get('Rejected'),
+                        state='Rejected',
                         partyId='nfg_1')
 
 
@@ -655,7 +748,7 @@ def test_NewMarketValidProposal(grpc_stub_trd_data,
         trader='pt_1',
         ref=ref,
         marketId=conftest.stringRand(25),
-        stakePcnt=1,
+        tickSize=1,
         closeTimeOffSec=500000,
         enactTimeOffSec=860000,
         validTimeOffSec=1,
@@ -681,9 +774,9 @@ def test_NewMarketValidProposal(grpc_stub_trd_data,
         rmodp_mu=0.1,
         dec=5
     )
-    time.sleep(4)
+    # time.sleep(4)
     GetIdAssertProposal(ref=ref,
-                        state=conftest.proposalStateStrD.get('Open'),
+                        state='Open',
                         partyId='pt_1')
 
 
@@ -725,7 +818,6 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
     assert len(jsons['data']) > 0
 
 
-# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1604")
 @pytest.mark.parametrize("param_req",
                          [conftest.proposalStateDict.get('Enacted'),
                           conftest.proposalStateDict.get('Open'),
@@ -792,24 +884,28 @@ def test_GetVotesByParty(grpc_stub_trd_data):
 
 
 '''
-Submits New Market Proposal with stake > 100.
-Proposal is Rejected.
+Submits New Market Proposal with tickSize = 5.
+Proposal is Enacted and can be traded on with
+the correct tickSize.
 '''
 
 
-@pytest.mark.skip(reason="can no longer be execed due to net params changes")
-def test_NewMarketInvalidStake(grpc_stub_trd_data,
-                               Exception_NewMarket_Proposal):
+@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1835")
+def test_NewMarketCustomTickSizeOrder(grpc_stub_trd_data,
+                                      NewMarket_Proposal_Chain_Submission,
+                                      GetIdAssertProposal,
+                                      Vote_Proposal_Chain_Submission,
+                                      Limit_Order_Submit,
+                                      CheckOrderOnStream):
     ref = conftest.stringRand(15)
     print(ref)
-    Exception_NewMarket_Proposal(
-        errMsg='must be less than',
+    NewMarket_Proposal_Chain_Submission(
         trader='pt_1',
         ref=ref,
         marketId=conftest.stringRand(25),
-        stakePcnt=110,
-        closeTimeOffSec=500000,
-        enactTimeOffSec=864000,
+        tickSize=5,
+        closeTimeOffSec=5,
+        enactTimeOffSec=5,
         validTimeOffSec=1,
         name='GBPUSD/AUG20',
         ins_id='Crypto/GBPUSD/Futures/Aug20',
@@ -833,6 +929,379 @@ def test_NewMarketInvalidStake(grpc_stub_trd_data,
         rmodp_mu=0.1,
         dec=5
     )
+    # time.sleep(5)
+    prop_id = GetIdAssertProposal(
+        ref=ref,
+        state='Open',
+        partyId='pt_1')
+    assert Vote_Proposal_Chain_Submission(trader='pt_2',
+                                          propID=prop_id,
+                                          voteYN='Y')
+    # time.sleep(10)
+    prop_id = GetIdAssertProposal(
+        ref=ref,
+        state='Enacted',
+        partyId='pt_1')
+    ord_ref_1 = Limit_Order_Submit(market=prop_id,
+                                   size=21,
+                                   price=22,
+                                   side='Buy',
+                                   trader='pt_1',
+                                   tforce='GTC')
+    assert CheckOrderOnStream(market=prop_id,
+                              trader='pt_1',
+                              size=21,
+                              price=22, status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GTC',
+                              ordtype='Limit') is None
+
+
+'''
+New Market Proposal has been submitted by the party
+that has single token. Proposal is Open vor Voting..
+'''
+
+
+def test_NewMarketOpenSingleTok(grpc_stub_trd_data,
+                                GetIdAssertProposal,
+                                NewMarket_Proposal_Chain_Submission):
+    ref = conftest.stringRand(15)
+    print(ref)
+    NewMarket_Proposal_Chain_Submission(
+        trader='stok_1',
+        ref=ref,
+        marketId=conftest.stringRand(25),
+        tickSize=1,
+        closeTimeOffSec=5,
+        enactTimeOffSec=5,
+        validTimeOffSec=1,
+        name='GBPUSD/AUG20',
+        ins_id='Crypto/GBPUSD/Futures/Aug20',
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='USD',
+        ins_markprice=130000,
+        f_maturity='2020-08-30T22:59:59Z',
+        f_asset='VUSD',
+        eth_contrId='0x0B484706fdAF3A4F24b2266446B1cb6d648E3cC1',
+        eth_evt='price_changed',
+        eth_val=126000,
+        sfac_slev=1.1,
+        sfac_imrg=1.2,
+        sfac_crel=1.4,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1,
+        dec=5
+    )
+    # time.sleep(5)
+    GetIdAssertProposal(ref=ref,
+                        state='Open',
+                        partyId='stok_1')
+
+
+'''
+New Market Proposal has 6 Yes Vote from small token
+funds holders. Market should be Enacted.
+'''
+
+
+@pytest.mark.small
+def test_Vote_Y_SmallHolder(grpc_stub_trd_data,
+                            NewMarket_Proposal_Chain_Submission,
+                            GetIdAssertProposal,
+                            Vote_Proposal_Chain_Submission,
+                            CheckFinalProposalState
+                            ):
+    ref = conftest.stringRand(15)
+    print(ref)
+    NewMarket_Proposal_Chain_Submission(
+        # errMsg='abc',
+        trader='pt_1',
+        ref=ref,
+        marketId=conftest.stringRand(25),
+        tickSize=1,
+        closeTimeOffSec=20,
+        enactTimeOffSec=20,
+        validTimeOffSec=1,
+        name='GBPUSD/AUG20',
+        ins_id='Crypto/GBPUSD/Futures/Aug20',
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='USD',
+        ins_markprice=13000,
+        f_maturity='2020-08-30T22:59:59Z',
+        f_asset='VUSD',
+        eth_contrId='0x0B484706fdAF3A4F24b2266446B1cb6d648E3cC1',
+        eth_evt='price_changed',
+        eth_val=126000,
+        sfac_slev=1.1,
+        sfac_imrg=1.2,
+        sfac_crel=1.4,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1,
+        dec=5
+    )
+    # time.sleep(3)
+    prop_id = GetIdAssertProposal(ref=ref,
+                                  state='Open',
+                                  partyId='pt_1')
+    assert Vote_Proposal_Chain_Submission(trader='pt_7',
+                                          propID=prop_id,
+                                          voteYN='Y') is True
+    assert Vote_Proposal_Chain_Submission(trader='pt_8',
+                                          propID=prop_id,
+                                          voteYN='Y') is True
+    assert Vote_Proposal_Chain_Submission(trader='pt_9',
+                                          propID=prop_id,
+                                          voteYN='Y') is True
+    assert Vote_Proposal_Chain_Submission(trader='pt_10',
+                                          propID=prop_id,
+                                          voteYN='Y') is True
+    assert Vote_Proposal_Chain_Submission(trader='pt_11',
+                                          propID=prop_id,
+                                          voteYN='Y') is True
+    assert Vote_Proposal_Chain_Submission(trader='pt_12',
+                                          propID=prop_id,
+                                          voteYN='Y') is True
+    assert CheckFinalProposalState(ref=ref,
+                                   state='Enacted',
+                                   partyId='pt_1') is not None
+
+
+'''
+New Market Proposal has 3 No Vote from small token
+funds holders and 3 Yes Votes from medium size holders.
+Market should be Enacted.
+'''
+
+
+def test_Vote_Y_Medium_N_SmallHolder(grpc_stub_trd_data,
+                                     NewMarket_Proposal_Chain_Submission,
+                                     GetIdAssertProposal,
+                                     Vote_Proposal_Chain_Submission,
+                                     CheckFinalProposalState
+                                     ):
+    ref = conftest.stringRand(15)
+    print(ref)
+    NewMarket_Proposal_Chain_Submission(
+        # errMsg='abc',
+        trader='pt_1',
+        ref=ref,
+        marketId=conftest.stringRand(25),
+        tickSize=1,
+        closeTimeOffSec=20,
+        enactTimeOffSec=20,
+        validTimeOffSec=1,
+        name='GBPUSD/AUG20',
+        ins_id='Crypto/GBPUSD/Futures/Aug20',
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='USD',
+        ins_markprice=13000,
+        f_maturity='2020-08-30T22:59:59Z',
+        f_asset='VUSD',
+        eth_contrId='0x0B484706fdAF3A4F24b2266446B1cb6d648E3cC1',
+        eth_evt='price_changed',
+        eth_val=126000,
+        sfac_slev=1.1,
+        sfac_imrg=1.2,
+        sfac_crel=1.4,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1,
+        dec=5
+    )
+    # time.sleep(3)
+    prop_id = GetIdAssertProposal(ref=ref,
+                                  state='Open',
+                                  partyId='pt_1')
+    assert Vote_Proposal_Chain_Submission(trader='pt_7',
+                                          propID=prop_id,
+                                          voteYN='N') is True
+    assert Vote_Proposal_Chain_Submission(trader='pt_8',
+                                          propID=prop_id,
+                                          voteYN='N') is True
+    assert Vote_Proposal_Chain_Submission(trader='pt_9',
+                                          propID=prop_id,
+                                          voteYN='N') is True
+    assert Vote_Proposal_Chain_Submission(trader='pt_13',
+                                          propID=prop_id,
+                                          voteYN='Y') is True
+    assert Vote_Proposal_Chain_Submission(trader='pt_14',
+                                          propID=prop_id,
+                                          voteYN='Y') is True
+    assert Vote_Proposal_Chain_Submission(trader='pt_15',
+                                          propID=prop_id,
+                                          voteYN='Y') is True
+    assert CheckFinalProposalState(ref=ref,
+                                   state='Enacted',
+                                   partyId='pt_1') is not None
+
+
+@pytest.mark.topup
+def test_Vote_TopUpSmallDuringVote(grpc_stub_trd_data,
+                                   grpc_stub_trd,
+                                   NewMarket_Proposal_Chain_Submission,
+                                   GetIdAssertProposal,
+                                   Vote_Proposal_Chain_Submission,
+                                   wallet_create_auth,
+                                   GetAccBalance,
+                                   CheckFinalProposalState,
+                                   GetPartyAccountBal
+                                   ):
+    ref = conftest.stringRand(15)
+    print(ref)
+    NewMarket_Proposal_Chain_Submission(
+        trader='pt_16',
+        ref=ref,
+        marketId=conftest.stringRand(25),
+        tickSize=1,
+        closeTimeOffSec=20,
+        enactTimeOffSec=20,
+        validTimeOffSec=1,
+        name='GBPUSD/AUG20',
+        ins_id='Crypto/GBPUSD/Futures/Aug20',
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='USD',
+        ins_markprice=13000,
+        f_maturity='2020-08-30T22:59:59Z',
+        f_asset='VUSD',
+        eth_contrId='0x0B484706fdAF3A4F24b2266446B1cb6d648E3cC1',
+        eth_evt='price_changed',
+        eth_val=126000,
+        sfac_slev=1.1,
+        sfac_imrg=1.2,
+        sfac_crel=1.4,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1,
+        dec=5
+    )
+    # time.sleep(3)
+    prop_id = GetIdAssertProposal(ref=ref,
+                                  state='Open',
+                                  partyId='pt_16')
+    assert Vote_Proposal_Chain_Submission(trader='pt_7',
+                                          propID=prop_id,
+                                          voteYN='Y') is True
+    assert Vote_Proposal_Chain_Submission(trader='pt_8',
+                                          propID=prop_id,
+                                          voteYN='Y') is True
+    assert Vote_Proposal_Chain_Submission(trader='pt_9',
+                                          propID=prop_id,
+                                          voteYN='Y') is True
+    wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    for trader in ['pt_7', 'pt_8', 'pt_9']:
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        r = wcli.login(trader, conftest.good_pass)
+        assert r.status_code == 200
+        req = trd.NotifyTraderAccountRequest(
+            notif=vega.NotifyTraderAccount(traderID=pubKey, amount=200)
+        )
+        grpc_stub_trd.NotifyTraderAccount(req)
+        # time.sleep(1)
+        tradersTokenBal[pubKey] = GetAccBalance(
+            market="!", trader=trader, asset="VOTE"
+        )
+        print(trader, " - ", tradersTokenBal[pubKey])
+    assert Vote_Proposal_Chain_Submission(trader='pt_13',
+                                          propID=prop_id,
+                                          voteYN='N') is True
+    assert Vote_Proposal_Chain_Submission(trader='pt_14',
+                                          propID=prop_id,
+                                          voteYN='N') is True
+    assert Vote_Proposal_Chain_Submission(trader='pt_15',
+                                          propID=prop_id,
+                                          voteYN='N') is True
+    # time.sleep(10)
+    for trader in ['pt_7', 'pt_8', 'pt_9']:
+        tradersTokenBal[conftest.walletsPubKeys[trader]] \
+            = GetPartyAccountBal(trader,
+                                 'General',
+                                 'VOTE')
+    assert CheckFinalProposalState(ref=ref,
+                                   state='Enacted',
+                                   partyId='pt_16') is not None
+
+
+'''
+New Market Proposal has 1 Yes Vote and 1 No Vote.
+It also has a 1 Yes Vote of the trader with no funds.
+Market should be in state Declined, on Enactment.
+'''
+
+
+def test_Vote_YN_NoFunds_Proposal(grpc_stub_trd_data,
+                                  NewMarket_Proposal_Chain_Submission,
+                                  GetIdAssertProposal,
+                                  Vote_Proposal_Chain_Submission,
+                                  CheckFinalProposalState
+                                  ):
+    ref = conftest.stringRand(15)
+    print(ref)
+    NewMarket_Proposal_Chain_Submission(
+        # errMsg='abc',
+        trader='pt_1',
+        ref=ref,
+        marketId=conftest.stringRand(25),
+        tickSize=1,
+        closeTimeOffSec=10,
+        enactTimeOffSec=10,
+        validTimeOffSec=1,
+        name='GBPUSD/AUG20',
+        ins_id='Crypto/GBPUSD/Futures/Aug20',
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='USD',
+        ins_markprice=13000,
+        f_maturity='2020-08-30T22:59:59Z',
+        f_asset='VUSD',
+        eth_contrId='0x0B484706fdAF3A4F24b2266446B1cb6d648E3cC1',
+        eth_evt='price_changed',
+        eth_val=126000,
+        sfac_slev=1.1,
+        sfac_imrg=1.2,
+        sfac_crel=1.4,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1,
+        dec=5
+    )
+    # time.sleep(3)
+    prop_id = GetIdAssertProposal(ref=ref,
+                                  state='Open',
+                                  partyId='pt_1')
+    assert Vote_Proposal_Chain_Submission(trader='pt_2',
+                                          propID=prop_id,
+                                          voteYN='Y') is True
+    assert Vote_Proposal_Chain_Submission(trader='pt_3',
+                                          propID=prop_id,
+                                          voteYN='N') is True
+    assert Vote_Proposal_Chain_Submission(trader='nfg_1',
+                                          propID=prop_id,
+                                          voteYN='Y') is None
+    assert CheckFinalProposalState(ref=ref,
+                                   state='Declined',
+                                   partyId='pt_1') is not None
 
 
 '''
@@ -851,7 +1320,7 @@ def test_NewMarketInvalidParty(NewMarket_Proposal_Chain_Submission,
         trader='non_exist',
         ref=ref,
         marketId=conftest.stringRand(25),
-        stakePcnt=1,
+        tickSize=1,
         closeTimeOffSec=500000,
         enactTimeOffSec=860000,
         validTimeOffSec=1,
@@ -908,7 +1377,7 @@ def test_InvalidEnactTime(grpc_stub_trd_data,
         trader='pt_1',
         ref=ref,
         marketId=conftest.stringRand(25),
-        stakePcnt=100,
+        tickSize=1,
         closeTimeOffSec=500000,
         enactTimeOffSec=499999,
         validTimeOffSec=1,
@@ -1029,7 +1498,7 @@ def test_Vote_No_Stake_AddFunds(CheckVoteForProposalId,
     token = wallet_create_auth('nfg_1',
                                conftest.good_pass)
     req = trd.NotifyTraderAccountRequest(
-        notif=vega.NotifyTraderAccount(traderID=token, amount=10000000)
+        notif=vega.NotifyTraderAccount(traderID=token, amount=1000)
     )
     response = grpc_stub_trd.NotifyTraderAccount(req)
     assert response.submitted
@@ -1090,6 +1559,9 @@ def test_VoteBoth_Y_N_Open(CheckVoteForProposalId,
                                           propID=pytest.ProposalID_Open,
                                           voteYN='Y')
     time.sleep(2)
+    assert CheckVoteForProposalId('pt_4',
+                                  pytest.ProposalID_Open,
+                                  'yes')
     assert Vote_Proposal_Chain_Submission(trader='pt_4',
                                           propID=pytest.ProposalID_Open,
                                           voteYN='N')
@@ -1214,6 +1686,8 @@ The Proposal is Declined.
 '''
 
 
+# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1834")
+@pytest.mark.dec
 def test_NewMarketClosedProposal(grpc_stub_trd_data,
                                  GetIdAssertProposal,
                                  NewMarket_Proposal_Chain_Submission):
@@ -1224,7 +1698,7 @@ def test_NewMarketClosedProposal(grpc_stub_trd_data,
         trader='pt_1',
         ref=ref,
         marketId=conftest.stringRand(25),
-        stakePcnt=1,
+        tickSize=1,
         closeTimeOffSec=5,
         enactTimeOffSec=86400,
         validTimeOffSec=1,
@@ -1250,9 +1724,9 @@ def test_NewMarketClosedProposal(grpc_stub_trd_data,
         rmodp_mu=0.1,
         dec=5
     )
-    time.sleep(10)
+    # time.sleep(10)
     GetIdAssertProposal(ref=ref,
-                        state=conftest.proposalStateStrD.get('Declined'),
+                        state='Declined',
                         partyId='pt_1')
 
 
@@ -1309,14 +1783,14 @@ Yes Votes have been casted.
 '''
 
 
-def test_HundredYesVoteProposal(grpc_stub_trd_data,
-                                GetIdAssertProposal,
-                                NewMarket_Proposal_Chain_Submission,
-                                Vote_Proposal_Chain_Submission,
-                                wallet_create_auth,
-                                grpc_stub_trd,
-                                GetVoteCountForProposalId):
-    for i in range(100):
+def test_FiftyYesVoteProposal(grpc_stub_trd_data,
+                              GetIdAssertProposal,
+                              NewMarket_Proposal_Chain_Submission,
+                              Vote_Proposal_Chain_Submission,
+                              wallet_create_auth,
+                              grpc_stub_trd,
+                              GetVoteCountForProposalId):
+    for i in range(50):
         voters.add(conftest.stringRand(10))
     for voter in voters:
         pubKey = wallet_create_auth(voter, conftest.good_pass)
@@ -1334,7 +1808,7 @@ def test_HundredYesVoteProposal(grpc_stub_trd_data,
         trader='pt_1',
         ref=ref,
         marketId=conftest.stringRand(25),
-        stakePcnt=1,
+        tickSize=1,
         closeTimeOffSec=180,
         enactTimeOffSec=860000,
         validTimeOffSec=1,
@@ -1360,18 +1834,18 @@ def test_HundredYesVoteProposal(grpc_stub_trd_data,
         rmodp_mu=0.1,
         dec=5
     )
-    time.sleep(4)
+    # time.sleep(4)
     propId = GetIdAssertProposal(ref=ref,
-                                 state=conftest.proposalStateStrD.get('Open'),
+                                 state='Open',
                                  partyId='pt_1')
     for voter in voters:
         assert Vote_Proposal_Chain_Submission(trader=voter,
                                               propID=propId,
                                               voteYN='Y')
     assert GetVoteCountForProposalId(propId=propId,
-                                     vote='yes') == 100
+                                     vote='yes') == 50
     assert GetVoteCountForProposalId(propId=propId,
                                      vote='no') == 0
-    GetIdAssertProposal(ref=ref,
-                        state=conftest.proposalStateStrD.get('Open'),
-                        partyId='pt_1')
+    # GetIdAssertProposal(ref=ref,
+    #                    state='Open',
+    #                    partyId='pt_1')

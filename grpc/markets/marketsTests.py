@@ -254,18 +254,22 @@ def test_GetMarketsByID(grpc_stub_trd_data):
             assert False
 
 
-def test_MarketDepthEmpty(grpc_stub_trd_data):
+def test_MarketDepthEmpty(grpc_stub_trd_data,
+                          CheckMarketDepth):
     for market in marketList:
-        request = trd.MarketDepthRequest(marketID=market)
-        response = grpc_stub_trd_data.MarketDepth(request)
-        if response:
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True))
-            assert ('marketID' in jsons)
-            assert (jsons['buy'] == [])
-            assert (jsons['sell'] == [])
-        else:
-            assert False
+        CheckMarketDepth(marketId=market,
+                         buydepth=[],
+                         selldepth=[])
+        # request = trd.MarketDepthRequest(marketID=market)
+        # response = grpc_stub_trd_data.MarketDepth(request)
+        # if response:
+        #     jsons = json.loads(
+        #         MessageToJson(response, including_default_value_fields=True))
+        #     assert ('marketID' in jsons)
+        #     assert (jsons['buy'] == [])
+        #     assert (jsons['sell'] == [])
+        # else:
+        #     assert False
 
 
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1667")
@@ -312,10 +316,17 @@ def test_MarketBestAsk(grpc_stub_trd_data,
                    jsons['marketData']['bestOfferPrice'])) / 2))
 
 
+'''
+MarketDepth is empty as all of the orders
+are Expired.
+'''
+
+
 def test_MarketDepthExpiredOrder(wallet_create_auth,
                                  grpc_stub_trd,
                                  grpc_stub_trd_data,
-                                 Limit_Order_Submit):
+                                 Limit_Order_Submit,
+                                 CheckMarketDepth):
     Limit_Order_Submit(
         market=MarketID,
         size=15,
@@ -325,22 +336,30 @@ def test_MarketDepthExpiredOrder(wallet_create_auth,
         tforce='GTT',
         expireInSecs=2)
     time.sleep(4)
-    request = trd.MarketDepthRequest(marketID=MarketID)
-    response = grpc_stub_trd_data.MarketDepth(request)
-    jsons = json.loads(
-        MessageToJson(response, including_default_value_fields=True))
-    if response:
-        assert (jsons['marketID'] == MarketID)
-        assert (jsons['buy'] == [])
-        assert (jsons['sell'] == [])
-    else:
-        assert False
+    CheckMarketDepth(marketId=MarketID)
+    # request = trd.MarketDepthRequest(marketID=MarketID)
+    # response = grpc_stub_trd_data.MarketDepth(request)
+    # jsons = json.loads(
+    #     MessageToJson(response, including_default_value_fields=True))
+    # if response:
+    #     assert (jsons['marketID'] == MarketID)
+    #     assert (jsons['buy'] == [])
+    #     assert (jsons['sell'] == [])
+    # else:
+    #     assert False
+
+
+'''
+MarketDepth is empty as all of the orders
+are Filled.
+'''
 
 
 def test_MarketDepthEmptyFilledOrder(wallet_create_auth,
                                      grpc_stub_trd,
                                      grpc_stub_trd_data,
-                                     Limit_Order_Submit):
+                                     Limit_Order_Submit,
+                                     CheckMarketDepth):
     Limit_Order_Submit(
         market=MarketID, size=10,
         price=38,
@@ -356,23 +375,31 @@ def test_MarketDepthEmptyFilledOrder(wallet_create_auth,
         tforce='GTT',
         expireInSecs=120)
     time.sleep(4)
-    request = trd.MarketDepthRequest(marketID=MarketID)
-    response = grpc_stub_trd_data.MarketDepth(request)
-    jsons = json.loads(
-        MessageToJson(response, including_default_value_fields=True))
-    if response:
-        assert (jsons['marketID'] == MarketID)
-        assert (jsons['buy'] == [])
-        assert (jsons['sell'] == [])
-    else:
-        assert False
+    CheckMarketDepth(marketId=MarketID)
+    # request = trd.MarketDepthRequest(marketID=MarketID)
+    # response = grpc_stub_trd_data.MarketDepth(request)
+    # jsons = json.loads(
+    #     MessageToJson(response, including_default_value_fields=True))
+    # if response:
+    #     assert (jsons['marketID'] == MarketID)
+    #     assert (jsons['buy'] == [])
+    #     assert (jsons['sell'] == [])
+    # else:
+    #     assert False
+
+
+'''
+MarketDepth is empty as all of the orders
+are Cancelled.
+'''
 
 
 def test_MarketDepthCancelOrder(Cancel_Order,
                                 CheckOrderOnStream,
                                 Get_Order_ById,
                                 grpc_stub_trd_data,
-                                Limit_Order_Submit):
+                                Limit_Order_Submit,
+                                CheckMarketDepth):
     ord_ref = Limit_Order_Submit(
         market=MarketID, size=10,
         price=38,
@@ -394,20 +421,28 @@ def test_MarketDepthCancelOrder(Cancel_Order,
     response = Get_Order_ById(ordId)
     assert response.get('status') == conftest.statusStrD['Cancelled']
     time.sleep(4)
-    request = trd.MarketDepthRequest(marketID=MarketID)
-    response = grpc_stub_trd_data.MarketDepth(request)
-    jsons = json.loads(
-        MessageToJson(response, including_default_value_fields=True))
-    if response:
-        assert (jsons['marketID'] == MarketID)
-        assert (jsons['buy'] == [])
-        assert (jsons['sell'] == [])
-    else:
-        assert False
+    CheckMarketDepth(marketId=MarketID)
+    # request = trd.MarketDepthRequest(marketID=MarketID)
+    # response = grpc_stub_trd_data.MarketDepth(request)
+    # jsons = json.loads(
+    #     MessageToJson(response, including_default_value_fields=True))
+    # if response:
+    #     assert (jsons['marketID'] == MarketID)
+    #     assert (jsons['buy'] == [])
+    #     assert (jsons['sell'] == [])
+    # else:
+    #     assert False
+
+
+'''
+Tests the marketdepth if there are only Sell
+orders in the book
+'''
 
 
 def test_MarketDepthSellOnly(grpc_stub_trd_data,
-                             Limit_Order_Submit):
+                             Limit_Order_Submit,
+                             CheckMarketDepth):
     Limit_Order_Submit(
         market=MarketID,
         size=5,
@@ -417,19 +452,11 @@ def test_MarketDepthSellOnly(grpc_stub_trd_data,
         tforce='GTT',
         expireInSecs=120)
     time.sleep(4)
-    request = trd.MarketDepthRequest(marketID=MarketID)
-    response = grpc_stub_trd_data.MarketDepth(request)
-    jsons = json.loads(
-        MessageToJson(response, including_default_value_fields=True))
-    if response:
-        assert (jsons['marketID'] == MarketID)
-        assert (jsons['buy'] == [])
-        assert (jsons['sell'][0]['price'] == '30')
-        assert (jsons['sell'][0]['numberOfOrders'] == '1')
-        assert (jsons['sell'][0]['volume'] == '5')
-        assert (jsons['sell'][0]['cumulativeVolume'] == '5')
-    else:
-        assert False
+    sellDepth = [{'price': '30', 'numberOfOrders': '1',
+                  'volume': '5',
+                  'cumulativeVolume': '5'}]
+    CheckMarketDepth(marketId=MarketID,
+                     selldepth=sellDepth)
     Limit_Order_Submit(
         market=MarketID,
         size=5,
@@ -440,8 +467,15 @@ def test_MarketDepthSellOnly(grpc_stub_trd_data,
         expireInSecs=120)
 
 
+'''
+Tests the marketdepth if there are only Buy
+orders in the book
+'''
+
+
 def test_MarketDepthBuyOnly(grpc_stub_trd_data,
-                            Limit_Order_Submit):
+                            Limit_Order_Submit,
+                            CheckMarketDepth):
     Limit_Order_Submit(
         market=MarketID,
         size=7,
@@ -451,22 +485,119 @@ def test_MarketDepthBuyOnly(grpc_stub_trd_data,
         tforce='GTT',
         expireInSecs=120)
     time.sleep(4)
-    request = trd.MarketDepthRequest(marketID=MarketID)
-    response = grpc_stub_trd_data.MarketDepth(request)
-    jsons = json.loads(
-        MessageToJson(response, including_default_value_fields=True))
-    if response:
-        assert (jsons['marketID'] == MarketID)
-        assert (jsons['sell'] == [])
-        assert (jsons['buy'][0]['price'] == '29')
-        assert (jsons['buy'][0]['numberOfOrders'] == '1')
-        assert (jsons['buy'][0]['volume'] == '7')
-        assert (jsons['buy'][0]['cumulativeVolume'] == '7')
-    else:
-        assert False
-    Limit_Order_Submit(market=MarketID, size=5,
-                       price=30,
+    buyDepth = [{'price': '29', 'numberOfOrders': '1',
+                 'volume': '7',
+                 'cumulativeVolume': '7'}]
+    CheckMarketDepth(marketId=MarketID,
+                     buydepth=buyDepth)
+    Limit_Order_Submit(market=MarketID, size=7,
+                       price=29,
                        side='Sell',
                        trader='md_2',
+                       tforce='GTT',
+                       expireInSecs=120)
+
+
+'''
+Tests the marketdepth if there are both Buy
+and Sells orders in the book at the same price.
+'''
+
+
+def test_MarketDepthLevel1(grpc_stub_trd_data,
+                           Limit_Order_Submit,
+                           CheckMarketDepth):
+    for i in range(0, 2):
+        Limit_Order_Submit(market=MarketID,
+                           size=2,
+                           price=15,
+                           side='Buy',
+                           trader='md_1',
+                           tforce='GTC')
+    for i in range(0, 2):
+        Limit_Order_Submit(market=MarketID,
+                           size=2,
+                           price=20,
+                           side='Sell',
+                           trader='md_2',
+                           tforce='GTC')
+    time.sleep(4)
+    buyDepth = [{'price': '15', 'numberOfOrders': '2',
+                 'volume': '4',
+                 'cumulativeVolume': '4'}]
+    sellDepth = [{'price': '20', 'numberOfOrders': '2',
+                  'volume': '4',
+                  'cumulativeVolume': '4'}]
+    CheckMarketDepth(marketId=MarketID,
+                     buydepth=buyDepth,
+                     selldepth=sellDepth)
+    Limit_Order_Submit(market=MarketID, size=4,
+                       price=15,
+                       side='Sell',
+                       trader='md_2',
+                       tforce='GTT',
+                       expireInSecs=120)
+    Limit_Order_Submit(market=MarketID, size=4,
+                       price=20,
+                       side='Buy',
+                       trader='md_1',
+                       tforce='GTT',
+                       expireInSecs=120)
+
+
+'''
+Tests the marketdepth if there are both Buy
+and Sells orders in the book in a different
+prices.
+'''
+
+
+@pytest.mark.depth
+def test_MarketDepthLevel2(grpc_stub_trd_data,
+                           Limit_Order_Submit,
+                           CheckMarketDepth):
+    for i in range(1, 3):
+        Limit_Order_Submit(market=MarketID,
+                           size=2,
+                           price=5 * i,
+                           side='Buy',
+                           trader='md_1',
+                           tforce='GTC')
+    for i in range(1, 3):
+        Limit_Order_Submit(market=MarketID,
+                           size=2,
+                           price=11 * i,
+                           side='Sell',
+                           trader='md_2',
+                           tforce='GTC')
+    time.sleep(4)
+    buyDepth = [{'price': '10', 'numberOfOrders': '1',
+                 'volume': '2',
+                 'cumulativeVolume': '2'},
+                {'price': '5', 'numberOfOrders': '1',
+                 'volume': '2',
+                 'cumulativeVolume': '4'}
+                ]
+    sellDepth = [
+        {'price': '11', 'numberOfOrders': '1',
+         'volume': '2',
+         'cumulativeVolume': '2'},
+        {'price': '22', 'numberOfOrders': '1',
+         'volume': '2',
+         'cumulativeVolume': '4'}
+    ]
+    CheckMarketDepth(marketId=MarketID,
+                     buydepth=buyDepth,
+                     selldepth=sellDepth)
+    Limit_Order_Submit(market=MarketID, size=4,
+                       price=5,
+                       side='Sell',
+                       trader='md_2',
+                       tforce='GTT',
+                       expireInSecs=120)
+    Limit_Order_Submit(market=MarketID, size=4,
+                       price=22,
+                       side='Buy',
+                       trader='md_1',
                        tforce='GTT',
                        expireInSecs=120)

@@ -247,24 +247,3 @@ def test_FilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
                               ordRef=ord_ref, size=5) is not None
     time.sleep(2)
     AssertMarkPrice(MarketID, '15')
-
-
-# def test_PartiallyFilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
-#                                  Market_Order_Submit, AssertMarkPrice):
-#     Limit_Order_Submit(market=MarketID, size=5, price=21,
-#                        side='Buy',
-#                        trader='test_trader_5',
-#                        tforce='GTC')
-#
-#     ord_ref = Market_Order_Submit(market=MarketID,
-#                                   size=15,
-#                                   side='Sell',
-#                                   trader='george',
-#                                   tforce='IOC')
-#     assert CheckOrderOnStream(market=MarketID, trader='george',
-#                               status='PartiallyFilled',
-#                               tforce='IOC',
-#                               ordtype='Market',
-#                               ordRef=ord_ref, size=15) is not None
-#     time.sleep(5)
-#     AssertMarkPrice(MarketID, '21')

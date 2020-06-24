@@ -264,7 +264,7 @@ def test_WashGTTOrder(Limit_Order_Submit,
     assert CheckOrderOnStream(market=MarketID, trader='test_trader_8',
                               size=10,
                               price=38,
-                              status='Stopped',
+                              status='Rejected',
                               ordRef=ord_ref_2,
                               tforce='GTT',
                               ordtype='Limit') is not None

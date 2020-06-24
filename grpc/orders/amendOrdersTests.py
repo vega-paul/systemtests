@@ -1102,7 +1102,6 @@ Amend order fails.
 '''
 
 
-@pytest.mark.am
 # @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1765")
 def test_AmendFilledGTTOrder(CheckOrderOnStream,
                              Limit_Order_Submit,
@@ -1237,7 +1236,8 @@ margin check to fail.
 '''
 
 
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1766")
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1766")
+@pytest.mark.am
 def test_AmendGTTMarginCheckFail(CheckOrderOnStream,
                                  Limit_Order_Submit,
                                  Amend_Order,
@@ -1260,8 +1260,8 @@ def test_AmendGTTMarginCheckFail(CheckOrderOnStream,
     Amend_Order(market=MarketID,
                 trader='amo_5',
                 orderId=ord_id,
-                sizeDelta=150000,
-                price=500)
+                sizeDelta=15000,
+                price=5000)
     assert CheckOrderOnStream(market=MarketID,
                               trader='amo_5',
                               size=2,
@@ -1284,8 +1284,9 @@ def test_AmendGTTMarginCheckFail(CheckOrderOnStream,
 
 '''
 Trader submits Buy GTC order.
-Trader amends order by increasing its size.
-Result: Order has a new bigger Size
+Trader Cancels the order.
+Trader tries to amend the size delta of the order.
+Result: Order is not amended and stays as is.
 '''
 
 
@@ -1347,18 +1348,21 @@ def test_AmendCancelledGTTOrder(CheckOrderOnStream,
                                 Amend_Order,
                                 Get_Order_ById,
                                 Verify_Order,
-                                Cancel_Order):
+                                Cancel_Order,
+                                GetMarkPrice):
+    mprice = GetMarkPrice(MarketID)
+    print(mprice)
     ord_ref = Limit_Order_Submit(market=MarketID,
-                                 size=100,
-                                 price=650,
-                                 side='Sell',
+                                 size=200,
+                                 price=20,
+                                 side='Buy',
                                  trader='amo_2',
                                  expireInSecs=600,
                                  tforce='GTT')
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader='amo_2',
-                                size=100,
-                                price=650,
+                                size=200,
+                                price=20,
                                 status='Active',
                                 ordRef=ord_ref,
                                 tforce='GTT',
@@ -1372,8 +1376,8 @@ def test_AmendCancelledGTTOrder(CheckOrderOnStream,
                 sizeDelta=-9)
     assert CheckOrderOnStream(market=MarketID,
                               trader='amo_2',
-                              size=91,
-                              price=650,
+                              size=191,
+                              price=20,
                               status='Cancelled',
                               ordRef=ord_ref,
                               tforce='GTT',
@@ -1383,10 +1387,10 @@ def test_AmendCancelledGTTOrder(CheckOrderOnStream,
     Verify_Order(order, id=ord_id,
                  marketId=MarketID,
                  partyId='amo_2',
-                 size='100',
-                 price='650',
-                 remaining='100',
+                 size='200',
+                 price='20',
+                 remaining='200',
                  tif='GTT',
                  status='Cancelled',
-                 side='Sell',
+                 side='Buy',
                  kind='Limit')
