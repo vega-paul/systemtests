@@ -13,10 +13,11 @@ MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
+                                GetActiveNetworkOrder,
                                 traders=['tt_1', 'tt_2', 'tt_7',
                                          'tt_8', 'tt_9', 'tt_10',
                                          'tt_11', 'tt_12', 'tt_13',
-                                         'tt_14',  'tt_16']):
+                                         'tt_14', 'tt_16']):
     for trader in traders:
         token = wallet_create_auth(trader, conftest.good_pass)
         req = trd.NotifyTraderAccountRequest(
@@ -69,6 +70,8 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     conftest.walletsPubKeys['tt_6'] = token
     for trder in conftest.walletsPubKeys:
         print(trder, "- ", conftest.walletsPubKeys[trder])
+    yield
+    assert GetActiveNetworkOrder() is None
 
 
 '''

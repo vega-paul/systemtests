@@ -424,7 +424,6 @@ by another order. IOC order is Stopped.
 '''
 
 
-@pytest.mark.ioc
 def test_PartiallyFilled_IOCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                   AssertMarkPrice, Get_Order_ById,
                                   Verify_Order, CheckTradeByOrderId):

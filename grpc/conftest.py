@@ -10,10 +10,14 @@ import requests
 import string
 import sys
 import time
+import asyncio
 
 from typing import Any, Dict, List
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
+from concurrent.futures import ThreadPoolExecutor
+
+_executor = ThreadPoolExecutor(2)
 
 from proto import (
     governance as gov,
@@ -201,7 +205,7 @@ def random_metadata() -> List[Dict[str, str]]:
     ]
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope='session')
 def grpc_channel():
     channel = grpc.insecure_channel(ENVS[ENV]["grpc_node"])
     try:
@@ -211,12 +215,12 @@ def grpc_channel():
     yield channel
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope='session')
 def grpc_stub_trd_data(grpc_channel):
     return trading_grpc.trading_dataStub(grpc_channel)
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope='session')
 def grpc_stub_trd(grpc_channel):
     return trading_grpc.tradingStub(grpc_channel)
 
@@ -232,7 +236,7 @@ def orders_subscribe_req(grpc_stub_trd_data):
         orders_sub_req = trd.OrdersSubscribeRequest(
             marketID=market, partyID=pubKey)
         ord_subs = grpc_stub_trd_data.OrdersSubscribe(
-            orders_sub_req, timeout=5)
+            orders_sub_req, timeout=10)
         return ord_subs
 
     return _orders_subscribe_req
@@ -283,30 +287,34 @@ def transfers_subscribe_req(grpc_stub_trd_data):
     return _transfers_subscribe_req
 
 
-@pytest.fixture(scope='module')
-def votes_subscribe_req(grpc_stub_trd_data):
-    def _votes_subscribe_req(pubKey):
-        votes_sub_req = trd.ObservePartyVotesRequest(
-            partyID=pubKey)
-        return grpc_stub_trd_data.ObservePartyVotes(
-            votes_sub_req, timeout=5)
-
-    return _votes_subscribe_req
-
-
-@pytest.fixture(scope='module')
-def party_proposals_subscribe_req(grpc_stub_trd_data):
-    def _party_proposals_sub_req(pubKey):
-        pprop_sub_req = trd.ObservePartyProposalsRequest(
-            partyID=pubKey)
-        return grpc_stub_trd_data.ObservePartyProposals(
-            pprop_sub_req, timeout=20)
-
-    return _party_proposals_sub_req
+# def votes_subscribe_req(pubKey, grpc_stub_trd_data):
+#     #def _votes_subscribe_req(pubKey):
+#         votes_sub_req = trd.ObservePartyVotesRequest(
+#             partyID=pubKey)
+#         return grpc_stub_trd_data.ObservePartyVotes(
+#             votes_sub_req, timeout=5)
+#
+#     #return _votes_subscribe_req
+#
+#
+#
+# def party_proposals_subscribe_req(pubKey, grpc_stub_trd_data):
+#     #def _party_proposals_sub_req(pubKey):
+#         pprop_sub_req = trd.ObservePartyProposalsRequest(
+#             partyID=pubKey)
+#         return grpc_stub_trd_data.ObservePartyProposals(
+#             pprop_sub_req, timeout=7)
+#
+#     #return _party_proposals_sub_req
 
 
 @pytest.fixture(scope='module')
 def param_req(request):
+    return request.param
+
+
+@pytest.fixture
+def order_param(request):
     return request.param
 
 
@@ -524,7 +532,7 @@ def wallet_sign_tx():
     return _wallet_sign_tx
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope='session')
 def wallet_create_auth():
     def _wallet_create_auth(wname, wpass):
         wallet = WalletClient(ENVS[ENV]["walletserver"])
@@ -637,6 +645,22 @@ def GenNewKeyAddFunds(grpc_stub_trd):
 
 
 @pytest.fixture(scope='module')
+def AddWalletFunds(grpc_stub_trd, wallet_create_auth):
+    def _AddWalletFunds(trader, amount):
+        pubKey = wallet_create_auth(trader, good_pass)
+        req = trd.NotifyTraderAccountRequest(
+            notif=vega_pb2.NotifyTraderAccount(
+                traderID=pubKey,
+                amount=amount)
+        )
+        response = grpc_stub_trd.NotifyTraderAccount(req)
+        assert str(response).rstrip('\n') == "submitted: true"
+        walletsPubKeys[trader] = pubKey
+
+    return _AddWalletFunds
+
+
+@pytest.fixture(scope='module')
 def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
                        wallet_sign_submit_tnx):
     def _Limit_Order_Submit(
@@ -662,7 +686,8 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
             MessageToJson(response,
                           including_default_value_fields=True))
         assert (jsons['blob'] != '')
-        assert jsons['submitID'] != ''
+        assert jsons['submitID'] != '', \
+            'No submitID for order: %s' % jsons
         ord_ref = jsons['submitID']
         wallet_sign_submit_tnx(trader, response)
         return ord_ref
@@ -686,7 +711,8 @@ def Market_Order_Submit(grpc_stub_trd, wallet_sign_submit_tnx):
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
         assert (jsons['blob'] != '')
-        assert jsons['submitID'] != ''
+        assert jsons['submitID'] != '', \
+            'No submitID for order: %s' % jsons
         ord_ref = jsons['submitID']
         wallet_sign_submit_tnx(trader, response)
         return ord_ref
@@ -711,7 +737,8 @@ def Generic_Market_Order(grpc_stub_trd, wallet_sign_submit_tnx):
             MessageToJson(response, including_default_value_fields=True))
         print(jsons)
         assert (jsons['blob'] != '')
-        assert jsons['submitID'] != ''
+        assert jsons['submitID'] != '', \
+            'No submitID for order: %s' % jsons
         ord_ref = jsons['submitID']
         wallet_sign_submit_tnx(trader, response)
         return ord_ref
@@ -729,8 +756,6 @@ def GetAccBalance(accounts_subscribe_req):
                 if acc.asset == asset and \
                         acc.type == accTypeDict.get('General'):
                     return acc.balance
-                # if accs.done():
-                #    break
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
                 return None
@@ -739,13 +764,17 @@ def GetAccBalance(accounts_subscribe_req):
 
 
 @pytest.fixture(scope='module')
-def CheckOrderOnStream(orders_subscribe_req):
-    def _CheckOrderOnStream(market, trader, status,
-                            tforce, ordtype,
+def CheckOrderOnStream(orders_subscribe_req,
+                       Get_Order_ByRef):
+    def _CheckOrderOnStream(market, trader, status=None,
+                            tforce=None, ordtype=None,
                             ordRef=None, price=None,
                             size=None, side=None,
                             remaining=None, reason=None,
-                            expiresAt=None):
+                            expiresAt=None,
+                            amendVer=None):
+        if not ordRef:
+            return None
         try:
             ords_sub = orders_subscribe_req(
                 market, walletsPubKeys[trader])
@@ -755,44 +784,66 @@ def CheckOrderOnStream(orders_subscribe_req):
                 for i in range(0, len(ordStream.orders)):
                     print(ordStream.orders[i])
                     if ordStream.orders[i].reference == ordRef:
-                        assert \
-                            ordStream.orders[i].status == \
-                            statusDict.get(status), \
-                            "Order status mismatch"
-                        assert \
-                            ordStream.orders[i].type \
-                            == orderTypeDict.get(ordtype), \
-                            "Order type mismatch"
-                        assert \
-                            ordStream.orders[i].timeInForce \
-                            == tifDict.get(tforce), "Order TiF mismatch"
+                        if status:
+                            assert \
+                                ordStream.orders[i].status == \
+                                statusDict.get(status), \
+                                "Order status mismatch: %s" \
+                                % ordStream.orders[i].id
+                        if ordtype:
+                            assert \
+                                ordStream.orders[i].type \
+                                == orderTypeDict.get(ordtype), \
+                                "Order type mismatch: %s" % ordStream.orders[i].id
+                        if tforce:
+                            assert \
+                                ordStream.orders[i].timeInForce \
+                                == tifDict.get(tforce), "Order TiF mismatch: %s" \
+                                                        % ordStream.orders[i].id
                         if price:
                             assert ordStream.orders[i].price == price, \
-                                "Order Price mismatch"
+                                "Order Price mismatch: %s" \
+                                % ordStream.orders[i].id
                         if size:
                             assert ordStream.orders[i].size == size, \
-                                "Order Size mismatch"
+                                "Order Size mismatch: %s" \
+                                % ordStream.orders[i].id
                         if side:
                             assert ordStream.orders[i].side == \
-                                   sideDict.get(side), "Order Side mismatch"
+                                   sideDict.get(side), "Order Side mismatch \
+                            : %s" % ordStream.orders[i].id
                         if remaining:
                             assert \
                                 ordStream.orders[i].remaining == remaining, \
-                                "Order remaining mismatch"
+                                "Order remaining mismatch: %s" \
+                                % ordStream.orders[i].id
                         if reason:
                             # print(ordStream.orders[i].reason)
                             assert \
                                 ordStream.orders[i].reason == \
                                 orderErrorDict.get(reason), \
-                                "Order Reason mismatch"
+                                "Order Reason mismatch: %s" \
+                                % ordStream.orders[i].id
                         if expiresAt:
                             assert \
                                 ordStream.orders[i].expiresAt == expiresAt, \
-                                "Order expiresAt mismatch"
+                                "Order expiresAt mismatch: %s" \
+                                % ordStream.orders[i].id
+                        if amendVer:
+                            assert \
+                                ordStream.orders[i].updatedAt != '', \
+                                "Order updatedAt not set"
+                            assert \
+                                ordStream.orders[i].version == int(amendVer), \
+                                "Order version not set"
                         return ordStream.orders[i].id
                 break
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                order = Get_Order_ByRef(ordRef)
+                print(order)
+                if 'id' in order:
+                    return order['id']
                 return None
         return None
 
@@ -810,39 +861,50 @@ def Verify_Order(grpc_stub_trd, grpc_stub_trd_data):
                       side=None,
                       tif=None,
                       kind=None,
-                      reason=None):
+                      reason=None,
+                      version=None):
         print(order)
         if id:
             assert order['id'] == id, 'Order ID mismatch'
         if marketId:
-            assert order['marketID'] == marketId, 'Market ID mismatch'
+            assert order['marketID'] == marketId, \
+                'Market ID mismatch: %s' % order['id']
         if partyId:
             if partyId in walletsPubKeys:
                 assert order['partyID'] == walletsPubKeys[partyId], \
-                    'PartyId mismatch'
+                    'PartyId mismatch: %s' % order['id']
             else:
-                assert order['partyID'] == partyId, 'PartyId mismatch'
+                assert order['partyID'] == partyId, \
+                    'PartyId mismatch: %s' % order['id']
         if size:
-            assert order['size'] == size, 'Size mismatch'
+            assert order['size'] == size, \
+                'Size mismatch: %s' % order['id']
         if price:
-            assert order['price'] == price, 'Price mismatch'
+            assert order['price'] == price, \
+                'Price mismatch: %s' % order['id']
         if remaining:
-            assert order['remaining'] == remaining, 'Remaining mismatch'
+            assert order['remaining'] == remaining, \
+                'Remaining mismatch: %s' % order['id']
         if status:
             assert order['status'] == statusStrD.get(status), \
-                'Status mismatch'
+                'Status mismatch: %s' % order['id']
         if reason:
             assert order['reason'] == orderErrorStrD.get(reason), \
-                'Reason mismatch'
+                'Reason mismatch: %s' % order['id']
         if tif:
             assert order['timeInForce'] == tifStrD.get(tif), \
-                'TiF mismatch'
+                'TiF mismatch: %s' % order['id']
         if side:
             assert order['side'] == sideStrD.get(side), \
-                'Side mismatch'
+                'Side mismatch: %s' % order['id']
         if kind:
             assert order['type'] == orderTypeStrD.get(kind), \
-                'Type mismatch'
+                'Type mismatch: %s' % order['id']
+        if version:
+            assert order['version'] == version, \
+                'Version mismatch'
+            assert order['updatedAt'] != '', \
+                'updatedAt not set for order: %s' % order['id']
 
     return _Verify_Order
 
@@ -1056,6 +1118,7 @@ def Amend_Order(grpc_stub_trd, Amend_Order_Request,
             if e.code() == grpc.StatusCode.INTERNAL:
                 exceptionHandler.get_status_metadata(e)
         wallet_sign_submit_tnx(trader, response)
+        # time.sleep(2)
 
     return _Amend_Order
 
@@ -1198,7 +1261,8 @@ def PrepSub_Args_Order(grpc_stub_trd):
 @pytest.fixture(scope='module')
 def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                                         grpc_stub_trd_data,
-                                        wallet_sign_submit_tnx):
+                                        wallet_sign_submit_tnx,
+                                        ):
     def _NewMarket_Proposal_Chain_Submission(trader,
                                              ref,
                                              marketId,
@@ -1234,6 +1298,27 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
             pubKey = binascii.b2a_hex(os.urandom(64))
         else:
             pubKey = walletsPubKeys[trader]
+
+        # async def party_proposals_sub(pubKey, grpc_stub_trd_data):
+        #     pprop_sub_req = trd.ObservePartyProposalsRequest(
+        #         partyID=pubKey)
+        #     return grpc_stub_trd_data.ObservePartyProposals(
+        #         pprop_sub_req, timeout=3)
+        #
+        # loop = asyncio.new_event_loop()
+        # # done, _ = await asyncio.get_event_loop().run_until_complete(
+        # #                                     party_proposals_sub(
+        # #                                     walletsPubKeys[trader],
+        # #                                     grpc_stub_trd_data))
+        # #ptask = loop.create_task(party_proposals_sub(walletsPubKeys[trader],
+        # #                                               grpc_stub_trd_data))
+        # # future = asyncio.run_coroutine_threadsafe(party_proposals_sub(walletsPubKeys[trader],
+        # #                                                grpc_stub_trd_data), loop)
+        # pprops = await loop.run_in_executor(_executor,
+        #                                     party_proposals_sub,
+        #                                     walletsPubKeys[trader],
+        #                                     grpc_stub_trd_data)
+        # done = await ptask
         request = trd.PrepareProposalRequest(
             partyID=pubKey,
             # reference=stringRand(15),
@@ -1245,43 +1330,39 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                 validationTimestamp=calendar.timegm(
                     time.gmtime()) + validTimeOffSec,
                 newMarket=gov.NewMarket(
-                    changes=mrkt.Market(
-                        id=marketId,
-                        name=name,  # 'GBPUSD/AUG20',
-                        tradableInstrument=mrkt.TradableInstrument(
-                            instrument=mrkt.Instrument(
-                                id=ins_id,  # 'Crypto/GBPUSD/Futures/Aug20',
-                                code=ins_code,  # 'CRYPTO:GBPUSD/AUG20',
-                                name=ins_name,  # 'Aug 2020 GBP vs USD future',
-                                baseName=ins_base,  # 'GBP',
-                                quoteName=ins_quote,  # 'USD',
-                                metadata=mrkt.InstrumentMetadata(
-                                    tags=tags),
-                                initialMarkPrice=ins_markprice,  # 130000,
-                                future=mrkt.Future(
-                                    maturity=f_maturity,
-                                    # '2020-08-30T22:59:59Z',
-                                    asset=f_asset,  # 'VUSD',
-                                    ethereumEvent=mrkt.EthereumEvent(
-                                        contractID=eth_contrId,
-                                        # '0x0B484706fdAF3A4F24b2266446B1cb6d648E3cC1',
-                                        event=eth_evt,  # 'price_changed',
-                                        value=eth_val))),  # 126000))),
-                            marginCalculator=mrkt.MarginCalculator(
-                                scalingFactors=mrkt.ScalingFactors(
-                                    searchLevel=sfac_slev,  # 1.1,
-                                    initialMargin=sfac_imrg,  # 1.2,
-                                    collateralRelease=sfac_crel)),
-                            # 1.4)),
-                            logNormalRiskModel=mrkt.LogNormalRiskModel(
-                                riskAversionParameter=rmod_ravp,
-                                # 0.01,
-                                tau=rmod_tau,
-                                # 0.00011407711613050422,
-                                params=mrkt.LogNormalModelParams(
-                                    r=rmodp_r,  # 0.016,
-                                    sigma=rmodp_sgm,  # 0.09,
-                                    mu=rmodp_mu))),  # 0.1
+                    changes=gov.NewMarketConfiguration(
+                        instrument=gov.InstrumentConfiguration(
+                            code=ins_code,  # 'CRYPTO:GBPUSD/AUG20',
+                            name=ins_name,  # 'Aug 2020 GBP vs USD future',
+                            baseName=ins_base,  # 'GBP',
+                            quoteName=ins_quote,  # 'USD',
+                            # metadata=gov.NewMarketConfiguration.metadata(
+                            #    tags=tags),
+                            future=gov.FutureProduct(
+                                maturity=f_maturity,
+                                # '2020-08-30T22:59:59Z',
+                                asset=f_asset  # 'VUSD',
+                                # ethereumEvent=mrkt.EthereumEvent(
+                                #    contractID=eth_contrId,
+                                # '0x0B484706fdAF3A4F24b2266446B1cb6d648E3cC1',
+                                #    event=eth_evt,  # 'price_changed',
+                                #    value=eth_val)
+                            )),  # 126000))),
+                        # marginCalculation=mrkt.MarginCalculator(
+                        #     scalingFactors=mrkt.ScalingFactors(
+                        #         searchLevel=sfac_slev,  # 1.1,
+                        #         initialMargin=sfac_imrg,  # 1.2,
+                        #         collateralRelease=sfac_crel)),
+                        # # 1.4)),
+                        logNormal=mrkt.LogNormalRiskModel(
+                            riskAversionParameter=rmod_ravp,
+                            # 0.01,
+                            tau=rmod_tau,
+                            # 0.00011407711613050422,
+                            params=mrkt.LogNormalModelParams(
+                                r=rmodp_r,  # 0.016,
+                                sigma=rmodp_sgm,  # 0.09,
+                                mu=rmodp_mu)),  # 0.1
                         decimalPlaces=dec,  # 5,
                         continuous=mrkt.ContinuousTrading(tickSize=tickSize))
 
@@ -1295,6 +1376,13 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
         if trader not in walletsPubKeys:
             trader = random.choice(list(walletsPubKeys.keys()))
         wallet_sign_submit_tnx(trader, response)
+        # result = pprops.result()
+        # #done, pending = await asyncio.wait({ptask})
+        # #print(result)
+        # #print(dir(result))
+        # assert pprops.done() == True
+        # #assert False
+        # return pprops
 
     return _NewMarket_Proposal_Chain_Submission
 
@@ -1346,47 +1434,44 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                 validationTimestamp=calendar.timegm(
                     time.gmtime()) + validTimeOffSec,
                 newMarket=gov.NewMarket(
-                    changes=mrkt.Market(
-                        id=marketId,
-                        name=name,  # 'GBPUSD/AUG20',
-                        tradableInstrument=mrkt.TradableInstrument(
-                            instrument=mrkt.Instrument(
-                                id=ins_id,  # 'Crypto/GBPUSD/Futures/Aug20',
-                                code=ins_code,  # 'CRYPTO:GBPUSD/AUG20',
-                                name=ins_name,  # 'Aug 2020 GBP vs USD future',
-                                baseName=ins_base,  # 'GBP',
-                                quoteName=ins_quote,  # 'USD',
-                                metadata=mrkt.InstrumentMetadata(
-                                    tags=tags),
-                                initialMarkPrice=ins_markprice,  # 130000,
-                                future=mrkt.Future(
-                                    maturity=f_maturity,
-                                    # '2020-08-30T22:59:59Z',
-                                    asset=f_asset,  # 'VUSD',
-                                    ethereumEvent=mrkt.EthereumEvent(
-                                        contractID=eth_contrId,
-                                        # '0x0B484706fdAF3A4F24b2266446B1cb6d648E3cC1',
-                                        event=eth_evt,  # 'price_changed',
-                                        value=eth_val))),  # 126000))),
-                            marginCalculator=mrkt.MarginCalculator(
-                                scalingFactors=mrkt.ScalingFactors(
-                                    searchLevel=sfac_slev,  # 1.1,
-                                    initialMargin=sfac_imrg,  # 1.2,
-                                    collateralRelease=sfac_crel)),
-                            # 1.4)),
-                            logNormalRiskModel=mrkt.LogNormalRiskModel(
-                                riskAversionParameter=rmod_ravp,
-                                # 0.01,
-                                tau=rmod_tau,
-                                # 0.00011407711613050422,
-                                params=mrkt.LogNormalModelParams(
-                                    r=rmodp_r,  # 0.016,
-                                    sigma=rmodp_sgm,  # 0.09,
-                                    mu=rmodp_mu))),  # 0.1
+                    changes=gov.NewMarketConfiguration(
+                        instrument=gov.InstrumentConfiguration(
+                            code=ins_code,  # 'CRYPTO:GBPUSD/AUG20',
+                            name=ins_name,  # 'Aug 2020 GBP vs USD future',
+                            baseName=ins_base,  # 'GBP',
+                            quoteName=ins_quote,  # 'USD',
+                            # metadata=gov.NewMarketConfiguration.metadata(
+                            #    tags=tags),
+                            # initialMarkPrice=ins_markprice,  # 130000,
+                            future=gov.FutureProduct(
+                                maturity=f_maturity,
+                                # '2020-08-30T22:59:59Z',
+                                asset=f_asset  # 'VUSD',
+                                # ethereumEvent=mrkt.EthereumEvent(
+                                #    contractID=eth_contrId,
+                                # '0x0B484706fdAF3A4F24b2266446B1cb6d648E3cC1',
+                                #    event=eth_evt,  # 'price_changed',
+                                #    value=eth_val)
+                            )),  # 126000))),
+                        # marginCalculation=mrkt.MarginCalculator(
+                        #     scalingFactors=mrkt.ScalingFactors(
+                        #         searchLevel=sfac_slev,  # 1.1,
+                        #         initialMargin=sfac_imrg,  # 1.2,
+                        #         collateralRelease=sfac_crel)),
+                        # # 1.4)),
+                        logNormal=mrkt.LogNormalRiskModel(
+                            riskAversionParameter=rmod_ravp,
+                            # 0.01,
+                            tau=rmod_tau,
+                            # 0.00011407711613050422,
+                            params=mrkt.LogNormalModelParams(
+                                r=rmodp_r,  # 0.016,
+                                sigma=rmodp_sgm,  # 0.09,
+                                mu=rmodp_mu)),  # 0.1
                         decimalPlaces=dec,  # 5,
-                        continuous=mrkt.ContinuousTrading(tickSize=tickSize))
-
-                )))
+                        continuous=mrkt.ContinuousTrading(tickSize=tickSize)
+                    )))
+        )
         if ref:
             request.reference = ref
         with pytest.raises(ValueError) as e_info:
@@ -1428,15 +1513,55 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
     return _Exception_NewMarket_Proposal
 
 
+@pytest.fixture(scope='session')
+def event_loop():
+    loop = asyncio.get_event_loop()
+    yield loop
+    loop.close()
+
+
+# @pytest.fixture(scope='module')
+# def party_votes_sub(pubKey,grpc_stub_trd_data):
+#     #def _get_party_votes_stream(pubKey):
+#         votes_sub_req = trd.ObservePartyVotesRequest(
+#             partyID=pubKey)
+#         return grpc_stub_trd_data.ObservePartyVotes(
+#             votes_sub_req, timeout=5)
+# return _get_party_votes_stream
+
+
+# @pytest.fixture(scope='module')
+# def party_proposals_sub(pubKey,grpc_stub_trd_data):
+#     #def _get_party_prop_stream(pubKey):
+#         pprop_sub_req = trd.ObservePartyProposalsRequest(
+#             partyID=pubKey)
+#         return grpc_stub_trd_data.ObservePartyProposals(
+#             pprop_sub_req, timeout=5)
+# return _get_party_prop_stream
+
+
 @pytest.fixture(scope='module')
 def Vote_Proposal_Chain_Submission(grpc_stub_trd,
                                    grpc_stub_trd_data,
                                    wallet_sign_submit_tnx,
-                                   votes_subscribe_req):
-    def _Vote_Proposal_Chain_Submission(trader,
+                                   CheckVoteForProposalId):
+    def _Vote_Proposal_Chain_Submission(vstrm,
+                                        trader,
                                         propID,
                                         voteYN):
         # voteVal = None
+        # def party_votes_sub(pubKey, grpc_stub_trd_data):
+        #     # def _get_party_votes_stream(pubKey):
+        #     votes_sub_req = trd.ObservePartyVotesRequest(
+        #         partyID=pubKey)
+        #     return grpc_stub_trd_data.ObservePartyVotes(
+        #         votes_sub_req, timeout=5)
+        # loop = asyncio.get_event_loop()
+        # vstrm = await loop.run_in_executor(_executor,
+        #                                    party_votes_sub,
+        #                                    walletsPubKeys[trader],
+        #                                    grpc_stub_trd_data)
+        time.sleep(2)
         if voteYN.lower() == 'y':
             voteVal = proposalVoteDict.get('Yes')
         elif voteYN.lower() == 'n':
@@ -1447,24 +1572,30 @@ def Vote_Proposal_Chain_Submission(grpc_stub_trd,
             value=voteVal,
             partyID=walletsPubKeys[trader],
             proposalID=propID))
+        print(request)
         response = grpc_stub_trd.PrepareVote(request)
         wallet_sign_submit_tnx(trader, response)
-        check = False
         try:
-            vot_sub = votes_subscribe_req(walletsPubKeys[trader])
-            for vote in vot_sub:
+            for vote in vstrm:
                 print(vote)
                 assert vote.partyID == walletsPubKeys[trader]
-                assert vote.proposalID == propID
-                assert vote.timestamp != ''
-                assert vote.value == voteVal
-                check = True
-                break
-            assert check, "Vote not received on stream"
+                if vote.proposalID == propID and \
+                        vote.value == voteVal:
+                    assert vote.timestamp != ''
+                    return True
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-                return None
-        return check
+        # req = grpc_stub_trd.GetVotesByPartyRequest(
+        #     partyId=walletsPubKeys[trader])
+        # votes = grpc_stub_trd.GetVotes(req)
+                if voteYN.lower() == 'y':
+                    voteArr = 'yes'
+                elif voteYN.lower() == 'n':
+                    voteArr = 'no'
+                vf = CheckVoteForProposalId(
+                    trader, propID, voteArr)
+                return vf
+        return None
 
     return _Vote_Proposal_Chain_Submission
 
@@ -1509,8 +1640,9 @@ def CheckVoteForProposalId(grpc_stub_trd_data):
         resp = grpc_stub_trd_data.GetProposalByID(req)
         jsons = json.loads(
             MessageToJson(resp, including_default_value_fields=True))
-        print("json is: ", jsons)
+        print("Check vote proposal json is: ", jsons)
         voteCheck = False
+        print(vote)
         vl = jsons['data'][vote]
         print(vl)
         if vl:
@@ -1572,35 +1704,40 @@ def GetVoteCountForParty(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
-def GetIdAssertProposal(grpc_stub_trd_data, party_proposals_subscribe_req):
-    def _GetIdAssertProposal(ref,
-                             state,
+def GetIdAssertProposal(grpc_stub_trd_data):
+    def _GetIdAssertProposal(stream=None,
+                             ref=None,
+                             state=None,
                              partyId=None):
-        pprops = party_proposals_subscribe_req(pubKey=walletsPubKeys[partyId])
-        for pprop in pprops:
-            print(pprop)
-            assert pprop.proposal.reference == ref
-            assert pprop.proposal.partyID == walletsPubKeys[partyId]
-            if pprop.proposal.state == proposalStateDict.get(state):
+        # for fut in stream:
+        #    print("return value is {}".format(fut.result()))
+        print(dir(stream))
+        for pprop in stream:
+            print('Pprop is: ', pprop)
+            if pprop.proposal.reference == ref and \
+                    pprop.proposal.state == proposalStateDict.get(state):
+                assert pprop.proposal.partyID == walletsPubKeys[partyId]
                 return pprop.proposal.ID
-        # req = trd.GetProposalByReferenceRequest(Reference=ref)
-        # try:
-        #     resp = grpc_stub_trd_data.GetProposalByReference(req)
-        #     jsons = json.loads(
-        #         MessageToJson(resp, including_default_value_fields=True))
-        #     print(jsons)
-        # except grpc.RpcError as e:
-        #     print(str(e))
-        #     assert False, str(e)
-        # if ref:
-        #     assert jsons['data']['proposal']['reference'] == ref
-        # if state:
-        #     assert jsons['data']['proposal']['state'] == state
-        # assert jsons['data']['proposal']['ID'] != ''
-        # if partyId and partyId in walletsPubKeys:
-        #     assert jsons['data']['proposal']['partyID'] == \
-        #            walletsPubKeys[partyId]
-        # return jsons['data']['proposal']['ID']
+        req = trd.GetProposalByReferenceRequest(Reference=ref)
+        try:
+            resp = grpc_stub_trd_data.GetProposalByReference(req)
+            jsons = json.loads(
+                MessageToJson(
+                    resp, including_default_value_fields=True))
+            print(jsons)
+        except grpc.RpcError as e:
+            print(str(e))
+            assert False, str(e)
+        if ref:
+            assert jsons['data']['proposal']['reference'] == ref
+        if state:
+            assert jsons['data']['proposal']['state'] == \
+                   proposalStateStrD.get(state)
+        assert jsons['data']['proposal']['ID'] != ''
+        if partyId and partyId in walletsPubKeys:
+            assert jsons['data']['proposal']['partyID'] == \
+                   walletsPubKeys[partyId]
+            return jsons['data']['proposal']['ID']
         return None
 
     return _GetIdAssertProposal
@@ -1785,7 +1922,7 @@ def CheckMarketAcctBal(grpc_stub_trd_data):
     return _CheckMarketAcctBal
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope='session')
 def GetPartyAccountBal(grpc_stub_trd_data):
     def _GetPartyAccountBal(trader, accType, asset):
         request = trd.PartyAccountsRequest(partyID=walletsPubKeys[trader])
@@ -1965,11 +2102,9 @@ def CheckNetworkOrder(grpc_stub_trd, grpc_stub_trd_data):
 
 @pytest.fixture(scope='module')
 def GetActiveNetworkOrder(grpc_stub_trd, grpc_stub_trd_data):
-    def _GetActiveNetworkOrder(
-            partyId=None,
-            side=None):
+    def _GetActiveNetworkOrder():
         request = trd.OrdersByPartyRequest(
-            partyID=walletsPubKeys[partyId])
+            partyID='network')
         response = grpc_stub_trd_data.OrdersByParty(request)
         jsons = json.loads(
             MessageToJson(
@@ -2045,3 +2180,21 @@ def CheckMarketDepth(grpc_stub_trd_data,
             assert False, "Couldn't get MarketDepth for market: %s" % marketId
 
     return _CheckMarketDepth
+
+
+@pytest.fixture(scope='module')
+def GetStatistics(grpc_stub_trd_data):
+    def _GetStatistics():
+        gpe = Empty()
+        vtime = grpc_stub_trd_data.GetVegaTime(gpe).timestamp
+        print(vtime)
+        #
+        # req = trd. Statistics()
+        response = grpc_stub_trd_data.Statistics(gpe)
+        if response:
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True))
+            print(jsons)
+            assert jsons == 'abc'
+
+    return _GetStatistics

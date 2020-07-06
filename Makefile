@@ -36,11 +36,13 @@ proto:
 		-e 's#proto_dot_markets__pb2.DESCRIPTOR#markets_DESCRIPTOR#' \
 		-e 's#proto_dot_markets__pb2._MARKET#markets_MARKET#' \
 		"$(GENERATED_DIR)/proto/governance_pb2.py"
+	@sed --in-place '14a\
+	from proto import markets_pb2 as proto_dot_markets__pb2'  "$(GENERATED_DIR)/proto/governance_pb2.py"
 	@sed --in-place \
 		-e 's#from proto import#from .. import#' \
 		-e 's#from proto.api import#from . import#' \
 		"$(GENERATED_DIR)/proto/api"/*.py
-	@echo 'from . import trading_pb2 as trading\nfrom . import trading_pb2_grpc as trading_grpc\n\n__all__ = ["trading", "trading_grpc"]' >"$(GENERATED_DIR)/proto/api/__init__.py"
+	@printf 'from . import trading_pb2 as trading\nfrom . import trading_pb2_grpc as trading_grpc\n\n__all__ = ["trading", "trading_grpc"]' >"$(GENERATED_DIR)/proto/api/__init__.py"
 	@touch "$(GENERATED_DIR)/__init__.py" "$(GENERATED_DIR)/proto/__init__.py"
 
 # Make sure the mdspell command matches the one in .drone-github.yml.
