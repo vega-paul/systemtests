@@ -17,7 +17,6 @@ from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
 from concurrent.futures import ThreadPoolExecutor
 
-_executor = ThreadPoolExecutor(2)
 
 from proto import (
     governance as gov,
@@ -30,6 +29,7 @@ from proto.api import (
 )
 import exceptionHandler
 
+_executor = ThreadPoolExecutor(2)
 vt_req = trd.VegaTimeResponse()
 max_wait = 20
 
@@ -794,12 +794,14 @@ def CheckOrderOnStream(orders_subscribe_req,
                             assert \
                                 ordStream.orders[i].type \
                                 == orderTypeDict.get(ordtype), \
-                                "Order type mismatch: %s" % ordStream.orders[i].id
+                                "Order type mismatch: %s" \
+                                % ordStream.orders[i].id
                         if tforce:
                             assert \
                                 ordStream.orders[i].timeInForce \
-                                == tifDict.get(tforce), "Order TiF mismatch: %s" \
-                                                        % ordStream.orders[i].id
+                                == tifDict.get(tforce), \
+                                "Order TiF mismatch: %s" \
+                                % ordStream.orders[i].id
                         if price:
                             assert ordStream.orders[i].price == price, \
                                 "Order Price mismatch: %s" \
@@ -1312,8 +1314,9 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
         # #                                     grpc_stub_trd_data))
         # #ptask = loop.create_task(party_proposals_sub(walletsPubKeys[trader],
         # #                                               grpc_stub_trd_data))
-        # # future = asyncio.run_coroutine_threadsafe(party_proposals_sub(walletsPubKeys[trader],
-        # #                                                grpc_stub_trd_data), loop)
+        # # future = asyncio.run_coroutine_threadsafe(
+        # party_proposals_sub(walletsPubKeys[trader],
+        # #     grpc_stub_trd_data), loop)
         # pprops = await loop.run_in_executor(_executor,
         #                                     party_proposals_sub,
         #                                     walletsPubKeys[trader],
@@ -1585,9 +1588,9 @@ def Vote_Proposal_Chain_Submission(grpc_stub_trd,
                     return True
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-        # req = grpc_stub_trd.GetVotesByPartyRequest(
-        #     partyId=walletsPubKeys[trader])
-        # votes = grpc_stub_trd.GetVotes(req)
+                # req = grpc_stub_trd.GetVotesByPartyRequest(
+                #     partyId=walletsPubKeys[trader])
+                # votes = grpc_stub_trd.GetVotes(req)
                 if voteYN.lower() == 'y':
                     voteArr = 'yes'
                 elif voteYN.lower() == 'n':
