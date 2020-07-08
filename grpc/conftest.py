@@ -35,7 +35,7 @@ max_wait = 20
 
 ENVS = {
     "devnet": {
-        "grpc_node": "geo.d.vega.xyz:3002",
+        "grpc_node": "n04.d.vega.xyz:3002",
         "walletserver": "https://wallet.d.vega.xyz"
     },
     "local": {
