@@ -18,10 +18,10 @@ RUN wget -q -O - https://gethstore.blob.core.windows.net/builds/geth-linux-amd64
 ADD requirements.txt /
 RUN pip3 install -r requirements.txt && rm -rf /root/.cache
 
-ENV PYTHONPATH=/:/grpc
+ENV PYTHONPATH=/:/grpcTesting
 
 ADD proto /proto
-ADD grpc /grpc
+ADD grpcTesting /grpcTesting
 ADD rest /rest
 
 ADD systemtests.sh /usr/local/bin/
