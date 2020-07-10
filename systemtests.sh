@@ -164,7 +164,7 @@ run_tests() {
 
 	codefile="$(mktemp)"
 	echo 0 >"$codefile"
-	find /grpc /rest -name '*Tests.py' | grep -E "$file_regex" | sort | while read -r filename
+	find /grpcTesting /rest -name '*Tests.py' | grep -E "$file_regex" | sort | while read -r filename
 	do
 		run_test "$filename"
 		test "$?" -gt 0 && echo 1 >"$codefile"

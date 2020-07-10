@@ -1,0 +1,378 @@
+import grpc
+import json
+import pytest
+from google.protobuf.json_format import MessageToJson
+from google.protobuf.empty_pb2 import Empty
+from grpcTesting import conftest
+
+from proto.api import (
+    trading as trd
+)
+
+
+@pytest.fixture(scope='module')
+def marginlevs_subscribe_req(grpc_stub_trd_data):
+    def _marginlevs_subscribe_req(market, pubKey):
+        margins_sub_req = trd.MarginLevelsSubscribeRequest(
+            marketID=market, partyID=pubKey)
+
+        return grpc_stub_trd_data.MarginLevelsSubscribe(
+            margins_sub_req, timeout=5)
+
+    return _marginlevs_subscribe_req
+
+
+@pytest.fixture(scope='module')
+def positions_subscribe_req(grpc_stub_trd_data):
+    def _positions_subscribe_req(pubKey):
+        pos_sub_req = trd.PositionsSubscribeRequest(
+            partyID=pubKey)
+        return grpc_stub_trd_data.PositionsSubscribe(
+            pos_sub_req, timeout=5)
+
+    return _positions_subscribe_req
+
+
+@pytest.fixture(scope='module')
+def CheckSubMarginLevels(margins_subscribe_req):
+    def _CheckMarginLevels(marketId,
+                           party,
+                           asset,
+                           initMargin):
+        m_sub = margins_subscribe_req(marketId, party)
+        for lev in m_sub:
+            assert lev.asset == asset
+            assert lev.initialMargin == int(initMargin)
+
+    return _CheckMarginLevels
+
+
+@pytest.fixture(scope='module')
+def CheckMarginLevels(grpc_stub_trd_data):
+    def _CheckMarginLevels(market, pubKey, asset, initMargin):
+        margin_lev_req = trd.MarginLevelsRequest(
+            marketID=market,
+            partyID=pubKey)
+
+        resp = grpc_stub_trd_data.MarginLevels(
+            margin_lev_req)
+        jsons = json.loads(
+            MessageToJson(resp, including_default_value_fields=True))
+        # print(dir(lev))
+        print(jsons)
+        checked = False
+        for i in range(0, len(jsons['marginLevels'])):
+            if jsons['marginLevels'][i]['asset'] == asset:
+                assert jsons['marginLevels'][i]['initialMargin'] == initMargin
+                checked = True
+        assert checked, "Margin levels not found"
+
+    return _CheckMarginLevels
+
+
+@pytest.fixture(scope='module')
+def AssertMarkPrice(grpc_stub_trd_data):
+    def _AssertMarkPrice(marketId,
+                         new_price):
+        request = trd.MarketsDataResponse()
+        response = grpc_stub_trd_data.MarketsData(request)
+        if response:
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True))
+            print(jsons)
+            checked = False
+            for i in range(0, len(jsons['marketsData'])):
+                if jsons['marketsData'][i]['market'] == marketId:
+                    assert jsons['marketsData'][i]['markPrice'] == new_price
+                    checked = True
+            assert checked, "No Mark Price"
+        else:
+            assert False, "No Mark Price"
+
+    return _AssertMarkPrice
+
+
+@pytest.fixture(scope='module')
+def GetMarkPrice(grpc_stub_trd_data):
+    def _GetMarkPrice(marketId):
+        request = trd.MarketsDataResponse()
+        response = grpc_stub_trd_data.MarketsData(request)
+        if response:
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True))
+            print(jsons)
+            for i in range(0, len(jsons['marketsData'])):
+                if jsons['marketsData'][i]['market'] == marketId:
+                    return jsons['marketsData'][i]['markPrice']
+
+        return None
+
+    return _GetMarkPrice
+
+
+@pytest.fixture(scope='module')
+def CheckTradeByOrderId(grpc_stub_trd_data):
+    def _CheckTradeByOrderId(direction=None,
+                             orderId=None,
+                             buyer=None,
+                             seller=None,
+                             price=None,
+                             size=None):
+        request = trd.TradesByOrderRequest(orderID=orderId)
+        try:
+            response = grpc_stub_trd_data.TradesByOrder(request)
+            print(response)
+        except grpc.RpcError as e:
+            assert False, str(e)
+        jsons = json.loads(MessageToJson(response,
+                                         including_default_value_fields=True))
+        print(jsons)
+        if not jsons['trades']:
+            return None
+        if direction:
+            if direction.lower() == 'sell':
+                assert (jsons['trades'][0]['sellOrder'] == orderId)
+            elif direction.lower() == 'buy':
+                assert (jsons['trades'][0]['buyOrder'] == orderId)
+        if buyer:
+            assert (jsons['trades'][0]['buyer'] ==
+                    conftest.walletsPubKeys[buyer])
+        if seller:
+            assert (jsons['trades'][0]['seller'] ==
+                    conftest.walletsPubKeys[seller])
+        if price:
+            assert (jsons['trades'][0]['price'] == price)
+        if size:
+            assert (jsons['trades'][0]['size'] == size)
+
+    return _CheckTradeByOrderId
+
+
+@pytest.fixture(scope='module')
+def AssertLastTrade(grpc_stub_trd_data):
+    def _AssertLastTrade(marketId,
+                         price,
+                         buyer,
+                         seller,
+                         size):
+
+        request = trd.LastTradeRequest(marketID=marketId)
+        response = grpc_stub_trd_data.LastTrade(request)
+        jsons = json.loads(MessageToJson(response,
+                                         including_default_value_fields=True))
+        print(jsons)
+        if marketId:
+            assert (jsons['trade']['marketID'] ==
+                    marketId)
+        if price:
+            assert jsons['trade']['price'] == price
+        if buyer:
+            if buyer in conftest.walletsPubKeys:
+                assert jsons['trade']['buyer'] == \
+                       conftest.walletsPubKeys[buyer]
+            else:
+                assert jsons['trade']['buyer'] == buyer
+        if seller:
+            if seller in conftest.walletsPubKeys:
+                assert jsons['trade']['seller'] == \
+                       conftest.walletsPubKeys[seller]
+            else:
+                assert jsons['trade']['seller'] == seller
+        if size:
+            assert jsons['trade']['size'] == size
+
+    return _AssertLastTrade
+
+
+@pytest.fixture(scope='module')
+def CheckTradesForParty(grpc_stub_trd_data):
+    def _CheckNetworkTradesForParty(partyId,
+                                    direction,
+                                    nettradeType):
+        request = trd.TradesByPartyRequest(
+            partyID=conftest.walletsPubKeys[partyId])
+        response = grpc_stub_trd_data.TradesByParty(request)
+        jsons = json.loads(MessageToJson(response,
+                                         including_default_value_fields=True))
+        print(jsons)
+        net_ords_cnt = 0
+        for i in range(0, len(jsons['trades'])):
+            if jsons['trades'][i][direction] == 'network':
+                net_ords_cnt += 1
+                assert \
+                    jsons['trades'][i]['type'] \
+                    == conftest.tradeTypeStrD.get(nettradeType)
+        return net_ords_cnt
+
+    return _CheckNetworkTradesForParty
+
+
+@pytest.fixture(scope='module')
+def CheckPositionsForParty(grpc_stub_trd_data):
+    def _CheckPositionsForParty(trader,
+                                openVolume=None,
+                                unrealisedPNL=None,
+                                realisedPNL=None,
+                                averageEntryPrice=None):
+        request = trd.PositionsByPartyRequest(
+            partyID=conftest.walletsPubKeys[trader])
+        response = grpc_stub_trd_data.PositionsByParty(request)
+        jsons = json.loads(MessageToJson(response,
+                                         including_default_value_fields=True))
+        print(jsons)
+        if openVolume:
+            assert \
+                abs(int(jsons['positions'][0]['openVolume'])) == openVolume, \
+                'OpenVolume not matching'
+        if unrealisedPNL:
+            assert \
+                abs(int(jsons['positions'][0]['unrealisedPNL'])) \
+                == unrealisedPNL, \
+                'Unrealised PNL not matching'
+        if realisedPNL:
+            assert int(jsons['positions'][0]['realisedPNL']) == realisedPNL, \
+                'Realised PNL not matching'
+        if averageEntryPrice:
+            assert \
+                int(jsons['positions'][0]['averageEntryPrice']) \
+                == averageEntryPrice
+
+    return _CheckPositionsForParty
+
+
+@pytest.fixture(scope='module')
+def CheckNetworkOrder(grpc_stub_trd, grpc_stub_trd_data):
+    def _CheckNetworkOrder(
+            partyId=None,
+            side=None):
+        request = trd.OrdersByPartyRequest(
+            partyID=conftest.walletsPubKeys[partyId])
+        response = grpc_stub_trd_data.OrdersByParty(request)
+        jsons = json.loads(
+            MessageToJson(
+                response, including_default_value_fields=True))
+        net_ords_cnt = 0
+        print(jsons)
+        for i in range(0, len(jsons['orders'])):
+            if jsons['orders'][i]['type'] == \
+                    conftest.orderTypeStrD.get('Network'):
+                net_ords_cnt += 1
+                assert \
+                    jsons['orders'][i]['side'] \
+                    == conftest.sideStrD.get(side)
+                assert \
+                    jsons['orders'][i]['status'] \
+                    == conftest.statusStrD.get('Filled')
+                assert jsons['orders'][i]['reference'] \
+                    .startswith('distressed')
+                assert \
+                    jsons['orders'][i]['timeInForce'] \
+                    == conftest.tifStrD.get('FOK')
+                assert jsons['orders'][i]['remaining'] == '0'
+        return net_ords_cnt
+
+    return _CheckNetworkOrder
+
+
+@pytest.fixture(scope='module')
+def GetActiveNetworkOrder(grpc_stub_trd, grpc_stub_trd_data):
+    def _GetActiveNetworkOrder():
+        request = trd.OrdersByPartyRequest(
+            partyID='network')
+        response = grpc_stub_trd_data.OrdersByParty(request)
+        jsons = json.loads(
+            MessageToJson(
+                response, including_default_value_fields=True))
+
+        print(jsons)
+        for i in range(0, len(jsons['orders'])):
+            if jsons['orders'][i]['type'] == \
+                    conftest.orderTypeStrD.get('Network'):
+                if jsons['orders'][i]['status'] \
+                        == conftest.statusStrD.get('Active'):
+                    return jsons['orders'][i]['id']
+        return None
+
+    return _GetActiveNetworkOrder
+
+
+@pytest.fixture(scope='module')
+def MarketDepthLoop():
+    def _MarketDepthLoop(jsons, depth, direction):
+        for i in range(len(depth)):
+            assert jsons[direction][i]['price'] \
+                   == depth[i].get('price')
+            assert \
+                jsons[direction][i]['numberOfOrders'] \
+                == depth[i].get('numberOfOrders')
+            assert \
+                jsons[direction][i]['volume'] \
+                == depth[i].get('volume')
+            assert \
+                jsons[direction][i]['cumulativeVolume'] \
+                == depth[i].get('cumulativeVolume')
+
+    return _MarketDepthLoop
+
+
+@pytest.fixture(scope='module')
+def CheckMarketDepth(grpc_stub_trd_data,
+                     MarketDepthLoop):
+    def _CheckMarketDepth(marketId,
+                          buydepth=None,
+                          selldepth=None
+                          ):
+        request = trd.MarketDepthRequest(marketID=marketId,
+                                         )
+        response = grpc_stub_trd_data.MarketDepth(request)
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
+        if jsons:
+            print(jsons)
+            assert (jsons['marketID'] == marketId)
+            if buydepth:
+                MarketDepthLoop(jsons, buydepth, 'buy')
+            else:
+                assert jsons['buy'] == []
+            if selldepth:
+                MarketDepthLoop(jsons, selldepth, 'sell')
+            else:
+                assert jsons['sell'] == []
+        else:
+            assert False, "Couldn't get MarketDepth for market: %s" % marketId
+
+    return _CheckMarketDepth
+
+
+@pytest.fixture(scope='module')
+def GetStatistics(grpc_stub_trd_data):
+    def _GetStatistics():
+        response = grpc_stub_trd_data.Statistics(Empty())
+        if response:
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True))
+            print(jsons)
+            assert jsons == 'abc'
+
+    return _GetStatistics
+
+
+@pytest.fixture(scope='module')
+def AssertPositions(grpc_stub_trd_data):
+    def _AssertPositions(stream=None,
+                         partyId=None,
+                         openVol=None,
+                         avgEntryPrc=None,
+                         realisedPnL=None,
+                         unrealisedPnL=None):
+        for pos in stream:
+            print('Position is: ', pos)
+            assert pos.openVolume == openVol
+            assert pos.averageEntryPrice == avgEntryPrc
+            assert pos.realisedPNL == realisedPnL
+            assert pos.unrealisedPNL == unrealisedPnL
+            assert pos.partyID == conftest.walletsPubKeys[partyId]
+            return True
+        return None
+
+    return _AssertPositions

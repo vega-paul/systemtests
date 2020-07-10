@@ -1,0 +1,143 @@
+import grpc
+import json
+import pytest
+from google.protobuf.json_format import MessageToJson
+from google.protobuf.empty_pb2 import Empty
+from grpcTesting import conftest
+
+from proto.api import (
+    trading as trd
+)
+
+
+@pytest.fixture(scope='module')
+def accounts_subscribe_req(grpc_stub_trd_data):
+    def _accounts_subscribe_req(market, pubKey, asset):
+        accounts_sub_req = trd.AccountsSubscribeRequest(
+            marketID=market, partyID=pubKey, asset=asset)
+        accounts_sub_req.type = conftest.accTypeDict.get('General')
+        return grpc_stub_trd_data.AccountsSubscribe(
+            accounts_sub_req, timeout=5)
+
+    return _accounts_subscribe_req
+
+
+@pytest.fixture(scope='module')
+def transfers_subscribe_req(grpc_stub_trd_data):
+    def _transfers_subscribe_req():
+        return grpc_stub_trd_data.TransferResponsesSubscribe(
+            Empty(), timeout=3)
+
+    return _transfers_subscribe_req
+
+
+@pytest.fixture(scope='module')
+def CheckTransfers(transfers_subscribe_req):
+    def _CheckTransfers():
+        trans_sub = transfers_subscribe_req()
+
+        for tsub in trans_sub:
+            print(dir(tsub))
+            print(tsub)
+            assert tsub == 'abc'
+
+    return _CheckTransfers
+
+
+@pytest.fixture(scope='module')
+def GetAccBalance(accounts_subscribe_req):
+    def _GetAccBalance(market, trader, asset):
+        accs = accounts_subscribe_req(
+            market, conftest.walletsPubKeys[trader], asset)
+        try:
+            for acc in accs:
+                if acc.asset == asset and \
+                        acc.type == conftest.accTypeDict.get('General'):
+                    return acc.balance
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                return None
+
+    return _GetAccBalance
+
+
+@pytest.fixture(scope='module')
+def CheckMarketAcctBal(grpc_stub_trd_data):
+    def _CheckMarketAcctBal(marketId,
+                            acctype,
+                            asset,
+                            balance):
+        req = trd.MarketAccountsRequest(marketID=marketId,
+                                        asset=asset)
+        response = grpc_stub_trd_data.MarketAccounts(req)
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
+        print(jsons)
+        checked = False
+        for i in range(0, len(jsons['accounts'])):
+            if jsons['accounts'][i]['type'] ==\
+                    conftest.accTypeStrD.get(acctype):
+                assert jsons['accounts'][i]['asset'] == 'VUSD'
+                assert jsons['accounts'][i]['balance'] == balance
+                checked = True
+        assert checked, "No account found"
+
+    return _CheckMarketAcctBal
+
+
+@pytest.fixture(scope='session')
+def GetPartyAccountBal(grpc_stub_trd_data):
+    def _GetPartyAccountBal(trader, accType, asset):
+        request = trd.PartyAccountsRequest(
+            partyID=conftest.walletsPubKeys[trader])
+        response = grpc_stub_trd_data.PartyAccounts(request)
+        if response:
+            jsons = json.loads(
+                MessageToJson(
+                    response, including_default_value_fields=True))
+            # print(jsons['accounts'])
+            for i in range(0, len(jsons['accounts'])):
+
+                assert jsons['accounts'][i]['owner'] ==\
+                       conftest.walletsPubKeys[trader]
+                if jsons['accounts'][i]['type'] ==\
+                        conftest.accTypeStrD.get(accType) \
+                        and jsons['accounts'][i]['asset'] == asset:
+                    return jsons['accounts'][i]['balance']
+        return None
+
+    return _GetPartyAccountBal
+
+
+@pytest.fixture(scope='module')
+def CheckTraderAcctBal(grpc_stub_trd_data):
+    def _CheckTraderAcctBal(trader,
+                            asset,
+                            kind,
+                            balance):
+        request = trd.PartyAccountsRequest(
+            partyID=conftest.walletsPubKeys[trader])
+        response = grpc_stub_trd_data.PartyAccounts(request)
+        if response:
+            jsons = json.loads(
+                MessageToJson(
+                    response, including_default_value_fields=True))
+            i = 0
+            checked = False
+            print(jsons['accounts'])
+            for i in range(0, len(jsons['accounts'])):
+                assert (jsons['accounts'][i]['owner'] ==
+                        conftest.walletsPubKeys[trader])
+                if jsons['accounts'][i]['asset'] == asset and \
+                        jsons['accounts'][i]['type'] \
+                        == conftest.accTypeStrD.get(kind):
+                    assert jsons['accounts'][i]['balance'] == str(balance), \
+                        "Expected Balance for: %s : %s, Got: %s" % \
+                        (jsons['accounts'][i]['asset'], balance,
+                         jsons['accounts'][i]['balance'])
+                    checked = True
+            assert checked, "Account for asset: %s not found" % asset
+        else:
+            assert False
+
+    return _CheckTraderAcctBal
