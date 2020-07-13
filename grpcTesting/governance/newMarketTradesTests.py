@@ -2,7 +2,7 @@ import json
 import pytest
 import time
 from google.protobuf.json_format import MessageToJson
-from grpc import conftest
+from grpcTesting import conftest
 from proto import vega
 from proto.api import trading as trd
 import asyncio
@@ -80,7 +80,7 @@ def party_votes_sub(pubKey, grpc_stub_trd_data):
     votes_sub_req = trd.ObservePartyVotesRequest(
         partyID=pubKey)
     return grpc_stub_trd_data.ObservePartyVotes(
-        votes_sub_req, timeout=20)
+        votes_sub_req, timeout=5)
 
 
 @pytest.fixture(scope='module', autouse=True)
@@ -88,12 +88,12 @@ def party_votes_sub(pubKey, grpc_stub_trd_data):
 async def create_Test_Proposals(
         NewMarket_Proposal_Chain_Submission,
         Vote_Proposal_Chain_Submission,
+        Vote_Registered_Proposal,
         GetIdAssertProposal,
         grpc_stub_trd_data
 ):
     # ENACTED
     ref = conftest.stringRand(15)
-    mrktId = conftest.stringRand(25)
     print(ref)
     pprops = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
@@ -103,26 +103,16 @@ async def create_Test_Proposals(
     NewMarket_Proposal_Chain_Submission(
         trader='tt_1',
         ref=ref,
-        marketId=mrktId,
         tickSize=1,
-        closeTimeOffSec=5,
-        enactTimeOffSec=5,
+        closeTimeOffSec=7,
+        enactTimeOffSec=7,
         validTimeOffSec=1,
-        name='GBPUSD/AUG20',
-        ins_id='Crypto/GBPUSD/Futures/Aug20',
         ins_code='CRYPTO:GBPUSD/AUG20',
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        ins_markprice=13000,
         f_maturity='2020-08-30T22:59:59Z',
         f_asset='VUSD',
-        eth_contrId='0x0B484706fdAF3A4F24b2266446B1cb6d648E3cC1',
-        eth_evt='price_changed',
-        eth_val=126000,
-        sfac_slev=1.1,
-        sfac_imrg=1.2,
-        sfac_crel=1.4,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
@@ -139,9 +129,13 @@ async def create_Test_Proposals(
                          party_votes_sub,
                          conftest.walletsPubKeys['tt_2'],
                          grpc_stub_trd_data)
-    assert Vote_Proposal_Chain_Submission(vstrm, trader='tt_2',
+    assert Vote_Proposal_Chain_Submission(None, trader='tt_2',
                                           propID=prop_id,
                                           voteYN='Y')
+    assert Vote_Registered_Proposal(vstrm,
+                                    trader='tt_2',
+                                    propID=prop_id,
+                                    voteYN='Y')
     prop_id = GetIdAssertProposal(pprops,
                                   ref=ref,
                                   state='Enacted',
