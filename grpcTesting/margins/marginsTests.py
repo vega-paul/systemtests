@@ -3,7 +3,7 @@ import pytest
 
 from google.protobuf.json_format import MessageToJson
 
-from grpc import conftest
+from grpcTesting import conftest
 from proto import vega
 from proto.api import trading as trd
 
