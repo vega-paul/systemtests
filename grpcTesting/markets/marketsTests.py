@@ -5,7 +5,7 @@ import time
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 
-from grpc import conftest
+from grpcTesting import conftest
 from proto import vega
 from proto.api import trading as trd
 import math
