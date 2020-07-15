@@ -119,10 +119,9 @@ def Cancel_Order(grpc_stub_trd, wallet_sign_submit_tnx):
                 marketID=market,
                 orderID=orderId))
         response = grpc_stub_trd.PrepareCancelOrder(request)
-        json_resp = json.loads(
+        json.loads(
             MessageToJson(response,
                           including_default_value_fields=True))
-        # print(json_resp)
         wallet_sign_submit_tnx(trader, response)
 
     return _Cancel_Order
