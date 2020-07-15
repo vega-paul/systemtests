@@ -252,7 +252,7 @@ def wallet_sign_submit_tnx(grpc_stub_trd,
         resp = wallet_sign_tx(trader, conftest.good_pass,
                               base64.b64encode(prep_resp.blob).decode("ascii"),
                               conftest.walletsPubKeys[trader])
-
+        print(resp)
         if 'data' in resp and 'sig' in resp and 'pubKey' in resp:
             # Submit the signed transaction
             req = trd.SubmitTransactionRequest(

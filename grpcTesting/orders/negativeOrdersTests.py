@@ -158,13 +158,12 @@ account balance.
 '''
 
 
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1782")
 def test_SubmitInvalidMarketIdOrder(Limit_Order_Submit,
                                     CheckOrderOnStream,
                                     Get_Order_ByRef,
                                     Verify_Order,
                                     CheckTransfers,
-                                    CheckTraderAcctBal):
+                                    GetPartyAccountBal):
     mId = conftest.stringRand(15)
     ord_ref = Limit_Order_Submit(market=mId, size=5000,
                                  price=70,
@@ -172,20 +171,10 @@ def test_SubmitInvalidMarketIdOrder(Limit_Order_Submit,
                                  trader='test_trader_8',
                                  tforce='GTT',
                                  expireInSecs=60)
-    assert CheckOrderOnStream(market=MarketID, trader='test_trader_8',
-                              size=10,
-                              price=38,
-                              status='Active',
-                              ordRef=ord_ref,
-                              tforce='GTT',
-                              ordtype='Limit') is None
-    order = Get_Order_ByRef(ord_ref)
-    print(order)
-    Verify_Order(order,
-                 status='Rejected',
-                 reason='InvalidMarketId')
-    CheckTraderAcctBal('test_trader_8', 'VUSD',
-                       'Margin', 0)
+    assert 'order does not exist for reference' in \
+           Get_Order_ByRef(ord_ref)
+    assert GetPartyAccountBal('test_trader_8', 'VUSD',
+                              'Margin') is None
 
 
 '''
@@ -380,7 +369,7 @@ def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
                                        Verify_Order,
                                        GetAccBalance):
     # vusd_bal = GetAccBalance(
-    #    market="!", trader='nf_1_trader', asset="VOTE"
+    #    market="!", trader='nf_1_trader', asset="VUSD"
     # )
     # print("VUSD bal for party before order submit: ",
     # conftest.walletsPubKeys['nf_1_trader'], " - ", vusd_bal)

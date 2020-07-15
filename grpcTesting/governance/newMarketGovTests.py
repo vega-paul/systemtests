@@ -197,6 +197,13 @@ def party_votes_sub(pubKey, grpc_stub_trd_data):
         votes_sub_req, timeout=10)
 
 
+def proposal_votes_sub(pId, grpc_stub_trd_data):
+    votes_sub_req = trd.ObserveProposalVotesRequest(
+        proposalID=pId)
+    return grpc_stub_trd_data.ObserveProposalVotes(
+        votes_sub_req, timeout=240)
+
+
 # @pytest.fixture(scope='module')
 # async def party_prop_sub(grpc_stub_trd_data):
 #     # run blocking function in another thread,
@@ -1412,7 +1419,7 @@ async def test_Vote_YN_NoFunds_Proposal(
     assert Vote_Proposal_Chain_Submission(None,
                                           trader='nfg_1',
                                           propID=prop_id,
-                                          voteYN='Y') is None
+                                          voteYN='Y')
     assert Vote_Registered_Proposal(vstrm,
                                     trader='nfg_1',
                                     propID=prop_id,
@@ -1692,7 +1699,7 @@ async def test_VoteRejectProposal(
     assert Vote_Proposal_Chain_Submission(None,
                                           trader='pt_4',
                                           propID=pytest.ProposalID_Rejected,
-                                          voteYN='N') is False
+                                          voteYN='N')
     assert Vote_Registered_Proposal(vstrm,
                                     trader='pt_4',
                                     propID=pytest.ProposalID_Rejected,
@@ -1722,11 +1729,11 @@ async def test_VotePassedProposal(CheckVoteForProposalId,
     assert Vote_Proposal_Chain_Submission(None,
                                           trader='pt_4',
                                           propID=pytest.ProposalID_Passed,
-                                          voteYN='N') is False
-    assert Vote_Registered_Proposal(vstrm,
-                                    trader='pt_4',
-                                    propID=pytest.ProposalID_Passed,
-                                    voteYN='N')
+                                          voteYN='N')
+    assert not Vote_Registered_Proposal(vstrm,
+                                        trader='pt_4',
+                                        propID=pytest.ProposalID_Passed,
+                                        voteYN='N')
     time.sleep(2)
     assert not CheckVoteForProposalId('pt_4',
                                       pytest.ProposalID_Passed,
@@ -1806,11 +1813,7 @@ async def test_VoteTwice_Y_SameUser(grpc_stub_trd_data,
     assert Vote_Proposal_Chain_Submission(None,
                                           trader='pt_5',
                                           propID=pytest.ProposalID_Open,
-                                          voteYN='Y') is True
-    assert Vote_Registered_Proposal(vstrm,
-                                    trader='pt_5',
-                                    propID=pytest.ProposalID_Open,
-                                    voteYN='Y') is False
+                                          voteYN='Y')
     time.sleep(2)
     assert GetVoteCountForProposalId(propId=pytest.ProposalID_Open,
                                      partyId='pt_5',
@@ -1965,7 +1968,7 @@ async def test_NewMarketClosedProposal(grpc_stub_trd_data,
         trader='pt_1',
         ref=ref,
         tickSize=1,
-        closeTimeOffSec=5,
+        closeTimeOffSec=10,
         enactTimeOffSec=86400,
         validTimeOffSec=1,
         ins_code='CRYPTO:GBPUSD/NOV20',
@@ -2047,7 +2050,7 @@ async def test_FiftyYesVoteProposal(grpc_stub_trd_data,
                                     GetIdAssertProposal,
                                     NewMarket_Proposal_Chain_Submission,
                                     Vote_Proposal_Chain_Submission,
-                                    wallet_create_auth,
+                                    Vote_Registered_Proposal,
                                     grpc_stub_trd,
                                     GetVoteCountForProposalId,
                                     AddWalletFunds):
@@ -2067,7 +2070,7 @@ async def test_FiftyYesVoteProposal(grpc_stub_trd_data,
         trader='pt_1',
         ref=ref,
         tickSize=1,
-        closeTimeOffSec=240,
+        closeTimeOffSec=540,
         enactTimeOffSec=860000,
         validTimeOffSec=1,
         ins_code='CRYPTO:GBPUSD/AUG20',
@@ -2088,11 +2091,20 @@ async def test_FiftyYesVoteProposal(grpc_stub_trd_data,
                                  ref=ref,
                                  state='Open',
                                  partyId='pt_1')
+    pvotes = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        proposal_votes_sub,
+                        propId,
+                        grpc_stub_trd_data)
     for voter in voters:
         assert Vote_Proposal_Chain_Submission(None,
                                               trader=voter,
                                               propID=propId,
                                               voteYN='Y')
+        assert Vote_Registered_Proposal(pvotes,
+                                        trader=voter,
+                                        propID=propId,
+                                        voteYN='Y')
     assert GetVoteCountForProposalId(propId=propId,
                                      vote='yes') == 50
     assert GetVoteCountForProposalId(propId=propId,

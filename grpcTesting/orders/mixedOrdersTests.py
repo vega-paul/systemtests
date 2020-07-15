@@ -102,7 +102,7 @@ def test_GTTOrder(Limit_Order_Submit,
     ([20, 'Sell', traders[4], 'FOK'], [15, 'Sell', traders[5], 'FOK']),
     indirect=True
 )
-def test_FOKOrder(Market_Order_Submit, CheckOrderOnStream,
+def test_FOKOrder(Market_Order_Submit,
                   order_param):
     Market_Order_Submit(market=MarketID,
                         size=order_param[0],
@@ -116,7 +116,7 @@ def test_FOKOrder(Market_Order_Submit, CheckOrderOnStream,
     ([20, 'Sell', traders[6], 'IOC'], [15, 'Sell', traders[7], 'IOC']),
     indirect=True
 )
-def test_IOCOrder(Market_Order_Submit, CheckOrderOnStream,
+def test_IOCOrder(Market_Order_Submit,
                   order_param):
     Market_Order_Submit(market=MarketID,
                         size=order_param[0],
@@ -134,7 +134,7 @@ def test_IOCOrder(Market_Order_Submit, CheckOrderOnStream,
      [10, 'Buy', traders[3], 'FOK'], [12, 'Sell', traders[5], 'IOC']),
     indirect=True
 )
-def test_MixMarket(Market_Order_Submit, CheckOrderOnStream,
+def test_MixMarket(Market_Order_Submit,
                    order_param):
     Market_Order_Submit(market=MarketID,
                         size=order_param[0],

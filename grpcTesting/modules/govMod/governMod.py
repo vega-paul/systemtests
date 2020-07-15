@@ -245,6 +245,7 @@ def Vote_Proposal_Chain_Submission(grpc_stub_trd,
             proposalID=propID))
         print(request)
         response = grpc_stub_trd.PrepareVote(request)
+        print(response)
         wallet_sign_submit_tnx(trader, response)
         time.sleep(3)
         if vstrm is None:
