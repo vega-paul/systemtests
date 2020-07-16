@@ -47,7 +47,6 @@ def test_Markets(grpc_stub_trd_data):
         for i in range(0, len(jsons['markets'])):
             print(jsons['markets'][i])
             assert ('id' in jsons['markets'][i])
-            assert ('name' in jsons['markets'][i])
             assert ('tradableInstrument' in
                     jsons['markets'][i])
             assert ('instrument' in
