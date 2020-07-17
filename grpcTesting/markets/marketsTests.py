@@ -4,11 +4,9 @@ import time
 import grpc
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
-
 from grpcTesting import conftest, exceptionHandler
 from proto import vega
 from proto.api import trading as trd
-import math
 
 vt_req = trd.VegaTimeResponse()
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
@@ -30,7 +28,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         conftest.walletsPubKeys[trader] = token
 
 
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1947")
+# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1947")
 def test_Markets(grpc_stub_trd_data):
     try:
         response = grpc_stub_trd_data.Markets(Empty())
@@ -122,8 +120,7 @@ def test_Markets(grpc_stub_trd_data):
 
 
 def test_MarketsData(grpc_stub_trd_data):
-    request = trd.MarketsDataResponse()
-    response = grpc_stub_trd_data.MarketsData(request)
+    response = grpc_stub_trd_data.MarketsData(Empty())
     if response:
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
@@ -277,50 +274,6 @@ def test_MarketDepthEmpty(grpc_stub_trd_data,
         #     assert (jsons['sell'] == [])
         # else:
         #     assert False
-
-
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1667")
-def test_MarketBestBid(grpc_stub_trd_data,
-                       Limit_Order_Submit):
-    Limit_Order_Submit(market=MarketID, size=15,
-                       price=11,
-                       side='Buy',
-                       trader='md_1',
-                       tforce='GTC')
-    time.sleep(2)
-    request = trd.MarketDataByIDRequest(marketID=MarketID)
-    response = grpc_stub_trd_data.MarketDataByID(request)
-    if response:
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True))
-        print(jsons)
-        assert jsons['marketData']['bestBidPrice'] == '11'
-        assert jsons['marketData']['bestBidVolume'] == '15'
-        # assert jsons['marketData']['midPrice'] == \
-        # str(math.floor((int(jsons['marketData']['bestBidPrice']) + int(
-        # jsons['marketData']['bestOfferPrice'])) / 2))
-
-
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1667")
-def test_MarketBestAsk(grpc_stub_trd_data,
-                       Limit_Order_Submit):
-    Limit_Order_Submit(market=MarketID, size=25,
-                       price=15,
-                       side='Sell',
-                       trader='md_2',
-                       tforce='GTC')
-    time.sleep(2)
-    request = trd.MarketDataByIDRequest(marketID=MarketID)
-    response = grpc_stub_trd_data.MarketDataByID(request)
-    if response:
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True))
-        print(jsons)
-        assert jsons['marketData']['bestOfferPrice'] == '11'
-        assert jsons['marketData']['bestOfferVolume'] == '15'
-        assert jsons['marketData']['midPrice'] == \
-               str(math.floor((int(jsons['marketData']['bestBidPrice']) + int(
-                   jsons['marketData']['bestOfferPrice'])) / 2))
 
 
 '''
@@ -559,7 +512,6 @@ prices.
 '''
 
 
-@pytest.mark.depth
 def test_MarketDepthLevel2(grpc_stub_trd_data,
                            Limit_Order_Submit,
                            CheckMarketDepth):
@@ -608,3 +560,45 @@ def test_MarketDepthLevel2(grpc_stub_trd_data,
                        trader='md_1',
                        tforce='GTT',
                        expireInSecs=120)
+
+
+def test_MarketBestBid(grpc_stub_trd_data,
+                       Limit_Order_Submit):
+    Limit_Order_Submit(market=MarketID, size=15,
+                       price=11,
+                       side='Buy',
+                       trader='md_1',
+                       tforce='GTC')
+    time.sleep(5)
+    request = trd.MarketDataByIDRequest(marketID=MarketID)
+    response = grpc_stub_trd_data.MarketDataByID(request)
+    if response:
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
+        print(jsons)
+        assert jsons['marketData']['bestBidPrice'] == '11'
+        assert jsons['marketData']['bestBidVolume'] == '15'
+        # assert jsons['marketData']['midPrice'] == \
+        # str(math.floor((int(jsons['marketData']['bestBidPrice']) + int(
+        # jsons['marketData']['bestOfferPrice'])) / 2))
+
+
+def test_MarketBestAsk(grpc_stub_trd_data,
+                       Limit_Order_Submit):
+    Limit_Order_Submit(market=MarketID, size=25,
+                       price=15,
+                       side='Sell',
+                       trader='md_2',
+                       tforce='GTC')
+    time.sleep(5)
+    request = trd.MarketDataByIDRequest(marketID=MarketID)
+    response = grpc_stub_trd_data.MarketDataByID(request)
+    if response:
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
+        print(jsons)
+        assert jsons['marketData']['bestOfferPrice'] == '15'
+        assert jsons['marketData']['bestOfferVolume'] == '25'
+        # assert jsons['marketData']['midPrice'] == \
+        #       str(math.floor((int(jsons['marketData']['bestBidPrice']) + int(
+        #           jsons['marketData']['bestOfferPrice'])) / 2))

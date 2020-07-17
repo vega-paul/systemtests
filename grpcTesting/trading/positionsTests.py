@@ -145,7 +145,6 @@ async def test_FullyFilled(grpc_stub_trd_data,
        ]]),
     indirect=True
 )
-# trader[6] openVolume should be 0 not 25
 @pytest.mark.asyncio
 async def test_PartialFills(grpc_stub_trd_data,
                             Limit_Order_Submit,

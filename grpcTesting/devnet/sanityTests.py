@@ -39,7 +39,7 @@ def proposal_votes_sub(pId, grpc_stub_trd_data):
     votes_sub_req = trd.ObserveProposalVotesRequest(
         proposalID=pId)
     return grpc_stub_trd_data.ObserveProposalVotes(
-        votes_sub_req, timeout=240)
+        votes_sub_req, timeout=20)
 
 
 @pytest.fixture(scope='module', autouse=True)

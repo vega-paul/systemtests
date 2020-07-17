@@ -78,7 +78,7 @@ immediately. Order is Filled.
 '''
 
 
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1881")
+# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1881")
 def test_FilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
                         CheckOrderOnStream,
                         CheckMarginLevels,

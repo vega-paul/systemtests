@@ -724,12 +724,15 @@ GTC order is not matched with Rejected order
 '''
 
 
-@pytest.mark.xfail(reason='https://github.com/vegaprotocol/vega/issues/1766')
+# @pytest.mark.xfail(reason='https://github.com/vegaprotocol/vega/issues/1766')
 def test_NoTradeGTC_ToStopped(grpc_stub_trd_data,
                               Market_Order_Submit,
                               CheckOrderOnStream,
                               Limit_Order_Submit,
+                              GetMarkPrice,
                               CheckTradeByOrderId):
+    mprice = GetMarkPrice(marketId=MarketID)
+    print(mprice)
     Limit_Order_Submit(market=MarketID,
                        size=20,
                        price=120,
@@ -746,8 +749,8 @@ def test_NoTradeGTC_ToStopped(grpc_stub_trd_data,
         ordRef=ord_ref,
         size=200000,
         side='Sell',
-        status='Rejected',
-        reason='MarginCheckFailed',
+        status='Stopped',
+        # reason='MarginCheckFailed',
         tforce='FOK',
         ordtype='Market')
 

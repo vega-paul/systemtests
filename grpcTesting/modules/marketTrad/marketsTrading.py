@@ -34,15 +34,26 @@ def positions_subscribe_req(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
-def CheckSubMarginLevels(margins_subscribe_req):
-    def _CheckMarginLevels(marketId,
-                           party,
-                           asset,
-                           initMargin):
-        m_sub = margins_subscribe_req(marketId, party)
-        for lev in m_sub:
-            assert lev.asset == asset
-            assert lev.initialMargin == int(initMargin)
+def CheckSubMarginLevels():
+    def _CheckMarginLevels(marglevs=None,
+                           asset=None,
+                           initMargin=None,
+                           maintMargin=None,
+                           searchLev=None,
+                           collRelLev=None):
+        for lev in marglevs:
+            print(lev)
+            if lev.asset == asset:
+                if initMargin:
+                    assert int(lev.initialMargin) == initMargin
+                if maintMargin:
+                    assert int(lev.maintenanceMargin) == maintMargin
+                if searchLev:
+                    assert int(lev.searchLevel) == searchLev
+                if collRelLev:
+                    assert int(lev.collateralReleaseLevel) == collRelLev
+                return True
+        return False
 
     return _CheckMarginLevels
 
