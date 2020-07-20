@@ -73,19 +73,6 @@ def test_GetGTCOrderByMarketId(Limit_Order_Submit, grpc_stub_trd_data,
     conftest.orders['test_trader_6'].append(ord_ref)
 
 
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/795")
-def test_NonActiveOrdersByMarket(grpc_stub_trd, grpc_stub_trd_data):
-    request = trd.OrdersByMarketRequest(marketID=MarketID,
-                                        open=False)
-    response = grpc_stub_trd_data.OrdersByMarket(request)
-    jsons = json.loads(MessageToJson(response,
-                                     including_default_value_fields=True))
-    print(jsons)
-    for i in range(0, len(jsons['orders'])):
-        assert jsons['orders'][i].get('status') != \
-               conftest.statusStrD.get('Active')
-
-
 '''
 Check only orders with status Active
 are displayed.

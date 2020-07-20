@@ -9,7 +9,8 @@ import time
 
 from proto import (
     governance as gov,
-    markets as mrkt
+    markets as mrkt,
+    asset
 )
 from google.protobuf.json_format import MessageToJson
 from proto.api import (
@@ -104,7 +105,7 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                                 mu=rmodp_mu)),  # 0.1
                         decimalPlaces=dec,  # 5,
                         continuous=mrkt.ContinuousTrading(
-                            tickSize=tickSize))
+                            tickSize=str(tickSize)))
 
                 )))
         if ref:
@@ -188,7 +189,8 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                                 sigma=rmodp_sgm,  # 0.09,
                                 mu=rmodp_mu)),  # 0.1
                         decimalPlaces=dec,  # 5,
-                        continuous=mrkt.ContinuousTrading(tickSize=tickSize)
+                        continuous=mrkt.ContinuousTrading(
+                            tickSize=str(tickSize))
                     )))
         )
         if ref:
@@ -472,3 +474,54 @@ def CheckFinalProposalState(grpc_stub_trd_data):
         return None
 
     return _CheckFinalProposalState
+
+
+@pytest.fixture(scope='module')
+def NewBuiltInAsset_Proposal_Chain_Submission(grpc_stub_trd,
+                                              grpc_stub_trd_data,
+                                              wallet_sign_submit_tnx,
+                                              ):
+    def _NewAsset_Proposal_Chain_Submission(trader,
+                                            ref,
+                                            closeTimeOffSec,
+                                            enactTimeOffSec,
+                                            validTimeOffSec,
+                                            name,
+                                            sym,
+                                            totalSupply,
+                                            decimals
+                                            ):
+        if trader not in conftest.walletsPubKeys:
+            pubKey = binascii.b2a_hex(os.urandom(64))
+        else:
+            pubKey = conftest.walletsPubKeys[trader]
+
+        request = trd.PrepareProposalRequest(
+            partyID=pubKey,
+            proposal=gov.ProposalTerms(
+                closingTimestamp=calendar.timegm(
+                    time.gmtime()) + closeTimeOffSec,
+                enactmentTimestamp=calendar.timegm(
+                    time.gmtime()) + enactTimeOffSec,
+                validationTimestamp=calendar.timegm(
+                    time.gmtime()) + validTimeOffSec,
+                newAsset=gov.NewAsset(
+                    changes=asset.AssetSource(
+                        builtinAsset=asset.BuiltinAsset(
+                            name=name,
+                            symbol=sym,
+                            totalSupply=totalSupply,
+                            decimals=decimals))
+
+                )))
+        if ref:
+            request.reference = ref
+        response = grpc_stub_trd.PrepareProposal(request)
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
+        assert jsons['blob'] != ''
+        if trader not in conftest.walletsPubKeys:
+            trader = random.choice(list(conftest.walletsPubKeys.keys()))
+        wallet_sign_submit_tnx(trader, response)
+
+    return _NewAsset_Proposal_Chain_Submission

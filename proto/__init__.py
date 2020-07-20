@@ -1,5 +1,7 @@
 from . import (
     api,
+    assets_pb2 as asset,
+    assets_pb2_grpc as asset_grpc,
     governance_pb2 as governance,
     governance_pb2_grpc as governance_grpc,
     markets_pb2 as markets,
@@ -13,6 +15,8 @@ from . import (
 
 __all__ = [
     "api",
+    "asset",
+    "asset_grpc",
     "governance",
     "governance_grpc",
     "markets",

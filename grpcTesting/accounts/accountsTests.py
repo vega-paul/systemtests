@@ -1,14 +1,12 @@
 import json
 import pytest
-
 from google.protobuf.json_format import MessageToJson
-
 from grpcTesting import conftest
 from proto import vega
-from proto.api import trading
+from proto.api import trading as trd
 
 
-vt_req = trading.VegaTimeResponse()
+vt_req = trd.VegaTimeResponse()
 
 MarketID = "VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67"
 
@@ -24,7 +22,7 @@ def createWallets_topUpAccounts(
 ):
     for trader in traders:
         token = wallet_create_auth(trader, conftest.good_pass)
-        req = trading.NotifyTraderAccountRequest(
+        req = trd.NotifyTraderAccountRequest(
             notif=vega.NotifyTraderAccount(traderID=token, amount=10000)
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
@@ -36,11 +34,27 @@ def createWallets_topUpAccounts(
         )
 
 
+# def test_MarketAccounts(grpc_stub_trd_data):
+#     response = grpc_stub_trd_data.Markets(Empty())
+#     jsons = json.loads(
+#         MessageToJson(response, including_default_value_fields=True))
+#     for i in range(0, len(jsons['markets'])):
+#         print(jsons['markets'][i])
+#         assert ('id' in jsons['markets'][i])
+#
+#     req = trd.MarketAccountsRequest(marketID=marketId,
+#                                     asset=asset)
+#     response = grpc_stub_trd_data.MarketAccounts(req)
+#     jsons = json.loads(
+#         MessageToJson(response, including_default_value_fields=True))
+#     print(jsons)
+
+
 def test_WithdrawAsset(grpc_stub_trd, GetAccBalance):
     init_acc_bal = tradersBTCBal[
         conftest.walletsPubKeys["withdraw_funds_trader_1"]
     ]
-    request = trading.WithdrawRequest(
+    request = trd.WithdrawRequest(
         withdraw=vega.Withdraw(
             partyID=conftest.walletsPubKeys["withdraw_funds_trader_1"],
             amount=50,

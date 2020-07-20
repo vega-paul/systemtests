@@ -49,6 +49,8 @@ service trading {
 message PropagateChainEventRequest {
   // The event
   vega.ChainEvent evt = 1;
+  string pubKey = 2;
+  bytes signature = 3;
 }
 
 // The response for a new event sent to vega
@@ -525,7 +527,6 @@ message PositionsSubscribeRequest {
 message OrdersByMarketRequest {
   string marketID = 1;
   Pagination pagination = 2;
-  bool open = 3;
 }
 
 message OrdersByMarketResponse {
@@ -535,7 +536,6 @@ message OrdersByMarketResponse {
 message OrdersByPartyRequest {
   string partyID = 1;
   Pagination pagination = 2;
-  bool open = 3;
 }
 
 message OrdersByPartyResponse {

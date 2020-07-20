@@ -724,7 +724,6 @@ GTC order is not matched with Rejected order
 '''
 
 
-# @pytest.mark.xfail(reason='https://github.com/vegaprotocol/vega/issues/1766')
 def test_NoTradeGTC_ToStopped(grpc_stub_trd_data,
                               Market_Order_Submit,
                               CheckOrderOnStream,

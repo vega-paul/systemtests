@@ -1,71 +1,86 @@
-# import grpc
-# import json
-# import pytest
-# import asyncio
-# import time
-#
-# from google.protobuf.empty_pb2 import Empty
-# from google.protobuf.json_format import MessageToJson
-# from grpcTesting.modules.walletMod import walletsMod as Wallet
-# from concurrent.futures import ThreadPoolExecutor
-#
-# from grpcTesting import conftest, exceptionHandler
-# from proto import (
-#     vega
-# )
-# from proto.api import trading as trd
-#
-# MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS77'
-#
-#
-# @pytest.fixture(scope='module', autouse=True)
-# @pytest.mark.asyncio
-# async def create_Test_Assets(grpc_stub_trd_data,
-#                                 NewMarket_Proposal_Chain_Submission,
-#                                 Vote_Proposal_Chain_Submission,
-#                                 GetIdAssertProposal,
-#                                 Vote_Registered_Proposal
-#                                 ):
-#     pass
-#     # OPEN
-#     ref = conftest.stringRand(15)
-#     print(ref)
-#
-#     # pprops = await asyncio.get_event_loop(). \
-#     #     run_in_executor(_executor,
-#     #                     party_proposals_sub,
-#     #                     conftest.walletsPubKeys['pt_1'],
-#     #                     grpc_stub_trd_data)
-#
-#     NewMarket_Proposal_Chain_Submission(
-#         # errMsg='abc',
-#         trader='pt_1',
-#         ref=ref,
-#         tickSize=1,
-#         closeTimeOffSec=500000,
-#         enactTimeOffSec=860000,
-#         validTimeOffSec=1,
-#         ins_code='CRYPTO:GBPUSD/AUG20',
-#         ins_name='Aug 2020 GBP vs USD future',
-#         ins_base='GBP',
-#         ins_quote='USD',
-#         f_maturity='2020-08-30T22:59:59Z',
-#         f_asset='VUSD',
-#         rmod_ravp=0.01,
-#         rmod_tau=0.00011407711613050422,
-#         rmodp_r=0.016,
-#         rmodp_sgm=0.09,
-#         rmodp_mu=0.1,
-#         dec=5
-#     )
-#
-#
-#     # prop_id = GetIdAssertProposal(
-#     #     stream=pprops,
-#     #     ref=ref,
-#     #     state='Open',
-#     #     partyId='pt_1')
-#     # # print(prop_id)
-#     # # print(dir(prop_id))
-#     # pytest.MarketID_Open = prop_id
-#     # pytest.ProposalID_Open = prop_id
+import pytest
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
+
+from grpcTesting import conftest
+from proto import (
+    vega
+)
+from proto.api import trading as trd
+
+_executor = ThreadPoolExecutor(2)
+
+traders = ['ta_1', 'ta_2', 'ta_3', 'ta_4']
+
+
+def party_proposals_sub(pubKey, grpc_stub_trd_data):
+    pprop_sub_req = trd.ObservePartyProposalsRequest(
+        partyID=pubKey)
+    return grpc_stub_trd_data.ObservePartyProposals(
+        pprop_sub_req, timeout=10)
+
+
+@pytest.fixture(scope='module')
+def event_loop():
+    loop = asyncio.get_event_loop()
+    yield loop
+    loop.close()
+
+
+@pytest.fixture(scope='module', autouse=True)
+def createWallets_topUpAccounts(grpc_stub_trd,
+                                wallet_create_auth,
+                                traders=traders):
+    for trader in traders:
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        req = trd.NotifyTraderAccountRequest(
+            notif=vega.NotifyTraderAccount(traderID=pubKey, amount=10000000)
+        )
+        response = grpc_stub_trd.NotifyTraderAccount(req)
+        assert (str(response).rstrip('\n') == "submitted: true")
+        conftest.walletsPubKeys[trader] = pubKey
+        print(trader, "- ", pubKey)
+
+
+@pytest.fixture(scope='module', autouse=True)
+@pytest.mark.asyncio
+async def create_Test_Assets(grpc_stub_trd_data,
+                             NewBuiltInAsset_Proposal_Chain_Submission,
+                             Vote_Proposal_Chain_Submission,
+                             GetIdAssertProposal,
+                             Vote_Registered_Proposal
+                             ):
+    # OPEN
+    ref = conftest.stringRand(15)
+    print(ref)
+    await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        party_proposals_sub,
+                        conftest.walletsPubKeys['ta_1'],
+                        grpc_stub_trd_data)
+
+    NewBuiltInAsset_Proposal_Chain_Submission(
+        trader='ta_1',
+        ref=ref,
+        closeTimeOffSec=7,
+        enactTimeOffSec=7,
+        validTimeOffSec=1,
+        name='George Token',
+        sym='GTK',
+        totalSupply='1000000000',
+        decimals=5
+    )
+
+    # prop_id = GetIdAssertProposal(
+    #     stream=aprop,
+    #     ref=ref,
+    #     state='Open',
+    #     partyId='ta_1')
+    # print(prop_id)
+    # # print(dir(prop_id))
+    # pytest.MarketID_Open = prop_id
+    # pytest.ProposalID_Open = prop_id
+
+
+def test_MyNewAsset():
+    return "asset"

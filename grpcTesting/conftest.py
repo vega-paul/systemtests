@@ -19,6 +19,7 @@ from proto.api import (
     trading as trd,
     trading_grpc
 )
+from .trading import trades  # noqa: F401
 
 
 pytest_plugins = 'grpcTesting.modules.orderMod.ordersMod', \

@@ -28,7 +28,6 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         conftest.walletsPubKeys[trader] = token
 
 
-# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1947")
 def test_Markets(grpc_stub_trd_data):
     try:
         response = grpc_stub_trd_data.Markets(Empty())

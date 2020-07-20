@@ -71,6 +71,7 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
                 grpc_stub_trd_data.GetVegaTime(
                     Empty()).timestamp) + int(expireInSecs) \
                                            * 1000000000  # 120000000000
+            print(request.submission.expiresAt)
         response = grpc_stub_trd.PrepareSubmitOrder(request)
         jsons = json.loads(
             MessageToJson(response,
@@ -555,3 +556,21 @@ def Get_Order_ById(grpc_stub_trd_data):
             return str(e)
 
     return _Get_Order_ById
+
+
+@pytest.fixture(scope='module')
+def OrderVersions_ById(grpc_stub_trd_data):
+    def _OrderVersions_ById(orderId):
+        request = trd.OrderVersionsByIDRequest(
+            orderID=str(orderId))
+        try:
+            response = grpc_stub_trd_data.OrderVersionsByID(request)
+            jsons = json.loads(
+                MessageToJson(
+                    response, including_default_value_fields=True))
+            print(jsons)
+            return jsons
+        except grpc.RpcError as e:
+            return str(e)
+
+    return _OrderVersions_ById
