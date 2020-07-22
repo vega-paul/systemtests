@@ -7,7 +7,6 @@ chardet==3.0.4
 dill==0.3.2
 entrypoints==0.3
 flake8==3.8.2
-get==2019.4.13
 google==2.0.3
 googleapis-common-protos==1.52.0
 grpcio==1.29.0
@@ -24,7 +23,6 @@ multidict==4.7.5
 packaging==20.4
 pipenv==2018.11.26
 pluggy==0.13.1
-post==2019.4.13
 protobuf==3.12.2
 public==2019.4.13
 py==1.8.1
@@ -38,7 +36,6 @@ pytest-parallel==0.1.0
 pytest-reportportal==5.0.4
 query-string==2019.4.13
 reportportal-client==5.0.3
-request==2019.4.13
 requests==2.23.0
 six==1.15.0
 soupsieve==2.0.1
