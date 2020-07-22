@@ -5,7 +5,6 @@ from proto.api import trading as trd
 from concurrent.futures import ThreadPoolExecutor
 import asyncio
 
-
 vt_req = trd.VegaTimeResponse()
 _executor = ThreadPoolExecutor(200)
 
@@ -56,7 +55,8 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         req = trd.NotifyTraderAccountRequest(
-            notif=vega.NotifyTraderAccount(traderID=pubKey, amount=1000000000000)
+            notif=vega.NotifyTraderAccount(traderID=pubKey,
+                                           amount=1000000000000)
         )
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert response.submitted
@@ -314,12 +314,12 @@ async def test_OpenVoteNewMarketProposal(grpc_stub_trd_data,
 
 @pytest.fixture(scope='module', autouse=True)
 @pytest.mark.asyncio
-async def create_Test_Assets(grpc_stub_trd_data,
-                             NewBuiltInAsset_Proposal_Chain_Submission,
-                             Vote_Proposal_Chain_Submission,
-                             GetIdAssertProposal,
-                             Vote_Registered_Proposal
-                             ):
+async def test_NewAssets(grpc_stub_trd_data,
+                         NewBuiltInAsset_Proposal_Chain_Submission,
+                         Vote_Proposal_Chain_Submission,
+                         GetIdAssertProposal,
+                         Vote_Registered_Proposal
+                         ):
     # OPEN
     ref = conftest.stringRand(15)
     print(ref)

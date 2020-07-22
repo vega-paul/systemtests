@@ -103,7 +103,7 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                             params=mrkt.LogNormalModelParams(
                                 r=rmodp_r,  # 0.016,
                                 sigma=rmodp_sgm,  # 0.09,
-                                mu=rmodp_mu)),# 0.1
+                                mu=rmodp_mu)),  # 0.1
                         liquidityFee=liqFee,
                         decimalPlaces=dec,  # 5,
                         continuous=mrkt.ContinuousTrading(
@@ -152,7 +152,7 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                                       rmodp_r,
                                       rmodp_sgm,
                                       rmodp_mu,
-                                    liqFee,
+                                      liqFee,
                                       dec
                                       ):
         tags = []
