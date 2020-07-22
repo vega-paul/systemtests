@@ -251,6 +251,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
+        liqFee='0.001',
         dec=5
     )
     # time.sleep(5)
@@ -294,6 +295,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
+        liqFee='0.001',
         dec=5
     )
     # time.sleep(4)
@@ -353,6 +355,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
+        liqFee='0.001',
         dec=5
     )
     # time.sleep(2)
@@ -413,6 +416,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
+        liqFee='0.001',
         dec=5
     )
     # time.sleep(3)
@@ -472,6 +476,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
+        liqFee='0.001',
         dec=5
     )
     # time.sleep(4)
@@ -530,6 +535,7 @@ async def test_Vote_N_Decline(grpc_stub_trd_data,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
+        liqFee='0.001',
         dec=5
     )
     # time.sleep(3)
@@ -602,6 +608,7 @@ async def test_Vote_Y_Enacted_Fail(grpc_stub_trd_data,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
+        liqFee='0.001',
         dec=5
     )
     # time.sleep(3)
@@ -655,6 +662,7 @@ async def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
+        liqFee='0.001',
         dec=5
     )
 
@@ -735,6 +743,7 @@ async def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
+        liqFee='0.001',
         dec=5
     )
     # time.sleep(3)
@@ -825,6 +834,7 @@ async def test_NewMarketRejectNoStake(grpc_stub_trd_data,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
+        liqFee='0.001',
         dec=5
     )
     # time.sleep(4)
@@ -871,6 +881,7 @@ async def test_NewMarketValidProposal(grpc_stub_trd_data,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
+        liqFee='0.001',
         dec=5
     )
     # time.sleep(4)
@@ -1025,6 +1036,7 @@ async def test_NewMarketCustomTickSizeOrder(
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
+        liqFee='0.001',
         dec=5
     )
     # time.sleep(5)
@@ -1096,6 +1108,7 @@ async def test_NewMarketOpenSingleTok(grpc_stub_trd_data,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
+        liqFee='0.001',
         dec=5
     )
     # time.sleep(5)
@@ -1147,6 +1160,7 @@ async def test_Vote_Y_SmallHolder(grpc_stub_trd_data,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
+        liqFee='0.001',
         dec=5
     )
     # time.sleep(3)
@@ -1219,6 +1233,7 @@ async def test_Vote_Y_Medium_N_SmallHolder(
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
+        liqFee='0.001',
         dec=5
     )
     # time.sleep(3)
@@ -1288,6 +1303,7 @@ async def test_Vote_TopUpSmallDuringVote(
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
+        liqFee='0.001',
         dec=5
     )
     # time.sleep(3)
@@ -1389,6 +1405,7 @@ async def test_Vote_YN_NoFunds_Proposal(
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
+        liqFee='0.001',
         dec=5
     )
     # time.sleep(3)
@@ -1461,6 +1478,7 @@ def test_NewMarketInvalidParty(NewMarket_Proposal_Chain_Submission,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
+        liqFee='0.001',
         dec=5
     )
     time.sleep(4)
@@ -1508,6 +1526,7 @@ def test_InvalidEnactTime(grpc_stub_trd_data,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
+        liqFee='0.001',
         dec=5
     )
 
@@ -1982,6 +2001,7 @@ async def test_NewMarketClosedProposal(grpc_stub_trd_data,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
+        liqFee='0.001',
         dec=5
     )
     # time.sleep(10)
@@ -2084,6 +2104,7 @@ async def test_FiftyYesVoteProposal(grpc_stub_trd_data,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
+        liqFee='0.001',
         dec=5
     )
     # time.sleep(4)

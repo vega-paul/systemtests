@@ -17,7 +17,14 @@ def party_proposals_sub(pubKey, grpc_stub_trd_data):
     pprop_sub_req = trd.ObservePartyProposalsRequest(
         partyID=pubKey)
     return grpc_stub_trd_data.ObservePartyProposals(
-        pprop_sub_req, timeout=10)
+        pprop_sub_req, timeout=50)
+
+
+def party_votes_sub(pubKey, grpc_stub_trd_data):
+    votes_sub_req = trd.ObservePartyVotesRequest(
+        partyID=pubKey)
+    return grpc_stub_trd_data.ObservePartyVotes(
+        votes_sub_req, timeout=10)
 
 
 @pytest.fixture(scope='module')
@@ -53,7 +60,7 @@ async def create_Test_Assets(grpc_stub_trd_data,
     # OPEN
     ref = conftest.stringRand(15)
     print(ref)
-    await asyncio.get_event_loop(). \
+    pprops = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         party_proposals_sub,
                         conftest.walletsPubKeys['ta_1'],
@@ -62,24 +69,41 @@ async def create_Test_Assets(grpc_stub_trd_data,
     NewBuiltInAsset_Proposal_Chain_Submission(
         trader='ta_1',
         ref=ref,
-        closeTimeOffSec=7,
-        enactTimeOffSec=7,
-        validTimeOffSec=1,
+        closeTimeOffSec=30,
+        enactTimeOffSec=35,
+        validTimeOffSec=20,
         name='George Token',
-        sym='GTK',
+        sym='GTC',
         totalSupply='1000000000',
         decimals=5
     )
 
-    # prop_id = GetIdAssertProposal(
-    #     stream=aprop,
-    #     ref=ref,
-    #     state='Open',
-    #     partyId='ta_1')
-    # print(prop_id)
-    # # print(dir(prop_id))
-    # pytest.MarketID_Open = prop_id
-    # pytest.ProposalID_Open = prop_id
+    prop_id = GetIdAssertProposal(
+        stream=pprops,
+        ref=ref,
+        state='Open',
+        partyId='ta_1')
+
+    vstrm = await asyncio.get_event_loop() \
+        .run_in_executor(_executor,
+                         party_votes_sub,
+                         conftest.walletsPubKeys['ta_2'],
+                         grpc_stub_trd_data)
+
+    assert Vote_Proposal_Chain_Submission(None,
+                                          trader='ta_2',
+                                          propID=prop_id,
+                                          voteYN='Y')
+    assert Vote_Registered_Proposal(vstrm,
+                                    trader='ta_2',
+                                    propID=prop_id,
+                                    voteYN='Y')
+
+    prop_id = GetIdAssertProposal(stream=pprops,
+                                  ref=ref,
+                                  state='Enacted',
+                                  partyId='ta_1')
+    print(prop_id)
 
 
 def test_MyNewAsset():

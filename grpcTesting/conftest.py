@@ -2,13 +2,15 @@ import binascii
 import grpc
 import json
 import os
-import pytest
 import random
 import string
-import sys
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
 from concurrent.futures import ThreadPoolExecutor
+import logging
+import sys
+import pytest
+from pytest_reportportal import RPLogger, RPLogHandler
 
 
 from proto import (
@@ -21,13 +23,11 @@ from proto.api import (
 )
 from .trading import trades  # noqa: F401
 
-
 pytest_plugins = 'grpcTesting.modules.orderMod.ordersMod', \
                  'grpcTesting.modules.walletMod.walletsMod', \
                  'grpcTesting.modules.govMod.governMod', \
                  'grpcTesting.modules.marketTrad.marketsTrading', \
                  'grpcTesting.modules.acctsMod.accountsMod'
-
 
 _executor = ThreadPoolExecutor(2)
 vt_req = trd.VegaTimeResponse()
@@ -192,6 +192,27 @@ orderErrorStrD = {
 }
 
 
+@pytest.fixture(scope="session")
+def rp_logger(request):
+    logger = logging.getLogger(__name__)
+    logger.setLevel(logging.DEBUG)
+    # Create handler for Report Portal if the service has been
+    # configured and started.
+    if hasattr(request.node.config, 'py_test_service'):
+        # Import Report Portal logger and handler to the test module.
+        logging.setLoggerClass(RPLogger)
+        rp_handler = RPLogHandler(request.node.config.py_test_service)
+        # Add additional handlers if it is necessary
+        console_handler = logging.StreamHandler(sys.stdout)
+        console_handler.setLevel(logging.INFO)
+        logger.addHandler(console_handler)
+    else:
+        rp_handler = logging.StreamHandler(sys.stdout)
+    # Set INFO level for Report Portal handler.
+    rp_handler.setLevel(logging.INFO)
+    return logger
+
+
 @pytest.fixture(scope='session')
 def grpc_channel():
     channel = grpc.insecure_channel(ENVS[ENV]["grpc_node"])
@@ -210,27 +231,6 @@ def grpc_stub_trd_data(grpc_channel):
 @pytest.fixture(scope='session')
 def grpc_stub_trd(grpc_channel):
     return trading_grpc.tradingStub(grpc_channel)
-
-
-# def votes_subscribe_req(pubKey, grpc_stub_trd_data):
-#     #def _votes_subscribe_req(pubKey):
-#         votes_sub_req = trd.ObservePartyVotesRequest(
-#             partyID=pubKey)
-#         return grpc_stub_trd_data.ObservePartyVotes(
-#             votes_sub_req, timeout=5)
-#
-#     #return _votes_subscribe_req
-#
-#
-#
-# def party_proposals_subscribe_req(pubKey, grpc_stub_trd_data):
-#     #def _party_proposals_sub_req(pubKey):
-#         pprop_sub_req = trd.ObservePartyProposalsRequest(
-#             partyID=pubKey)
-#         return grpc_stub_trd_data.ObservePartyProposals(
-#             pprop_sub_req, timeout=7)
-#
-#     #return _party_proposals_sub_req
 
 
 @pytest.fixture(scope='module')

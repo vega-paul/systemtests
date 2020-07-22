@@ -574,3 +574,45 @@ def OrderVersions_ById(grpc_stub_trd_data):
             return str(e)
 
     return _OrderVersions_ById
+
+
+@pytest.fixture(scope='module')
+def OrderHasAllFields():
+    def _OrderHasAllFields(order):
+        print(order)
+        assert order['order'].get('id'), 'No Order ID'
+        assert order['order'].get('marketID'), 'No MarketId in Order'
+        assert order['order'].get('partyID'), 'No PartyId in order'
+        assert order['order'].get('size'), 'No Size in Order'
+        assert order['order'].get('price'), 'No Price in Order'
+        assert order['order'].get('remaining'), 'No Remaining in Order'
+        assert order['order'].get('status'), 'No Status in Order'
+        assert order['order'].get('reason'), 'No Reason in Order'
+        assert order['order'].get('timeInForce'), 'No TimeInForce in Order'
+        assert order['order'].get('side'), 'No Side in Order'
+        assert order['order'].get('type'), 'No Type in Order'
+        assert order['order'].get('version'), 'No Version in Order'
+        assert order['order'].get('updatedAt'), 'No UpdatedAt in Order'
+
+    return _OrderHasAllFields
+
+
+@pytest.fixture(scope='module')
+def OrderListHasAllFields():
+    def _OrderListHasAllFields(order):
+        print(order)
+        assert 'id' in order, 'No Order ID'
+        assert 'marketID' in order, 'No MarketId in Order'
+        assert 'partyID' in order, 'No PartyId in order'
+        assert 'size' in order, 'No Size in Order'
+        assert 'price' in order, 'No Price in Order'
+        assert 'remaining' in order, 'No Remaining in Order'
+        assert 'status' in order, 'No Status in Order'
+        assert 'reason' in order, 'No Reason in Order'
+        assert 'timeInForce' in order, 'No TimeInForce in Order'
+        assert 'side' in order, 'No Side in Order'
+        assert 'type' in order, 'No Type in Order'
+        assert 'version' in order, 'No Version in Order'
+        assert 'updatedAt' in order, 'No UpdatedAt in Order'
+
+    return _OrderListHasAllFields

@@ -136,6 +136,7 @@ async def create_Test_Proposals(
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1,
+        liqFee='0.0001',
         dec=5
     )
     prop_id = GetIdAssertProposal(pprops,
