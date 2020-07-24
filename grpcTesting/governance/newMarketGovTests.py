@@ -3,6 +3,7 @@ import json
 import pytest
 import asyncio
 import time
+import sys
 
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
@@ -38,7 +39,7 @@ testpropMarkets = {}
 tradersTokenBal = {}
 _executor = ThreadPoolExecutor(200)
 
-
+sys.exit(0)
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
