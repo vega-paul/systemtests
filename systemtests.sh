@@ -129,9 +129,9 @@ run_test() {
 
 	# Check if the vega process died
 	if ! pgrep -F "$veganode_pidfile" 1>/dev/null ; then
-		cat "$veganode_logfile"
 		code=1
 	fi
+	cat "$veganode_logfile"
 
 	# Check if the tendermint process died
 	if ! pgrep -F "$tendermint_pidfile" 1>/dev/null ; then
