@@ -353,6 +353,11 @@ class trading_dataStub(object):
                 request_serializer=proto_dot_api_dot_trading__pb2.PartyAccountsRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.PartyAccountsResponse.FromString,
                 )
+        self.FeeInfrastructureAccounts = channel.unary_unary(
+                '/api.trading_data/FeeInfrastructureAccounts',
+                request_serializer=proto_dot_api_dot_trading__pb2.FeeInfrastructureAccountsRequest.SerializeToString,
+                response_deserializer=proto_dot_api_dot_trading__pb2.FeeInfrastructureAccountsResponse.FromString,
+                )
         self.Candles = channel.unary_unary(
                 '/api.trading_data/Candles',
                 request_serializer=proto_dot_api_dot_trading__pb2.CandlesRequest.SerializeToString,
@@ -609,6 +614,13 @@ class trading_dataServicer(object):
 
     def PartyAccounts(self, request, context):
         """Get a list of Accounts by Party
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def FeeInfrastructureAccounts(self, request, context):
+        """Get the list of infrastructure fees accounts filter eventually by assets
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -981,6 +993,11 @@ def add_trading_dataServicer_to_server(servicer, server):
                     request_deserializer=proto_dot_api_dot_trading__pb2.PartyAccountsRequest.FromString,
                     response_serializer=proto_dot_api_dot_trading__pb2.PartyAccountsResponse.SerializeToString,
             ),
+            'FeeInfrastructureAccounts': grpc.unary_unary_rpc_method_handler(
+                    servicer.FeeInfrastructureAccounts,
+                    request_deserializer=proto_dot_api_dot_trading__pb2.FeeInfrastructureAccountsRequest.FromString,
+                    response_serializer=proto_dot_api_dot_trading__pb2.FeeInfrastructureAccountsResponse.SerializeToString,
+            ),
             'Candles': grpc.unary_unary_rpc_method_handler(
                     servicer.Candles,
                     request_deserializer=proto_dot_api_dot_trading__pb2.CandlesRequest.FromString,
@@ -1260,6 +1277,22 @@ class trading_data(object):
         return grpc.experimental.unary_unary(request, target, '/api.trading_data/PartyAccounts',
             proto_dot_api_dot_trading__pb2.PartyAccountsRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.PartyAccountsResponse.FromString,
+            options, channel_credentials,
+            call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
+    def FeeInfrastructureAccounts(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/FeeInfrastructureAccounts',
+            proto_dot_api_dot_trading__pb2.FeeInfrastructureAccountsRequest.SerializeToString,
+            proto_dot_api_dot_trading__pb2.FeeInfrastructureAccountsResponse.FromString,
             options, channel_credentials,
             call_credentials, compression, wait_for_ready, timeout, metadata)
 

@@ -250,9 +250,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        liqFee='0.001',
-        dec=5
+        rmodp_mu=0.1, dec=5
     )
     # time.sleep(5)
     # print(pprops)
@@ -294,9 +292,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        liqFee='0.001',
-        dec=5
+        rmodp_mu=0.1, dec=5
     )
     # time.sleep(4)
     prop_id = GetIdAssertProposal(
@@ -354,9 +350,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        liqFee='0.001',
-        dec=5
+        rmodp_mu=0.1, dec=5
     )
     # time.sleep(2)
     prop_id = GetIdAssertProposal(stream=pprops,
@@ -415,9 +409,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        liqFee='0.001',
-        dec=5
+        rmodp_mu=0.1, dec=5
     )
     # time.sleep(3)
     prop_id = GetIdAssertProposal(stream=pprops,
@@ -475,9 +467,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        liqFee='0.001',
-        dec=5
+        rmodp_mu=0.1, dec=5
     )
     # time.sleep(4)
     prop_id = GetIdAssertProposal(stream=pprops,
@@ -534,9 +524,7 @@ async def test_Vote_N_Decline(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        liqFee='0.001',
-        dec=5
+        rmodp_mu=0.1, dec=5
     )
     # time.sleep(3)
     prop_id = GetIdAssertProposal(pprops,
@@ -607,9 +595,7 @@ async def test_Vote_Y_Enacted_Fail(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        liqFee='0.001',
-        dec=5
+        rmodp_mu=0.1, dec=5
     )
     # time.sleep(3)
     assert GetIdAssertProposal(pprops,
@@ -661,9 +647,7 @@ async def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        liqFee='0.001',
-        dec=5
+        rmodp_mu=0.1, dec=5
     )
 
     prop_id = GetIdAssertProposal(pprops,
@@ -742,9 +726,7 @@ async def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        liqFee='0.001',
-        dec=5
+        rmodp_mu=0.1, dec=5
     )
     # time.sleep(3)
     prop_id = GetIdAssertProposal(pprops,
@@ -833,9 +815,7 @@ async def test_NewMarketRejectNoStake(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        liqFee='0.001',
-        dec=5
+        rmodp_mu=0.1, dec=5
     )
     # time.sleep(4)
     GetIdAssertProposal(pprops,
@@ -863,7 +843,6 @@ async def test_NewMarketValidProposal(grpc_stub_trd_data,
         conftest.walletsPubKeys['pt_1'],
         grpc_stub_trd_data)
     NewMarket_Proposal_Chain_Submission(
-        # errMsg='abc',
         trader='pt_1',
         ref=ref,
         tickSize=1,
@@ -880,9 +859,7 @@ async def test_NewMarketValidProposal(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        liqFee='0.001',
-        dec=5
+        rmodp_mu=0.1, dec=5
     )
     # time.sleep(4)
     GetIdAssertProposal(pprops,
@@ -1035,9 +1012,7 @@ async def test_NewMarketCustomTickSizeOrder(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        liqFee='0.001',
-        dec=5
+        rmodp_mu=0.1, dec=5
     )
     # time.sleep(5)
     prop_id = GetIdAssertProposal(pprops,
@@ -1107,9 +1082,7 @@ async def test_NewMarketOpenSingleTok(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        liqFee='0.001',
-        dec=5
+        rmodp_mu=0.1, dec=5
     )
     # time.sleep(5)
     GetIdAssertProposal(pprops,
@@ -1159,9 +1132,7 @@ async def test_Vote_Y_SmallHolder(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        liqFee='0.001',
-        dec=5
+        rmodp_mu=0.1, dec=5
     )
     # time.sleep(3)
     prop_id = GetIdAssertProposal(pprops,
@@ -1232,9 +1203,7 @@ async def test_Vote_Y_Medium_N_SmallHolder(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        liqFee='0.001',
-        dec=5
+        rmodp_mu=0.1, dec=5
     )
     # time.sleep(3)
     prop_id = GetIdAssertProposal(pprops,
@@ -1302,9 +1271,7 @@ async def test_Vote_TopUpSmallDuringVote(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        liqFee='0.001',
-        dec=5
+        rmodp_mu=0.1, dec=5
     )
     # time.sleep(3)
     prop_id = GetIdAssertProposal(pprops,
@@ -1404,9 +1371,7 @@ async def test_Vote_YN_NoFunds_Proposal(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        liqFee='0.001',
-        dec=5
+        rmodp_mu=0.1, dec=5
     )
     # time.sleep(3)
     prop_id = GetIdAssertProposal(pprops,
@@ -1477,9 +1442,7 @@ def test_NewMarketInvalidParty(NewMarket_Proposal_Chain_Submission,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        liqFee='0.001',
-        dec=5
+        rmodp_mu=0.1, dec=5
     )
     time.sleep(4)
     req = trd.GetProposalByReferenceRequest(Reference=ref)
@@ -1525,9 +1488,7 @@ def test_InvalidEnactTime(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        liqFee='0.001',
-        dec=5
+        rmodp_mu=0.1, dec=5
     )
 
 
@@ -2000,9 +1961,7 @@ async def test_NewMarketClosedProposal(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        liqFee='0.001',
-        dec=5
+        rmodp_mu=0.1, dec=5
     )
     # time.sleep(10)
     assert GetIdAssertProposal(pprops,
@@ -2103,9 +2062,7 @@ async def test_FiftyYesVoteProposal(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1,
-        liqFee='0.001',
-        dec=5
+        rmodp_mu=0.1, dec=5
     )
     # time.sleep(4)
     propId = GetIdAssertProposal(pprops,

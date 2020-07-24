@@ -1,5 +1,6 @@
 import asyncio
 import pytest
+import time
 from grpcTesting import conftest
 from proto import vega
 from proto.api import trading as trd
@@ -27,10 +28,13 @@ def marginlevs_sub(market, pubKey, grpc_stub_trd_data):
         margins_sub_req, timeout=15)
 
 
+traders = ['margt_2', 'margt_3', 'margt_4']
+
+
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
-                                traders=['margt_1']):
+                                traders=traders):
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         req = trd.NotifyTraderAccountRequest(
@@ -39,13 +43,49 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         response = grpc_stub_trd.NotifyTraderAccount(req)
         assert response.submitted
         conftest.walletsPubKeys[trader] = pubKey
+    pubKey = wallet_create_auth('margt_1', conftest.good_pass)
+    req = trd.NotifyTraderAccountRequest(
+        notif=vega.NotifyTraderAccount(traderID=pubKey, amount=100000)
+    )
+    response = grpc_stub_trd.NotifyTraderAccount(req)
+    assert response.submitted
+    conftest.walletsPubKeys['margt_1'] = pubKey
+    print('margt_1', " - ", pubKey)
 
 
 @pytest.mark.asyncio
 async def test_MarginLevel_StoppedFOK(Market_Order_Submit,
                                       grpc_stub_trd_data,
                                       CheckOrderOnStream,
+                                      Limit_Order_Submit,
+                                      AssertMarkPrice,
+                                      GetPartyAccountBal,
                                       CheckSubMarginLevels):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
+                                   price=25, side='Buy',
+                                   trader='margt_2',
+                                   tforce='GTC')
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='margt_2', size=19,
+                              price=25,
+                              status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GTC',
+                              ordtype='Limit') is not None
+    Limit_Order_Submit(market=MarketID, size=19,
+                       price=25, side='Sell',
+                       trader='margt_3',
+                       tforce='GTC')
+    assert CheckOrderOnStream(market=MarketID,
+                              trader='margt_2',
+                              size=19,
+                              price=25,
+                              status='Filled',
+                              ordRef=ord_ref_1,
+                              tforce='GTC',
+                              ordtype='Limit') is not None
+    time.sleep(2)
+    AssertMarkPrice(MarketID, '25')
     mlevs = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         marginlevs_sub,
@@ -53,32 +93,54 @@ async def test_MarginLevel_StoppedFOK(Market_Order_Submit,
                         conftest.walletsPubKeys['margt_1'],
                         grpc_stub_trd_data)
 
-    ord_ref = Market_Order_Submit(market=MarketID, size=50,
+    ord_ref = Market_Order_Submit(market=MarketID, size=50000,
                                   side='Buy',
                                   trader='margt_1',
                                   tforce='FOK')
     assert CheckOrderOnStream(market=MarketID,
                               trader='margt_1',
                               ordRef=ord_ref,
-                              size=50,
+                              size=50000,
                               status='Stopped',
                               tforce='FOK',
                               ordtype='Market') is not None
-    CheckSubMarginLevels(mlevs, asset='VUSD', maintMargin=3710306,
-                         initMargin=4452367, collRelLev=5194428)
-    # request = trd.MarginLevelsRequest(
-    #     partyID=conftest.walletsPubKeys['margt_1'])
-    # response = grpc_stub_trd_data.MarginLevels(request)
-    # if response:
-    #     jsons = json.loads(
-    #         MessageToJson(
-    #             response, including_default_value_fields=True))
-    #     print(jsons)
-    #     assert jsons['marginLevels'][0]['marketID'] == MarketID
-    #     assert jsons['marginLevels'][0]
-    #     ['partyID'] == conftest.walletsPubKeys['margt_1']
-    #     assert 'collateralReleaseLevel' in jsons['marginLevels'][0]
-    #     assert 'searchLevel' in jsons['marginLevels'][0]
-    #     assert 'initialMargin' in jsons['marginLevels'][0]
-    #     assert 'maintenanceMargin' in jsons['marginLevels'][0]
-    #     assert 'timestamp' in jsons['marginLevels'][0]
+    CheckSubMarginLevels(mlevs, asset='VUSD', maintMargin=65786,
+                         initMargin=78943,
+                         searchLev=72364,
+                         collRelLev=92100)
+    assert GetPartyAccountBal('margt_1', 'Margin', 'VUSD') == '78943'
+
+
+'''
+Submits a GTC order which get PartiallyFilled(Active).
+markPrice is being updated.
+'''
+
+
+@pytest.mark.asyncio
+def test_MarginLev_PartFillGTC(CheckOrderOnStream, Limit_Order_Submit,
+                               AssertMarkPrice):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=4, price=100000,
+                                   side='Buy',
+                                   trader='margt_3',
+                                   tforce='GTC')
+    assert CheckOrderOnStream(market=MarketID, trader='margt_3',
+                              size=4,
+                              price=100000,
+                              status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GTC',
+                              ordtype='Limit') is not None
+    Limit_Order_Submit(market=MarketID, size=3, price=100000,
+                       side='Sell',
+                       trader='margt_4',
+                       tforce='GTC')
+    assert CheckOrderOnStream(market=MarketID, trader='margt_3',
+                              size=4,
+                              price=100000,
+                              status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GTC',
+                              ordtype='Limit') is not None
+    time.sleep(2)
+    AssertMarkPrice(MarketID, '100000')

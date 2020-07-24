@@ -64,13 +64,14 @@ def test_GetOrderByMarketAndId(rp_logger,
     and check fields and values.
     """
 
-    rp_logger.info("Case1. Submit GTC Limit Order")
+    rp_logger.info("Step1. Submit GTC Limit Order")
     ord_ref = Limit_Order_Submit(market=MarketID,
                                  size=order_param[0],
                                  price=order_param[1],
                                  side=order_param[2],
                                  trader=order_param[3],
                                  tforce=order_param[4])
+    rp_logger.info("Step2. Check Order received on stream")
     ord_id = CheckOrderOnStream(market=MarketID,
                                 trader=order_param[3],
                                 size=order_param[0],
@@ -78,6 +79,7 @@ def test_GetOrderByMarketAndId(rp_logger,
                                 ordRef=ord_ref,
                                 tforce=order_param[4],
                                 ordtype='Limit')
+    rp_logger.info("Step3. Fetch Order by Market and ID Request")
     request = trd.OrderByMarketAndIdRequest(
         marketID=MarketID,
         orderID=ord_id)
@@ -85,6 +87,7 @@ def test_GetOrderByMarketAndId(rp_logger,
     order = json.loads(
         MessageToJson(response,
                       including_default_value_fields=True))
+    rp_logger.info("Step4. Check all order fields present in response")
     OrderHasAllFields(order)
 
 
