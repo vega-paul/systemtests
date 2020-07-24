@@ -3,6 +3,7 @@ from grpcTesting import conftest
 from proto.api import trading as trd
 from proto import vega
 import asyncio
+import sys
 from concurrent.futures import ThreadPoolExecutor
 
 vt_req = trd.VegaTimeResponse()
@@ -15,7 +16,7 @@ traders = ['tt_1', 'tt_2', 'tt_7',
            'tt_11', 'tt_12', 'tt_13',
            'tt_14', 'tt_16']
 
-
+sys.exit(0)
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
