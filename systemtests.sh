@@ -111,10 +111,10 @@ run_test() {
 		# run test
 		codefile="$(mktemp)"
 		(
-		  if [[ "$testfile" =~ "arrallel" ]]; then
-		    pytest --workers 2 "$testfile"
-		  else
-			   pytest "$testfile"
+			if [[ "$testfile" =~ "arrallel" ]]; then
+				pytest --workers 2 "$testfile"
+			else
+				pytest "$testfile"
 			fi
 			echo "$?" >"$codefile"
 		) 2>&1 | tee -a "$pytest_logfile"
