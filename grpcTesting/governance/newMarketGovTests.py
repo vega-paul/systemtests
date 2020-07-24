@@ -39,7 +39,10 @@ testpropMarkets = {}
 tradersTokenBal = {}
 _executor = ThreadPoolExecutor(200)
 
+
 sys.exit(0)
+
+
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
