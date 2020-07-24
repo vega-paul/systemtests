@@ -16,7 +16,10 @@ traders = ['tt_1', 'tt_2', 'tt_7',
            'tt_11', 'tt_12', 'tt_13',
            'tt_14', 'tt_16']
 
+
 sys.exit(0)
+
+
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
