@@ -155,6 +155,7 @@ def CheckTradeByOrderId(grpc_stub_trd_data):
             assert (jsons['trades'][0]['price'] == price)
         if size:
             assert (jsons['trades'][0]['size'] == size)
+        return True
 
     return _CheckTradeByOrderId
 

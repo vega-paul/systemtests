@@ -664,7 +664,7 @@ def test_TradeGTT_ToIOC(grpc_stub_trd_data,
         tforce='GTT',
         ordtype='Limit')
     assert ord_id is not None
-    CheckTradeByOrderId(
+    assert CheckTradeByOrderId(
         direction='sell',
         orderId=ord_id,
         buyer='tt_1',
@@ -672,6 +672,7 @@ def test_TradeGTT_ToIOC(grpc_stub_trd_data,
         price='100',
         size='50'
     )
+    time.sleep(3)
     AssertMarkPrice(MarketID, '100')
 
 
