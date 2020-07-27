@@ -7,6 +7,7 @@ from proto.api import trading as trd
 from proto import (
     vega
 )
+
 _executor = ThreadPoolExecutor(2)
 
 traders = ['ta_1', 'ta_2', 'ta_3', 'ta_4']
@@ -14,6 +15,7 @@ traders = ['ta_1', 'ta_2', 'ta_3', 'ta_4']
 
 def pytest_namespace():
     return {'AssetID_Enacted': None,
+            'AssetID_Enacted_Symbol': None,
             'AssetID_Declined': None,
             'AssetID_Open': None,
             'AssetID_Passed': None,
@@ -45,29 +47,29 @@ def event_loop():
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
-                                traders=traders):
+                                DepositAsset,
+                                ):
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        req = trd.NotifyTraderAccountRequest(
-            notif=vega.NotifyTraderAccount(traderID=pubKey, amount=10000000)
-        )
-        response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert (str(response).rstrip('\n') == "submitted: true")
-        conftest.walletsPubKeys[trader] = pubKey
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId='VOTE',
+                     amount=1000)
         print(trader, "- ", pubKey)
 
 
 @pytest.fixture(scope='module', autouse=True)
 @pytest.mark.asyncio
-async def test_NewBuiltIn_Asset(grpc_stub_trd_data,
-                                NewBuiltInAsset_Proposal_Chain_Submission,
-                                Vote_Proposal_Chain_Submission,
-                                GetIdAssertProposal,
-                                Vote_Registered_Proposal
-                                ):
+async def create_NewBuiltIn_Asset(grpc_stub_trd_data,
+                                  NewBuiltInAsset_Proposal_Chain_Submission,
+                                  Vote_Proposal_Chain_Submission,
+                                  GetIdAssertProposal,
+                                  Vote_Registered_Proposal
+                                  ):
     # OPEN
     ref = conftest.stringRand(15)
     print(ref)
+    sym = 'GTK'
     pprops = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         party_proposals_sub,
@@ -81,7 +83,7 @@ async def test_NewBuiltIn_Asset(grpc_stub_trd_data,
         enactTimeOffSec=35,
         validTimeOffSec=20,
         name='George Token',
-        sym='GTK',
+        sym=sym,
         totalSupply='1000000000',
         decimals=5
     )
@@ -113,9 +115,60 @@ async def test_NewBuiltIn_Asset(grpc_stub_trd_data,
                                    partyId='ta_1')
     print(asset_id)
     pytest.AssetID_Enacted = asset_id
+    pytest.AssetID_Enacted_Symbol = sym
 
 
-# def test_Deposit_BuiltIn_Asset(DepositAsset):
-#     DepositAsset(partyId='ta_1',
-#                  assetId=pytest.AssetID_Enacted,
-#                  amount=200)
+def test_Deposit_BuiltIn_Asset(wallet_create_auth, DepositAsset):
+    pubKey = wallet_create_auth('ta_1', conftest.good_pass)
+    if pytest.AssetID_Enacted_Symbol:
+        DepositAsset(partyId='ta_1',
+                     pubKey=pubKey,
+                     assetId=pytest.AssetID_Enacted,
+                     amount=200,
+                     symbol=pytest.AssetID_Enacted_Symbol)
+
+
+def test_Deposit_BuiltIn_Asset_NegAmt(wallet_create_auth, DepositAsset):
+    pubKey = wallet_create_auth('ta_2', conftest.good_pass)
+    if pytest.AssetID_Enacted_Symbol:
+        response = DepositAsset(partyId='ta_2',
+                                pubKey=pubKey,
+                                assetId=pytest.AssetID_Enacted,
+                                amount=-200,
+                                symbol=pytest.AssetID_Enacted_Symbol)
+        assert '-200' in response
+
+# @pytest.mark.asyncio
+# async def test_NewBuiltIn_Asset(grpc_stub_trd_data,
+#                                 NewBuiltInAsset_Proposal_Chain_Submission,
+#                                 Vote_Proposal_Chain_Submission,
+#                                 GetIdAssertProposal,
+#                                 Vote_Registered_Proposal
+#                                 ):
+#     # OPEN
+#     ref = conftest.stringRand(15)
+#     print(ref)
+#     sym = 'ZERO'
+#     pprops = await asyncio.get_event_loop(). \
+#         run_in_executor(_executor,
+#                         party_proposals_sub,
+#                         conftest.walletsPubKeys['ta_1'],
+#                         grpc_stub_trd_data)
+#
+#     NewBuiltInAsset_Proposal_Chain_Submission(
+#         trader='ta_1',
+#         ref=ref,
+#         closeTimeOffSec=30,
+#         enactTimeOffSec=35,
+#         validTimeOffSec=20,
+#         name='Zero Supply Token',
+#         sym=sym,
+#         totalSupply='1',
+#         decimals=5
+#     )
+#
+#     prop_id = GetIdAssertProposal(
+#         stream=pprops,
+#         ref=ref,
+#         state='Rejected',
+#         partyId='ta_1')

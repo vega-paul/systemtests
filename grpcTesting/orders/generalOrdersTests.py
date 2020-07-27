@@ -3,7 +3,6 @@ import pytest
 import time
 from google.protobuf.json_format import MessageToJson
 from grpcTesting import conftest
-from proto import vega
 from proto.api import trading as trd
 
 vt_req = trd.VegaTimeResponse()
@@ -23,15 +22,18 @@ traders = ['george', 'test_trader_1',
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
                                 grpc_stub_trd_data,
-                                traders=traders):
+                                FindAssetId,
+                                DepositAsset
+                                ):
+    vusd_id = FindAssetId('VUSD')
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        req = trd.NotifyTraderAccountRequest(
-            notif=vega.NotifyTraderAccount(traderID=pubKey, amount=10000000)
-        )
-        response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert response.submitted
         conftest.walletsPubKeys[trader] = pubKey
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId=vusd_id,
+                     amount=10000000,
+                     symbol='VUSD')
         conftest.orders[trader] = []
         print(trader, " - ", pubKey)
     # response = grpc_stub_trd_data.Markets(Empty())

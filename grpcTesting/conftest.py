@@ -12,7 +12,6 @@ import sys
 import pytest
 from pytest_reportportal import RPLogger, RPLogHandler
 
-
 from proto import (
     governance as gov,
     vega as vega_pb2
@@ -27,7 +26,8 @@ pytest_plugins = 'grpcTesting.modules.orderMod.ordersMod', \
                  'grpcTesting.modules.walletMod.walletsMod', \
                  'grpcTesting.modules.govMod.governMod', \
                  'grpcTesting.modules.marketTrad.marketsTrading', \
-                 'grpcTesting.modules.acctsMod.accountsMod'
+                 'grpcTesting.modules.acctsMod.accountsMod', \
+                 'grpcTesting.modules.assetsMod.astsMod'
 
 _executor = ThreadPoolExecutor(2)
 vt_req = trd.VegaTimeResponse()

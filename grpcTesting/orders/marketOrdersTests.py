@@ -8,23 +8,22 @@ vt_req = trd.VegaTimeResponse()
 
 # return orders_sub_req
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
+traders = ['george', 'test_trader_1', 'test_trader_2', 'test_trader_3',
+           'test_trader_4', 'test_trader_5', 'test_trader_6',
+           'test_trader_7']
 
 
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
-                                traders=['george', 'test_trader_1',
-                                         'test_trader_2',
-                                         'test_trader_3', 'test_trader_4',
-                                         'test_trader_5', 'test_trader_6',
-                                         'test_trader_7']):
+                                ):
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        req = trd.NotifyTraderAccountRequest(
-            notif=vega.NotifyTraderAccount(traderID=pubKey, amount=10000000)
-        )
-        response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert response.submitted
+        # req = trd.NotifyTraderAccountRequest(
+        #     notif=vega.NotifyTraderAccount(traderID=pubKey, amount=10000000)
+        # )
+        # response = grpc_stub_trd.NotifyTraderAccount(req)
+        # assert response.submitted
         conftest.walletsPubKeys[trader] = pubKey
         conftest.orders[trader] = []
         print(trader, " - ", pubKey)

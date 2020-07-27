@@ -38,18 +38,15 @@ testpropMarkets = {}
 tradersTokenBal = {}
 _executor = ThreadPoolExecutor(200)
 
+traders = ['pt_1', 'pt_2', 'pt_3', 'pt_4', 'pt_5', 'pt_6']
+
 
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
                                 GetAccBalance,
                                 GenNewKeyAddFunds,
-                                traders=['pt_1',
-                                         'pt_2',
-                                         'pt_3',
-                                         'pt_4',
-                                         'pt_5',
-                                         'pt_6']):
+                                ):
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -86,19 +83,17 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     print(tradersTokenBal)
 
 
+smalltraders = ['pt_7', 'pt_8', 'pt_9', 'pt_10', 'pt_11', 'pt_12']
+
+
 @pytest.fixture(scope='module', autouse=True)
 def setup_SmallerTokenAccounts(grpc_stub_trd,
                                wallet_create_auth,
                                GetAccBalance,
                                GenNewKeyAddFunds,
-                               traders=['pt_7',
-                                        'pt_8',
-                                        'pt_9',
-                                        'pt_10',
-                                        'pt_11',
-                                        'pt_12']):
+                               ):
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
-    for trader in traders:
+    for trader in smalltraders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         r = wcli.login(trader, conftest.good_pass)
         assert r.status_code == 200
@@ -133,19 +128,17 @@ def setup_SmallerTokenAccounts(grpc_stub_trd,
     print(tradersTokenBal)
 
 
+mediumtraders = ['pt_13', 'pt_14', 'pt_15', 'pt_16', 'pt_17', 'pt_18']
+
+
 @pytest.fixture(scope='module', autouse=True)
 def setup_MediumTokenAccounts(grpc_stub_trd,
                               wallet_create_auth,
                               GetAccBalance,
                               GenNewKeyAddFunds,
-                              traders=['pt_13',
-                                       'pt_14',
-                                       'pt_15',
-                                       'pt_16',
-                                       'pt_17',
-                                       'pt_18']):
+                              ):
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
-    for trader in traders:
+    for trader in mediumtraders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         r = wcli.login(trader, conftest.good_pass)
         assert r.status_code == 200
@@ -1628,6 +1621,7 @@ Vote is accepted.
 '''
 
 
+@pytest.mark.nostake
 @pytest.mark.asyncio
 async def test_Vote_No_Stake_AddFunds(CheckVoteForProposalId,
                                       Vote_Proposal_Chain_Submission,

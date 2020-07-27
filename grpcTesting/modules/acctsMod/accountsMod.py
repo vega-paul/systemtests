@@ -17,7 +17,7 @@ def accounts_subscribe_req(grpc_stub_trd_data):
             marketID=market, partyID=pubKey, asset=asset)
         accounts_sub_req.type = conftest.accTypeDict.get('General')
         return grpc_stub_trd_data.AccountsSubscribe(
-            accounts_sub_req, timeout=5)
+            accounts_sub_req, timeout=10)
 
     return _accounts_subscribe_req
 

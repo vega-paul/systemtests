@@ -113,6 +113,7 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
         response = grpc_stub_trd.PrepareProposal(request)
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
+        print(jsons)
         assert jsons['blob'] != ''
         if trader not in conftest.walletsPubKeys:
             trader = random.choice(list(conftest.walletsPubKeys.keys()))
@@ -408,7 +409,8 @@ def GetIdAssertProposal(grpc_stub_trd_data):
     def _GetIdAssertProposal(stream=None,
                              ref=None,
                              state=None,
-                             partyId=None):
+                             partyId=None,
+                             reason=None):
         # for fut in stream:
         #    print("return value is {}".format(fut.result()))
         # print(dir(stream))
@@ -421,6 +423,8 @@ def GetIdAssertProposal(grpc_stub_trd_data):
                         == conftest.proposalStateDict.get(state):
                     assert pprop.proposal.partyID \
                            == conftest.walletsPubKeys[partyId]
+                    if reason:
+                        assert pprop.proposal.reason == reason
                     return pprop.proposal.ID
                 time.sleep(1)
         req = trd.GetProposalByReferenceRequest(Reference=ref)

@@ -4,29 +4,35 @@ from grpcTesting import conftest
 from proto import vega
 from proto.api import trading as trd
 
-
 vt_req = trd.VegaTimeResponse()
 
 # return orders_sub_req
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 
+traders = ['george', 'test_trader_1', 'test_trader_2', 'test_trader_3',
+           'test_trader_4', 'test_trader_5', 'test_trader_6',
+           'test_trader_7']
+
 
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
-                                traders=['george', 'test_trader_1',
-                                         'test_trader_2',
-                                         'test_trader_3', 'test_trader_4',
-                                         'test_trader_5', 'test_trader_6',
-                                         'test_trader_7']):
+                                DepositAsset,
+                                FindAssetId):
+    vusd_id = FindAssetId('VUSD')
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        req = trd.NotifyTraderAccountRequest(
-            notif=vega.NotifyTraderAccount(traderID=pubKey, amount=10000000)
-        )
-        response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert response.submitted
+        # req = trd.NotifyTraderAccountRequest(
+        #     notif=vega.NotifyTraderAccount(traderID=pubKey, amount=10000000)
+        # )
+        # response = grpc_stub_trd.NotifyTraderAccount(req)
+        # assert response.submitted
         conftest.walletsPubKeys[trader] = pubKey
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId=vusd_id,
+                     amount=10000000,
+                     symbol='VUSD')
         conftest.orders[trader] = []
         print(trader, " - ", pubKey)
 
