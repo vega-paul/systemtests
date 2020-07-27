@@ -301,23 +301,24 @@ def wallet_new_token():
 
 
 @pytest.fixture(scope='module')
-def GenNewKeyAddFunds(grpc_stub_trd):
-    def _GenNewKeyAddFunds(trader, amount):
+def GenNewWalletKey(grpc_stub_trd):
+    def _GenNewWalletKey(trader):
         wcli = WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
         wcli.login(trader, conftest.good_pass)
         meta = random_metadata()
         r = wcli.generatekey(conftest.good_pass, meta)
         conftest.walletsPubKeys[trader] = r.json()["key"].get('pub')
+        return conftest.walletsPubKeys[trader]
         # print(walletsPubKeys[trader])
-        req = trd.NotifyTraderAccountRequest(
-            notif=vega_pb2.NotifyTraderAccount(
-                traderID=conftest.walletsPubKeys[trader],
-                amount=amount)
-        )
-        response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert str(response).rstrip('\n') == "submitted: true"
+        # req = trd.NotifyTraderAccountRequest(
+        #     notif=vega_pb2.NotifyTraderAccount(
+        #         traderID=conftest.walletsPubKeys[trader],
+        #         amount=amount)
+        # )
+        # response = grpc_stub_trd.NotifyTraderAccount(req)
+        # assert str(response).rstrip('\n') == "submitted: true"
 
-    return _GenNewKeyAddFunds
+    return _GenNewWalletKey
 
 
 @pytest.fixture(scope='module')

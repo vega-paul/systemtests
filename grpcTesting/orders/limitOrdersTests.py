@@ -1,7 +1,6 @@
 import time
 import pytest
 from grpcTesting import conftest
-from proto import vega
 from proto.api import trading as trd
 
 vt_req = trd.VegaTimeResponse()
@@ -27,7 +26,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         # )
         # response = grpc_stub_trd.NotifyTraderAccount(req)
         # assert response.submitted
-        conftest.walletsPubKeys[trader] = pubKey
+        # conftest.walletsPubKeys[trader] = pubKey
         DepositAsset(partyId=trader,
                      pubKey=pubKey,
                      assetId=vusd_id,
@@ -37,14 +36,13 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         print(trader, " - ", pubKey)
 
 
-'''
-User can submit a GTC order.
-Order status is set to Active.
-'''
-
-
 def test_ActiveGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
-                        AssertMarkPrice):
+                        AssertMarkPrice, GetMarkPrice):
+    """
+    User can submit a GTC order.
+    Order status is set to Active.
+    """
+    mprice = GetMarkPrice(MarketID)
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=21,
                                    price=22,
@@ -62,18 +60,16 @@ def test_ActiveGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
     conftest.orders['test_trader_2'].append(ord_ref_1)
     time.sleep(4)
     # uncomment when mark price bug fixed
-    AssertMarkPrice(MarketID, '1410000')
-
-
-'''
-User submits a GTC order where size and price
-are too big causing Margin Check Failure.
-Order status is set to Rejected.
-'''
+    AssertMarkPrice(MarketID, mprice)
 
 
 def test_RejectedGTC_MarginCheckFail(CheckOrderOnStream,
                                      Limit_Order_Submit):
+    """
+    User submits a GTC order where size and price
+    are too big causing Margin Check Failure.
+    Order status is set to Rejected.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=500000000000,
                                    price=220000, side='Buy',
@@ -91,14 +87,12 @@ def test_RejectedGTC_MarginCheckFail(CheckOrderOnStream,
     conftest.orders['test_trader_2'].append(ord_ref_1)
 
 
-'''
-Submit GTC order which gets Filled
-by another order. markPrice is updated.
-'''
-
-
 def test_FilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                         AssertMarkPrice):
+    """
+    Submit GTC order which gets Filled
+    by another order. markPrice is updated.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
                                    trader='test_trader_5',
@@ -124,14 +118,12 @@ def test_FilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
     AssertMarkPrice(MarketID, '25')
 
 
-'''
-Submits a GTC order which get PartiallyFilled(Active).
-markPrice is being updated.
-'''
-
-
 def test_PartiallyFilledGTC(CheckOrderOnStream, Limit_Order_Submit,
                             AssertMarkPrice):
+    """
+    Submits a GTC order which get PartiallyFilled(Active).
+    markPrice is being updated.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=30, price=33,
                                    side='Buy',
                                    trader='test_trader_5',
@@ -158,14 +150,12 @@ def test_PartiallyFilledGTC(CheckOrderOnStream, Limit_Order_Submit,
     AssertMarkPrice(MarketID, '33')
 
 
-'''
-Submit GTT order which gets Filled
-by another order. markPrice is updated.
-'''
-
-
 def test_FilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                         AssertMarkPrice):
+    """
+    Submit GTT order which gets Filled
+    by another order. markPrice is updated.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=50, price=38,
                                    side='Buy',
                                    trader='test_trader_3',
@@ -195,14 +185,12 @@ def test_FilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
     AssertMarkPrice(MarketID, '38')
 
 
-'''
-Submit GTT order which Expires without
-being Filled. markPrice is not updated.
-'''
-
-
 def test_ExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                          AssertMarkPrice, Get_Order_ById, Verify_Order):
+    """
+    Submit GTT order which Expires without
+    being Filled. markPrice is not updated.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=300, price=40,
                                    side='Sell',
                                    trader='test_trader_5',
@@ -231,15 +219,13 @@ def test_ExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                  kind='Limit')
 
 
-'''
-Submit GTT order which gets Partially Filled
-by another order. markPrice is updated.
-'''
-
-
 def test_PartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                  AssertMarkPrice, Get_Order_ById,
                                  Verify_Order, CheckTradeByOrderId):
+    """
+    Submit GTT order which gets Partially Filled
+    by another order. markPrice is updated.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=50, price=20,
                                    side='Buy',
                                    trader='test_trader_3',
@@ -291,15 +277,13 @@ def test_PartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
     )
 
 
-'''
-Submit GTT order which gets Partially Filled
-and then Expires. markPrice is updated.
-'''
-
-
 def test_ExpirePartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                        AssertMarkPrice, Get_Order_ById,
                                        Verify_Order, CheckTradeByOrderId):
+    """
+    Submit GTT order which gets Partially Filled
+    and then Expires. markPrice is updated.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=70, price=25,
                                    side='Buy',
                                    trader='test_trader_3',
@@ -351,14 +335,12 @@ def test_ExpirePartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
     )
 
 
-'''
-User can submit a FOK Limit order.
-Order status is set to Filled.
-'''
-
-
 def test_FilledFOKOrder(CheckOrderOnStream, Limit_Order_Submit,
                         AssertMarkPrice):
+    """
+    User can submit a FOK Limit order.
+    Order status is set to Filled.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=1,
                                    price=75, side='Buy',
                                    trader='test_trader_5',
@@ -388,14 +370,12 @@ def test_FilledFOKOrder(CheckOrderOnStream, Limit_Order_Submit,
     AssertMarkPrice(MarketID, '75')
 
 
-'''
-User can submit a IOC Limit order.
-Order status is set to Filled.
-'''
-
-
 def test_FilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
                         AssertMarkPrice):
+    """
+    User can submit a IOC Limit order.
+    Order status is set to Filled.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=1,
                                    price=77, side='Buy',
                                    trader='test_trader_5',
@@ -425,15 +405,13 @@ def test_FilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
     AssertMarkPrice(MarketID, '77')
 
 
-'''
-Submit IOC Limit order which can be only Partially Filled
-by another order. IOC order is Stopped.
-'''
-
-
 def test_PartiallyFilled_IOCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                   AssertMarkPrice, Get_Order_ById,
                                   Verify_Order, CheckTradeByOrderId):
+    """
+    Submit IOC Limit order which can be only Partially Filled
+    by another order. IOC order is Stopped.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=5, price=78,
                                    side='Buy',
                                    trader='test_trader_3',

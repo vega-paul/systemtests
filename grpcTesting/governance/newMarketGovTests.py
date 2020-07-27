@@ -45,7 +45,7 @@ traders = ['pt_1', 'pt_2', 'pt_3', 'pt_4', 'pt_5', 'pt_6']
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
                                 GetAccBalance,
-                                GenNewKeyAddFunds,
+                                GenNewWalletKey,
                                 ):
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in traders:
@@ -56,7 +56,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         if exist_key.json()["key"].get('tainted'):
             print("Tainted key for trader: ", trader,
                   pubKey)
-            GenNewKeyAddFunds(trader, 1000)
+            GenNewWalletKey(trader, 1000)
         else:
             req = trd.NotifyTraderAccountRequest(
                 notif=vega.NotifyTraderAccount(traderID=pubKey, amount=1000)
@@ -90,7 +90,7 @@ smalltraders = ['pt_7', 'pt_8', 'pt_9', 'pt_10', 'pt_11', 'pt_12']
 def setup_SmallerTokenAccounts(grpc_stub_trd,
                                wallet_create_auth,
                                GetAccBalance,
-                               GenNewKeyAddFunds,
+                               GenNewWalletKey,
                                ):
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in smalltraders:
@@ -101,7 +101,7 @@ def setup_SmallerTokenAccounts(grpc_stub_trd,
         if exist_key.json()["key"].get('tainted'):
             print("Tainted key for trader: ", trader,
                   pubKey)
-            GenNewKeyAddFunds(trader, 1)
+            GenNewWalletKey(trader, 1)
         else:
             req = trd.NotifyTraderAccountRequest(
                 notif=vega.NotifyTraderAccount(traderID=pubKey, amount=1)
@@ -135,7 +135,7 @@ mediumtraders = ['pt_13', 'pt_14', 'pt_15', 'pt_16', 'pt_17', 'pt_18']
 def setup_MediumTokenAccounts(grpc_stub_trd,
                               wallet_create_auth,
                               GetAccBalance,
-                              GenNewKeyAddFunds,
+                              GenNewWalletKey,
                               ):
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in mediumtraders:
@@ -146,7 +146,7 @@ def setup_MediumTokenAccounts(grpc_stub_trd,
         if exist_key.json()["key"].get('tainted'):
             print("Tainted key for trader: ", trader,
                   pubKey)
-            GenNewKeyAddFunds(trader, 100)
+            GenNewWalletKey(trader, 100)
         else:
             req = trd.NotifyTraderAccountRequest(
                 notif=vega.NotifyTraderAccount(traderID=pubKey, amount=100)

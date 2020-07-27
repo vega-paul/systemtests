@@ -20,7 +20,7 @@ alt_MarketID = 'RTJVFCMFZZQQLLYVSXTWEN62P6AH6OCN'
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
-                                GenNewKeyAddFunds,
+                                GenNewWalletKey,
                                 traders=['wt_1', 'wt_2']):
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in traders:
@@ -35,7 +35,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         assert r.status_code == 200
         exist_key = wcli.getkey(conftest.walletsPubKeys[trader])
         if exist_key.json()["key"].get('tainted'):
-            GenNewKeyAddFunds(trader, 100000000)
+            GenNewWalletKey(trader, 100000000)
         print(trader, "-", pubKey)
 
 
@@ -543,13 +543,13 @@ def test_SignTnxDifferentMarket(wallet_sign_tx, PrepSub_Market_Order,
 
 def test_SignTnxTaintKeySubmit(grpc_stub_trd,
                                PrepSub_Market_Order,
-                               GenNewKeyAddFunds):
+                               GenNewWalletKey):
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     wcli.login('wt_1', conftest.good_pass)
     response = PrepSub_Market_Order(MarketID, 'wt_1')
     new_key = wcli.getkey(conftest.walletsPubKeys['wt_1'])
     if new_key.json()["key"].get('tainted'):
-        GenNewKeyAddFunds('wt_1', 1000000)
+        GenNewWalletKey('wt_1', 1000000)
     resp = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
                        conftest.walletsPubKeys['wt_1'])
     if 'signedTx' in resp.json():
@@ -583,12 +583,12 @@ def test_CancelOrderTaintedKey(grpc_stub_trd,
                                CheckOrderOnStream,
                                Cancel_Order,
                                Get_Order_ById,
-                               GenNewKeyAddFunds):
+                               GenNewWalletKey):
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     wcli.login('wt_1', conftest.good_pass)
     new_key = wcli.getkey(conftest.walletsPubKeys['wt_1'])
     if new_key.json()["key"].get('tainted'):
-        GenNewKeyAddFunds('wt_1', 10000000)
+        GenNewWalletKey('wt_1', 10000000)
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
                                    trader='wt_1',

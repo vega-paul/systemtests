@@ -8,18 +8,29 @@ MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 MarketID_1 = 'LBXRA65PN4FN5HBWRI2YBCOYDG2PBGYU'
 
 
+def pytest_namespace():
+    return {'VUSD_ID': None}
+
+
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd, wallet_create_auth,
+                                DepositAsset, FindAssetId,
                                 traders=['test_trader_8', 'test_trader_9']):
+    vusd_id = FindAssetId('VUSD')
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        req = trd.NotifyTraderAccountRequest(
-            notif=vega.NotifyTraderAccount
-            (traderID=pubKey, amount=100000000)
-        )
-        response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert response.submitted
+        # req = trd.NotifyTraderAccountRequest(
+        #     notif=vega.NotifyTraderAccount
+        #     (traderID=pubKey, amount=100000000)
+        # )
+        # response = grpc_stub_trd.NotifyTraderAccount(req)
+        # assert response.submitted
         conftest.walletsPubKeys[trader] = pubKey
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId=vusd_id,
+                     amount=10000000,
+                     symbol='VUSD')
         print(trader, " - ", pubKey)
     pubKey = wallet_create_auth('nf_1_trader', conftest.good_pass)
     req = trd.NotifyTraderAccountRequest(
@@ -777,7 +788,8 @@ def test_PrepSubMrktOrder_UnspecifiedTiF(
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1634")
 def test_WashGTTOrdChangeKey(Limit_Order_Submit,
                              CheckOrderOnStream,
-                             GenNewKeyAddFunds):
+                             DepositAsset,
+                             GenNewWalletKey):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10,
                                    price=38,
                                    side='Buy',
@@ -791,7 +803,12 @@ def test_WashGTTOrdChangeKey(Limit_Order_Submit,
                               ordRef=ord_ref_1,
                               tforce='GTT',
                               ordtype='Limit') is not None
-    GenNewKeyAddFunds('test_trader_8', 1000000)
+    newpubKey = GenNewWalletKey('test_trader_8')
+    DepositAsset(partyId='test_trader_8',
+                 pubKey=newpubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=1000000,
+                 symbol='VUSD')
     ord_ref_2 = Limit_Order_Submit(market=MarketID, size=10,
                                    price=38, side='Sell',
                                    trader='test_trader_8',

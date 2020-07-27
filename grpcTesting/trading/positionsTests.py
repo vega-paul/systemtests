@@ -35,8 +35,11 @@ def party_positions_sub(pubKey, grpc_stub_trd_data):
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
                                 GetAccBalance,
-                                GenNewKeyAddFunds,
+                                DepositAsset,
+                                FindAssetId,
+                                GenNewWalletKey,
                                 ):
+    vusd_id = FindAssetId('VUSD')
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -46,15 +49,25 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         if exist_key.json()["key"].get('tainted'):
             print("Tainted key for trader: ", trader,
                   pubKey)
-            GenNewKeyAddFunds(trader, 10000000)
+            newpubKey = GenNewWalletKey(trader)
+            DepositAsset(partyId=trader,
+                         pubKey=newpubKey,
+                         assetId=vusd_id,
+                         amount=10000000,
+                         symbol='VUSD')
         else:
-            req = trd.NotifyTraderAccountRequest(
-                notif=vega.NotifyTraderAccount(
-                    traderID=pubKey, amount=1000000000)
-            )
-            response = grpc_stub_trd.NotifyTraderAccount(req)
-            assert response.submitted
+            # req = trd.NotifyTraderAccountRequest(
+            #     notif=vega.NotifyTraderAccount(
+            #         traderID=pubKey, amount=1000000000)
+            # )
+            # response = grpc_stub_trd.NotifyTraderAccount(req)
+            # assert response.submitted
             conftest.walletsPubKeys[trader] = pubKey
+            DepositAsset(partyId=trader,
+                         pubKey=pubKey,
+                         assetId=vusd_id,
+                         amount=1000000000,
+                         symbol='VUSD')
         print(trader, " - ", conftest.walletsPubKeys[trader])
 
 

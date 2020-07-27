@@ -623,7 +623,7 @@ def test_CancelNewPubKey(Limit_Order_Submit,
                          CheckOrderOnStream,
                          Exception_Order_Cancellation,
                          Get_Order_ById,
-                         GenNewKeyAddFunds,
+                         GenNewWalletKey,
                          Verify_Order):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
@@ -638,7 +638,7 @@ def test_CancelNewPubKey(Limit_Order_Submit,
                                ordtype='Limit')
     assert isinstance(ordId, str)
     pubKey = conftest.walletsPubKeys['c_ord_tt1']
-    GenNewKeyAddFunds('c_ord_tt1', 1000000)
+    GenNewWalletKey('c_ord_tt1', 1000000)
     Exception_Order_Cancellation(market=None,
                                  trader='c_ord_tt1',
                                  orderId=ordId, errMsg="cancel order failure")
