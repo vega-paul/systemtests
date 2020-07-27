@@ -108,7 +108,7 @@ async def test_MarginLevel_StoppedFOK(Market_Order_Submit,
                          initMargin=78943,
                          searchLev=72364,
                          collRelLev=92100)
-    assert GetPartyAccountBal('margt_1', 'Margin', 'VUSD') == '78943'
+    assert GetPartyAccountBal('margt_1', 'Margin', 'VUSD') == '0'
 
 
 '''
