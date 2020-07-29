@@ -14,39 +14,48 @@ MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 MarketID_1 = 'LBXRA65PN4FN5HBWRI2YBCOYDG2PBGYU'
 
 tradersBTCBal = {}
+traders = ['c_ord_tt1', 'c_ord_tt2',
+           'c_ord_tt3',
+           'c_ord_tt4', 'c_ord_tt5',
+           'c_ord_tt6']
+
+
+def pytest_namespace():
+    return {'VUSD_ID': None}
 
 
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd, GetAccBalance,
                                 wallet_create_auth,
-                                traders=['c_ord_tt1', 'c_ord_tt2',
-                                         'c_ord_tt3',
-                                         'c_ord_tt4', 'c_ord_tt5',
-                                         'c_ord_tt6']):
+                                DepositAsset,
+                                FindAssetId):
+    pytest.VUSD_ID = FindAssetId('VUSD')
     for trader in traders:
-        token = wallet_create_auth(trader, conftest.good_pass)
-        req = trd.NotifyTraderAccountRequest(
-            notif=vega.NotifyTraderAccount(traderID=token, amount=10000000)
-        )
-        response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert response.submitted
-        conftest.walletsPubKeys[trader] = token
-        print(trader, " - ", token)
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        # req = trd.NotifyTraderAccountRequest(
+        #     notif=vega.NotifyTraderAccount(traderID=token, amount=10000000)
+        # )
+        # response = grpc_stub_trd.NotifyTraderAccount(req)
+        # assert response.submitted
+        conftest.walletsPubKeys[trader] = pubKey
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId=pytest.VUSD_ID,
+                     amount=10000000)
+        print(trader, " - ", pubKey)
     tradersBTCBal['c_ord_tt6'] = GetAccBalance(
-        market='!', trader='c_ord_tt6', asset="BTC")
+        market='!', trader='c_ord_tt6', asset=pytest.VUSD_ID)
     print(tradersBTCBal['c_ord_tt6'])
     conftest.walletsPubKeys['c_ord_tt7'] = binascii.b2a_hex(os.urandom(64))
 
 
-'''
-User Submits a GTC order.
-Order is Active before being Cancelled.
-Order status is set to Cancelled.
-'''
-
-
 def test_CancelGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
                         Cancel_Order, Get_Order_ById):
+    """
+    User Submits a GTC order.
+    Order is Active before being Cancelled.
+    Order status is set to Cancelled.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
                                    trader='c_ord_tt6',
@@ -64,15 +73,13 @@ def test_CancelGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
     assert response.get('status') == conftest.statusStrD['Cancelled']
 
 
-'''
-User Submits a GTT order.
-Order is Active before being Cancelled.
-Order status is set to Cancelled.
-'''
-
-
 def test_CancelGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                         Cancel_Order, Get_Order_ById):
+    """
+    User Submits a GTT order.
+    Order is Active before being Cancelled.
+    Order status is set to Cancelled.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10,
                                    price=40, side='Sell',
                                    trader='c_ord_tt6',
@@ -90,19 +97,17 @@ def test_CancelGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
     time.sleep(3)
     response = Get_Order_ById(ordId)
     assert response.get('status') == conftest.statusStrD['Cancelled']
-
-
-'''
-User Submits a GTT order.
-Order is Active before being Cancelled.
-Order status is set to Cancelled.
-User Cancels the order for the second time.
-'''
 
 
 def test_CancelCancelledOrder(CheckOrderOnStream, Limit_Order_Submit,
                               Cancel_Order, Get_Order_ById,
                               Exception_Order_Cancellation):
+    """
+    User Submits a GTT order.
+    Order is Active before being Cancelled.
+    Order status is set to Cancelled.
+    User Cancels the order for the second time.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10,
                                    price=40, side='Sell',
                                    trader='c_ord_tt6',
@@ -127,15 +132,13 @@ def test_CancelCancelledOrder(CheckOrderOnStream, Limit_Order_Submit,
     assert response.get('status') == conftest.statusStrD['Cancelled']
 
 
-'''
-User Submits IOC order that is PartiallyFilled.
-User attempts to Cancel IOC order and it fails.
-'''
-
-
 def test_CancelPartiallyFilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                        Market_Order_Submit, Cancel_Order,
                                        Get_Order_ById):
+    """
+    User Submits IOC order that is PartiallyFilled.
+    User attempts to Cancel IOC order and it fails.
+    """
     Limit_Order_Submit(market=MarketID, size=5, price=41,
                        side='Sell',
                        trader='c_ord_tt3',
@@ -156,16 +159,14 @@ def test_CancelPartiallyFilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
     assert response.get('status') == conftest.statusStrD['PartiallyFilled']
 
 
-'''
-User Submits a GTC order.
-Order is PartiallyFilled by another order.
-User successfully cancels GTC order.
-'''
-
-
 def test_CancelPartiallyFilledGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
                                        Cancel_Order, Market_Order_Submit,
                                        Get_Order_ById):
+    """
+    User Submits a GTC order.
+    Order is PartiallyFilled by another order.
+    User successfully cancels GTC order.
+    """
     ord_ref = Limit_Order_Submit(market=MarketID, size=50,
                                  price=25, side='Buy',
                                  trader='c_ord_tt1',
@@ -187,15 +188,13 @@ def test_CancelPartiallyFilledGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
     assert response.get('status') == conftest.statusStrD['Cancelled']
 
 
-'''
-User Submits a GTC order.
-Order is Filled by another order.
-User is unable to Cancel Filled order.
-'''
-
-
 def test_CancelFilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                               Cancel_Order, Get_Order_ById):
+    """
+    User Submits a GTC order.
+    Order is Filled by another order.
+    User is unable to Cancel Filled order.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10, price=40,
                                    side='Buy',
                                    trader='c_ord_tt4',
@@ -223,15 +222,13 @@ def test_CancelFilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
     assert response.get('status') == conftest.statusStrD['Filled']
 
 
-'''
-User Submits a GTT order.
-Order is Filled by another order.
-User is unable to Cancel Filled order.
-'''
-
-
 def test_CancelFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                               Cancel_Order, Get_Order_ById):
+    """
+    User Submits a GTT order.
+    Order is Filled by another order.
+    User is unable to Cancel Filled order.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10,
                                    price=41,
                                    side='Buy',
@@ -261,16 +258,14 @@ def test_CancelFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
     assert response.get('status') == conftest.statusStrD['Filled']
 
 
-'''
-User Submits an IOC order.
-Order is Filled by another order.
-User is unable to Cancel Filled order.
-'''
-
-
 def test_CancelFilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
                               Market_Order_Submit,
                               Cancel_Order, Get_Order_ById):
+    """
+    User Submits an IOC order.
+    Order is Filled by another order.
+    User is unable to Cancel Filled order.
+    """
     Limit_Order_Submit(market=MarketID, size=5,
                        price=41,
                        side='Sell',
@@ -296,16 +291,14 @@ def test_CancelFilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
     assert response.get('status') == conftest.statusStrD['Filled']
 
 
-'''
-User Submits a FOK order.
-Order is Filled by another order.
-User is unable to Cancel Filled order.
-'''
-
-
 def test_CancelFilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
                               CheckOrderOnStream,
                               Cancel_Order, Get_Order_ById):
+    """
+    User Submits a FOK order.
+    Order is Filled by another order.
+    User is unable to Cancel Filled order.
+    """
     Limit_Order_Submit(market=MarketID, size=15, price=42,
                        side='Buy',
                        trader='c_ord_tt4',
@@ -327,14 +320,12 @@ def test_CancelFilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
     assert response.get('status') == conftest.statusStrD['Filled']
 
 
-'''
-User Submits a IOC order that is not Filled.
-User is unable to Cancel Stopped order.
-'''
-
-
 def test_CancelStoppedIOC(CheckOrderOnStream, Market_Order_Submit,
                           Cancel_Order, Get_Order_ById):
+    """
+    User Submits a IOC order that is not Filled.
+    User is unable to Cancel Stopped order.
+    """
     ord_ref = Market_Order_Submit(market=MarketID, size=100,
                                   side='Buy',
                                   trader='c_ord_tt1',
@@ -624,6 +615,7 @@ def test_CancelNewPubKey(Limit_Order_Submit,
                          Exception_Order_Cancellation,
                          Get_Order_ById,
                          GenNewWalletKey,
+                         DepositAsset,
                          Verify_Order):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
@@ -638,7 +630,12 @@ def test_CancelNewPubKey(Limit_Order_Submit,
                                ordtype='Limit')
     assert isinstance(ordId, str)
     pubKey = conftest.walletsPubKeys['c_ord_tt1']
-    GenNewWalletKey('c_ord_tt1', 1000000)
+    newpubKey = GenNewWalletKey('c_ord_tt1')
+    DepositAsset(partyId='c_ord_tt1',
+                 pubKey=newpubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=1000000)
+
     Exception_Order_Cancellation(market=None,
                                  trader='c_ord_tt1',
                                  orderId=ordId, errMsg="cancel order failure")

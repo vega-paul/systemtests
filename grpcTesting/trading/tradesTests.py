@@ -3,11 +3,15 @@ import pytest
 import time
 from google.protobuf.json_format import MessageToJson
 from grpcTesting import conftest
-from proto import vega
 from proto.api import trading as trd
 
 vt_req = trd.VegaTimeResponse()
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
+
+
+def pytest_namespace():
+    return {'VUSD_ID': None}
+
 
 traders = ['tt_1', 'tt_2', 'tt_7',
            'tt_8', 'tt_9', 'tt_10',
@@ -19,71 +23,94 @@ traders = ['tt_1', 'tt_2', 'tt_7',
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
                                 GetActiveNetworkOrder,
-                                ):
+                                FindAssetId,
+                                DepositAsset):
+    pytest.VUSD_ID = FindAssetId('VUSD')
     for trader in traders:
-        token = wallet_create_auth(trader, conftest.good_pass)
-        req = trd.NotifyTraderAccountRequest(
-            notif=vega.NotifyTraderAccount(traderID=token, amount=10000000)
-        )
-        response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert (str(response).rstrip('\n') == "submitted: true")
-        conftest.walletsPubKeys[trader] = token
-        print(trader, "- ", token)
-    token = wallet_create_auth('tt_3', conftest.good_pass)
-    req = trd.NotifyTraderAccountRequest(
-        notif=vega.NotifyTraderAccount(traderID=token, amount=10000000)
-    )
-    response = grpc_stub_trd.NotifyTraderAccount(req)
-    assert (str(response).rstrip('\n') == "submitted: true")
-    conftest.walletsPubKeys['tt_3'] = token
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        # req = trd.NotifyTraderAccountRequest(
+        #     notif=vega.NotifyTraderAccount(traderID=token, amount=10000000)
+        # )
+        # response = grpc_stub_trd.NotifyTraderAccount(req)
+        # assert (str(response).rstrip('\n') == "submitted: true")
+        conftest.walletsPubKeys[trader] = pubKey
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId=pytest.VUSD_ID,
+                     amount=10000000)
+        print(trader, "- ", pubKey)
+    pubKey = wallet_create_auth('tt_3', conftest.good_pass)
+    # req = trd.NotifyTraderAccountRequest(
+    #     notif=vega.NotifyTraderAccount(traderID=token, amount=10000000)
+    # )
+    # response = grpc_stub_trd.NotifyTraderAccount(req)
+    # assert (str(response).rstrip('\n') == "submitted: true")
+    conftest.walletsPubKeys['tt_3'] = pubKey
+    DepositAsset(partyId='tt_3',
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=10000000)
 
-    token = wallet_create_auth('tt_4', conftest.good_pass)
-    req = trd.NotifyTraderAccountRequest(
-        notif=vega.NotifyTraderAccount(traderID=token, amount=500000)
-    )
-    response = grpc_stub_trd.NotifyTraderAccount(req)
-    assert (str(response).rstrip('\n') == "submitted: true")
-    conftest.walletsPubKeys['tt_4'] = token
+    pubKey = wallet_create_auth('tt_4', conftest.good_pass)
+    # req = trd.NotifyTraderAccountRequest(
+    #     notif=vega.NotifyTraderAccount(traderID=token, amount=500000)
+    # )
+    # response = grpc_stub_trd.NotifyTraderAccount(req)
+    # assert (str(response).rstrip('\n') == "submitted: true")
+    conftest.walletsPubKeys['tt_4'] = pubKey
+    DepositAsset(partyId='tt_4',
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=500000)
+    pubKey = wallet_create_auth('tt_5', conftest.good_pass)
+    # req = trd.NotifyTraderAccountRequest(
+    #     # notif=vega.NotifyTraderAccount(traderID=token, amount=1000)
+    #     notif=vega.NotifyTraderAccount(traderID=token, amount=100)
+    # )
+    # response = grpc_stub_trd.NotifyTraderAccount(req)
+    # assert (str(response).rstrip('\n') == "submitted: true")
+    conftest.walletsPubKeys['tt_5'] = pubKey
+    DepositAsset(partyId='tt_5',
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=100)
 
-    token = wallet_create_auth('tt_5', conftest.good_pass)
-    req = trd.NotifyTraderAccountRequest(
-        # notif=vega.NotifyTraderAccount(traderID=token, amount=1000)
-        notif=vega.NotifyTraderAccount(traderID=token, amount=100)
-    )
-    response = grpc_stub_trd.NotifyTraderAccount(req)
-    assert (str(response).rstrip('\n') == "submitted: true")
-    conftest.walletsPubKeys['tt_5'] = token
+    pubKey = wallet_create_auth('tt_15', conftest.good_pass)
+    # req = trd.NotifyTraderAccountRequest(
+    #     # notif=vega.NotifyTraderAccount(traderID=token, amount=1000)
+    #     notif=vega.NotifyTraderAccount(traderID=token, amount=100)
+    # )
+    # response = grpc_stub_trd.NotifyTraderAccount(req)
+    # assert (str(response).rstrip('\n') == "submitted: true")
+    conftest.walletsPubKeys['tt_15'] = pubKey
+    DepositAsset(partyId='tt_15',
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=100)
 
-    token = wallet_create_auth('tt_15', conftest.good_pass)
-    req = trd.NotifyTraderAccountRequest(
-        # notif=vega.NotifyTraderAccount(traderID=token, amount=1000)
-        notif=vega.NotifyTraderAccount(traderID=token, amount=100)
-    )
-    response = grpc_stub_trd.NotifyTraderAccount(req)
-    assert (str(response).rstrip('\n') == "submitted: true")
-    conftest.walletsPubKeys['tt_15'] = token
-
-    token = wallet_create_auth('tt_6', conftest.good_pass)
-    req = trd.NotifyTraderAccountRequest(
-        notif=vega.NotifyTraderAccount(traderID=token, amount=100000000)
-    )
-    response = grpc_stub_trd.NotifyTraderAccount(req)
-    assert (str(response).rstrip('\n') == "submitted: true")
-    conftest.walletsPubKeys['tt_6'] = token
+    pubKey = wallet_create_auth('tt_6', conftest.good_pass)
+    # req = trd.NotifyTraderAccountRequest(
+    #     notif=vega.NotifyTraderAccount(traderID=token, amount=100000000)
+    # )
+    # response = grpc_stub_trd.NotifyTraderAccount(req)
+    # assert (str(response).rstrip('\n') == "submitted: true")
+    conftest.walletsPubKeys['tt_6'] = pubKey
+    DepositAsset(partyId='tt_6',
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=100000000)
     for trder in conftest.walletsPubKeys:
         print(trder, "- ", conftest.walletsPubKeys[trder])
     yield
     assert GetActiveNetworkOrder() is None
 
 
-'''
-GTC order is matched with another GTC order.
-'''
-
-
 def test_TradeGTC_ToGTC(grpc_stub_trd_data, CheckOrderOnStream,
                         Limit_Order_Submit,
                         CheckTradeByOrderId):
+    """
+    GTC order is matched with another GTC order.
+    """
     Limit_Order_Submit(market=MarketID,
                        size=19,
                        price=100,
@@ -116,15 +143,13 @@ def test_TradeGTC_ToGTC(grpc_stub_trd_data, CheckOrderOnStream,
     )
 
 
-'''
-GTT order is matched with another GTT order
-'''
-
-
 def test_TradeGTT_ToGTT(grpc_stub_trd_data,
                         Limit_Order_Submit,
                         CheckOrderOnStream,
                         CheckTradeByOrderId):
+    """
+    GTT order is matched with another GTT order
+    """
     Limit_Order_Submit(market=MarketID,
                        size=50,
                        price=100,
@@ -426,12 +451,12 @@ def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                                ) == 1
     CheckNetworkOrder(partyId='tt_5', side='Sell')
     CheckPositionsForParty('tt_5', openVolume=0, unrealisedPNL=0,
-                           realisedPNL=-100, averageEntryPrice=0)
-    CheckTraderAcctBal('tt_5', 'VUSD',
+                           realisedPNL=-102, averageEntryPrice=0)
+    CheckTraderAcctBal('tt_5', pytest.VUSD_ID,
                        'General', 0)
     CheckMarketAcctBal(marketId=MarketID,
                        acctype='Insurance',
-                       asset='VUSD',
+                       asset=pytest.VUSD_ID,
                        balance='0')
     AssertMarkPrice(MarketID, '100')
     AssertLastTrade(marketId=MarketID,
@@ -506,13 +531,13 @@ def test_CloseOutTraderSellOrders(Limit_Order_Submit,
                                ) == 1
     CheckNetworkOrder(partyId='tt_15', side='Buy')
     CheckPositionsForParty('tt_15', openVolume=0, unrealisedPNL=0,
-                           realisedPNL=-100, averageEntryPrice=0)
-    CheckTraderAcctBal('tt_15', 'VUSD',
+                           realisedPNL=-102, averageEntryPrice=0)
+    CheckTraderAcctBal('tt_15', pytest.VUSD_ID,
                        'General', 0)
     CheckMarketAcctBal(marketId=MarketID,
                        acctype='Insurance',
-                       asset='VUSD',
-                       balance='100')
+                       asset=pytest.VUSD_ID,
+                       balance='102')
     AssertMarkPrice(MarketID, '20')
     AssertLastTrade(marketId=MarketID,
                     price='50',
@@ -666,6 +691,7 @@ def test_TradeGTT_ToIOC(grpc_stub_trd_data,
         tforce='GTT',
         ordtype='Limit')
     assert ord_id is not None
+    time.sleep(2)
     assert CheckTradeByOrderId(
         direction='sell',
         orderId=ord_id,

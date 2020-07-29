@@ -18,6 +18,10 @@ traders = ['george', 'test_trader_1',
            'test_trader_7']
 
 
+def pytest_namespace():
+    return {'VUSD_ID': None}
+
+
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
@@ -25,15 +29,14 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                                 FindAssetId,
                                 DepositAsset
                                 ):
-    vusd_id = FindAssetId('VUSD')
+    pytest.VUSD_ID = FindAssetId('VUSD')
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         conftest.walletsPubKeys[trader] = pubKey
         DepositAsset(partyId=trader,
                      pubKey=pubKey,
-                     assetId=vusd_id,
-                     amount=10000000,
-                     symbol='VUSD')
+                     assetId=pytest.VUSD_ID,
+                     amount=10000000)
         conftest.orders[trader] = []
         print(trader, " - ", pubKey)
     # response = grpc_stub_trd_data.Markets(Empty())

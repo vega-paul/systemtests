@@ -178,6 +178,10 @@ message Order {
   // Versioning support for amends, orders start at version 1 and increment
   // after each successful amend
   uint64 version = 16;
+
+  // used internally, for orders submitted during auctions
+  // to keep track which auction batch this order falls under (required for fees calculation)
+  uint64 batchID = 17;
 }
 
 message OrderCancellationConfirmation {
@@ -188,6 +192,21 @@ message OrderConfirmation {
     Order order = 1;
     repeated Trade trades = 2;
     repeated Order passiveOrdersAffected = 3;
+}
+
+// Whenever a change to the book occurs during an auction, this message will be used
+// to emit an event with the indicative price/volume per market
+message AuctionIndicativeState {
+  // The market this state is related to
+  string marketID = 1;
+  // The Indicative Uncrossing Price is the price at which all trades would occur if we uncrossed the auction now.
+  uint64 indicativePrice = 2;
+  // The Indicative Uncrossing Volume is the volume available at the Indicative crossing price if we uncrossed the auction now.
+  uint64 indicativeVolume = 3;
+  // The timestamp at which the auction started
+  int64 auctionStart = 4;
+  // The timestamp at which the auction is meant to stop.
+  int64 auctionEnd = 5;
 }
 
 // Set when an order has an issue
@@ -412,11 +431,6 @@ enum ChainStatus {
   // Note: ChainStatus does not exist in GraphQL.
 }
 
-message NotifyTraderAccount {
-  string traderID = 1;
-  uint64 amount = 2;
-}
-
 message Withdraw {
   string partyID = 1;
   uint64 amount = 2;
@@ -586,6 +600,10 @@ message MarketData {
   int64 timestamp = 8;
   // the sum of the size of all positions greater than 0.
   uint64 openInterest = 9;
+  // time in seconds until the end of the auction (0 if currently not in auction period)
+  int64 auctionEnd = 10;
+  // time until next auction (used in FBA's) - currently always 0
+  int64 auctionStart = 11;
 }
 
 message ErrorDetail {

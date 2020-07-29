@@ -1,8 +1,6 @@
 import pytest
 import time
 from grpcTesting import conftest
-from proto import vega
-from proto.api import trading as trd
 
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 MarketID_1 = 'LBXRA65PN4FN5HBWRI2YBCOYDG2PBGYU'
@@ -16,7 +14,7 @@ def pytest_namespace():
 def createWallets_topUpAccounts(grpc_stub_trd, wallet_create_auth,
                                 DepositAsset, FindAssetId,
                                 traders=['test_trader_8', 'test_trader_9']):
-    vusd_id = FindAssetId('VUSD')
+    pytest.VUSD_ID= FindAssetId('VUSD')
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         # req = trd.NotifyTraderAccountRequest(
@@ -28,17 +26,20 @@ def createWallets_topUpAccounts(grpc_stub_trd, wallet_create_auth,
         conftest.walletsPubKeys[trader] = pubKey
         DepositAsset(partyId=trader,
                      pubKey=pubKey,
-                     assetId=vusd_id,
-                     amount=10000000,
-                     symbol='VUSD')
+                     assetId=pytest.VUSD_ID,
+                     amount=10000000)
         print(trader, " - ", pubKey)
     pubKey = wallet_create_auth('nf_1_trader', conftest.good_pass)
-    req = trd.NotifyTraderAccountRequest(
-        notif=vega.NotifyTraderAccount(traderID=pubKey, amount=1)
-    )
-    response = grpc_stub_trd.NotifyTraderAccount(req)
-    assert response.submitted
+    # req = trd.NotifyTraderAccountRequest(
+    #     notif=vega.NotifyTraderAccount(traderID=pubKey, amount=1)
+    # )
+    # response = grpc_stub_trd.NotifyTraderAccount(req)
+    # assert response.submitted
     conftest.walletsPubKeys['nf_1_trader'] = pubKey
+    DepositAsset(partyId='nf_1_trader',
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=1)
     print('nf_1_trader', " - ", pubKey)
 
 
@@ -378,7 +379,7 @@ def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
                                        Get_Order_ByRef,
                                        CheckOrderOnStream,
                                        Verify_Order,
-                                       GetAccBalance):
+                                       DepositAsset):
     # vusd_bal = GetAccBalance(
     #    market="!", trader='nf_1_trader', asset="VUSD"
     # )
@@ -391,6 +392,10 @@ def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
                                 tforce='GTT',
                                 expireInSecs=60)
     time.sleep(5)
+    DepositAsset(partyId='nf_1_trader',
+                 pubKey=conftest.walletsPubKeys[voter],
+                 assetId='VOTE',
+                 amount=10000000)
     AddWalletFunds('nf_1_trader', 10000000)
     time.sleep(2)
     order = Get_Order_ByRef(ordRef)

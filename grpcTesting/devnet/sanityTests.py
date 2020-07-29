@@ -20,6 +20,10 @@ traders = ['test_trader_1',
 conftest.ENV = 'devnet'
 
 
+def pytest_namespace():
+    return {'VUSD_ID': None}
+
+
 @pytest.fixture(scope='module')
 def event_loop():
     loop = asyncio.get_event_loop()
@@ -51,16 +55,22 @@ def party_votes_sub(pubKey, grpc_stub_trd_data):
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
-                                ):
+                                FindAssetId,
+                                DepositAsset):
+    pytest.VUSD_ID = FindAssetId('VUSD')
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        req = trd.NotifyTraderAccountRequest(
-            notif=vega.NotifyTraderAccount(traderID=pubKey,
-                                           amount=1000000000000)
-        )
-        response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert response.submitted
+        # req = trd.NotifyTraderAccountRequest(
+        #     notif=vega.NotifyTraderAccount(traderID=pubKey,
+        #                                    amount=1000000000000)
+        # )
+        # response = grpc_stub_trd.NotifyTraderAccount(req)
+        # assert response.submitted
         conftest.walletsPubKeys[trader] = pubKey
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId=pytest.VUSD_ID,
+                     amount=1000000000000)
         conftest.orders[trader] = []
         print(trader, " - ", pubKey)
 

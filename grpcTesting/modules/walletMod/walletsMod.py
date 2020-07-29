@@ -309,15 +309,6 @@ def GenNewWalletKey(grpc_stub_trd):
         r = wcli.generatekey(conftest.good_pass, meta)
         conftest.walletsPubKeys[trader] = r.json()["key"].get('pub')
         return conftest.walletsPubKeys[trader]
-        # print(walletsPubKeys[trader])
-        # req = trd.NotifyTraderAccountRequest(
-        #     notif=vega_pb2.NotifyTraderAccount(
-        #         traderID=conftest.walletsPubKeys[trader],
-        #         amount=amount)
-        # )
-        # response = grpc_stub_trd.NotifyTraderAccount(req)
-        # assert str(response).rstrip('\n') == "submitted: true"
-
     return _GenNewWalletKey
 
 
@@ -325,13 +316,13 @@ def GenNewWalletKey(grpc_stub_trd):
 def AddWalletFunds(grpc_stub_trd, wallet_create_auth):
     def _AddWalletFunds(trader, amount):
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        req = trd.NotifyTraderAccountRequest(
-            notif=vega_pb2.NotifyTraderAccount(
-                traderID=pubKey,
-                amount=amount)
-        )
-        response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert str(response).rstrip('\n') == "submitted: true"
+        # req = trd.NotifyTraderAccountRequest(
+        #     notif=vega_pb2.NotifyTraderAccount(
+        #         traderID=pubKey,
+        #         amount=amount)
+        # )
+        # response = grpc_stub_trd.NotifyTraderAccount(req)
+        # assert str(response).rstrip('\n') == "submitted: true"
         conftest.walletsPubKeys[trader] = pubKey
 
     return _AddWalletFunds

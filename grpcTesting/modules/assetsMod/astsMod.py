@@ -68,7 +68,7 @@ def DepositAsset(grpc_stub_trd, GetAccBalance,
                       pubKey=None,
                       assetId=None,
                       amount=None,
-                      symbol=None):
+                      invalidDeposit=None):
         response = FaucetClient().deposit(pubKey=pubKey,
                                           asset=assetId,
                                           amount=amount)
@@ -77,8 +77,8 @@ def DepositAsset(grpc_stub_trd, GetAccBalance,
         print(partyId, " - ", pubKey, " - ", response)
         assert str(response).rstrip('\n') == '{"success":true}'
         conftest.walletsPubKeys[partyId] = pubKey
-        if symbol:
-            assetId = symbol
+        if invalidDeposit:
+            return False
         assert GetAccBalance(market='!',
                              trader=partyId,
                              asset=assetId) is not None

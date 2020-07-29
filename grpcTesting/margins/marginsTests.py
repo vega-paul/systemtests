@@ -13,6 +13,10 @@ MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 _executor = ThreadPoolExecutor(20)
 
 
+def pytest_namespace():
+    return {'VUSD_ID': None}
+
+
 @pytest.fixture(scope='module')
 def event_loop():
     loop = asyncio.get_event_loop()
@@ -34,22 +38,32 @@ traders = ['margt_2', 'margt_3', 'margt_4']
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
-                                traders=traders):
+                                FindAssetId,
+                                DepositAsset):
+    pytest.VUSD_ID = FindAssetId('VUSD')
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        req = trd.NotifyTraderAccountRequest(
-            notif=vega.NotifyTraderAccount(traderID=pubKey, amount=10000000)
-        )
-        response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert response.submitted
+        # req = trd.NotifyTraderAccountRequest(
+        #     notif=vega.NotifyTraderAccount(traderID=pubKey, amount=10000000)
+        # )
+        # response = grpc_stub_trd.NotifyTraderAccount(req)
+        # assert response.submitted
         conftest.walletsPubKeys[trader] = pubKey
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId=pytest.VUSD_ID,
+                     amount=10000000)
     pubKey = wallet_create_auth('margt_1', conftest.good_pass)
-    req = trd.NotifyTraderAccountRequest(
-        notif=vega.NotifyTraderAccount(traderID=pubKey, amount=100000)
-    )
-    response = grpc_stub_trd.NotifyTraderAccount(req)
-    assert response.submitted
+    # req = trd.NotifyTraderAccountRequest(
+    #     notif=vega.NotifyTraderAccount(traderID=pubKey, amount=100000)
+    # )
+    # response = grpc_stub_trd.NotifyTraderAccount(req)
+    # assert response.submitted
     conftest.walletsPubKeys['margt_1'] = pubKey
+    DepositAsset(partyId='margt_1',
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=100000)
     print('margt_1', " - ", pubKey)
 
 
@@ -104,11 +118,11 @@ async def test_MarginLevel_StoppedFOK(Market_Order_Submit,
                               status='Stopped',
                               tforce='FOK',
                               ordtype='Market') is not None
-    CheckSubMarginLevels(mlevs, asset='VUSD', maintMargin=65786,
+    CheckSubMarginLevels(mlevs, asset=pytest.VUSD_ID, maintMargin=65786,
                          initMargin=78943,
                          searchLev=72364,
                          collRelLev=92100)
-    assert GetPartyAccountBal('margt_1', 'Margin', 'VUSD') == '0'
+    assert GetPartyAccountBal('margt_1', 'Margin', pytest.VUSD_ID) == '0'
 
 
 '''

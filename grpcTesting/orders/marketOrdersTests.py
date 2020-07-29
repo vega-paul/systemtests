@@ -13,20 +13,23 @@ traders = ['george', 'test_trader_1', 'test_trader_2', 'test_trader_3',
            'test_trader_7']
 
 
+def pytest_namespace():
+    return {'VUSD_ID': None}
+
+
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
                                 DepositAsset,
                                 FindAssetId):
-    vusd_id = FindAssetId('VUSD')
+    pytest.VUSD_ID = FindAssetId('VUSD')
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         conftest.walletsPubKeys[trader] = pubKey
         DepositAsset(partyId=trader,
                      pubKey=pubKey,
-                     assetId=vusd_id,
-                     amount=10000000,
-                     symbol='VUSD')
+                     assetId=pytest.VUSD_ID,
+                     amount=10000000)
         conftest.orders[trader] = []
         print(trader, " - ", pubKey)
 
@@ -93,7 +96,7 @@ def test_FilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
     time.sleep(2)
     CheckMarginLevels(MarketID,
                       conftest.walletsPubKeys['test_trader_5'],
-                      asset='VUSD',
+                      asset=pytest.VUSD_ID,
                       initMargin='445237')
     ord_ref = Market_Order_Submit(market=MarketID, size=5,
                                   side='Sell',
@@ -113,7 +116,7 @@ def test_FilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
     AssertMarkPrice(MarketID, '100')
     CheckMarginLevels(MarketID,
                       conftest.walletsPubKeys['george'],
-                      asset='VUSD',
+                      asset=pytest.VUSD_ID,
                       initMargin='33')
 
 

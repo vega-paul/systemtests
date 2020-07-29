@@ -31,6 +31,10 @@ def party_positions_sub(pubKey, grpc_stub_trd_data):
         ppos_req, timeout=10)
 
 
+def pytest_namespace():
+    return {'VUSD_ID': None}
+
+
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
@@ -39,7 +43,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                                 FindAssetId,
                                 GenNewWalletKey,
                                 ):
-    vusd_id = FindAssetId('VUSD')
+    pytest.VUSD_ID = FindAssetId('VUSD')
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -52,9 +56,8 @@ def createWallets_topUpAccounts(grpc_stub_trd,
             newpubKey = GenNewWalletKey(trader)
             DepositAsset(partyId=trader,
                          pubKey=newpubKey,
-                         assetId=vusd_id,
-                         amount=10000000,
-                         symbol='VUSD')
+                         assetId=pytest.VUSD_ID,
+                         amount=10000000)
         else:
             # req = trd.NotifyTraderAccountRequest(
             #     notif=vega.NotifyTraderAccount(
@@ -65,9 +68,8 @@ def createWallets_topUpAccounts(grpc_stub_trd,
             conftest.walletsPubKeys[trader] = pubKey
             DepositAsset(partyId=trader,
                          pubKey=pubKey,
-                         assetId=vusd_id,
-                         amount=1000000000,
-                         symbol='VUSD')
+                         assetId=pytest.VUSD_ID,
+                         amount=1000000000)
         print(trader, " - ", conftest.walletsPubKeys[trader])
 
 

@@ -44,16 +44,14 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                                 DepositAsset,
                                 FindAssetId
                                 ):
-    vusd_id = FindAssetId('VUSD')
-    pytest.VUSD_ID = vusd_id
+    pytest.VUSD_ID = FindAssetId('VUSD')
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader,
                      pubKey=pubKey,
-                     assetId=vusd_id,
-                     amount=10000000,
-                     symbol='VUSD')
+                     assetId=pytest.VUSD_ID,
+                     amount=10000000)
         r = wcli.login(trader, conftest.good_pass)
         assert r.status_code == 200
         exist_key = wcli.getkey(conftest.walletsPubKeys[trader])
@@ -61,26 +59,23 @@ def createWallets_topUpAccounts(grpc_stub_trd,
             newpubKey = GenNewWalletKey(trader)
             DepositAsset(partyId=trader,
                          pubKey=newpubKey,
-                         assetId=vusd_id,
-                         amount=100000000,
-                         symbol='VUSD')
+                         assetId=pytest.VUSD_ID,
+                         amount=100000000)
         print(trader, " - ", conftest.walletsPubKeys[trader])
     pubKey = wallet_create_auth('amo_3', conftest.good_pass)
     conftest.walletsPubKeys['amo_3'] = pubKey
     DepositAsset(partyId='amo_3',
                  pubKey=pubKey,
-                 assetId=vusd_id,
-                 amount=500000,
-                 symbol='VUSD')
+                 assetId=pytest.VUSD_ID,
+                 amount=500000)
     print('amo_3 - ', pubKey)
 
     pubKey = wallet_create_auth('amo_5', conftest.good_pass)
     conftest.walletsPubKeys['amo_5'] = pubKey
     DepositAsset(partyId='amo_5',
                  pubKey=pubKey,
-                 assetId=vusd_id,
-                 amount=200000,
-                 symbol='VUSD')
+                 assetId=pytest.VUSD_ID,
+                 amount=200000)
     print('amo_5 - ', pubKey)
 
 
@@ -1599,7 +1594,7 @@ async def test_AmendGTTMarginCheckFail(grpc_stub_trd_data,
                                 ordRef=ord_ref_1,
                                 tforce='GTT',
                                 ordtype='Limit')
-    CheckSubMarginLevels(mlevs, asset='VUSD', maintMargin=3,
+    CheckSubMarginLevels(mlevs, asset=pytest.VUSD_ID, maintMargin=3,
                          initMargin=3, searchLev=3, collRelLev=4)
 
     Amend_Order(market=MarketID,

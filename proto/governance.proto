@@ -80,6 +80,10 @@ message NewMarketConfiguration {
   uint64 decimalPlaces = 2;
   // Optional new market meta data, tags
   repeated string metadata = 3;
+
+  // for now, just specify a time for the opening auction to last
+  int64 openingAuctionDuration = 4;
+
   // New market risk model parameters
   oneof riskParameters {
     // Simple risk model parameters, valid only if MODEL_SIMPLE is selected
@@ -234,6 +238,8 @@ enum ProposalError {
   PROPOSAL_ERROR_MISSING_BUILTIN_ASSET_FIELD = 14;
   // the contract address is missing in the ERC20 asset source
   PROPOSAL_ERROR_MISSING_ERC20_CONTRACT_ADDRESS = 15;
+  // the asset id refer to no assets in vega
+  PROPOSAL_ERROR_INVALID_ASSET = 16;
 }
 
 message Vote {

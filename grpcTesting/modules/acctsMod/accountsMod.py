@@ -17,7 +17,7 @@ def accounts_subscribe_req(grpc_stub_trd_data):
             marketID=market, partyID=pubKey, asset=asset)
         accounts_sub_req.type = conftest.accTypeDict.get('General')
         return grpc_stub_trd_data.AccountsSubscribe(
-            accounts_sub_req, timeout=10)
+            accounts_sub_req, timeout=12)
 
     return _accounts_subscribe_req
 
@@ -75,9 +75,9 @@ def CheckMarketAcctBal(grpc_stub_trd_data):
         print(jsons)
         checked = False
         for i in range(0, len(jsons['accounts'])):
-            if jsons['accounts'][i]['type'] ==\
-                    conftest.accTypeStrD.get(acctype):
-                assert jsons['accounts'][i]['asset'] == 'VUSD'
+            if jsons['accounts'][i]['type'] == \
+                    conftest.accTypeStrD.get(acctype) and \
+                    jsons['accounts'][i]['asset'] == asset:
                 assert jsons['accounts'][i]['balance'] == balance
                 checked = True
         assert checked, "No account found"
@@ -98,9 +98,9 @@ def GetPartyAccountBal(grpc_stub_trd_data):
             # print(jsons['accounts'])
             for i in range(0, len(jsons['accounts'])):
 
-                assert jsons['accounts'][i]['owner'] ==\
+                assert jsons['accounts'][i]['owner'] == \
                        conftest.walletsPubKeys[trader]
-                if jsons['accounts'][i]['type'] ==\
+                if jsons['accounts'][i]['type'] == \
                         conftest.accTypeStrD.get(accType) \
                         and jsons['accounts'][i]['asset'] == asset:
                     return jsons['accounts'][i]['balance']

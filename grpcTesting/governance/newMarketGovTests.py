@@ -28,7 +28,8 @@ def pytest_namespace():
             'MarketID_Passed': None,
             'ProposalID_Passed': None,
             'MarketID_Rejected': None,
-            'ProposalID_Rejected': None
+            'ProposalID_Rejected': None,
+            'VUSD_ID': None
             }
 
 
@@ -45,8 +46,10 @@ traders = ['pt_1', 'pt_2', 'pt_3', 'pt_4', 'pt_5', 'pt_6']
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
                                 GetAccBalance,
+                                FindAssetId,
                                 GenNewWalletKey,
-                                ):
+                                DepositAsset):
+    pytest.VUSD_ID = FindAssetId('VUSD')
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -56,26 +59,39 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         if exist_key.json()["key"].get('tainted'):
             print("Tainted key for trader: ", trader,
                   pubKey)
-            GenNewWalletKey(trader, 1000)
+            pubKey = GenNewWalletKey(trader)
+            DepositAsset(partyId=trader,
+                         pubKey=pubKey,
+                         assetId='VOTE',
+                         amount=1000)
+
         else:
-            req = trd.NotifyTraderAccountRequest(
-                notif=vega.NotifyTraderAccount(traderID=pubKey, amount=1000)
-            )
-            response = grpc_stub_trd.NotifyTraderAccount(req)
-            assert response.submitted
+            # req = trd.NotifyTraderAccountRequest(
+            #     notif=vega.NotifyTraderAccount(traderID=pubKey, amount=1000)
+            # )
+            # response = grpc_stub_trd.NotifyTraderAccount(req)
+            # assert response.submitted
             conftest.walletsPubKeys[trader] = pubKey
+            DepositAsset(partyId=trader,
+                         pubKey=pubKey,
+                         assetId='VOTE',
+                         amount=1000)
         tradersTokenBal[pubKey] = GetAccBalance(
             market="!", trader=trader, asset="VOTE"
         )
 
         print(trader, " - ", conftest.walletsPubKeys[trader])
     pubKey = wallet_create_auth('nfg_1', conftest.good_pass)
-    req = trd.NotifyTraderAccountRequest(
-        notif=vega.NotifyTraderAccount(traderID=pubKey, amount=0)
-    )
-    response = grpc_stub_trd.NotifyTraderAccount(req)
-    assert (str(response).rstrip('\n') == "submitted: true")
+    # req = trd.NotifyTraderAccountRequest(
+    #     notif=vega.NotifyTraderAccount(traderID=pubKey, amount=0)
+    # )
+    # response = grpc_stub_trd.NotifyTraderAccount(req)
+    # assert (str(response).rstrip('\n') == "submitted: true")
     conftest.walletsPubKeys['nfg_1'] = pubKey
+    DepositAsset(partyId='nfg_1',
+                 pubKey=pubKey,
+                 assetId='VOTE',
+                 amount=0)
     print('nfg_1', " - ", pubKey)
     tradersTokenBal[pubKey] = GetAccBalance(
         market="!", trader='nfg_1', asset="VOTE"
@@ -91,7 +107,7 @@ def setup_SmallerTokenAccounts(grpc_stub_trd,
                                wallet_create_auth,
                                GetAccBalance,
                                GenNewWalletKey,
-                               ):
+                               DepositAsset):
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in smalltraders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -101,26 +117,38 @@ def setup_SmallerTokenAccounts(grpc_stub_trd,
         if exist_key.json()["key"].get('tainted'):
             print("Tainted key for trader: ", trader,
                   pubKey)
-            GenNewWalletKey(trader, 1)
+            pubKey = GenNewWalletKey(trader)
+            DepositAsset(partyId=trader,
+                         pubKey=pubKey,
+                         assetId='VOTE',
+                         amount=1)
         else:
-            req = trd.NotifyTraderAccountRequest(
-                notif=vega.NotifyTraderAccount(traderID=pubKey, amount=1)
-            )
-            response = grpc_stub_trd.NotifyTraderAccount(req)
-            assert response.submitted
+            # req = trd.NotifyTraderAccountRequest(
+            #     notif=vega.NotifyTraderAccount(traderID=pubKey, amount=1)
+            # )
+            # response = grpc_stub_trd.NotifyTraderAccount(req)
+            # assert response.submitted
             conftest.walletsPubKeys[trader] = pubKey
+            DepositAsset(partyId=trader,
+                         pubKey=pubKey,
+                         assetId='VOTE',
+                         amount=1)
         tradersTokenBal[pubKey] = GetAccBalance(
             market="!", trader=trader, asset="VOTE"
         )
 
         print(trader, " - ", conftest.walletsPubKeys[trader])
     pubKey = wallet_create_auth('stok_1', conftest.good_pass)
-    req = trd.NotifyTraderAccountRequest(
-        notif=vega.NotifyTraderAccount(traderID=pubKey, amount=1)
-    )
-    response = grpc_stub_trd.NotifyTraderAccount(req)
-    assert (str(response).rstrip('\n') == "submitted: true")
+    # req = trd.NotifyTraderAccountRequest(
+    #     notif=vega.NotifyTraderAccount(traderID=pubKey, amount=1)
+    # )
+    # response = grpc_stub_trd.NotifyTraderAccount(req)
+    # assert (str(response).rstrip('\n') == "submitted: true")
     conftest.walletsPubKeys['stok_1'] = pubKey
+    DepositAsset(partyId='stok_1',
+                 pubKey=pubKey,
+                 assetId='VOTE',
+                 amount=1)
     print('stok_1', " - ", pubKey)
     tradersTokenBal[pubKey] = GetAccBalance(
         market="!", trader='stok_1', asset="VOTE"
@@ -135,7 +163,8 @@ mediumtraders = ['pt_13', 'pt_14', 'pt_15', 'pt_16', 'pt_17', 'pt_18']
 def setup_MediumTokenAccounts(grpc_stub_trd,
                               wallet_create_auth,
                               GetAccBalance,
-                              GenNewWalletKey,
+                              DepositAsset,
+                              GenNewWalletKey
                               ):
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in mediumtraders:
@@ -146,14 +175,22 @@ def setup_MediumTokenAccounts(grpc_stub_trd,
         if exist_key.json()["key"].get('tainted'):
             print("Tainted key for trader: ", trader,
                   pubKey)
-            GenNewWalletKey(trader, 100)
+            pubKey = GenNewWalletKey(trader)
+            DepositAsset(partyId=trader,
+                         pubKey=pubKey,
+                         assetId='VOTE',
+                         amount=100)
         else:
-            req = trd.NotifyTraderAccountRequest(
-                notif=vega.NotifyTraderAccount(traderID=pubKey, amount=100)
-            )
-            response = grpc_stub_trd.NotifyTraderAccount(req)
-            assert response.submitted
+            # req = trd.NotifyTraderAccountRequest(
+            #     notif=vega.NotifyTraderAccount(traderID=pubKey, amount=100)
+            # )
+            # response = grpc_stub_trd.NotifyTraderAccount(req)
+            # assert response.submitted
             conftest.walletsPubKeys[trader] = pubKey
+            DepositAsset(partyId=trader,
+                         pubKey=pubKey,
+                         assetId='VOTE',
+                         amount=100)
         tradersTokenBal[pubKey] = GetAccBalance(
             market="!", trader=trader, asset="VOTE"
         )
@@ -238,7 +275,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         ins_base='GBP',
         ins_quote='USD',
         f_maturity='2020-08-30T22:59:59Z',
-        f_asset='VUSD',
+        f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
@@ -280,7 +317,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         ins_base='GBP',
         ins_quote='USD',
         f_maturity='2020-08-30T22:59:59Z',
-        f_asset='VUSD',
+        f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
@@ -338,7 +375,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         ins_quote='USD',
 
         f_maturity='2020-08-30T22:59:59Z',
-        f_asset='VUSD',
+        f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
@@ -397,7 +434,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         ins_quote='USD',
 
         f_maturity='2020-08-30T22:59:59Z',
-        f_asset='VUSD',
+        f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
@@ -455,7 +492,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         ins_base='GBP',
         ins_quote='USD',
         f_maturity='2020-08-30T22:59:59Z',
-        f_asset='VUSD',
+        f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
@@ -512,7 +549,7 @@ async def test_Vote_N_Decline(grpc_stub_trd_data,
         ins_quote='USD',
 
         f_maturity='2020-08-30T22:59:59Z',
-        f_asset='VUSD',
+        f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
@@ -583,7 +620,7 @@ async def test_Vote_Y_Enacted_Fail(grpc_stub_trd_data,
         ins_quote='USD',
 
         f_maturity='2019-08-30T22:59:59Z',
-        f_asset='VUSD',
+        f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
@@ -635,7 +672,7 @@ async def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
         ins_base='GBP',
         ins_quote='USD',
         f_maturity='2020-08-30T22:59:59Z',
-        f_asset='VUSD',
+        f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
@@ -714,7 +751,7 @@ async def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
         ins_base='GBP',
         ins_quote='USD',
         f_maturity='2020-08-30T22:59:59Z',
-        f_asset='VUSD',
+        f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
@@ -803,7 +840,7 @@ async def test_NewMarketRejectNoStake(grpc_stub_trd_data,
         ins_base='GBP',
         ins_quote='USD',
         f_maturity='2020-08-30T22:59:59Z',
-        f_asset='VUSD',
+        f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
@@ -847,7 +884,7 @@ async def test_NewMarketValidProposal(grpc_stub_trd_data,
         ins_base='GBP',
         ins_quote='USD',
         f_maturity='2020-08-30T22:59:59Z',
-        f_asset='VUSD',
+        f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
@@ -1000,7 +1037,7 @@ async def test_NewMarketCustomTickSizeOrder(
         ins_base='GBP',
         ins_quote='USD',
         f_maturity='2020-08-30T22:59:59Z',
-        f_asset='VUSD',
+        f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
@@ -1070,7 +1107,7 @@ async def test_NewMarketOpenSingleTok(grpc_stub_trd_data,
         ins_base='GBP',
         ins_quote='USD',
         f_maturity='2020-08-30T22:59:59Z',
-        f_asset='VUSD',
+        f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
@@ -1120,7 +1157,7 @@ async def test_Vote_Y_SmallHolder(grpc_stub_trd_data,
         ins_base='GBP',
         ins_quote='USD',
         f_maturity='2020-08-30T22:59:59Z',
-        f_asset='VUSD',
+        f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
@@ -1191,7 +1228,7 @@ async def test_Vote_Y_Medium_N_SmallHolder(
         ins_base='GBP',
         ins_quote='USD',
         f_maturity='2020-08-30T22:59:59Z',
-        f_asset='VUSD',
+        f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
@@ -1225,7 +1262,6 @@ async def test_Vote_Y_Medium_N_SmallHolder(
                                partyId='pt_1') is not None
 
 
-@pytest.mark.topup
 @pytest.mark.asyncio
 async def test_Vote_TopUpSmallDuringVote(
         grpc_stub_trd_data,
@@ -1237,7 +1273,7 @@ async def test_Vote_TopUpSmallDuringVote(
         GetAccBalance,
         Vote_Registered_Proposal,
         GetPartyAccountBal,
-        AddWalletFunds
+        DepositAsset
 ):
     ref = conftest.stringRand(15)
     print(ref)
@@ -1259,7 +1295,7 @@ async def test_Vote_TopUpSmallDuringVote(
         ins_base='GBP',
         ins_quote='USD',
         f_maturity='2020-08-30T22:59:59Z',
-        f_asset='VUSD',
+        f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
@@ -1289,7 +1325,12 @@ async def test_Vote_TopUpSmallDuringVote(
                                         voteYN=vote[1])
     # wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in ['pt_7', 'pt_8', 'pt_9']:
-        AddWalletFunds(trader, 200)
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        DepositAsset(partyId=trader,
+                     pubKey=conftest.walletsPubKeys[trader],
+                     assetId='VOTE',
+                     amount=200)
+        # AddWalletFunds(trader, 200)
         # time.sleep(1)
         # tradersTokenBal[pubKey] = GetAccBalance(
         #     market="!", trader=trader, asset="VOTE"
@@ -1359,7 +1400,7 @@ async def test_Vote_YN_NoFunds_Proposal(
         ins_base='GBP',
         ins_quote='USD',
         f_maturity='2020-08-30T22:59:59Z',
-        f_asset='VUSD',
+        f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
@@ -1430,7 +1471,7 @@ def test_NewMarketInvalidParty(NewMarket_Proposal_Chain_Submission,
         ins_base='GBP',
         ins_quote='USD',
         f_maturity='2020-08-30T22:59:59Z',
-        f_asset='VUSD',
+        f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
@@ -1476,7 +1517,7 @@ def test_InvalidEnactTime(grpc_stub_trd_data,
         ins_base='GBP',
         ins_quote='USD',
         f_maturity='2020-08-30T22:59:59Z',
-        f_asset='VUSD',
+        f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
@@ -1621,13 +1662,13 @@ Vote is accepted.
 '''
 
 
-@pytest.mark.nostake
 @pytest.mark.asyncio
 async def test_Vote_No_Stake_AddFunds(CheckVoteForProposalId,
                                       Vote_Proposal_Chain_Submission,
                                       Vote_Registered_Proposal,
+                                      wallet_create_auth,
                                       grpc_stub_trd_data,
-                                      AddWalletFunds):
+                                      DepositAsset):
     vstrm = await asyncio.get_event_loop().run_in_executor(
         _executor,
         party_votes_sub,
@@ -1637,7 +1678,12 @@ async def test_Vote_No_Stake_AddFunds(CheckVoteForProposalId,
                                           trader='nfg_1',
                                           propID=pytest.ProposalID_Open,
                                           voteYN='N') is False
-    AddWalletFunds('nfg_1', 1000)
+    pubKey = wallet_create_auth('nfg_1', conftest.good_pass)
+    DepositAsset(partyId='nfg_1',
+                 pubKey=pubKey,
+                 assetId='VOTE',
+                 amount=1000)
+    #AddWalletFunds('nfg_1', 1000)
     time.sleep(2)
     assert Vote_Proposal_Chain_Submission(None,
                                           trader='nfg_1',
@@ -1950,7 +1996,7 @@ async def test_NewMarketClosedProposal(grpc_stub_trd_data,
         ins_base='GBP',
         ins_quote='USD',
         f_maturity='2020-11-30T22:59:59Z',
-        f_asset='VUSD',
+        f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
@@ -1970,7 +2016,13 @@ A Limit order has been submitted on a newly Enacted market.
 
 
 @pytest.mark.order
-def test_SubmitEnactedGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
+def test_SubmitEnactedGTCOrder(CheckOrderOnStream,
+                               Limit_Order_Submit,
+                               DepositAsset):
+    DepositAsset(partyId='pt_2',
+                 pubKey=conftest.walletsPubKeys['pt_2'],
+                 assetId=pytest.VUSD_ID,
+                 amount=1000)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                                    size=21,
                                    price=22,
@@ -2024,13 +2076,18 @@ async def test_FiftyYesVoteProposal(grpc_stub_trd_data,
                                     NewMarket_Proposal_Chain_Submission,
                                     Vote_Proposal_Chain_Submission,
                                     Vote_Registered_Proposal,
+                                    wallet_create_auth,
                                     grpc_stub_trd,
                                     GetVoteCountForProposalId,
-                                    AddWalletFunds):
+                                    DepositAsset):
     for i in range(50):
         voters.add(conftest.stringRand(10))
     for voter in voters:
-        AddWalletFunds(voter, 1000)
+        pubKey = wallet_create_auth(voter, conftest.good_pass)
+        DepositAsset(partyId=voter,
+                     pubKey=pubKey,
+                     assetId='VOTE',
+                     amount=1000)
     ref = conftest.stringRand(15)
     print(ref)
     pprops = await asyncio.get_event_loop(). \
@@ -2051,7 +2108,7 @@ async def test_FiftyYesVoteProposal(grpc_stub_trd_data,
         ins_base='GBP',
         ins_quote='USD',
         f_maturity='2020-08-30T22:59:59Z',
-        f_asset='VUSD',
+        f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,

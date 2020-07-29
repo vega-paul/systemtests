@@ -31,11 +31,6 @@ class tradingStub(object):
                 request_serializer=proto_dot_api_dot_trading__pb2.AmendOrderRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.PrepareAmendOrderResponse.FromString,
                 )
-        self.NotifyTraderAccount = channel.unary_unary(
-                '/api.trading/NotifyTraderAccount',
-                request_serializer=proto_dot_api_dot_trading__pb2.NotifyTraderAccountRequest.SerializeToString,
-                response_deserializer=proto_dot_api_dot_trading__pb2.NotifyTraderAccountResponse.FromString,
-                )
         self.Withdraw = channel.unary_unary(
                 '/api.trading/Withdraw',
                 request_serializer=proto_dot_api_dot_trading__pb2.WithdrawRequest.SerializeToString,
@@ -82,13 +77,6 @@ class tradingServicer(object):
 
     def PrepareAmendOrder(self, request, context):
         """Amend an Order
-        """
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
-
-    def NotifyTraderAccount(self, request, context):
-        """Request balance increase
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -148,11 +136,6 @@ def add_tradingServicer_to_server(servicer, server):
                     servicer.PrepareAmendOrder,
                     request_deserializer=proto_dot_api_dot_trading__pb2.AmendOrderRequest.FromString,
                     response_serializer=proto_dot_api_dot_trading__pb2.PrepareAmendOrderResponse.SerializeToString,
-            ),
-            'NotifyTraderAccount': grpc.unary_unary_rpc_method_handler(
-                    servicer.NotifyTraderAccount,
-                    request_deserializer=proto_dot_api_dot_trading__pb2.NotifyTraderAccountRequest.FromString,
-                    response_serializer=proto_dot_api_dot_trading__pb2.NotifyTraderAccountResponse.SerializeToString,
             ),
             'Withdraw': grpc.unary_unary_rpc_method_handler(
                     servicer.Withdraw,
@@ -234,22 +217,6 @@ class trading(object):
         return grpc.experimental.unary_unary(request, target, '/api.trading/PrepareAmendOrder',
             proto_dot_api_dot_trading__pb2.AmendOrderRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.PrepareAmendOrderResponse.FromString,
-            options, channel_credentials,
-            call_credentials, compression, wait_for_ready, timeout, metadata)
-
-    @staticmethod
-    def NotifyTraderAccount(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.trading/NotifyTraderAccount',
-            proto_dot_api_dot_trading__pb2.NotifyTraderAccountRequest.SerializeToString,
-            proto_dot_api_dot_trading__pb2.NotifyTraderAccountResponse.FromString,
             options, channel_credentials,
             call_credentials, compression, wait_for_ready, timeout, metadata)
 
