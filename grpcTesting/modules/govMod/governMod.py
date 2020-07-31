@@ -424,7 +424,8 @@ def GetIdAssertProposal(grpc_stub_trd_data):
                     assert pprop.proposal.partyID \
                            == conftest.walletsPubKeys[partyId]
                     if reason:
-                        assert pprop.proposal.reason == reason
+                        assert pprop.proposal.reason \
+                               == conftest.proposalErrDict.get(reason)
                     return pprop.proposal.ID
             time.sleep(1)
         req = trd.GetProposalByReferenceRequest(Reference=ref)

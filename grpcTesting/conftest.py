@@ -192,6 +192,11 @@ orderErrorStrD = {
         vega_pb2.OrderError.Name(1)
 }
 
+proposalErrDict = {
+    'InvalidAsset':
+        gov.ProposalError.PROPOSAL_ERROR_INVALID_ASSET
+}
+
 
 @pytest.fixture(scope="session")
 def rp_logger(request):

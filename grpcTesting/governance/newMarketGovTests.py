@@ -1971,7 +1971,6 @@ The Proposal is Declined.
 '''
 
 
-# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1834")
 @pytest.mark.asyncio
 async def test_NewMarketClosedProposal(grpc_stub_trd_data,
                                        GetIdAssertProposal,
