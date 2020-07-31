@@ -1,12 +1,10 @@
 import base64
-import binascii
 import json
 import pytest
 import requests
 import sys
 import random
 import string
-
 
 from typing import Any, Dict, List
 from google.protobuf.json_format import MessageToJson
@@ -253,13 +251,16 @@ def wallet_sign_submit_tnx(grpc_stub_trd,
                               base64.b64encode(prep_resp.blob).decode("ascii"),
                               conftest.walletsPubKeys[trader])
         print(resp)
-        if 'data' in resp and 'sig' in resp and 'pubKey' in resp:
+        if 'sig' in resp:
             # Submit the signed transaction
             req = trd.SubmitTransactionRequest(
                 tx=vega_pb2.SignedBundle(
-                    data=base64.b64decode(resp["data"]),
-                    sig=base64.b64decode(resp["sig"]),
-                    pubKey=binascii.unhexlify(resp["pubKey"])
+                    tx=base64.b64decode(resp["tx"]),
+                    sig=vega_pb2.Signature(
+                        sig=base64.b64decode(resp["sig"].get('sig')),
+                        algo=resp["sig"].get('algo'),
+                        version=resp["sig"].get('version'))
+                    #  pubKey=binascii.unhexlify(resp["pubKey"])
                 )
             )
         else:

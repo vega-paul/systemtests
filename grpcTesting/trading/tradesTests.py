@@ -424,7 +424,7 @@ def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                                ) == 1
     CheckNetworkOrder(partyId='tt_5', side='Sell')
     CheckPositionsForParty('tt_5', openVolume=0, unrealisedPNL=0,
-                           realisedPNL=-100, averageEntryPrice=0)
+                           realisedPNL=-102, averageEntryPrice=0)
     CheckTraderAcctBal('tt_5', 'VUSD',
                        'General', 0)
     CheckMarketAcctBal(marketId=MarketID,
@@ -504,7 +504,7 @@ def test_CloseOutTraderSellOrders(Limit_Order_Submit,
                                ) == 1
     CheckNetworkOrder(partyId='tt_15', side='Buy')
     CheckPositionsForParty('tt_15', openVolume=0, unrealisedPNL=0,
-                           realisedPNL=-100, averageEntryPrice=0)
+                           realisedPNL=-102, averageEntryPrice=0)
     CheckTraderAcctBal('tt_15', 'VUSD',
                        'General', 0)
     CheckMarketAcctBal(marketId=MarketID,
@@ -664,6 +664,7 @@ def test_TradeGTT_ToIOC(grpc_stub_trd_data,
         tforce='GTT',
         ordtype='Limit')
     assert ord_id is not None
+    time.sleep(3)
     assert CheckTradeByOrderId(
         direction='sell',
         orderId=ord_id,

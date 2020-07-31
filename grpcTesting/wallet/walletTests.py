@@ -10,7 +10,6 @@ from grpcTesting import conftest
 from proto import vega
 from proto.api import trading as trd
 
-
 vt_req = trd.VegaTimeResponse()
 
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
@@ -250,31 +249,38 @@ def test_Logout_SignTnx(grpc_stub_trd, PrepSub_Market_Order):
     assert 'not logged in' in str(e_info.value)
 
 
-def test_SignTnxSubmitDifferentTrader(grpc_stub_trd,
-                                      PrepSub_Market_Order):
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
-    wcli.login('wt_1', conftest.good_pass)
-    response = PrepSub_Market_Order(MarketID, 'wt_1')
-    resp = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
-                       conftest.walletsPubKeys['wt_1'])
-    if 'signedTx' in resp.json():
-        signed_tnx = resp.json()["signedTx"]
-        req = trd.SubmitTransactionRequest(
-            tx=vega.SignedBundle(
-                data=base64.b64decode(signed_tnx.get("data")),
-                sig=base64.b64decode(signed_tnx.get("sig")),
-                pubKey=binascii.unhexlify(
-                    conftest.walletsPubKeys['wt_2'])
-            ))
-        with pytest.raises(Exception) as e_info:
-            try:
-                # Sign the tx
-                grpc_stub_trd.SubmitTransaction(req)
-            except Exception as e:
-                raise e
-        assert 'error' in str(e_info.value)
-    else:
-        assert False, resp.json()
+#
+# def test_SignTnxSubmitDifferentTrader(grpc_stub_trd,
+#                                       PrepSub_Market_Order):
+#     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+#     wcli.login('wt_1', conftest.good_pass)
+#     response = PrepSub_Market_Order(MarketID, 'wt_1')
+#     resp = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
+#                        conftest.walletsPubKeys['wt_1'])
+#     if 'signedTx' in resp.json():
+#         signed_tnx = resp.json()["signedTx"]
+#         req = trd.SubmitTransactionRequest(
+#             tx=vega.SignedBundle(
+#                 tx=base64.b64decode(signed_tnx["tx"]),
+#                 sig=vega.Signature(
+#                     sig=base64.b64decode(signed_tnx["sig"].get('sig')),
+#                     algo=signed_tnx["sig"].get('algo'),
+#                     version=signed_tnx["sig"].get('version'))
+#                 # data=base64.b64decode(signed_tnx.get("data")),
+#                 # sig=base64.b64decode(signed_tnx.get("sig")),
+#                 # pubKey=binascii.unhexlify(
+#                 #     conftest.walletsPubKeys['wt_2'])
+#             ))
+#
+#         with pytest.raises(Exception) as e_info:
+#             try:
+#                 # Sign the tx
+#                 grpc_stub_trd.SubmitTransaction(req)
+#             except Exception as e:
+#                 raise e
+#         assert 'error' in str(e_info.value)
+#     else:
+#         assert False, resp.json()
 
 
 def test_MetaUpdtFail_SignTnx(grpc_stub_trd, PrepSub_Market_Order):
@@ -351,14 +357,18 @@ def test_SignTnxInvalidSig(grpc_stub_trd, PrepSub_Market_Order,
         signed_tnx = resp.json()["signedTx"]
         req = trd.SubmitTransactionRequest(
             tx=vega.SignedBundle(
-                data=base64.b64decode(signed_tnx.get("data")),
-                sig=base64.b64decode(param_req),
-                pubKey=binascii.unhexlify(
-                    conftest.walletsPubKeys['wt_2'])
+                tx=base64.b64decode(signed_tnx["tx"]),
+                sig=vega.Signature(
+                    sig=base64.b64decode(param_req),
+                    algo=signed_tnx["sig"].get('algo'),
+                    version=signed_tnx["sig"].get('version'))
+                # data=base64.b64decode(signed_tnx.get("data")),
+                # sig=base64.b64decode(param_req),
+                # pubKey=binascii.unhexlify(
+                #     conftest.walletsPubKeys['wt_2'])
             ))
         with pytest.raises(Exception) as e_info:
             try:
-                # Sign the tx
                 grpc_stub_trd.SubmitTransaction(req)
             except Exception as e:
                 raise e
@@ -367,65 +377,73 @@ def test_SignTnxInvalidSig(grpc_stub_trd, PrepSub_Market_Order,
         assert False, resp.json()
 
 
-@pytest.mark.parametrize("param_req", [binascii.b2a_hex(os.urandom(40)),
-                                       '',
-                                       binascii.b2a_hex(os.urandom(1000))],
-                         indirect=True)
-def test_SignTnxInvalidData(grpc_stub_trd, PrepSub_Market_Order,
-                            param_req):
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
-    wcli.login('wt_2', conftest.good_pass)
-    response = PrepSub_Market_Order(MarketID, 'wt_2')
-    resp = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
-                       conftest.walletsPubKeys['wt_2'])
-    if 'signedTx' in resp.json():
-        signed_tnx = resp.json()["signedTx"]
-        req = trd.SubmitTransactionRequest(
-            tx=vega.SignedBundle(
-                data=base64.b64decode(param_req),
-                sig=base64.b64decode(signed_tnx.get("sig")),
-                pubKey=binascii.unhexlify(
-                    conftest.walletsPubKeys['wt_2'])
-            ))
-        with pytest.raises(Exception) as e_info:
-            try:
-                # Sign the tx
-                grpc_stub_trd.SubmitTransaction(req)
-            except Exception as e:
-                raise e
-        assert 'error' in str(e_info.value)
-    else:
-        assert False, resp.json()
+# @pytest.mark.parametrize("param_req", [5,
+#                                        '',
+#                                        12121212],
+#                          indirect=True)
+# def test_SignTnxInvalidVersion(grpc_stub_trd, PrepSub_Market_Order,
+#                             param_req):
+#     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+#     wcli.login('wt_2', conftest.good_pass)
+#     response = PrepSub_Market_Order(MarketID, 'wt_2')
+#     resp = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
+#                        conftest.walletsPubKeys['wt_2'])
+#     if 'signedTx' in resp.json():
+#         signed_tnx = resp.json()["signedTx"]
+#         req = trd.SubmitTransactionRequest(
+#             tx=vega.SignedBundle(
+#                 tx=base64.b64decode(signed_tnx["tx"]),
+#                 sig=vega.Signature(
+#                     sig=base64.b64decode(signed_tnx["sig"].get('sig')),
+#                     algo=signed_tnx["sig"].get('algo'),
+#                     version=param_req)
+#                 #  pubKey=binascii.unhexlify(resp["pubKey"])
+#             ))
+#             # tx=vega.SignedBundle(
+#             #     data=base64.b64decode(param_req),
+#             #     sig=base64.b64decode(signed_tnx.get("sig")),
+#             #     pubKey=binascii.unhexlify(
+#             #         conftest.walletsPubKeys['wt_2'])
+#             # ))
+#         with pytest.raises(Exception) as e_info:
+#             try:
+#                 # Sign the tx
+#                 grpc_stub_trd.SubmitTransaction(req)
+#             except Exception as e:
+#                 raise e
+#         assert 'error' in str(e_info.value)
+#     else:
+#         assert False, resp.json()
 
 
-@pytest.mark.parametrize("param_req", [binascii.b2a_hex(os.urandom(40)),
-                                       '', binascii.b2a_hex(os.urandom(1000))],
-                         indirect=True)
-def test_SignTnxInvalidPubKey(grpc_stub_trd, PrepSub_Market_Order,
-                              param_req):
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
-    wcli.login('wt_2', conftest.good_pass)
-    response = PrepSub_Market_Order(MarketID, 'wt_2')
-    resp = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
-                       conftest.walletsPubKeys['wt_2'])
-    if 'signedTx' in resp.json():
-        signed_tnx = resp.json()["signedTx"]
-        req = trd.SubmitTransactionRequest(
-            tx=vega.SignedBundle(
-                data=base64.b64decode(signed_tnx.get("data")),
-                sig=base64.b64decode(signed_tnx.get("sig")),
-                pubKey=binascii.unhexlify(
-                    param_req)
-            ))
-        with pytest.raises(Exception) as e_info:
-            try:
-                # Sign the tx
-                grpc_stub_trd.SubmitTransaction(req)
-            except Exception as e:
-                raise e
-        assert 'error' in str(e_info.value)
-    else:
-        assert False, resp.json()
+# @pytest.mark.parametrize("param_req", [binascii.b2a_hex(os.urandom(40)),
+#                          '', binascii.b2a_hex(os.urandom(1000))],
+#                          indirect=True)
+# def test_SignTnxInvalidAlgo(grpc_stub_trd, PrepSub_Market_Order,
+#                               param_req):
+#     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+#     wcli.login('wt_2', conftest.good_pass)
+#     response = PrepSub_Market_Order(MarketID, 'wt_2')
+#     resp = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
+#                        conftest.walletsPubKeys['wt_2'])
+#     if 'signedTx' in resp.json():
+#         signed_tnx = resp.json()["signedTx"]
+#         req = trd.SubmitTransactionRequest(
+#             tx=vega.SignedBundle(
+#                 data=base64.b64decode(signed_tnx.get("data")),
+#                 sig=base64.b64decode(signed_tnx.get("sig")),
+#                 pubKey=binascii.unhexlify(
+#                     param_req)
+#             ))
+#         with pytest.raises(Exception) as e_info:
+#             try:
+#                 # Sign the tx
+#                 grpc_stub_trd.SubmitTransaction(req)
+#             except Exception as e:
+#                 raise e
+#         assert 'error' in str(e_info.value)
+#     else:
+#         assert False, resp.json()
 
 
 def test_SignTnxNoData(grpc_stub_trd, PrepSub_Market_Order):
@@ -435,12 +453,21 @@ def test_SignTnxNoData(grpc_stub_trd, PrepSub_Market_Order):
     resp = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
                        conftest.walletsPubKeys['wt_2'])
     if 'signedTx' in resp.json():
-        resp.json()["signedTx"]
+        print(resp.json()["signedTx"])
         req = trd.SubmitTransactionRequest(
             tx=vega.SignedBundle(
-                data=None,
-                sig=None,
-                pubKey=None))
+                tx=None,
+                sig=vega.Signature(
+                    sig=None,
+                    algo=None,
+                    version=None)
+                #  pubKey=binascii.unhexlify(resp["pubKey"])
+            ))
+        # req = trd.SubmitTransactionRequest(
+        #     tx=vega.SignedBundle(
+        #         data=None,
+        #         sig=None,
+        #         pubKey=None))
         with pytest.raises(Exception) as e_info:
             try:
                 # Sign the tx
@@ -462,11 +489,20 @@ def test_SignTnxPubSigReverse(grpc_stub_trd, PrepSub_Market_Order):
         signed_tnx = resp.json()["signedTx"]
         req = trd.SubmitTransactionRequest(
             tx=vega.SignedBundle(
-                data=base64.b64decode(signed_tnx.get("sig")),
-                sig=base64.b64decode(signed_tnx.get("data")),
-                pubKey=binascii.unhexlify(
-                    conftest.walletsPubKeys['wt_2'])
+                tx=base64.b64decode(signed_tnx["sig"].get('sig')),
+                sig=vega.Signature(
+                    sig=base64.b64decode(signed_tnx["tx"]),
+                    algo=signed_tnx["sig"].get('algo'),
+                    version=signed_tnx["sig"].get('version'))
+                #  pubKey=binascii.unhexlify(resp["pubKey"])
             ))
+        # req = trd.SubmitTransactionRequest(
+        #     tx=vega.SignedBundle(
+        #         data=base64.b64decode(signed_tnx.get("sig")),
+        #         sig=base64.b64decode(signed_tnx.get("data")),
+        #         pubKey=binascii.unhexlify(
+        #             conftest.walletsPubKeys['wt_2'])
+        #     ))
         with pytest.raises(Exception) as e_info:
             try:
                 # Sign the tx
@@ -530,11 +566,20 @@ def test_SignTnxDifferentMarket(wallet_sign_tx, PrepSub_Market_Order,
                           conftest.walletsPubKeys['wt_2'])
     req = trd.SubmitTransactionRequest(
         tx=vega.SignedBundle(
-            data=base64.b64decode(resp["data"]),
-            sig=base64.b64decode(resp["sig"]),
-            pubKey=binascii.unhexlify(
-                conftest.walletsPubKeys['wt_2'])
-        ))
+            tx=base64.b64decode(resp["tx"]),
+            sig=vega.Signature(
+                sig=base64.b64decode(resp["sig"].get('sig')),
+                algo=resp["sig"].get('algo'),
+                version=resp["sig"].get('version'))
+        )
+    )
+    # req = trd.SubmitTransactionRequest(
+    #     tx=vega.SignedBundle(
+    #         data=base64.b64decode(resp["data"]),
+    #         sig=base64.b64decode(resp["sig"]),
+    #         pubKey=binascii.unhexlify(
+    #             conftest.walletsPubKeys['wt_2'])
+    #     ))
     resp = grpc_stub_trd.SubmitTransaction(req)
     js = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
@@ -558,11 +603,21 @@ def test_SignTnxTaintKeySubmit(grpc_stub_trd,
                       conftest.good_pass)
         req = trd.SubmitTransactionRequest(
             tx=vega.SignedBundle(
-                data=base64.b64decode(signed_tnx.get("data")),
-                sig=base64.b64decode(signed_tnx.get("sig")),
-                pubKey=binascii.unhexlify(
-                    conftest.walletsPubKeys['wt_1'])
-            ))
+                tx=base64.b64decode(signed_tnx["tx"]),
+                sig=vega.Signature(
+                    sig=base64.b64decode(signed_tnx["sig"].get('sig')),
+                    algo=signed_tnx["sig"].get('algo'),
+                    version=signed_tnx["sig"].get('version'))
+                #  pubKey=binascii.unhexlify(resp["pubKey"])
+            )
+        )
+        # req = trd.SubmitTransactionRequest(
+        #     tx=vega.SignedBundle(
+        #         data=base64.b64decode(signed_tnx.get("data")),
+        #         sig=base64.b64decode(signed_tnx.get("sig")),
+        #         pubKey=binascii.unhexlify(
+        #             conftest.walletsPubKeys['wt_1'])
+        #     ))
         resp = grpc_stub_trd.SubmitTransaction(req)
         js = json.loads(
             MessageToJson(resp, including_default_value_fields=True))
