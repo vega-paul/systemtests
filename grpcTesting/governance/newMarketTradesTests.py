@@ -87,6 +87,16 @@ def event_loop():
     loop.close()
 
 
+@pytest.fixture(scope='module')
+def party_prop_sub(grpc_stub_trd_data):
+    def _party_prop(pKey):
+        pprop_sub_req = trd.ObservePartyProposalsRequest(
+            partyID=pKey)
+        return grpc_stub_trd_data.ObservePartyProposals(
+            pprop_sub_req, timeout=20)
+    return _party_prop
+
+
 def party_proposals_sub(pubKey, grpc_stub_trd_data):
     pprop_sub_req = trd.ObservePartyProposalsRequest(
         partyID=pubKey)
@@ -108,16 +118,17 @@ async def create_Test_Proposals(
         Vote_Proposal_Chain_Submission,
         Vote_Registered_Proposal,
         GetIdAssertProposal,
+        party_prop_sub,
         grpc_stub_trd_data
 ):
     # ENACTED
     ref = conftest.stringRand(15)
     print(ref)
-    pprops = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        party_proposals_sub,
-                        conftest.walletsPubKeys['tt_1'],
-                        grpc_stub_trd_data)
+    # pprops = await asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     party_proposals_sub,
+    #                     conftest.walletsPubKeys['tt_1'],
+    #                     grpc_stub_trd_data)
     NewMarket_Proposal_Chain_Submission(
         trader='tt_1',
         ref=ref,
@@ -138,7 +149,8 @@ async def create_Test_Proposals(
         rmodp_mu=0.1,
         dec=5
     )
-    prop_id = GetIdAssertProposal(pprops,
+    strm = party_prop_sub(conftest.walletsPubKeys['tt_1'])
+    prop_id = GetIdAssertProposal(stream=strm,
                                   ref=ref,
                                   state='Open',
                                   partyId='tt_1')
@@ -154,7 +166,7 @@ async def create_Test_Proposals(
                                     trader='tt_2',
                                     propID=prop_id,
                                     voteYN='Y')
-    prop_id = GetIdAssertProposal(pprops,
+    prop_id = GetIdAssertProposal(stream=party_prop_sub,
                                   ref=ref,
                                   state='Enacted',
                                   partyId='tt_1')
