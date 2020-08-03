@@ -198,7 +198,7 @@ def party_proposals_sub(pubKey, grpc_stub_trd_data):
     pprop_sub_req = trd.ObservePartyProposalsRequest(
         partyID=pubKey)
     return grpc_stub_trd_data.ObservePartyProposals(
-        pprop_sub_req, timeout=120)
+        pprop_sub_req, timeout=60)
 
 
 def party_votes_sub(pubKey, grpc_stub_trd_data):
@@ -333,6 +333,11 @@ async def create_Test_Proposals(grpc_stub_trd_data,
                                ref=ref,
                                state='Passed',
                                partyId='pt_1') is not None
+    pprops = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        party_proposals_sub,
+                        conftest.walletsPubKeys['pt_1'],
+                        grpc_stub_trd_data)
     prop_id = GetIdAssertProposal(stream=pprops,
                                   ref=ref,
                                   state='Enacted',
