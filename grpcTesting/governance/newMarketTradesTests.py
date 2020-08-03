@@ -163,11 +163,11 @@ async def create_Test_Proposals(
                                     trader='tt_2',
                                     propID=prop_id,
                                     voteYN='Y')
-    assert GetIdAssertProposal(stream=pprops,
-                               ref=ref,
-                               state='Passed',
-                               partyId='tt_1') is not None
-    time.sleep(6)
+    # assert GetIdAssertProposal(stream=pprops,
+    #                            ref=ref,
+    #                            state='Passed',
+    #                            partyId='tt_1') is not None
+    time.sleep(7)
     assert CheckFinalProposalState(ref=ref,
                                    state='Enacted',
                                    partyId='pt_1') is not None
