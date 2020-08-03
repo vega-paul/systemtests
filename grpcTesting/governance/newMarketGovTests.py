@@ -1971,7 +1971,7 @@ async def test_NewMarketClosedProposal(grpc_stub_trd_data,
         trader='pt_1',
         ref=ref,
         tickSize=1,
-        closeTimeOffSec=10,
+        closeTimeOffSec=5,
         enactTimeOffSec=86400,
         validTimeOffSec=1,
         ins_code='CRYPTO:GBPUSD/NOV20',
@@ -1986,6 +1986,7 @@ async def test_NewMarketClosedProposal(grpc_stub_trd_data,
         rmodp_sgm=0.09,
         rmodp_mu=0.1, dec=5
     )
+    time.sleep(5)
     assert CheckFinalProposalState(
         ref=ref,
         state='Declined',
