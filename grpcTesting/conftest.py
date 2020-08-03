@@ -31,7 +31,7 @@ pytest_plugins = 'grpcTesting.modules.orderMod.ordersMod', \
 
 _executor = ThreadPoolExecutor(2)
 vt_req = trd.VegaTimeResponse()
-max_wait = 20
+max_wait = 40
 
 ENVS = {
     "devnet": {
