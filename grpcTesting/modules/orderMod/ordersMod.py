@@ -96,7 +96,7 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
 def Market_Order_Submit(grpc_stub_trd, wallet_sign_submit_tnx):
     def _Market_Order_Submit(market, size,
                              side, trader,
-                             tforce,tmode=None):
+                             tforce, tmode=None):
         req = trd.SubmitOrderRequest(
             submission=vega.OrderSubmission(marketID=market))
         req.submission.type = conftest.orderTypeDict.get('Market')
@@ -200,8 +200,9 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
                 grpc_stub_trd_data.GetVegaTime(Empty()).timestamp) \
                                            + int(expireInSecs) \
                                            * 1000000000  # 120000000000
-        #if tmode:
-        request.submission.goodFor = conftest.orderTradPerDict.get('Continuous')
+        # if tmode:
+        request.submission.goodFor =\
+            conftest.orderTradPerDict.get('Continuous')
         if trader not in conftest.walletsPubKeys:
             response = grpc_stub_trd.PrepareSubmitOrder(request)
             jsons = json.loads(
@@ -377,7 +378,7 @@ def PrepSub_Args_Order(grpc_stub_trd):
             except ValueError as e:
                 assert errMsg in str(e)
                 return
-        #if tmode:
+        # if tmode:
         req.submission.goodFor = conftest.orderTradPerDict.get('Continuous')
         with pytest.raises(ValueError) as e_info:
             try:
