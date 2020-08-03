@@ -237,11 +237,11 @@ async def create_Test_Proposals(grpc_stub_trd_data,
     ref = conftest.stringRand(15)
     print(ref)
 
-    # pprops = await asyncio.get_event_loop(). \
-    #     run_in_executor(_executor,
-    #                     party_proposals_sub,
-    #                     conftest.walletsPubKeys['pt_1'],
-    #                     grpc_stub_trd_data)
+    pprops = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        party_proposals_sub,
+                        conftest.walletsPubKeys['pt_1'],
+                        grpc_stub_trd_data)
 
     NewMarket_Proposal_Chain_Submission(
         # errMsg='abc',
@@ -266,9 +266,9 @@ async def create_Test_Proposals(grpc_stub_trd_data,
     # time.sleep(5)
     # print(pprops)
     # print(dir(pprops))
-    strm = party_prop_sub(conftest.walletsPubKeys['pt_1'])
+    # strm = party_prop_sub(conftest.walletsPubKeys['pt_1'])
     prop_id = GetIdAssertProposal(
-        stream=strm,
+        stream=pprops,
         ref=ref,
         state='Open',
         partyId='pt_1')
@@ -306,9 +306,9 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         rmodp_mu=0.1, dec=5
     )
     # time.sleep(4)
-    strm = party_prop_sub(conftest.walletsPubKeys['pt_1'])
+    # strm = party_prop_sub(conftest.walletsPubKeys['pt_1'])
     prop_id = GetIdAssertProposal(
-        stream=strm,
+        stream=pprops,
         ref=ref,
         state='Open',
         partyId='pt_1')
@@ -327,8 +327,8 @@ async def create_Test_Proposals(grpc_stub_trd_data,
                                     trader='pt_2',
                                     propID=prop_id,
                                     voteYN='Y')
-    strm = party_prop_sub(conftest.walletsPubKeys['pt_1'])
-    prop_id = GetIdAssertProposal(stream=strm,
+    # strm = party_prop_sub(conftest.walletsPubKeys['pt_1'])
+    prop_id = GetIdAssertProposal(stream=pprops,
                                   ref=ref,
                                   state='Enacted',
                                   partyId='pt_1')
@@ -364,8 +364,8 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         rmodp_sgm=0.09,
         rmodp_mu=0.1, dec=5
     )
-    strm = party_prop_sub(conftest.walletsPubKeys['pt_1'])
-    prop_id = GetIdAssertProposal(stream=strm,
+    # strm = party_prop_sub(conftest.walletsPubKeys['pt_1'])
+    prop_id = GetIdAssertProposal(stream=pprops,
                                   ref=ref,
                                   state='Open',
                                   partyId='pt_1')
