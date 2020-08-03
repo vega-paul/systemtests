@@ -194,7 +194,18 @@ orderErrorStrD = {
 
 proposalErrDict = {
     'InvalidAsset':
-        gov.ProposalError.PROPOSAL_ERROR_INVALID_ASSET
+        gov.ProposalError.PROPOSAL_ERROR_INVALID_ASSET,
+    'CloseTimeTooSoon':
+    gov.ProposalError.PROPOSAL_ERROR_CLOSE_TIME_TOO_SOON,
+    'CloseTimeTooLate':
+    gov.ProposalError.PROPOSAL_ERROR_CLOSE_TIME_TOO_LATE,
+    'EnactTimeTooSoon':
+    gov.ProposalError.PROPOSAL_ERROR_ENACT_TIME_TOO_SOON,
+    'EnactTimeTooLate':
+    gov.ProposalError.PROPOSAL_ERROR_ENACT_TIME_TOO_LATE,
+    'InsufficientTokens':
+    gov.ProposalError.PROPOSAL_ERROR_INSUFFICIENT_TOKENS
+
 }
 
 
