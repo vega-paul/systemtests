@@ -416,13 +416,13 @@ def GetIdAssertProposal(grpc_stub_trd_data):
         while time.time() - start < conftest.max_wait:
             for pprop in stream:
                 print('Pprop is: ', pprop)
-                if pprop.proposal.reference == ref and \
-                        pprop.proposal.state \
-                        == conftest.proposalStateDict.get(state):
-                    assert pprop.proposal.partyID \
-                           == conftest.walletsPubKeys[partyId]
-                    print("Found Prop in state: ", pprop.proposal.state)
-                    return pprop.proposal.ID
+                if pprop.proposal.reference == ref:
+                    if pprop.proposal.state \
+                            == conftest.proposalStateDict.get(state):
+                        assert pprop.proposal.partyID \
+                               == conftest.walletsPubKeys[partyId]
+                        print("Found Prop in state: ", pprop.proposal.state)
+                        return pprop.proposal.ID
             print("Waiting for prop: ", time.time() - start)
             time.sleep(1)
         req = trd.GetProposalByReferenceRequest(Reference=ref)
