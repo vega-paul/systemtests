@@ -329,15 +329,12 @@ async def create_Test_Proposals(grpc_stub_trd_data,
                                     propID=prop_id,
                                     voteYN='Y')
     # strm = party_prop_sub(conftest.walletsPubKeys['pt_1'])
-    assert GetIdAssertProposal(stream=pprops,
-                               ref=ref,
-                               state='Passed',
-                               partyId='pt_1') is not None
-    pprops = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        party_proposals_sub,
-                        conftest.walletsPubKeys['pt_1'],
-                        grpc_stub_trd_data)
+
+    # pprops = await asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     party_proposals_sub,
+    #                     conftest.walletsPubKeys['pt_1'],
+    #                     grpc_stub_trd_data)
     prop_id = GetIdAssertProposal(stream=pprops,
                                   ref=ref,
                                   state='Enacted',
