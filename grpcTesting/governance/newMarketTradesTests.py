@@ -3,11 +3,10 @@ from grpcTesting import conftest
 from proto.api import trading as trd
 from proto import vega
 import asyncio
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 vt_req = trd.VegaTimeResponse()
-global MarketID
-MarketID = None
 _executor = ThreadPoolExecutor(2)
 
 traders = ['tt_1', 'tt_2', 'tt_7',
@@ -20,10 +19,7 @@ traders = ['tt_1', 'tt_2', 'tt_7',
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
                                 GetActiveNetworkOrder,
-                                traders=['tt_1', 'tt_2', 'tt_7',
-                                         'tt_8', 'tt_9', 'tt_10',
-                                         'tt_11', 'tt_12', 'tt_13',
-                                         'tt_14', 'tt_16']):
+                                ):
     for trader in traders:
         token = wallet_create_auth(trader, conftest.good_pass)
         req = trd.NotifyTraderAccountRequest(
@@ -93,7 +89,8 @@ def party_prop_sub(grpc_stub_trd_data):
         pprop_sub_req = trd.ObservePartyProposalsRequest(
             partyID=pKey)
         return grpc_stub_trd_data.ObservePartyProposals(
-            pprop_sub_req, timeout=20)
+            pprop_sub_req, timeout=40)
+
     return _party_prop
 
 
@@ -118,17 +115,17 @@ async def create_Test_Proposals(
         Vote_Proposal_Chain_Submission,
         Vote_Registered_Proposal,
         GetIdAssertProposal,
-        party_prop_sub,
+        CheckFinalProposalState,
         grpc_stub_trd_data
 ):
     # ENACTED
     ref = conftest.stringRand(15)
     print(ref)
-    # pprops = await asyncio.get_event_loop(). \
-    #     run_in_executor(_executor,
-    #                     party_proposals_sub,
-    #                     conftest.walletsPubKeys['tt_1'],
-    #                     grpc_stub_trd_data)
+    pprops = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        party_proposals_sub,
+                        conftest.walletsPubKeys['tt_1'],
+                        grpc_stub_trd_data)
     NewMarket_Proposal_Chain_Submission(
         trader='tt_1',
         ref=ref,
@@ -149,8 +146,8 @@ async def create_Test_Proposals(
         rmodp_mu=0.1,
         dec=5
     )
-    strm = party_prop_sub(conftest.walletsPubKeys['tt_1'])
-    prop_id = GetIdAssertProposal(stream=strm,
+
+    prop_id = GetIdAssertProposal(stream=pprops,
                                   ref=ref,
                                   state='Open',
                                   partyId='tt_1')
@@ -166,15 +163,15 @@ async def create_Test_Proposals(
                                     trader='tt_2',
                                     propID=prop_id,
                                     voteYN='Y')
-    # strm = party_prop_sub(conftest.walletsPubKeys['tt_1'])
-    prop_id = GetIdAssertProposal(stream=strm,
-                                  ref=ref,
-                                  state='Enacted',
-                                  partyId='tt_1')
-
-    global MarketID
-    MarketID = prop_id
-    conftest.trades.MarketID = MarketID
+    assert GetIdAssertProposal(stream=pprops,
+                               ref=ref,
+                               state='Passed',
+                               partyId='tt_1') is not None
+    time.sleep(6)
+    assert CheckFinalProposalState(ref=ref,
+                                   state='Enacted',
+                                   partyId='pt_1') is not None
+    conftest.trades.MarketID = prop_id
 
 
 '''
