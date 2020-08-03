@@ -183,6 +183,7 @@ def party_prop_sub(grpc_stub_trd_data):
             partyID=pKey)
         return grpc_stub_trd_data.ObservePartyProposals(
             pprop_sub_req, timeout=20)
+
     return _party_prop
 
 
@@ -328,6 +329,10 @@ async def create_Test_Proposals(grpc_stub_trd_data,
                                     propID=prop_id,
                                     voteYN='Y')
     # strm = party_prop_sub(conftest.walletsPubKeys['pt_1'])
+    assert GetIdAssertProposal(stream=pprops,
+                               ref=ref,
+                               state='Passed',
+                               partyId='pt_1') is not None
     prop_id = GetIdAssertProposal(stream=pprops,
                                   ref=ref,
                                   state='Enacted',
