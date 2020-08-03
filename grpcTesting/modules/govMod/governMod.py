@@ -424,6 +424,16 @@ def GetIdAssertProposal(grpc_stub_trd_data):
                            == conftest.walletsPubKeys[partyId]
                     print("Found Prop in state: ", pprop.proposal.state)
                     return pprop.proposal.ID
+
+    return _GetIdAssertProposal
+
+
+@pytest.fixture(scope='module')
+def GetProposalByRef(grpc_stub_trd_data):
+    def _GetProposalByRef(
+                          ref=None,
+                          state=None,
+                          partyId=None):
         req = trd.GetProposalByReferenceRequest(Reference=ref)
         try:
             resp = grpc_stub_trd_data.GetProposalByReference(req)
@@ -446,7 +456,7 @@ def GetIdAssertProposal(grpc_stub_trd_data):
             return jsons['data']['proposal']['ID']
         return None
 
-    return _GetIdAssertProposal
+    return _GetProposalByRef
 
 
 @pytest.fixture(scope='module')

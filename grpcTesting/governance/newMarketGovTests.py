@@ -230,7 +230,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
                                 NewMarket_Proposal_Chain_Submission,
                                 Vote_Proposal_Chain_Submission,
                                 GetIdAssertProposal,
-                                party_prop_sub,
+                                GetProposalByRef,
                                 Vote_Registered_Proposal
                                 ):
     pass
@@ -334,10 +334,10 @@ async def create_Test_Proposals(grpc_stub_trd_data,
                         ref=ref,
                         state='Passed',
                         partyId='pt_1')
-    prop_id = GetIdAssertProposal(stream=pprops,
-                                  ref=ref,
-                                  state='Enacted',
-                                  partyId='pt_1')
+    time.sleep(10)
+    prop_id = GetProposalByRef(ref=ref,
+                               state='Enacted',
+                               partyId='pt_1')
     # pytest.MarketID_Enacted = mrktId
     pytest.MarketID_Enacted = prop_id
     pytest.ProposalID_Enacted = prop_id
