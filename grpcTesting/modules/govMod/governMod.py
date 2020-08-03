@@ -423,7 +423,7 @@ def GetIdAssertProposal(grpc_stub_trd_data):
                                == conftest.walletsPubKeys[partyId]
                         print("Found Prop in state: ", pprop.proposal.state)
                         return pprop.proposal.ID
-            print("Waiting for prop: ", time.time() - start)
+                print("Waiting for prop: ", time.time() - start)
             time.sleep(1)
         req = trd.GetProposalByReferenceRequest(Reference=ref)
         try:
