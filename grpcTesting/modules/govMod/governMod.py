@@ -412,9 +412,10 @@ def GetIdAssertProposal(grpc_stub_trd_data):
         # for fut in stream:
         #    print("return value is {}".format(fut.result()))
         # print(dir(stream))
-        start = time.time()
-        while time.time() - start < conftest.max_wait:
-            for pprop in stream:
+        # start = time.time()
+        # while time.time() - start < conftest.max_wait:
+        print(time.time())
+        for pprop in stream:
                 print('Pprop is: ', pprop)
                 if pprop.proposal.reference == ref:
                     if pprop.proposal.state \
@@ -423,8 +424,9 @@ def GetIdAssertProposal(grpc_stub_trd_data):
                                == conftest.walletsPubKeys[partyId]
                         print("Found Prop in state: ", pprop.proposal.state)
                         return pprop.proposal.ID
-                print("Waiting for prop: ", time.time() - start)
-            time.sleep(1)
+                print("Waiting for prop: ", ref)
+            # time.sleep(1)
+        print("Finshed on proposal stream: ", time.time())
         req = trd.GetProposalByReferenceRequest(Reference=ref)
         try:
             resp = grpc_stub_trd_data.GetProposalByReference(req)
