@@ -510,7 +510,7 @@ def test_CloseOutTraderSellOrders(Limit_Order_Submit,
     CheckMarketAcctBal(marketId=MarketID,
                        acctype='Insurance',
                        asset='VUSD',
-                       balance='100')
+                       balance='96')
     AssertMarkPrice(MarketID, '20')
     AssertLastTrade(marketId=MarketID,
                     price='50',

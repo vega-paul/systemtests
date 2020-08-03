@@ -21,6 +21,16 @@ def pytest_namespace():
             }
 
 
+@pytest.fixture(scope='module')
+def party_prop_sub(grpc_stub_trd_data):
+    def _party_prop(pKey):
+        pprop_sub_req = trd.ObservePartyProposalsRequest(
+            partyID=pKey)
+        return grpc_stub_trd_data.ObservePartyProposals(
+            pprop_sub_req, timeout=20)
+    return _party_prop
+
+
 def party_proposals_sub(pubKey, grpc_stub_trd_data):
     pprop_sub_req = trd.ObservePartyProposalsRequest(
         partyID=pubKey)
@@ -57,37 +67,38 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         print(trader, "- ", pubKey)
 
 
-@pytest.fixture(scope='module', autouse=True)
+# @pytest.fixture(scope='module', autouse=True)
 @pytest.mark.asyncio
 async def test_NewBuiltIn_Asset(grpc_stub_trd_data,
                                 NewBuiltInAsset_Proposal_Chain_Submission,
                                 Vote_Proposal_Chain_Submission,
                                 GetIdAssertProposal,
+                                party_prop_sub,
                                 Vote_Registered_Proposal
                                 ):
     # OPEN
     ref = conftest.stringRand(15)
     print(ref)
-    pprops = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        party_proposals_sub,
-                        conftest.walletsPubKeys['ta_1'],
-                        grpc_stub_trd_data)
+    # pprops = await asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     party_proposals_sub,
+    #                     conftest.walletsPubKeys['ta_1'],
+    #                     grpc_stub_trd_data)
 
     NewBuiltInAsset_Proposal_Chain_Submission(
         trader='ta_1',
         ref=ref,
-        closeTimeOffSec=30,
-        enactTimeOffSec=35,
-        validTimeOffSec=20,
+        closeTimeOffSec=15,
+        enactTimeOffSec=20,
+        validTimeOffSec=10,
         name='George Token',
         sym='GTK',
         totalSupply='1000000000',
         decimals=5
     )
-
+    strm = party_prop_sub(conftest.walletsPubKeys['ta_1'])
     prop_id = GetIdAssertProposal(
-        stream=pprops,
+        stream=strm,
         ref=ref,
         state='Open',
         partyId='ta_1')
@@ -106,8 +117,8 @@ async def test_NewBuiltIn_Asset(grpc_stub_trd_data,
                                     trader='ta_2',
                                     propID=prop_id,
                                     voteYN='Y')
-
-    asset_id = GetIdAssertProposal(stream=pprops,
+    strm = party_prop_sub(conftest.walletsPubKeys['ta_1'])
+    asset_id = GetIdAssertProposal(stream=strm,
                                    ref=ref,
                                    state='Enacted',
                                    partyId='ta_1')

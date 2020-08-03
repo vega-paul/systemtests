@@ -422,7 +422,7 @@ def GetIdAssertProposal(grpc_stub_trd_data):
                     assert pprop.proposal.partyID \
                            == conftest.walletsPubKeys[partyId]
                     return pprop.proposal.ID
-                time.sleep(1)
+            time.sleep(1)
         req = trd.GetProposalByReferenceRequest(Reference=ref)
         try:
             resp = grpc_stub_trd_data.GetProposalByReference(req)

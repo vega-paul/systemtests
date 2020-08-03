@@ -166,7 +166,8 @@ async def create_Test_Proposals(
                                     trader='tt_2',
                                     propID=prop_id,
                                     voteYN='Y')
-    prop_id = GetIdAssertProposal(stream=party_prop_sub,
+    # strm = party_prop_sub(conftest.walletsPubKeys['tt_1'])
+    prop_id = GetIdAssertProposal(stream=strm,
                                   ref=ref,
                                   state='Enacted',
                                   partyId='tt_1')
