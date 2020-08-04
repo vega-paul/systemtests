@@ -65,6 +65,7 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
         request.submission.side = conftest.sideDict.get(side)
         request.submission.size = size
         request.submission.price = price
+        request.submission.goodFor = conftest.gfDict.get('Continuous')
         if tmode:
             request.submission.goodFor = conftest.orderTradPerDict.get(tmode)
         else:
@@ -190,6 +191,7 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
         request.submission.timeInForce = conftest.tifDict.get(tforce)
         request.submission.side = conftest.sideDict.get(side)
         request.submission.size = size
+        request.submission.goodFor = conftest.gfDict.get('Continuous')
         try:
             request.submission.price = price
         except ValueError as e:
