@@ -266,7 +266,12 @@ def Amend_Order_Request(grpc_stub_trd,
         if timeInForce:
             request.amendment.timeInForce = conftest.tifDict.get(timeInForce)
         if expireInSecs:
-            request.amendment.expiresAt.value = AddSubVegaTime(expireInSecs)
+            if expireInSecs == 0:
+                request.amendment.expiresAt.value = 0
+            else:
+                newexpirytime = AddSubVegaTime(expireInSecs)
+                print(newexpirytime)
+                request.amendment.expiresAt.value = newexpirytime
         return request
 
     return _Amend_Order_Request

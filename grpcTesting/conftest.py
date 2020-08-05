@@ -12,7 +12,6 @@ import sys
 import pytest
 from pytest_reportportal import RPLogger, RPLogHandler
 
-
 from proto import (
     governance as gov,
     vega as vega_pb2
@@ -182,14 +181,22 @@ orderErrorDict = {
     'MarginCheckFailed':
         vega_pb2.OrderError.ORDER_ERROR_MARGIN_CHECK_FAILED,
     'InvalidMarketId':
-        vega_pb2.OrderError.ORDER_ERROR_INVALID_MARKET_ID
+        vega_pb2.OrderError.ORDER_ERROR_INVALID_MARKET_ID,
+    'InvalidExpiryDateTime':
+        vega_pb2.OrderError.ORDER_ERROR_INVALID_EXPIRATION_DATETIME,
+    'SelfTrading':
+        vega_pb2.OrderError.ORDER_ERROR_SELF_TRADING
 }
 
 orderErrorStrD = {
     'MarginCheckFailed':
         vega_pb2.OrderError.Name(14),
     'InvalidMarketId':
-        vega_pb2.OrderError.Name(1)
+        vega_pb2.OrderError.Name(1),
+    'InvalidExpiryDateTime':
+        vega_pb2.OrderError.Name(7),
+    'SelfTrading':
+        vega_pb2.OrderError.Name(20),
 }
 
 

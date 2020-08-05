@@ -42,16 +42,22 @@ def CheckSubMarginLevels():
                            searchLev=None,
                            collRelLev=None):
         for lev in marglevs:
+            initm = maintm = srchlev = collev = False
             print(lev)
             if lev.asset == asset:
                 if initMargin:
-                    assert int(lev.initialMargin) == initMargin
+                    if int(lev.initialMargin) == initMargin:
+                        initm = True
                 if maintMargin:
-                    assert int(lev.maintenanceMargin) == maintMargin
+                    if int(lev.maintenanceMargin) == maintMargin:
+                        maintm = True
                 if searchLev:
-                    assert int(lev.searchLevel) == searchLev
+                    if int(lev.searchLevel) == searchLev:
+                        srchlev = True
                 if collRelLev:
-                    assert int(lev.collateralReleaseLevel) == collRelLev
+                    if int(lev.collateralReleaseLevel) == collRelLev:
+                        collev = True
+            if initm and maintm and srchlev and collev:
                 return True
         return False
 
