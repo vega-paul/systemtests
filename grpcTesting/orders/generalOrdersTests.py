@@ -190,12 +190,12 @@ def test_OrdersByOrderId(grpc_stub_trd_data,
      [2, 10, 'Buy', traders[2], 'FOK']),
     indirect=True
 )
-def test_OrderByReferenceId(grpc_stub_trd_data,
-                            Limit_Order_Submit,
-                            order_param):
+def test_OrderByReference(grpc_stub_trd_data,
+                          Limit_Order_Submit,
+                          order_param):
     """
     Check that orders can be retrieved
-    with OrdersByReferenceId.
+    with OrdersByReference.
     """
     ord_ref = Limit_Order_Submit(market=MarketID,
                                  size=order_param[0],
@@ -204,8 +204,8 @@ def test_OrderByReferenceId(grpc_stub_trd_data,
                                  trader=order_param[3],
                                  tforce=order_param[4])
     time.sleep(3)
-    request = trd.OrderByReferenceIDRequest(
-        referenceID=str(ord_ref))
+    request = trd.OrderByReferenceRequest(
+        reference=str(ord_ref))
     response = grpc_stub_trd_data.OrderByReferenceID(request)
     jsons = json.loads(
         MessageToJson(

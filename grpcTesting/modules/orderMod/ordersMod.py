@@ -472,10 +472,10 @@ def CheckOrderOnStream(orders_subscribe_req,
 @pytest.fixture(scope='module')
 def Get_Order_ByRef(grpc_stub_trd_data):
     def _Get_Order_ByRef(ref_id):
-        request = trd.OrderByReferenceIDRequest(
-            referenceID=str(ref_id))
+        request = trd.OrderByReferenceRequest(
+            reference=str(ref_id))
         try:
-            response = grpc_stub_trd_data.OrderByReferenceID(request)
+            response = grpc_stub_trd_data.OrderByReference(request)
             jsons = json.loads(
                 MessageToJson(
                     response, including_default_value_fields=True))
