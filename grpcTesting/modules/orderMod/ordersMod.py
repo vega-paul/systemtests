@@ -283,7 +283,12 @@ def Amend_Order_Request(grpc_stub_trd,
         if timeInForce:
             request.amendment.timeInForce = conftest.tifDict.get(timeInForce)
         if expireInSecs:
-            request.amendment.expiresAt.value = AddSubVegaTime(expireInSecs)
+            if expireInSecs == 0:
+                request.amendment.expiresAt.value = 0
+            else:
+                newexpirytime = AddSubVegaTime(expireInSecs)
+                print(newexpirytime)
+                request.amendment.expiresAt.value = newexpirytime
         return request
 
     return _Amend_Order_Request
@@ -489,10 +494,10 @@ def CheckOrderOnStream(orders_subscribe_req,
 @pytest.fixture(scope='module')
 def Get_Order_ByRef(grpc_stub_trd_data):
     def _Get_Order_ByRef(ref_id):
-        request = trd.OrderByReferenceIDRequest(
-            referenceID=str(ref_id))
+        request = trd.OrderByReferenceRequest(
+            reference=str(ref_id))
         try:
-            response = grpc_stub_trd_data.OrderByReferenceID(request)
+            response = grpc_stub_trd_data.OrderByReference(request)
             jsons = json.loads(
                 MessageToJson(
                     response, including_default_value_fields=True))
