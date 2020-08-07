@@ -1734,7 +1734,7 @@ Original GTT order has been submitted.
 Order is modified with invalid expiry datetime.
 '''
 
-@pytest.mark.invtime
+
 def test_AmendInvalidExpiryGTT(CheckOrderOnStream,
                                Limit_Order_Submit,
                                Amend_Order,
