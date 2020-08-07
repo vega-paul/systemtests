@@ -311,6 +311,7 @@ def GenNewWalletKey(grpc_stub_trd):
         r = wcli.generatekey(conftest.good_pass, meta)
         conftest.walletsPubKeys[trader] = r.json()["key"].get('pub')
         return conftest.walletsPubKeys[trader]
+
     return _GenNewWalletKey
 
 
@@ -328,6 +329,3 @@ def AddWalletFunds(grpc_stub_trd, wallet_create_auth):
         conftest.walletsPubKeys[trader] = pubKey
 
     return _AddWalletFunds
-
-
-

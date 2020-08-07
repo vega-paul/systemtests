@@ -1,7 +1,6 @@
 import pytest
 from grpcTesting import conftest
 from proto.api import trading as trd
-from proto import vega
 import asyncio
 import time
 from concurrent.futures import ThreadPoolExecutor

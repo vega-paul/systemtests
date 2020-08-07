@@ -4,9 +4,6 @@ from grpcTesting.modules.walletMod import walletsMod as Wallet
 from concurrent.futures import ThreadPoolExecutor
 
 from grpcTesting import conftest
-from proto import (
-    vega
-)
 from proto.api import trading as trd
 
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'

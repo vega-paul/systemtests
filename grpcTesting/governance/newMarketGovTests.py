@@ -10,9 +10,6 @@ from grpcTesting.modules.walletMod import walletsMod as Wallet
 from concurrent.futures import ThreadPoolExecutor
 
 from grpcTesting import conftest, exceptionHandler
-from proto import (
-    vega
-)
 from proto.api import trading as trd
 
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS77'
@@ -1345,6 +1342,7 @@ async def test_Vote_TopUpSmallDuringVote(
     # wcli = conftest.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in ['pt_7', 'pt_8', 'pt_9']:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
+        conftest.walletsPubKeys[trader] = pubKey
         DepositAsset(partyId=trader,
                      pubKey=conftest.walletsPubKeys[trader],
                      assetId='VOTE',

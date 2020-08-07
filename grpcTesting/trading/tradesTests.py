@@ -3,7 +3,6 @@ import pytest
 import time
 from google.protobuf.json_format import MessageToJson
 from grpcTesting import conftest
-from proto import vega
 from proto.api import trading as trd
 
 vt_req = trd.VegaTimeResponse()

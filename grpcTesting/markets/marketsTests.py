@@ -5,7 +5,6 @@ import grpc
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 from grpcTesting import conftest, exceptionHandler
-from proto import vega
 from proto.api import trading as trd
 
 vt_req = trd.VegaTimeResponse()
