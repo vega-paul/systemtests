@@ -592,8 +592,7 @@ def test_AmendPriceDifferentPubKey(CheckOrderOnStream,
     DepositAsset(partyId='amo_1',
                  pubKey=newpubKey,
                  assetId=pytest.VUSD_ID,
-                 amount=100000000,
-                 symbol='VUSD')
+                 amount=100000000)
     Amend_Order(market=MarketID,
                 trader='amo_1',
                 orderId=ord_id,
@@ -1735,7 +1734,7 @@ Original GTT order has been submitted.
 Order is modified with invalid expiry datetime.
 '''
 
-
+@pytest.mark.invtime
 def test_AmendInvalidExpiryGTT(CheckOrderOnStream,
                                Limit_Order_Submit,
                                Amend_Order,

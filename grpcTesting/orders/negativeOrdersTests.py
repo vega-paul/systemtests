@@ -186,7 +186,7 @@ def test_SubmitInvalidMarketIdOrder(Limit_Order_Submit,
                                  tmode='Continuous')
     assert 'order does not exist for reference' in \
            Get_Order_ByRef(ord_ref)
-    assert GetPartyAccountBal('test_trader_8', 'VUSD',
+    assert GetPartyAccountBal('test_trader_8', pytest.VUSD_ID,
                               'Margin') is None
 
 
@@ -814,8 +814,7 @@ def test_WashGTTOrdChangeKey(Limit_Order_Submit,
     DepositAsset(partyId='test_trader_8',
                  pubKey=newpubKey,
                  assetId=pytest.VUSD_ID,
-                 amount=1000000,
-                 symbol='VUSD')
+                 amount=1000000)
     ord_ref_2 = Limit_Order_Submit(market=MarketID, size=10,
                                    price=38, side='Sell',
                                    trader='test_trader_8',
