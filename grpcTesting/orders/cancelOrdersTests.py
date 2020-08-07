@@ -7,7 +7,6 @@ import time
 from google.protobuf.json_format import MessageToJson
 
 from grpcTesting import conftest
-from proto import vega
 from proto.api import trading as trd
 
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'

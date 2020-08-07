@@ -763,6 +763,7 @@ Amends a GTT order setting it TiF to GTC:
 Result: Order Status will be set to GTC
 '''
 
+
 def test_AmendOrderGTT_ToGTC(CheckOrderOnStream,
                              Limit_Order_Submit,
                              Amend_Order,

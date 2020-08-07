@@ -14,7 +14,7 @@ def pytest_namespace():
 def createWallets_topUpAccounts(grpc_stub_trd, wallet_create_auth,
                                 DepositAsset, FindAssetId,
                                 traders=['test_trader_8', 'test_trader_9']):
-    pytest.VUSD_ID= FindAssetId('VUSD')
+    pytest.VUSD_ID = FindAssetId('VUSD')
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         # req = trd.NotifyTraderAccountRequest(
@@ -395,10 +395,10 @@ def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
                                 expireInSecs=60)
     time.sleep(5)
     DepositAsset(partyId='nf_1_trader',
-                 pubKey=conftest.walletsPubKeys[voter],
+                 pubKey=conftest.walletsPubKeys['nf_1_trader'],
                  assetId='VOTE',
                  amount=10000000)
-    AddWalletFunds('nf_1_trader', 10000000)
+    # AddWalletFunds('nf_1_trader', 10000000)
     time.sleep(2)
     order = Get_Order_ByRef(ordRef)
     print(order)

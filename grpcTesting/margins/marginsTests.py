@@ -190,7 +190,7 @@ async def test_MarginLev_PartFillGTC(grpc_stub_trd_data, CheckOrderOnStream,
                               ordtype='Limit') is not None
     time.sleep(2)
     AssertMarkPrice(MarketID, '100000')
-    CheckSubMarginLevels(mlevs, asset='VUSD', maintMargin=21052,
+    CheckSubMarginLevels(mlevs, asset=pytest.VUSD_ID, maintMargin=21052,
                          initMargin=25262,
                          searchLev=23157,
                          collRelLev=29472)
@@ -226,12 +226,12 @@ async def test_RemainOne_PartFill_IOC(Market_Order_Submit,
                               tforce='IOC',
                               ordtype='Market') is not None
 
-    CheckSubMarginLevels(mlevs, asset='VUSD', maintMargin=5530,
+    CheckSubMarginLevels(mlevs, asset=pytest.VUSD_ID, maintMargin=5530,
                          initMargin=6636,
                          searchLev=6083,
                          collRelLev=7741)
     time.sleep(2)
-    assert GetPartyAccountBal('margt_7', 'Margin', 'VUSD') == '6636'
+    assert GetPartyAccountBal('margt_7', 'Margin', pytest.VUSD_ID) == '6636'
 
 
 '''
@@ -271,7 +271,7 @@ async def test_MargLev_WashGTC(Limit_Order_Submit,
                               ordRef=ord_ref_1,
                               tforce='GTC',
                               ordtype='Limit') is not None
-    CheckSubMarginLevels(mlevs, asset='VUSD', maintMargin=52629,
+    CheckSubMarginLevels(mlevs, asset=pytest.VUSD_ID, maintMargin=52629,
                          initMargin=63154,
                          searchLev=57891,
                          collRelLev=73680)
@@ -322,4 +322,4 @@ async def test_MargLev_WashGTC(Limit_Order_Submit,
     #                    side='Sell',
     #                    trader='margt_6',
     #                    tforce='GTC')
-    assert GetPartyAccountBal('margt_8', 'Margin', 'VUSD') == '52629'
+    assert GetPartyAccountBal('margt_8', 'Margin', pytest.VUSD_ID) == '52629'

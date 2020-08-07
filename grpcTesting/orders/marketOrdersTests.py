@@ -1,7 +1,6 @@
 import time
 import pytest
 from grpcTesting import conftest
-from proto import vega
 from proto.api import trading as trd
 
 vt_req = trd.VegaTimeResponse()
