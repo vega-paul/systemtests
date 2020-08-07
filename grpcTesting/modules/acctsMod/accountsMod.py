@@ -51,6 +51,7 @@ def GetAccBalance(accounts_subscribe_req):
             market, conftest.walletsPubKeys[trader], asset)
         try:
             for acc in accs:
+                print(acc)
                 if acc.asset == asset and \
                         acc.type == conftest.accTypeDict.get('General'):
                     return acc.balance
