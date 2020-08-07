@@ -468,3 +468,29 @@ def test_PartiallyFilled_IOCOrder(CheckOrderOnStream, Limit_Order_Submit,
                  status='PartiallyFilled',
                  side='Sell',
                  kind='Limit')
+
+
+'''
+User submits a GTT order where size and price
+are too big causing Margin Check Failure.
+Order status is set to Rejected.
+'''
+
+
+def test_RejectedGTT_MarginCheckFail(CheckOrderOnStream,
+                                     Limit_Order_Submit):
+    ord_ref_1 = Limit_Order_Submit(market=MarketID,
+                                   size=500000000000,
+                                   price=220000, side='Buy',
+                                   trader='test_trader_2',
+                                   tforce='GTT',
+                                   expireInSecs=120)
+    assert CheckOrderOnStream(market=MarketID, trader='test_trader_2',
+                              size=500000000000,
+                              price=220000,
+                              status='Rejected',
+                              ordRef=ord_ref_1,
+                              tforce='GTT',
+                              ordtype='Limit',
+                              reason='MarginCheckFailed'
+                              ) is not None

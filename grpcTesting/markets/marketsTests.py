@@ -15,9 +15,12 @@ marketList = ['LBXRA65PN4FN5HBWRI2YBCOYDG2PBGYU',
               'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67']
 
 
+traders=['md_1', 'md_2', 'md_3', 'md_4', 'md_5']
+
+
 @pytest.fixture(scope='function', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
-                                wallet_create_auth, traders=['md_1', 'md_2']):
+                                wallet_create_auth):
     for trader in traders:
         token = wallet_create_auth(trader, conftest.good_pass)
         req = trd.NotifyTraderAccountRequest(
@@ -601,3 +604,28 @@ def test_MarketBestAsk(grpc_stub_trd_data,
         # assert jsons['marketData']['midPrice'] == \
         #       str(math.floor((int(jsons['marketData']['bestBidPrice']) + int(
         #           jsons['marketData']['bestOfferPrice'])) / 2))
+
+
+@pytest.mark.parametrize(
+    'order_param',
+    ([20, 50, 'Buy', traders[0], 'GTC'],
+     [3, 11, 'Buy', traders[1], 'GTC'],
+     [3, 10, 'Buy', traders[1], 'GTC']),
+    indirect=True
+)
+def test_MultiOrderBestBidAsk(grpc_stub_trd_data,
+                       Limit_Order_Submit):
+    Limit_Order_Submit(market=MarketID, size=25,
+                       price=15,
+                       side='Sell',
+                       trader='md_2',
+                       tforce='GTC')
+    time.sleep(5)
+    request = trd.MarketDataByIDRequest(marketID=MarketID)
+    response = grpc_stub_trd_data.MarketDataByID(request)
+    if response:
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
+        print(jsons)
+        assert jsons['marketData']['bestOfferPrice'] == '15'
+        assert jsons['marketData']['bestOfferVolume'] == '25'

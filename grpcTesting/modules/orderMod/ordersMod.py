@@ -479,7 +479,7 @@ def Get_Order_ByRef(grpc_stub_trd_data):
             jsons = json.loads(
                 MessageToJson(
                     response, including_default_value_fields=True))
-            return jsons
+            return jsons.get('order')
         except grpc.RpcError as e:
             return str(e)
 
@@ -499,14 +499,17 @@ def Verify_Order(grpc_stub_trd, grpc_stub_trd_data):
                       kind=None,
                       reason=None,
                       version=None):
+        print(type(order))
         print(order)
         if id:
             assert order['id'] == id, 'Order ID mismatch'
         if marketId:
+            # assert order.get('marketID') == marketId
             assert order['marketID'] == marketId, \
                 'Market ID mismatch: %s' % order['id']
         if partyId:
             if partyId in conftest.walletsPubKeys:
+                # assert order.get('partyID') == conftest.walletsPubKeys[partyId]
                 assert order['partyID'] == conftest.walletsPubKeys[partyId], \
                     'PartyId mismatch: %s' % order['id']
             else:
