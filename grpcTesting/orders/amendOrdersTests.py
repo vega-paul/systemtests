@@ -1562,7 +1562,6 @@ margin check to fail.
 
 
 # @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1766")
-@pytest.mark.am
 @pytest.mark.asyncio
 async def test_AmendGTTMarginCheckFail(grpc_stub_trd_data,
                                        CheckOrderOnStream,
@@ -1626,6 +1625,7 @@ Order is Amended.
 '''
 
 
+@pytest.mark.amall
 def test_AmendGTC_GTTAllFields(CheckOrderOnStream,
                                Limit_Order_Submit,
                                Amend_Order,
@@ -1727,3 +1727,61 @@ def test_AmendMultiGTCtoGTT(Limit_Order_Submit,
                      status='Active',
                      side=order_batch[i][2],
                      kind='Limit')
+
+
+'''
+Original GTT order has been submitted.
+Order is modified with invalid expiry datetime.
+'''
+
+
+def test_AmendInvalidExpiryGTT(CheckOrderOnStream,
+                               Limit_Order_Submit,
+                               Amend_Order,
+                               Get_Order_ById,
+                               Verify_Order):
+    ord_ref = Limit_Order_Submit(market=MarketID,
+                                 size=10,
+                                 price=50,
+                                 side='Sell',
+                                 trader='amo_2',
+                                 expireInSecs=600,
+                                 tforce='GTT')
+    ord_id = CheckOrderOnStream(market=MarketID,
+                                trader='amo_2',
+                                size=10,
+                                price=50,
+                                status='Active',
+                                ordRef=ord_ref,
+                                tforce='GTT',
+                                ordtype='Limit')
+    time.sleep(2)
+    Amend_Order(market=MarketID,
+                trader='amo_2',
+                orderId=ord_id,
+                sizeDelta=-5,
+                timeInForce='Unspecified',
+                expireInSecs=0)
+    # assert CheckOrderOnStream(market=MarketID,
+    #                           trader='amo_2',
+    #                           size=10,
+    #                           price=50,
+    #                           status='Active',
+    #                           ordRef=ord_ref,
+    #                           tforce='GTT',
+    #                           remaining=1,
+    #                           ordtype='Limit',
+    #                           amendVer='2') is not None
+    order = Get_Order_ById(ord_id)
+    Verify_Order(order, id=ord_id,
+                 marketId=MarketID,
+                 partyId='amo_2',
+                 size='10',
+                 price='50',
+                 remaining='10',
+                 tif='GTT',
+                 status='Active',
+                 side='Sell',
+                 kind='Limit',
+                 version='1',
+                 reason='InvalidExpiryDateTime')

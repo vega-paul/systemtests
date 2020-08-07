@@ -3,6 +3,7 @@ import pytest
 import time
 from google.protobuf.json_format import MessageToJson
 from grpcTesting import conftest
+from proto import vega
 from proto.api import trading as trd
 
 vt_req = trd.VegaTimeResponse()
@@ -537,7 +538,7 @@ def test_CloseOutTraderSellOrders(Limit_Order_Submit,
     CheckMarketAcctBal(marketId=MarketID,
                        acctype='Insurance',
                        asset=pytest.VUSD_ID,
-                       balance='102')
+                       balance='96')
     AssertMarkPrice(MarketID, '20')
     AssertLastTrade(marketId=MarketID,
                     price='50',
@@ -691,7 +692,7 @@ def test_TradeGTT_ToIOC(grpc_stub_trd_data,
         tforce='GTT',
         ordtype='Limit')
     assert ord_id is not None
-    time.sleep(2)
+    time.sleep(3)
     assert CheckTradeByOrderId(
         direction='sell',
         orderId=ord_id,

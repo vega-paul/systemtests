@@ -3,6 +3,7 @@ from grpcTesting import conftest
 from proto.api import trading as trd
 from proto import vega
 import asyncio
+import time
 from concurrent.futures import ThreadPoolExecutor
 
 vt_req = trd.VegaTimeResponse()
@@ -137,6 +138,17 @@ def event_loop():
     loop.close()
 
 
+@pytest.fixture(scope='module')
+def party_prop_sub(grpc_stub_trd_data):
+    def _party_prop(pKey):
+        pprop_sub_req = trd.ObservePartyProposalsRequest(
+            partyID=pKey)
+        return grpc_stub_trd_data.ObservePartyProposals(
+            pprop_sub_req, timeout=40)
+
+    return _party_prop
+
+
 def party_proposals_sub(pubKey, grpc_stub_trd_data):
     pprop_sub_req = trd.ObservePartyProposalsRequest(
         partyID=pubKey)
@@ -158,6 +170,7 @@ async def create_Test_Proposals(
         Vote_Proposal_Chain_Submission,
         Vote_Registered_Proposal,
         GetIdAssertProposal,
+        CheckFinalProposalState,
         grpc_stub_trd_data
 ):
     # ENACTED
@@ -173,7 +186,7 @@ async def create_Test_Proposals(
         ref=ref,
         tickSize=1,
         closeTimeOffSec=7,
-        enactTimeOffSec=10,
+        enactTimeOffSec=7,
         validTimeOffSec=1,
         ins_code='CRYPTO:GBPUSD/AUG20',
         ins_name='Aug 2020 GBP vs USD future',
@@ -188,7 +201,8 @@ async def create_Test_Proposals(
         rmodp_mu=0.1,
         dec=5
     )
-    prop_id = GetIdAssertProposal(pprops,
+
+    prop_id = GetIdAssertProposal(stream=pprops,
                                   ref=ref,
                                   state='Open',
                                   partyId='tt_1')
@@ -204,14 +218,15 @@ async def create_Test_Proposals(
                                     trader='tt_2',
                                     propID=prop_id,
                                     voteYN='Y')
-    prop_id = GetIdAssertProposal(pprops,
-                                  ref=ref,
-                                  state='Enacted',
-                                  partyId='tt_1')
-
-    global MarketID
-    MarketID = prop_id
-    conftest.trades.MarketID = MarketID
+    # assert GetIdAssertProposal(stream=pprops,
+    #                            ref=ref,
+    #                            state='Passed',
+    #                            partyId='tt_1') is not None
+    time.sleep(7)
+    assert CheckFinalProposalState(ref=ref,
+                                   state='Enacted',
+                                   partyId='pt_1') is not None
+    conftest.trades.MarketID = prop_id
 
 
 '''

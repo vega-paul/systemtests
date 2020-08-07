@@ -113,7 +113,6 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
         response = grpc_stub_trd.PrepareProposal(request)
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
-        print(jsons)
         assert jsons['blob'] != ''
         if trader not in conftest.walletsPubKeys:
             trader = random.choice(list(conftest.walletsPubKeys.keys()))
@@ -427,7 +426,16 @@ def GetIdAssertProposal(grpc_stub_trd_data):
                         assert pprop.proposal.reason \
                                == conftest.proposalErrDict.get(reason)
                     return pprop.proposal.ID
-            time.sleep(1)
+
+    return _GetIdAssertProposal
+
+
+@pytest.fixture(scope='module')
+def GetProposalByRef(grpc_stub_trd_data):
+    def _GetProposalByRef(
+                          ref=None,
+                          state=None,
+                          partyId=None):
         req = trd.GetProposalByReferenceRequest(Reference=ref)
         try:
             resp = grpc_stub_trd_data.GetProposalByReference(req)
@@ -450,7 +458,7 @@ def GetIdAssertProposal(grpc_stub_trd_data):
             return jsons['data']['proposal']['ID']
         return None
 
-    return _GetIdAssertProposal
+    return _GetProposalByRef
 
 
 @pytest.fixture(scope='module')

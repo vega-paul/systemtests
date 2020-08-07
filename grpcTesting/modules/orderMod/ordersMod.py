@@ -55,7 +55,8 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
                        wallet_sign_submit_tnx):
     def _Limit_Order_Submit(
             market, size, side, price,
-            trader, tforce, expireInSecs=None):
+            trader, tforce, expireInSecs=None,
+            tmode=None):
         request = trd.SubmitOrderRequest(
             submission=vega.OrderSubmission(
                 marketID=market))
@@ -64,6 +65,11 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
         request.submission.side = conftest.sideDict.get(side)
         request.submission.size = size
         request.submission.price = price
+        if tmode:
+            request.submission.goodFor = conftest.orderTradPerDict.get(tmode)
+        else:
+            request.submission.goodFor = \
+                conftest.orderTradPerDict.get('Continuous')
         request.submission.partyID = conftest.walletsPubKeys[trader]
         # print(walletsPubKeys[trader])
         if expireInSecs:
@@ -90,7 +96,7 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
 def Market_Order_Submit(grpc_stub_trd, wallet_sign_submit_tnx):
     def _Market_Order_Submit(market, size,
                              side, trader,
-                             tforce):
+                             tforce, tmode=None):
         req = trd.SubmitOrderRequest(
             submission=vega.OrderSubmission(marketID=market))
         req.submission.type = conftest.orderTypeDict.get('Market')
@@ -98,6 +104,11 @@ def Market_Order_Submit(grpc_stub_trd, wallet_sign_submit_tnx):
         req.submission.side = conftest.sideDict.get(side)
         req.submission.partyID = conftest.walletsPubKeys[trader]
         req.submission.size = size
+        if tmode:
+            req.submission.goodFor = conftest.orderTradPerDict.get(tmode)
+        else:
+            req.submission.goodFor = \
+                conftest.orderTradPerDict.get('Continuous')
         response = grpc_stub_trd.PrepareSubmitOrder(req)
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
@@ -167,7 +178,8 @@ def Exception_Order_Cancellation(grpc_stub_trd):
 def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
     def _Limit_Order_Submit_Exception(
             market, size, side, price,
-            trader, tforce, errMsg=None, expireInSecs=None):
+            trader, tforce, errMsg=None, expireInSecs=None,
+            tmode=None):
         if trader not in conftest.walletsPubKeys:
             pubKey = binascii.b2a_hex(os.urandom(64))
         else:
@@ -188,6 +200,9 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
                 grpc_stub_trd_data.GetVegaTime(Empty()).timestamp) \
                                            + int(expireInSecs) \
                                            * 1000000000  # 120000000000
+        # if tmode:
+        request.submission.goodFor =\
+            conftest.orderTradPerDict.get('Continuous')
         if trader not in conftest.walletsPubKeys:
             response = grpc_stub_trd.PrepareSubmitOrder(request)
             jsons = json.loads(
@@ -266,7 +281,12 @@ def Amend_Order_Request(grpc_stub_trd,
         if timeInForce:
             request.amendment.timeInForce = conftest.tifDict.get(timeInForce)
         if expireInSecs:
-            request.amendment.expiresAt.value = AddSubVegaTime(expireInSecs)
+            if expireInSecs == 0:
+                request.amendment.expiresAt.value = 0
+            else:
+                newexpirytime = AddSubVegaTime(expireInSecs)
+                print(newexpirytime)
+                request.amendment.expiresAt.value = newexpirytime
         return request
 
     return _Amend_Order_Request
@@ -322,6 +342,8 @@ def PrepSub_Market_Order(grpc_stub_trd):
         req.submission.timeInForce = conftest.tifDict.get('FOK')
         req.submission.partyID = conftest.walletsPubKeys[trader]
         req.submission.size = 10
+        req.submission.goodFor = \
+            conftest.orderTradPerDict.get('Continuous')
         response = grpc_stub_trd.PrepareSubmitOrder(req)
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
@@ -339,6 +361,7 @@ def PrepSub_Args_Order(grpc_stub_trd):
                                side=None,
                                size=None,
                                tif=None,
+                               tmode=None,
                                errMsg=None):
         req = trd.SubmitOrderRequest(
             submission=vega.OrderSubmission())
@@ -360,6 +383,8 @@ def PrepSub_Args_Order(grpc_stub_trd):
             except ValueError as e:
                 assert errMsg in str(e)
                 return
+        # if tmode:
+        req.submission.goodFor = conftest.orderTradPerDict.get('Continuous')
         with pytest.raises(ValueError) as e_info:
             try:
                 grpc_stub_trd.PrepareSubmitOrder(req)
@@ -467,14 +492,14 @@ def CheckOrderOnStream(orders_subscribe_req,
 @pytest.fixture(scope='module')
 def Get_Order_ByRef(grpc_stub_trd_data):
     def _Get_Order_ByRef(ref_id):
-        request = trd.OrderByReferenceIDRequest(
-            referenceID=str(ref_id))
+        request = trd.OrderByReferenceRequest(
+            reference=str(ref_id))
         try:
-            response = grpc_stub_trd_data.OrderByReferenceID(request)
+            response = grpc_stub_trd_data.OrderByReference(request)
             jsons = json.loads(
                 MessageToJson(
                     response, including_default_value_fields=True))
-            return jsons
+            return jsons.get('order')
         except grpc.RpcError as e:
             return str(e)
 

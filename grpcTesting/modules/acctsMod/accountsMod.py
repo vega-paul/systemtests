@@ -26,7 +26,7 @@ def accounts_subscribe_req(grpc_stub_trd_data):
 def transfers_subscribe_req(grpc_stub_trd_data):
     def _transfers_subscribe_req():
         return grpc_stub_trd_data.TransferResponsesSubscribe(
-            Empty(), timeout=3)
+            Empty(), timeout=5)
 
     return _transfers_subscribe_req
 
@@ -54,6 +54,24 @@ def GetAccBalance(accounts_subscribe_req):
                 if acc.asset == asset and \
                         acc.type == conftest.accTypeDict.get('General'):
                     return acc.balance
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                return None
+
+    return _GetAccBalance
+
+
+@pytest.fixture(scope='module')
+def GetSubStreamAcc():
+    def _GetAccBalance(stream, asset, acctype, bal):
+        try:
+            for acc in stream:
+                print(acc)
+                if acc.asset == asset and \
+                        acc.type == conftest.accTypeDict.get(acctype):
+                    if acc.balance == bal:
+                        return True
+            return False
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
                 return None

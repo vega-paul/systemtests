@@ -31,7 +31,7 @@ pytest_plugins = 'grpcTesting.modules.orderMod.ordersMod', \
 
 _executor = ThreadPoolExecutor(2)
 vt_req = trd.VegaTimeResponse()
-max_wait = 20
+max_wait = 40
 
 ENVS = {
     "devnet": {
@@ -182,14 +182,43 @@ orderErrorDict = {
     'MarginCheckFailed':
         vega_pb2.OrderError.ORDER_ERROR_MARGIN_CHECK_FAILED,
     'InvalidMarketId':
-        vega_pb2.OrderError.ORDER_ERROR_INVALID_MARKET_ID
+        vega_pb2.OrderError.ORDER_ERROR_INVALID_MARKET_ID,
+    'InvalidExpiryDateTime':
+        vega_pb2.OrderError.ORDER_ERROR_INVALID_EXPIRATION_DATETIME,
+    'SelfTrading':
+        vega_pb2.OrderError.ORDER_ERROR_SELF_TRADING
 }
 
 orderErrorStrD = {
     'MarginCheckFailed':
         vega_pb2.OrderError.Name(14),
     'InvalidMarketId':
-        vega_pb2.OrderError.Name(1)
+        vega_pb2.OrderError.Name(1),
+    'InvalidExpiryDateTime':
+        vega_pb2.OrderError.Name(7),
+    'SelfTrading':
+        vega_pb2.OrderError.Name(20),
+}
+
+orderTradPerDict = {
+    'Auction':
+        vega_pb2.Order.GoodFor.GOOD_FOR_AUCTION,
+    'Continuous':
+        vega_pb2.Order.GoodFor.GOOD_FOR_CONTINUOUS,
+    'ContAndAuct':
+        vega_pb2.Order.GoodFor.GOOD_FOR_AUCTION_AND_CONTINUOUS,
+    'Unspecified':
+        vega_pb2.Order.GoodFor.GOOD_FOR_UNSPECIFIED
+}
+orderTradPerStr = {
+    'Unspecified':
+        vega_pb2.Order.GoodFor.Name(0),
+    'Continuous':
+        vega_pb2.Order.GoodFor.Name(1),
+    'Auction':
+        vega_pb2.Order.GoodFor.Name(2),
+    'ContAndAuct':
+        vega_pb2.Order.GoodFor.Name(3)
 }
 
 proposalErrDict = {

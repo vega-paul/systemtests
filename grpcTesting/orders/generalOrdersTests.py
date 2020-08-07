@@ -123,7 +123,8 @@ def test_OrdersByMarket(rp_logger,
 )
 def test_OrdersByPartyId(Limit_Order_Submit,
                          grpc_stub_trd_data,
-                         order_param):
+                         order_param,
+                         OrderListHasAllFields):
     """
     Check that orders belong to the given
     PartyId using OrdersByParty.
@@ -141,8 +142,9 @@ def test_OrdersByPartyId(Limit_Order_Submit,
         MessageToJson(
             response, including_default_value_fields=True))
     for i in range(0, len(jsons['orders'])):
-        assert jsons['orders'][i].get('partyID') == \
-               conftest.walletsPubKeys[order_param[3]]
+        OrderListHasAllFields(jsons['orders'][i])
+        # assert jsons['orders'][i].get('partyID') == \
+        #        conftest.walletsPubKeys[order_param[3]]
         # assert jsons['orders'][i].get(
         #     'reference') == ord_ref
 
@@ -195,12 +197,12 @@ def test_OrdersByOrderId(grpc_stub_trd_data,
      [2, 10, 'Buy', traders[2], 'FOK']),
     indirect=True
 )
-def test_OrderByReferenceId(grpc_stub_trd_data,
-                            Limit_Order_Submit,
-                            order_param):
+def test_OrderByReference(grpc_stub_trd_data,
+                          Limit_Order_Submit,
+                          order_param, OrderHasAllFields):
     """
     Check that orders can be retrieved
-    with OrdersByReferenceId.
+    with OrdersByReference.
     """
     ord_ref = Limit_Order_Submit(market=MarketID,
                                  size=order_param[0],
@@ -209,12 +211,10 @@ def test_OrderByReferenceId(grpc_stub_trd_data,
                                  trader=order_param[3],
                                  tforce=order_param[4])
     time.sleep(3)
-    request = trd.OrderByReferenceIDRequest(
-        referenceID=str(ord_ref))
-    response = grpc_stub_trd_data.OrderByReferenceID(request)
+    request = trd.OrderByReferenceRequest(
+        reference=str(ord_ref))
+    response = grpc_stub_trd_data.OrderByReference(request)
     jsons = json.loads(
         MessageToJson(
             response, including_default_value_fields=True))
-    assert \
-        jsons.get('partyID') \
-        == conftest.walletsPubKeys[order_param[3]]
+    OrderHasAllFields(jsons)
