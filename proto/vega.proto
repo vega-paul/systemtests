@@ -76,6 +76,20 @@ message RiskResult {
   map<string, RiskFactor> predictedNextRiskFactors = 4;
 }
 
+// Market Status
+// What mode is the market currently running in
+enum MarketState {
+  // Default value, this is invalid
+  MARKET_STATE_UNSPECIFIED = 0;
+
+  // Normal trading
+  MARKET_STATE_CONTINUOUS = 1;
+
+  // Auction trading
+  MARKET_STATE_AUCTION = 2;
+}
+
+
 message Order {
 
   // Order Time in Force
@@ -154,6 +168,26 @@ message Order {
     //       - gateway/graphql/schema.graphql (enum OrderStatus)
   }
 
+  // Good for
+  // What market state can this order be accepted in
+  enum GoodFor {
+    // Default value, always invalid
+    GOOD_FOR_UNSPECIFIED = 0;
+
+    // Normal trading market
+    GOOD_FOR_CONTINUOUS = 1;
+
+    // Auction
+    GOOD_FOR_AUCTION = 2;
+
+    // used for orders where the initiating party is the network (used for distressed traders)
+    GOOD_FOR_AUCTION_AND_CONTINUOUS = 3;
+
+    // Note: If adding an enum value, add a matching entry in:
+    //       - gateway/graphql/helpers_enum.go
+    //       - gateway/graphql/schema.graphql (enum OrderType)
+  }
+
   string id = 1;
   string marketID = 2;
   string partyID = 3;
@@ -182,6 +216,9 @@ message Order {
   // used internally, for orders submitted during auctions
   // to keep track which auction batch this order falls under (required for fees calculation)
   uint64 batchID = 17;
+
+  // Used to indicate which market state this order is good for
+  GoodFor goodFor = 18;
 }
 
 message OrderCancellationConfirmation {
@@ -276,6 +313,7 @@ enum OrderError {
 
   // Order was submitted, but the party did not have enough collateral to cover the fees for the order
   ORDER_ERROR_INSUFFICIENT_FUNDS_TO_PAY_FEES = 21;
+  ORDER_ERROR_INCORRECT_MARKET_TYPE = 22;
 
   // Note: If adding an enum value, add a matching entry in:
   //       - proto/errors.go (func Error)
@@ -461,6 +499,7 @@ message OrderSubmission {
   int64 expiresAt = 8; // mandatory for GTT orders, not required for GTC, IOC, FOK
   Order.Type type = 9;
   string reference = 10;
+  Order.GoodFor goodFor = 11;
 }
 
 message OrderCancellation {
@@ -615,14 +654,43 @@ message ErrorDetail {
   string inner = 3;
 }
 
-message SignedBundle {
-  bytes data = 1;
-  bytes sig = 2;
-  oneof auth {
-    bytes address = 101;
-    bytes pubKey = 102;
+// A transaction to be sent to vega
+message Transaction {
+  // one of all the possible command, proto marshalled
+  bytes inputData = 1;
+  // a random number used to provided uniqueness and prevents
+  // against replay attack
+  uint64 nonce = 2;
+  // the sender of the transction
+  // any of the following would be valid
+  oneof from {
+    // the address of the sender
+    bytes address = 1001;
+    // the public key of the sender
+    bytes pubKey = 1002;
   }
 }
+
+// A signature to be authenticate a transaction
+// and to be verified by the vega network
+message Signature {
+  // The bytes of the signature
+  bytes sig = 1;
+  // The algorithm used to create the signature
+  string algo = 2;
+  // The version of the signature used to create the signature
+  uint64 version = 3;
+}
+
+
+// A bundle of a transaction, proto marshalled and it's signature
+message SignedBundle {
+  // the transaction, proto marshalled
+  bytes tx = 1;
+  // the signature authenticating the transaction
+  Signature sig = 2;
+}
+
 
 // The kind of the signature created by a node
 // eg: for a new asset whitelisting, withdrawal
