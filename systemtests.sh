@@ -20,6 +20,10 @@ vegawallet_dir=/tmp/vegawallet
 vegawallet_pidfile=/tmp/vegawallet.pid
 vegawallet_logfile=/tmp/vegawallet.log
 
+vegafaucet_dir=/tmp/vegafaucet
+vegafaucet_pidfile=/tmp/vegafaucet.pid
+vegafaucet_logfile=/tmp/vegafaucet.log
+
 # Config for Vega nodewallet imports
 vegaimport_dir=/tmp/vegaimport
 
@@ -28,6 +32,12 @@ nodewallet_passphrase="n0d3w4ll3t-p4ssphr4e3"
 nodewallet_passphrase_file="$(mktemp)"
 chmod 0600 "$nodewallet_passphrase_file"
 echo -n "$nodewallet_passphrase" >"$nodewallet_passphrase_file"
+
+#Confir for Vega Faucet
+faucetwallet_passphrase="f4uc3tw4ll3t-v3g4-p4ssphr4e3"
+faucetwallet_passphrase_file="$(mktemp)"
+chmod 0600 "$faucetwallet_passphrase_file"
+echo -n "$faucetwallet_passphrase" >"$faucetwallet_passphrase_file"
 
 # Config for Chain wallet: Vega
 chainwallet_vega_name="wallet-vega"
@@ -79,6 +89,16 @@ run_test() {
 	# run vega wallet
 	"$vega" wallet service run -r "$vegawallet_dir" 1>"$vegawallet_logfile" 2>&1 &
 	echo "$!" >"$vegawallet_pidfile"
+
+  # reinit vega faucet
+	rm -rf "$vegafaucet_dir"
+	cp -a "$vegafaucet_dir.backup" "$vegafaucet_dir"
+
+	#run vega faucet
+  "$vega" faucet run -r "$vegafaucet_dir" --passphrase "$faucetwallet_passphrase_file" 1>"$vegafaucet_logfile" 2>&1 &
+   echo "$!" >"$vegafaucet_pidfile"
+
+
 
 	# tendermint
 	rm -rf "$tendermint_dir" # no need to re-create the dir
@@ -147,6 +167,7 @@ run_test() {
 		echo "- $tendermint_logfile"
 		echo "- $veganode_logfile"
 		echo "- $vegawallet_logfile"
+		echo "- $vegafaucet_logfile"
 		echo
 		echo "Now run: docker exec -ti system-tests /bin/bash"
 		sleep 86400 || true
@@ -156,6 +177,7 @@ run_test() {
 	kill_proc "$veganode_pidfile"
 	kill_proc "$vegawallet_pidfile"
 	kill_proc "$tendermint_pidfile"
+	kill_proc "$vegafaucet_pidfile"
 
 	return "$code"
 }
@@ -165,10 +187,11 @@ run_tests() {
 
 	init_veganode
 	init_vegawallet
+  init_vegafaucet
 
 	codefile="$(mktemp)"
 	echo 0 >"$codefile"
-	find /grpcTesting /rest -name '*Tests.py' | grep -E "$file_regex" | sort | while read -r filename
+	find /grpcTesting /rest -path /grpcTesting/devnet -prune -name '*Tests.py' | grep -E "$file_regex" | sort | while read -r filename
 	do
 		run_test "$filename"
 		test "$?" -gt 0 && echo 1 >"$codefile"
@@ -229,6 +252,21 @@ init_vegawallet() {
 	"$vega" wallet service init -r "$vegawallet_dir" --genrsakey -f
 
 	cp -a "$vegawallet_dir" "$vegawallet_dir.backup"
+}
+
+init_vegafaucet() {
+   rm -rf "$vegafaucet_dir" && mkdir -p "$vegafaucet_dir" # dir must exist
+   output="$(mktemp)"
+	 test -n "$verbose_vegainit" && echo "Intialising vega faucet"
+	 echo "$vega" faucet init -r "$vegafaucet_dir" --passphrase "$faucetwallet_passphrase_file"
+	"$vega" faucet init -r "$vegafaucet_dir" --passphrase "$faucetwallet_passphrase_file"  | tee "$output"
+	 pubkey="$(awk '/^pubkey:/ {print $2}' "$output")"
+   rm -f "$output"
+   # Vega config file: Add the faucet pubkey
+   if test -r "$veganode_dir/config.toml" ; then
+      sed --in-place -e 's#BlockchainQueueWhitelist = .*$#BlockchainQueueWhitelist = ["'"$pubkey"'"]#' "$veganode_dir/config.toml"
+   fi
+	 cp -a "$vegafaucet_dir" "$vegafaucet_dir.backup"
 }
 
 parse_args() {

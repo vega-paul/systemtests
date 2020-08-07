@@ -5,7 +5,6 @@ import grpc
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 from grpcTesting import conftest, exceptionHandler
-from proto import vega
 from proto.api import trading as trd
 
 vt_req = trd.VegaTimeResponse()
@@ -14,20 +13,30 @@ marketList = ['LBXRA65PN4FN5HBWRI2YBCOYDG2PBGYU',
               'RTJVFCMFZZQQLLYVSXTWEN62P6AH6OCN',
               'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67']
 
-traders = ['md_1', 'md_2', 'md_3', 'md_4', 'md_5']
+
+def pytest_namespace():
+    return {'VUSD_ID': None}
 
 
 @pytest.fixture(scope='function', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
-                                wallet_create_auth):
+                                wallet_create_auth,
+                                FindAssetId,
+                                DepositAsset,
+                                traders=['md_1', 'md_2'],):
+    pytest.VUSD_ID = FindAssetId('VUSD')
     for trader in traders:
-        token = wallet_create_auth(trader, conftest.good_pass)
-        req = trd.NotifyTraderAccountRequest(
-            notif=vega.NotifyTraderAccount(traderID=token, amount=10000000)
-        )
-        response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert str(response).rstrip('\n') == "submitted: true"
-        conftest.walletsPubKeys[trader] = token
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        # req = trd.NotifyTraderAccountRequest(
+        #     notif=vega.NotifyTraderAccount(traderID=token, amount=10000000)
+        # )
+        # response = grpc_stub_trd.NotifyTraderAccount(req)
+        # assert str(response).rstrip('\n') == "submitted: true"
+        conftest.walletsPubKeys[trader] = pubKey
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId=pytest.VUSD_ID,
+                     amount=10000000)
 
 
 def test_Markets(grpc_stub_trd_data):
@@ -603,27 +612,3 @@ def test_MarketBestAsk(grpc_stub_trd_data,
         # assert jsons['marketData']['midPrice'] == \
         #       str(math.floor((int(jsons['marketData']['bestBidPrice']) + int(
         #           jsons['marketData']['bestOfferPrice'])) / 2))
-
-# @pytest.mark.parametrize(
-#     'order_param',
-#     ([20, 50, 'Buy', traders[0], 'GTC'],
-#      [3, 11, 'Buy', traders[1], 'GTC'],
-#      [3, 10, 'Buy', traders[1], 'GTC']),
-#     indirect=True
-# )
-# def test_MultiOrderBestBidAsk(grpc_stub_trd_data,
-#                        Limit_Order_Submit):
-#     Limit_Order_Submit(market=MarketID, size=25,
-#                        price=15,
-#                        side='Sell',
-#                        trader='md_2',
-#                        tforce='GTC')
-#     time.sleep(5)
-#     request = trd.MarketDataByIDRequest(marketID=MarketID)
-#     response = grpc_stub_trd_data.MarketDataByID(request)
-#     if response:
-#         jsons = json.loads(
-#             MessageToJson(response, including_default_value_fields=True))
-#         print(jsons)
-#         assert jsons['marketData']['bestOfferPrice'] == '15'
-#         assert jsons['marketData']['bestOfferVolume'] == '25'

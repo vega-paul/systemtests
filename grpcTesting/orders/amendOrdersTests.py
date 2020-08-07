@@ -14,6 +14,10 @@ MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 _executor = ThreadPoolExecutor(20)
 
 
+def pytest_namespace():
+    return {'VUSD_ID': None}
+
+
 @pytest.fixture(scope='module')
 def event_loop():
     loop = asyncio.get_event_loop()
@@ -29,51 +33,50 @@ def marginlevs_sub(market, pubKey, grpc_stub_trd_data):
         margins_sub_req, timeout=15)
 
 
+traders = ['amo_1', 'amo_2', 'amo_4',
+           'amo_6', 'amo_7', 'amo_8']
+
+
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
-                                GenNewKeyAddFunds,
-                                traders=['amo_1', 'amo_2', 'amo_4',
-                                         'amo_6', 'amo_7', 'amo_8']):
+                                GenNewWalletKey,
+                                DepositAsset,
+                                FindAssetId
+                                ):
+    pytest.VUSD_ID = FindAssetId('VUSD')
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        req = trd.NotifyTraderAccountRequest(
-            notif=vega.NotifyTraderAccount(traderID=pubKey, amount=100000000)
-        )
-        response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert response.submitted
-        conftest.walletsPubKeys[trader] = pubKey
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId=pytest.VUSD_ID,
+                     amount=10000000)
         r = wcli.login(trader, conftest.good_pass)
         assert r.status_code == 200
         exist_key = wcli.getkey(conftest.walletsPubKeys[trader])
         if exist_key.json()["key"].get('tainted'):
-            GenNewKeyAddFunds(trader, 100000000)
+            newpubKey = GenNewWalletKey(trader)
+            DepositAsset(partyId=trader,
+                         pubKey=newpubKey,
+                         assetId=pytest.VUSD_ID,
+                         amount=100000000)
         print(trader, " - ", conftest.walletsPubKeys[trader])
     pubKey = wallet_create_auth('amo_3', conftest.good_pass)
-    req = trd.NotifyTraderAccountRequest(
-        notif=vega.NotifyTraderAccount(traderID=pubKey, amount=500000)
-    )
-    response = grpc_stub_trd.NotifyTraderAccount(req)
-    assert (str(response).rstrip('\n') == "submitted: true")
     conftest.walletsPubKeys['amo_3'] = pubKey
+    DepositAsset(partyId='amo_3',
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=500000)
     print('amo_3 - ', pubKey)
 
     pubKey = wallet_create_auth('amo_5', conftest.good_pass)
-    req = trd.NotifyTraderAccountRequest(
-        notif=vega.NotifyTraderAccount(traderID=pubKey, amount=200000)
-    )
-    response = grpc_stub_trd.NotifyTraderAccount(req)
-    assert (str(response).rstrip('\n') == "submitted: true")
     conftest.walletsPubKeys['amo_5'] = pubKey
+    DepositAsset(partyId='amo_5',
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=200000)
     print('amo_5 - ', pubKey)
-
-
-'''
-Trader has submitted Market Order.
-Trader attempts to Amend the order and it fails.
-Order remains the same.
-'''
 
 
 def test_AmendMarketOrderFail(CheckOrderOnStream,
@@ -81,6 +84,11 @@ def test_AmendMarketOrderFail(CheckOrderOnStream,
                               Amend_Order,
                               Get_Order_ById,
                               Verify_Order):
+    """
+    Trader has submitted Market Order.
+    Trader attempts to Amend the order and it fails.
+    Order remains the same.
+    """
     ord_ref = Market_Order_Submit(market=MarketID,
                                   size=15,
                                   side='Buy',
@@ -111,13 +119,6 @@ def test_AmendMarketOrderFail(CheckOrderOnStream,
                  kind='Market')
 
 
-'''
-Submit Limit GTT order.
-Amend expiresAt field.
-
-'''
-
-
 @pytest.mark.parametrize("param_req", [60,
                                        90])
 def test_AmendSubExpireTimeGTTOrder(CheckOrderOnStream,
@@ -127,6 +128,10 @@ def test_AmendSubExpireTimeGTTOrder(CheckOrderOnStream,
                                     AddSubVegaTime,
                                     Verify_Order,
                                     param_req):
+    """
+    Submit Limit GTT order.
+    Amend expiresAt field.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=10,
                                    price=30,
@@ -170,20 +175,17 @@ def test_AmendSubExpireTimeGTTOrder(CheckOrderOnStream,
                  kind='Limit')
 
 
-'''
-Amends a GTT order setting the expiresAt to current
-time - 60 seconds:
-Result: Order Status will be set to Expired
-'''
-
-
 def test_AmendPastExpireNoTIFGTTOrder(CheckOrderOnStream,
                                       Limit_Order_Submit,
                                       Amend_Order,
                                       Get_Order_ById,
                                       Verify_Order
-
                                       ):
+    """
+    Amends a GTT order setting the expiresAt to current
+    time - 3 seconds:
+    Result: Order Status will be set to Expired
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=10,
                                    price=30,
@@ -198,11 +200,11 @@ def test_AmendPastExpireNoTIFGTTOrder(CheckOrderOnStream,
                                 ordRef=ord_ref_1,
                                 tforce='GTT',
                                 ordtype='Limit')
-    time.sleep(5)
+    time.sleep(8)
     Amend_Order(market=MarketID,
                 trader='amo_2',
                 orderId=ord_id,
-                expireInSecs=-3)
+                expireInSecs=-5)
     assert CheckOrderOnStream(market=MarketID,
                               trader='amo_2',
                               size=10,
@@ -226,17 +228,15 @@ def test_AmendPastExpireNoTIFGTTOrder(CheckOrderOnStream,
                  kind='Limit')
 
 
-'''
-Trader submits Buy GTC order.
-The order's price is being amended.
-Result: Order has a new Price
-'''
-
-
 def test_AmendPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                             Amend_Order,
                             Get_Order_ById,
                             Verify_Order):
+    """
+    Trader submits Buy GTC order.
+    The order's price is being amended.
+    Result: Order has a new Price
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=21,
                                    price=22,
@@ -276,17 +276,15 @@ def test_AmendPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                  kind='Limit')
 
 
-'''
-Trader submits Buy GTC order.
-Trader amends order by increasing its size.
-Result: Order has a new bigger Size
-'''
-
-
 def test_AmendSizeIncreaseGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                    Amend_Order,
                                    Get_Order_ById,
                                    Verify_Order):
+    """
+    Trader submits Buy GTC order.
+    Trader amends order by increasing its size.
+    Result: Order has a new bigger Size
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=21,
                                    price=22,
@@ -325,18 +323,16 @@ def test_AmendSizeIncreaseGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                  kind='Limit')
 
 
-'''
-Trader submits Buy GTC order.
-Trader amends order by decreasing its size.
-Result: Order has a new smaller Size
-'''
-
-
 def test_AmendSizeReduceGTCOrder(CheckOrderOnStream,
                                  Limit_Order_Submit,
                                  Amend_Order,
                                  Get_Order_ById,
                                  Verify_Order):
+    """
+    Trader submits Buy GTC order.
+    Trader amends order by decreasing its size.
+    Result: Order has a new smaller Size
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=10,
                                    price=30,
@@ -376,19 +372,17 @@ def test_AmendSizeReduceGTCOrder(CheckOrderOnStream,
                  kind='Limit')
 
 
-'''
-Trader submits Buy GTC order.
-Trader amends order by decreasing its size
-below the original size.
-Result: Order is Cancelled
-'''
-
-
 def test_AmendInvSizeGTCOrder(CheckOrderOnStream,
                               Limit_Order_Submit,
                               Amend_Order,
                               Get_Order_ById,
                               Verify_Order):
+    """
+    Trader submits Buy GTC order.
+    Trader amends order by decreasing its size
+    below the original size.
+    Result: Order is Cancelled
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=10,
                                    price=30,
@@ -428,18 +422,16 @@ def test_AmendInvSizeGTCOrder(CheckOrderOnStream,
                  kind='Limit')
 
 
-'''
-Trader submits Buy GTC order.
-Trader amends order by decreasing its size to 0.
-Result: Order is Cancelled
-'''
-
-
 def test_AmendSizeToZeroGTCOrder(CheckOrderOnStream,
                                  Limit_Order_Submit,
                                  Amend_Order,
                                  Get_Order_ById,
                                  Verify_Order):
+    """
+    Trader submits Buy GTC order.
+    Trader amends order by decreasing its size to 0.
+    Result: Order is Cancelled
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=10,
                                    price=30,
@@ -480,18 +472,16 @@ def test_AmendSizeToZeroGTCOrder(CheckOrderOnStream,
                  kind='Limit')
 
 
-'''
-Trader submits Sell GTC order.
-Different Trader tries to amends order price.
-Result: Order is not amended
-'''
-
-
 def test_AmendTraderGTCOrder(CheckOrderOnStream,
                              Limit_Order_Submit,
                              Amend_Order,
                              Get_Order_ById,
                              Verify_Order):
+    """
+    Trader submits Sell GTC order.
+    Different Trader tries to amends order price.
+    Result: Order is not amended
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=10,
                                    price=30,
@@ -522,18 +512,16 @@ def test_AmendTraderGTCOrder(CheckOrderOnStream,
                  kind='Limit')
 
 
-'''
-Trader submits Sell GTC order.
-Trader amends order to GTT.
-Result: Order becomes GTT order
-'''
-
-
 def test_AmendGTCToGTTOrder(CheckOrderOnStream,
                             Limit_Order_Submit,
                             Amend_Order,
                             Get_Order_ById,
                             Verify_Order):
+    """
+    Trader submits Sell GTC order.
+    Trader amends order to GTT.
+    Result: Order becomes GTT order
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=10,
                                    price=30,
@@ -574,19 +562,18 @@ def test_AmendGTCToGTTOrder(CheckOrderOnStream,
                  kind='Limit')
 
 
-'''
-Trader submits Limit GTC order.
-Trader generates new key and add funds.
-Attempt to amend GTC order fails.
-'''
-
-
 def test_AmendPriceDifferentPubKey(CheckOrderOnStream,
                                    Limit_Order_Submit,
                                    Amend_Order,
-                                   GenNewKeyAddFunds,
+                                   GenNewWalletKey,
                                    Get_Order_ById,
+                                   DepositAsset,
                                    Verify_Order):
+    """
+    Trader submits Limit GTC order.
+    Trader generates new key and add funds.
+    Attempt to amend GTC order fails.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=21,
                                    price=22,
@@ -601,7 +588,11 @@ def test_AmendPriceDifferentPubKey(CheckOrderOnStream,
                                 tforce='GTC',
                                 ordtype='Limit')
     pubkey = conftest.walletsPubKeys['amo_1']
-    GenNewKeyAddFunds('amo_1', 100000000)
+    newpubKey = GenNewWalletKey('amo_1', )
+    DepositAsset(partyId='amo_1',
+                 pubKey=newpubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=100000000)
     Amend_Order(market=MarketID,
                 trader='amo_1',
                 orderId=ord_id,
@@ -630,8 +621,7 @@ and fails.
 def test_AmendPriceTaintedKey(CheckOrderOnStream,
                               Limit_Order_Submit,
                               grpc_stub_trd,
-                              Get_Order_ById,
-                              GenNewKeyAddFunds):
+                              Get_Order_ById):
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     wcli.login('amo_1', conftest.good_pass)
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
@@ -771,10 +761,6 @@ def test_AmendPastExpireTIFGTTOrder(CheckOrderOnStream,
 Amends a GTT order setting it TiF to GTC:
 Result: Order Status will be set to GTC
 '''
-
-
-# @pytest.mark.xfail(
-# reason="https://github.com/vegaprotocol/vega/issues/1869")
 
 
 def test_AmendOrderGTT_ToGTC(CheckOrderOnStream,
@@ -1607,7 +1593,7 @@ async def test_AmendGTTMarginCheckFail(grpc_stub_trd_data,
                                 ordRef=ord_ref_1,
                                 tforce='GTT',
                                 ordtype='Limit')
-    CheckSubMarginLevels(mlevs, asset='VUSD', maintMargin=3,
+    CheckSubMarginLevels(mlevs, asset=pytest.VUSD_ID, maintMargin=3,
                          initMargin=3, searchLev=3, collRelLev=4)
 
     Amend_Order(market=MarketID,

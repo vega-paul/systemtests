@@ -4,9 +4,6 @@ from grpcTesting.modules.walletMod import walletsMod as Wallet
 from concurrent.futures import ThreadPoolExecutor
 
 from grpcTesting import conftest
-from proto import (
-    vega
-)
 from proto.api import trading as trd
 
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
@@ -31,12 +28,19 @@ def party_positions_sub(pubKey, grpc_stub_trd_data):
         ppos_req, timeout=10)
 
 
+def pytest_namespace():
+    return {'VUSD_ID': None}
+
+
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
                                 GetAccBalance,
-                                GenNewKeyAddFunds,
+                                DepositAsset,
+                                FindAssetId,
+                                GenNewWalletKey,
                                 ):
+    pytest.VUSD_ID = FindAssetId('VUSD')
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -46,15 +50,23 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         if exist_key.json()["key"].get('tainted'):
             print("Tainted key for trader: ", trader,
                   pubKey)
-            GenNewKeyAddFunds(trader, 10000000)
+            newpubKey = GenNewWalletKey(trader)
+            DepositAsset(partyId=trader,
+                         pubKey=newpubKey,
+                         assetId=pytest.VUSD_ID,
+                         amount=10000000)
         else:
-            req = trd.NotifyTraderAccountRequest(
-                notif=vega.NotifyTraderAccount(
-                    traderID=pubKey, amount=1000000000)
-            )
-            response = grpc_stub_trd.NotifyTraderAccount(req)
-            assert response.submitted
+            # req = trd.NotifyTraderAccountRequest(
+            #     notif=vega.NotifyTraderAccount(
+            #         traderID=pubKey, amount=1000000000)
+            # )
+            # response = grpc_stub_trd.NotifyTraderAccount(req)
+            # assert response.submitted
             conftest.walletsPubKeys[trader] = pubKey
+            DepositAsset(partyId=trader,
+                         pubKey=pubKey,
+                         assetId=pytest.VUSD_ID,
+                         amount=1000000000)
         print(trader, " - ", conftest.walletsPubKeys[trader])
 
 

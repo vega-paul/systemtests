@@ -499,6 +499,7 @@ def Get_Order_ByRef(grpc_stub_trd_data):
             jsons = json.loads(
                 MessageToJson(
                     response, including_default_value_fields=True))
+            print(jsons)
             return jsons.get('order')
         except grpc.RpcError as e:
             return str(e)

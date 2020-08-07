@@ -3,7 +3,9 @@ from . import (
     walletMod,
     govMod,
     marketTrad,
-    acctsMod
+    acctsMod,
+    assetsMod
 )
 
-__all__ = ["orderMod", "walletMod", "govMod", "marketTrad", "acctsMod"]
+__all__ = ["orderMod", "walletMod", "govMod",
+           "marketTrad", "acctsMod", "assetsMod"]

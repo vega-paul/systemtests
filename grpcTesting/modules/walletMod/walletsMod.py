@@ -303,84 +303,29 @@ def wallet_new_token():
 
 
 @pytest.fixture(scope='module')
-def GenNewKeyAddFunds(grpc_stub_trd):
-    def _GenNewKeyAddFunds(trader, amount):
+def GenNewWalletKey(grpc_stub_trd):
+    def _GenNewWalletKey(trader):
         wcli = WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
         wcli.login(trader, conftest.good_pass)
         meta = random_metadata()
         r = wcli.generatekey(conftest.good_pass, meta)
         conftest.walletsPubKeys[trader] = r.json()["key"].get('pub')
-        # print(walletsPubKeys[trader])
-        req = trd.NotifyTraderAccountRequest(
-            notif=vega_pb2.NotifyTraderAccount(
-                traderID=conftest.walletsPubKeys[trader],
-                amount=amount)
-        )
-        response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert str(response).rstrip('\n') == "submitted: true"
+        return conftest.walletsPubKeys[trader]
 
-    return _GenNewKeyAddFunds
+    return _GenNewWalletKey
 
 
 @pytest.fixture(scope='module')
 def AddWalletFunds(grpc_stub_trd, wallet_create_auth):
     def _AddWalletFunds(trader, amount):
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        req = trd.NotifyTraderAccountRequest(
-            notif=vega_pb2.NotifyTraderAccount(
-                traderID=pubKey,
-                amount=amount)
-        )
-        response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert str(response).rstrip('\n') == "submitted: true"
+        # req = trd.NotifyTraderAccountRequest(
+        #     notif=vega_pb2.NotifyTraderAccount(
+        #         traderID=pubKey,
+        #         amount=amount)
+        # )
+        # response = grpc_stub_trd.NotifyTraderAccount(req)
+        # assert str(response).rstrip('\n') == "submitted: true"
         conftest.walletsPubKeys[trader] = pubKey
 
     return _AddWalletFunds
-
-
-class FaucetClient(object):
-
-    def __init__(
-            self
-    ):
-        self.token = ""
-        self.url = conftest.ENVS[conftest.ENV]["faucetserver"]
-
-        self._httpsession = requests.Session()
-
-    def deposit(
-            self,
-            pubKey: str,
-            asset: str,
-            amount: str
-    ) -> requests.Response:
-        """
-        Deposits an amount of asset for a pubKey
-        """
-        req = {
-            "party": pubKey,
-            "asset": asset,
-            "amount": amount
-        }
-        url = "{}/api/v1/mint".format(self.url)
-        r = self._httpsession.post(url, json=req)
-        if r.status_code != 200:
-            assert False, \
-                "Unable to deposit asset: " \
-                "{} for party: {}".format(asset, pubKey)
-        return r.text
-
-
-@pytest.fixture(scope='module')
-def DepositAsset(grpc_stub_trd, wallet_create_auth):
-    def _DepositAsset(partyId=None,
-                      assetId=None,
-                      amount=None):
-        pubKey = wallet_create_auth(partyId, conftest.good_pass)
-        response = FaucetClient().deposit(pubKey=pubKey,
-                                          asset=assetId,
-                                          amount=amount)
-        assert str(response).rstrip('\n') == '{"success":true}'
-        conftest.walletsPubKeys[partyId] = pubKey
-
-    return _DepositAsset

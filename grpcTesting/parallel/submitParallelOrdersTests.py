@@ -1,7 +1,6 @@
 import time
 import pytest
 from grpcTesting import conftest
-from proto import vega
 from proto.api import trading as trd
 
 vt_req = trd.VegaTimeResponse()
@@ -17,19 +16,30 @@ traders_batch_7 = ['p_tt13', 'p_tt14', 'p_ttn', 'p_tto']
 traders_batch_8 = ['p_tt15', 'p_tt16', 'p_ttp', 'p_ttq']
 
 
+def pytest_namespace():
+    return {'VUSD_ID': None}
+
+
 @pytest.fixture(scope='module')
 def setup_Wallets(grpc_stub_trd,
-                  wallet_create_auth):
+                  wallet_create_auth,
+                  DepositAsset,
+                  FindAssetId):
     def _setup_Wallet(traders):
+        pytest.VUSD_ID = FindAssetId('VUSD')
         for trader in traders:
             pubKey = wallet_create_auth(trader, conftest.good_pass)
-            req = trd.NotifyTraderAccountRequest(
-                notif=vega.NotifyTraderAccount(
-                    traderID=pubKey, amount=10000000)
-            )
-            response = grpc_stub_trd.NotifyTraderAccount(req)
-            assert response.submitted
+            # req = trd.NotifyTraderAccountRequest(
+            #     notif=vega.NotifyTraderAccount(
+            #         traderID=pubKey, amount=10000000)
+            # )
+            # response = grpc_stub_trd.NotifyTraderAccount(req)
+            # assert response.submitted
             conftest.walletsPubKeys[trader] = pubKey
+            DepositAsset(partyId=trader,
+                         pubKey=pubKey,
+                         assetId=pytest.VUSD_ID,
+                         amount=10000000)
             conftest.orders[trader] = []
             print(trader, " - ", pubKey)
 

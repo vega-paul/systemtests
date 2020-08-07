@@ -408,21 +408,23 @@ def GetIdAssertProposal(grpc_stub_trd_data):
     def _GetIdAssertProposal(stream=None,
                              ref=None,
                              state=None,
-                             partyId=None):
+                             partyId=None,
+                             reason=None):
         # for fut in stream:
         #    print("return value is {}".format(fut.result()))
         # print(dir(stream))
-        # start = time.time()
-        # while time.time() - start < conftest.max_wait:
-
-        for pprop in stream:
-            print('Pprop is: ', pprop)
-            if pprop.proposal.reference == ref:
-                if pprop.proposal.state \
+        start = time.time()
+        while time.time() - start < conftest.max_wait:
+            for pprop in stream:
+                print('Pprop is: ', pprop)
+                if pprop.proposal.reference == ref and \
+                        pprop.proposal.state \
                         == conftest.proposalStateDict.get(state):
                     assert pprop.proposal.partyID \
                            == conftest.walletsPubKeys[partyId]
-                    print("Found Prop in state: ", pprop.proposal.state)
+                    if reason:
+                        assert pprop.proposal.reason \
+                               == conftest.proposalErrDict.get(reason)
                     return pprop.proposal.ID
 
     return _GetIdAssertProposal
@@ -536,3 +538,61 @@ def NewBuiltInAsset_Proposal_Chain_Submission(grpc_stub_trd,
         wallet_sign_submit_tnx(trader, response)
 
     return _NewAsset_Proposal_Chain_Submission
+
+
+@pytest.fixture(scope='module')
+def Exception_NewBuiltInAsset_Proposal(grpc_stub_trd,
+                                       grpc_stub_trd_data,
+                                       wallet_sign_submit_tnx,
+                                       ):
+    def _ExceptionNewAsset_Proposal(trader=None,
+                                    ref=None,
+                                    errMsg=None,
+                                    closeTimeOffSec=None,
+                                    enactTimeOffSec=None,
+                                    validTimeOffSec=None,
+                                    name=None,
+                                    sym=None,
+                                    totalSupply=None,
+                                    decimals=None
+                                    ):
+        if trader not in conftest.walletsPubKeys:
+            pubKey = binascii.b2a_hex(os.urandom(64))
+        else:
+            pubKey = conftest.walletsPubKeys[trader]
+
+        request = trd.PrepareProposalRequest(
+            partyID=pubKey,
+            proposal=gov.ProposalTerms(
+                closingTimestamp=calendar.timegm(
+                    time.gmtime()) + closeTimeOffSec,
+                enactmentTimestamp=calendar.timegm(
+                    time.gmtime()) + enactTimeOffSec,
+                validationTimestamp=calendar.timegm(
+                    time.gmtime()) + validTimeOffSec,
+                newAsset=gov.NewAsset(
+                    changes=asset.AssetSource(
+                        builtinAsset=asset.BuiltinAsset(
+                        ))
+
+                )))
+        if name:
+            request.proposal.newAsset.changes.builtinAsset.name = name
+        if sym:
+            request.proposal.newAsset.changes.builtinAsset.symbol = sym
+        if totalSupply:
+            request.proposal.newAsset.changes.\
+                builtinAsset.totalSupply = totalSupply
+        if decimals:
+            request.proposal.newAsset.changes.builtinAsset.decimals = decimals
+        if ref:
+            request.reference = ref
+        response = grpc_stub_trd.PrepareProposal(request)
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
+        assert jsons['blob'] != ''
+        if trader not in conftest.walletsPubKeys:
+            trader = random.choice(list(conftest.walletsPubKeys.keys()))
+        wallet_sign_submit_tnx(trader, response)
+
+    return _ExceptionNewAsset_Proposal

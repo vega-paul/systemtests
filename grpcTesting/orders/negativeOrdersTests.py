@@ -1,33 +1,45 @@
 import pytest
 import time
 from grpcTesting import conftest
-from proto import vega
-from proto.api import trading as trd
 
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 MarketID_1 = 'LBXRA65PN4FN5HBWRI2YBCOYDG2PBGYU'
 
 
+def pytest_namespace():
+    return {'VUSD_ID': None}
+
+
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd, wallet_create_auth,
+                                DepositAsset, FindAssetId,
                                 traders=['test_trader_8', 'test_trader_9']):
+    pytest.VUSD_ID = FindAssetId('VUSD')
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        req = trd.NotifyTraderAccountRequest(
-            notif=vega.NotifyTraderAccount
-            (traderID=pubKey, amount=100000000)
-        )
-        response = grpc_stub_trd.NotifyTraderAccount(req)
-        assert response.submitted
+        # req = trd.NotifyTraderAccountRequest(
+        #     notif=vega.NotifyTraderAccount
+        #     (traderID=pubKey, amount=100000000)
+        # )
+        # response = grpc_stub_trd.NotifyTraderAccount(req)
+        # assert response.submitted
         conftest.walletsPubKeys[trader] = pubKey
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId=pytest.VUSD_ID,
+                     amount=10000000)
         print(trader, " - ", pubKey)
     pubKey = wallet_create_auth('nf_1_trader', conftest.good_pass)
-    req = trd.NotifyTraderAccountRequest(
-        notif=vega.NotifyTraderAccount(traderID=pubKey, amount=1)
-    )
-    response = grpc_stub_trd.NotifyTraderAccount(req)
-    assert response.submitted
+    # req = trd.NotifyTraderAccountRequest(
+    #     notif=vega.NotifyTraderAccount(traderID=pubKey, amount=1)
+    # )
+    # response = grpc_stub_trd.NotifyTraderAccount(req)
+    # assert response.submitted
     conftest.walletsPubKeys['nf_1_trader'] = pubKey
+    DepositAsset(partyId='nf_1_trader',
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=1)
     print('nf_1_trader', " - ", pubKey)
 
 
@@ -174,7 +186,7 @@ def test_SubmitInvalidMarketIdOrder(Limit_Order_Submit,
                                  tmode='Continuous')
     assert 'order does not exist for reference' in \
            Get_Order_ByRef(ord_ref)
-    assert GetPartyAccountBal('test_trader_8', 'VUSD',
+    assert GetPartyAccountBal('test_trader_8', pytest.VUSD_ID,
                               'Margin') is None
 
 
@@ -369,7 +381,7 @@ def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
                                        Get_Order_ByRef,
                                        CheckOrderOnStream,
                                        Verify_Order,
-                                       GetAccBalance):
+                                       DepositAsset):
     # vusd_bal = GetAccBalance(
     #    market="!", trader='nf_1_trader', asset="VUSD"
     # )
@@ -382,7 +394,11 @@ def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
                                 tforce='GTT',
                                 expireInSecs=60)
     time.sleep(5)
-    AddWalletFunds('nf_1_trader', 10000000)
+    DepositAsset(partyId='nf_1_trader',
+                 pubKey=conftest.walletsPubKeys['nf_1_trader'],
+                 assetId='VOTE',
+                 amount=10000000)
+    # AddWalletFunds('nf_1_trader', 10000000)
     time.sleep(2)
     order = Get_Order_ByRef(ordRef)
     print(order)
@@ -779,7 +795,8 @@ def test_PrepSubMrktOrder_UnspecifiedTiF(
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1634")
 def test_WashGTTOrdChangeKey(Limit_Order_Submit,
                              CheckOrderOnStream,
-                             GenNewKeyAddFunds):
+                             DepositAsset,
+                             GenNewWalletKey):
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10,
                                    price=38,
                                    side='Buy',
@@ -793,7 +810,11 @@ def test_WashGTTOrdChangeKey(Limit_Order_Submit,
                               ordRef=ord_ref_1,
                               tforce='GTT',
                               ordtype='Limit') is not None
-    GenNewKeyAddFunds('test_trader_8', 1000000)
+    newpubKey = GenNewWalletKey('test_trader_8')
+    DepositAsset(partyId='test_trader_8',
+                 pubKey=newpubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=1000000)
     ord_ref_2 = Limit_Order_Submit(market=MarketID, size=10,
                                    price=38, side='Sell',
                                    trader='test_trader_8',
