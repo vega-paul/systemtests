@@ -96,6 +96,7 @@ run_test() {
 
 	#run vega faucet
   "$vega" faucet run -r "$vegafaucet_dir" --passphrase "$faucetwallet_passphrase_file" 1>"$vegafaucet_logfile" 2>&1 &
+   echo "$!" >"$vegafaucet_pidfile"
 
 
 
