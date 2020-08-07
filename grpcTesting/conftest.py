@@ -95,12 +95,6 @@ tifDict = {
     'FOK': vega_pb2.Order.TimeInForce.TIF_FOK
 }
 
-gfDict = {
-    'Auction': vega_pb2.Order.GoodFor.GOOD_FOR_AUCTION,
-    'Continuous': vega_pb2.Order.GoodFor.GOOD_FOR_CONTINUOUS,
-    'Both': vega_pb2.Order.GoodFor.GOOD_FOR_AUCTION_AND_CONTINUOUS,
-}
-
 tifStrD = {
     'Unspecified': vega_pb2.Order.TimeInForce.Name(0),
     'GTC': vega_pb2.Order.TimeInForce.Name(1),
