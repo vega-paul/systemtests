@@ -265,7 +265,7 @@ init_vegafaucet() {
   # if test -r "$veganode_dir/config.toml" ; then
   #    sed --in-place -e 's#BlockchainQueueWhitelist = .*$#BlockchainQueueWhitelist = ["'"$pubkey"'"]#' "$veganode_dir/config.toml"
   # fi
-
+  echo ""
 	# cp -a "$vegafaucet_dir" "$vegafaucet_dir.backup"
 }
 
