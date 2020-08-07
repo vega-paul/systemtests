@@ -255,18 +255,17 @@ init_vegawallet() {
 }
 
 init_vegafaucet() {
-  # rm -rf "$vegafaucet_dir" && mkdir -p "$vegafaucet_dir" # dir must exist
-  # output="$(mktemp)"
-	# test -n "$verbose_vegainit" && echo "Intialising vega faucet"
-	#"$vega" faucet init -r "$vegafaucet_dir" --passphrase "$faucetwallet_passphrase_file"  #| tee "$output"
-	# pubkey="$(awk '/^pubkey:/ {print $2}' "$output")"
-  # rm -f "$output"
-  # Vega config file: Add the faucet pubkey
-  # if test -r "$veganode_dir/config.toml" ; then
-  #    sed --in-place -e 's#BlockchainQueueWhitelist = .*$#BlockchainQueueWhitelist = ["'"$pubkey"'"]#' "$veganode_dir/config.toml"
-  # fi
-  echo ""
-	# cp -a "$vegafaucet_dir" "$vegafaucet_dir.backup"
+   rm -rf "$vegafaucet_dir" && mkdir -p "$vegafaucet_dir" # dir must exist
+   output="$(mktemp)"
+	 test -n "$verbose_vegainit" && echo "Intialising vega faucet"
+	"$vega" faucet init -r "$vegafaucet_dir" --passphrase "$faucetwallet_passphrase_file"  | tee "$output"
+	 pubkey="$(awk '/^pubkey:/ {print $2}' "$output")"
+   rm -f "$output"
+   # Vega config file: Add the faucet pubkey
+   if test -r "$veganode_dir/config.toml" ; then
+      sed --in-place -e 's#BlockchainQueueWhitelist = .*$#BlockchainQueueWhitelist = ["'"$pubkey"'"]#' "$veganode_dir/config.toml"
+   fi
+	 cp -a "$vegafaucet_dir" "$vegafaucet_dir.backup"
 }
 
 parse_args() {
