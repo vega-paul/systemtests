@@ -14,8 +14,7 @@ marketList = ['LBXRA65PN4FN5HBWRI2YBCOYDG2PBGYU',
               'RTJVFCMFZZQQLLYVSXTWEN62P6AH6OCN',
               'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67']
 
-
-traders=['md_1', 'md_2', 'md_3', 'md_4', 'md_5']
+traders = ['md_1', 'md_2', 'md_3', 'md_4', 'md_5']
 
 
 @pytest.fixture(scope='function', autouse=True)
@@ -604,7 +603,6 @@ def test_MarketBestAsk(grpc_stub_trd_data,
         # assert jsons['marketData']['midPrice'] == \
         #       str(math.floor((int(jsons['marketData']['bestBidPrice']) + int(
         #           jsons['marketData']['bestOfferPrice'])) / 2))
-
 
 # @pytest.mark.parametrize(
 #     'order_param',
