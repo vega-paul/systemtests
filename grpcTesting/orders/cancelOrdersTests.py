@@ -16,7 +16,7 @@ tradersBTCBal = {}
 traders = ['c_ord_tt1', 'c_ord_tt2',
            'c_ord_tt3',
            'c_ord_tt4', 'c_ord_tt5',
-           'c_ord_tt6']
+           'c_ord_tt6', 'c_ord_tt8']
 
 
 def pytest_namespace():
@@ -343,15 +343,13 @@ def test_CancelStoppedIOC(CheckOrderOnStream, Market_Order_Submit,
     assert response.get('status') == conftest.statusStrD['Stopped']
 
 
-'''
-User Submits a GTT order that expires.
-User is unable to Cancel Expired order.
-'''
-
-
 def test_CancelExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                Cancel_Order,
                                Get_Order_ById):
+    """
+    User Submits a GTT order that expires.
+    User is unable to Cancel Expired order.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=300, price=40,
                                    side='Sell',
                                    trader='c_ord_tt1',
@@ -371,13 +369,11 @@ def test_CancelExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
     assert response.get('status') == conftest.statusStrD['Expired']
 
 
-'''
-User is unable to Cancel order with Invalid Id.
-'''
-
-
 def test_CancelInvalidOrderId(Cancel_Order,
                               Get_Order_ById):
+    """
+    User is unable to Cancel order with Invalid Id.
+    """
     Cancel_Order(market=MarketID,
                  trader='c_ord_tt5',
                  orderId="V1234001877-0000000118")
@@ -386,12 +382,10 @@ def test_CancelInvalidOrderId(Cancel_Order,
     assert 'order not found' in str(response)
 
 
-'''
-User is unable to Cancel order with Invalid Id and Party Id.
-'''
-
-
 def test_CancelAllParamsInvalid(Cancel_Order, Get_Order_ById):
+    """
+    User is unable to Cancel order with Invalid Id and Party Id.
+    """
     Cancel_Order(market=conftest.stringRand(10),
                  trader='c_ord_tt7',
                  orderId="V1234001877-0000000118",
@@ -401,14 +395,12 @@ def test_CancelAllParamsInvalid(Cancel_Order, Get_Order_ById):
     assert 'order not found' in str(response)
 
 
-'''
-User is unable to Cancel order using wrong Market ID.
-'''
-
-
 def test_CancelIncorrectMarketId(Limit_Order_Submit,
                                  CheckOrderOnStream,
                                  Cancel_Order, Get_Order_ById):
+    """
+    User is unable to Cancel order using wrong Market ID.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
                                    trader='c_ord_tt1',
@@ -427,14 +419,12 @@ def test_CancelIncorrectMarketId(Limit_Order_Submit,
     assert response.get('status') == conftest.statusStrD['Active']
 
 
-'''
-User is unable to Cancel order using different Party ID.
-'''
-
-
 def test_CancelIncorrectPartyId(Limit_Order_Submit,
                                 CheckOrderOnStream,
                                 Cancel_Order, Get_Order_ById):
+    """
+    User is unable to Cancel order using different Party ID.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
                                    trader='c_ord_tt1',
@@ -485,14 +475,12 @@ def test_CheckPositionsAccountsForCancelledOrders(grpc_stub_trd_data):
         assert False
 
 
-'''
-Unable to Cancel order if Party ID not specified.
-'''
-
-
 def test_CancelNoPubKey(Limit_Order_Submit,
                         CheckOrderOnStream,
                         Exception_Order_Cancellation):
+    """
+    Unable to Cancel order if Party ID not specified.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
                                    trader='c_ord_tt1',
@@ -510,14 +498,12 @@ def test_CancelNoPubKey(Limit_Order_Submit,
                                  orderId=ordId, errMsg="cancel order failure")
 
 
-'''
-Unable to Cancel order if Market ID not specified.
-'''
-
-
 def test_CancelEmptyMarket(Limit_Order_Submit,
                            CheckOrderOnStream,
                            Exception_Order_Cancellation):
+    """
+    Unable to Cancel order if Market ID not specified.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
                                    trader='c_ord_tt1',
@@ -535,14 +521,12 @@ def test_CancelEmptyMarket(Limit_Order_Submit,
                                  orderId=ordId, errMsg="cancel order failure")
 
 
-'''
-Unable to Cancel order if Order ID not specified.
-'''
-
-
 def test_CancelNoOrderId(Limit_Order_Submit,
                          CheckOrderOnStream,
                          Exception_Order_Cancellation):
+    """
+    Unable to Cancel order if Order ID not specified.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
                                    trader='c_ord_tt1',
@@ -560,19 +544,17 @@ def test_CancelNoOrderId(Limit_Order_Submit,
                                  orderId=None, errMsg="cancel order failure")
 
 
-'''
-User submits GTC order.
-User submits order Cancellation
-for OrderID that has extra characters.
-Order is not Cancelled.
-'''
-
-
 def test_CancelOrderIdExtra(Limit_Order_Submit,
                             CheckOrderOnStream,
                             Cancel_Order,
                             Get_Order_ById,
                             Verify_Order):
+    """
+    User submits GTC order.
+    User submits order Cancellation
+    for OrderID that has extra characters.
+    Order is not Cancelled.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
                                    trader='c_ord_tt1',
@@ -602,13 +584,6 @@ def test_CancelOrderIdExtra(Limit_Order_Submit,
                  kind='Limit')
 
 
-'''
-User submits GTC order.
-User generates new key and attempts to Cancel
-the order. Order is still Active.
-'''
-
-
 def test_CancelNewPubKey(Limit_Order_Submit,
                          CheckOrderOnStream,
                          Exception_Order_Cancellation,
@@ -616,6 +591,11 @@ def test_CancelNewPubKey(Limit_Order_Submit,
                          GenNewWalletKey,
                          DepositAsset,
                          Verify_Order):
+    """
+    User submits GTC order.
+    User generates new key and attempts to Cancel
+    the order. Order is still Active.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
                                    trader='c_ord_tt1',
@@ -651,17 +631,15 @@ def test_CancelNewPubKey(Limit_Order_Submit,
                  kind='Limit')
 
 
-'''
-User Submits a GTC order.
-User Amends order size.
-User Cancels the order.
-Order status is set to Cancelled.
-'''
-
-
 def test_AmendCancelGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
                              Cancel_Order, Get_Order_ById, Amend_Order,
                              Verify_Order):
+    """
+    User Submits a GTC order.
+    User Amends order size.
+    User Cancels the order.
+    Order status is set to Cancelled.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
                                    trader='c_ord_tt6',
@@ -699,16 +677,14 @@ def test_AmendCancelGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
                  kind='Limit')
 
 
-'''
-User Submits a GTT order.
-Order is Partially Filled by another order.
-User is unable to Cancel Filled order.
-'''
-
-
 def test_CancelPartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                        Cancel_Order,
                                        Get_Order_ById, Verify_Order):
+    """
+    User Submits a GTT order.
+    Order is Partially Filled by another order.
+    User is unable to Cancel Filled order.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=20,
                                    price=41,
                                    side='Buy',
@@ -745,3 +721,43 @@ def test_CancelPartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                  status='Cancelled',
                  side='Buy',
                  kind='Limit')
+
+
+@pytest.mark.parametrize(
+    'order_param',
+    ([[19, 10, 'Buy', traders[:-1], 'GTC',
+       19, 10, 'Sell', traders[:-1], 'GTC',
+       19, 12, 'Buy', traders[:-1], 'GTC',
+       19, 12, 'Sell', traders[:-1], 'GTC']]),
+    indirect=True
+)
+@pytest.mark.call
+def test_CancelAllForPartyId(grpc_stub_trd_data,
+                             Limit_Order_Submit,
+                             order_param,
+                             Cancel_Order):
+    Limit_Order_Submit(market=MarketID,
+                       size=order_param[0],
+                       price=order_param[1],
+                       side=order_param[2],
+                       trader=order_param[3],
+                       tforce=order_param[4])
+    Limit_Order_Submit(market=MarketID,
+                       size=order_param[5],
+                       price=order_param[6],
+                       side=order_param[7],
+                       trader=order_param[8],
+                       tforce=order_param[9])
+    Limit_Order_Submit(market=MarketID,
+                       size=order_param[10],
+                       price=order_param[11],
+                       side=order_param[12],
+                       trader=order_param[13],
+                       tforce=order_param[14])
+    Limit_Order_Submit(market=MarketID,
+                       size=order_param[15],
+                       price=order_param[16],
+                       side=order_param[17],
+                       trader=order_param[18],
+                       tforce=order_param[19])
+    Cancel_Order(market=MarketID, trader=traders[:-1])
