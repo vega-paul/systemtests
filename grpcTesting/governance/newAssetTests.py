@@ -279,7 +279,7 @@ def test_ProposeBuiltIn_Asset_NoSymbol(
     Exception_NewBuiltInAsset_Proposal(
         trader='ta_1',
         ref=ref,
-        errMsg='abc',
+        errMsg='failed to prepare a proposal',
         closeTimeOffSec=7,
         enactTimeOffSec=10,
         validTimeOffSec=20,
@@ -300,7 +300,7 @@ def test_ProposeBuiltIn_Asset_NoName(
     Exception_NewBuiltInAsset_Proposal(
         trader='ta_1',
         ref=ref,
-        errMsg='abc',
+        errMsg='failed to prepare a proposal',
         closeTimeOffSec=7,
         enactTimeOffSec=10,
         validTimeOffSec=20,
@@ -321,7 +321,7 @@ def test_ProposeBuiltIn_Asset_NoTotalSupply(
     Exception_NewBuiltInAsset_Proposal(
         trader='ta_1',
         ref=ref,
-        errMsg='abc',
+        errMsg='failed to prepare a proposal',
         closeTimeOffSec=7,
         enactTimeOffSec=10,
         validTimeOffSec=20,
@@ -342,7 +342,7 @@ def test_ProposeBuiltIn_Asset_NoDecimals(
     Exception_NewBuiltInAsset_Proposal(
         trader='ta_1',
         ref=ref,
-        errMsg='abc',
+        errMsg='failed to prepare a proposal',
         closeTimeOffSec=7,
         enactTimeOffSec=10,
         validTimeOffSec=20,

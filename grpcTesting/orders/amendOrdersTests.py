@@ -79,6 +79,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     print('amo_5 - ', pubKey)
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendMarketOrderFail(CheckOrderOnStream,
                               Market_Order_Submit,
                               Amend_Order,
@@ -119,6 +120,7 @@ def test_AmendMarketOrderFail(CheckOrderOnStream,
                  kind='Market')
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 @pytest.mark.parametrize("param_req", [60,
                                        90])
 def test_AmendSubExpireTimeGTTOrder(CheckOrderOnStream,
@@ -175,6 +177,7 @@ def test_AmendSubExpireTimeGTTOrder(CheckOrderOnStream,
                  kind='Limit')
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendPastExpireNoTIFGTTOrder(CheckOrderOnStream,
                                       Limit_Order_Submit,
                                       Amend_Order,
@@ -228,6 +231,7 @@ def test_AmendPastExpireNoTIFGTTOrder(CheckOrderOnStream,
                  kind='Limit')
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                             Amend_Order,
                             Get_Order_ById,
@@ -276,6 +280,7 @@ def test_AmendPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                  kind='Limit')
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendSizeIncreaseGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                    Amend_Order,
                                    Get_Order_ById,
@@ -323,6 +328,7 @@ def test_AmendSizeIncreaseGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                  kind='Limit')
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendSizeReduceGTCOrder(CheckOrderOnStream,
                                  Limit_Order_Submit,
                                  Amend_Order,
@@ -372,6 +378,7 @@ def test_AmendSizeReduceGTCOrder(CheckOrderOnStream,
                  kind='Limit')
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendInvSizeGTCOrder(CheckOrderOnStream,
                               Limit_Order_Submit,
                               Amend_Order,
@@ -422,6 +429,7 @@ def test_AmendInvSizeGTCOrder(CheckOrderOnStream,
                  kind='Limit')
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendSizeToZeroGTCOrder(CheckOrderOnStream,
                                  Limit_Order_Submit,
                                  Amend_Order,
@@ -472,6 +480,7 @@ def test_AmendSizeToZeroGTCOrder(CheckOrderOnStream,
                  kind='Limit')
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendTraderGTCOrder(CheckOrderOnStream,
                              Limit_Order_Submit,
                              Amend_Order,
@@ -512,6 +521,7 @@ def test_AmendTraderGTCOrder(CheckOrderOnStream,
                  kind='Limit')
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendGTCToGTTOrder(CheckOrderOnStream,
                             Limit_Order_Submit,
                             Amend_Order,
@@ -562,6 +572,7 @@ def test_AmendGTCToGTTOrder(CheckOrderOnStream,
                  kind='Limit')
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendPriceDifferentPubKey(CheckOrderOnStream,
                                    Limit_Order_Submit,
                                    Amend_Order,
@@ -618,6 +629,7 @@ and fails.
 '''
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendPriceTaintedKey(CheckOrderOnStream,
                               Limit_Order_Submit,
                               grpc_stub_trd,
@@ -663,6 +675,7 @@ margin check to fail.
 '''
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendGTCMarginCheckFail(CheckOrderOnStream,
                                  Limit_Order_Submit,
                                  Amend_Order,
@@ -708,6 +721,7 @@ Result: Order Status will be set to Expired
 
 
 # Can fail due to bug: https://github.com/vegaprotocol/vega/issues/1811
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendPastExpireTIFGTTOrder(CheckOrderOnStream,
                                     Limit_Order_Submit,
                                     Amend_Order,
@@ -763,6 +777,7 @@ Result: Order Status will be set to GTC
 '''
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendOrderGTT_ToGTC(CheckOrderOnStream,
                              Limit_Order_Submit,
                              Amend_Order,
@@ -818,6 +833,7 @@ Order is Expired.
 '''
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendGTCToGTTExpireOrder(CheckOrderOnStream,
                                   Limit_Order_Submit,
                                   Amend_Order,
@@ -871,6 +887,7 @@ sizeDelta has been modified.
 '''
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendSizeGTTOrder(CheckOrderOnStream,
                            Limit_Order_Submit,
                            Amend_Order,
@@ -926,6 +943,7 @@ Order is Cancelled.
 '''
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendGTTOrderToZero(CheckOrderOnStream,
                              Limit_Order_Submit,
                              Amend_Order,
@@ -982,6 +1000,7 @@ Amend order size as the second amend.
 '''
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendPriceThenSizeGTTOrder(CheckOrderOnStream,
                                     Limit_Order_Submit,
                                     Amend_Order,
@@ -1055,6 +1074,7 @@ Amend order size as the second amend.
 '''
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendBothPriceSizeGTTOrder(CheckOrderOnStream,
                                     Limit_Order_Submit,
                                     Amend_Order,
@@ -1114,6 +1134,7 @@ Amend order fails.
 '''
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendFilledGTTOrder(CheckOrderOnStream,
                              Limit_Order_Submit,
                              Market_Order_Submit,
@@ -1164,6 +1185,7 @@ and it fails.
 '''
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendFilledGTC(CheckOrderOnStream,
                         Limit_Order_Submit,
                         Market_Order_Submit,
@@ -1222,6 +1244,7 @@ Result: Order is not amended and stays as is.
 '''
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendCancelledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                 Amend_Order,
                                 Get_Order_ById,
@@ -1269,6 +1292,7 @@ User attempts to Amend the order and fails.
 '''
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendCancelledGTTOrder(CheckOrderOnStream,
                                 Limit_Order_Submit,
                                 Amend_Order,
@@ -1322,6 +1346,7 @@ at once (sizeDelta,price,TiF).
 '''
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendGTT_GTC_PriceSize(CheckOrderOnStream,
                                 Limit_Order_Submit,
                                 Amend_Order,
@@ -1380,6 +1405,7 @@ Amend order size as the second amend.
 '''
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendMultipleTimes(CheckOrderOnStream,
                             Limit_Order_Submit,
                             Amend_Order,
@@ -1479,7 +1505,7 @@ order. Order is successfully amended.
 
 
 # @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1869")
-@pytest.mark.amp
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendPricePartiallyFilledGTCOrder(CheckOrderOnStream,
                                            Limit_Order_Submit,
                                            Market_Order_Submit,
@@ -1562,6 +1588,7 @@ margin check to fail.
 
 
 # @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1766")
+@pytest.mark.skip(reason="DisabledCrossedBook")
 @pytest.mark.asyncio
 async def test_AmendGTTMarginCheckFail(grpc_stub_trd_data,
                                        CheckOrderOnStream,
@@ -1625,7 +1652,7 @@ Order is Amended.
 '''
 
 
-@pytest.mark.amall
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendGTC_GTTAllFields(CheckOrderOnStream,
                                Limit_Order_Submit,
                                Amend_Order,
@@ -1685,7 +1712,7 @@ orders_batch_1 = [[2, 40, 'Sell', 'amo_6', 'GTC'],
                   [1, 3, 'Buy', 'amo_4', 'GTC']
                   ]
 
-
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendMultiGTCtoGTT(Limit_Order_Submit,
                             Amend_Order,
                             CheckOrderOnStream,
@@ -1735,6 +1762,7 @@ Order is modified with invalid expiry datetime.
 '''
 
 
+@pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendInvalidExpiryGTT(CheckOrderOnStream,
                                Limit_Order_Submit,
                                Amend_Order,

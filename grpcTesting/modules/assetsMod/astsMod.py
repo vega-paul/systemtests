@@ -3,7 +3,8 @@ import requests
 import json
 import grpc
 import binascii, os
-from grpcTesting import conftest, exceptionHandler
+from grpcTesting import conftest
+
 from proto.api import (
     trading as trd
 )

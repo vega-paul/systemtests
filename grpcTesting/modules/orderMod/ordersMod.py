@@ -321,10 +321,10 @@ def Exception_Amend_Order(grpc_stub_trd, Amend_Order_Request,
         with pytest.raises(ValueError) as e_info:
             try:
                 response = grpc_stub_trd.PrepareAmendOrder(request)
-                json_resp = json.loads(
+                json.loads(
                     MessageToJson(response,
                                   including_default_value_fields=True))
-                #print(json_resp)
+                # print(json_resp)
                 # assert json_resp == 'abc'
             except grpc.RpcError as e:
                 if e.code() == grpc.StatusCode.INTERNAL:
