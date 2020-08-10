@@ -182,8 +182,7 @@ def test_SubmitInvalidMarketIdOrder(Limit_Order_Submit,
                                  side='Sell',
                                  trader='test_trader_8',
                                  tforce='GTT',
-                                 expireInSecs=60,
-                                 tmode='Continuous')
+                                 expireInSecs=60)
     assert 'order does not exist for reference' in \
            Get_Order_ByRef(ord_ref)
     assert GetPartyAccountBal('test_trader_8', pytest.VUSD_ID,
@@ -209,8 +208,7 @@ def test_SubmitDistantFutureGTTOrder(Limit_Order_Submit,
                                    side=order_param[0],
                                    trader=order_param[1],
                                    tforce='GTT',
-                                   expireInSecs=1000000000,
-                                   tmode='Continuous')
+                                   expireInSecs=1000000000)
     assert CheckOrderOnStream(market=MarketID, trader=order_param[1],
                               size=1,
                               price=1,

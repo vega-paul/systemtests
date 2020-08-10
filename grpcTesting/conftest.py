@@ -200,27 +200,6 @@ orderErrorStrD = {
         vega_pb2.OrderError.Name(20),
 }
 
-orderTradPerDict = {
-    'Auction':
-        vega_pb2.Order.GoodFor.GOOD_FOR_AUCTION,
-    'Continuous':
-        vega_pb2.Order.GoodFor.GOOD_FOR_CONTINUOUS,
-    'ContAndAuct':
-        vega_pb2.Order.GoodFor.GOOD_FOR_AUCTION_AND_CONTINUOUS,
-    'Unspecified':
-        vega_pb2.Order.GoodFor.GOOD_FOR_UNSPECIFIED
-}
-orderTradPerStr = {
-    'Unspecified':
-        vega_pb2.Order.GoodFor.Name(0),
-    'Continuous':
-        vega_pb2.Order.GoodFor.Name(1),
-    'Auction':
-        vega_pb2.Order.GoodFor.Name(2),
-    'ContAndAuct':
-        vega_pb2.Order.GoodFor.Name(3)
-}
-
 proposalErrDict = {
     'InvalidAsset':
         gov.ProposalError.PROPOSAL_ERROR_INVALID_ASSET,
