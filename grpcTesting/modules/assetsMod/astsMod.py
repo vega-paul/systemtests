@@ -1,11 +1,17 @@
 import pytest
 import requests
 import json
-from grpcTesting import conftest
+import grpc
+import binascii, os
+from grpcTesting import conftest, exceptionHandler
 from proto.api import (
     trading as trd
 )
+from proto import (
+    vega
+)
 from google.protobuf.json_format import MessageToJson
+import random
 
 
 class FaucetClient(object):
@@ -63,8 +69,7 @@ def FindAssetId(grpc_stub_trd_data):
 @pytest.fixture(scope='module')
 def DepositAsset(grpc_stub_trd, GetAccBalance,
                  wallet_create_auth):
-    def _DepositAsset(marketId=None,
-                      partyId=None,
+    def _DepositAsset(partyId=None,
                       pubKey=None,
                       assetId=None,
                       amount=None,
@@ -75,18 +80,90 @@ def DepositAsset(grpc_stub_trd, GetAccBalance,
         if amount <= 0:
             return response
         print(partyId, " - ", pubKey, " - ", response)
+        if invalidDeposit:
+            assert str(response).rstrip('\n') == \
+                   '{"error":"rpc error: code =' \
+                   ' NotFound desc = NotFound error"}'
+            return False
         assert str(response).rstrip('\n') == '{"success":true}'
         conftest.walletsPubKeys[partyId] = pubKey
-        if invalidDeposit:
-            return False
         assert GetAccBalance(market='!',
                              trader=partyId,
                              asset=assetId) is not None
 
-        # req = trd.NotifyTraderAccountRequest(
-        #     notif=vega.NotifyTraderAccount(traderID=pubKey, amount=10000000)
-        # )
-        # response = grpc_stub_trd.NotifyTraderAccount(req)
-        # assert (str(response).rstrip('\n') == "submitted: true")
-
     return _DepositAsset
+
+
+@pytest.fixture(scope='module')
+def WithdrawAsset(grpc_stub_trd, GetAccBalance,
+                  wallet_sign_submit_tnx):
+    def _WithdrawAsset(trader=None,
+                       assetId=None,
+                       amount=None,
+                       invalidDeposit=None):
+        request = trd.PrepareWithdrawRequest(
+            withdraw=vega.Withdraw())
+        if trader:
+            if trader in conftest.walletsPubKeys:
+                request.withdraw.partyID = conftest.walletsPubKeys[trader]
+            else:
+                request.withdraw.partyID = binascii.b2a_hex(os.urandom(64)).decode('ascii')
+        if assetId:
+            request.withdraw.asset = assetId
+        if amount:
+            request.withdraw.amount = amount
+        response = grpc_stub_trd.PrepareWithdraw(request)
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
+        assert jsons['blob'] != '', 'gRPC call - PrepareWithdraw failed'
+        wallet_sign_submit_tnx(trader, response)
+
+    return _WithdrawAsset
+
+
+@pytest.fixture(scope='module')
+def ExceptionWithdrawAsset(grpc_stub_trd):
+    def _ExceptionWithdrawAsset(trader=None,
+                                assetId=None,
+                                amount=None,
+                                errMsg=None):
+        request = trd.PrepareWithdrawRequest(
+            withdraw=vega.Withdraw())
+        if trader:
+            if trader in conftest.walletsPubKeys:
+                request.withdraw.partyID = conftest.walletsPubKeys[trader]
+        if assetId:
+            request.withdraw.asset = assetId
+        if amount:
+            try:
+                request.withdraw.amount = amount
+            except ValueError as e:
+                return str(e)
+        try:
+            grpc_stub_trd.PrepareWithdraw(request)
+        except grpc.RpcError as e:
+            print(str(e))
+            assert errMsg in str(e)
+
+    return _ExceptionWithdrawAsset
+
+
+@pytest.fixture(scope='session')
+def GetRandomBuiltInAssetId(grpc_stub_trd_data):
+    def _GetRandomBuiltInAssetId():
+        request = trd.AssetsRequest()
+        response = grpc_stub_trd_data.Assets(request)
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
+        i = 0
+        while i <= 10:
+            ri = random.randint(0, len(jsons.get('assets')) - 1)
+            if 'assets' in jsons:
+                if 'builtinAsset' in jsons['assets'][ri]['source']:
+                    return jsons['assets'][ri]['ID']
+            else:
+                assert False, 'Unable to get list of Vega Assets'
+            i += 1
+        return None
+
+    return _GetRandomBuiltInAssetId

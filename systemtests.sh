@@ -256,7 +256,6 @@ init_vegafaucet() {
 	rm -rf "$vegafaucet_dir" && mkdir -p "$vegafaucet_dir" # dir must exist
 	output="$(mktemp)"
 	test -n "$verbose_vegainit" && echo "Intialising vega faucet"
-	echo "$vega" faucet init -r "$vegafaucet_dir" --passphrase "$faucetwallet_passphrase_file"
 	"$vega" faucet init -r "$vegafaucet_dir" --passphrase "$faucetwallet_passphrase_file"	| tee "$output"
 	pubkey="$(awk '/^pubkey:/ {print $2}' "$output")"
 	rm -f "$output"

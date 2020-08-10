@@ -64,7 +64,7 @@ def GetAccBalance(accounts_subscribe_req):
 
 @pytest.fixture(scope='module')
 def GetSubStreamAcc():
-    def _GetAccBalance(stream, asset, acctype, bal):
+    def _GetSubStreamAcc(stream, asset, acctype, bal):
         try:
             for acc in stream:
                 print(acc)
@@ -77,7 +77,7 @@ def GetSubStreamAcc():
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
                 return None
 
-    return _GetAccBalance
+    return _GetSubStreamAcc
 
 
 @pytest.fixture(scope='module')

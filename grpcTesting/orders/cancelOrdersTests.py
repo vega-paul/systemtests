@@ -725,13 +725,13 @@ def test_CancelPartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
 
 @pytest.mark.parametrize(
     'order_param',
-    ([[19, 10, 'Buy', traders[:-1], 'GTC',
-       19, 10, 'Sell', traders[:-1], 'GTC',
-       19, 12, 'Buy', traders[:-1], 'GTC',
-       19, 12, 'Sell', traders[:-1], 'GTC']]),
+    ([[19, 10, 'Buy', traders[-1], 'GTC',
+       19, 10, 'Sell', traders[-1], 'GTC',
+       19, 12, 'Buy', traders[-1], 'GTC',
+       19, 12, 'Sell', traders[-1], 'GTC']]),
     indirect=True
 )
-@pytest.mark.call
+@pytest.mark.skip(reason="NotImplemented")
 def test_CancelAllForPartyId(grpc_stub_trd_data,
                              Limit_Order_Submit,
                              order_param,
@@ -760,4 +760,4 @@ def test_CancelAllForPartyId(grpc_stub_trd_data,
                        side=order_param[17],
                        trader=order_param[18],
                        tforce=order_param[19])
-    Cancel_Order(market=MarketID, trader=traders[:-1])
+    Cancel_Order(market=MarketID, trader=traders[-1])

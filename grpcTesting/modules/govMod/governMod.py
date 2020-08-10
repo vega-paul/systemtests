@@ -433,9 +433,9 @@ def GetIdAssertProposal(grpc_stub_trd_data):
 @pytest.fixture(scope='module')
 def GetProposalByRef(grpc_stub_trd_data):
     def _GetProposalByRef(
-                          ref=None,
-                          state=None,
-                          partyId=None):
+            ref=None,
+            state=None,
+            partyId=None):
         req = trd.GetProposalByReferenceRequest(Reference=ref)
         try:
             resp = grpc_stub_trd_data.GetProposalByReference(req)
@@ -502,7 +502,8 @@ def NewBuiltInAsset_Proposal_Chain_Submission(grpc_stub_trd,
                                             name,
                                             sym,
                                             totalSupply,
-                                            decimals
+                                            decimals,
+                                            maxDeposit,
                                             ):
         if trader not in conftest.walletsPubKeys:
             pubKey = binascii.b2a_hex(os.urandom(64))
@@ -524,7 +525,8 @@ def NewBuiltInAsset_Proposal_Chain_Submission(grpc_stub_trd,
                             name=name,
                             symbol=sym,
                             totalSupply=totalSupply,
-                            decimals=decimals))
+                            decimals=decimals,
+                            maxFaucetAmountMint=str(maxDeposit)))
 
                 )))
         if ref:
@@ -554,7 +556,8 @@ def Exception_NewBuiltInAsset_Proposal(grpc_stub_trd,
                                     name=None,
                                     sym=None,
                                     totalSupply=None,
-                                    decimals=None
+                                    decimals=None,
+                                    maxDeposit=None
                                     ):
         if trader not in conftest.walletsPubKeys:
             pubKey = binascii.b2a_hex(os.urandom(64))
@@ -581,10 +584,13 @@ def Exception_NewBuiltInAsset_Proposal(grpc_stub_trd,
         if sym:
             request.proposal.newAsset.changes.builtinAsset.symbol = sym
         if totalSupply:
-            request.proposal.newAsset.changes.\
+            request.proposal.newAsset.changes. \
                 builtinAsset.totalSupply = totalSupply
         if decimals:
             request.proposal.newAsset.changes.builtinAsset.decimals = decimals
+        if maxDeposit:
+            request.proposal.newAsset.changes.builtinAsset.\
+                maxFaucetAmountMint = str(maxDeposit)
         if ref:
             request.reference = ref
         response = grpc_stub_trd.PrepareProposal(request)

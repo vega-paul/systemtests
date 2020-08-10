@@ -124,12 +124,18 @@ def Market_Order_Submit(grpc_stub_trd, wallet_sign_submit_tnx):
 
 @pytest.fixture(scope='module')
 def Cancel_Order(grpc_stub_trd, wallet_sign_submit_tnx):
-    def _Cancel_Order(market, trader, orderId):
+    def _Cancel_Order(market=None,
+                      trader=None,
+                      orderId=None):
         request = trd.CancelOrderRequest(
             cancellation=vega.OrderCancellation(
-                partyID=conftest.walletsPubKeys[trader],
-                marketID=market,
-                orderID=orderId))
+            ))
+        if market:
+            request.cancellation.marketID = market
+        if trader:
+            request.cancellation.partyID = conftest.walletsPubKeys[trader]
+        if orderId:
+            request.cancellation.orderID = orderId
         response = grpc_stub_trd.PrepareCancelOrder(request)
         json.loads(
             MessageToJson(response,
@@ -142,8 +148,8 @@ def Cancel_Order(grpc_stub_trd, wallet_sign_submit_tnx):
 @pytest.fixture(scope='module')
 def Exception_Order_Cancellation(grpc_stub_trd):
     def _Exception_Order_Cancellation(
-            market, trader,
-            orderId, errMsg):
+            market=None, trader=None,
+            orderId=None, errMsg=None):
         request = trd.CancelOrderRequest(
             cancellation=vega.OrderCancellation(
             ))
@@ -201,7 +207,7 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
                                            + int(expireInSecs) \
                                            * 1000000000  # 120000000000
         # if tmode:
-        request.submission.goodFor =\
+        request.submission.goodFor = \
             conftest.orderTradPerDict.get('Continuous')
         if trader not in conftest.walletsPubKeys:
             response = grpc_stub_trd.PrepareSubmitOrder(request)
@@ -318,7 +324,7 @@ def Exception_Amend_Order(grpc_stub_trd, Amend_Order_Request,
                 json_resp = json.loads(
                     MessageToJson(response,
                                   including_default_value_fields=True))
-                print(json_resp)
+                #print(json_resp)
                 # assert json_resp == 'abc'
             except grpc.RpcError as e:
                 if e.code() == grpc.StatusCode.INTERNAL:
