@@ -2,7 +2,8 @@ import pytest
 import requests
 import json
 import grpc
-import binascii, os
+import binascii
+import os
 from grpcTesting import conftest
 
 from proto.api import (
@@ -108,7 +109,8 @@ def WithdrawAsset(grpc_stub_trd, GetAccBalance,
             if trader in conftest.walletsPubKeys:
                 request.withdraw.partyID = conftest.walletsPubKeys[trader]
             else:
-                request.withdraw.partyID = binascii.b2a_hex(os.urandom(64)).decode('ascii')
+                request.withdraw.partyID =\
+                    binascii.b2a_hex(os.urandom(64)).decode('ascii')
         if assetId:
             request.withdraw.asset = assetId
         if amount:

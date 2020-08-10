@@ -1712,6 +1712,7 @@ orders_batch_1 = [[2, 40, 'Sell', 'amo_6', 'GTC'],
                   [1, 3, 'Buy', 'amo_4', 'GTC']
                   ]
 
+
 @pytest.mark.skip(reason="DisabledCrossedBook")
 def test_AmendMultiGTCtoGTT(Limit_Order_Submit,
                             Amend_Order,
