@@ -125,7 +125,6 @@ def GetPartyAccountBal(grpc_stub_trd_data):
                     if jsons['accounts'][i]['type'] == \
                             conftest.accTypeStrD.get(accType):
                         if jsons['accounts'][i].get('asset') == str(asset):
-                            # print("json bal:", jsons['accounts'][i]['balance'])
                             return jsons['accounts'][i]['balance']
             time.sleep(1)
         return None
