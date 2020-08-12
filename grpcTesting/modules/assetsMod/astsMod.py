@@ -3,7 +3,6 @@ import requests
 import json
 import grpc
 import binascii
-import time
 import os
 from grpcTesting import conftest
 

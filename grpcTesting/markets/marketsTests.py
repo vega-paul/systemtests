@@ -545,4 +545,3 @@ def test_MarketBestAsk(grpc_stub_trd_data,
         print(jsons)
         assert jsons['marketData']['bestOfferPrice'] == '15'
         assert jsons['marketData']['bestOfferVolume'] == '25'
-

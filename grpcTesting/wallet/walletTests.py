@@ -3,7 +3,6 @@ import binascii
 import json
 import os
 import pytest
-import time
 from grpcTesting.modules.walletMod import walletsMod as Wallet
 from google.protobuf.json_format import MessageToJson
 

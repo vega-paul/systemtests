@@ -15,7 +15,7 @@ MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 traders = []
 for n in range(8):
     traders.append(conftest.stringRand(10))
-    
+
 
 def pytest_namespace():
     return {'VUSD_ID': None}
