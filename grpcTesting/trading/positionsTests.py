@@ -1,5 +1,7 @@
 import pytest
 import asyncio
+import string
+import random
 from grpcTesting.modules.walletMod import walletsMod as Wallet
 from concurrent.futures import ThreadPoolExecutor
 
@@ -10,8 +12,12 @@ MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 
 _executor = ThreadPoolExecutor(20)
 tradersTokenBal = {}
-traders = ['pos_1', 'pos_2', 'pos_3', 'pos_4', 'pos_5',
-           'pos_6', 'pos_7', 'pos_8']
+
+traders = []
+for n in range(8):
+    traders.append(''.join(random.SystemRandom().choice(
+        string.ascii_uppercase + string.digits)
+                   for _ in range(10)))
 
 
 @pytest.fixture(scope='module')
@@ -38,8 +44,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                                 GetAccBalance,
                                 DepositAsset,
                                 FindAssetId,
-                                GenNewWalletKey,
-                                ):
+                                GenNewWalletKey):
     pytest.VUSD_ID = FindAssetId('VUSD')
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in traders:
@@ -54,19 +59,13 @@ def createWallets_topUpAccounts(grpc_stub_trd,
             DepositAsset(partyId=trader,
                          pubKey=newpubKey,
                          assetId=pytest.VUSD_ID,
-                         amount=10000000)
+                         amount=1000000)
         else:
-            # req = trd.NotifyTraderAccountRequest(
-            #     notif=vega.NotifyTraderAccount(
-            #         traderID=pubKey, amount=1000000000)
-            # )
-            # response = grpc_stub_trd.NotifyTraderAccount(req)
-            # assert response.submitted
             conftest.walletsPubKeys[trader] = pubKey
             DepositAsset(partyId=trader,
                          pubKey=pubKey,
                          assetId=pytest.VUSD_ID,
-                         amount=1000000000)
+                         amount=10000000)
         print(trader, " - ", conftest.walletsPubKeys[trader])
 
 

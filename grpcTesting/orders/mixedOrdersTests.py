@@ -33,11 +33,6 @@ def setup_WalletsTests1(grpc_stub_trd,
             if not bal:
                 continue
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        # req = trd.NotifyTraderAccountRequest(
-        #     notif=vega.NotifyTraderAccount(traderID=pubKey, amount=10000000)
-        # )
-        # response = grpc_stub_trd.NotifyTraderAccount(req)
-        # assert response.submitted
         conftest.walletsPubKeys[trader] = pubKey
         DepositAsset(partyId=trader,
                      pubKey=pubKey,
@@ -55,14 +50,13 @@ def setup_WalletsTests1(grpc_stub_trd,
     CheckMarketDepth(marketId=MarketID,
                      buydepth=buyDepth,
                      selldepth=sellDepth)
-    AssertLastTrade(marketId=MarketID,
-                    price='11',
-                    buyer=traders[1],
-                    seller=traders[6],
-                    size='3')
-    # print(conftest.orders)
-    # print([(x, y) for x, y in conftest.orders.items() if y != []])
-    # assert len([(x, y) for x, y in conftest.orders.items() if y != []]) == 1
+
+    # disabled amends - uncomment
+    # AssertLastTrade(marketId=MarketID,
+    #                 price='11',
+    #                 buyer=traders[1],
+    #                 seller=traders[6],
+    #                 size='3')
 
 
 '''
@@ -177,6 +171,7 @@ def test_MixLimit(Limit_Order_Submit,
      [10, 4, 'Buy', traders[7], 'GTC']),
     indirect=True
 )
+@pytest.mark.skip(reason="DisabledAmends")
 def test_MixAmends(Limit_Order_Submit,
                    CheckOrderOnStream,
                    Amend_Order,

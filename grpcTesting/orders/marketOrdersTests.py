@@ -7,10 +7,15 @@ vt_req = trd.VegaTimeResponse()
 
 # return orders_sub_req
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
-traders = ['george', 'test_trader_1', 'test_trader_2', 'test_trader_3',
-           'test_trader_4', 'test_trader_5', 'test_trader_6',
-           'test_trader_7']
+# traders = [traders[0], traders[1], traders[2], traders[3],
+#            traders[4], traders[5], traders[6],
+#            traders[7]]
 
+
+traders = []
+for n in range(8):
+    traders.append(conftest.stringRand(10))
+    
 
 def pytest_namespace():
     return {'VUSD_ID': None}
@@ -42,10 +47,10 @@ immediately. Order is Stopped.
 def test_StoppedFOK_NonMatch(Market_Order_Submit, CheckOrderOnStream):
     ord_ref = Market_Order_Submit(market=MarketID, size=50,
                                   side='Buy',
-                                  trader='george',
+                                  trader=traders[0],
                                   tforce='FOK')
     assert CheckOrderOnStream(market=MarketID,
-                              trader='george',
+                              trader=traders[0],
                               ordRef=ord_ref,
                               size=50,
                               status='Stopped',
@@ -62,10 +67,10 @@ Margin check fails and order is Rejected.
 def test_RejectedFOK_MarginCheckFail(Market_Order_Submit, CheckOrderOnStream):
     ord_ref = Market_Order_Submit(market=MarketID, size=2500000000,
                                   side='Buy',
-                                  trader='george',
+                                  trader=traders[0],
                                   tforce='FOK')
     assert CheckOrderOnStream(market=MarketID,
-                              trader='george',
+                              trader=traders[0],
                               ordRef=ord_ref,
                               size=2500000000,
                               status='Rejected',
@@ -90,31 +95,31 @@ def test_FilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
     Limit_Order_Submit(market=MarketID, size=5,
                        price=100,
                        side='Buy',
-                       trader='test_trader_5',
+                       trader=traders[5],
                        tforce='GTC')
     time.sleep(2)
     CheckMarginLevels(MarketID,
-                      conftest.walletsPubKeys['test_trader_5'],
+                      conftest.walletsPubKeys[traders[5]],
                       asset=pytest.VUSD_ID,
                       initMargin='445237')
     ord_ref = Market_Order_Submit(market=MarketID, size=5,
                                   side='Sell',
-                                  trader='george',
+                                  trader=traders[0],
                                   tforce='FOK')
     assert CheckOrderOnStream(market=MarketID,
-                              trader='george',
+                              trader=traders[0],
                               ordRef=ord_ref,
                               size=5,
                               status='Filled',
                               tforce='FOK',
                               ordtype='Market') is not None
-    conftest.orders['george'].append(ord_ref)
+    conftest.orders[traders[0]].append(ord_ref)
 
     # CheckTransfers()
     time.sleep(2)
     AssertMarkPrice(MarketID, '100')
     CheckMarginLevels(MarketID,
-                      conftest.walletsPubKeys['george'],
+                      conftest.walletsPubKeys[traders[0]],
                       asset=pytest.VUSD_ID,
                       initMargin='33')
 
@@ -130,14 +135,14 @@ def test_StoppedFOK_MatchPartially(Market_Order_Submit, Limit_Order_Submit,
     Limit_Order_Submit(market=MarketID, size=15,
                        price=11,
                        side='Buy',
-                       trader='test_trader_5',
+                       trader=traders[5],
                        tforce='GTC')
     ord_ref = Market_Order_Submit(market=MarketID, size=800,
                                   side='Sell',
-                                  trader='george',
+                                  trader=traders[0],
                                   tforce='FOK')
     assert CheckOrderOnStream(market=MarketID,
-                              trader='george',
+                              trader=traders[0],
                               ordRef=ord_ref,
                               size=800,
                               status='Stopped',
@@ -157,16 +162,16 @@ def test_StoppedIOC_NonMatch(CheckOrderOnStream,
                              AssertMarkPrice):
     ord_ref = Market_Order_Submit(market=MarketID, size=100,
                                   side='Buy',
-                                  trader='test_trader_1',
+                                  trader=traders[1],
                                   tforce='IOC')
     assert CheckOrderOnStream(market=MarketID,
-                              trader='test_trader_1',
+                              trader=traders[1],
                               ordRef=ord_ref,
                               size=100,
                               status='Stopped',
                               tforce='IOC',
                               ordtype='Market') is not None
-    conftest.orders['test_trader_1'].append(ord_ref)
+    conftest.orders[traders[1]].append(ord_ref)
     AssertMarkPrice(MarketID, '100')
 
 
@@ -180,21 +185,21 @@ def test_StoppedIOC_PartialMatch(CheckOrderOnStream, Market_Order_Submit,
                                  AssertMarkPrice):
     ord_ref = Market_Order_Submit(market=MarketID, size=100,
                                   side='Buy',
-                                  trader='test_trader_1',
+                                  trader=traders[1],
                                   tforce='IOC')
     Market_Order_Submit(market=MarketID, size=14,
                         side='Sell',
-                        trader='george',
+                        trader=traders[0],
                         tforce='FOK')
 
     assert CheckOrderOnStream(market=MarketID,
-                              trader='test_trader_1',
+                              trader=traders[1],
                               ordRef=ord_ref,
                               size=100,
                               status='Stopped',
                               tforce='IOC',
                               ordtype='Market') is not None
-    conftest.orders['test_trader_1'].append(ord_ref)
+    conftest.orders[traders[1]].append(ord_ref)
     # AssertMarkPrice(MarketID, '100')
 
 
@@ -210,17 +215,17 @@ def test_RejectedIOC_MarginCheckFail(CheckOrderOnStream,
     ord_ref = Market_Order_Submit(market=MarketID,
                                   size=100000000000,
                                   side='Buy',
-                                  trader='test_trader_1',
+                                  trader=traders[1],
                                   tforce='IOC')
     assert CheckOrderOnStream(market=MarketID,
-                              trader='test_trader_1',
+                              trader=traders[1],
                               ordRef=ord_ref, size=100000000000,
                               status='Rejected',
                               tforce='IOC',
                               ordtype='Market',
                               reason='MarginCheckFailed'
                               ) is not None
-    conftest.orders['test_trader_1'].append(ord_ref)
+    conftest.orders[traders[1]].append(ord_ref)
     AssertMarkPrice(MarketID, '11')
 
 
@@ -235,16 +240,16 @@ def test_FilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
     Limit_Order_Submit(market=MarketID, size=5,
                        price=15,
                        side='Buy',
-                       trader='test_trader_5',
+                       trader=traders[5],
                        tforce='GTC')
 
     ord_ref = Market_Order_Submit(market=MarketID,
                                   size=5,
                                   side='Sell',
-                                  trader='george',
+                                  trader=traders[0],
                                   tforce='IOC')
     assert CheckOrderOnStream(market=MarketID,
-                              trader='george',
+                              trader=traders[0],
                               status='Filled',
                               tforce='IOC',
                               ordtype='Market',

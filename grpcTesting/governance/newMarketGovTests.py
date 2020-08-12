@@ -63,11 +63,6 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                          amount=1000)
 
         else:
-            # req = trd.NotifyTraderAccountRequest(
-            #     notif=vega.NotifyTraderAccount(traderID=pubKey, amount=1000)
-            # )
-            # response = grpc_stub_trd.NotifyTraderAccount(req)
-            # assert response.submitted
             conftest.walletsPubKeys[trader] = pubKey
             DepositAsset(partyId=trader,
                          pubKey=pubKey,
@@ -79,11 +74,6 @@ def createWallets_topUpAccounts(grpc_stub_trd,
 
         print(trader, " - ", conftest.walletsPubKeys[trader])
     pubKey = wallet_create_auth('nfg_1', conftest.good_pass)
-    # req = trd.NotifyTraderAccountRequest(
-    #     notif=vega.NotifyTraderAccount(traderID=pubKey, amount=0)
-    # )
-    # response = grpc_stub_trd.NotifyTraderAccount(req)
-    # assert (str(response).rstrip('\n') == "submitted: true")
     conftest.walletsPubKeys['nfg_1'] = pubKey
     DepositAsset(partyId='nfg_1',
                  pubKey=pubKey,
@@ -120,11 +110,6 @@ def setup_SmallerTokenAccounts(grpc_stub_trd,
                          assetId='VOTE',
                          amount=1)
         else:
-            # req = trd.NotifyTraderAccountRequest(
-            #     notif=vega.NotifyTraderAccount(traderID=pubKey, amount=1)
-            # )
-            # response = grpc_stub_trd.NotifyTraderAccount(req)
-            # assert response.submitted
             conftest.walletsPubKeys[trader] = pubKey
             DepositAsset(partyId=trader,
                          pubKey=pubKey,
@@ -136,11 +121,6 @@ def setup_SmallerTokenAccounts(grpc_stub_trd,
 
         print(trader, " - ", conftest.walletsPubKeys[trader])
     pubKey = wallet_create_auth('stok_1', conftest.good_pass)
-    # req = trd.NotifyTraderAccountRequest(
-    #     notif=vega.NotifyTraderAccount(traderID=pubKey, amount=1)
-    # )
-    # response = grpc_stub_trd.NotifyTraderAccount(req)
-    # assert (str(response).rstrip('\n') == "submitted: true")
     conftest.walletsPubKeys['stok_1'] = pubKey
     DepositAsset(partyId='stok_1',
                  pubKey=pubKey,
@@ -178,11 +158,6 @@ def setup_MediumTokenAccounts(grpc_stub_trd,
                          assetId='VOTE',
                          amount=100)
         else:
-            # req = trd.NotifyTraderAccountRequest(
-            #     notif=vega.NotifyTraderAccount(traderID=pubKey, amount=100)
-            # )
-            # response = grpc_stub_trd.NotifyTraderAccount(req)
-            # assert response.submitted
             conftest.walletsPubKeys[trader] = pubKey
             DepositAsset(partyId=trader,
                          pubKey=pubKey,
@@ -529,12 +504,6 @@ async def create_Test_Proposals(grpc_stub_trd_data,
                        'Rejected': pytest.MarketID_Rejected}
 
 
-'''
-New Market is proposed - Single No Vote
-sets the state to Declined
-'''
-
-
 @pytest.mark.asyncio
 async def test_Vote_N_Decline(grpc_stub_trd_data,
                               NewMarket_Proposal_Chain_Submission,
@@ -543,6 +512,10 @@ async def test_Vote_N_Decline(grpc_stub_trd_data,
                               CheckFinalProposalState,
                               GetIdAssertProposal
                               ):
+    """
+    New Market is proposed - Single No Vote
+    sets the state to Declined
+    """
     ref = conftest.stringRand(15)
     print(ref)
     pprops = await asyncio.get_event_loop(). \
@@ -600,13 +573,6 @@ async def test_Vote_N_Decline(grpc_stub_trd_data,
                                    partyId='pt_1') is not None
 
 
-'''
-New Market Proposal has 1 Yes Vote and can be Enacted.
-As Future settlement date for the market is in the past
-the proposal should be in Rejected state on Enactement.
-'''
-
-
 @pytest.mark.asyncio
 async def test_Future_Expired_Reject(grpc_stub_trd_data,
                                      NewMarket_Proposal_Chain_Submission,
@@ -615,6 +581,11 @@ async def test_Future_Expired_Reject(grpc_stub_trd_data,
                                      party_prop_sub,
                                      CheckFinalProposalState
                                      ):
+    """
+    New Market Proposal has 1 Yes Vote and can be Enacted.
+    As Future settlement date for the market is in the past
+    the proposal should be in Rejected state on Enactement.
+    """
     ref = conftest.stringRand(15)
     print(ref)
     pprops = await asyncio.get_event_loop(). \
@@ -653,13 +624,6 @@ async def test_Future_Expired_Reject(grpc_stub_trd_data,
     #                                partyId='pt_1') is not None
 
 
-'''
-New Market Proposal has 1 Yes Vote and 1 No Vote.
-Market should be in state Declined, on Enactment.
-'''
-
-
-@pytest.mark.f
 @pytest.mark.asyncio
 async def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
                                      NewMarket_Proposal_Chain_Submission,
@@ -669,6 +633,10 @@ async def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
                                      party_prop_sub,
                                      CheckFinalProposalState,
                                      ):
+    """
+    New Market Proposal has 1 Yes Vote and 1 No Vote.
+    Market should be in state Declined, on Enactment.
+    """
     ref = conftest.stringRand(15)
     print(ref)
     # pprops = await asyncio.get_event_loop(). \
@@ -733,12 +701,6 @@ async def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
                                partyId='pt_1') is not None
 
 
-'''
-New Market Proposal nas 2 Yes Votes and 1 No vote.
-Proposal should be Enacted by the network.
-'''
-
-
 @pytest.mark.asyncio
 async def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
                                       NewMarket_Proposal_Chain_Submission,
@@ -748,6 +710,10 @@ async def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
                                       Vote_Registered_Proposal,
                                       CheckFinalProposalState
                                       ):
+    """
+    New Market Proposal nas 2 Yes Votes and 1 No vote.
+    Proposal should be Enacted by the network.
+    """
     ref = conftest.stringRand(15)
     print(ref)
     pprops = await asyncio.get_event_loop(). \
@@ -828,16 +794,14 @@ async def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
                             partyId='pt_1')
 
 
-'''
-New Market Proposal has been submitted by the party
-that has 0 stake. Proposal should be Rejected.
-'''
-
-
 @pytest.mark.asyncio
 async def test_NewMarketRejectNoStake(grpc_stub_trd_data,
                                       GetIdAssertProposal,
                                       NewMarket_Proposal_Chain_Submission):
+    """
+    New Market Proposal has been submitted by the party
+    that has 0 stake. Proposal should be Rejected.
+    """
     ref = conftest.stringRand(15)
     print(ref)
     pprops = await asyncio.get_event_loop(). \
@@ -870,17 +834,15 @@ async def test_NewMarketRejectNoStake(grpc_stub_trd_data,
                                partyId='nfg_1') is not None
 
 
-'''
-New Market Proposal has been submitted and
-Proposal is in state Open.
-'''
-
-
 @pytest.mark.asyncio
 async def test_NewMarketValidProposal(grpc_stub_trd_data,
                                       GetIdAssertProposal,
                                       party_prop_sub,
                                       NewMarket_Proposal_Chain_Submission):
+    """
+    New Market Proposal has been submitted and
+    Proposal is in state Open.
+    """
     ref = conftest.stringRand(15)
     print(ref)
     pprops = await asyncio.get_event_loop().run_in_executor(
@@ -913,23 +875,16 @@ async def test_NewMarketValidProposal(grpc_stub_trd_data,
                                partyId='pt_1') is not None
 
 
-'''
-Returns all of the Proposals on the Network.
-'''
-
-
 def test_GetAllProposals(grpc_stub_trd_data):
+    """
+    Returns all of the Proposals on the Network.
+    """
     gpe = Empty()
     resp = grpc_stub_trd_data.GetProposals(gpe)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
     print(jsons)
     assert len(jsons['data']) > 0
-
-
-'''
-Checks all of the available Proposal states on the Network.
-'''
 
 
 @pytest.mark.parametrize("param_req",
@@ -941,6 +896,9 @@ Checks all of the available Proposal states on the Network.
                          # gov.Proposal.State.FAILED],
                          indirect=True)
 def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
+    """
+    Checks all of the available Proposal states on the Network.
+    """
     req = trd.GetProposalsRequest(
     )
     req.selectInState.value = param_req
@@ -960,6 +918,9 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
                          # gov.Proposal.State.FAILED],
                          indirect=True)
 def test_GetNewMarketProposals(grpc_stub_trd_data, param_req):
+    """
+    Gets all of the NewMarketProposals.
+    """
     req = trd.GetNewMarketProposalsRequest(
     )
     req.selectInState.value = param_req

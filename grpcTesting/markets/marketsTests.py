@@ -18,21 +18,22 @@ def pytest_namespace():
     return {'VUSD_ID': None}
 
 
-@pytest.fixture(scope='function', autouse=True)
+traders = []
+for n in range(2):
+    traders.append(conftest.stringRand(10))
+
+
+@pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
                                 FindAssetId,
-                                DepositAsset,
-                                traders=['md_1', 'md_2'],):
+                                DepositAsset):
+
     pytest.VUSD_ID = FindAssetId('VUSD')
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        # req = trd.NotifyTraderAccountRequest(
-        #     notif=vega.NotifyTraderAccount(traderID=token, amount=10000000)
-        # )
-        # response = grpc_stub_trd.NotifyTraderAccount(req)
-        # assert str(response).rstrip('\n') == "submitted: true"
         conftest.walletsPubKeys[trader] = pubKey
+        print(trader)
         DepositAsset(partyId=trader,
                      pubKey=pubKey,
                      assetId=pytest.VUSD_ID,
@@ -223,32 +224,7 @@ def test_GetMarketsByID(grpc_stub_trd_data):
             assert ('asset' in
                     jsons['market']['tradableInstrument']
                     ['instrument']['future'])
-            # assert ('ethereumEvent' in
-            #         jsons['market']['tradableInstrument']
-            #         ['instrument']['future'])
-            # assert ('contractID' in
-            #         jsons['market']['tradableInstrument']
-            #         ['instrument']['future']['ethereumEvent'])
-            # assert ('event' in
-            #         jsons['market']['tradableInstrument']
-            #         ['instrument']['future']['ethereumEvent'])
-            # assert ('value' in
-            #         jsons['market']['tradableInstrument']
-            #         ['instrument']['future']['ethereumEvent'])
-            # assert ('marginCalculator'
-            #         in jsons['market']['tradableInstrument'])
-            # assert ('scalingFactors'
-            #         in jsons['market']['tradableInstrument']
-            #         ['marginCalculator'])
-            # assert ('searchLevel'
-            #        in jsons['market']['tradableInstrument']
-            #         ['marginCalculator']['scalingFactors'])
-            # assert (int(jsons['market']['tradableInstrument']
-            #             ['marginCalculator']
-            #             ['scalingFactors']['initialMargin']) > 0)
-            # assert (int(jsons['market']['tradableInstrument']
-            #             ['marginCalculator']
-            #             ['scalingFactors']['collateralRelease']) > 0)
+
             assert ('logNormalRiskModel' in
                     jsons['market']['tradableInstrument'])
             assert ('riskAversionParameter' in
@@ -274,16 +250,6 @@ def test_MarketDepthEmpty(grpc_stub_trd_data,
         CheckMarketDepth(marketId=market,
                          buydepth=[],
                          selldepth=[])
-        # request = trd.MarketDepthRequest(marketID=market)
-        # response = grpc_stub_trd_data.MarketDepth(request)
-        # if response:
-        #     jsons = json.loads(
-        #         MessageToJson(response, including_default_value_fields=True))
-        #     assert ('marketID' in jsons)
-        #     assert (jsons['buy'] == [])
-        #     assert (jsons['sell'] == [])
-        # else:
-        #     assert False
 
 
 '''
@@ -302,21 +268,11 @@ def test_MarketDepthExpiredOrder(wallet_create_auth,
         size=15,
         price=33,
         side='Buy',
-        trader='md_1',
+        trader=traders[0],
         tforce='GTT',
         expireInSecs=2)
     time.sleep(4)
     CheckMarketDepth(marketId=MarketID)
-    # request = trd.MarketDepthRequest(marketID=MarketID)
-    # response = grpc_stub_trd_data.MarketDepth(request)
-    # jsons = json.loads(
-    #     MessageToJson(response, including_default_value_fields=True))
-    # if response:
-    #     assert (jsons['marketID'] == MarketID)
-    #     assert (jsons['buy'] == [])
-    #     assert (jsons['sell'] == [])
-    # else:
-    #     assert False
 
 
 '''
@@ -334,28 +290,18 @@ def test_MarketDepthEmptyFilledOrder(wallet_create_auth,
         market=MarketID, size=10,
         price=38,
         side='Buy',
-        trader='md_1',
+        trader=traders[0],
         tforce='GTT',
         expireInSecs=120)
     Limit_Order_Submit(
         market=MarketID, size=10,
         price=38,
         side='Sell',
-        trader='md_2',
+        trader=traders[1],
         tforce='GTT',
         expireInSecs=120)
     time.sleep(4)
     CheckMarketDepth(marketId=MarketID)
-    # request = trd.MarketDepthRequest(marketID=MarketID)
-    # response = grpc_stub_trd_data.MarketDepth(request)
-    # jsons = json.loads(
-    #     MessageToJson(response, including_default_value_fields=True))
-    # if response:
-    #     assert (jsons['marketID'] == MarketID)
-    #     assert (jsons['buy'] == [])
-    #     assert (jsons['sell'] == [])
-    # else:
-    #     assert False
 
 
 '''
@@ -374,11 +320,11 @@ def test_MarketDepthCancelOrder(Cancel_Order,
         market=MarketID, size=10,
         price=38,
         side='Buy',
-        trader='md_1',
+        trader=traders[0],
         tforce='GTT',
         expireInSecs=120)
     ordId = CheckOrderOnStream(market=MarketID,
-                               trader='md_1',
+                               trader=traders[0],
                                size=10,
                                price=38,
                                status='Active',
@@ -386,22 +332,12 @@ def test_MarketDepthCancelOrder(Cancel_Order,
                                tforce='GTT',
                                ordtype='Limit')
     assert isinstance(ordId, str)
-    Cancel_Order(market=MarketID, trader='md_1', orderId=ordId)
+    Cancel_Order(market=MarketID, trader=traders[0], orderId=ordId)
     time.sleep(2)
     response = Get_Order_ById(ordId)
     assert response.get('status') == conftest.statusStrD['Cancelled']
     time.sleep(4)
     CheckMarketDepth(marketId=MarketID)
-    # request = trd.MarketDepthRequest(marketID=MarketID)
-    # response = grpc_stub_trd_data.MarketDepth(request)
-    # jsons = json.loads(
-    #     MessageToJson(response, including_default_value_fields=True))
-    # if response:
-    #     assert (jsons['marketID'] == MarketID)
-    #     assert (jsons['buy'] == [])
-    #     assert (jsons['sell'] == [])
-    # else:
-    #     assert False
 
 
 '''
@@ -418,7 +354,7 @@ def test_MarketDepthSellOnly(grpc_stub_trd_data,
         size=5,
         price=30,
         side='Sell',
-        trader='md_1',
+        trader=traders[0],
         tforce='GTT',
         expireInSecs=120)
     time.sleep(4)
@@ -432,7 +368,7 @@ def test_MarketDepthSellOnly(grpc_stub_trd_data,
         size=5,
         price=30,
         side='Buy',
-        trader='md_2',
+        trader=traders[1],
         tforce='GTT',
         expireInSecs=120)
 
@@ -451,7 +387,7 @@ def test_MarketDepthBuyOnly(grpc_stub_trd_data,
         size=7,
         price=29,
         side='Buy',
-        trader='md_1',
+        trader=traders[0],
         tforce='GTT',
         expireInSecs=120)
     time.sleep(4)
@@ -463,7 +399,7 @@ def test_MarketDepthBuyOnly(grpc_stub_trd_data,
     Limit_Order_Submit(market=MarketID, size=7,
                        price=29,
                        side='Sell',
-                       trader='md_2',
+                       trader=traders[1],
                        tforce='GTT',
                        expireInSecs=120)
 
@@ -482,14 +418,14 @@ def test_MarketDepthLevel1(grpc_stub_trd_data,
                            size=2,
                            price=15,
                            side='Buy',
-                           trader='md_1',
+                           trader=traders[0],
                            tforce='GTC')
     for i in range(0, 2):
         Limit_Order_Submit(market=MarketID,
                            size=2,
                            price=20,
                            side='Sell',
-                           trader='md_2',
+                           trader=traders[1],
                            tforce='GTC')
     time.sleep(4)
     buyDepth = [{'price': '15', 'numberOfOrders': '2',
@@ -504,13 +440,13 @@ def test_MarketDepthLevel1(grpc_stub_trd_data,
     Limit_Order_Submit(market=MarketID, size=4,
                        price=15,
                        side='Sell',
-                       trader='md_2',
+                       trader=traders[1],
                        tforce='GTT',
                        expireInSecs=120)
     Limit_Order_Submit(market=MarketID, size=4,
                        price=20,
                        side='Buy',
-                       trader='md_1',
+                       trader=traders[0],
                        tforce='GTT',
                        expireInSecs=120)
 
@@ -530,14 +466,14 @@ def test_MarketDepthLevel2(grpc_stub_trd_data,
                            size=2,
                            price=5 * i,
                            side='Buy',
-                           trader='md_1',
+                           trader=traders[0],
                            tforce='GTC')
     for i in range(1, 3):
         Limit_Order_Submit(market=MarketID,
                            size=2,
                            price=11 * i,
                            side='Sell',
-                           trader='md_2',
+                           trader=traders[1],
                            tforce='GTC')
     time.sleep(4)
     buyDepth = [{'price': '10', 'numberOfOrders': '1',
@@ -561,13 +497,13 @@ def test_MarketDepthLevel2(grpc_stub_trd_data,
     Limit_Order_Submit(market=MarketID, size=4,
                        price=5,
                        side='Sell',
-                       trader='md_2',
+                       trader=traders[1],
                        tforce='GTT',
                        expireInSecs=120)
     Limit_Order_Submit(market=MarketID, size=4,
                        price=22,
                        side='Buy',
-                       trader='md_1',
+                       trader=traders[0],
                        tforce='GTT',
                        expireInSecs=120)
 
@@ -577,7 +513,7 @@ def test_MarketBestBid(grpc_stub_trd_data,
     Limit_Order_Submit(market=MarketID, size=15,
                        price=11,
                        side='Buy',
-                       trader='md_1',
+                       trader=traders[0],
                        tforce='GTC')
     time.sleep(5)
     request = trd.MarketDataByIDRequest(marketID=MarketID)
@@ -598,7 +534,7 @@ def test_MarketBestAsk(grpc_stub_trd_data,
     Limit_Order_Submit(market=MarketID, size=25,
                        price=15,
                        side='Sell',
-                       trader='md_2',
+                       trader=traders[1],
                        tforce='GTC')
     time.sleep(5)
     request = trd.MarketDataByIDRequest(marketID=MarketID)
@@ -609,6 +545,4 @@ def test_MarketBestAsk(grpc_stub_trd_data,
         print(jsons)
         assert jsons['marketData']['bestOfferPrice'] == '15'
         assert jsons['marketData']['bestOfferVolume'] == '25'
-        # assert jsons['marketData']['midPrice'] == \
-        #       str(math.floor((int(jsons['marketData']['bestBidPrice']) + int(
-        #           jsons['marketData']['bestOfferPrice'])) / 2))
+

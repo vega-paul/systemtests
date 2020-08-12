@@ -30,11 +30,6 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     pytest.VUSD_ID = FindAssetId('VUSD')
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        # req = trd.NotifyTraderAccountRequest(
-        #     notif=vega.NotifyTraderAccount(traderID=token, amount=10000000)
-        # )
-        # response = grpc_stub_trd.NotifyTraderAccount(req)
-        # assert (str(response).rstrip('\n') == "submitted: true")
         conftest.walletsPubKeys[trader] = pubKey
         DepositAsset(partyId=trader,
                      pubKey=pubKey,
@@ -46,11 +41,6 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                      amount=10000000)
         print(trader, "- ", pubKey)
     pubKey = wallet_create_auth('tt_3', conftest.good_pass)
-    # req = trd.NotifyTraderAccountRequest(
-    #     notif=vega.NotifyTraderAccount(traderID=token, amount=10000000)
-    # )
-    # response = grpc_stub_trd.NotifyTraderAccount(req)
-    # assert (str(response).rstrip('\n') == "submitted: true")
     conftest.walletsPubKeys['tt_3'] = pubKey
     DepositAsset(partyId='tt_3',
                  pubKey=pubKey,
@@ -61,11 +51,6 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                  assetId=pytest.VUSD_ID,
                  amount=10000000)
     pubKey = wallet_create_auth('tt_4', conftest.good_pass)
-    # req = trd.NotifyTraderAccountRequest(
-    #     notif=vega.NotifyTraderAccount(traderID=token, amount=500000)
-    # )
-    # response = grpc_stub_trd.NotifyTraderAccount(req)
-    # assert (str(response).rstrip('\n') == "submitted: true")
     conftest.walletsPubKeys['tt_4'] = pubKey
     DepositAsset(partyId='tt_4',
                  pubKey=pubKey,
@@ -77,12 +62,6 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                  amount=500000)
 
     pubKey = wallet_create_auth('tt_5', conftest.good_pass)
-    # req = trd.NotifyTraderAccountRequest(
-    #     # notif=vega.NotifyTraderAccount(traderID=token, amount=1000)
-    #     notif=vega.NotifyTraderAccount(traderID=token, amount=100)
-    # )
-    # response = grpc_stub_trd.NotifyTraderAccount(req)
-    # assert (str(response).rstrip('\n') == "submitted: true")
     conftest.walletsPubKeys['tt_5'] = pubKey
     DepositAsset(partyId='tt_5',
                  pubKey=pubKey,
@@ -94,12 +73,6 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                  amount=100)
 
     pubKey = wallet_create_auth('tt_15', conftest.good_pass)
-    # req = trd.NotifyTraderAccountRequest(
-    #     # notif=vega.NotifyTraderAccount(traderID=token, amount=1000)
-    #     notif=vega.NotifyTraderAccount(traderID=token, amount=100)
-    # )
-    # response = grpc_stub_trd.NotifyTraderAccount(req)
-    # assert (str(response).rstrip('\n') == "submitted: true")
     conftest.walletsPubKeys['tt_15'] = pubKey
     DepositAsset(partyId='tt_15',
                  pubKey=pubKey,
@@ -110,11 +83,6 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                  assetId=pytest.VUSD_ID,
                  amount=100)
     pubKey = wallet_create_auth('tt_6', conftest.good_pass)
-    # req = trd.NotifyTraderAccountRequest(
-    #     notif=vega.NotifyTraderAccount(traderID=token, amount=100000000)
-    # )
-    # response = grpc_stub_trd.NotifyTraderAccount(req)
-    # assert (str(response).rstrip('\n') == "submitted: true")
     conftest.walletsPubKeys['tt_6'] = pubKey
     DepositAsset(partyId='tt_6',
                  pubKey=pubKey,
@@ -228,38 +196,29 @@ async def create_Test_Proposals(
     conftest.trades.MarketID = prop_id
 
 
-'''
-GTC order is matched with another GTC order.
-'''
-
-
 def test_TradeGTC_ToGTC(grpc_stub_trd_data, CheckOrderOnStream,
                         Limit_Order_Submit,
                         CheckTradeByOrderId):
+    """
+    New Market Proposal - GTC order is matched with another GTC order.
+    """
     conftest.trades.test_TradeGTC_ToGTC(grpc_stub_trd_data,
                                         CheckOrderOnStream,
                                         Limit_Order_Submit,
                                         CheckTradeByOrderId)
 
 
-'''
-GTT order is matched with another GTT order
-'''
-
-
 def test_TradeGTT_ToGTT(grpc_stub_trd_data,
                         Limit_Order_Submit,
                         CheckOrderOnStream,
                         CheckTradeByOrderId):
+    """
+    GTT order is matched with another GTT order
+    """
     conftest.trades.test_TradeGTT_ToGTT(grpc_stub_trd_data,
                                         Limit_Order_Submit,
                                         CheckOrderOnStream,
                                         CheckTradeByOrderId)
-
-
-'''
-GTC order is matched with another IOC order
-'''
 
 
 def test_TradeGTC_ToIOC(grpc_stub_trd_data,
@@ -267,6 +226,9 @@ def test_TradeGTC_ToIOC(grpc_stub_trd_data,
                         Market_Order_Submit,
                         CheckOrderOnStream,
                         CheckTradeByOrderId):
+    """
+    GTC order is matched with another IOC order
+    """
     conftest.trades.test_TradeGTC_ToIOC(grpc_stub_trd_data,
                                         Limit_Order_Submit,
                                         Market_Order_Submit,
@@ -274,16 +236,14 @@ def test_TradeGTC_ToIOC(grpc_stub_trd_data,
                                         CheckTradeByOrderId)
 
 
-'''
-GTC order is matched with another FOK order
-'''
-
-
 def test_TradeGTC_ToFOK(grpc_stub_trd_data,
                         Market_Order_Submit,
                         CheckOrderOnStream,
                         Limit_Order_Submit,
                         CheckTradeByOrderId):
+    """
+    GTC order is matched with another FOK order
+    """
     conftest.trades.test_TradeGTC_ToFOK(grpc_stub_trd_data,
                                         Market_Order_Submit,
                                         CheckOrderOnStream,
@@ -291,29 +251,20 @@ def test_TradeGTC_ToFOK(grpc_stub_trd_data,
                                         CheckTradeByOrderId)
 
 
-'''
-Check trades from the parties that traded in previous
-tests.
-'''
-
-
 def test_TradesByParty(grpc_stub_trd_data):
+    """
+    Check trades from the parties that traded in previous
+    tests.
+    """
     conftest.trades.test_TradesByParty(grpc_stub_trd_data)
 
 
-'''
-Check positions of the parties that
-traded in previous tests.
-'''
-
-
 def test_PositionsByParty(grpc_stub_trd_data):
+    """
+    Check positions of the parties that
+    traded in previous tests.
+    """
     conftest.trades.test_PositionsByParty(grpc_stub_trd_data)
-
-
-'''
-Generate trades that will close out trader tt_5
-'''
 
 
 def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
@@ -326,6 +277,9 @@ def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                                  AssertLastTrade,
                                  CheckMarketAcctBal,
                                  CheckNetworkOrder):
+    """
+    Generate trades that will close out trader tt_5
+    """
     conftest.trades.test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                                                  Market_Order_Submit,
                                                  CheckTransfers,
@@ -360,18 +314,11 @@ def test_CloseOutTraderSellOrders(Limit_Order_Submit,
                                                   CheckNetworkOrder)
 
 
-'''
-Check trades for the market.
-'''
-
-
 def test_TradesByMarket(grpc_stub_trd_data):
+    """
+    Check trades for the market.
+    """
     conftest.trades.test_TradesByMarket(grpc_stub_trd_data)
-
-
-'''
-GTT trade is matched with an IOC trade
-'''
 
 
 def test_TradeGTT_ToIOC(grpc_stub_trd_data,
@@ -379,16 +326,14 @@ def test_TradeGTT_ToIOC(grpc_stub_trd_data,
                         CheckOrderOnStream,
                         CheckTradeByOrderId,
                         AssertMarkPrice):
+    """
+    GTT trade is matched with an IOC trade
+    """
     conftest.trades.test_TradeGTT_ToIOC(grpc_stub_trd_data,
                                         Limit_Order_Submit,
                                         CheckOrderOnStream,
                                         CheckTradeByOrderId,
                                         AssertMarkPrice)
-
-
-'''
-GTT trade is matched with an FOK trade
-'''
 
 
 def test_TradeGTT_ToFOK(grpc_stub_trd_data,
@@ -397,6 +342,9 @@ def test_TradeGTT_ToFOK(grpc_stub_trd_data,
                         CheckTradeByOrderId,
                         Market_Order_Submit,
                         AssertMarkPrice):
+    """
+    GTT trade is matched with an FOK trade
+    """
     conftest.trades.test_TradeGTT_ToFOK(grpc_stub_trd_data,
                                         Limit_Order_Submit,
                                         CheckOrderOnStream,
@@ -411,6 +359,9 @@ def test_NoTradeGTC_ToStopped(grpc_stub_trd_data,
                               Limit_Order_Submit,
                               GetMarkPrice,
                               CheckTradeByOrderId):
+    """
+    GTC order is not matched with Rejected order
+    """
     conftest.trades.test_NoTradeGTC_ToStopped(grpc_stub_trd_data,
                                               Market_Order_Submit,
                                               CheckOrderOnStream,

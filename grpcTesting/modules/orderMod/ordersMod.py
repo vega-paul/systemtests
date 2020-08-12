@@ -476,7 +476,7 @@ def CheckOrderOnStream(orders_subscribe_req,
 
 @pytest.fixture(scope='module')
 def Get_Order_ByRef(grpc_stub_trd_data):
-    def _Get_Order_ByRef(ref_id):
+    def _Get_Order_ByRef(ref_id, errMsg=None):
         request = trd.OrderByReferenceRequest(
             reference=str(ref_id))
         try:
@@ -487,7 +487,13 @@ def Get_Order_ByRef(grpc_stub_trd_data):
             print(jsons)
             return jsons.get('order')
         except grpc.RpcError as e:
-            return str(e)
+            with pytest.raises(ValueError) as e_info:
+                if e.code() == grpc.StatusCode.INTERNAL or \
+                        e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                    exceptionHandler.get_status_metadata(e)
+                else:
+                    raise e
+                assert errMsg in str(e_info.value)
 
     return _Get_Order_ByRef
 

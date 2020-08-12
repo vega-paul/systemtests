@@ -28,11 +28,6 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     pytest.VUSD_ID = FindAssetId('VUSD')
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        # req = trd.NotifyTraderAccountRequest(
-        #     notif=vega.NotifyTraderAccount(traderID=token, amount=10000000)
-        # )
-        # response = grpc_stub_trd.NotifyTraderAccount(req)
-        # assert (str(response).rstrip('\n') == "submitted: true")
         conftest.walletsPubKeys[trader] = pubKey
         DepositAsset(partyId=trader,
                      pubKey=pubKey,
@@ -40,11 +35,6 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                      amount=10000000)
         print(trader, "- ", pubKey)
     pubKey = wallet_create_auth('tt_3', conftest.good_pass)
-    # req = trd.NotifyTraderAccountRequest(
-    #     notif=vega.NotifyTraderAccount(traderID=token, amount=10000000)
-    # )
-    # response = grpc_stub_trd.NotifyTraderAccount(req)
-    # assert (str(response).rstrip('\n') == "submitted: true")
     conftest.walletsPubKeys['tt_3'] = pubKey
     DepositAsset(partyId='tt_3',
                  pubKey=pubKey,
@@ -52,23 +42,12 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                  amount=10000000)
 
     pubKey = wallet_create_auth('tt_4', conftest.good_pass)
-    # req = trd.NotifyTraderAccountRequest(
-    #     notif=vega.NotifyTraderAccount(traderID=token, amount=500000)
-    # )
-    # response = grpc_stub_trd.NotifyTraderAccount(req)
-    # assert (str(response).rstrip('\n') == "submitted: true")
     conftest.walletsPubKeys['tt_4'] = pubKey
     DepositAsset(partyId='tt_4',
                  pubKey=pubKey,
                  assetId=pytest.VUSD_ID,
                  amount=500000)
     pubKey = wallet_create_auth('tt_5', conftest.good_pass)
-    # req = trd.NotifyTraderAccountRequest(
-    #     # notif=vega.NotifyTraderAccount(traderID=token, amount=1000)
-    #     notif=vega.NotifyTraderAccount(traderID=token, amount=100)
-    # )
-    # response = grpc_stub_trd.NotifyTraderAccount(req)
-    # assert (str(response).rstrip('\n') == "submitted: true")
     conftest.walletsPubKeys['tt_5'] = pubKey
     DepositAsset(partyId='tt_5',
                  pubKey=pubKey,
@@ -76,12 +55,6 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                  amount=100)
 
     pubKey = wallet_create_auth('tt_15', conftest.good_pass)
-    # req = trd.NotifyTraderAccountRequest(
-    #     # notif=vega.NotifyTraderAccount(traderID=token, amount=1000)
-    #     notif=vega.NotifyTraderAccount(traderID=token, amount=100)
-    # )
-    # response = grpc_stub_trd.NotifyTraderAccount(req)
-    # assert (str(response).rstrip('\n') == "submitted: true")
     conftest.walletsPubKeys['tt_15'] = pubKey
     DepositAsset(partyId='tt_15',
                  pubKey=pubKey,
@@ -89,11 +62,6 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                  amount=100)
 
     pubKey = wallet_create_auth('tt_6', conftest.good_pass)
-    # req = trd.NotifyTraderAccountRequest(
-    #     notif=vega.NotifyTraderAccount(traderID=token, amount=100000000)
-    # )
-    # response = grpc_stub_trd.NotifyTraderAccount(req)
-    # assert (str(response).rstrip('\n') == "submitted: true")
     conftest.walletsPubKeys['tt_6'] = pubKey
     DepositAsset(partyId='tt_6',
                  pubKey=pubKey,
@@ -184,16 +152,14 @@ def test_TradeGTT_ToGTT(grpc_stub_trd_data,
     )
 
 
-'''
-GTC order is matched with another IOC order
-'''
-
-
 def test_TradeGTC_ToIOC(grpc_stub_trd_data,
                         Limit_Order_Submit,
                         Market_Order_Submit,
                         CheckOrderOnStream,
                         CheckTradeByOrderId):
+    """
+    GTC order is matched with another IOC order
+    """
     Limit_Order_Submit(
         market=MarketID,
         size=50,
@@ -226,16 +192,14 @@ def test_TradeGTC_ToIOC(grpc_stub_trd_data,
     )
 
 
-'''
-GTC order is matched with another FOK order
-'''
-
-
 def test_TradeGTC_ToFOK(grpc_stub_trd_data,
                         Market_Order_Submit,
                         CheckOrderOnStream,
                         Limit_Order_Submit,
                         CheckTradeByOrderId):
+    """
+    GTC order is matched with another FOK order
+    """
     Limit_Order_Submit(market=MarketID,
                        size=20,
                        price=100,
@@ -263,13 +227,11 @@ def test_TradeGTC_ToFOK(grpc_stub_trd_data,
     )
 
 
-'''
-Check trades from the parties that traded in previous
-tests.
-'''
-
-
 def test_TradesByParty(grpc_stub_trd_data):
+    """
+    Check trades from the parties that traded in previous
+    tests.
+    """
     request = trd.TradesByPartyRequest(
         partyID=conftest.walletsPubKeys['tt_1'])
     response = grpc_stub_trd_data.TradesByParty(request)
@@ -283,13 +245,11 @@ def test_TradesByParty(grpc_stub_trd_data):
     assert (len(tt_1_jsons['trades']) == len(tt_2_jsons['trades']))
 
 
-'''
-Check positions of the parties that
-traded in previous tests.
-'''
-
-
 def test_PositionsByParty(grpc_stub_trd_data):
+    """
+    Check positions of the parties that
+    traded in previous tests.
+    """
     request = trd.PositionsByPartyRequest(
         partyID=conftest.walletsPubKeys['tt_1'])
     response = grpc_stub_trd_data.PositionsByParty(request)
@@ -310,13 +270,6 @@ def test_PositionsByParty(grpc_stub_trd_data):
             == int(tt_2_jsons['positions'][0]['averageEntryPrice']))
 
 
-'''
-Trader has a Long orders position.
-Other traders trade and the mark price goes below
-traders orders price. Trader must be closed out.
-'''
-
-
 def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                                  Market_Order_Submit,
                                  CheckTransfers,
@@ -327,6 +280,11 @@ def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                                  AssertLastTrade,
                                  CheckMarketAcctBal,
                                  CheckNetworkOrder):
+    """
+    Trader has a Long orders position.
+    Other traders trade and the mark price goes below
+    traders orders price. Trader must be closed out.
+    """
     Limit_Order_Submit(market=MarketID,
                        size=5,
                        price=100,
@@ -343,54 +301,6 @@ def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
         tforce='GTT',
         expireInSecs=120)
     time.sleep(3)
-
-    # for i in range(0, 50):
-    #     Limit_Order_Submit(market=MarketID,
-    #                        size=2,
-    #                        price=150,
-    #                        side='Buy',
-    #                        trader='tt_4',
-    #                        tforce='GTC')
-    # for i in range(0, 50):
-    #     Limit_Order_Submit(market=MarketID,
-    #                        size=2,
-    #                        price=150,
-    #                        side='Buy',
-    #                        trader='tt_5',
-    #                        tforce='GTC')
-    #     Limit_Order_Submit(market=MarketID,
-    #                        size=2,
-    #                        price=150,
-    #                        side='Sell',
-    #                        trader='tt_6',
-    #                        tforce='GTC')
-    #     # time.sleep(0.5)
-    # Limit_Order_Submit(market=MarketID,
-    #                    size=25,
-    #                    price=100,
-    #                    side='Buy',
-    #                    trader='tt_10',
-    #                    tforce='GTC')
-    # Market_Order_Submit(market=MarketID,
-    #                     size=25,
-    #                     side='Sell',
-    #                     trader='tt_11',
-    #                     tforce='FOK')
-    #
-    # Limit_Order_Submit(market=MarketID,
-    #                    size=50,
-    #                    price=100,
-    #                    side='Buy',
-    #                    trader='tt_10',
-    #                    tforce='GTT',
-    #                    expireInSecs=120)
-    # Limit_Order_Submit(market=MarketID,
-    #                    size=50,
-    #                    price=100,
-    #                    side='Sell',
-    #                    trader='tt_11',
-    #                    tforce='GTT',
-    #                    expireInSecs=120)
 
     for i in range(0, 2):
         Limit_Order_Submit(market=MarketID,
@@ -425,21 +335,6 @@ def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                         trader='tt_11',
                         tforce='FOK')
 
-    # Limit_Order_Submit(market=MarketID,
-    #                    size=50,
-    #                    price=100,
-    #                    side='Buy',
-    #                    trader='tt_10',
-    #                    tforce='GTT',
-    #                    expireInSecs=120)
-    # Limit_Order_Submit(market=MarketID,
-    #                    size=50,
-    #                    price=100,
-    #                    side='Sell',
-    #                    trader='tt_11',
-    #                    tforce='GTT',
-    #                    expireInSecs=120)
-    # CheckTransfers()
     time.sleep(3)
     assert CheckTradesForParty(partyId='tt_10',
                                direction='seller',
@@ -466,13 +361,6 @@ def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                     size='4')
 
 
-'''
-Trader has a Short orders position.
-Other traders trade and the mark price goes below
-traders orders price. Trader must be closed out.
-'''
-
-
 def test_CloseOutTraderSellOrders(Limit_Order_Submit,
                                   Market_Order_Submit,
                                   CheckTransfers,
@@ -483,6 +371,11 @@ def test_CloseOutTraderSellOrders(Limit_Order_Submit,
                                   AssertLastTrade,
                                   CheckMarketAcctBal,
                                   CheckNetworkOrder):
+    """
+    Trader has a Short orders position.
+    Other traders trade and the mark price goes below
+    traders orders price. Trader must be closed out.
+    """
     Limit_Order_Submit(market=MarketID,
                        size=5,
                        price=20,
@@ -546,12 +439,10 @@ def test_CloseOutTraderSellOrders(Limit_Order_Submit,
                     size='4')
 
 
-'''
-Check trades for the market.
-'''
-
-
 def test_TradesByMarket(grpc_stub_trd_data):
+    """
+    Check trades for the market.
+    """
     request = trd.TradesByMarketRequest(marketID=MarketID)
     response = grpc_stub_trd_data.TradesByMarket(request)
     jsons = json.loads(MessageToJson(response,
@@ -657,16 +548,14 @@ def test_TradesByMarket(grpc_stub_trd_data):
 #                     size='4')
 
 
-'''
-GTT trade is matched with an IOC trade
-'''
-
-
 def test_TradeGTT_ToIOC(grpc_stub_trd_data,
                         Limit_Order_Submit,
                         CheckOrderOnStream,
                         CheckTradeByOrderId,
                         AssertMarkPrice):
+    """
+    GTT trade is matched with an IOC trade
+    """
     Limit_Order_Submit(market=MarketID,
                        size=50,
                        price=100,
@@ -704,17 +593,15 @@ def test_TradeGTT_ToIOC(grpc_stub_trd_data,
     AssertMarkPrice(MarketID, '100')
 
 
-'''
-GTT trade is matched with an FOK trade
-'''
-
-
 def test_TradeGTT_ToFOK(grpc_stub_trd_data,
                         Limit_Order_Submit,
                         CheckOrderOnStream,
                         CheckTradeByOrderId,
                         Market_Order_Submit,
                         AssertMarkPrice):
+    """
+    GTT trade is matched with an FOK trade
+    """
     Limit_Order_Submit(market=MarketID,
                        size=50,
                        price=100,
@@ -748,17 +635,15 @@ def test_TradeGTT_ToFOK(grpc_stub_trd_data,
     AssertMarkPrice(MarketID, '100')
 
 
-'''
-GTC order is not matched with Rejected order
-'''
-
-
 def test_NoTradeGTC_ToStopped(grpc_stub_trd_data,
                               Market_Order_Submit,
                               CheckOrderOnStream,
                               Limit_Order_Submit,
                               GetMarkPrice,
                               CheckTradeByOrderId):
+    """
+    GTC order is not matched with Rejected order
+    """
     mprice = GetMarkPrice(marketId=MarketID)
     print(mprice)
     Limit_Order_Submit(market=MarketID,

@@ -3,6 +3,7 @@ import binascii
 import json
 import os
 import pytest
+import time
 from grpcTesting.modules.walletMod import walletsMod as Wallet
 from google.protobuf.json_format import MessageToJson
 
@@ -659,16 +660,19 @@ def test_CancelOrderTaintedKey(grpc_stub_trd,
                                Cancel_Order,
                                Get_Order_ById,
                                DepositAsset,
+                               GetPartyAccountBal,
                                GenNewWalletKey):
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     wcli.login('wt_1', conftest.good_pass)
     new_key = wcli.getkey(conftest.walletsPubKeys['wt_1'])
     if new_key.json()["key"].get('tainted'):
         newpubKey = GenNewWalletKey('wt_1')
+        print("New pubKey: ", newpubKey)
         DepositAsset(partyId='wt_1',
                      pubKey=newpubKey,
                      assetId=pytest.VUSD_ID,
                      amount=10000000)
+    assert GetPartyAccountBal('wt_1', 'General', pytest.VUSD_ID) is not None
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
                                    trader='wt_1',
@@ -726,13 +730,14 @@ def test_SignTnxTAddTnxLength(wallet_sign_tx, PrepSub_Market_Order,
     assert '"illegal base64 data at input byte' in r
 
 
+@pytest.mark.skip(reason="Not applicable after changes to wallet in Core 0.23")
 def test_SignTnxBuffOverflow(wallet_sign_tx, PrepSub_Market_Order,
                              grpc_stub_trd):
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     wcli.login('wt_1', conftest.good_pass)
     response = PrepSub_Market_Order(MarketID, 'wt_1')
     blob_str = base64.b64encode(response.blob).decode("ascii")
-    blob_str = blob_str + conftest.stringRand(1000)
+    blob_str = conftest.stringRand(1000) + blob_str
     r = wallet_sign_tx('wt_1', conftest.good_pass,
                        blob_str,
                        conftest.walletsPubKeys['wt_1'])

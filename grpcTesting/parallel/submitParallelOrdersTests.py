@@ -247,6 +247,7 @@ orders_batch_7 = [[2, 20, 'Sell', traders_batch_7[0], 'GTC'],
                   ]
 
 
+@pytest.mark.skip(reason="DisabledAmends")
 def test_Amendments(Limit_Order_Submit,
                     setup_Wallets,
                     Amend_Order,

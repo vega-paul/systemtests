@@ -108,24 +108,26 @@ def CheckMarketAcctBal(grpc_stub_trd_data):
 @pytest.fixture(scope='session')
 def GetPartyAccountBal(grpc_stub_trd_data):
     def _GetPartyAccountBal(trader, accType, asset):
-        time.sleep(2)
-        request = trd.PartyAccountsRequest(
-            partyID=conftest.walletsPubKeys[trader])
-        response = grpc_stub_trd_data.PartyAccounts(request)
-        if response:
-            jsons = json.loads(
-                MessageToJson(
-                    response, including_default_value_fields=True))
-            # print(jsons['accounts'])
-            for i in range(0, len(jsons['accounts'])):
-                # print(jsons['accounts'][i])
-                assert jsons['accounts'][i]['owner'] == \
-                       conftest.walletsPubKeys[trader]
-                if jsons['accounts'][i]['type'] == \
-                        conftest.accTypeStrD.get(accType):
-                    if jsons['accounts'][i].get('asset') == str(asset):
-                        print("json bal:", jsons['accounts'][i]['balance'])
-                        return jsons['accounts'][i]['balance']
+        start = time.time()
+        while time.time() - start < conftest.max_wait:
+            request = trd.PartyAccountsRequest(
+                partyID=conftest.walletsPubKeys[trader])
+            response = grpc_stub_trd_data.PartyAccounts(request)
+            if response:
+                jsons = json.loads(
+                    MessageToJson(
+                        response, including_default_value_fields=True))
+                # print(jsons['accounts'])
+                for i in range(0, len(jsons['accounts'])):
+                    # print(jsons['accounts'][i])
+                    assert jsons['accounts'][i]['owner'] == \
+                           conftest.walletsPubKeys[trader]
+                    if jsons['accounts'][i]['type'] == \
+                            conftest.accTypeStrD.get(accType):
+                        if jsons['accounts'][i].get('asset') == str(asset):
+                            print("json bal:", jsons['accounts'][i]['balance'])
+                            return jsons['accounts'][i]['balance']
+            time.sleep(1)
         return None
 
     return _GetPartyAccountBal

@@ -77,7 +77,6 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal,
                       assetId=None,
                       amount=None,
                       invalidDeposit=None):
-        time.sleep(1)
         response = FaucetClient().deposit(pubKey=pubKey,
                                           asset=assetId,
                                           amount=amount)
@@ -91,9 +90,8 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal,
             return False
         assert str(response).rstrip('\n') == '{"success":true}'
         conftest.walletsPubKeys[partyId] = pubKey
-        time.sleep(1)
-        # assert GetPartyAccountBal(
-        #     partyId, 'General', assetId) is not None
+        assert GetPartyAccountBal(
+            partyId, 'General', assetId) is not None
         # assert GetAccBalance(market='!',
         #                      trader=partyId,
         #                      asset=assetId) is not None
@@ -102,7 +100,7 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal,
 
 
 @pytest.fixture(scope='module')
-def WithdrawAsset(grpc_stub_trd, GetAccBalance,
+def WithdrawAsset(grpc_stub_trd, GetPartyAccountBal,
                   wallet_sign_submit_tnx):
     def _WithdrawAsset(trader=None,
                        assetId=None,
@@ -125,6 +123,8 @@ def WithdrawAsset(grpc_stub_trd, GetAccBalance,
             MessageToJson(response, including_default_value_fields=True))
         assert jsons['blob'] != '', 'gRPC call - PrepareWithdraw failed'
         wallet_sign_submit_tnx(trader, response)
+        assert GetPartyAccountBal(
+            trader, 'General', assetId) is not None
 
     return _WithdrawAsset
 
