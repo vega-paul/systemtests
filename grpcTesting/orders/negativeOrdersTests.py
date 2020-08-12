@@ -453,6 +453,7 @@ Order cannot be amended.
     (['Buy', 'test_trader_8', 'Active'], ['Sell', 'test_trader_9', 'Filled']),
     indirect=True
 )
+@pytest.mark.skip(reason="Disabled Amends")
 def test_AmendZeroPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                 Exception_Amend_Order,
                                 order_param,
@@ -506,6 +507,7 @@ Order is not amended.
 
 @pytest.mark.parametrize("param_req", ['Buy',
                                        'Sell'])
+@pytest.mark.skip(reason="Disabled Amends")
 def test_AmendNegPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                Exception_Amend_Order,
                                Get_Order_ById,
@@ -551,6 +553,7 @@ Order is not amended.
 '''
 
 
+@pytest.mark.skip(reason="Disabled Amends")
 def test_AmendExpiredGTTOrder(CheckOrderOnStream,
                               Limit_Order_Submit,
                               Amend_Order,
@@ -606,6 +609,7 @@ and it fails.
 '''
 
 
+@pytest.mark.skip(reason="Disabled Amends")
 def test_AmendSizePartiallyFilledIOCOrder(CheckOrderOnStream,
                                           Limit_Order_Submit,
                                           Market_Order_Submit,

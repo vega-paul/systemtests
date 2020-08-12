@@ -631,6 +631,7 @@ def test_CancelNewPubKey(Limit_Order_Submit,
                  kind='Limit')
 
 
+@pytest.mark.skip(reason="disabledamends")
 def test_AmendCancelGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
                              Cancel_Order, Get_Order_ById, Amend_Order,
                              Verify_Order):

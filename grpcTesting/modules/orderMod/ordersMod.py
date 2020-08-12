@@ -232,16 +232,15 @@ def Amend_Order(grpc_stub_trd, Amend_Order_Request,
         print(orderId)
         try:
             response = grpc_stub_trd.PrepareAmendOrder(request)
-            json_resp = json.loads(
+            json.loads(
                 MessageToJson(response,
                               including_default_value_fields=True))
-            print(json_resp)
+            wallet_sign_submit_tnx(trader, response)
         except ValueError as e:
             return str(e)
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.INTERNAL:
                 exceptionHandler.get_status_metadata(e)
-        wallet_sign_submit_tnx(trader, response)
 
     return _Amend_Order
 

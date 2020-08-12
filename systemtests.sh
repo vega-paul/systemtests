@@ -187,6 +187,11 @@ run_tests() {
 	init_vegawallet
 	init_vegafaucet
 
+  cp -a "$veganode_dir" "$veganode_dir.backup"
+	cp -a "$vegaimport_dir" "$vegaimport_dir.backup"
+	cp -a "$vegawallet_dir" "$vegawallet_dir.backup"
+	cp -a "$vegafaucet_dir" "$vegafaucet_dir.backup"
+
 	codefile="$(mktemp)"
 	echo 0 >"$codefile"
 	find /grpcTesting /rest -path /grpcTesting/devnet -prune -o -name '*Tests.py' -print | grep -E "$file_regex" | sort | while read -r filename
@@ -238,9 +243,6 @@ init_veganode() {
 		--wallet-path "$chainwallet_ethereum_file"
 	## WARNING: Do not: rm "$chainwallet_ethereum_file"
 	##          The wallet file is not really imported. Its location is recorded.
-
-	cp -a "$veganode_dir" "$veganode_dir.backup"
-	cp -a "$vegaimport_dir" "$vegaimport_dir.backup"
 }
 
 init_vegawallet() {
@@ -249,7 +251,6 @@ init_vegawallet() {
 	test -n "$verbose_vegainit" && echo "Intialising vega wallet"
 	"$vega" wallet service init -r "$vegawallet_dir" --genrsakey -f
 
-	cp -a "$vegawallet_dir" "$vegawallet_dir.backup"
 }
 
 init_vegafaucet() {
@@ -266,7 +267,7 @@ init_vegafaucet() {
 		echo "Unable to add pubkey $pubkey to BlockchainQueueWhitelist in $veganode_dir/config.toml"
 		exit 1
 	fi
-	cp -a "$vegafaucet_dir" "$vegafaucet_dir.backup"
+
 }
 
 parse_args() {

@@ -3,6 +3,7 @@ import requests
 import json
 import grpc
 import binascii
+import time
 import os
 from grpcTesting import conftest
 
@@ -69,19 +70,20 @@ def FindAssetId(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
-def DepositAsset(grpc_stub_trd, GetAccBalance,
+def DepositAsset(grpc_stub_trd, GetPartyAccountBal,
                  wallet_create_auth):
     def _DepositAsset(partyId=None,
                       pubKey=None,
                       assetId=None,
                       amount=None,
                       invalidDeposit=None):
+        time.sleep(1)
         response = FaucetClient().deposit(pubKey=pubKey,
                                           asset=assetId,
                                           amount=amount)
         if amount <= 0:
             return response
-        print(partyId, " - ", pubKey, " - ", response)
+        # print(partyId, " - ", pubKey, " - ", response)
         if invalidDeposit:
             assert str(response).rstrip('\n') == \
                    '{"error":"rpc error: code =' \
@@ -89,9 +91,12 @@ def DepositAsset(grpc_stub_trd, GetAccBalance,
             return False
         assert str(response).rstrip('\n') == '{"success":true}'
         conftest.walletsPubKeys[partyId] = pubKey
-        assert GetAccBalance(market='!',
-                             trader=partyId,
-                             asset=assetId) is not None
+        time.sleep(1)
+        # assert GetPartyAccountBal(
+        #     partyId, 'General', assetId) is not None
+        # assert GetAccBalance(market='!',
+        #                      trader=partyId,
+        #                      asset=assetId) is not None
 
     return _DepositAsset
 

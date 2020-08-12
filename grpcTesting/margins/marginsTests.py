@@ -77,7 +77,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
 
 
 @pytest.mark.asyncio
-# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2065")
+@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2065")
 async def test_MarginLevel_StoppedFOK(Market_Order_Submit,
                                       grpc_stub_trd_data,
                                       CheckOrderOnStream,

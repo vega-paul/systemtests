@@ -1,5 +1,6 @@
 import grpc
 import json
+import time
 import pytest
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
@@ -107,6 +108,7 @@ def CheckMarketAcctBal(grpc_stub_trd_data):
 @pytest.fixture(scope='session')
 def GetPartyAccountBal(grpc_stub_trd_data):
     def _GetPartyAccountBal(trader, accType, asset):
+        time.sleep(2)
         request = trd.PartyAccountsRequest(
             partyID=conftest.walletsPubKeys[trader])
         response = grpc_stub_trd_data.PartyAccounts(request)
@@ -116,13 +118,14 @@ def GetPartyAccountBal(grpc_stub_trd_data):
                     response, including_default_value_fields=True))
             # print(jsons['accounts'])
             for i in range(0, len(jsons['accounts'])):
-
+                # print(jsons['accounts'][i])
                 assert jsons['accounts'][i]['owner'] == \
                        conftest.walletsPubKeys[trader]
                 if jsons['accounts'][i]['type'] == \
-                        conftest.accTypeStrD.get(accType) \
-                        and jsons['accounts'][i]['asset'] == asset:
-                    return jsons['accounts'][i]['balance']
+                        conftest.accTypeStrD.get(accType):
+                    if jsons['accounts'][i].get('asset') == str(asset):
+                        print("json bal:", jsons['accounts'][i]['balance'])
+                        return jsons['accounts'][i]['balance']
         return None
 
     return _GetPartyAccountBal

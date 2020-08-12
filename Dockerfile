@@ -6,7 +6,7 @@ RUN \
 	make build && \
 	mv build/tendermint /usr/local/bin/ && \
 	cd / && \
-	rm -rf tendmerint
+	rm -rf tendermint
 
 FROM python:3.7-stretch
 

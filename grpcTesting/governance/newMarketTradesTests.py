@@ -39,7 +39,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         DepositAsset(partyId=trader,
                      pubKey=pubKey,
                      assetId='VOTE',
-                     amount=10000000)
+                     amount=1000)
         DepositAsset(partyId=trader,
                      pubKey=pubKey,
                      assetId=pytest.VUSD_ID,
@@ -55,7 +55,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     DepositAsset(partyId='tt_3',
                  pubKey=pubKey,
                  assetId='VOTE',
-                 amount=10000000)
+                 amount=1000)
     DepositAsset(partyId='tt_3',
                  pubKey=pubKey,
                  assetId=pytest.VUSD_ID,
@@ -70,7 +70,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     DepositAsset(partyId='tt_4',
                  pubKey=pubKey,
                  assetId='VOTE',
-                 amount=500000)
+                 amount=500)
     DepositAsset(partyId='tt_4',
                  pubKey=pubKey,
                  assetId=pytest.VUSD_ID,
@@ -119,7 +119,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     DepositAsset(partyId='tt_6',
                  pubKey=pubKey,
                  assetId='VOTE',
-                 amount=100000000)
+                 amount=1000)
     DepositAsset(partyId='tt_6',
                  pubKey=pubKey,
                  assetId=pytest.VUSD_ID,
@@ -224,7 +224,7 @@ async def create_Test_Proposals(
     time.sleep(7)
     assert CheckFinalProposalState(ref=ref,
                                    state='Enacted',
-                                   partyId='pt_1') is not None
+                                   partyId='tt_1') is not None
     conftest.trades.MarketID = prop_id
 
 
