@@ -41,6 +41,10 @@ def createWallets_topUpAccounts(grpc_stub_trd,
 
 
 def test_Markets(grpc_stub_trd_data):
+    """
+    Gets all the markets and checks that
+    data structure is as expected.
+    """
     try:
         response = grpc_stub_trd_data.Markets(Empty())
     except grpc.RpcError as e:
@@ -131,6 +135,10 @@ def test_Markets(grpc_stub_trd_data):
 
 
 def test_MarketsData(grpc_stub_trd_data):
+    """
+        Gets all the markets data and checks that
+        data structure is as expected.
+        """
     response = grpc_stub_trd_data.MarketsData(Empty())
     if response:
         jsons = json.loads(
@@ -157,6 +165,10 @@ def test_MarketsData(grpc_stub_trd_data):
 
 
 def test_MarketDataByID(grpc_stub_trd_data):
+    """
+        Gets MarketDataByID and checks
+        that all fields are present.
+        """
     for market in marketList:
         request = trd.MarketDataByIDRequest(marketID=market)
         response = grpc_stub_trd_data.MarketDataByID(request)
@@ -184,6 +196,10 @@ def test_MarketDataByID(grpc_stub_trd_data):
 
 
 def test_GetMarketsByID(grpc_stub_trd_data):
+    """
+    Gets all markets with MarketByID and checks
+    that all fields are present.
+    """
     for market in marketList:
         request = trd.MarketByIDRequest(marketID=market)
         response = grpc_stub_trd_data.MarketByID(request)
@@ -191,7 +207,6 @@ def test_GetMarketsByID(grpc_stub_trd_data):
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True))
             assert ('id' in jsons['market'])
-            # assert ('name' in jsons['market'])
             assert ('tradableInstrument' in
                     jsons['market'])
             assert ('instrument' in
@@ -202,9 +217,6 @@ def test_GetMarketsByID(grpc_stub_trd_data):
             assert ('code' in
                     jsons['market']['tradableInstrument']
                     ['instrument'])
-            # assert ('name' in
-            #        jsons['market']['tradableInstrument']
-            #        ['instrument'])
             assert ('baseName' in
                     jsons['market']['tradableInstrument']
                     ['instrument'])
@@ -246,16 +258,13 @@ def test_GetMarketsByID(grpc_stub_trd_data):
 
 def test_MarketDepthEmpty(grpc_stub_trd_data,
                           CheckMarketDepth):
+    """
+    Checks MarketDepth is empty when no trades.
+    """
     for market in marketList:
         CheckMarketDepth(marketId=market,
                          buydepth=[],
                          selldepth=[])
-
-
-'''
-MarketDepth is empty as all of the orders
-are Expired.
-'''
 
 
 def test_MarketDepthExpiredOrder(wallet_create_auth,
@@ -263,6 +272,10 @@ def test_MarketDepthExpiredOrder(wallet_create_auth,
                                  grpc_stub_trd_data,
                                  Limit_Order_Submit,
                                  CheckMarketDepth):
+    """
+    MarketDepth is empty as all of the orders
+    are Expired.
+    """
     Limit_Order_Submit(
         market=MarketID,
         size=15,
@@ -275,17 +288,15 @@ def test_MarketDepthExpiredOrder(wallet_create_auth,
     CheckMarketDepth(marketId=MarketID)
 
 
-'''
-MarketDepth is empty as all of the orders
-are Filled.
-'''
-
-
 def test_MarketDepthEmptyFilledOrder(wallet_create_auth,
                                      grpc_stub_trd,
                                      grpc_stub_trd_data,
                                      Limit_Order_Submit,
                                      CheckMarketDepth):
+    """
+    MarketDepth is empty as all of the orders
+    are Filled.
+    """
     Limit_Order_Submit(
         market=MarketID, size=10,
         price=38,
@@ -304,18 +315,16 @@ def test_MarketDepthEmptyFilledOrder(wallet_create_auth,
     CheckMarketDepth(marketId=MarketID)
 
 
-'''
-MarketDepth is empty as all of the orders
-are Cancelled.
-'''
-
-
 def test_MarketDepthCancelOrder(Cancel_Order,
                                 CheckOrderOnStream,
                                 Get_Order_ById,
                                 grpc_stub_trd_data,
                                 Limit_Order_Submit,
                                 CheckMarketDepth):
+    """
+    MarketDepth is empty as all of the orders
+    are Cancelled.
+    """
     ord_ref = Limit_Order_Submit(
         market=MarketID, size=10,
         price=38,
@@ -340,15 +349,13 @@ def test_MarketDepthCancelOrder(Cancel_Order,
     CheckMarketDepth(marketId=MarketID)
 
 
-'''
-Tests the marketdepth if there are only Sell
-orders in the book
-'''
-
-
 def test_MarketDepthSellOnly(grpc_stub_trd_data,
                              Limit_Order_Submit,
                              CheckMarketDepth):
+    """
+    Tests the marketdepth if there are only Sell
+    orders in the book
+    """
     Limit_Order_Submit(
         market=MarketID,
         size=5,
@@ -373,15 +380,13 @@ def test_MarketDepthSellOnly(grpc_stub_trd_data,
         expireInSecs=120)
 
 
-'''
-Tests the marketdepth if there are only Buy
-orders in the book
-'''
-
-
 def test_MarketDepthBuyOnly(grpc_stub_trd_data,
                             Limit_Order_Submit,
                             CheckMarketDepth):
+    """
+    Tests the marketdepth if there are only Buy
+    orders in the book
+    """
     Limit_Order_Submit(
         market=MarketID,
         size=7,
@@ -404,15 +409,13 @@ def test_MarketDepthBuyOnly(grpc_stub_trd_data,
                        expireInSecs=120)
 
 
-'''
-Tests the marketdepth if there are both Buy
-and Sells orders in the book at the same price.
-'''
-
-
 def test_MarketDepthLevel1(grpc_stub_trd_data,
                            Limit_Order_Submit,
                            CheckMarketDepth):
+    """
+    Tests the marketdepth if there are both Buy
+    and Sells orders in the book at the same price.
+    """
     for i in range(0, 2):
         Limit_Order_Submit(market=MarketID,
                            size=2,
@@ -451,16 +454,14 @@ def test_MarketDepthLevel1(grpc_stub_trd_data,
                        expireInSecs=120)
 
 
-'''
-Tests the marketdepth if there are both Buy
-and Sells orders in the book in a different
-prices.
-'''
-
-
 def test_MarketDepthLevel2(grpc_stub_trd_data,
                            Limit_Order_Submit,
                            CheckMarketDepth):
+    """
+    Tests the marketdepth if there are both Buy
+    and Sells orders in the book in a different
+    prices.
+    """
     for i in range(1, 3):
         Limit_Order_Submit(market=MarketID,
                            size=2,

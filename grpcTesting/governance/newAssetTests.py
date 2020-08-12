@@ -214,7 +214,7 @@ def test_Withdraw_Any_BuiltIn_Asset(wallet_create_auth,
 def test_Withdraw_NoFundsBuiltIn_Asset(wallet_create_auth,
                                        WithdrawAsset,
                                        DepositAsset,
-                                       GetAccBalance,
+                                       GetPartyAccountBal,
                                        GetRandomBuiltInAssetId):
     """
     Deposit and Withdraw funds of the random BuiltIn Asset
@@ -226,10 +226,10 @@ def test_Withdraw_NoFundsBuiltIn_Asset(wallet_create_auth,
     conftest.walletsPubKeys[ruser] = pubKey
     WithdrawAsset(trader=ruser,
                   assetId=assetId,
-                  amount=100)
-    assert GetAccBalance(market='!',
-                         trader=ruser,
-                         asset=assetId) is None
+                  amount=100,
+                  invalidWithdraw=True)
+    assert GetPartyAccountBal(
+        ruser, 'General', assetId) is None
 
 
 def test_Withdraw_InvalidAssetId(wallet_create_auth,

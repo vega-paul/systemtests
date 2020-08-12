@@ -104,7 +104,7 @@ def WithdrawAsset(grpc_stub_trd, GetPartyAccountBal,
     def _WithdrawAsset(trader=None,
                        assetId=None,
                        amount=None,
-                       invalidDeposit=None):
+                       invalidWithdraw=None):
         request = trd.PrepareWithdrawRequest(
             withdraw=vega.Withdraw())
         if trader:
@@ -122,6 +122,8 @@ def WithdrawAsset(grpc_stub_trd, GetPartyAccountBal,
             MessageToJson(response, including_default_value_fields=True))
         assert jsons['blob'] != '', 'gRPC call - PrepareWithdraw failed'
         wallet_sign_submit_tnx(trader, response)
+        if invalidWithdraw:
+            return
         assert GetPartyAccountBal(
             trader, 'General', assetId) is not None
 
