@@ -36,6 +36,7 @@ def marginlevs_sub(market, pubKey, grpc_stub_trd_data):
 traders = ['amo_1', 'amo_2', 'amo_4',
            'amo_6', 'amo_7', 'amo_8']
 
+
 @pytest.mark.skip(reason="DisabledCrossedBook")
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
