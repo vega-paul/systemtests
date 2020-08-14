@@ -83,10 +83,7 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal,
             return response
         # print(partyId, " - ", pubKey, " - ", response)
         if invalidDeposit:
-            assert str(response).rstrip('\n') == \
-                   '{"error":"rpc error: code =' \
-                   ' NotFound desc = NotFound error"}'
-            return False
+            return str(response).rstrip('\n')
         assert str(response).rstrip('\n') == '{"success":true}'
         conftest.walletsPubKeys[partyId] = pubKey
         assert GetPartyAccountBal(

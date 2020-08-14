@@ -11,11 +11,15 @@ vt_req = trd.VegaTimeResponse()
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 marketsList = []
 
-traders = ['george', 'test_trader_1',
-           'test_trader_2',
-           'test_trader_3', 'test_trader_4',
-           'test_trader_5', 'test_trader_6',
-           'test_trader_7']
+# traders = ['george', 'test_trader_1',
+#            'test_trader_2',
+#            'test_trader_3', 'test_trader_4',
+#            'test_trader_5', 'test_trader_6',
+#            'test_trader_7']
+
+traders = []
+for n in range(8):
+    traders.append(conftest.stringRand(10))
 
 
 def pytest_namespace():
@@ -105,11 +109,13 @@ def test_OrdersByMarket(rp_logger,
     Checks that all of the order fields are
     present.
     """
+    rp_logger.info("Step1. Call OrdersByMarketRequest for single market")
     request = trd.OrdersByMarketRequest(marketID=MarketID)
     response = grpc_stub_trd_data.OrdersByMarket(request)
     jsons = json.loads(MessageToJson(response,
                                      including_default_value_fields=True))
-    print(jsons)
+    rp_logger.info(
+        "Step2. Go through the list of all orders and check all fields present")
     for i in range(0, len(jsons['orders'])):
         OrderListHasAllFields(jsons['orders'][i])
 
@@ -143,10 +149,6 @@ def test_OrdersByPartyId(Limit_Order_Submit,
             response, including_default_value_fields=True))
     for i in range(0, len(jsons['orders'])):
         OrderListHasAllFields(jsons['orders'][i])
-        # assert jsons['orders'][i].get('partyID') == \
-        #        conftest.walletsPubKeys[order_param[3]]
-        # assert jsons['orders'][i].get(
-        #     'reference') == ord_ref
 
 
 @pytest.mark.parametrize(

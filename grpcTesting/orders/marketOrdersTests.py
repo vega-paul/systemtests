@@ -38,13 +38,11 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         print(trader, " - ", pubKey)
 
 
-'''
-User submits FOK Market order which is not matched
-immediately. Order is Stopped.
-'''
-
-
 def test_StoppedFOK_NonMatch(Market_Order_Submit, CheckOrderOnStream):
+    """
+    User submits FOK Market order which is not matched
+    immediately. Order is Stopped.
+    """
     ord_ref = Market_Order_Submit(market=MarketID, size=50,
                                   side='Buy',
                                   trader=traders[0],
@@ -58,13 +56,11 @@ def test_StoppedFOK_NonMatch(Market_Order_Submit, CheckOrderOnStream):
                               ordtype='Market') is not None
 
 
-'''
-User submits FOK Market order which is too big in size.
-Margin check fails and order is Rejected.
-'''
-
-
 def test_RejectedFOK_MarginCheckFail(Market_Order_Submit, CheckOrderOnStream):
+    """
+    User submits FOK Market order which is too big in size.
+    Margin check fails and order is Rejected.
+    """
     ord_ref = Market_Order_Submit(market=MarketID, size=2500000000,
                                   side='Buy',
                                   trader=traders[0],
@@ -80,18 +76,16 @@ def test_RejectedFOK_MarginCheckFail(Market_Order_Submit, CheckOrderOnStream):
                               ) is not None
 
 
-'''
-User submits FOK Market order which is matched
-immediately. Order is Filled.
-'''
-
-
 # @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1881")
 def test_FilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
                         CheckOrderOnStream,
                         CheckMarginLevels,
                         CheckTransfers,
                         AssertMarkPrice):
+    """
+    User submits FOK Market order which is matched
+    immediately. Order is Filled.
+    """
     Limit_Order_Submit(market=MarketID, size=5,
                        price=100,
                        side='Buy',
@@ -124,14 +118,12 @@ def test_FilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
                       initMargin='33')
 
 
-'''
-User submits FOK Market order which is matched
-partially by another order. Order is Partially Filled.
-'''
-
-
 def test_StoppedFOK_MatchPartially(Market_Order_Submit, Limit_Order_Submit,
                                    CheckOrderOnStream, AssertMarkPrice):
+    """
+    User submits FOK Market order which is matched
+    partially by another order. Order is Partially Filled.
+    """
     Limit_Order_Submit(market=MarketID, size=15,
                        price=11,
                        side='Buy',
@@ -151,15 +143,13 @@ def test_StoppedFOK_MatchPartially(Market_Order_Submit, Limit_Order_Submit,
     AssertMarkPrice(MarketID, '100')
 
 
-'''
-User submits IOC Market order which is not matched
-by another order. Order is Stopped.
-'''
-
-
 def test_StoppedIOC_NonMatch(CheckOrderOnStream,
                              Market_Order_Submit,
                              AssertMarkPrice):
+    """
+    User submits IOC Market order which is not matched
+    by another order. Order is Stopped.
+    """
     ord_ref = Market_Order_Submit(market=MarketID, size=100,
                                   side='Buy',
                                   trader=traders[1],
@@ -175,14 +165,12 @@ def test_StoppedIOC_NonMatch(CheckOrderOnStream,
     AssertMarkPrice(MarketID, '100')
 
 
-'''
-User submits IOC Market order which is partially matched
-by another order. Order is Partially matched.
-'''
-
-
 def test_StoppedIOC_PartialMatch(CheckOrderOnStream, Market_Order_Submit,
                                  AssertMarkPrice):
+    """
+    User submits IOC Market order which is partially matched
+    by another order. Order is Partially matched.
+    """
     ord_ref = Market_Order_Submit(market=MarketID, size=100,
                                   side='Buy',
                                   trader=traders[1],
@@ -203,15 +191,13 @@ def test_StoppedIOC_PartialMatch(CheckOrderOnStream, Market_Order_Submit,
     # AssertMarkPrice(MarketID, '100')
 
 
-'''
-User submits IOC Market order which is Rejected
-as it fails Margin check.
-'''
-
-
 def test_RejectedIOC_MarginCheckFail(CheckOrderOnStream,
                                      Market_Order_Submit,
                                      AssertMarkPrice):
+    """
+    User submits IOC Market order which is Rejected
+    as it fails Margin check.
+    """
     ord_ref = Market_Order_Submit(market=MarketID,
                                   size=100000000000,
                                   side='Buy',
@@ -229,14 +215,12 @@ def test_RejectedIOC_MarginCheckFail(CheckOrderOnStream,
     AssertMarkPrice(MarketID, '11')
 
 
-'''
-User submits IOC Market order which is matched
-immediately. Order is immediately Filled.
-'''
-
-
 def test_FilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
                         Market_Order_Submit, AssertMarkPrice):
+    """
+    User submits IOC Market order which is matched
+    immediately. Order is immediately Filled.
+    """
     Limit_Order_Submit(market=MarketID, size=5,
                        price=15,
                        side='Buy',

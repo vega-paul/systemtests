@@ -587,9 +587,13 @@ def Exception_NewBuiltInAsset_Proposal(grpc_stub_trd,
             request.proposal.newAsset.changes. \
                 builtinAsset.totalSupply = totalSupply
         if decimals:
-            request.proposal.newAsset.changes.builtinAsset.decimals = decimals
+            try:
+                request.proposal.newAsset.changes.builtinAsset.decimals =\
+                    decimals
+            except ValueError as e:
+                pass
         if maxDeposit:
-            request.proposal.newAsset.changes.builtinAsset.\
+            request.proposal.newAsset.changes.builtinAsset. \
                 maxFaucetAmountMint = str(maxDeposit)
         if ref:
             request.reference = ref
@@ -604,12 +608,5 @@ def Exception_NewBuiltInAsset_Proposal(grpc_stub_trd,
             except Exception as e:
                 raise e
         assert errMsg in str(e_info.value)
-        # jsons = json.loads(
-        #    MessageToJson(response, including_default_value_fields=True))
-        # assert jsons['blob'] != ''
-        # if trader not in conftest.walletsPubKeys:
-        #    trader = random.choice(list(conftest.walletsPubKeys.keys()))
-
-        # wallet_sign_submit_tnx(trader, response)
 
     return _ExceptionNewAsset_Proposal

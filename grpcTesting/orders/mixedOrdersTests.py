@@ -59,11 +59,6 @@ def setup_WalletsTests1(grpc_stub_trd,
     #                 size='3')
 
 
-'''
-GTC Orders submission
-'''
-
-
 @pytest.mark.parametrize(
     'order_param',
     ([20, 50, 'Buy', traders[0], 'GTC'], [3, 11, 'Buy', traders[1], 'GTC']),
@@ -71,17 +66,15 @@ GTC Orders submission
 )
 def test_GTCOrders(Limit_Order_Submit,
                    order_param):
+    """
+    Submit only GTC orders
+    """
     Limit_Order_Submit(market=MarketID,
                        size=order_param[0],
                        price=order_param[1],
                        side=order_param[2],
                        trader=order_param[3],
                        tforce=order_param[4])
-
-
-'''
-GTT Order submission.
-'''
 
 
 @pytest.mark.parametrize(
@@ -91,6 +84,9 @@ GTT Order submission.
 )
 def test_GTTOrder(Limit_Order_Submit,
                   order_param):
+    """
+    Submit only GTT orders
+    """
     Limit_Order_Submit(market=MarketID,
                        size=order_param[0],
                        price=order_param[1],
@@ -107,6 +103,9 @@ def test_GTTOrder(Limit_Order_Submit,
 )
 def test_FOKOrder(Market_Order_Submit,
                   order_param):
+    """
+    Submit only FOK orders
+    """
     Market_Order_Submit(market=MarketID,
                         size=order_param[0],
                         side=order_param[1],
@@ -121,14 +120,14 @@ def test_FOKOrder(Market_Order_Submit,
 )
 def test_IOCOrder(Market_Order_Submit,
                   order_param):
+    """
+    Submit only IOC orders
+    """
     Market_Order_Submit(market=MarketID,
                         size=order_param[0],
                         side=order_param[1],
                         trader=order_param[2],
                         tforce=order_param[3])
-
-
-# conftest.orders[order_param[2]].append(ord_ref)
 
 
 @pytest.mark.parametrize(
@@ -139,6 +138,9 @@ def test_IOCOrder(Market_Order_Submit,
 )
 def test_MixMarket(Market_Order_Submit,
                    order_param):
+    """
+    Submit FOK and IOC orders
+    """
     Market_Order_Submit(market=MarketID,
                         size=order_param[0],
                         side=order_param[1],
@@ -154,6 +156,9 @@ def test_MixMarket(Market_Order_Submit,
 )
 def test_MixLimit(Limit_Order_Submit,
                   order_param):
+    """
+    Submit FOK, IOC, GTC orders
+    """
     Limit_Order_Submit(market=MarketID,
                        size=order_param[0],
                        price=order_param[1],
@@ -162,7 +167,40 @@ def test_MixLimit(Limit_Order_Submit,
                        tforce=order_param[4])
 
 
-# conftest.orders[order_param[3]].append(ord_ref_1)
+@pytest.mark.parametrize(
+    'order_param',
+    ([10, 35, 'Sell', traders[2], 'GTC'], [15, 30, 'Sell', traders[4], 'GTC'],
+     [10, 40, 'Sell', traders[5], 'GTC']),
+    indirect=True
+)
+def test_MixCancellations(Limit_Order_Submit,
+                          CheckOrderOnStream,
+                          Cancel_Order,
+                          Get_Order_ById,
+                          Verify_Order,
+                          order_param):
+    """
+    Submit multiple GTC orders and Cancels them.
+    """
+    ord_ref_1 = Limit_Order_Submit(market=MarketID,
+                                   size=order_param[0],
+                                   price=order_param[1],
+                                   side=order_param[2],
+                                   trader=order_param[3],
+                                   tforce=order_param[4])
+    ordId = CheckOrderOnStream(market=MarketID,
+                               trader=order_param[3],
+                               size=order_param[0],
+                               price=order_param[1],
+                               status='Active',
+                               ordRef=ord_ref_1,
+                               tforce=order_param[4],
+                               ordtype='Limit')
+    time.sleep(2)
+    Cancel_Order(market=MarketID, trader=order_param[3], orderId=ordId)
+    time.sleep(3)
+    response = Get_Order_ById(ordId)
+    assert response.get('status') == conftest.statusStrD['Cancelled']
 
 
 @pytest.mark.parametrize(
@@ -178,6 +216,9 @@ def test_MixAmends(Limit_Order_Submit,
                    Get_Order_ById,
                    Verify_Order,
                    order_param):
+    """
+    Submit multiple GTC orders and Amends them.
+    """
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=order_param[0],
                                    price=order_param[1],
@@ -209,36 +250,3 @@ def test_MixAmends(Limit_Order_Submit,
                  status='Active',
                  side=order_param[2],
                  kind='Limit')
-
-
-@pytest.mark.parametrize(
-    'order_param',
-    ([10, 35, 'Sell', traders[2], 'GTC'], [15, 30, 'Sell', traders[4], 'GTC'],
-     [10, 40, 'Sell', traders[5], 'GTC']),
-    indirect=True
-)
-def test_MixCancellations(Limit_Order_Submit,
-                          CheckOrderOnStream,
-                          Cancel_Order,
-                          Get_Order_ById,
-                          Verify_Order,
-                          order_param):
-    ord_ref_1 = Limit_Order_Submit(market=MarketID,
-                                   size=order_param[0],
-                                   price=order_param[1],
-                                   side=order_param[2],
-                                   trader=order_param[3],
-                                   tforce=order_param[4])
-    ordId = CheckOrderOnStream(market=MarketID,
-                               trader=order_param[3],
-                               size=order_param[0],
-                               price=order_param[1],
-                               status='Active',
-                               ordRef=ord_ref_1,
-                               tforce=order_param[4],
-                               ordtype='Limit')
-    time.sleep(2)
-    Cancel_Order(market=MarketID, trader=order_param[3], orderId=ordId)
-    time.sleep(3)
-    response = Get_Order_ById(ordId)
-    assert response.get('status') == conftest.statusStrD['Cancelled']
