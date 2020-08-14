@@ -590,7 +590,7 @@ def Exception_NewBuiltInAsset_Proposal(grpc_stub_trd,
             try:
                 request.proposal.newAsset.changes.builtinAsset.decimals =\
                     decimals
-            except ValueError as e:
+            except ValueError:
                 pass
         if maxDeposit:
             request.proposal.newAsset.changes.builtinAsset. \

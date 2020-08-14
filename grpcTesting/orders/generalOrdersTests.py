@@ -115,7 +115,7 @@ def test_OrdersByMarket(rp_logger,
     jsons = json.loads(MessageToJson(response,
                                      including_default_value_fields=True))
     rp_logger.info(
-        "Step2. Go through the list of all orders and check all fields present")
+        "Step2. Go through the list of all orders, check all fields present")
     for i in range(0, len(jsons['orders'])):
         OrderListHasAllFields(jsons['orders'][i])
 

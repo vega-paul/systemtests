@@ -418,7 +418,7 @@ def test_ProposeBuiltIn_Asset_NoDecimals(
         maxDeposit=1000
     )
 
-@pytest.mark.dec
+
 def test_ProposeBuiltIn_NegativeDecimals(
         grpc_stub_trd_data,
         Exception_NewBuiltInAsset_Proposal
