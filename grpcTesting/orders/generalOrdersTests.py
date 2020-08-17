@@ -10,13 +10,6 @@ vt_req = trd.VegaTimeResponse()
 # return orders_sub_req
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 marketsList = []
-
-# traders = ['george', 'test_trader_1',
-#            'test_trader_2',
-#            'test_trader_3', 'test_trader_4',
-#            'test_trader_5', 'test_trader_6',
-#            'test_trader_7']
-
 traders = []
 for n in range(8):
     traders.append(conftest.stringRand(10))

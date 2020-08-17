@@ -58,7 +58,8 @@ def createWallets_topUpAccounts(grpc_stub_trd,
 
 @pytest.fixture(scope='module', autouse=True)
 @pytest.mark.asyncio
-async def create_NewBuiltIn_Asset(grpc_stub_trd_data,
+async def create_NewBuiltIn_Asset(rp_logger,
+                                  grpc_stub_trd_data,
                                   NewBuiltInAsset_Proposal_Chain_Submission,
                                   Vote_Proposal_Chain_Submission,
                                   GetIdAssertProposal,
@@ -73,7 +74,7 @@ async def create_NewBuiltIn_Asset(grpc_stub_trd_data,
                         party_proposals_sub,
                         conftest.walletsPubKeys['ta_1'],
                         grpc_stub_trd_data)
-
+    rp_logger.info("Step1. Propose New Builtin Asset - GTK")
     NewBuiltInAsset_Proposal_Chain_Submission(
         trader=traders[0],
         ref=ref,
@@ -98,16 +99,17 @@ async def create_NewBuiltIn_Asset(grpc_stub_trd_data,
                          party_votes_sub,
                          conftest.walletsPubKeys[traders[1]],
                          grpc_stub_trd_data)
-
+    rp_logger.info("Step2. Vote Y on proposed Asset - GTK")
     assert Vote_Proposal_Chain_Submission(None,
                                           trader=traders[1],
                                           propID=prop_id,
                                           voteYN='Y')
+    rp_logger.info("Step3. Vote another Y on proposed Asset - GTK")
     assert Vote_Registered_Proposal(vstrm,
                                     trader=traders[1],
                                     propID=prop_id,
                                     voteYN='Y')
-
+    rp_logger.info("Step4. Check Asset Enacted after voting closed")
     asset_id = GetIdAssertProposal(stream=pprops,
                                    ref=ref,
                                    state='Enacted',
@@ -116,7 +118,8 @@ async def create_NewBuiltIn_Asset(grpc_stub_trd_data,
     pytest.AssetID_Enacted = asset_id
 
 
-def test_Deposit_BuiltIn_Asset(wallet_create_auth, DepositAsset):
+def test_Deposit_BuiltIn_Asset(rp_logger,
+                               wallet_create_auth, DepositAsset):
     """
     Deposit funds of the newly created (Enacted) Asset
     """
@@ -124,6 +127,7 @@ def test_Deposit_BuiltIn_Asset(wallet_create_auth, DepositAsset):
     pubKey = wallet_create_auth(ruser,
                                 conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
+    rp_logger.info("Step1. Deposit 200 for the Enacted Asset - GTK")
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,

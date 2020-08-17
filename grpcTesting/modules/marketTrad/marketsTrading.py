@@ -34,6 +34,17 @@ def positions_subscribe_req(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
+def trades_subscribe_req(grpc_stub_trd_data):
+    def _trades_subscribe_req(marketId, pubKey):
+        trd_sub_req = trd.TradesSubscribeRequest(
+            marketID=marketId, partyID=pubKey)
+        return grpc_stub_trd_data.TradesSubscribe(
+            trd_sub_req, timeout=14)
+
+    return _trades_subscribe_req
+
+
+@pytest.fixture(scope='module')
 def CheckSubMarginLevels():
     def _CheckMarginLevels(marglevs=None,
                            asset=None,
@@ -164,6 +175,65 @@ def CheckTradeByOrderId(grpc_stub_trd_data):
         return True
 
     return _CheckTradeByOrderId
+
+
+@pytest.fixture(scope='module')
+def CheckTradeStreams(trades_subscribe_req):
+    def _CheckTradeStreams(marketId=None,
+                           trader=None
+                           ):
+        try:
+            trdsub = trades_subscribe_req(marketId,
+                                          conftest.walletsPubKeys[trader])
+
+            for trd in trdsub:
+                print(trd)
+                assert False
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                return None
+        return None
+
+    return _CheckTradeStreams
+
+
+@pytest.fixture(scope='module')
+def CheckFeesForTrade(grpc_stub_trd_data):
+    def _CheckFeesForTrade(direction=None,
+                           orderId=None,
+                           buyer=None,
+                           seller=None,
+                           price=None,
+                           size=None):
+        request = trd.TradesByOrderRequest(orderID=orderId)
+        try:
+            response = grpc_stub_trd_data.TradesByOrder(request)
+            print(response)
+        except grpc.RpcError as e:
+            assert False, str(e)
+        jsons = json.loads(MessageToJson(response,
+                                         including_default_value_fields=True))
+        print(jsons)
+        if not jsons['trades']:
+            return None
+        if direction:
+            if direction.lower() == 'sell':
+                assert (jsons['trades'][0]['sellOrder'] == orderId)
+            elif direction.lower() == 'buy':
+                assert (jsons['trades'][0]['buyOrder'] == orderId)
+        if buyer:
+            assert (jsons['trades'][0]['buyer'] ==
+                    conftest.walletsPubKeys[buyer])
+        if seller:
+            assert (jsons['trades'][0]['seller'] ==
+                    conftest.walletsPubKeys[seller])
+        if price:
+            assert (jsons['trades'][0]['price'] == price)
+        if size:
+            assert (jsons['trades'][0]['size'] == size)
+        return True
+
+    return _CheckFeesForTrade
 
 
 @pytest.fixture(scope='module')

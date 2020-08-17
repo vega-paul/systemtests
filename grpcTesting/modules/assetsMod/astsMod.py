@@ -3,6 +3,7 @@ import requests
 import json
 import grpc
 import binascii
+import time
 import os
 from grpcTesting import conftest
 
@@ -76,21 +77,25 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal,
                       assetId=None,
                       amount=None,
                       invalidDeposit=None):
-        response = FaucetClient().deposit(pubKey=pubKey,
-                                          asset=assetId,
-                                          amount=amount)
-        if amount <= 0:
-            return response
-        # print(partyId, " - ", pubKey, " - ", response)
-        if invalidDeposit:
-            return str(response).rstrip('\n')
-        assert str(response).rstrip('\n') == '{"success":true}'
-        conftest.walletsPubKeys[partyId] = pubKey
-        assert GetPartyAccountBal(
-            partyId, 'General', assetId) is not None
-        # assert GetAccBalance(market='!',
-        #                      trader=partyId,
-        #                      asset=assetId) is not None
+        start = time.time()
+        depOk = False
+        while time.time() - start < conftest.max_wait:
+            response = FaucetClient().deposit(pubKey=pubKey,
+                                              asset=assetId,
+                                              amount=amount)
+            if amount <= 0:
+                return response
+            if invalidDeposit:
+                return str(response).rstrip('\n')
+            if str(response).rstrip('\n') == '{"success":true}':
+                depOk = True
+                break
+        if depOk:
+            conftest.walletsPubKeys[partyId] = pubKey
+            assert GetPartyAccountBal(
+                partyId, 'General', assetId) is not None
+        else:
+            assert False, "Unable to deposit asset using faucet"
 
     return _DepositAsset
 
@@ -108,7 +113,7 @@ def WithdrawAsset(grpc_stub_trd, GetPartyAccountBal,
             if trader in conftest.walletsPubKeys:
                 request.withdraw.partyID = conftest.walletsPubKeys[trader]
             else:
-                request.withdraw.partyID =\
+                request.withdraw.partyID = \
                     binascii.b2a_hex(os.urandom(64)).decode('ascii')
         if assetId:
             request.withdraw.asset = assetId

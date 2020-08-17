@@ -4,9 +4,12 @@ import time
 from google.protobuf.json_format import MessageToJson
 from grpcTesting import conftest
 from proto.api import trading as trd
+import asyncio
+from concurrent.futures import ThreadPoolExecutor
 
 vt_req = trd.VegaTimeResponse()
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
+_executor = ThreadPoolExecutor(200)
 
 
 def pytest_namespace():
@@ -17,6 +20,20 @@ traders = ['tt_1', 'tt_2', 'tt_7',
            'tt_8', 'tt_9', 'tt_10',
            'tt_11', 'tt_12', 'tt_13',
            'tt_14', 'tt_16']
+
+
+@pytest.fixture(scope='module')
+def event_loop():
+    loop = asyncio.get_event_loop()
+    yield loop
+    loop.close()
+
+
+def trades_subscribe_req(marketId, pubKey, grpc_stub_trd_data):
+    trd_sub_req = trd.TradesSubscribeRequest(
+        marketID=marketId, partyID=pubKey)
+    return grpc_stub_trd_data.TradesSubscribe(
+        trd_sub_req, timeout=5)
 
 
 @pytest.fixture(scope='module', autouse=True)
@@ -71,6 +88,55 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         print(trder, "- ", conftest.walletsPubKeys[trder])
     yield
     assert GetActiveNetworkOrder() is None
+
+
+@pytest.mark.fees
+@pytest.mark.asyncio
+async def test_CheckFees(grpc_stub_trd_data, CheckOrderOnStream,
+                         Limit_Order_Submit,
+                         CheckTradeStreams,
+                         CheckTradeByOrderId):
+    """
+    GTC order is matched with another GTC order.
+    """
+    await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        trades_subscribe_req,
+                        MarketID,
+                        conftest.walletsPubKeys['tt_1'],
+                        grpc_stub_trd_data)
+    Limit_Order_Submit(market=MarketID,
+                       size=5,
+                       price=100000,
+                       side='Buy',
+                       trader='tt_1',
+                       tforce='GTC')
+
+    ord_ref = Limit_Order_Submit(market=MarketID,
+                                 size=5,
+                                 price=100000,
+                                 side='Sell',
+                                 trader='tt_2',
+                                 tforce='GTC')
+    ord_id = CheckOrderOnStream(market=MarketID,
+                                trader='tt_2', size=5,
+                                price=100000,
+                                status='Filled',
+                                ordRef=ord_ref,
+                                tforce='GTC',
+                                ordtype='Limit')
+    # assert CheckTradeStreams(marketId=MarketID,
+    #                   trader='tt_2') is not None
+
+    assert ord_id is not None
+    CheckTradeByOrderId(
+        direction='sell',
+        orderId=ord_id,
+        buyer='tt_1',
+        seller='tt_2',
+        price='100000',
+        size='5'
+    )
 
 
 def test_TradeGTC_ToGTC(grpc_stub_trd_data, CheckOrderOnStream,
@@ -452,6 +518,7 @@ def test_TradesByMarket(grpc_stub_trd_data):
 
 '''
 '''
+
 
 # @pytest.mark.closeout
 # def test_CheckClosedOutTraderPositionsBalance(grpc_stub_trd_data,
