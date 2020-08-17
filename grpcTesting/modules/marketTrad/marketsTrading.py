@@ -182,16 +182,16 @@ def CheckTradeStreams(trades_subscribe_req):
     def _CheckTradeStreams(marketId=None,
                            trader=None
                            ):
-        try:
-            trdsub = trades_subscribe_req(marketId,
-                                          conftest.walletsPubKeys[trader])
-
-            for trd in trdsub:
-                print(trd)
-                assert False
-        except grpc.RpcError as e:
-            if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-                return None
+        # try:
+        #     trdsub = trades_subscribe_req(marketId,
+        #                                   conftest.walletsPubKeys[trader])
+        #
+        #     for trade in trdsub:
+        #         print(trd)
+        #         assert False
+        # except grpc.RpcError as e:
+        #     if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+        #         return None
         return None
 
     return _CheckTradeStreams
