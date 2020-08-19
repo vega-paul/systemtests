@@ -211,15 +211,6 @@ def proposal_votes_sub(pId, grpc_stub_trd_data):
         votes_sub_req, timeout=240)
 
 
-# @pytest.fixture(scope='module')
-# async def party_prop_sub(grpc_stub_trd_data):
-#     # run blocking function in another thread,
-#     # and wait for it's result:
-#     loop = asyncio.get_event_loop()
-#     await loop.run_in_executor(_executor,
-#                                hello)
-
-
 @pytest.fixture(scope='module', autouse=True)
 @pytest.mark.asyncio
 async def create_Test_Proposals(grpc_stub_trd_data,
@@ -1906,7 +1897,6 @@ async def test_NewMarketClosedProposal(grpc_stub_trd_data,
         partyId='pt_1') is not None
 
 
-@pytest.mark.order
 def test_SubmitEnactedGTCOrder(CheckOrderOnStream,
                                Limit_Order_Submit,
                                DepositAsset):

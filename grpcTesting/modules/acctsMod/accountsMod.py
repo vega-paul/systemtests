@@ -164,3 +164,24 @@ def CheckTraderAcctBal(grpc_stub_trd_data):
             assert False
 
     return _CheckTraderAcctBal
+
+
+@pytest.fixture(scope='session')
+def GetInfraAccountBal(grpc_stub_trd_data):
+    def _GetInfraAccBal(assetId):
+        request = trd.FeeInfrastructureAccountsRequest(asset=assetId)
+        response = grpc_stub_trd_data.FeeInfrastructureAccounts(request)
+        if response:
+            jsons = json.loads(
+                MessageToJson(
+                    response, including_default_value_fields=True))
+            print(jsons)
+            for i in range(0, len(jsons['accounts'])):
+                if jsons['accounts'][i]['asset'] == assetId and \
+                        jsons['accounts'][i]['type'] \
+                        == conftest.accTypeStrD.get('Infra'):
+                    return jsons['accounts'][i]['balance']
+        else:
+            assert False, "Error - No Infrastructure acc"
+
+    return _GetInfraAccBal

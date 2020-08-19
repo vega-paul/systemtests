@@ -462,14 +462,6 @@ def test_AmendZeroPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                  status=order_param[2],
                  side=order_param[0],
                  kind='Limit')
-    # assert CheckOrderOnStream(market=MarketID,
-    #                           trader=order_param[1],
-    #                           size=1,
-    #                           price=1,
-    #                           status=order_param[2],
-    #                           ordRef=ord_ref,
-    #                           tforce='GTC',
-    #                           ordtype='Limit') is None
 
 
 @pytest.mark.parametrize("param_req", ['Buy',

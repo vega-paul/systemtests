@@ -11,7 +11,6 @@ from proto.api import trading as trd
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 
 _executor = ThreadPoolExecutor(20)
-tradersTokenBal = {}
 
 traders = []
 for n in range(8):

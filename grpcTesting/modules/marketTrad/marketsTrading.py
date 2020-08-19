@@ -178,23 +178,42 @@ def CheckTradeByOrderId(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
-def CheckTradeStreams(trades_subscribe_req):
-    def _CheckTradeStreams(marketId=None,
-                           trader=None
-                           ):
-        # try:
-        #     trdsub = trades_subscribe_req(marketId,
-        #                                   conftest.walletsPubKeys[trader])
-        #
-        #     for trade in trdsub:
-        #         print(trd)
-        #         assert False
-        # except grpc.RpcError as e:
-        #     if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-        #         return None
+def CheckTradeFees(trades_subscribe_req):
+    def _CheckTradeFees(tstrm=None,
+                        bmkrFee=None,
+                        binfraFee=None,
+                        bliqFee=None,
+                        smkrFee=None,
+                        sinfraFee=None,
+                        sliqFee=None
+                        ):
+        try:
+            for t in tstrm:
+                trades = t.trades
+                for trade in trades:
+                    if bmkrFee:
+                        assert bmkrFee == trade.buyerFee.makerFee
+                    if binfraFee:
+                        assert binfraFee == \
+                               trade.buyerFee.infrastructureFee
+                    if bliqFee:
+                        assert bliqFee == \
+                               trade.buyerFee.liquidityFee
+                    if smkrFee:
+                        assert smkrFee == trade.sellerFee.makerFee
+                    if sinfraFee:
+                        assert sinfraFee == \
+                               trade.sellerFee.infrastructureFee
+                    if sliqFee:
+                        assert sliqFee == \
+                               trade.sellerFee.liquidityFee
+
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                return None
         return None
 
-    return _CheckTradeStreams
+    return _CheckTradeFees
 
 
 @pytest.fixture(scope='module')
@@ -215,7 +234,7 @@ def CheckFeesForTrade(grpc_stub_trd_data):
                                          including_default_value_fields=True))
         print(jsons)
         if not jsons['trades']:
-            return None
+            return None, "No trades for order"
         if direction:
             if direction.lower() == 'sell':
                 assert (jsons['trades'][0]['sellOrder'] == orderId)

@@ -380,11 +380,6 @@ class trading_dataStub(object):
                 request_serializer=proto_dot_api_dot_trading__pb2.OrderByIDRequest.SerializeToString,
                 response_deserializer=proto_dot_vega__pb2.Order.FromString,
                 )
-        self.OrderByReferenceID = channel.unary_unary(
-                '/api.trading_data/OrderByReferenceID',
-                request_serializer=proto_dot_api_dot_trading__pb2.OrderByReferenceIDRequest.SerializeToString,
-                response_deserializer=proto_dot_vega__pb2.Order.FromString,
-                )
         self.OrderVersionsByID = channel.unary_unary(
                 '/api.trading_data/OrderVersionsByID',
                 request_serializer=proto_dot_api_dot_trading__pb2.OrderVersionsByIDRequest.SerializeToString,
@@ -673,13 +668,6 @@ class trading_dataServicer(object):
 
     def OrderByID(self, request, context):
         """Get a specific order by orderID
-        """
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
-
-    def OrderByReferenceID(self, request, context):
-        """Get a specific order by referenceID
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -1018,11 +1006,6 @@ def add_trading_dataServicer_to_server(servicer, server):
             'OrderByID': grpc.unary_unary_rpc_method_handler(
                     servicer.OrderByID,
                     request_deserializer=proto_dot_api_dot_trading__pb2.OrderByIDRequest.FromString,
-                    response_serializer=proto_dot_vega__pb2.Order.SerializeToString,
-            ),
-            'OrderByReferenceID': grpc.unary_unary_rpc_method_handler(
-                    servicer.OrderByReferenceID,
-                    request_deserializer=proto_dot_api_dot_trading__pb2.OrderByReferenceIDRequest.FromString,
                     response_serializer=proto_dot_vega__pb2.Order.SerializeToString,
             ),
             'OrderVersionsByID': grpc.unary_unary_rpc_method_handler(
@@ -1435,22 +1418,6 @@ class trading_data(object):
             metadata=None):
         return grpc.experimental.unary_unary(request, target, '/api.trading_data/OrderByID',
             proto_dot_api_dot_trading__pb2.OrderByIDRequest.SerializeToString,
-            proto_dot_vega__pb2.Order.FromString,
-            options, channel_credentials,
-            call_credentials, compression, wait_for_ready, timeout, metadata)
-
-    @staticmethod
-    def OrderByReferenceID(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.trading_data/OrderByReferenceID',
-            proto_dot_api_dot_trading__pb2.OrderByReferenceIDRequest.SerializeToString,
             proto_dot_vega__pb2.Order.FromString,
             options, channel_credentials,
             call_credentials, compression, wait_for_ready, timeout, metadata)

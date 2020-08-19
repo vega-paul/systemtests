@@ -135,7 +135,10 @@ accTypeDict = {
     'Insurance': vega_pb2.AccountType.ACCOUNT_TYPE_INSURANCE,
     'Settlement': vega_pb2.AccountType.ACCOUNT_TYPE_SETTLEMENT,
     'Margin': vega_pb2.AccountType.ACCOUNT_TYPE_MARGIN,
-    'General': vega_pb2.AccountType.ACCOUNT_TYPE_GENERAL
+    'General': vega_pb2.AccountType.ACCOUNT_TYPE_GENERAL,
+    'Infra': vega_pb2.AccountType.ACCOUNT_TYPE_FEES_INFRASTRUCTURE,
+    'Liquidity': vega_pb2.AccountType.ACCOUNT_TYPE_FEES_LIQUIDITY,
+    'MMaker': vega_pb2.AccountType.ACCOUNT_TYPE_FEES_MAKER
 }
 
 accTypeStrD = {
@@ -143,7 +146,10 @@ accTypeStrD = {
     'Insurance': vega_pb2.AccountType.Name(1),
     'Settlement': vega_pb2.AccountType.Name(2),
     'Margin': vega_pb2.AccountType.Name(3),
-    'General': vega_pb2.AccountType.Name(4)
+    'General': vega_pb2.AccountType.Name(4),
+    'Infra': vega_pb2.AccountType.Name(5),
+    'Liquidity': vega_pb2.AccountType.Name(6),
+    'MMaker': vega_pb2.AccountType.Name(7)
 }
 
 proposalStateDict = {

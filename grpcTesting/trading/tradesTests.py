@@ -16,6 +16,8 @@ def pytest_namespace():
     return {'VUSD_ID': None}
 
 
+global infraFeeAccBal
+
 traders = ['tt_1', 'tt_2', 'tt_7',
            'tt_8', 'tt_9', 'tt_10',
            'tt_11', 'tt_12', 'tt_13',
@@ -42,6 +44,8 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                                 GetActiveNetworkOrder,
                                 FindAssetId,
                                 DepositAsset):
+    global infraFeeAccBal
+    infraFeeAccBal = 0
     pytest.VUSD_ID = FindAssetId('VUSD')
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -90,16 +94,19 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     assert GetActiveNetworkOrder() is None
 
 
-@pytest.mark.fees
 @pytest.mark.asyncio
-async def test_CheckFees(grpc_stub_trd_data, CheckOrderOnStream,
-                         Limit_Order_Submit,
-                         CheckTradeStreams,
-                         CheckTradeByOrderId):
+async def test_CheckFeesAggresiveSell(grpc_stub_trd_data,
+                                      CheckOrderOnStream,
+                                      Limit_Order_Submit,
+                                      CheckTradeFees,
+                                      CheckMarketAcctBal,
+                                      GetInfraAccountBal,
+                                      CheckTradeByOrderId):
     """
-    GTC order is matched with another GTC order.
+    Aggressive Sell order trade causes Seller to pay Fees.
     """
-    await asyncio.get_event_loop(). \
+    global infraFeeAccBal
+    tstrm = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         trades_subscribe_req,
                         MarketID,
@@ -125,9 +132,10 @@ async def test_CheckFees(grpc_stub_trd_data, CheckOrderOnStream,
                                 ordRef=ord_ref,
                                 tforce='GTC',
                                 ordtype='Limit')
-    # assert CheckTradeStreams(marketId=MarketID,
-    #                   trader='tt_2') is not None
-
+    CheckTradeFees(tstrm, smkrFee=125,
+                   sinfraFee=250,
+                   sliqFee=500)
+    infraFeeAccBal += 250
     assert ord_id is not None
     CheckTradeByOrderId(
         direction='sell',
@@ -137,6 +145,65 @@ async def test_CheckFees(grpc_stub_trd_data, CheckOrderOnStream,
         price='100000',
         size='5'
     )
+    assert GetInfraAccountBal(asset=pytest.VUSD_ID) == infraFeeAccBal
+    CheckMarketAcctBal(marketId=MarketID,
+                       acctype='FeeLiquidity',
+                       asset=pytest.VUSD_ID,
+                       balance='500')
+
+
+@pytest.mark.fees
+@pytest.mark.asyncio
+async def test_CheckFeesAggresiveBuy(grpc_stub_trd_data,
+                                     CheckOrderOnStream,
+                                     Limit_Order_Submit,
+                                     CheckTradeFees,
+                                     GetInfraAccountBal,
+                                     CheckTradeByOrderId):
+    """
+    Aggressive Buy order trade causes Buyer to pay Fees.
+    """
+    global infraFeeAccBal
+    tstrm = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        trades_subscribe_req,
+                        MarketID,
+                        conftest.walletsPubKeys['tt_1'],
+                        grpc_stub_trd_data)
+    ord_ref = Limit_Order_Submit(market=MarketID,
+                                 size=5,
+                                 price=100000,
+                                 side='Sell',
+                                 trader='tt_2',
+                                 tforce='GTC')
+    ord_id = CheckOrderOnStream(market=MarketID,
+                                trader='tt_2', size=5,
+                                price=100000,
+                                status='Active',
+                                ordRef=ord_ref,
+                                tforce='GTC',
+                                ordtype='Limit')
+    Limit_Order_Submit(market=MarketID,
+                       size=5,
+                       price=100000,
+                       side='Buy',
+                       trader='tt_1',
+                       tforce='GTC')
+    CheckTradeFees(tstrm, bmkrFee=125,
+                   binfraFee=250,
+                   bliqFee=500)
+    infraFeeAccBal += 250
+    assert ord_id is not None
+    CheckTradeByOrderId(
+        direction='sell',
+        orderId=ord_id,
+        buyer='tt_1',
+        seller='tt_2',
+        price='100000',
+        size='5'
+    )
+    assert GetInfraAccountBal(pytest.VUSD_ID) == infraFeeAccBal, \
+        "InfrafeeAcc Bal. expected: {}".format(infraFeeAccBal)
 
 
 def test_TradeGTC_ToGTC(grpc_stub_trd_data, CheckOrderOnStream,
