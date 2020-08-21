@@ -69,21 +69,21 @@ class tradingServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def PrepareCancelOrder(self, request, context):
-        """Cancel an Order
+        """Prepare a cancel order request
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def PrepareAmendOrder(self, request, context):
-        """Amend an Order
+        """Prepare an amend order request
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def PrepareWithdraw(self, request, context):
-        """Request withdrawal
+        """Request a withdrawal
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -97,23 +97,21 @@ class tradingServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def PrepareProposal(self, request, context):
-        """Governance
-
-        Prepare proposal that can be sent out to the chain (via SubmitTransaction)
+        """Prepare a governance proposal
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def PrepareVote(self, request, context):
-        """Prepare a vote to be put on the chain (via SubmitTransaction)
+        """Prepare a governance vote
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def PropagateChainEvent(self, request, context):
-        """chain events
+        """Propagate a chain event
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -560,13 +558,18 @@ class trading_dataStub(object):
                 request_serializer=proto_dot_api_dot_trading__pb2.AssetsRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.AssetsResponse.FromString,
                 )
+        self.EstimateFee = channel.unary_unary(
+                '/api.trading_data/EstimateFee',
+                request_serializer=proto_dot_api_dot_trading__pb2.EstimateFeeRequest.SerializeToString,
+                response_deserializer=proto_dot_api_dot_trading__pb2.EstimateFeeResponse.FromString,
+                )
 
 
 class trading_dataServicer(object):
     """Missing associated documentation comment in .proto file"""
 
     def MarketAccounts(self, request, context):
-        """Accounts
+        """-- Accounts --
 
         Get a list of Accounts by Market
         """
@@ -589,7 +592,7 @@ class trading_dataServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def Candles(self, request, context):
-        """Candles
+        """-- Candles --
 
         Get a list of Candles by Market
         """
@@ -598,7 +601,7 @@ class trading_dataServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def MarketDataByID(self, request, context):
-        """Market Data
+        """-- Market Data --
 
         Get Market Data by MarketID
         """
@@ -614,7 +617,7 @@ class trading_dataServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def MarketByID(self, request, context):
-        """Markets
+        """-- Markets --
 
         Get a Market by ID
         """
@@ -637,7 +640,7 @@ class trading_dataServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def OrderByMarketAndID(self, request, context):
-        """Orders
+        """-- Orders --
 
         Get an Order by Market and OrderID
         """
@@ -681,7 +684,7 @@ class trading_dataServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def MarginLevels(self, request, context):
-        """Parties
+        """-- Parties --
 
         Get Margin Levels by PartyID
         """
@@ -704,7 +707,7 @@ class trading_dataServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def PositionsByParty(self, request, context):
-        """Positions
+        """-- Positions --
 
         Get a list of Positions by Party
         """
@@ -713,7 +716,7 @@ class trading_dataServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def LastTrade(self, request, context):
-        """Trades
+        """-- Trades --
 
         Get latest Trade
         """
@@ -743,7 +746,7 @@ class trading_dataServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def GetProposals(self, request, context):
-        """Governance
+        """-- Governance --
 
         Get governance data (proposals and votes) for all proposals
         """
@@ -836,7 +839,7 @@ class trading_dataServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def Statistics(self, request, context):
-        """Misc
+        """-- Misc --
 
         Get Statistics
         """
@@ -915,21 +918,28 @@ class trading_dataServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def GetNodeSignaturesAggregate(self, request, context):
-        """Get an aggregate of signature from all the node of the network
+        """Get an aggregate of signatures from all the nodes of the network.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def AssetByID(self, request, context):
-        """Get an asset by its ID
+        """Get an asset by its identifier.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def Assets(self, request, context):
-        """Get the list of all assets in vega
+        """Get a list of all assets on Vega.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def EstimateFee(self, request, context):
+        """Get an estimate for the fee to be paid for a given order
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -1187,6 +1197,11 @@ def add_trading_dataServicer_to_server(servicer, server):
                     servicer.Assets,
                     request_deserializer=proto_dot_api_dot_trading__pb2.AssetsRequest.FromString,
                     response_serializer=proto_dot_api_dot_trading__pb2.AssetsResponse.SerializeToString,
+            ),
+            'EstimateFee': grpc.unary_unary_rpc_method_handler(
+                    servicer.EstimateFee,
+                    request_deserializer=proto_dot_api_dot_trading__pb2.EstimateFeeRequest.FromString,
+                    response_serializer=proto_dot_api_dot_trading__pb2.EstimateFeeResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -1995,5 +2010,21 @@ class trading_data(object):
         return grpc.experimental.unary_unary(request, target, '/api.trading_data/Assets',
             proto_dot_api_dot_trading__pb2.AssetsRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.AssetsResponse.FromString,
+            options, channel_credentials,
+            call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
+    def EstimateFee(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/EstimateFee',
+            proto_dot_api_dot_trading__pb2.EstimateFeeRequest.SerializeToString,
+            proto_dot_api_dot_trading__pb2.EstimateFeeResponse.FromString,
             options, channel_credentials,
             call_credentials, compression, wait_for_ready, timeout, metadata)

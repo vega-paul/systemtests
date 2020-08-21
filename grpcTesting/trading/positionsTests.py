@@ -16,7 +16,7 @@ traders = []
 for n in range(8):
     traders.append(''.join(random.SystemRandom().choice(
         string.ascii_uppercase + string.digits)
-                   for _ in range(10)))
+                           for _ in range(10)))
 
 
 @pytest.fixture(scope='module')
@@ -81,6 +81,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
 async def test_FullyFilled(grpc_stub_trd_data,
                            Limit_Order_Submit,
                            order_param,
+                           CheckMarketData,
                            AssertPositions):
     pos_sub_1 = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
@@ -141,6 +142,9 @@ async def test_FullyFilled(grpc_stub_trd_data,
                     avgEntryPrc=order_param[6],
                     realisedPnL=0,
                     unrealisedPnL=order_param[21])
+    CheckMarketData(marketId=MarketID,
+                    markPrice=12,
+                    openInterest=38)
 
 
 @pytest.mark.parametrize(
@@ -155,11 +159,13 @@ async def test_FullyFilled(grpc_stub_trd_data,
        ]]),
     indirect=True
 )
+@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2123")
 @pytest.mark.asyncio
 async def test_PartialFills(grpc_stub_trd_data,
                             Limit_Order_Submit,
                             order_param,
                             Market_Order_Submit,
+                            CheckMarketData,
                             AssertPositions):
     pos_sub_1 = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
@@ -218,3 +224,6 @@ async def test_PartialFills(grpc_stub_trd_data,
                     avgEntryPrc=order_param[34],
                     realisedPnL=order_param[35],
                     unrealisedPnL=order_param[36])
+    CheckMarketData(marketId=MarketID,
+                    markPrice=25,
+                    openInterest=73)

@@ -191,6 +191,8 @@ def test_MarketDataByID(grpc_stub_trd_data):
                     jsons['marketData'])
             assert ('midPrice' in
                     jsons['marketData'])
+            assert ('openInterest' in
+                    jsons['marketData'])
         else:
             assert False
 

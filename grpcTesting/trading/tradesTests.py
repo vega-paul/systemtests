@@ -94,14 +94,15 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     assert GetActiveNetworkOrder() is None
 
 
+@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2122")
 @pytest.mark.asyncio
-async def test_CheckFeesAggresiveSell(grpc_stub_trd_data,
-                                      CheckOrderOnStream,
-                                      Limit_Order_Submit,
-                                      CheckTradeFees,
-                                      CheckMarketAcctBal,
-                                      GetInfraAccountBal,
-                                      CheckTradeByOrderId):
+async def test_CheckFeesAggressiveSell(grpc_stub_trd_data,
+                                       CheckOrderOnStream,
+                                       Limit_Order_Submit,
+                                       CheckTradeFees,
+                                       CheckMarketAcctBal,
+                                       GetInfraAccountBal,
+                                       CheckTradeByOrderId):
     """
     Aggressive Sell order trade causes Seller to pay Fees.
     """
@@ -145,21 +146,24 @@ async def test_CheckFeesAggresiveSell(grpc_stub_trd_data,
         price='100000',
         size='5'
     )
-    assert GetInfraAccountBal(asset=pytest.VUSD_ID) == infraFeeAccBal
+    infrBal = GetInfraAccountBal(pytest.VUSD_ID)
+    assert infrBal == str(infraFeeAccBal), \
+        "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     CheckMarketAcctBal(marketId=MarketID,
-                       acctype='FeeLiquidity',
+                       acctype='Liquidity',
                        asset=pytest.VUSD_ID,
                        balance='500')
 
 
 @pytest.mark.fees
 @pytest.mark.asyncio
-async def test_CheckFeesAggresiveBuy(grpc_stub_trd_data,
-                                     CheckOrderOnStream,
-                                     Limit_Order_Submit,
-                                     CheckTradeFees,
-                                     GetInfraAccountBal,
-                                     CheckTradeByOrderId):
+async def test_CheckFeesAggressiveBuy(grpc_stub_trd_data,
+                                      CheckOrderOnStream,
+                                      Limit_Order_Submit,
+                                      CheckTradeFees,
+                                      GetInfraAccountBal,
+                                      CheckMarketData,
+                                      CheckTradeByOrderId):
     """
     Aggressive Buy order trade causes Buyer to pay Fees.
     """
@@ -202,16 +206,21 @@ async def test_CheckFeesAggresiveBuy(grpc_stub_trd_data,
         price='100000',
         size='5'
     )
-    assert GetInfraAccountBal(pytest.VUSD_ID) == infraFeeAccBal, \
-        "InfrafeeAcc Bal. expected: {}".format(infraFeeAccBal)
+    infrBal = GetInfraAccountBal(pytest.VUSD_ID)
+    assert infrBal == str(infraFeeAccBal), \
+        "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
+    CheckMarketData(marketId=MarketID,
+                    markPrice=100000,
+                    openInterest=10)
 
 
 def test_TradeGTC_ToGTC(grpc_stub_trd_data, CheckOrderOnStream,
-                        Limit_Order_Submit,
-                        CheckTradeByOrderId):
+                        Limit_Order_Submit, CheckMarketData,
+                        GetInfraAccountBal, CheckTradeFees, CheckTradeByOrderId):
     """
     GTC order is matched with another GTC order.
     """
+    global infraFeeAccBal
     Limit_Order_Submit(market=MarketID,
                        size=19,
                        price=100,
@@ -232,8 +241,11 @@ def test_TradeGTC_ToGTC(grpc_stub_trd_data, CheckOrderOnStream,
                                 ordRef=ord_ref,
                                 tforce='GTC',
                                 ordtype='Limit')
-
     assert ord_id is not None
+    infraFeeAccBal += 1
+    infrBal = GetInfraAccountBal(pytest.VUSD_ID)
+    assert infrBal == str(infraFeeAccBal), \
+        "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     CheckTradeByOrderId(
         direction='sell',
         orderId=ord_id,
@@ -242,12 +254,15 @@ def test_TradeGTC_ToGTC(grpc_stub_trd_data, CheckOrderOnStream,
         price='100',
         size='19'
     )
+    CheckMarketData(marketId=MarketID,
+                    markPrice=100,
+                    openInterest=29)
 
 
 def test_TradeGTT_ToGTT(grpc_stub_trd_data,
                         Limit_Order_Submit,
                         CheckOrderOnStream,
-                        CheckTradeByOrderId):
+                        CheckMarketData, CheckTradeByOrderId):
     """
     GTT order is matched with another GTT order
     """
@@ -283,6 +298,10 @@ def test_TradeGTT_ToGTT(grpc_stub_trd_data,
         price='100',
         size='50'
     )
+
+    CheckMarketData(marketId=MarketID,
+                    markPrice=100,
+                    openInterest=79)
 
 
 def test_TradeGTC_ToIOC(grpc_stub_trd_data,

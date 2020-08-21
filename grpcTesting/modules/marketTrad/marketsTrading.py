@@ -483,3 +483,35 @@ def AssertPositions(grpc_stub_trd_data):
         return None
 
     return _AssertPositions
+
+
+@pytest.fixture(scope='module')
+def CheckMarketData(grpc_stub_trd_data):
+    def _CheckMarketData(marketId=None,
+                         markPrice=None,
+                         bestBid=None,
+                         bestOffer=None,
+                         openInterest=None
+                         ):
+        request = trd.MarketDataByIDRequest(marketID=marketId)
+        response = grpc_stub_trd_data.MarketDataByID(request)
+        if response:
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True))
+        print(jsons)
+        if markPrice:
+            assert jsons['marketData']['markPrice'] == str(markPrice)
+        if bestBid:
+            assert jsons['marketData']['bestBidPrice'] == str(bestBid)
+        # assert ('bestBidVolume' in
+        #         jsons['marketData'])
+        if bestOffer:
+            assert jsons['marketData']['bestOfferPrice'] == str(bestOffer)
+        # assert ('bestOfferVolume' in
+        #         jsons['marketData'])
+        # assert ('midPrice' in
+        #         jsons['marketData'])
+        if openInterest:
+            assert jsons['marketData']['openInterest'] == str(openInterest)
+
+    return _CheckMarketData

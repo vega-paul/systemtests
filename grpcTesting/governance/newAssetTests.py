@@ -986,9 +986,10 @@ def test_NewMarket_NewAsset_PartFill(CheckOrderOnStream, Limit_Order_Submit,
     # AssertMarkPrice(MarketID, '33')
 
 
-@pytest.mark.skip(reason="WIP")
+@pytest.mark.canc
 def test_CancelOrder_NewMarket_New_Asset(CheckOrderOnStream,
                                          Limit_Order_Submit,
+                                         Get_Order_ById,
                                          Cancel_Order, DepositAsset):
     """
     A Limit order has been submitted and then Cancelled
@@ -1010,10 +1011,13 @@ def test_CancelOrder_NewMarket_New_Asset(CheckOrderOnStream,
                                price=2000, status='Active',
                                ordRef=ord_ref_1,
                                tforce='GTC',
-                               ordtype='Limit') is not None
+                               ordtype='Limit')
     assert isinstance(ordId, str)
     Cancel_Order(market=pytest.MarketID_Enacted,
                  trader=traders[1], orderId=ordId)
+    time.sleep(2)
+    response = Get_Order_ById(ordId)
+    assert response.get('status') == conftest.statusStrD['Cancelled']
 
 
 @pytest.mark.skip(reason="WIP")

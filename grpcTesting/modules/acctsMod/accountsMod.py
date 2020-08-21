@@ -92,7 +92,7 @@ def CheckMarketAcctBal(grpc_stub_trd_data):
         response = grpc_stub_trd_data.MarketAccounts(req)
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
-        print(jsons)
+        print("MarketAccounts: ", jsons)
         checked = False
         for i in range(0, len(jsons['accounts'])):
             if jsons['accounts'][i]['type'] == \
