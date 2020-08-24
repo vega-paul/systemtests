@@ -129,7 +129,7 @@ run_test() {
 		# run test
 		codefile="$(mktemp)"
 		(
-			if [[ "$testfile" =~ "arrallel" ]]; then
+			if [[ "$testfile" =~ "arallel" ]]; then
 				pytest --workers 2 "$testfile"
 			else
 				pytest "$testfile"
