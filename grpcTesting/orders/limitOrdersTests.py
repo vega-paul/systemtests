@@ -574,6 +574,51 @@ def test_RejectedGTT_InsufficientFees(CheckOrderOnStream, DepositAsset,
                               ordtype='Limit') is not None
 
 
+@pytest.mark.wa
+def test_WithdrawAllFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
+                                   WithdrawAsset, GetAccBalance, AssertMarkPrice):
+    """
+    Submit GTT order which gets Filled
+    after party has withdrawn all funds. markPrice is updated.
+    """
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10, price=10000,
+                                   side='Buy',
+                                   trader=traders[3],
+                                   tforce='GTT',
+                                   expireInSecs=120)
+    assert CheckOrderOnStream(market=MarketID, trader=traders[3],
+                              size=10,
+                              price=10000,
+                              status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GTT',
+                              ordtype='Limit') is not None
+    bal = 0
+    while bal == 0:
+        bal = GetAccBalance(market='!',
+                            trader=traders[3],
+                            asset=pytest.VUSD_ID)
+        time.sleep(1)
+    WithdrawAsset(trader=traders[3],
+                  assetId=pytest.VUSD_ID,
+                  amount=int(bal))
+    oref = Limit_Order_Submit(market=MarketID, size=10, price=10000, side='Sell',
+                              trader=traders[4],
+                              tforce='GTT',
+                              expireInSecs=120)
+    assert CheckOrderOnStream(market=MarketID, trader=traders[3],
+                              size=10,
+                              price=10000,
+                              status='Filled',
+                              ordRef=ord_ref_1,
+                              tforce='GTT',
+                              ordtype='Limit') is not None
+    conftest.orders[traders[4]].append(oref)
+    time.sleep(2)
+    AssertMarkPrice(MarketID, '10000')
+    assert False
+
+
 def test_WithdrawAllFundsGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                   wallet_create_auth, DepositAsset,
                                   GetAccBalance, WithdrawAsset):
@@ -621,3 +666,6 @@ def test_WithdrawAllFundsGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                               ordtype='Limit',
                               reason='MarginCheckFailed'
                               ) is not None
+
+
+

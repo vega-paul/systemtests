@@ -91,7 +91,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         sym=sym,
         totalSupply='100000000000',
         decimals=5,
-        maxDeposit=10000000
+        maxDeposit=1000
     )
 
     prop_id = GetIdAssertProposal(
@@ -912,42 +912,57 @@ def test_SubmitOrder_NewMarket_New_Asset(CheckOrderOnStream,
 
 
 def test_Trade_NewMarket_New_Asset(CheckOrderOnStream,
-                                   Limit_Order_Submit,
-                                   DepositAsset):
+                                   wallet_create_auth, Limit_Order_Submit,
+                                   CheckTradeByOrderId, DepositAsset):
     """
     A Limit Buy order has been submitted on a newly Enacted Market
     using newly Enacted Asset. Another Sell order generates a trade.
     """
-    DepositAsset(partyId=traders[1],
-                 pubKey=conftest.walletsPubKeys[traders[1]],
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser,
+                                conftest.good_pass)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=1000)
-    DepositAsset(partyId=traders[2],
-                 pubKey=conftest.walletsPubKeys[traders[2]],
+    ruser_2 = conftest.stringRand(10)
+    pubKey_2 = wallet_create_auth(ruser_2,
+                                  conftest.good_pass)
+    DepositAsset(partyId=ruser_2,
+                 pubKey=pubKey_2,
                  assetId=pytest.AssetID_Enacted,
                  amount=1000)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                                    size=5,
                                    price=2000,
                                    side='Buy',
-                                   trader=traders[1],
+                                   trader=ruser,
                                    tforce='GTC')
-    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
-                              trader=traders[1],
-                              size=5,
-                              price=2000, status='Active',
-                              ordRef=ord_ref_1,
-                              tforce='GTC',
-                              ordtype='Limit') is not None
+    ord_id = CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                                trader=ruser,
+                                size=5,
+                                price=2000, status='Active',
+                                ordRef=ord_ref_1,
+                                tforce='GTC',
+                                ordtype='Limit')
+    assert ord_id is not None
     Limit_Order_Submit(market=pytest.MarketID_Enacted,
                        size=5,
                        price=2000,
                        side='Sell',
-                       trader=traders[2],
+                       trader=ruser_2,
                        tforce='GTC')
+    CheckTradeByOrderId(
+        direction='sell',
+        orderId=ord_id,
+        buyer=ruser,
+        seller=ruser_2,
+        price='2000',
+        size='5'
+    )
 
 
-@pytest.mark.skip(reason="WIP")
+@pytest.mark.skip(reason="insuff fees")
 def test_NewMarket_NewAsset_PartFill(CheckOrderOnStream, Limit_Order_Submit,
                                      DepositAsset, AssertMarkPrice):
     """
@@ -990,24 +1005,27 @@ def test_NewMarket_NewAsset_PartFill(CheckOrderOnStream, Limit_Order_Submit,
 
 def test_CancelOrder_NewMarket_New_Asset(CheckOrderOnStream,
                                          Limit_Order_Submit,
-                                         Get_Order_ById,
+                                         wallet_create_auth, Get_Order_ById,
                                          Cancel_Order, DepositAsset):
     """
     A Limit order has been submitted and then Cancelled
     on a newly Enacted market using newly Enacted Asset.
     """
-    DepositAsset(partyId=traders[1],
-                 pubKey=conftest.walletsPubKeys[traders[1]],
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser,
+                                conftest.good_pass)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=1000)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                                    size=5,
                                    price=2000,
                                    side='Buy',
-                                   trader=traders[1],
+                                   trader=ruser,
                                    tforce='GTC')
     ordId = CheckOrderOnStream(market=pytest.MarketID_Enacted,
-                               trader=traders[1],
+                               trader=ruser,
                                size=5,
                                price=2000, status='Active',
                                ordRef=ord_ref_1,
@@ -1015,7 +1033,7 @@ def test_CancelOrder_NewMarket_New_Asset(CheckOrderOnStream,
                                ordtype='Limit')
     assert isinstance(ordId, str)
     Cancel_Order(market=pytest.MarketID_Enacted,
-                 trader=traders[1], orderId=ordId)
+                 trader=ruser, orderId=ordId)
     time.sleep(2)
     response = Get_Order_ById(ordId)
     assert response.get('status') == conftest.statusStrD['Cancelled']

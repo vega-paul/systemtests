@@ -27,13 +27,6 @@ def createWallets_topUpAccounts(grpc_stub_trd, wallet_create_auth,
                      assetId=pytest.VUSD_ID,
                      amount=10000000)
         print(trader, " - ", pubKey)
-    pubKey = wallet_create_auth('nf_1_trader', conftest.good_pass)
-    conftest.walletsPubKeys['nf_1_trader'] = pubKey
-    DepositAsset(partyId='nf_1_trader',
-                 pubKey=pubKey,
-                 assetId=pytest.VUSD_ID,
-                 amount=1)
-    print('nf_1_trader', " - ", pubKey)
 
 
 # def test_AultiOrdsSameBuySellTraderGTTOrder(Limit_Order_Submit,
@@ -344,7 +337,6 @@ def test_SubmitDistantFutureGTTOrder(Limit_Order_Submit,
 #
 
 
-# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1876")
 def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
                                        grpc_stub_trd_data,
                                        wallet_create_auth,
@@ -360,6 +352,13 @@ def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
     Trader adds funds to the wallet.
     Order remains Rejected.
     """
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser,
+                                conftest.good_pass)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=1)
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=5,
                                    price=200,
                                    side='Buy',
@@ -388,12 +387,12 @@ def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
     ordRef = Limit_Order_Submit(market=MarketID, size=5,
                                 price=100000,
                                 side='Buy',
-                                trader='nf_1_trader',
+                                trader=ruser,
                                 tforce='GTT',
                                 expireInSecs=60)
     time.sleep(25)
-    DepositAsset(partyId='nf_1_trader',
-                 pubKey=conftest.walletsPubKeys['nf_1_trader'],
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
                  assetId=pytest.VUSD_ID,
                  amount=1000)
     time.sleep(2)
@@ -401,7 +400,7 @@ def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
     print(order)
     Verify_Order(order,
                  marketId=MarketID,
-                 partyId='nf_1_trader',
+                 partyId=ruser,
                  size='5',
                  price='100000',
                  remaining='5',
@@ -411,10 +410,10 @@ def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
                  kind='Limit')
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=3, price=100,
                                    side='Buy',
-                                   trader='nf_1_trader',
+                                   trader=ruser,
                                    tforce='GTT',
                                    expireInSecs=120)
-    assert CheckOrderOnStream(market=MarketID, trader='nf_1_trader',
+    assert CheckOrderOnStream(market=MarketID, trader=ruser,
                               size=3,
                               price=100, status='Active',
                               ordRef=ord_ref_1,
