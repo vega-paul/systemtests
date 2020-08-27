@@ -574,9 +574,9 @@ def test_RejectedGTT_InsufficientFees(CheckOrderOnStream, DepositAsset,
                               ordtype='Limit') is not None
 
 
-@pytest.mark.wa
 def test_WithdrawAllFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
-                                   WithdrawAsset, GetAccBalance, AssertMarkPrice):
+                                   WithdrawAsset, GetAccBalance,
+                                   AssertMarkPrice):
     """
     Submit GTT order which gets Filled
     after party has withdrawn all funds. markPrice is updated.
@@ -602,7 +602,8 @@ def test_WithdrawAllFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
     WithdrawAsset(trader=traders[3],
                   assetId=pytest.VUSD_ID,
                   amount=int(bal))
-    oref = Limit_Order_Submit(market=MarketID, size=10, price=10000, side='Sell',
+    oref = Limit_Order_Submit(market=MarketID, size=10,
+                              price=10000, side='Sell',
                               trader=traders[4],
                               tforce='GTT',
                               expireInSecs=120)
@@ -666,6 +667,3 @@ def test_WithdrawAllFundsGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                               ordtype='Limit',
                               reason='MarginCheckFailed'
                               ) is not None
-
-
-
