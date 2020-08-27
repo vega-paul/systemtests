@@ -274,12 +274,16 @@ proposalErrDict = {
         gov.ProposalError.PROPOSAL_ERROR_NO_TRADING_MODE,
     'NonSupportedTradingMode':
         gov.ProposalError.PROPOSAL_ERROR_UNSUPPORTED_TRADING_MODE,
-    'NodeValidationFail': gov.ProposalError.PROPOSAL_ERROR_NODE_VALIDATION_FAILED,
-    'MissingBuiltinAsset': gov.ProposalError.PROPOSAL_ERROR_MISSING_BUILTIN_ASSET_FIELD,
-    'MissingERC20Address': gov.ProposalError.PROPOSAL_ERROR_MISSING_ERC20_CONTRACT_ADDRESS,
+    'NodeValidationFail':
+        gov.ProposalError.PROPOSAL_ERROR_NODE_VALIDATION_FAILED,
+    'MissingBuiltinAsset':
+        gov.ProposalError.PROPOSAL_ERROR_MISSING_BUILTIN_ASSET_FIELD,
+    'MissingERC20Address':
+        gov.ProposalError.PROPOSAL_ERROR_MISSING_ERC20_CONTRACT_ADDRESS,
     'InvalidAsset':
         gov.ProposalError.PROPOSAL_ERROR_INVALID_ASSET,
-    'IncompatibleTimestamps': gov.ProposalError.PROPOSAL_ERROR_INCOMPATIBLE_TIMESTAMPS
+    'IncompatibleTimestamps':
+        gov.ProposalError.PROPOSAL_ERROR_INCOMPATIBLE_TIMESTAMPS
 }
 
 proposalErrDictStr = {
