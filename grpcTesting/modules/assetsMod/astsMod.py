@@ -79,6 +79,7 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal,
                       invalidDeposit=None):
         start = time.time()
         depOk = False
+        i = 0
         while time.time() - start < conftest.max_wait:
             response = FaucetClient().deposit(pubKey=pubKey,
                                               asset=assetId,
@@ -90,7 +91,13 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal,
             if str(response).rstrip('\n') == '{"success":true}':
                 depOk = True
                 break
+            else:
+                print("Deposit Attempt: {}, Response: {}".format(
+                    i, str(response).rstrip('\n')))
+                i += 1
+            time.sleep(2)
         if depOk:
+            time.sleep(2)
             conftest.walletsPubKeys[partyId] = pubKey
             assert GetPartyAccountBal(
                 partyId, 'General', assetId) is not None

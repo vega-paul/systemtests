@@ -7,7 +7,6 @@ vt_req = trd.VegaTimeResponse()
 
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 
-
 traders = []
 for n in range(8):
     traders.append(conftest.stringRand(10))
@@ -33,6 +32,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         print(trader, " - ", pubKey)
 
 
+@pytest.mark.must_pass_dev
 def test_ActiveGTCOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
                         AssertMarkPrice, GetMarkPrice):
     """
@@ -87,6 +87,7 @@ def test_RejectedGTC_MarginCheckFail(CheckOrderOnStream,
     conftest.orders[traders[2]].append(ord_ref_1)
 
 
+@pytest.mark.must_pass_dev
 def test_FilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                         AssertMarkPrice):
     """
@@ -118,6 +119,7 @@ def test_FilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
     AssertMarkPrice(MarketID, '25')
 
 
+@pytest.mark.must_pass_dev
 def test_PartiallyFilledGTC(CheckOrderOnStream, Limit_Order_Submit,
                             AssertMarkPrice):
     """
@@ -150,6 +152,7 @@ def test_PartiallyFilledGTC(CheckOrderOnStream, Limit_Order_Submit,
     AssertMarkPrice(MarketID, '33')
 
 
+@pytest.mark.must_pass_dev
 def test_FilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                         AssertMarkPrice):
     """
@@ -185,6 +188,7 @@ def test_FilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
     AssertMarkPrice(MarketID, '38')
 
 
+@pytest.mark.must_pass_dev
 def test_ExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                          AssertMarkPrice, Get_Order_ById, Verify_Order):
     """
@@ -219,6 +223,7 @@ def test_ExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                  kind='Limit')
 
 
+@pytest.mark.must_pass_dev
 def test_PartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                  AssertMarkPrice, Get_Order_ById,
                                  Verify_Order, CheckTradeByOrderId):
@@ -277,6 +282,7 @@ def test_PartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
     )
 
 
+@pytest.mark.must_pass_dev
 def test_ExpirePartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                        AssertMarkPrice, Get_Order_ById,
                                        Verify_Order, CheckTradeByOrderId):
@@ -472,6 +478,146 @@ def test_RejectedGTT_MarginCheckFail(CheckOrderOnStream,
                               status='Rejected',
                               ordRef=ord_ref_1,
                               tforce='GTT',
+                              ordtype='Limit',
+                              reason='MarginCheckFailed'
+                              ) is not None
+
+
+@pytest.mark.skip(reason="need market to propose the high fees")
+def test_RejectedGTT_InsufficientFees(CheckOrderOnStream, DepositAsset,
+                                      GetPartyAccountBal,
+                                      wallet_create_auth,
+                                      GetMarkPrice, Limit_Order_Submit):
+    """
+    User submits a GTT order but doesn't have
+    sufficient funds for the fees.
+    Order status is set to Rejected.
+    """
+
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser,
+                                conftest.good_pass)
+    print(pubKey)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=10000000)
+    bal = GetPartyAccountBal(
+        ruser, 'General', pytest.VUSD_ID)
+    print(bal)
+    mprice = GetMarkPrice(MarketID)
+    print(mprice)
+    ord_ref_1 = Limit_Order_Submit(market=MarketID,
+                                   size=120,
+                                   price=100, side='Buy',
+                                   trader=ruser,
+                                   tforce='GTT',
+                                   expireInSecs=120)
+    assert CheckOrderOnStream(market=MarketID, trader=ruser,
+                              size=120,
+                              price=100,
+                              status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GTT',
+                              ordtype='Limit'
+                              ) is not None
+
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser,
+                                conftest.good_pass)
+    print(pubKey)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=600)
+    bal = GetPartyAccountBal(
+        ruser, 'General', pytest.VUSD_ID)
+    print(bal)
+    ord_ref_1 = Limit_Order_Submit(market=MarketID,
+                                   size=120,
+                                   price=100, side='Sell',
+                                   trader=ruser,
+                                   tforce='GTT',
+                                   expireInSecs=120)
+    assert CheckOrderOnStream(market=MarketID, trader=ruser,
+                              size=120,
+                              price=100,
+                              status='Rejected',
+                              ordRef=ord_ref_1,
+                              tforce='GTT',
+                              ordtype='Limit',
+                              reason='InsufficientFeeFunds'
+                              ) is not None
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=1,
+                                   price=75, side='Buy',
+                                   trader=traders[5],
+                                   tforce='GTC')
+    assert CheckOrderOnStream(market=MarketID, trader=traders[5], size=1,
+                              price=75,
+                              status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GTC',
+                              ordtype='Limit') is not None
+    ord_ref_1 = Limit_Order_Submit(market=MarketID,
+                                   size=1,
+                                   price=75,
+                                   side='Sell',
+                                   trader=traders[2],
+                                   tforce='FOK')
+    assert CheckOrderOnStream(market=MarketID,
+                              trader=traders[2],
+                              size=1,
+                              price=75,
+                              status='Filled',
+                              ordRef=ord_ref_1,
+                              tforce='FOK',
+                              ordtype='Limit') is not None
+
+
+def test_WithdrawAllFundsGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
+                                  wallet_create_auth, DepositAsset,
+                                  GetAccBalance, WithdrawAsset):
+    """
+    Submit GTC order when all the funds are withdrawn.
+    Order is Rejected.
+    """
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser,
+                                conftest.good_pass)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=10000000)
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=5,
+                                   price=10000, side='Buy',
+                                   trader=ruser,
+                                   tforce='GTC')
+    assert CheckOrderOnStream(market=MarketID, trader=ruser, size=5,
+                              price=10000,
+                              status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GTC',
+                              ordtype='Limit') is not None
+    bal = 0
+    while bal == 0:
+        bal = GetAccBalance(market='!',
+                            trader=ruser,
+                            asset=pytest.VUSD_ID)
+        time.sleep(1)
+    WithdrawAsset(trader=ruser,
+                  assetId=pytest.VUSD_ID,
+                  amount=int(bal))
+    ord_ref_1 = Limit_Order_Submit(market=MarketID,
+                                   size=5,
+                                   price=1000, side='Buy',
+                                   trader=ruser,
+                                   tforce='GTC')
+    assert CheckOrderOnStream(market=MarketID, trader=ruser,
+                              size=5,
+                              price=1000,
+                              status='Rejected',
+                              ordRef=ord_ref_1,
+                              tforce='GTC',
                               ordtype='Limit',
                               reason='MarginCheckFailed'
                               ) is not None

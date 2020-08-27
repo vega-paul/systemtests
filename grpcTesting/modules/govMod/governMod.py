@@ -41,7 +41,9 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                                              rmodp_r,
                                              rmodp_sgm,
                                              rmodp_mu,
-                                             dec
+                                             dec,
+                                             product='Future',
+                                             tmode='Continuous'
                                              ):
         tags = []
         tags.extend(['asset_class:fx/crypto', 'product:futures'])
@@ -71,6 +73,18 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
         #                                     walletsPubKeys[trader],
         #                                     grpc_stub_trd_data)
         # done = await ptask
+        if product == 'Future':
+            fut = gov.FutureProduct(
+                                    maturity=f_maturity,
+                                    # '2020-08-30T22:59:59Z',
+                                    asset=f_asset)
+        else:
+            fut = None
+        if tmode == 'Continuous':
+            trdm = mrkt.ContinuousTrading(
+                            tickSize=str(tickSize))
+        else:
+            trdm = None
         request = trd.PrepareProposalRequest(
             partyID=pubKey,
             # reference=stringRand(15),
@@ -90,10 +104,7 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                             quoteName=ins_quote,  # 'USD',
                             # metadata=gov.NewMarketConfiguration.metadata(
                             #    tags=tags),
-                            future=gov.FutureProduct(
-                                maturity=f_maturity,
-                                # '2020-08-30T22:59:59Z',
-                                asset=f_asset)),  # 'VUSD',
+                            future=fut),  # 'VUSD',
                         logNormal=mrkt.LogNormalRiskModel(
                             riskAversionParameter=rmod_ravp,
                             # 0.01,
@@ -104,8 +115,7 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                                 sigma=rmodp_sgm,  # 0.09,
                                 mu=rmodp_mu)),  # 0.1
                         decimalPlaces=dec,  # 5,
-                        continuous=mrkt.ContinuousTrading(
-                            tickSize=str(tickSize)))
+                        continuous=trdm)
 
                 )))
         if ref:
@@ -465,7 +475,7 @@ def GetProposalByRef(grpc_stub_trd_data):
 def CheckFinalProposalState(grpc_stub_trd_data):
     def _CheckFinalProposalState(ref,
                                  state,
-                                 partyId=None):
+                                 partyId=None, rejectReason=None):
         start = time.time()
         while time.time() - start < conftest.max_wait:
             req = trd.GetProposalByReferenceRequest(Reference=ref)
@@ -480,6 +490,10 @@ def CheckFinalProposalState(grpc_stub_trd_data):
             if partyId and partyId in conftest.walletsPubKeys:
                 assert jsons['data']['proposal']['partyID'] == \
                        conftest.walletsPubKeys[partyId]
+            if rejectReason:
+                assert jsons['data']['proposal']['reason'] == \
+                    conftest.proposalErrDictStr.get(rejectReason)
+
             if jsons['data']['proposal']['state'] \
                     == conftest.proposalStateStrD.get(state):
                 return jsons['data']['proposal']['ID']

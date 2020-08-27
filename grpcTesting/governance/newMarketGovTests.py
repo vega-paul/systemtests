@@ -89,7 +89,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
 smalltraders = ['pt_7', 'pt_8', 'pt_9', 'pt_10', 'pt_11', 'pt_12']
 
 
-@pytest.fixture(scope='module', autouse=True)
+# @pytest.fixture(scope='module', autouse=True)
 def setup_SmallerTokenAccounts(grpc_stub_trd,
                                wallet_create_auth,
                                GetAccBalance,
@@ -136,7 +136,7 @@ def setup_SmallerTokenAccounts(grpc_stub_trd,
 mediumtraders = ['pt_13', 'pt_14', 'pt_15', 'pt_16', 'pt_17', 'pt_18']
 
 
-@pytest.fixture(scope='module', autouse=True)
+# @pytest.fixture(scope='module', autouse=True)
 def setup_MediumTokenAccounts(grpc_stub_trd,
                               wallet_create_auth,
                               GetAccBalance,
@@ -211,7 +211,7 @@ def proposal_votes_sub(pId, grpc_stub_trd_data):
         votes_sub_req, timeout=240)
 
 
-@pytest.fixture(scope='module', autouse=True)
+# @pytest.fixture(scope='module', autouse=True)
 @pytest.mark.asyncio
 async def create_Test_Proposals(grpc_stub_trd_data,
                                 NewMarket_Proposal_Chain_Submission,
@@ -781,7 +781,8 @@ async def test_NewMarketRejectNoStake(grpc_stub_trd_data,
     assert GetIdAssertProposal(pprops,
                                ref=ref,
                                state='Rejected',
-                               partyId='nfg_1') is not None
+                               partyId='nfg_1',
+                               reason='InsufficientTokens') is not None
 
 
 @pytest.mark.asyncio
@@ -1445,6 +1446,198 @@ def test_InvalidEnactTime(grpc_stub_trd_data,
     )
 
 
+def test_SameBaseQuote_Reject(grpc_stub_trd_data, CheckFinalProposalState,
+                              NewMarket_Proposal_Chain_Submission):
+    """
+    Submits New Market Proposal where quote and base
+    instrument names are the same.
+    Proposal is Rejected.
+    """
+    ref = conftest.stringRand(15)
+    print(ref)
+
+    NewMarket_Proposal_Chain_Submission(
+        trader='pt_1',
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=500000,
+        enactTimeOffSec=860000,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='BTC',
+        ins_quote='BTC',
+        f_maturity='2020-12-30T22:59:59Z',
+        f_asset=pytest.VUSD_ID,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5
+    )
+    time.sleep(4)
+    assert CheckFinalProposalState(
+        ref=ref,
+        state='Rejected',
+        partyId='pt_1',
+        rejectReason='InvalidInstrumentSecurity') is not None
+
+
+def test_InvalidFutureMaturity_Reject(grpc_stub_trd_data,
+                                      CheckFinalProposalState,
+                                      NewMarket_Proposal_Chain_Submission):
+    """
+       Submits New Market Proposal where future maturity
+       date is not the correct format.
+       Proposal is Rejected.
+       """
+    ref = conftest.stringRand(15)
+    print(ref)
+
+    NewMarket_Proposal_Chain_Submission(
+        trader='pt_1',
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=500000,
+        enactTimeOffSec=860000,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='ETH',
+        ins_quote='BTC',
+        f_maturity='2021-30-12T22:59:59Z',
+        f_asset=pytest.VUSD_ID,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5
+    )
+    time.sleep(4)
+    assert CheckFinalProposalState(
+        ref=ref,
+        state='Rejected',
+        partyId='pt_1',
+        rejectReason='InvalidFutureTimestamp') is not None
+
+
+def test_NoProduct_Reject(grpc_stub_trd_data,
+                          CheckFinalProposalState,
+                          NewMarket_Proposal_Chain_Submission):
+    """
+       Submits New Market Proposal where product
+       is not specified.
+       Proposal is Rejected.
+       """
+
+    ref = conftest.stringRand(15)
+    print(ref)
+
+    NewMarket_Proposal_Chain_Submission(
+        trader='pt_1',
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=500000,
+        enactTimeOffSec=860000,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='ETH',
+        ins_quote='BTC',
+        f_maturity='2021-30-12T22:59:59Z',
+        f_asset=pytest.VUSD_ID,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5, product='None'
+    )
+    time.sleep(4)
+    assert CheckFinalProposalState(
+        ref=ref,
+        state='Rejected',
+        partyId='pt_1',
+        rejectReason='NoProduct') is not None
+
+
+def test_NoTradingMode_Reject(grpc_stub_trd_data,
+                              CheckFinalProposalState,
+                              NewMarket_Proposal_Chain_Submission):
+    """
+       Submits New Market Proposal where trading mode
+       is not specified.
+       Proposal is Rejected.
+       """
+
+    ref = conftest.stringRand(15)
+    print(ref)
+
+    NewMarket_Proposal_Chain_Submission(
+        trader='pt_1',
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=500000,
+        enactTimeOffSec=860000,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='ETH',
+        ins_quote='BTC',
+        f_maturity='2021-12-30T22:59:59Z',
+        f_asset=pytest.VUSD_ID,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5, tmode='None'
+    )
+    time.sleep(4)
+    assert CheckFinalProposalState(
+        ref=ref,
+        state='Rejected',
+        partyId='pt_1',
+        rejectReason='NoTradingMode') is not None
+
+
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2138")
+def test_IdenticalTimestamps_Reject(grpc_stub_trd_data,
+                                    CheckFinalProposalState,
+                                    NewMarket_Proposal_Chain_Submission):
+    """
+    Submits New Market Proposal Closing and Enactment
+    timestamps are valid, but all the same.
+    Proposal is Rejected.
+    """
+    ref = conftest.stringRand(15)
+    print(ref)
+
+    NewMarket_Proposal_Chain_Submission(
+        trader='pt_1',
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=45,
+        enactTimeOffSec=45,
+        validTimeOffSec=45,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='BTC',
+        f_maturity='2020-12-30T22:59:59Z',
+        f_asset=pytest.VUSD_ID,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5
+    )
+    time.sleep(4)
+    assert CheckFinalProposalState(
+        ref=ref,
+        state='Rejected',
+        partyId='pt_1',
+        rejectReason='IncompatibleTimestamps') is not None
+
+
 @pytest.mark.asyncio
 async def test_Vote_Y_Own_OpenProposal(Vote_Proposal_Chain_Submission,
                                        Vote_Registered_Proposal,
@@ -2019,3 +2212,89 @@ async def test_FiftyYesVoteProposal(grpc_stub_trd_data,
                                      vote='yes') == 50
     assert GetVoteCountForProposalId(propId=propId,
                                      vote='no') == 0
+
+
+@pytest.mark.wd
+@pytest.mark.asyncio
+async def test_Vote_WithdrawAllDuringVote(
+        grpc_stub_trd_data,
+        grpc_stub_trd,
+        NewMarket_Proposal_Chain_Submission,
+        GetIdAssertProposal,
+        Vote_Proposal_Chain_Submission,
+        wallet_create_auth,
+        GetAccBalance,
+        Vote_Registered_Proposal,
+        GetPartyAccountBal,
+        WithdrawAsset, DepositAsset,
+        CheckFinalProposalState
+):
+    """
+    New Market Proposal has 3 Yes Votes from token
+    holders. VOTE balance from those holders have gone to 0 during
+    before voting closes.
+    Market should be Declined.
+    """
+    l_traders = ['lt_1', 'lt_2', 'lt_3']
+    for trader in l_traders:
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        conftest.walletsPubKeys[trader] = pubKey
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId='VOTE',
+                     amount=100)
+    ref = conftest.stringRand(15)
+    print(ref)
+    loop = asyncio.get_event_loop()
+    pprops = await loop.run_in_executor(
+        _executor,
+        party_proposals_sub,
+        conftest.walletsPubKeys['pt_16'],
+        grpc_stub_trd_data)
+    NewMarket_Proposal_Chain_Submission(
+        trader='pt_16',
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=40,
+        enactTimeOffSec=40,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='USD',
+        f_maturity='2020-08-30T22:59:59Z',
+        f_asset=pytest.VUSD_ID,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5
+    )
+    prop_id = GetIdAssertProposal(pprops,
+                                  ref=ref,
+                                  state='Open',
+                                  partyId='pt_16')
+    votersList = [('lt_1', 'Y'), ('lt_2', 'Y'), ('lt_3', 'Y'),
+                  ]
+    for vote in votersList:
+        vstrm = await loop.run_in_executor(
+            _executor,
+            party_votes_sub,
+            conftest.walletsPubKeys[vote[0]],
+            grpc_stub_trd_data)
+        assert Vote_Proposal_Chain_Submission(None,
+                                              trader=vote[0],
+                                              propID=prop_id,
+                                              voteYN=vote[1])
+        assert Vote_Registered_Proposal(vstrm,
+                                        trader=vote[0],
+                                        propID=prop_id,
+                                        voteYN=vote[1])
+    for trader in l_traders:
+        WithdrawAsset(trader=trader,
+                      assetId='VOTE',
+                      amount=100)
+    assert CheckFinalProposalState(
+        ref=ref,
+        state='Declined',
+        partyId='pt_16') is not None

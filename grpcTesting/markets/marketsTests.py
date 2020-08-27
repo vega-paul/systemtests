@@ -2,10 +2,13 @@ import json
 import pytest
 import time
 import grpc
+import asyncio
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 from grpcTesting import conftest, exceptionHandler
 from proto.api import trading as trd
+from concurrent.futures import ThreadPoolExecutor
+_executor = ThreadPoolExecutor(200)
 
 vt_req = trd.VegaTimeResponse()
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
@@ -23,12 +26,32 @@ for n in range(2):
     traders.append(conftest.stringRand(10))
 
 
+@pytest.fixture(scope='module')
+def event_loop():
+    loop = asyncio.get_event_loop()
+    yield loop
+    loop.close()
+
+
+def mdata_sub(marketId, grpc_stub_trd_data):
+    mdata_sub_req = trd.MarketsDataSubscribeRequest(
+        marketID=marketId)
+    return grpc_stub_trd_data.MarketsDataSubscribe(
+        mdata_sub_req, timeout=120)
+
+
+def mdepth_sub(marketId, grpc_stub_trd_data):
+    mdepth_sub_req = trd.MarketDepthSubscribeRequest(
+        marketID=marketId)
+    return grpc_stub_trd_data.MarketDepthSubscribe(
+        mdepth_sub_req, timeout=180)
+
+
 @pytest.fixture(scope='module', autouse=True)
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
                                 FindAssetId,
                                 DepositAsset):
-
     pytest.VUSD_ID = FindAssetId('VUSD')
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -40,6 +63,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                      amount=10000000)
 
 
+@pytest.mark.must_pass_dev
 def test_Markets(grpc_stub_trd_data):
     """
     Gets all the markets and checks that
@@ -127,6 +151,16 @@ def test_Markets(grpc_stub_trd_data):
                     ['logNormalRiskModel'])
             assert ('decimalPlaces' in
                     jsons['markets'][i])
+            assert ('fees' in
+                    jsons['markets'][i])
+            assert ('factors' in
+                    jsons['markets'][i]['fees'])
+            assert ('makerFee' in
+                    jsons['markets'][i]['fees']['factors'])
+            assert ('infrastructureFee' in
+                    jsons['markets'][i]['fees']['factors'])
+            assert ('liquidityFee' in
+                    jsons['markets'][i]['fees']['factors'])
             assert ('tickSize' in
                     jsons['markets'][i]['continuous'])
 
@@ -134,6 +168,7 @@ def test_Markets(grpc_stub_trd_data):
         assert False
 
 
+@pytest.mark.must_pass_dev
 def test_MarketsData(grpc_stub_trd_data):
     """
         Gets all the markets data and checks that
@@ -164,6 +199,7 @@ def test_MarketsData(grpc_stub_trd_data):
         assert False
 
 
+@pytest.mark.must_pass_dev
 def test_MarketDataByID(grpc_stub_trd_data):
     """
         Gets MarketDataByID and checks
@@ -197,6 +233,7 @@ def test_MarketDataByID(grpc_stub_trd_data):
             assert False
 
 
+@pytest.mark.must_pass_dev
 def test_GetMarketsByID(grpc_stub_trd_data):
     """
     Gets all markets with MarketByID and checks
@@ -258,6 +295,7 @@ def test_GetMarketsByID(grpc_stub_trd_data):
             assert False
 
 
+@pytest.mark.must_pass_dev
 def test_MarketDepthEmpty(grpc_stub_trd_data,
                           CheckMarketDepth):
     """
@@ -269,6 +307,7 @@ def test_MarketDepthEmpty(grpc_stub_trd_data,
                          selldepth=[])
 
 
+@pytest.mark.must_pass_dev
 def test_MarketDepthExpiredOrder(wallet_create_auth,
                                  grpc_stub_trd,
                                  grpc_stub_trd_data,
@@ -290,6 +329,7 @@ def test_MarketDepthExpiredOrder(wallet_create_auth,
     CheckMarketDepth(marketId=MarketID)
 
 
+@pytest.mark.must_pass_dev
 def test_MarketDepthEmptyFilledOrder(wallet_create_auth,
                                      grpc_stub_trd,
                                      grpc_stub_trd_data,
@@ -317,6 +357,7 @@ def test_MarketDepthEmptyFilledOrder(wallet_create_auth,
     CheckMarketDepth(marketId=MarketID)
 
 
+@pytest.mark.must_pass_dev
 def test_MarketDepthCancelOrder(Cancel_Order,
                                 CheckOrderOnStream,
                                 Get_Order_ById,
@@ -351,6 +392,7 @@ def test_MarketDepthCancelOrder(Cancel_Order,
     CheckMarketDepth(marketId=MarketID)
 
 
+@pytest.mark.must_pass_dev
 def test_MarketDepthSellOnly(grpc_stub_trd_data,
                              Limit_Order_Submit,
                              CheckMarketDepth):
@@ -382,6 +424,7 @@ def test_MarketDepthSellOnly(grpc_stub_trd_data,
         expireInSecs=120)
 
 
+@pytest.mark.must_pass_dev
 def test_MarketDepthBuyOnly(grpc_stub_trd_data,
                             Limit_Order_Submit,
                             CheckMarketDepth):
@@ -411,6 +454,7 @@ def test_MarketDepthBuyOnly(grpc_stub_trd_data,
                        expireInSecs=120)
 
 
+@pytest.mark.must_pass_dev
 def test_MarketDepthLevel1(grpc_stub_trd_data,
                            Limit_Order_Submit,
                            CheckMarketDepth):
@@ -456,6 +500,7 @@ def test_MarketDepthLevel1(grpc_stub_trd_data,
                        expireInSecs=120)
 
 
+@pytest.mark.must_pass_dev
 def test_MarketDepthLevel2(grpc_stub_trd_data,
                            Limit_Order_Submit,
                            CheckMarketDepth):
@@ -511,8 +556,12 @@ def test_MarketDepthLevel2(grpc_stub_trd_data,
                        expireInSecs=120)
 
 
+@pytest.mark.must_pass_dev
 def test_MarketBestBid(grpc_stub_trd_data,
                        Limit_Order_Submit):
+    """
+       Checks for market BestBid Price and Volume.
+       """
     Limit_Order_Submit(market=MarketID, size=15,
                        price=11,
                        side='Buy',
@@ -532,8 +581,12 @@ def test_MarketBestBid(grpc_stub_trd_data,
         # jsons['marketData']['bestOfferPrice'])) / 2))
 
 
+@pytest.mark.must_pass_dev
 def test_MarketBestAsk(grpc_stub_trd_data,
                        Limit_Order_Submit):
+    """
+          Checks for market BestOffer Price and Volume.
+          """
     Limit_Order_Submit(market=MarketID, size=25,
                        price=15,
                        side='Sell',
@@ -548,3 +601,47 @@ def test_MarketBestAsk(grpc_stub_trd_data,
         print(jsons)
         assert jsons['marketData']['bestOfferPrice'] == '15'
         assert jsons['marketData']['bestOfferVolume'] == '25'
+
+
+@pytest.mark.asyncio
+async def test_MarketCrossedBook(grpc_stub_trd_data,
+                                 Limit_Order_Submit,
+                                 MarketDepthStream):
+    """
+    Checks the correctness of the MarketDepth
+    as received on the stream.
+    """
+    # mdstrm = await asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     mdepth_sub,
+    #                     MarketID,
+    #                     grpc_stub_trd_data)
+    for i in range(1, 20):
+        Limit_Order_Submit(market=MarketID,
+                           size=2,
+                           price=10 * i,
+                           side='Buy',
+                           trader=traders[0],
+                           tforce='GTC')
+    for i in range(1, 20):
+        Limit_Order_Submit(market=MarketID,
+                           size=2,
+                           price=10 * i,
+                           side='Sell',
+                           trader=traders[1],
+                           tforce='GTC')
+    for i in range(1, 10):
+        Limit_Order_Submit(market=MarketID,
+                           size=2,
+                           price=12 * i,
+                           side='Buy',
+                           trader=traders[0],
+                           tforce='GTC')
+    for i in range(1, 10):
+        Limit_Order_Submit(market=MarketID,
+                           size=2,
+                           price=10 * i,
+                           side='Sell',
+                           trader=traders[1],
+                           tforce='GTC')
+    # MarketDepthStream(mdstrm)

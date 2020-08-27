@@ -93,7 +93,9 @@ tifDict = {
     'GTC': vega_pb2.Order.TimeInForce.TIF_GTC,
     'GTT': vega_pb2.Order.TimeInForce.TIF_GTT,
     'IOC': vega_pb2.Order.TimeInForce.TIF_IOC,
-    'FOK': vega_pb2.Order.TimeInForce.TIF_FOK
+    'FOK': vega_pb2.Order.TimeInForce.TIF_FOK,
+    'GFA': vega_pb2.Order.TimeInForce.TIF_GFA,
+    'GFN': vega_pb2.Order.TimeInForce.TIF_GFN
 }
 
 tifStrD = {
@@ -101,7 +103,9 @@ tifStrD = {
     'GTC': vega_pb2.Order.TimeInForce.Name(1),
     'GTT': vega_pb2.Order.TimeInForce.Name(2),
     'IOC': vega_pb2.Order.TimeInForce.Name(3),
-    'FOK': vega_pb2.Order.TimeInForce.Name(4)
+    'FOK': vega_pb2.Order.TimeInForce.Name(4),
+    'GFA': vega_pb2.Order.TimeInForce.Name(5),
+    'GFN': vega_pb2.Order.TimeInForce.Name(6)
 }
 
 sideDict = {
@@ -130,6 +134,18 @@ tradeTypeStrD = {
     'CloseOutBad': vega_pb2.Trade.Type.Name(3)
 }
 
+marketStateDict = {
+    'Unspecified': vega_pb2.MarketState.MARKET_STATE_UNSPECIFIED,
+    'Continuous': vega_pb2.MarketState.MARKET_STATE_CONTINUOUS,
+    'Auction': vega_pb2.MarketState.MARKET_STATE_AUCTION
+}
+
+marketStateStrD = {
+    'Unspecified': vega_pb2.MarketState.Name(0),
+    'Continuous': vega_pb2.MarketState.Name(1),
+    'Auction': vega_pb2.MarketState.Name(2)
+}
+
 accTypeDict = {
     'Unspecified': vega_pb2.AccountType.ACCOUNT_TYPE_UNSPECIFIED,
     'Insurance': vega_pb2.AccountType.ACCOUNT_TYPE_INSURANCE,
@@ -138,7 +154,7 @@ accTypeDict = {
     'General': vega_pb2.AccountType.ACCOUNT_TYPE_GENERAL,
     'Infra': vega_pb2.AccountType.ACCOUNT_TYPE_FEES_INFRASTRUCTURE,
     'Liquidity': vega_pb2.AccountType.ACCOUNT_TYPE_FEES_LIQUIDITY,
-    'MMaker': vega_pb2.AccountType.ACCOUNT_TYPE_FEES_MAKER
+    'Maker': vega_pb2.AccountType.ACCOUNT_TYPE_FEES_MAKER
 }
 
 accTypeStrD = {
@@ -149,7 +165,27 @@ accTypeStrD = {
     'General': vega_pb2.AccountType.Name(4),
     'Infra': vega_pb2.AccountType.Name(5),
     'Liquidity': vega_pb2.AccountType.Name(6),
-    'MMaker': vega_pb2.AccountType.Name(7)
+    'Maker': vega_pb2.AccountType.Name(7)
+}
+
+txferTypeDict = {
+    'Unspecified': vega_pb2.TransferType.TRANSFER_TYPE_UNSPECIFIED,
+    'MarginLow': vega_pb2.TransferType.TRANSFER_TYPE_MARGIN_LOW,
+    'MarginHigh': vega_pb2.TransferType.TRANSFER_TYPE_MARGIN_HIGH,
+    'PayMakerFee': vega_pb2.TransferType.TRANSFER_TYPE_MAKER_FEE_PAY,
+    'RecMakerFee': vega_pb2.TransferType.TRANSFER_TYPE_MAKER_FEE_RECEIVE,
+    'InfraPayFee': vega_pb2.TransferType.TRANSFER_TYPE_INFRASTRUCTURE_FEE_PAY,
+    'LiqPayFee': vega_pb2.TransferType.TRANSFER_TYPE_LIQUIDITY_FEE_PAY
+}
+
+txferTypeStrD = {
+    'Unspecified': vega_pb2.TransferType.Name(0),
+    'MarginLow': vega_pb2.TransferType.Name(6),
+    'MarginHigh': vega_pb2.TransferType.Name(7),
+    'PayMakerFee': vega_pb2.TransferType.Name(9),
+    'RecMakerFee': vega_pb2.TransferType.Name(10),
+    'InfraPayFee': vega_pb2.TransferType.Name(11),
+    'LiqPayFee': vega_pb2.TransferType.Name(12)
 }
 
 proposalStateDict = {
@@ -192,7 +228,11 @@ orderErrorDict = {
     'InvalidExpiryDateTime':
         vega_pb2.OrderError.ORDER_ERROR_INVALID_EXPIRATION_DATETIME,
     'SelfTrading':
-        vega_pb2.OrderError.ORDER_ERROR_SELF_TRADING
+        vega_pb2.OrderError.ORDER_ERROR_SELF_TRADING,
+    'InsufficientFeeFunds':
+        vega_pb2.OrderError.ORDER_ERROR_INSUFFICIENT_FUNDS_TO_PAY_FEES,
+    'IncorrectMarketType':
+        vega_pb2.OrderError.ORDER_ERROR_INCORRECT_MARKET_TYPE
 }
 
 orderErrorStrD = {
@@ -204,22 +244,72 @@ orderErrorStrD = {
         vega_pb2.OrderError.Name(7),
     'SelfTrading':
         vega_pb2.OrderError.Name(20),
+    'InsufficientFeeFunds':
+        vega_pb2.OrderError.Name(21),
+    'IncorrectMarketType':
+        vega_pb2.OrderError.Name(22)
 }
 
 proposalErrDict = {
+    'CloseTimeTooSoon':
+        gov.ProposalError.PROPOSAL_ERROR_CLOSE_TIME_TOO_SOON,
+    'CloseTimeTooLate':
+        gov.ProposalError.PROPOSAL_ERROR_CLOSE_TIME_TOO_LATE,
+    'EnactTimeTooSoon':
+        gov.ProposalError.PROPOSAL_ERROR_ENACT_TIME_TOO_SOON,
+    'EnactTimeTooLate':
+        gov.ProposalError.PROPOSAL_ERROR_ENACT_TIME_TOO_LATE,
+    'InsufficientTokens':
+        gov.ProposalError.PROPOSAL_ERROR_INSUFFICIENT_TOKENS,
+    'InvalidInstrumentSecurity':
+        gov.ProposalError.PROPOSAL_ERROR_INVALID_INSTRUMENT_SECURITY,
+    'NoProduct': gov.ProposalError.PROPOSAL_ERROR_NO_PRODUCT,
+    'UnsupportedProduct':
+        gov.ProposalError.PROPOSAL_ERROR_UNSUPPORTED_PRODUCT,
+    'InvalidFutureTimestamp':
+        gov.ProposalError.PROPOSAL_ERROR_INVALID_FUTURE_PRODUCT_TIMESTAMP,
+    'MaturityPassed':
+        gov.ProposalError.PROPOSAL_ERROR_PRODUCT_MATURITY_IS_PASSED,
+    'NoTradingMode':
+        gov.ProposalError.PROPOSAL_ERROR_NO_TRADING_MODE,
+    'NonSupportedTradingMode':
+        gov.ProposalError.PROPOSAL_ERROR_UNSUPPORTED_TRADING_MODE,
+    'NodeValidationFail': gov.ProposalError.PROPOSAL_ERROR_NODE_VALIDATION_FAILED,
+    'MissingBuiltinAsset': gov.ProposalError.PROPOSAL_ERROR_MISSING_BUILTIN_ASSET_FIELD,
+    'MissingERC20Address': gov.ProposalError.PROPOSAL_ERROR_MISSING_ERC20_CONTRACT_ADDRESS,
     'InvalidAsset':
         gov.ProposalError.PROPOSAL_ERROR_INVALID_ASSET,
-    'CloseTimeTooSoon':
-    gov.ProposalError.PROPOSAL_ERROR_CLOSE_TIME_TOO_SOON,
-    'CloseTimeTooLate':
-    gov.ProposalError.PROPOSAL_ERROR_CLOSE_TIME_TOO_LATE,
-    'EnactTimeTooSoon':
-    gov.ProposalError.PROPOSAL_ERROR_ENACT_TIME_TOO_SOON,
-    'EnactTimeTooLate':
-    gov.ProposalError.PROPOSAL_ERROR_ENACT_TIME_TOO_LATE,
-    'InsufficientTokens':
-    gov.ProposalError.PROPOSAL_ERROR_INSUFFICIENT_TOKENS
+    'IncompatibleTimestamps': gov.ProposalError.PROPOSAL_ERROR_INCOMPATIBLE_TIMESTAMPS
+}
 
+proposalErrDictStr = {
+    'CloseTimeTooSoon':
+        gov.ProposalError.Name(1),
+    'CloseTimeTooLate':
+        gov.ProposalError.Name(2),
+    'EnactTimeTooSoon':
+        gov.ProposalError.Name(3),
+    'EnactTimeTooLate':
+        gov.ProposalError.Name(5),
+    'InsufficientTokens':
+        gov.ProposalError.Name(5),
+    'InvalidInstrumentSecurity':
+        gov.ProposalError.Name(6),
+    'NoProduct': gov.ProposalError.Name(7),
+    'UnsupportedProduct':
+        gov.ProposalError.Name(8),
+    'InvalidFutureTimestamp':
+        gov.ProposalError.Name(9),
+    'MaturityPassed':
+        gov.ProposalError.Name(10),
+    'NoTradingMode': gov.ProposalError.Name(11),
+    'NonSupportedTradingMode': gov.ProposalError.Name(12),
+    'NodeValidationFail': gov.ProposalError.Name(13),
+    'MissingBuiltinAsset': gov.ProposalError.Name(14),
+    'MissingERC20Address': gov.ProposalError.Name(15),
+    'InvalidAsset':
+        gov.ProposalError.Name(16),
+    'IncompatibleTimestamps': gov.ProposalError.Name(17)
 }
 
 

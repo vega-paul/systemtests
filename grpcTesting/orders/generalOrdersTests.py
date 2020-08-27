@@ -54,6 +54,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
      [2, 15, 'Buy', traders[2], 'FOK']),
     indirect=True
 )
+@pytest.mark.must_pass_dev
 def test_GetOrderByMarketAndId(rp_logger,
                                Limit_Order_Submit,
                                grpc_stub_trd_data,
@@ -93,6 +94,7 @@ def test_GetOrderByMarketAndId(rp_logger,
     OrderHasAllFields(order)
 
 
+@pytest.mark.must_pass_dev
 def test_OrdersByMarket(rp_logger,
                         grpc_stub_trd,
                         grpc_stub_trd_data,
@@ -113,6 +115,7 @@ def test_OrdersByMarket(rp_logger,
         OrderListHasAllFields(jsons['orders'][i])
 
 
+@pytest.mark.must_pass_dev
 @pytest.mark.parametrize(
     'order_param',
     ([2, 15, 'Buy', traders[0], 'IOC'],
@@ -144,6 +147,7 @@ def test_OrdersByPartyId(Limit_Order_Submit,
         OrderListHasAllFields(jsons['orders'][i])
 
 
+@pytest.mark.must_pass_dev
 @pytest.mark.parametrize(
     'order_param',
     ([2, 15, 'Buy', traders[0], 'IOC'],
@@ -185,6 +189,7 @@ def test_OrdersByOrderId(grpc_stub_trd_data,
                  kind='Limit')
 
 
+@pytest.mark.must_pass_dev
 @pytest.mark.parametrize(
     'order_param',
     ([2, 15, 'Sell', traders[0], 'IOC'],

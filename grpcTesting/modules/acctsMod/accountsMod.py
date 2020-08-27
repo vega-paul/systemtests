@@ -33,16 +33,32 @@ def transfers_subscribe_req(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
-def CheckTransfers(transfers_subscribe_req):
-    def _CheckTransfers():
-        trans_sub = transfers_subscribe_req()
+def CheckBalTransfers(transfers_subscribe_req):
+    def _CheckBalTransfers(tstrm=None, txfrRef=None, asset=None,
+                           accType=None, bal=None):
 
-        for tsub in trans_sub:
-            print(dir(tsub))
+        for tsub in tstrm:
             print(tsub)
-            assert tsub == 'abc'
+            print(dir(tsub))
+            print(type(tsub))
+            txfers = tsub.transfers
+            for txfer in txfers:
+                if txfer.reference == conftest.txferTypeStrD.get(txfrRef):
+                    balances = tsub.balances
+                    for balance in balances:
+                        print(balance.account.owner)
+                        print(balance.account.asset)
+                        print(balance.account.type)
+                        print(balance.balance)
+                        if balance.account.asset == asset:
+                            if balance.account.type == \
+                                    conftest.accTypeDict.get(accType):
+                                assert balance.balance == \
+                                       bal
+                                return True
+        return None
 
-    return _CheckTransfers
+    return _CheckBalTransfers
 
 
 @pytest.fixture(scope='module')
@@ -98,7 +114,7 @@ def CheckMarketAcctBal(grpc_stub_trd_data):
             if jsons['accounts'][i]['type'] == \
                     conftest.accTypeStrD.get(acctype) and \
                     jsons['accounts'][i]['asset'] == asset:
-                assert jsons['accounts'][i]['balance'] == balance
+                assert jsons['accounts'][i]['balance'] == str(int(balance))
                 checked = True
         assert checked, "No account found"
 

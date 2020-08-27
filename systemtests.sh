@@ -130,9 +130,9 @@ run_test() {
 		codefile="$(mktemp)"
 		(
 			if [[ "$testfile" =~ "arallel" ]]; then
-				pytest --workers 2 "$testfile"
+				pytest -m must_pass_dev --workers 2 "$testfile"
 			else
-				pytest "$testfile"
+				pytest -m must_pass_dev "$testfile"
 			fi
 			echo "$?" >"$codefile"
 		) 2>&1 | tee -a "$pytest_logfile"

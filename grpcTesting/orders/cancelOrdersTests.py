@@ -31,11 +31,6 @@ def createWallets_topUpAccounts(grpc_stub_trd, GetAccBalance,
     pytest.VUSD_ID = FindAssetId('VUSD')
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        # req = trd.NotifyTraderAccountRequest(
-        #     notif=vega.NotifyTraderAccount(traderID=token, amount=10000000)
-        # )
-        # response = grpc_stub_trd.NotifyTraderAccount(req)
-        # assert response.submitted
         conftest.walletsPubKeys[trader] = pubKey
         DepositAsset(partyId=trader,
                      pubKey=pubKey,
@@ -48,6 +43,7 @@ def createWallets_topUpAccounts(grpc_stub_trd, GetAccBalance,
     conftest.walletsPubKeys['c_ord_tt7'] = binascii.b2a_hex(os.urandom(64))
 
 
+@pytest.mark.must_pass_dev
 def test_CancelGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
                         Cancel_Order, Get_Order_ById):
     """
@@ -72,6 +68,7 @@ def test_CancelGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
     assert response.get('status') == conftest.statusStrD['Cancelled']
 
 
+@pytest.mark.must_pass_dev
 def test_CancelGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                         Cancel_Order, Get_Order_ById):
     """
@@ -544,6 +541,7 @@ def test_CancelNoOrderId(Limit_Order_Submit,
                                  orderId=None, errMsg="cancel order failure")
 
 
+@pytest.mark.must_pass_dev
 def test_CancelOrderIdExtra(Limit_Order_Submit,
                             CheckOrderOnStream,
                             Cancel_Order,

@@ -303,6 +303,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     pytest.ProposalID_Enacted = prop_id
 
 
+@pytest.mark.must_pass_dev
 def test_Deposit_BuiltIn_Asset(rp_logger,
                                wallet_create_auth, DepositAsset):
     """
@@ -349,6 +350,7 @@ def test_Deposit_BuiltIn_AmtGreatMaxDep(wallet_create_auth, DepositAsset):
     assert 'amount request exceed maximal amount of' in response
 
 
+@pytest.mark.must_pass_dev
 def test_Withdraw_Enacted_BuiltIn_Asset(wallet_create_auth,
                                         WithdrawAsset,
                                         GetAccBalance,
@@ -394,6 +396,7 @@ def test_Withdraw_VOTE_BuiltIn_Asset(wallet_create_auth,
                          asset='VOTE') == 0
 
 
+@pytest.mark.must_pass_dev
 def test_Withdraw_Any_BuiltIn_Asset(wallet_create_auth,
                                     WithdrawAsset,
                                     DepositAsset,
@@ -881,7 +884,7 @@ async def test_ProposeMarket_AssetDeclined(
         reason="InvalidAsset")
 
 
-@pytest.mark.skip(reason="WIP")
+@pytest.mark.must_pass_dev
 def test_SubmitOrder_NewMarket_New_Asset(CheckOrderOnStream,
                                          Limit_Order_Submit,
                                          DepositAsset):
@@ -908,7 +911,6 @@ def test_SubmitOrder_NewMarket_New_Asset(CheckOrderOnStream,
                               ordtype='Limit') is not None
 
 
-@pytest.mark.skip(reason="WIP")
 def test_Trade_NewMarket_New_Asset(CheckOrderOnStream,
                                    Limit_Order_Submit,
                                    DepositAsset):
@@ -986,7 +988,6 @@ def test_NewMarket_NewAsset_PartFill(CheckOrderOnStream, Limit_Order_Submit,
     # AssertMarkPrice(MarketID, '33')
 
 
-@pytest.mark.canc
 def test_CancelOrder_NewMarket_New_Asset(CheckOrderOnStream,
                                          Limit_Order_Submit,
                                          Get_Order_ById,

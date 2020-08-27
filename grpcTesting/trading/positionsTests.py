@@ -68,6 +68,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         print(trader, " - ", conftest.walletsPubKeys[trader])
 
 
+@pytest.mark.must_pass_dev
 @pytest.mark.parametrize(
     'order_param',
     ([[19, 10, 'Buy', traders[0], 'GTC',
@@ -81,8 +82,8 @@ def createWallets_topUpAccounts(grpc_stub_trd,
 async def test_FullyFilled(grpc_stub_trd_data,
                            Limit_Order_Submit,
                            order_param,
-                           CheckMarketData,
-                           AssertPositions):
+                           CheckMarketData, CheckMarketAcctBal,
+                           AssertPositions, GetInfraAccountBal):
     pos_sub_1 = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         party_positions_sub,
@@ -145,6 +146,14 @@ async def test_FullyFilled(grpc_stub_trd_data,
     CheckMarketData(marketId=MarketID,
                     markPrice=12,
                     openInterest=38)
+    infrBal = GetInfraAccountBal(pytest.VUSD_ID)
+    assert infrBal == str(2), \
+        "InfrafeeAcc Bal. expected: {} Got: {}".format(2, infrBal)
+    # waiting for fix in #2122
+    CheckMarketAcctBal(marketId=MarketID,
+                       acctype='Liquidity',
+                       asset=pytest.VUSD_ID,
+                       balance='2')
 
 
 @pytest.mark.parametrize(
@@ -165,8 +174,8 @@ async def test_PartialFills(grpc_stub_trd_data,
                             Limit_Order_Submit,
                             order_param,
                             Market_Order_Submit,
-                            CheckMarketData,
-                            AssertPositions):
+                            CheckMarketData, CheckMarketAcctBal,
+                            GetInfraAccountBal, AssertPositions):
     pos_sub_1 = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         party_positions_sub,
@@ -224,6 +233,14 @@ async def test_PartialFills(grpc_stub_trd_data,
                     avgEntryPrc=order_param[34],
                     realisedPnL=order_param[35],
                     unrealisedPnL=order_param[36])
-    CheckMarketData(marketId=MarketID,
-                    markPrice=25,
-                    openInterest=73)
+    # CheckMarketData(marketId=MarketID,
+    #                 markPrice=25,
+    #                 openInterest=73)
+    infrBal = GetInfraAccountBal(pytest.VUSD_ID)
+    assert infrBal == str(6), \
+        "InfrafeeAcc Bal. expected: {} Got: {}".format(6, infrBal)
+    # waiting for fix in #2122
+    CheckMarketAcctBal(marketId=MarketID,
+                       acctype='Liquidity',
+                       asset=pytest.VUSD_ID,
+                       balance='6')

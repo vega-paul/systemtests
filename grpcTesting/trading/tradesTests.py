@@ -2,10 +2,12 @@ import json
 import pytest
 import time
 from google.protobuf.json_format import MessageToJson
+from google.protobuf.empty_pb2 import Empty
 from grpcTesting import conftest
 from proto.api import trading as trd
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
+import math
 
 vt_req = trd.VegaTimeResponse()
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
@@ -13,10 +15,15 @@ _executor = ThreadPoolExecutor(200)
 
 
 def pytest_namespace():
-    return {'VUSD_ID': None}
+    return {'VUSD_ID': None,
+            'Mfee': None,
+            'Lfee': None,
+            'Ifee': None}
 
 
 global infraFeeAccBal
+global liqFeeAccBal
+global transferStrm
 
 traders = ['tt_1', 'tt_2', 'tt_7',
            'tt_8', 'tt_9', 'tt_10',
@@ -38,15 +45,26 @@ def trades_subscribe_req(marketId, pubKey, grpc_stub_trd_data):
         trd_sub_req, timeout=5)
 
 
+def transfers_subscribe_req(grpc_stub_trd_data):
+    return grpc_stub_trd_data.TransferResponsesSubscribe(
+        Empty(), timeout=90)
+
+
 @pytest.fixture(scope='module', autouse=True)
-def createWallets_topUpAccounts(grpc_stub_trd,
-                                wallet_create_auth,
-                                GetActiveNetworkOrder,
-                                FindAssetId,
-                                DepositAsset):
+@pytest.mark.asyncio
+async def createWallets_topUpAccounts(grpc_stub_trd_data,
+                                      wallet_create_auth,
+                                      GetActiveNetworkOrder,
+                                      FindAssetId,
+                                      GetFeeFactorForMarket, DepositAsset):
     global infraFeeAccBal
+    global liqFeeAccBal
+    global transferStrm
     infraFeeAccBal = 0
+    liqFeeAccBal = 0
     pytest.VUSD_ID = FindAssetId('VUSD')
+    (pytest.Mfee, pytest.Lfee, pytest.Ifee) = GetFeeFactorForMarket(MarketID)
+    print(pytest.Mfee, pytest.Lfee, pytest.Ifee)
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         conftest.walletsPubKeys[trader] = pubKey
@@ -90,11 +108,16 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                  amount=100000000)
     for trder in conftest.walletsPubKeys:
         print(trder, "- ", conftest.walletsPubKeys[trder])
+    transferStrm = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        transfers_subscribe_req,
+                        grpc_stub_trd_data)
     yield
     assert GetActiveNetworkOrder() is None
 
 
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2122")
+# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2122")
+@pytest.mark.must_pass_dev
 @pytest.mark.asyncio
 async def test_CheckFeesAggressiveSell(grpc_stub_trd_data,
                                        CheckOrderOnStream,
@@ -102,11 +125,16 @@ async def test_CheckFeesAggressiveSell(grpc_stub_trd_data,
                                        CheckTradeFees,
                                        CheckMarketAcctBal,
                                        GetInfraAccountBal,
-                                       CheckTradeByOrderId):
+                                       CheckBalTransfers, CheckTradeByOrderId):
     """
     Aggressive Sell order trade causes Seller to pay Fees.
     """
     global infraFeeAccBal
+    global liqFeeAccBal
+    global transferStrm
+    smkrFee = float(pytest.Mfee * 100000 * 5)
+    sinfraFee = float(pytest.Ifee * 100000 * 5)
+    sliqFee = float(pytest.Lfee * 100000 * 5)
     tstrm = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         trades_subscribe_req,
@@ -133,10 +161,17 @@ async def test_CheckFeesAggressiveSell(grpc_stub_trd_data,
                                 ordRef=ord_ref,
                                 tforce='GTC',
                                 ordtype='Limit')
-    CheckTradeFees(tstrm, smkrFee=125,
-                   sinfraFee=250,
-                   sliqFee=500)
-    infraFeeAccBal += 250
+    assert CheckBalTransfers(transferStrm, txfrRef='PayMakerFee',
+                             asset=pytest.VUSD_ID,
+                             accType='Maker', bal=smkrFee)
+    assert CheckBalTransfers(transferStrm, txfrRef='RecMakerFee',
+                             asset=pytest.VUSD_ID,
+                             accType='General', bal=smkrFee)
+    CheckTradeFees(tstrm, smkrFee=smkrFee,
+                   sinfraFee=sinfraFee,
+                   sliqFee=sliqFee)
+    infraFeeAccBal += sinfraFee
+    liqFeeAccBal += sliqFee
     assert ord_id is not None
     CheckTradeByOrderId(
         direction='sell',
@@ -147,27 +182,31 @@ async def test_CheckFeesAggressiveSell(grpc_stub_trd_data,
         size='5'
     )
     infrBal = GetInfraAccountBal(pytest.VUSD_ID)
-    assert infrBal == str(infraFeeAccBal), \
+    assert infrBal == str(int(infraFeeAccBal)), \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     CheckMarketAcctBal(marketId=MarketID,
                        acctype='Liquidity',
                        asset=pytest.VUSD_ID,
-                       balance='500')
+                       balance=liqFeeAccBal)
 
 
-@pytest.mark.fees
+@pytest.mark.must_pass_dev
 @pytest.mark.asyncio
 async def test_CheckFeesAggressiveBuy(grpc_stub_trd_data,
                                       CheckOrderOnStream,
                                       Limit_Order_Submit,
                                       CheckTradeFees,
                                       GetInfraAccountBal,
-                                      CheckMarketData,
+                                      CheckMarketAcctBal, CheckMarketData,
                                       CheckTradeByOrderId):
     """
     Aggressive Buy order trade causes Buyer to pay Fees.
     """
     global infraFeeAccBal
+    global liqFeeAccBal
+    bmkrFee = float(pytest.Mfee * 100000 * 5)
+    binfraFee = float(pytest.Ifee * 100000 * 5)
+    bliqFee = float(pytest.Lfee * 100000 * 5)
     tstrm = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         trades_subscribe_req,
@@ -193,10 +232,12 @@ async def test_CheckFeesAggressiveBuy(grpc_stub_trd_data,
                        side='Buy',
                        trader='tt_1',
                        tforce='GTC')
-    CheckTradeFees(tstrm, bmkrFee=125,
-                   binfraFee=250,
-                   bliqFee=500)
-    infraFeeAccBal += 250
+
+    CheckTradeFees(tstrm, bmkrFee=bmkrFee,
+                   binfraFee=binfraFee,
+                   bliqFee=bliqFee)
+    infraFeeAccBal += binfraFee
+    liqFeeAccBal += bliqFee
     assert ord_id is not None
     CheckTradeByOrderId(
         direction='sell',
@@ -207,20 +248,39 @@ async def test_CheckFeesAggressiveBuy(grpc_stub_trd_data,
         size='5'
     )
     infrBal = GetInfraAccountBal(pytest.VUSD_ID)
-    assert infrBal == str(infraFeeAccBal), \
+    assert infrBal == str(int(infraFeeAccBal)), \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
+    CheckMarketAcctBal(marketId=MarketID,
+                       acctype='Liquidity',
+                       asset=pytest.VUSD_ID,
+                       balance=liqFeeAccBal)
     CheckMarketData(marketId=MarketID,
                     markPrice=100000,
                     openInterest=10)
 
 
-def test_TradeGTC_ToGTC(grpc_stub_trd_data, CheckOrderOnStream,
-                        Limit_Order_Submit, CheckMarketData,
-                        GetInfraAccountBal, CheckTradeFees, CheckTradeByOrderId):
+@pytest.mark.must_pass_dev
+@pytest.mark.asyncio
+async def test_TradeGTC_ToGTC(grpc_stub_trd_data, CheckOrderOnStream,
+                              Limit_Order_Submit,
+                              CheckMarketAcctBal, CheckMarketData,
+                              GetInfraAccountBal, CheckTradeFees,
+                              CheckTradeByOrderId):
     """
     GTC order is matched with another GTC order.
     """
     global infraFeeAccBal
+    global liqFeeAccBal
+    global transferStrm
+    smkrFee = math.ceil(float(pytest.Mfee * 100 * 19))
+    sinfraFee = math.ceil(float(pytest.Ifee * 100 * 19))
+    sliqFee = math.ceil(float(pytest.Lfee * 100 * 19))
+    tstrm = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        trades_subscribe_req,
+                        MarketID,
+                        conftest.walletsPubKeys['tt_1'],
+                        grpc_stub_trd_data)
     Limit_Order_Submit(market=MarketID,
                        size=19,
                        price=100,
@@ -242,9 +302,14 @@ def test_TradeGTC_ToGTC(grpc_stub_trd_data, CheckOrderOnStream,
                                 tforce='GTC',
                                 ordtype='Limit')
     assert ord_id is not None
-    infraFeeAccBal += 1
+
+    CheckTradeFees(tstrm, smkrFee=smkrFee,
+                   sinfraFee=sinfraFee,
+                   sliqFee=sliqFee)
+    infraFeeAccBal += sinfraFee
+    liqFeeAccBal += sliqFee
     infrBal = GetInfraAccountBal(pytest.VUSD_ID)
-    assert infrBal == str(infraFeeAccBal), \
+    assert infrBal == str(int(infraFeeAccBal)), \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     CheckTradeByOrderId(
         direction='sell',
@@ -254,18 +319,36 @@ def test_TradeGTC_ToGTC(grpc_stub_trd_data, CheckOrderOnStream,
         price='100',
         size='19'
     )
+    CheckMarketAcctBal(marketId=MarketID,
+                       acctype='Liquidity',
+                       asset=pytest.VUSD_ID,
+                       balance=liqFeeAccBal)
     CheckMarketData(marketId=MarketID,
                     markPrice=100,
                     openInterest=29)
 
 
-def test_TradeGTT_ToGTT(grpc_stub_trd_data,
-                        Limit_Order_Submit,
-                        CheckOrderOnStream,
-                        CheckMarketData, CheckTradeByOrderId):
+@pytest.mark.must_pass_dev
+@pytest.mark.asyncio
+async def test_TradeGTT_ToGTT(CheckTradeFees, grpc_stub_trd_data,
+                              CheckMarketAcctBal, Limit_Order_Submit,
+                              GetInfraAccountBal, CheckOrderOnStream,
+                              CheckMarketData, CheckTradeByOrderId):
     """
     GTT order is matched with another GTT order
     """
+    global infraFeeAccBal
+    global liqFeeAccBal
+    global transferStrm
+    smkrFee = math.ceil(float(pytest.Mfee * 100 * 50))
+    sinfraFee = math.ceil(float(pytest.Ifee * 100 * 50))
+    sliqFee = math.ceil(float(pytest.Lfee * 100 * 50))
+    tstrm = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        trades_subscribe_req,
+                        MarketID,
+                        conftest.walletsPubKeys['tt_1'],
+                        grpc_stub_trd_data)
     Limit_Order_Submit(market=MarketID,
                        size=50,
                        price=100,
@@ -298,20 +381,46 @@ def test_TradeGTT_ToGTT(grpc_stub_trd_data,
         price='100',
         size='50'
     )
-
+    time.sleep(3)
+    CheckTradeFees(tstrm, smkrFee=smkrFee,
+                   sinfraFee=sinfraFee,
+                   sliqFee=sliqFee)
+    infraFeeAccBal += sinfraFee
+    liqFeeAccBal += sliqFee
+    infrBal = GetInfraAccountBal(pytest.VUSD_ID)
+    assert infrBal == str(int(infraFeeAccBal)), \
+        "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     CheckMarketData(marketId=MarketID,
                     markPrice=100,
                     openInterest=79)
+    CheckMarketAcctBal(marketId=MarketID,
+                       acctype='Liquidity',
+                       asset=pytest.VUSD_ID,
+                       balance=liqFeeAccBal)
 
 
-def test_TradeGTC_ToIOC(grpc_stub_trd_data,
-                        Limit_Order_Submit,
-                        Market_Order_Submit,
-                        CheckOrderOnStream,
-                        CheckTradeByOrderId):
+@pytest.mark.must_pass_dev
+@pytest.mark.asyncio
+async def test_TradeGTC_ToIOC(grpc_stub_trd_data,
+                              Limit_Order_Submit,
+                              Market_Order_Submit,
+                              CheckOrderOnStream,
+                              CheckTradeFees, CheckMarketData,
+                              GetInfraAccountBal, CheckTradeByOrderId):
     """
     GTC order is matched with another IOC order
     """
+    global infraFeeAccBal
+    global liqFeeAccBal
+    smkrFee = math.ceil(float(pytest.Mfee * 100 * 50))
+    sinfraFee = math.ceil(float(pytest.Ifee * 100 * 50))
+    sliqFee = math.ceil(float(pytest.Lfee * 100 * 50))
+    tstrm = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        trades_subscribe_req,
+                        MarketID,
+                        conftest.walletsPubKeys['tt_1'],
+                        grpc_stub_trd_data)
     Limit_Order_Submit(
         market=MarketID,
         size=50,
@@ -342,16 +451,41 @@ def test_TradeGTC_ToIOC(grpc_stub_trd_data,
         price='100',
         size='50'
     )
+    time.sleep(3)
+    CheckTradeFees(tstrm, smkrFee=smkrFee,
+                   sinfraFee=sinfraFee,
+                   sliqFee=sliqFee)
+    infraFeeAccBal += sinfraFee
+    liqFeeAccBal += sliqFee
+    infrBal = GetInfraAccountBal(pytest.VUSD_ID)
+    assert infrBal == str(int(infraFeeAccBal)), \
+        "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
+    CheckMarketData(marketId=MarketID,
+                    markPrice=100,
+                    openInterest=129)
 
 
-def test_TradeGTC_ToFOK(grpc_stub_trd_data,
-                        Market_Order_Submit,
-                        CheckOrderOnStream,
-                        Limit_Order_Submit,
-                        CheckTradeByOrderId):
+@pytest.mark.must_pass_dev
+@pytest.mark.asyncio
+async def test_TradeGTC_ToFOK(grpc_stub_trd_data,
+                              Market_Order_Submit,
+                              CheckOrderOnStream, CheckTradeFees,
+                              GetInfraAccountBal, Limit_Order_Submit,
+                              CheckMarketData, CheckTradeByOrderId):
     """
     GTC order is matched with another FOK order
     """
+    global infraFeeAccBal
+    global liqFeeAccBal
+    smkrFee = math.ceil(float(pytest.Mfee * 100 * 20))
+    sinfraFee = math.ceil(float(pytest.Ifee * 100 * 20))
+    sliqFee = math.ceil(float(pytest.Lfee * 100 * 20))
+    tstrm = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        trades_subscribe_req,
+                        MarketID,
+                        conftest.walletsPubKeys['tt_1'],
+                        grpc_stub_trd_data)
     Limit_Order_Submit(market=MarketID,
                        size=20,
                        price=100,
@@ -377,6 +511,18 @@ def test_TradeGTC_ToFOK(grpc_stub_trd_data,
         price='100',
         size='20'
     )
+    time.sleep(3)
+    CheckTradeFees(tstrm, smkrFee=smkrFee,
+                   sinfraFee=sinfraFee,
+                   sliqFee=sliqFee)
+    infraFeeAccBal += sinfraFee
+    liqFeeAccBal += sliqFee
+    infrBal = GetInfraAccountBal(pytest.VUSD_ID)
+    assert infrBal == str(int(infraFeeAccBal)), \
+        "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
+    CheckMarketData(marketId=MarketID,
+                    markPrice=100,
+                    openInterest=149)
 
 
 def test_TradesByParty(grpc_stub_trd_data):
@@ -422,21 +568,28 @@ def test_PositionsByParty(grpc_stub_trd_data):
             == int(tt_2_jsons['positions'][0]['averageEntryPrice']))
 
 
-def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
-                                 Market_Order_Submit,
-                                 CheckTransfers,
-                                 CheckTradesForParty,
-                                 CheckPositionsForParty,
-                                 CheckTraderAcctBal,
-                                 AssertMarkPrice,
-                                 AssertLastTrade,
-                                 CheckMarketAcctBal,
-                                 CheckNetworkOrder):
+@pytest.mark.must_pass_dev
+@pytest.mark.asyncio
+async def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
+                                       grpc_stub_trd_data, Market_Order_Submit,
+                                       CheckBalTransfers,
+                                       CheckTradesForParty,
+                                       CheckPositionsForParty,
+                                       CheckTraderAcctBal,
+                                       AssertMarkPrice,
+                                       AssertLastTrade,
+                                       CheckMarketAcctBal,
+                                       CheckMarketData, CheckNetworkOrder):
     """
     Trader has a Long orders position.
     Other traders trade and the mark price goes below
     traders orders price. Trader must be closed out.
     """
+    # tstrm = await asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     transfers_subscribe_req,
+    #                     grpc_stub_trd_data)
+    global transferStrm
     Limit_Order_Submit(market=MarketID,
                        size=5,
                        price=100,
@@ -444,6 +597,9 @@ def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                        trader='tt_10',
                        tforce='GTT',
                        expireInSecs=120)
+    assert CheckBalTransfers(transferStrm, txfrRef='MarginLow',
+                             asset=pytest.VUSD_ID,
+                             accType='Margin', bal=33180)
     Limit_Order_Submit(
         market=MarketID,
         size=5,
@@ -453,7 +609,9 @@ def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
         tforce='GTT',
         expireInSecs=120)
     time.sleep(3)
-
+    CheckMarketData(marketId=MarketID,
+                    markPrice=100,
+                    openInterest=154)
     for i in range(0, 2):
         Limit_Order_Submit(market=MarketID,
                            size=2,
@@ -474,7 +632,10 @@ def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                            side='Sell',
                            trader='tt_6',
                            tforce='GTC')
-        # time.sleep(0.5)
+    time.sleep(3)
+    CheckMarketData(marketId=MarketID,
+                    markPrice=150,
+                    openInterest=158)
     Limit_Order_Submit(market=MarketID,
                        size=25,
                        price=100,
@@ -486,8 +647,10 @@ def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                         side='Sell',
                         trader='tt_11',
                         tforce='FOK')
-
     time.sleep(3)
+    CheckMarketData(marketId=MarketID,
+                    markPrice=100,
+                    openInterest=183)
     assert CheckTradesForParty(partyId='tt_10',
                                direction='seller',
                                nettradeType='CloseOutGood'
@@ -515,13 +678,12 @@ def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
 
 def test_CloseOutTraderSellOrders(Limit_Order_Submit,
                                   Market_Order_Submit,
-                                  CheckTransfers,
                                   CheckTradesForParty,
                                   CheckPositionsForParty,
                                   CheckTraderAcctBal,
                                   AssertMarkPrice,
                                   AssertLastTrade,
-                                  CheckMarketAcctBal,
+                                  CheckMarketData, CheckMarketAcctBal,
                                   CheckNetworkOrder):
     """
     Trader has a Short orders position.
@@ -544,7 +706,9 @@ def test_CloseOutTraderSellOrders(Limit_Order_Submit,
         tforce='GTT',
         expireInSecs=120)
     time.sleep(5)
-
+    CheckMarketData(marketId=MarketID,
+                    markPrice=20,
+                    openInterest=188)
     for i in range(0, 2):
         Limit_Order_Submit(market=MarketID,
                            size=2,
@@ -566,6 +730,9 @@ def test_CloseOutTraderSellOrders(Limit_Order_Submit,
                            trader='tt_16',
                            tforce='GTC')
     time.sleep(5)
+    CheckMarketData(marketId=MarketID,
+                    markPrice=20,
+                    openInterest=192)
     assert CheckTradesForParty(partyId='tt_14',
                                direction='buyer',
                                nettradeType='CloseOutGood'
@@ -583,7 +750,7 @@ def test_CloseOutTraderSellOrders(Limit_Order_Submit,
                        acctype='Insurance',
                        asset=pytest.VUSD_ID,
                        balance='96')
-    AssertMarkPrice(MarketID, '20')
+    # AssertMarkPrice(MarketID, '20')
     AssertLastTrade(marketId=MarketID,
                     price='50',
                     buyer='tt_15',
@@ -705,7 +872,7 @@ def test_TradeGTT_ToIOC(grpc_stub_trd_data,
                         Limit_Order_Submit,
                         CheckOrderOnStream,
                         CheckTradeByOrderId,
-                        AssertMarkPrice):
+                        CheckMarketData, AssertMarkPrice):
     """
     GTT trade is matched with an IOC trade
     """
@@ -743,7 +910,10 @@ def test_TradeGTT_ToIOC(grpc_stub_trd_data,
         size='50'
     )
     time.sleep(3)
-    AssertMarkPrice(MarketID, '100')
+    CheckMarketData(marketId=MarketID,
+                    markPrice=100,
+                    openInterest=242)
+    # AssertMarkPrice(MarketID, '100')
 
 
 def test_TradeGTT_ToFOK(grpc_stub_trd_data,
@@ -751,7 +921,7 @@ def test_TradeGTT_ToFOK(grpc_stub_trd_data,
                         CheckOrderOnStream,
                         CheckTradeByOrderId,
                         Market_Order_Submit,
-                        AssertMarkPrice):
+                        CheckMarketData):
     """
     GTT trade is matched with an FOK trade
     """
@@ -785,7 +955,11 @@ def test_TradeGTT_ToFOK(grpc_stub_trd_data,
         price='100',
         size='50'
     )
-    AssertMarkPrice(MarketID, '100')
+    time.sleep(3)
+    CheckMarketData(marketId=MarketID,
+                    markPrice=100,
+                    openInterest=292)
+    # AssertMarkPrice(MarketID, '100')
 
 
 def test_NoTradeGTC_ToStopped(grpc_stub_trd_data,
@@ -793,7 +967,7 @@ def test_NoTradeGTC_ToStopped(grpc_stub_trd_data,
                               CheckOrderOnStream,
                               Limit_Order_Submit,
                               GetMarkPrice,
-                              CheckTradeByOrderId):
+                              CheckMarketData, CheckTradeByOrderId):
     """
     GTC order is not matched with Rejected order
     """
@@ -821,3 +995,6 @@ def test_NoTradeGTC_ToStopped(grpc_stub_trd_data,
         ordtype='Market')
 
     assert CheckTradeByOrderId() is None
+    CheckMarketData(marketId=MarketID,
+                    markPrice=100,
+                    openInterest=292)

@@ -4,6 +4,7 @@ import pytest
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
 from grpcTesting import conftest
+# from grpcTesting import exceptionHandler
 
 from proto.api import (
     trading as trd
@@ -515,3 +516,57 @@ def CheckMarketData(grpc_stub_trd_data):
             assert jsons['marketData']['openInterest'] == str(openInterest)
 
     return _CheckMarketData
+
+
+@pytest.fixture(scope='module')
+def MarketDepthStream(grpc_stub_trd_data):
+    def _MarketDepth(md_strm
+                     ):
+        try:
+            for md in md_strm:
+                # trades = t.trades
+                # for trade in trades:
+                #     if bmkrFee:
+                #         assert bmkrFee == trade.buyerFee.makerFee
+                #     if binfraFee:
+                #         assert binfraFee == \
+                #                trade.buyerFee.infrastructureFee
+                #     if bliqFee:
+                #         assert bliqFee == \
+                #                trade.buyerFee.liquidityFee
+                #     if smkrFee:
+                #         assert smkrFee == trade.sellerFee.makerFee
+                #     if sinfraFee:
+                #         assert sinfraFee == \
+                #                trade.sellerFee.infrastructureFee
+                #     if sliqFee:
+                #         assert sliqFee == \
+                #                trade.sellerFee.liquidityFee
+                print(md)
+                assert False
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                return None
+        return None
+
+    return _MarketDepth
+
+
+@pytest.fixture(scope='session')
+def GetFeeFactorForMarket(grpc_stub_trd_data):
+    def _GetFeeFactorForMarket(marketId=None):
+        response = grpc_stub_trd_data.Markets(Empty())
+        if response:
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True))
+            for i in range(0, len(jsons['markets'])):
+                if marketId == jsons['markets'][i]['id']:
+                    mfee = jsons['markets'][i]['fees']['factors']['makerFee']
+                    lfee = \
+                        jsons['markets'][i]['fees']['factors']['liquidityFee']
+                    ifee = \
+                        jsons['markets'][i]['fees']['factors']['infrastructureFee'] # noqa E501
+                    return float(mfee), float(lfee), float(ifee)
+        return None
+
+    return _GetFeeFactorForMarket

@@ -31,11 +31,6 @@ def createWallets_topUpAccounts(grpc_stub_trd,
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        # req = trd.NotifyTraderAccountRequest(
-        #     notif=vega.NotifyTraderAccount(traderID=pubKey, amount=100000000)
-        # )
-        # response = grpc_stub_trd.NotifyTraderAccount(req)
-        # assert str(response).rstrip('\n') == "submitted: true"
         conftest.walletsPubKeys[trader] = pubKey
         DepositAsset(partyId=trader,
                      pubKey=pubKey,
