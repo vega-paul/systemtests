@@ -37,4 +37,4 @@ ADD proto /proto
 ADD grpcTesting /grpcTesting
 ADD rest /rest
 
-ADD systemtests.sh /usr/local/bin/
+ADD ci.sh systemtests.sh /usr/local/bin/
