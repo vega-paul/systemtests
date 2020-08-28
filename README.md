@@ -42,13 +42,8 @@ make docker_build
 # Switch projects
 cd .../vega # trading-core
 
-# Build a binary with custom Governance parameters
-env \
-	VEGA_GOVERNANCE_MIN_CLOSE=5s \
-	VEGA_GOVERNANCE_MAX_CLOSE=8760h \
-	VEGA_GOVERNANCE_MIN_ENACT=5s \
-	VEGA_GOVERNANCE_MAX_ENACT=8760h \	
-	./script/build.sh -a build -t linux/amd64 -s "-systemtests"
+# Build a binary
+./script/build.sh -a build -t linux/amd64
 
 # Run system-tests
 docker run --rm -ti \
@@ -59,7 +54,7 @@ docker run --rm -ti \
 	docker.pkg.github.com/vegaprotocol/system-tests/system-tests:latest \
 		-f testSomething \
 		-v all \
-		-x /ci/project/cmd/vega/vega-linux-amd64-systemtests \
+		-x /ci/project/cmd/vega/vega-linux-amd64 \
 		-z
 ```
 
