@@ -150,17 +150,20 @@ run_test() {
 			fi
 		fi
 	else
+		echo "Skipping pytest."
 		code=1
 	fi
 
 	# Check if the vega process died
 	if ! pgrep -F "$veganode_pidfile" 1>/dev/null ; then
+		echo "Vega died."
 		code=1
 	fi
 	cat "$veganode_logfile"
 
 	# Check if the tendermint process died
 	if ! pgrep -F "$tendermint_pidfile" 1>/dev/null ; then
+		echo "Tendermint died."
 		cat "$tendermint_logfile"
 		code=1
 	fi
