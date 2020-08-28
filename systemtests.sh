@@ -71,7 +71,7 @@ run_test() {
 	local codefile
 
 	testfile="$1"
-	echo -e "\n\n=== $testfile ==="
+	echo -e "\n\n=== Begin $testfile ==="
 
 	# reinit vega node
 	rm -rf "$veganode_dir" "$vegaimport_dir"
@@ -130,7 +130,7 @@ run_test() {
 		codefile="$(mktemp)"
 		(
 			pytest_opts=()
-			pytest_opts+=("${pytest_mark_opts}")
+			pytest_opts+=("${pytest_mark_opts[@]}")
 			if [[ "$testfile" =~ "arallel" ]]; then
 				pytest_opts+=("--workers" "2")
 			fi
@@ -188,6 +188,7 @@ run_test() {
 	kill_proc "$tendermint_pidfile"
 	kill_proc "$vegafaucet_pidfile"
 
+	echo -e "=== End $testfile ($code) ==="
 	return "$code"
 }
 
