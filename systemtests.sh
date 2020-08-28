@@ -129,11 +129,12 @@ run_test() {
 		# run test
 		codefile="$(mktemp)"
 		(
+			pytest_opts=()
+			pytest_opts+=("${pytest_mark_opts}")
 			if [[ "$testfile" =~ "arallel" ]]; then
-				pytest -m must_pass_dev --workers 2 "$testfile"
-			else
-				pytest -m must_pass_dev "$testfile"
+				pytest_opts+=("--workers" "2")
 			fi
+			pytest "${pytest_opts[@]}" "$testfile"
 			echo "$?" >"$codefile"
 		) 2>&1 | tee -a "$pytest_logfile"
 		code="$(cat "$codefile")"
@@ -273,6 +274,7 @@ init_vegafaucet() {
 parse_args() {
 	# set defaults
 	file_regex="."
+	pytest_mark_opts=()
 	sleep_after_fail=no
 	verbose_kill=""
 	verbose_vegainit=""
@@ -283,10 +285,13 @@ parse_args() {
 	allowed_vars=("kill" "vegainit" "vegawait")
 	allowed_vars_regex="^(all$(for v in "${allowed_vars[@]}" ; do echo -n "|$v" ; done))$"
 
-	while getopts 'f:s:v:x:zh' flag; do
+	while getopts 'f:m:s:v:x:zh' flag; do
 		case "$flag" in
 		f)
 			file_regex="$OPTARG"
+			;;
+		m)
+			pytest_mark_opts=("-m" "$OPTARG")
 			;;
 		z)
 			sleep_after_fail=yes
@@ -316,6 +321,7 @@ parse_args() {
 			echo "Command line arguments:"
 			echo
 			echo "    -f regex          Run only pytest files that match regex. Default: \".\" (i.e. run all pytest files)"
+			echo "    -m somemark       (Optional) Use specified pytest mark (See @pytest.mark.somemark in py files)"
 			echo "    -v thing          Make \"thing\" verbose"
 			echo "    -s thing          Make \"thing\" silent"
 			echo "    -x /path/to/vega  Use specified vega binary (default: $DEFAULT_VEGA)"

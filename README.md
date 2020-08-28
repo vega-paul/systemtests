@@ -61,6 +61,7 @@ docker run --rm -ti \
 ### Script arguments
 
 * `-f fileregex` Run only pytest files that match `fileregex` (a bash extended regex). The default is `.`, i.e. run all pytest files.
+* `-m somemark` (Optional) Use specified pytest mark (See `@pytest.mark.somemark` in python files.
 * `-v thing` Make "thing" verbose. Use `-v all` to make everything verbose.
 * `-s thing` Make "thing" silent. Use `-s all` to make everything silent.
 * `-x /path/to/vega` Use specified Vega binary (default: `$PWD/cmd/vega/vega`)
