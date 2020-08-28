@@ -134,6 +134,7 @@ run_test() {
 			if [[ "$testfile" =~ "arallel" ]]; then
 				pytest_opts+=("--workers" "2")
 			fi
+			echo "Running: pytest ${pytest_opts[*]} $testfile"
 			pytest "${pytest_opts[@]}" "$testfile"
 			echo "$?" >"$codefile"
 		) 2>&1 | tee -a "$pytest_logfile"
@@ -141,6 +142,12 @@ run_test() {
 		rm -f "$codefile"
 		if test "$code" -gt 0 ; then
 			echo "pytest exited with code $code"
+			if test "$code" == 5 ; then
+				echo "pytest exits with code 5 if no tests were collected for a file, or all tests were deselected using: pytest -m somemark"
+				echo "see also https://docs.pytest.org/en/stable/usage.html#possible-exit-codes"
+				echo "Grudgingly ignoring pytest exit code 5 for $testfile."
+				code=0
+			fi
 		fi
 	else
 		code=1
