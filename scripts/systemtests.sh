@@ -260,7 +260,31 @@ init_vegatendermint() {
 	rm -rf "$tendermint_dir" # no need to re-create the dir
 	tendermint init --home "$tendermint_dir"
 
-	"$vega" genesis --in-place "$tendermint_dir/config/genesis.json"
+	# Write default vega app_state to tendermint genesis file
+	genesis_json="$tendermint_dir/config/genesis.json"
+	"$vega" genesis --in-place "$genesis_json"
+	if test "$(jq -Mr .app_state "$genesis_json")" == null ; then
+		echo "Error: Failed to inject default app_state."
+	fi
+
+	# Write system-tests-specific custom app_state tendermint genesis file
+	vega_genesis_override_json="$(mktemp tmp.XXXXXXXX.json)"
+	cat >"$vega_genesis_override_json" <<EOF
+{
+  "app_state": {
+    "governance": {
+      "MinClose": "5s",
+      "MinEnact": "5s",
+      "MakerFee": "0.0004",
+      "LiquidityFee": "1"
+    }
+  }
+}
+EOF
+	override --file "$genesis_json" --override-file "$vega_genesis_override_json"
+	if test "$(jq -Mr .app_state.governance.MinClose "$genesis_json")" '!=' "5s" ; then
+		echo "Error: Failed to inject custom app_state."
+	fi
 }
 
 init_vegawallet() {

@@ -1,16 +1,24 @@
 FROM docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline:1.14.4 AS tendermintbuilder
+WORKDIR /
+RUN git clone https://github.com/tendermint/tendermint.git
+WORKDIR /tendermint
+RUN git checkout b8b50733
+# RUN make build
+RUN env CGO_ENABLED=0 go build -v -mod=readonly -ldflags "-X github.com/tendermint/tendermint/version.GitCommit=$(git rev-parse --short=8 HEAD) -s -w " -trimpath -tags tendermint -o /usr/local/bin/tendermint ./cmd/tendermint/
+
+# # #
+
+FROM ubuntu:20.04
+
 RUN \
-	git clone https://github.com/tendermint/tendermint.git && \
-	cd tendermint && \
-	git checkout b8b50733 && \
-	make build && \
-	mv build/tendermint /usr/local/bin/ && \
-	cd / && \
-	rm -rf tendermint
-
-FROM python:3.7-stretch
-
-RUN apt update && apt install -q -y jq --no-install-recommends
+	apt update && \
+	apt install -y --no-install-recommends \
+		ca-certificates \
+		curl \
+		jq \
+		python3 \
+		python3-pip \
+		wget
 
 #ENV TENDERMINT_VERSION="v0.33.5"
 #RUN wget -q "https://github.com/tendermint/tendermint/releases/download/${TENDERMINT_VERSION}/tendermint_${TENDERMINT_VERSION}_linux_amd64.zip" && \
@@ -37,4 +45,4 @@ ADD proto /proto
 ADD grpcTesting /grpcTesting
 ADD rest /rest
 
-ADD ci.sh systemtests.sh /usr/local/bin/
+ADD scripts/* /usr/local/bin/

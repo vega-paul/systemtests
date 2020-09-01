@@ -41,6 +41,7 @@ six==1.15.0
 soupsieve==2.0.1
 stringcase==1.2.0
 tblib==1.6.0
+toml==0.10.1
 urllib3==1.25.9
 virtualenv==16.7.7
 virtualenv-clone==0.5.3
