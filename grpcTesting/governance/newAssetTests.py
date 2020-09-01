@@ -262,7 +262,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        f_maturity='2020-10-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.AssetID_Enacted,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -290,7 +290,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
                                     trader=traders[2],
                                     propID=prop_id,
                                     voteYN='Y')
-    time.sleep(2)
+    # time.sleep(2)
     GetIdAssertProposal(stream=pprops,
                         ref=ref,
                         state='Passed',
@@ -750,7 +750,7 @@ async def test_Declined_BuiltinAsset_Deposit(
     """
 
     pubKey = wallet_create_auth(traders[2], conftest.good_pass)
-    assert 'NotFound desc = NotFound error' in \
+    assert 'asset was not found' in \
            DepositAsset(partyId=traders[2],
                         pubKey=pubKey,
                         assetId=pytest.AssetID_Declined,
@@ -779,7 +779,7 @@ async def test_Passed_BuiltinAsset_Deposit(
     """
 
     pubKey = wallet_create_auth(traders[2], conftest.good_pass)
-    assert 'NotFound desc = NotFound error' in \
+    assert 'asset was not found' in \
            DepositAsset(partyId=traders[2],
                         pubKey=pubKey,
                         assetId=pytest.AssetID_Passed,
@@ -867,7 +867,7 @@ async def test_ProposeMarket_AssetDeclined(
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        f_maturity='2020-08-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.AssetID_Declined,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,

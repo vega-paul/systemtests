@@ -159,7 +159,7 @@ async def create_Test_Proposals(
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        f_maturity='2020-08-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
