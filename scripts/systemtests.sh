@@ -265,6 +265,7 @@ init_vegatendermint() {
 	"$vega" genesis --in-place "$genesis_json"
 	if test "$(jq -Mr .app_state "$genesis_json")" == null ; then
 		echo "Error: Failed to inject default app_state."
+		return 1
 	fi
 
 	# Write system-tests-specific custom app_state tendermint genesis file
@@ -284,7 +285,11 @@ EOF
 	override --file "$genesis_json" --override-file "$vega_genesis_override_json"
 	if test "$(jq -Mr .app_state.governance.MinClose "$genesis_json")" '!=' "5s" ; then
 		echo "Error: Failed to inject custom app_state."
+		return 1
 	fi
+
+	echo "Tendermint genesis app_state:"
+	jq -Mr .app_state "$genesis_json"
 }
 
 init_vegawallet() {
