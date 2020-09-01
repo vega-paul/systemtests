@@ -73,9 +73,10 @@ run_test() {
 	testfile="$1"
 	echo -e "\n\n=== Begin $testfile ==="
 
-	# reinit vega node
-	rm -rf "$veganode_dir" "$vegaimport_dir"
+	# reinit vega+tendermint
+	rm -rf "$veganode_dir" "$tendermint_dir" "$vegaimport_dir"
 	cp -a "$veganode_dir.backup" "$veganode_dir"
+	cp -a "$tendermint_dir.backup" "$tendermint_dir"
 	cp -a "$vegaimport_dir.backup" "$vegaimport_dir"
 
 	# run vega node
@@ -99,8 +100,6 @@ run_test() {
 	echo "$!" >"$vegafaucet_pidfile"
 
 	# tendermint
-	rm -rf "$tendermint_dir" # no need to re-create the dir
-	tendermint init --home "$tendermint_dir" 1>"$tendermint_logfile" 2>&1
 	tendermint node --home "$tendermint_dir" 1>>"$tendermint_logfile" 2>&1 &
 	echo "$!" >"$tendermint_pidfile"
 
@@ -195,11 +194,12 @@ run_test() {
 run_tests() {
 	local codefile
 
-	init_veganode
+	init_vegatendermint
 	init_vegawallet
 	init_vegafaucet
 
-  cp -a "$veganode_dir" "$veganode_dir.backup"
+	cp -a "$veganode_dir" "$veganode_dir.backup"
+	cp -a "$tendermint_dir" "$tendermint_dir.backup"
 	cp -a "$vegaimport_dir" "$vegaimport_dir.backup"
 	cp -a "$vegawallet_dir" "$vegawallet_dir.backup"
 	cp -a "$vegafaucet_dir" "$vegafaucet_dir.backup"
@@ -218,7 +218,7 @@ run_tests() {
 	return "$code"
 }
 
-init_veganode() {
+init_vegatendermint() {
 	rm -rf "$veganode_dir" # no need to re-create the dir
 	rm -rf "$vegaimport_dir" && mkdir -p "$vegaimport_dir" && chmod 0700 "$vegaimport_dir"
 
@@ -255,6 +255,12 @@ init_veganode() {
 		--wallet-path "$chainwallet_ethereum_file"
 	## WARNING: Do not: rm "$chainwallet_ethereum_file"
 	##          The wallet file is not really imported. Its location is recorded.
+
+	# tendermint
+	rm -rf "$tendermint_dir" # no need to re-create the dir
+	tendermint init --home "$tendermint_dir"
+
+	"$vega" genesis --in-place "$tendermint_dir/config/genesis.json"
 }
 
 init_vegawallet() {
