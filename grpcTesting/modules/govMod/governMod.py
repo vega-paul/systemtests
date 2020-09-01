@@ -102,8 +102,6 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                             name=ins_name,  # 'Aug 2020 GBP vs USD future',
                             baseName=ins_base,  # 'GBP',
                             quoteName=ins_quote,  # 'USD',
-                            # metadata=gov.NewMarketConfiguration.metadata(
-                            #    tags=tags),
                             future=fut),  # 'VUSD',
                         logNormal=mrkt.LogNormalRiskModel(
                             riskAversionParameter=rmod_ravp,
@@ -115,6 +113,8 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                                 sigma=rmodp_sgm,  # 0.09,
                                 mu=rmodp_mu)),  # 0.1
                         decimalPlaces=dec,  # 5,
+                        metadata=tags,  # gov.NewMarketConfiguration.metadata(
+                            # tags),
                         continuous=trdm)
 
                 )))

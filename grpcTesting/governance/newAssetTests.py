@@ -291,10 +291,10 @@ async def setup_BuiltIn_Asset_Market_Proposal(
                                     propID=prop_id,
                                     voteYN='Y')
     # time.sleep(2)
-    GetIdAssertProposal(stream=pprops,
-                        ref=ref,
-                        state='Passed',
-                        partyId=traders[0])
+    # GetIdAssertProposal(stream=pprops,
+    #                     ref=ref,
+    #                     state='Passed',
+    #                     partyId=traders[0])
 
     assert CheckFinalProposalState(ref=ref,
                                    state='Enacted',

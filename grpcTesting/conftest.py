@@ -175,7 +175,9 @@ txferTypeDict = {
     'PayMakerFee': vega_pb2.TransferType.TRANSFER_TYPE_MAKER_FEE_PAY,
     'RecMakerFee': vega_pb2.TransferType.TRANSFER_TYPE_MAKER_FEE_RECEIVE,
     'InfraPayFee': vega_pb2.TransferType.TRANSFER_TYPE_INFRASTRUCTURE_FEE_PAY,
-    'LiqPayFee': vega_pb2.TransferType.TRANSFER_TYPE_LIQUIDITY_FEE_PAY
+    'LiqPayFee': vega_pb2.TransferType.TRANSFER_TYPE_LIQUIDITY_FEE_PAY,
+    'MtMLoss': vega_pb2.TransferType.TRANSFER_TYPE_MTM_LOSS,
+    'MtMWin': vega_pb2.TransferType.TRANSFER_TYPE_MTM_WIN
 }
 
 txferTypeStrD = {

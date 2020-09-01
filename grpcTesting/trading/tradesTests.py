@@ -570,6 +570,7 @@ def test_PositionsByParty(grpc_stub_trd_data):
 
 @pytest.mark.must_pass_dev
 @pytest.mark.asyncio
+@pytest.mark.skip()
 async def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                                        grpc_stub_trd_data, Market_Order_Submit,
                                        CheckBalTransfers,
@@ -585,6 +586,11 @@ async def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
     Other traders trade and the mark price goes below
     traders orders price. Trader must be closed out.
     """
+    global infraFeeAccBal
+    global liqFeeAccBal
+    # smkrFee = math.ceil(float(pytest.Mfee * 100 * 20))
+    # sinfraFee = math.ceil(float(pytest.Ifee * 100 * 20))
+    # sliqFee = math.ceil(float(pytest.Lfee * 100 * 20))
     # tstrm = await asyncio.get_event_loop(). \
     #     run_in_executor(_executor,
     #                     transfers_subscribe_req,
@@ -632,6 +638,9 @@ async def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                            side='Sell',
                            trader='tt_6',
                            tforce='GTC')
+    # assert CheckBalTransfers(transferStrm, txfrRef='MarginLow',
+    #                          asset=pytest.VUSD_ID,
+    #                          accType='Margin', bal=31576)
     time.sleep(3)
     CheckMarketData(marketId=MarketID,
                     markPrice=150,
@@ -647,6 +656,9 @@ async def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                         side='Sell',
                         trader='tt_11',
                         tforce='FOK')
+    assert CheckBalTransfers(transferStrm, txfrRef='MarginLow',
+                             asset=pytest.VUSD_ID,
+                             accType='Margin', bal=31576)
     time.sleep(3)
     CheckMarketData(marketId=MarketID,
                     markPrice=100,
@@ -676,6 +688,7 @@ async def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                     size='4')
 
 
+@pytest.mark.skip()
 def test_CloseOutTraderSellOrders(Limit_Order_Submit,
                                   Market_Order_Submit,
                                   CheckTradesForParty,
@@ -998,3 +1011,180 @@ def test_NoTradeGTC_ToStopped(grpc_stub_trd_data,
     CheckMarketData(marketId=MarketID,
                     markPrice=100,
                     openInterest=292)
+
+
+@pytest.mark.asyncio
+async def test_MultiCloseOutTradersBuy(Limit_Order_Submit,
+                                       grpc_stub_trd_data, Market_Order_Submit,
+                                       DepositAsset, CheckBalTransfers,
+                                       CheckTradesForParty,
+                                       CheckPositionsForParty,
+                                       CheckTraderAcctBal,
+                                       AssertMarkPrice,
+                                       AssertLastTrade,
+                                       wallet_create_auth, CheckMarketAcctBal,
+                                       CheckMarketData, CheckNetworkOrder):
+    """
+    Two traders has a Long orders position.
+    Other traders trade and the mark price goes below
+    traders orders price. Traders must be closed out.
+    """
+    global infraFeeAccBal
+    global liqFeeAccBal
+    global transferStrm
+
+    ruser_4 = conftest.stringRand(10)
+    print(ruser_4)
+    pubKey = wallet_create_auth(ruser_4, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_4] = pubKey
+    DepositAsset(partyId=ruser_4,
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=500000)
+    ruser_5 = conftest.stringRand(10)
+    print(ruser_5)
+    pubKey = wallet_create_auth(ruser_5, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_5] = pubKey
+    DepositAsset(partyId=ruser_5,
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=100)
+    ruser_x = conftest.stringRand(10)
+    print("x: ", ruser_x)
+    pubKey = wallet_create_auth(ruser_x, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_x] = pubKey
+    DepositAsset(partyId=ruser_x,
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=100)
+    ruser_6 = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_6, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_6] = pubKey
+    DepositAsset(partyId=ruser_6,
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=100000000)
+    ruser_y = conftest.stringRand(10)
+    print("y: ", ruser_y)
+    pubKey = wallet_create_auth(ruser_y, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_y] = pubKey
+    DepositAsset(partyId=ruser_y,
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=100000000)
+    ruser_10 = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_10, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_10] = pubKey
+    DepositAsset(partyId=ruser_10,
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=10000000)
+    ruser_11 = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_11, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_11] = pubKey
+    DepositAsset(partyId=ruser_11,
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=10000000)
+
+    Limit_Order_Submit(market=MarketID,
+                       size=5,
+                       price=100,
+                       side='Buy',
+                       trader=ruser_10,
+                       tforce='GTT',
+                       expireInSecs=120)
+    Limit_Order_Submit(
+        market=MarketID,
+        size=5,
+        price=100,
+        side='Sell',
+        trader=ruser_11,
+        tforce='GTT',
+        expireInSecs=120)
+    time.sleep(3)
+    # CheckMarketData(marketId=MarketID,
+    #                 markPrice=100,
+    #                 openInterest=154)
+    for i in range(0, 2):
+        Limit_Order_Submit(market=MarketID,
+                           size=2,
+                           price=150,
+                           side='Buy',
+                           trader=ruser_4,
+                           tforce='GTC')
+    for i in range(0, 2):
+        Limit_Order_Submit(market=MarketID,
+                           size=2,
+                           price=150,
+                           side='Buy',
+                           trader=ruser_5,
+                           tforce='GTC')
+        Limit_Order_Submit(market=MarketID,
+                           size=2,
+                           price=150,
+                           side='Sell',
+                           trader=ruser_6,
+                           tforce='GTC')
+    for i in range(0, 2):
+        Limit_Order_Submit(market=MarketID,
+                           size=2,
+                           price=150,
+                           side='Buy',
+                           trader=ruser_x,
+                           tforce='GTC')
+        Limit_Order_Submit(market=MarketID,
+                           size=2,
+                           price=150,
+                           side='Sell',
+                           trader=ruser_y,
+                           tforce='GTC')
+    time.sleep(3)
+    # CheckMarketData(marketId=MarketID,
+    #                 markPrice=150,
+    #                 openInterest=158)
+    Limit_Order_Submit(market=MarketID,
+                       size=25,
+                       price=100,
+                       side='Buy',
+                       trader=ruser_10,
+                       tforce='GTC')
+    Market_Order_Submit(market=MarketID,
+                        size=25,
+                        side='Sell',
+                        trader=ruser_11,
+                        tforce='FOK')
+    time.sleep(3)
+
+    assert CheckTradesForParty(partyId=ruser_10,
+                               direction='seller',
+                               nettradeType='CloseOutGood'
+                               ) == 1
+    assert CheckTradesForParty(partyId=ruser_5,
+                               direction='buyer',
+                               nettradeType='CloseOutBad'
+                               ) == 1
+    CheckNetworkOrder(partyId=ruser_5, side='Sell')
+    assert CheckTradesForParty(partyId=ruser_x,
+                               direction='buyer',
+                               nettradeType='CloseOutBad'
+                               ) == 1
+    CheckNetworkOrder(partyId=ruser_x, side='Sell')
+    CheckPositionsForParty(ruser_5, openVolume=0, unrealisedPNL=0,
+                           realisedPNL=-102, averageEntryPrice=0)
+    CheckTraderAcctBal(ruser_5, pytest.VUSD_ID,
+                       'General', 0)
+    CheckPositionsForParty(ruser_x, openVolume=0, unrealisedPNL=0,
+                           realisedPNL=-102, averageEntryPrice=0)
+    CheckTraderAcctBal(ruser_x, pytest.VUSD_ID,
+                       'General', 0)
+    CheckMarketAcctBal(marketId=MarketID,
+                       acctype='Insurance',
+                       asset=pytest.VUSD_ID,
+                       balance='0')
+    AssertMarkPrice(MarketID, '100')
+    AssertLastTrade(marketId=MarketID,
+                    price='100',
+                    buyer='network',
+                    seller=ruser_x,
+                    size='4')
