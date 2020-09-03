@@ -8,6 +8,7 @@ from google.protobuf.json_format import MessageToJson
 from grpcTesting import conftest, exceptionHandler
 from proto.api import trading as trd
 from concurrent.futures import ThreadPoolExecutor
+
 _executor = ThreadPoolExecutor(200)
 
 vt_req = trd.VegaTimeResponse()
@@ -22,7 +23,7 @@ def pytest_namespace():
 
 
 traders = []
-for n in range(2):
+for n in range(8):
     traders.append(conftest.stringRand(10))
 
 
@@ -589,6 +590,7 @@ def test_MarketBestAsk(grpc_stub_trd_data,
         assert jsons['marketData']['bestOfferVolume'] == '25'
 
 
+@pytest.mark.skip("WIP")
 @pytest.mark.asyncio
 async def test_MarketCrossedBook(grpc_stub_trd_data,
                                  Limit_Order_Submit,
@@ -631,3 +633,173 @@ async def test_MarketCrossedBook(grpc_stub_trd_data,
                            trader=traders[1],
                            tforce='GTC')
     # MarketDepthStream(mdstrm)
+
+
+@pytest.mark.parametrize(
+    'order_param',
+    ([2, 15, 'Buy', traders[0], 'IOC'],
+     [6, 17, 'Buy', traders[1], 'GTC'],
+     [2, 15, 'Buy', traders[2], 'FOK']),
+    indirect=True
+)
+def test_GetOrderByMarketAndId(rp_logger,
+                               Limit_Order_Submit,
+                               grpc_stub_trd_data,
+                               CheckOrderOnStream,
+                               order_param,
+                               OrderHasAllFields):
+    """
+    Submit GTC order.
+    Retrieve order using OrderByMarketID
+    and check fields and values.
+    """
+    print(traders[0])
+    rp_logger.info("Step1. Submit GTC Limit Order")
+    ord_ref = Limit_Order_Submit(market=MarketID,
+                                 size=order_param[0],
+                                 price=order_param[1],
+                                 side=order_param[2],
+                                 trader=order_param[3],
+                                 tforce=order_param[4])
+    rp_logger.info("Step2. Check Order received on stream")
+    ord_id = CheckOrderOnStream(market=MarketID,
+                                trader=order_param[3],
+                                size=order_param[0],
+                                price=order_param[1],
+                                ordRef=ord_ref,
+                                tforce=order_param[4],
+                                ordtype='Limit')
+    print(ord_ref)
+    assert isinstance(ord_id, str), "No order id on the stream"
+    rp_logger.info("Step3. Fetch Order by Market and ID Request")
+    request = trd.OrderByMarketAndIdRequest(
+        marketID=MarketID,
+        orderID=ord_id)
+    response = grpc_stub_trd_data.OrderByMarketAndID(request)
+    order = json.loads(
+        MessageToJson(response,
+                      including_default_value_fields=True))
+    rp_logger.info("Step4. Check all order fields present in response")
+    OrderHasAllFields(order)
+
+
+def test_OrdersByMarket(rp_logger,
+                        grpc_stub_trd,
+                        grpc_stub_trd_data,
+                        OrderListHasAllFields):
+    """
+    Retrieves all the orders for the Market.
+    Checks that all of the order fields are
+    present.
+    """
+    rp_logger.info("Step1. Call OrdersByMarketRequest for single market")
+    request = trd.OrdersByMarketRequest(marketID=MarketID)
+    response = grpc_stub_trd_data.OrdersByMarket(request)
+    jsons = json.loads(MessageToJson(response,
+                                     including_default_value_fields=True))
+    if not jsons['orders']:
+        assert False, "Expected orders but got none"
+    rp_logger.info(
+        "Step2. Go through the list of all orders, check all fields present")
+    for i in range(0, len(jsons['orders'])):
+        OrderListHasAllFields(jsons['orders'][i])
+
+
+@pytest.mark.ords
+@pytest.mark.parametrize(
+    'order_param',
+    ([2, 15, 'Buy', traders[0], 'IOC'],
+     [6, 17, 'Buy', traders[1], 'GTC'],
+     [2, 15, 'Buy', traders[2], 'FOK']),
+    indirect=True
+)
+def test_OrdersByPartyId(Limit_Order_Submit,
+                         grpc_stub_trd_data,
+                         GetOrdersByParty, order_param,
+                         OrderListHasAllFields):
+    """
+    Check that orders belong to the given
+    PartyId using OrdersByParty.
+    """
+    Limit_Order_Submit(market=MarketID,
+                       size=order_param[0],
+                       price=order_param[1],
+                       side=order_param[2],
+                       trader=order_param[3],
+                       tforce=order_param[4])
+    jsons = GetOrdersByParty(order_param[3])
+    if not jsons['orders']:
+        assert False, "Expected orders but got none"
+    for i in range(0, len(jsons['orders'])):
+        OrderListHasAllFields(jsons['orders'][i])
+
+
+@pytest.mark.parametrize(
+    'order_param',
+    ([2, 15, 'Buy', traders[0], 'IOC'],
+     [6, 17, 'Buy', traders[1], 'GTC'],
+     [2, 15, 'Buy', traders[2], 'FOK']),
+    indirect=True
+)
+def test_OrdersByOrderId(grpc_stub_trd_data,
+                         Limit_Order_Submit,
+                         CheckOrderOnStream,
+                         Get_Order_ById,
+                         Verify_Order,
+                         order_param):
+    """
+    Check that orders can be retrieved
+    with OrdersByOrderId.
+    """
+    ord_ref = Limit_Order_Submit(market=MarketID,
+                                 size=order_param[0],
+                                 price=order_param[1],
+                                 side=order_param[2],
+                                 trader=order_param[3],
+                                 tforce=order_param[4])
+    ord_id = CheckOrderOnStream(market=MarketID,
+                                trader=order_param[3],
+                                size=order_param[0],
+                                price=order_param[1],
+                                ordRef=ord_ref,
+                                tforce=order_param[4],
+                                ordtype='Limit')
+    order = Get_Order_ById(ord_id)
+    Verify_Order(order, id=ord_id,
+                 marketId=MarketID,
+                 partyId=order_param[3],
+                 size=str(order_param[0]),
+                 price=str(order_param[1]),
+                 tif=order_param[4],
+                 side=order_param[2],
+                 kind='Limit')
+
+
+@pytest.mark.parametrize(
+    'order_param',
+    ([2, 15, 'Sell', traders[0], 'IOC'],
+     [6, 13, 'Buy', traders[1], 'GTC'],
+     [2, 10, 'Buy', traders[2], 'FOK']),
+    indirect=True
+)
+def test_OrderByReference(grpc_stub_trd_data,
+                          Limit_Order_Submit,
+                          order_param, OrderHasAllFields):
+    """
+    Check that orders can be retrieved
+    with OrdersByReference.
+    """
+    ord_ref = Limit_Order_Submit(market=MarketID,
+                                 size=order_param[0],
+                                 price=order_param[1],
+                                 side=order_param[2],
+                                 trader=order_param[3],
+                                 tforce=order_param[4])
+    time.sleep(3)
+    request = trd.OrderByReferenceRequest(
+        reference=str(ord_ref))
+    response = grpc_stub_trd_data.OrderByReference(request)
+    jsons = json.loads(
+        MessageToJson(
+            response, including_default_value_fields=True))
+    OrderHasAllFields(jsons)

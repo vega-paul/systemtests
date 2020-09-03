@@ -2302,7 +2302,7 @@ async def test_Vote_WithdrawAllDuringVote(
         partyId='pt_16') is not None
 
 
-@pytest.mark.gql
+@pytest.mark.skip("WIP")
 def test_graphQl_CheckMetaData():
     """
     Checks that metadata values are in New Market Proposals.
