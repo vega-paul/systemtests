@@ -40,6 +40,7 @@ ENVS = {
     },
     "local": {
         "grpc_node": "127.0.0.1:3002",
+        "gql_node": "http://127.0.0.1:3004/query",
         "walletserver": "http://127.0.0.1:1789",
         "faucetserver": "http://127.0.0.1:1790"
     }

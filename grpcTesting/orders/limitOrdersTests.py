@@ -32,7 +32,6 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         print(trader, " - ", pubKey)
 
 
-@pytest.mark.must_pass_dev
 def test_ActiveGTCOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
                         AssertMarkPrice, GetMarkPrice):
     """
@@ -87,7 +86,6 @@ def test_RejectedGTC_MarginCheckFail(CheckOrderOnStream,
     conftest.orders[traders[2]].append(ord_ref_1)
 
 
-@pytest.mark.must_pass_dev
 def test_FilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                         AssertMarkPrice):
     """
@@ -119,7 +117,6 @@ def test_FilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
     AssertMarkPrice(MarketID, '25')
 
 
-@pytest.mark.must_pass_dev
 def test_PartiallyFilledGTC(CheckOrderOnStream, Limit_Order_Submit,
                             AssertMarkPrice):
     """
@@ -152,7 +149,6 @@ def test_PartiallyFilledGTC(CheckOrderOnStream, Limit_Order_Submit,
     AssertMarkPrice(MarketID, '33')
 
 
-@pytest.mark.must_pass_dev
 def test_FilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                         AssertMarkPrice):
     """
@@ -184,11 +180,9 @@ def test_FilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                               ordtype='Limit') is not None
     conftest.orders[traders[4]].append(oref)
     time.sleep(2)
-    # ucomment when mark price bug fixed
     AssertMarkPrice(MarketID, '38')
 
 
-@pytest.mark.must_pass_dev
 def test_ExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                          AssertMarkPrice, Get_Order_ById, Verify_Order):
     """
@@ -223,7 +217,6 @@ def test_ExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                  kind='Limit')
 
 
-@pytest.mark.must_pass_dev
 def test_PartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                  AssertMarkPrice, Get_Order_ById,
                                  Verify_Order, CheckTradeByOrderId):
@@ -272,7 +265,7 @@ def test_PartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                  status='Active',
                  side='Buy',
                  kind='Limit')
-    CheckTradeByOrderId(
+    assert CheckTradeByOrderId(
         direction='buy',
         orderId=ord_id,
         buyer=traders[3],
@@ -282,7 +275,6 @@ def test_PartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
     )
 
 
-@pytest.mark.must_pass_dev
 def test_ExpirePartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                        AssertMarkPrice, Get_Order_ById,
                                        Verify_Order, CheckTradeByOrderId):
@@ -331,7 +323,7 @@ def test_ExpirePartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                  status='Expired',
                  side='Buy',
                  kind='Limit')
-    CheckTradeByOrderId(
+    assert CheckTradeByOrderId(
         direction='buy',
         orderId=ord_id,
         buyer=traders[3],
@@ -617,7 +609,7 @@ def test_WithdrawAllFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
     conftest.orders[traders[4]].append(oref)
     time.sleep(2)
     AssertMarkPrice(MarketID, '10000')
-    assert False
+    # assert False
 
 
 def test_WithdrawAllFundsGTCOrder(CheckOrderOnStream, Limit_Order_Submit,

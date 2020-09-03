@@ -276,8 +276,8 @@ init_vegatendermint() {
     "governance": {
       "MinClose": "5s",
       "MinEnact": "5s",
-      "MakerFee": "0.0004",
-      "LiquidityFee": "1"
+      "MakerFee": "0.004",
+      "LiquidityFee": "0.3"
     }
   }
 }

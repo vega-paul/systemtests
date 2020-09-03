@@ -188,27 +188,37 @@ def CheckTradeFees(trades_subscribe_req):
                         sinfraFee=None,
                         sliqFee=None
                         ):
+        """
+        Checks for Fees on the stream.
+        """
         try:
+            checked = False
             for t in tstrm:
                 trades = t.trades
                 for trade in trades:
                     if bmkrFee:
                         assert bmkrFee == trade.buyerFee.makerFee
+                        checked = True
                     if binfraFee:
                         assert binfraFee == \
                                trade.buyerFee.infrastructureFee
+                        checked = True
                     if bliqFee:
                         assert bliqFee == \
                                trade.buyerFee.liquidityFee
+                        checked = True
                     if smkrFee:
                         assert smkrFee == trade.sellerFee.makerFee
+                        checked = True
                     if sinfraFee:
                         assert sinfraFee == \
                                trade.sellerFee.infrastructureFee
+                        checked = True
                     if sliqFee:
                         assert sliqFee == \
                                trade.sellerFee.liquidityFee
-
+                        checked = True
+            assert checked
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
                 return None
@@ -225,6 +235,9 @@ def CheckFeesForTrade(grpc_stub_trd_data):
                            seller=None,
                            price=None,
                            size=None):
+        """
+        Checks for Fees on the Trade.
+        """
         request = trd.TradesByOrderRequest(orderID=orderId)
         try:
             response = grpc_stub_trd_data.TradesByOrder(request)

@@ -38,7 +38,6 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         print(trader, " - ", pubKey)
 
 
-@pytest.mark.must_pass_dev
 def test_StoppedFOK_NonMatch(Market_Order_Submit, CheckOrderOnStream):
     """
     User submits FOK Market order which is not matched
@@ -57,7 +56,6 @@ def test_StoppedFOK_NonMatch(Market_Order_Submit, CheckOrderOnStream):
                               ordtype='Market') is not None
 
 
-@pytest.mark.must_pass_dev
 def test_RejectedFOK_MarginCheckFail(Market_Order_Submit, CheckOrderOnStream):
     """
     User submits FOK Market order which is too big in size.
@@ -78,8 +76,6 @@ def test_RejectedFOK_MarginCheckFail(Market_Order_Submit, CheckOrderOnStream):
                               ) is not None
 
 
-# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1881")
-@pytest.mark.must_pass_dev
 def test_FilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
                         CheckOrderOnStream,
                         CheckMarginLevels,
@@ -120,12 +116,11 @@ def test_FilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
                       initMargin='33')
 
 
-@pytest.mark.must_pass_dev
 def test_StoppedFOK_MatchPartially(Market_Order_Submit, Limit_Order_Submit,
                                    CheckOrderOnStream, AssertMarkPrice):
     """
     User submits FOK Market order which is matched
-    partially by another order. Order is Partially Filled.
+    partially by another order. Order is Stopped.
     """
     Limit_Order_Submit(market=MarketID, size=15,
                        price=11,
@@ -146,7 +141,6 @@ def test_StoppedFOK_MatchPartially(Market_Order_Submit, Limit_Order_Submit,
     AssertMarkPrice(MarketID, '100')
 
 
-@pytest.mark.must_pass_dev
 def test_StoppedIOC_NonMatch(CheckOrderOnStream,
                              Market_Order_Submit,
                              AssertMarkPrice):
@@ -169,7 +163,6 @@ def test_StoppedIOC_NonMatch(CheckOrderOnStream,
     AssertMarkPrice(MarketID, '100')
 
 
-@pytest.mark.must_pass_dev
 def test_StoppedIOC_PartialMatch(CheckOrderOnStream, Market_Order_Submit,
                                  AssertMarkPrice):
     """
@@ -196,7 +189,6 @@ def test_StoppedIOC_PartialMatch(CheckOrderOnStream, Market_Order_Submit,
     # AssertMarkPrice(MarketID, '100')
 
 
-@pytest.mark.must_pass_dev
 def test_RejectedIOC_MarginCheckFail(CheckOrderOnStream,
                                      Market_Order_Submit,
                                      AssertMarkPrice):
@@ -221,7 +213,6 @@ def test_RejectedIOC_MarginCheckFail(CheckOrderOnStream,
     AssertMarkPrice(MarketID, '11')
 
 
-@pytest.mark.must_pass_dev
 def test_FilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
                         Market_Order_Submit, AssertMarkPrice):
     """

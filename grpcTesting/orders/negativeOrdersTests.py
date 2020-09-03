@@ -74,7 +74,6 @@ def createWallets_topUpAccounts(grpc_stub_trd, wallet_create_auth,
 #                               ordtype='Limit') is not None
 
 
-@pytest.mark.must_pass_dev
 def test_SubmitInvalidGTCOrder(Limit_Order_Submit_Exception):
     """
     Order fails to submit when
@@ -141,7 +140,6 @@ def test_SubmitZeroExpireGTTOrder(Limit_Order_Submit_Exception, param_req):
                                  errMsg="invalid expiration datetime")
 
 
-@pytest.mark.must_pass_dev
 def test_SubmitInvalidMarketIdOrder(Limit_Order_Submit,
                                     CheckOrderOnStream,
                                     Get_Order_ByRef,
@@ -165,7 +163,6 @@ def test_SubmitInvalidMarketIdOrder(Limit_Order_Submit,
                               'Margin') is None
 
 
-@pytest.mark.must_pass_dev
 def test_WashGTTOrder(Limit_Order_Submit,
                       GetMarkPrice, CheckOrderOnStream,
                       GetInfraAccountBal, Get_Order_ByRef,
@@ -248,109 +245,18 @@ def test_SubmitDistantFutureGTTOrder(Limit_Order_Submit,
                               ordtype='Limit') is not None
 
 
-# @pytest.mark.xfail(reason="Issue #809")
-# def test_InvalidPartyGTCOrder(grpc_stub_trd, grpc_stub_trd_data,
-#                               Limit_Order_Submit_Exception,
-#                               CheckOrderOnStream):
-#     ord_ref = Limit_Order_Submit_Exception(
-#         market=MarketID,
-#         size=10,
-#         price=10,
-#         side='Buy',
-#         trader='anon',
-#         tforce='GTC')
-#     request = trd.OrderByReferenceRequest()
-#     request.reference = str(ord_ref)
-#     # time.sleep(5)
-#     # with pytest.raises(ValueError) as e_info:
-#     #     try:
-#     #         grpc_stub_trd_data.OrderByReference(request)
-#     #     except grpc.RpcError as e:
-#     #         if e.code() == grpc.StatusCode.INTERNAL:
-#     #             st, metadata = exceptionHandler.get_status_metadata(e)
-#     #         else:
-#     #             raise e
-#     #     except Exception as e:
-#     #         raise e
-#     # assert "abc" in str(e_info.value)
-#     print(request.reference)
-#     response = grpc_stub_trd_data.OrderByReference(request)
-#     jsons = json.loads(MessageToJson(response,
-#                                      including_default_value_fields=True))
-#     assert jsons['order']['status'] == 'Rejected', \
-#         'Invalid PartyId order not Rejected'
-#     assert jsons['order']['reason'] == 'INVALID_PARTY_ID'
-
-# def test_InvalidPartyIdExpiredGTTOrder(Limit_Order_Submit,
-#                                        Limit_Order_Submit_Exception,
-#                                        CheckOrderOnStream):
-#     ord_ref = Limit_Order_Submit(market=MarketID, size=10,
-#                                  price=30,
-#                                  side='Buy',
-#                                  trader='test_trader_8',
-#                                  tforce='GTT',
-#                                  expireInSecs=4)
-#     time.sleep(3)
-#     assert CheckOrderOnStream(market=MarketID,
-#                               trader='test_trader_8',
-#                               size=10,
-#                               price=30,
-#                               status='Expired',
-#                               ordRef=ord_ref,
-#                               tforce='GTT',
-#                               ordtype='Limit') is None
-
-
-# @pytest.mark.xfail(reason="Issue #809")
-# def test_NoFundsSubmitGTCOrder(grpc_stub_trd_data,
-#                                Limit_Order_Submit):
-#     ord_ref = Limit_Order_Submit(market=MarketID,
-#                                  size=10,
-#                                  price=10,
-#                                  side='Buy',
-#                                  trader='nf_1_trader',
-#                                  tforce='GTC')
-#     request = trd.OrderByReferenceRequest()
-#     request.reference = str(ord_ref)
-#     # time.sleep(5)
-#     # with pytest.raises(ValueError) as e_info:
-#     #     try:
-#     #         grpc_stub_trd_data.OrderByReference(request)
-#     #     except grpc.RpcError as e:
-#     #         if e.code() == grpc.StatusCode.INTERNAL:
-#     #             st, metadata = exceptionHandler.get_status_metadata(e)
-#     #         else:
-#     #             raise e
-#     #     except Exception as e:
-#     #         raise e
-#     # assert "abc" in str(e_info.value)
-#     # print(request.reference)
-#     # print(conftest.tradersTokenDict['nf_1_trader'])
-#     response = grpc_stub_trd_data.OrderByReference(request)
-#     jsons = json.loads(MessageToJson(response,
-#                                      including_default_value_fields=True))
-#     assert \
-#         jsons['order']['status'] \
-#         == 'Rejected', 'Invalid PartyId order not Rejected'
-#     assert \
-#         jsons['order']['reason'] == 'MARGIN_CHECK_FAILED'
-#
-
-
-def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
-                                       grpc_stub_trd_data,
-                                       wallet_create_auth,
-                                       Limit_Order_Submit,
-                                       AddWalletFunds,
-                                       Get_Order_ByRef,
-                                       CheckOrderOnStream,
-                                       Verify_Order,
-                                       DepositAsset):
+def test_NoFundsSubmitGTTOrder(grpc_stub_trd,
+                               grpc_stub_trd_data,
+                               wallet_create_auth,
+                               Limit_Order_Submit,
+                               AddWalletFunds,
+                               Get_Order_ByRef,
+                               CheckOrderOnStream,
+                               Verify_Order,
+                               DepositAsset):
     """
     Trader has no funds in the wallet and submits
     an order. Order is Rejected.
-    Trader adds funds to the wallet.
-    Order remains Rejected.
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser,
@@ -390,11 +296,6 @@ def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
                                 trader=ruser,
                                 tforce='GTT',
                                 expireInSecs=60)
-    time.sleep(25)
-    DepositAsset(partyId=ruser,
-                 pubKey=pubKey,
-                 assetId=pytest.VUSD_ID,
-                 amount=1000)
     time.sleep(2)
     order = Get_Order_ByRef(ordRef)
     print(order)
@@ -408,17 +309,6 @@ def test_NoFundsSubmitGTTOrderAddFunds(grpc_stub_trd,
                  status='Rejected',
                  side='Buy',
                  kind='Limit')
-    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=3, price=100,
-                                   side='Buy',
-                                   trader=ruser,
-                                   tforce='GTT',
-                                   expireInSecs=120)
-    assert CheckOrderOnStream(market=MarketID, trader=ruser,
-                              size=3,
-                              price=100, status='Active',
-                              ordRef=ord_ref_1,
-                              tforce='GTT',
-                              ordtype='Limit') is not None
 
 
 @pytest.mark.parametrize("param_req", ['Buy',
@@ -630,7 +520,6 @@ def test_AmendSizePartiallyFilledIOCOrder(CheckOrderOnStream,
                  kind='Market')
 
 
-@pytest.mark.must_pass_dev
 def test_PrepSubMrktOrder_NoMarketId(
         PrepSub_Args_Order):
     """
@@ -667,7 +556,6 @@ def test_PrepSubMrktOrder_NoSize(
                               " value '0' must be greater than '0'")
 
 
-@pytest.mark.must_pass_dev
 @pytest.mark.parametrize("param_req", ['IOC',
                                        'FOK'
                                        ],
@@ -799,7 +687,6 @@ def test_WashGTTOrdChangeKey(Limit_Order_Submit,
                               ordtype='Limit') is not None
 
 
-@pytest.mark.must_pass_dev
 @pytest.mark.parametrize("param_req", ['GTC',
                                        'GTT',
                                        ],
@@ -834,7 +721,6 @@ def test_SubmitInvalidSideType(PrepSub_Args_Order, param_req):
                        errMsg='no value has been set for the side')
 
 
-@pytest.mark.must_pass_dev
 def test_SubmitNetworkOrderType(PrepSub_Args_Order):
     """
     User submits an order where Type is Network
@@ -848,7 +734,6 @@ def test_SubmitNetworkOrderType(PrepSub_Args_Order):
                        errMsg='unauthorized order type')
 
 
-@pytest.mark.must_pass_dev
 def test_SubmitManyInvalidArgs(PrepSub_Args_Order):
     """
     User submits an order where few args are invalid.
@@ -862,7 +747,6 @@ def test_SubmitManyInvalidArgs(PrepSub_Args_Order):
                        errMsg='no value has been set for the side')
 
 
-@pytest.mark.must_pass_dev
 def test_SubmitOrderNoSide(PrepSub_Args_Order):
     """
     User submits an order where Side is not specified.

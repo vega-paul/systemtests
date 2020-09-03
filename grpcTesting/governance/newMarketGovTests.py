@@ -3,6 +3,7 @@ import json
 import pytest
 import asyncio
 import time
+import requests
 
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
@@ -89,7 +90,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
 smalltraders = ['pt_7', 'pt_8', 'pt_9', 'pt_10', 'pt_11', 'pt_12']
 
 
-# @pytest.fixture(scope='module', autouse=True)
+@pytest.fixture(scope='module', autouse=True)
 def setup_SmallerTokenAccounts(grpc_stub_trd,
                                wallet_create_auth,
                                GetAccBalance,
@@ -136,7 +137,7 @@ def setup_SmallerTokenAccounts(grpc_stub_trd,
 mediumtraders = ['pt_13', 'pt_14', 'pt_15', 'pt_16', 'pt_17', 'pt_18']
 
 
-# @pytest.fixture(scope='module', autouse=True)
+@pytest.fixture(scope='module', autouse=True)
 def setup_MediumTokenAccounts(grpc_stub_trd,
                               wallet_create_auth,
                               GetAccBalance,
@@ -211,7 +212,7 @@ def proposal_votes_sub(pId, grpc_stub_trd_data):
         votes_sub_req, timeout=240)
 
 
-# @pytest.fixture(scope='module', autouse=True)
+@pytest.fixture(scope='module', autouse=True)
 @pytest.mark.asyncio
 async def create_Test_Proposals(grpc_stub_trd_data,
                                 NewMarket_Proposal_Chain_Submission,
@@ -247,7 +248,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        f_maturity='2019-12-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -280,7 +281,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        f_maturity='2019-12-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -309,10 +310,11 @@ async def create_Test_Proposals(grpc_stub_trd_data,
                                     propID=prop_id,
                                     voteYN='Y')
     time.sleep(2)
-    GetIdAssertProposal(stream=pprops,
-                        ref=ref,
-                        state='Passed',
-                        partyId='pt_1')
+    # uncomment once https://github.com/vegaprotocol/vega/issues/2173 fixed
+    # GetIdAssertProposal(stream=pprops,
+    #                     ref=ref,
+    #                     state='Passed',
+    #                     partyId='pt_1')
 
     assert CheckFinalProposalState(ref=ref,
                                    state='Enacted',
@@ -334,7 +336,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        f_maturity='2019-12-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -385,7 +387,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         ins_base='GBP',
         ins_quote='USD',
 
-        f_maturity='2019-12-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -439,7 +441,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        f_maturity='2019-12-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -494,7 +496,7 @@ async def test_Vote_N_Decline(grpc_stub_trd_data,
         ins_base='GBP',
         ins_quote='USD',
 
-        f_maturity='2019-12-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -559,7 +561,7 @@ async def test_Future_Expired_Reject(grpc_stub_trd_data,
         ins_base='GBP',
         ins_quote='USD',
 
-        f_maturity='2019-12-30T22:59:59Z',
+        f_maturity='2019-10-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -606,7 +608,7 @@ async def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        f_maturity='2019-12-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -683,7 +685,7 @@ async def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        f_maturity='2019-12-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -763,14 +765,14 @@ async def test_NewMarketRejectNoStake(grpc_stub_trd_data,
         trader='nfg_1',
         ref=ref,
         tickSize=1,
-        closeTimeOffSec=3,
+        closeTimeOffSec=5,
         enactTimeOffSec=300,
         validTimeOffSec=1,
         ins_code='CRYPTO:GBPUSD/AUG20',
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        f_maturity='2019-12-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -812,7 +814,7 @@ async def test_NewMarketValidProposal(grpc_stub_trd_data,
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        f_maturity='2019-12-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -973,7 +975,7 @@ async def test_NewMarketCustomTickSizeOrder(
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        f_maturity='2019-12-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -1040,7 +1042,7 @@ async def test_NewMarketOpenSingleTok(grpc_stub_trd_data,
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        f_maturity='2019-12-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -1087,7 +1089,7 @@ async def test_Vote_Y_SmallHolder(grpc_stub_trd_data,
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        f_maturity='2019-12-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -1157,7 +1159,7 @@ async def test_Vote_Y_Medium_N_SmallHolder(
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        f_maturity='2019-12-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -1231,7 +1233,7 @@ async def test_Vote_TopUpSmallDuringVote(
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        f_maturity='2019-12-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -1323,7 +1325,7 @@ async def test_Vote_YN_NoFunds_Proposal(
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        f_maturity='2019-12-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -1392,7 +1394,7 @@ def test_NewMarketInvalidParty(NewMarket_Proposal_Chain_Submission,
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        f_maturity='2019-12-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -1436,7 +1438,7 @@ def test_InvalidEnactTime(grpc_stub_trd_data,
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        f_maturity='2019-12-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -2182,7 +2184,7 @@ async def test_FiftyYesVoteProposal(grpc_stub_trd_data,
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        f_maturity='2019-12-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -2262,7 +2264,7 @@ async def test_Vote_WithdrawAllDuringVote(
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        f_maturity='2019-12-30T22:59:59Z',
+        f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -2298,3 +2300,41 @@ async def test_Vote_WithdrawAllDuringVote(
         ref=ref,
         state='Declined',
         partyId='pt_16') is not None
+
+
+@pytest.mark.gql
+def test_graphQl_CheckMetaData():
+    """
+    Checks that metadata values are in New Market Proposals.
+    """
+    query = """
+    {
+  proposals {
+    reference
+
+    state
+    party { id }
+terms {
+      change {
+        ... on NewMarket {
+          metadata
+decimalPlaces
+        }
+      }
+    }
+  }
+}
+    """
+
+    r = requests.post(
+        conftest.ENVS[conftest.ENV]['gql_node'], json={'query': query})
+    # print(r.status_code)
+    # print(r.text)
+    json_data = json.loads(r.text)
+    # print(json_data)
+    for prop in json_data['data'].get('proposals'):
+        if prop:
+            print(prop['terms']['change']['metadata'])
+            assert all(a == b for a, b in zip(
+                ['asset_class:fx/crypto', 'product:futures'],
+                prop['terms']['change']['metadata']))

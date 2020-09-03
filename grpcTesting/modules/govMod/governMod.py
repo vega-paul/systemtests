@@ -51,28 +51,6 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
             pubKey = binascii.b2a_hex(os.urandom(64))
         else:
             pubKey = conftest.walletsPubKeys[trader]
-
-        # async def party_proposals_sub(pubKey, grpc_stub_trd_data):
-        #     pprop_sub_req = trd.ObservePartyProposalsRequest(
-        #         partyID=pubKey)
-        #     return grpc_stub_trd_data.ObservePartyProposals(
-        #         pprop_sub_req, timeout=3)
-        #
-        # loop = asyncio.new_event_loop()
-        # # done, _ = await asyncio.get_event_loop().run_until_complete(
-        # #                                     party_proposals_sub(
-        # #                                     walletsPubKeys[trader],
-        # #                                     grpc_stub_trd_data))
-        # #ptask = loop.create_task(party_proposals_sub(walletsPubKeys[trader],
-        # #                                               grpc_stub_trd_data))
-        # # future = asyncio.run_coroutine_threadsafe(
-        # party_proposals_sub(walletsPubKeys[trader],
-        # #     grpc_stub_trd_data), loop)
-        # pprops = await loop.run_in_executor(_executor,
-        #                                     party_proposals_sub,
-        #                                     walletsPubKeys[trader],
-        #                                     grpc_stub_trd_data)
-        # done = await ptask
         if product == 'Future':
             fut = gov.FutureProduct(
                                     maturity=f_maturity,
@@ -87,7 +65,6 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
             trdm = None
         request = trd.PrepareProposalRequest(
             partyID=pubKey,
-            # reference=stringRand(15),
             proposal=gov.ProposalTerms(
                 closingTimestamp=calendar.timegm(
                     time.gmtime()) + closeTimeOffSec,
@@ -115,25 +92,28 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                         decimalPlaces=dec,  # 5,
                         metadata=tags,  # gov.NewMarketConfiguration.metadata(
                             # tags),
+                        openingAuctionDuration=1,
                         continuous=trdm)
 
                 )))
         if ref:
             request.reference = ref
-        response = grpc_stub_trd.PrepareProposal(request)
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True))
-        assert jsons['blob'] != ''
-        if trader not in conftest.walletsPubKeys:
-            trader = random.choice(list(conftest.walletsPubKeys.keys()))
-        wallet_sign_submit_tnx(trader, response)
-        # result = pprops.result()
-        # #done, pending = await asyncio.wait({ptask})
-        # #print(result)
-        # #print(dir(result))
-        # assert pprops.done() == True
-        # #assert False
-        # return pprops
+        try:
+            response = grpc_stub_trd.PrepareProposal(request)
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True))
+            assert jsons['blob'] != ''
+            if trader not in conftest.walletsPubKeys:
+                trader = random.choice(list(conftest.walletsPubKeys.keys()))
+            wallet_sign_submit_tnx(trader, response)
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL or \
+                    e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
 
     return _NewMarket_Proposal_Chain_Submission
 
@@ -181,9 +161,6 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                             name=ins_name,  # 'Aug 2020 GBP vs USD future',
                             baseName=ins_base,  # 'GBP',
                             quoteName=ins_quote,  # 'USD',
-                            # metadata=gov.NewMarketConfiguration.metadata(
-                            #    tags=tags),
-                            # initialMarkPrice=ins_markprice,  # 130000,
                             future=gov.FutureProduct(
                                 maturity=f_maturity,
                                 # '2020-08-30T22:59:59Z',
@@ -199,6 +176,7 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                                 sigma=rmodp_sgm,  # 0.09,
                                 mu=rmodp_mu)),  # 0.1
                         decimalPlaces=dec,  # 5,
+                        metadata=tags,
                         continuous=mrkt.ContinuousTrading(
                             tickSize=str(tickSize))
                     )))
@@ -232,19 +210,6 @@ def Vote_Proposal_Chain_Submission(grpc_stub_trd,
                                         trader,
                                         propID,
                                         voteYN):
-        # voteVal = None
-        # def party_votes_sub(pubKey, grpc_stub_trd_data):
-        #     # def _get_party_votes_stream(pubKey):
-        #     votes_sub_req = trd.ObservePartyVotesRequest(
-        #         partyID=pubKey)
-        #     return grpc_stub_trd_data.ObservePartyVotes(
-        #         votes_sub_req, timeout=5)
-        # loop = asyncio.get_event_loop()
-        # vstrm = await loop.run_in_executor(_executor,
-        #                                    party_votes_sub,
-        #                                    walletsPubKeys[trader],
-        #                                    grpc_stub_trd_data)
-
         if voteYN.lower() == 'y':
             voteVal = conftest.proposalVoteDict.get('Yes')
         elif voteYN.lower() == 'n':

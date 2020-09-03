@@ -54,7 +54,6 @@ def createWallets_topUpAccounts(grpc_stub_trd,
      [2, 15, 'Buy', traders[2], 'FOK']),
     indirect=True
 )
-@pytest.mark.must_pass_dev
 def test_GetOrderByMarketAndId(rp_logger,
                                Limit_Order_Submit,
                                grpc_stub_trd_data,
@@ -94,7 +93,6 @@ def test_GetOrderByMarketAndId(rp_logger,
     OrderHasAllFields(order)
 
 
-@pytest.mark.must_pass_dev
 def test_OrdersByMarket(rp_logger,
                         grpc_stub_trd,
                         grpc_stub_trd_data,
@@ -109,13 +107,15 @@ def test_OrdersByMarket(rp_logger,
     response = grpc_stub_trd_data.OrdersByMarket(request)
     jsons = json.loads(MessageToJson(response,
                                      including_default_value_fields=True))
+    if not jsons['orders']:
+        assert False, "Expected orders but got none"
     rp_logger.info(
         "Step2. Go through the list of all orders, check all fields present")
     for i in range(0, len(jsons['orders'])):
         OrderListHasAllFields(jsons['orders'][i])
 
 
-@pytest.mark.must_pass_dev
+@pytest.mark.ords
 @pytest.mark.parametrize(
     'order_param',
     ([2, 15, 'Buy', traders[0], 'IOC'],
@@ -125,7 +125,7 @@ def test_OrdersByMarket(rp_logger,
 )
 def test_OrdersByPartyId(Limit_Order_Submit,
                          grpc_stub_trd_data,
-                         order_param,
+                         GetOrdersByParty, order_param,
                          OrderListHasAllFields):
     """
     Check that orders belong to the given
@@ -137,17 +137,13 @@ def test_OrdersByPartyId(Limit_Order_Submit,
                        side=order_param[2],
                        trader=order_param[3],
                        tforce=order_param[4])
-    request = trd.OrdersByPartyRequest(
-        partyID=conftest.walletsPubKeys[order_param[3]])
-    response = grpc_stub_trd_data.OrdersByParty(request)
-    jsons = json.loads(
-        MessageToJson(
-            response, including_default_value_fields=True))
+    jsons = GetOrdersByParty(order_param[3])
+    if not jsons['orders']:
+        assert False, "Expected orders but got none"
     for i in range(0, len(jsons['orders'])):
         OrderListHasAllFields(jsons['orders'][i])
 
 
-@pytest.mark.must_pass_dev
 @pytest.mark.parametrize(
     'order_param',
     ([2, 15, 'Buy', traders[0], 'IOC'],
@@ -189,7 +185,6 @@ def test_OrdersByOrderId(grpc_stub_trd_data,
                  kind='Limit')
 
 
-@pytest.mark.must_pass_dev
 @pytest.mark.parametrize(
     'order_param',
     ([2, 15, 'Sell', traders[0], 'IOC'],

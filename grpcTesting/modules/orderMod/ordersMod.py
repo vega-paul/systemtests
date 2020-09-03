@@ -146,14 +146,13 @@ def Exception_Order_Cancellation(grpc_stub_trd):
             request.cancellation.marketID = market
         if trader:
             if trader not in conftest.walletsPubKeys:
-                request.cancellation.partyID = binascii.b2a_hex(os.urandom(64))
+                request.cancellation.partyID = \
+                    binascii.hexlify(os.urandom(32)).decode('utf-8')
+                # binascii.b2a_hex(os.urandom(64))
             else:
                 request.cancellation.partyID = conftest.walletsPubKeys[trader]
         if orderId:
             request.cancellation.orderID = orderId
-        # partyID = pubKey,
-        # marketID = market,
-        # orderID = orderId
         with pytest.raises(ValueError) as e_info:
             try:
                 grpc_stub_trd.PrepareCancelOrder(request)
@@ -175,7 +174,8 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
             market, size, side, price,
             trader, tforce, errMsg=None, expireInSecs=None):
         if trader not in conftest.walletsPubKeys:
-            pubKey = binascii.b2a_hex(os.urandom(64))
+            pubKey = binascii.hexlify(os.urandom(32)).decode('utf-8')
+            # binascii.b2a_hex(os.urandom(64))
         else:
             pubKey = conftest.walletsPubKeys[trader]
         request = trd.SubmitOrderRequest(
@@ -633,3 +633,19 @@ def OrderListHasAllFields():
         assert 'updatedAt' in order, 'No UpdatedAt in Order'
 
     return _OrderListHasAllFields
+
+
+@pytest.fixture(scope='module')
+def GetOrdersByParty(grpc_stub_trd_data):
+    def _GetOrdsByParty(party_id):
+        request = trd.OrdersByPartyRequest(
+            partyID=conftest.walletsPubKeys[party_id])
+        print("pubkey for party: ", party_id, " : ",
+              conftest.walletsPubKeys[party_id])
+        response = grpc_stub_trd_data.OrdersByParty(request)
+        jsons = json.loads(
+            MessageToJson(
+                response, including_default_value_fields=True))
+        return jsons
+
+    return _GetOrdsByParty

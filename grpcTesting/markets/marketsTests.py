@@ -63,7 +63,6 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                      amount=10000000)
 
 
-@pytest.mark.must_pass_dev
 def test_Markets(grpc_stub_trd_data):
     """
     Gets all the markets and checks that
@@ -168,7 +167,6 @@ def test_Markets(grpc_stub_trd_data):
         assert False
 
 
-@pytest.mark.must_pass_dev
 def test_MarketsData(grpc_stub_trd_data):
     """
         Gets all the markets data and checks that
@@ -199,7 +197,6 @@ def test_MarketsData(grpc_stub_trd_data):
         assert False
 
 
-@pytest.mark.must_pass_dev
 def test_MarketDataByID(grpc_stub_trd_data):
     """
         Gets MarketDataByID and checks
@@ -233,7 +230,6 @@ def test_MarketDataByID(grpc_stub_trd_data):
             assert False
 
 
-@pytest.mark.must_pass_dev
 def test_GetMarketsByID(grpc_stub_trd_data):
     """
     Gets all markets with MarketByID and checks
@@ -295,7 +291,6 @@ def test_GetMarketsByID(grpc_stub_trd_data):
             assert False
 
 
-@pytest.mark.must_pass_dev
 def test_MarketDepthEmpty(grpc_stub_trd_data,
                           CheckMarketDepth):
     """
@@ -307,7 +302,6 @@ def test_MarketDepthEmpty(grpc_stub_trd_data,
                          selldepth=[])
 
 
-@pytest.mark.must_pass_dev
 def test_MarketDepthExpiredOrder(wallet_create_auth,
                                  grpc_stub_trd,
                                  grpc_stub_trd_data,
@@ -329,7 +323,6 @@ def test_MarketDepthExpiredOrder(wallet_create_auth,
     CheckMarketDepth(marketId=MarketID)
 
 
-@pytest.mark.must_pass_dev
 def test_MarketDepthEmptyFilledOrder(wallet_create_auth,
                                      grpc_stub_trd,
                                      grpc_stub_trd_data,
@@ -357,7 +350,6 @@ def test_MarketDepthEmptyFilledOrder(wallet_create_auth,
     CheckMarketDepth(marketId=MarketID)
 
 
-@pytest.mark.must_pass_dev
 def test_MarketDepthCancelOrder(Cancel_Order,
                                 CheckOrderOnStream,
                                 Get_Order_ById,
@@ -392,7 +384,6 @@ def test_MarketDepthCancelOrder(Cancel_Order,
     CheckMarketDepth(marketId=MarketID)
 
 
-@pytest.mark.must_pass_dev
 def test_MarketDepthSellOnly(grpc_stub_trd_data,
                              Limit_Order_Submit,
                              CheckMarketDepth):
@@ -424,7 +415,6 @@ def test_MarketDepthSellOnly(grpc_stub_trd_data,
         expireInSecs=120)
 
 
-@pytest.mark.must_pass_dev
 def test_MarketDepthBuyOnly(grpc_stub_trd_data,
                             Limit_Order_Submit,
                             CheckMarketDepth):
@@ -454,7 +444,6 @@ def test_MarketDepthBuyOnly(grpc_stub_trd_data,
                        expireInSecs=120)
 
 
-@pytest.mark.must_pass_dev
 def test_MarketDepthLevel1(grpc_stub_trd_data,
                            Limit_Order_Submit,
                            CheckMarketDepth):
@@ -500,7 +489,6 @@ def test_MarketDepthLevel1(grpc_stub_trd_data,
                        expireInSecs=120)
 
 
-@pytest.mark.must_pass_dev
 def test_MarketDepthLevel2(grpc_stub_trd_data,
                            Limit_Order_Submit,
                            CheckMarketDepth):
@@ -556,7 +544,6 @@ def test_MarketDepthLevel2(grpc_stub_trd_data,
                        expireInSecs=120)
 
 
-@pytest.mark.must_pass_dev
 def test_MarketBestBid(grpc_stub_trd_data,
                        Limit_Order_Submit):
     """
@@ -581,7 +568,6 @@ def test_MarketBestBid(grpc_stub_trd_data,
         # jsons['marketData']['bestOfferPrice'])) / 2))
 
 
-@pytest.mark.must_pass_dev
 def test_MarketBestAsk(grpc_stub_trd_data,
                        Limit_Order_Submit):
     """

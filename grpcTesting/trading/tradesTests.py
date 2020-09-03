@@ -116,8 +116,6 @@ async def createWallets_topUpAccounts(grpc_stub_trd_data,
     assert GetActiveNetworkOrder() is None
 
 
-# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2122")
-@pytest.mark.must_pass_dev
 @pytest.mark.asyncio
 async def test_CheckFeesAggressiveSell(grpc_stub_trd_data,
                                        CheckOrderOnStream,
@@ -173,7 +171,7 @@ async def test_CheckFeesAggressiveSell(grpc_stub_trd_data,
     infraFeeAccBal += sinfraFee
     liqFeeAccBal += sliqFee
     assert ord_id is not None
-    CheckTradeByOrderId(
+    assert CheckTradeByOrderId(
         direction='sell',
         orderId=ord_id,
         buyer='tt_1',
@@ -190,7 +188,6 @@ async def test_CheckFeesAggressiveSell(grpc_stub_trd_data,
                        balance=liqFeeAccBal)
 
 
-@pytest.mark.must_pass_dev
 @pytest.mark.asyncio
 async def test_CheckFeesAggressiveBuy(grpc_stub_trd_data,
                                       CheckOrderOnStream,
@@ -259,7 +256,6 @@ async def test_CheckFeesAggressiveBuy(grpc_stub_trd_data,
                     openInterest=10)
 
 
-@pytest.mark.must_pass_dev
 @pytest.mark.asyncio
 async def test_TradeGTC_ToGTC(grpc_stub_trd_data, CheckOrderOnStream,
                               Limit_Order_Submit,
@@ -328,7 +324,6 @@ async def test_TradeGTC_ToGTC(grpc_stub_trd_data, CheckOrderOnStream,
                     openInterest=29)
 
 
-@pytest.mark.must_pass_dev
 @pytest.mark.asyncio
 async def test_TradeGTT_ToGTT(CheckTradeFees, grpc_stub_trd_data,
                               CheckMarketAcctBal, Limit_Order_Submit,
@@ -399,7 +394,6 @@ async def test_TradeGTT_ToGTT(CheckTradeFees, grpc_stub_trd_data,
                        balance=liqFeeAccBal)
 
 
-@pytest.mark.must_pass_dev
 @pytest.mark.asyncio
 async def test_TradeGTC_ToIOC(grpc_stub_trd_data,
                               Limit_Order_Submit,
@@ -465,7 +459,6 @@ async def test_TradeGTC_ToIOC(grpc_stub_trd_data,
                     openInterest=129)
 
 
-@pytest.mark.must_pass_dev
 @pytest.mark.asyncio
 async def test_TradeGTC_ToFOK(grpc_stub_trd_data,
                               Market_Order_Submit,
@@ -503,7 +496,7 @@ async def test_TradeGTC_ToFOK(grpc_stub_trd_data,
         status='Filled',
         tforce='FOK',
         ordtype='Market')
-    CheckTradeByOrderId(
+    assert CheckTradeByOrderId(
         direction='sell',
         orderId=ord_id,
         buyer='tt_1',
@@ -568,9 +561,7 @@ def test_PositionsByParty(grpc_stub_trd_data):
             == int(tt_2_jsons['positions'][0]['averageEntryPrice']))
 
 
-@pytest.mark.must_pass_dev
 @pytest.mark.asyncio
-@pytest.mark.skip()
 async def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                                        grpc_stub_trd_data, Market_Order_Submit,
                                        CheckBalTransfers,
@@ -688,7 +679,6 @@ async def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                     size='4')
 
 
-@pytest.mark.skip()
 def test_CloseOutTraderSellOrders(Limit_Order_Submit,
                                   Market_Order_Submit,
                                   CheckTradesForParty,
@@ -960,7 +950,8 @@ def test_TradeGTT_ToFOK(grpc_stub_trd_data,
         tforce='FOK',
         ordtype='Market')
     assert ord_id is not None
-    CheckTradeByOrderId(
+    time.sleep(2)
+    assert CheckTradeByOrderId(
         direction='sell',
         orderId=ord_id,
         buyer='tt_1',
@@ -972,7 +963,6 @@ def test_TradeGTT_ToFOK(grpc_stub_trd_data,
     CheckMarketData(marketId=MarketID,
                     markPrice=100,
                     openInterest=292)
-    # AssertMarkPrice(MarketID, '100')
 
 
 def test_NoTradeGTC_ToStopped(grpc_stub_trd_data,

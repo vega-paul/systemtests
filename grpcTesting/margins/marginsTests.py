@@ -4,7 +4,8 @@ import time
 from grpcTesting import conftest
 from proto.api import trading as trd
 from concurrent.futures import ThreadPoolExecutor
-
+import json
+from google.protobuf.json_format import MessageToJson
 vt_req = trd.VegaTimeResponse()
 
 # return orders_sub_req
@@ -39,9 +40,9 @@ def acct_sub(market, pubKey, asset, accttype, grpc_stub_trd_data):
         accounts_sub_req, timeout=10)
 
 
-traders = ['margt_2', 'margt_3', 'margt_4',
-           'margt_5', 'margt_6', 'margt_7',
-           'margt_8']
+traders = []
+for n in range(8):
+    traders.append(conftest.stringRand(10))
 
 
 @pytest.fixture(scope='module', autouse=True)
@@ -57,31 +58,79 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                      pubKey=pubKey,
                      assetId=pytest.VUSD_ID,
                      amount=10000000)
-    pubKey = wallet_create_auth('margt_1', conftest.good_pass)
-    conftest.walletsPubKeys['margt_1'] = pubKey
-    DepositAsset(partyId='margt_1',
-                 pubKey=pubKey,
-                 assetId=pytest.VUSD_ID,
-                 amount=100000)
-    print('margt_1', " - ", pubKey)
+
+
+def test_NoMarginAcctsIfNoOrders(grpc_stub_trd_data):
+    """
+    Tests that the newly created accounts do not
+    have Margin accounts if no orders.
+    """
+    for pubKey in conftest.walletsPubKeys:
+        request = trd.PartyAccountsRequest(partyID=pubKey)
+        response = grpc_stub_trd_data.PartyAccounts(request)
+        if response:
+            jsons = json.loads(
+                MessageToJson(
+                    response, including_default_value_fields=True))
+            i = 0
+            for i in range(0, len(jsons['accounts'])):
+                print(jsons['accounts'])
+                assert (jsons['accounts'][i]['owner'] == pubKey)
+                assert ('asset' in jsons['accounts'][i])
+                assert ('type' in jsons['accounts'][i])
+                assert \
+                    jsons['accounts'][i]['type'] != \
+                    conftest.accTypeStrD.get('Margin'), \
+                    "There should be no Margin account if no orders placed"
+        else:
+            assert False
+
+
+def test_MarginLevels(grpc_stub_trd_data):
+    """
+    Tests that margin levels are empty for the
+    newly created accounts if no orders.
+    """
+    for pubKey in conftest.walletsPubKeys:
+        request = trd.MarginLevelsRequest(partyID=pubKey)
+        response = grpc_stub_trd_data.MarginLevels(request)
+        if response:
+            jsons = json.loads(
+                MessageToJson(
+                    response, including_default_value_fields=True))
+            assert (jsons['marginLevels'] == [])
+        else:
+            assert False
 
 
 @pytest.mark.asyncio
 @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2065")
 async def test_MarginLevel_StoppedFOK(Market_Order_Submit,
-                                      grpc_stub_trd_data,
-                                      CheckOrderOnStream,
+                                      wallet_create_auth, grpc_stub_trd_data,
+                                      DepositAsset, CheckOrderOnStream,
                                       Limit_Order_Submit,
                                       AssertMarkPrice,
                                       GetPartyAccountBal,
                                       GetSubStreamAcc,
                                       CheckSubMarginLevels):
+    """
+    Submits FOK order after the first trade.
+    As the order doesn't trade the Margin acc.
+    balance should be 0.
+    """
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    conftest.walletsPubKeys[ruser] = pubKey
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=100000)
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=19,
                                    price=25, side='Buy',
-                                   trader='margt_2',
+                                   trader=traders[0],
                                    tforce='GTC')
     assert CheckOrderOnStream(market=MarketID,
-                              trader='margt_2', size=19,
+                              trader=traders[0], size=19,
                               price=25,
                               status='Active',
                               ordRef=ord_ref_1,
@@ -89,10 +138,10 @@ async def test_MarginLevel_StoppedFOK(Market_Order_Submit,
                               ordtype='Limit') is not None
     Limit_Order_Submit(market=MarketID, size=19,
                        price=25, side='Sell',
-                       trader='margt_3',
+                       trader=traders[1],
                        tforce='GTC')
     assert CheckOrderOnStream(market=MarketID,
-                              trader='margt_2',
+                              trader=traders[0],
                               size=19,
                               price=25,
                               status='Filled',
@@ -105,26 +154,26 @@ async def test_MarginLevel_StoppedFOK(Market_Order_Submit,
         run_in_executor(_executor,
                         marginlevs_sub,
                         MarketID,
-                        conftest.walletsPubKeys['margt_1'],
+                        conftest.walletsPubKeys[ruser],
                         grpc_stub_trd_data)
 
     accs = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         acct_sub,
                         MarketID,
-                        conftest.walletsPubKeys['margt_1'],
+                        conftest.walletsPubKeys[ruser],
                         'VUSD',
                         'Margin',
                         grpc_stub_trd_data)
 
     ord_ref = Market_Order_Submit(market=MarketID, size=50000,
                                   side='Buy',
-                                  trader='margt_1',
+                                  trader=ruser,
                                   tforce='FOK')
-    assert GetSubStreamAcc(accs, 'VUSD', 'Margin', 0), \
+    assert GetSubStreamAcc(accs, pytest.VUSD_ID, 'Margin', 0), \
         "Margin acc bal not set to 0"
     assert CheckOrderOnStream(market=MarketID,
-                              trader='margt_1',
+                              trader=ruser,
                               ordRef=ord_ref,
                               size=50000,
                               status='Stopped',
@@ -134,13 +183,7 @@ async def test_MarginLevel_StoppedFOK(Market_Order_Submit,
                          initMargin=78943,
                          searchLev=72364,
                          collRelLev=92100)
-    assert GetPartyAccountBal('margt_1', 'Margin', pytest.VUSD_ID) == '0'
-
-
-'''
-Submits a GTC order which get PartiallyFilled(Active).
-markPrice is being updated.
-'''
+    assert GetPartyAccountBal(ruser, 'Margin', pytest.VUSD_ID) == '0'
 
 
 @pytest.mark.asyncio
@@ -148,17 +191,21 @@ async def test_MarginLev_PartFillGTC(grpc_stub_trd_data, CheckOrderOnStream,
                                      Limit_Order_Submit,
                                      CheckSubMarginLevels,
                                      AssertMarkPrice):
+    """
+    Tests that on PartiallyFilled(Active) order
+    margin is being recalculated.
+    """
     mlevs = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         marginlevs_sub,
                         MarketID,
-                        conftest.walletsPubKeys['margt_5'],
+                        conftest.walletsPubKeys[traders[3]],
                         grpc_stub_trd_data)
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=4, price=100000,
                                    side='Buy',
-                                   trader='margt_5',
+                                   trader=traders[3],
                                    tforce='GTC')
-    assert CheckOrderOnStream(market=MarketID, trader='margt_5',
+    assert CheckOrderOnStream(market=MarketID, trader=traders[3],
                               size=4,
                               price=100000,
                               status='Active',
@@ -167,9 +214,9 @@ async def test_MarginLev_PartFillGTC(grpc_stub_trd_data, CheckOrderOnStream,
                               ordtype='Limit') is not None
     Limit_Order_Submit(market=MarketID, size=3, price=100000,
                        side='Sell',
-                       trader='margt_6',
+                       trader=traders[4],
                        tforce='GTC')
-    assert CheckOrderOnStream(market=MarketID, trader='margt_5',
+    assert CheckOrderOnStream(market=MarketID, trader=traders[3],
                               size=4,
                               price=100000,
                               status='Active',
@@ -194,20 +241,24 @@ async def test_RemainOne_PartFill_IOC(Market_Order_Submit,
                                       GetPartyAccountBal,
                                       GetSubStreamAcc,
                                       CheckSubMarginLevels):
+    """
+    Tests that on PartiallyFilled IOC order
+    margin is being recalculated.
+    """
     mlevs = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         marginlevs_sub,
                         MarketID,
-                        conftest.walletsPubKeys['margt_7'],
+                        conftest.walletsPubKeys[traders[6]],
                         grpc_stub_trd_data)
 
     ord_ref = Market_Order_Submit(market=MarketID, size=501,
                                   side='Sell',
-                                  trader='margt_7',
+                                  trader=traders[6],
                                   tforce='IOC')
 
     assert CheckOrderOnStream(market=MarketID,
-                              trader='margt_7',
+                              trader=traders[6],
                               ordRef=ord_ref,
                               size=501,
                               status='PartiallyFilled',
@@ -220,16 +271,7 @@ async def test_RemainOne_PartFill_IOC(Market_Order_Submit,
                          searchLev=6083,
                          collRelLev=7741)
     time.sleep(2)
-    assert GetPartyAccountBal('margt_7', 'Margin', pytest.VUSD_ID) == '6636'
-
-
-'''
-Trader submits both Buy and Sell order
-trying to create a Wash Trade.
-Second Sell order is Stopped.
-Margin Levels for the trader are back to
-the state after the 1st order.
-'''
+    assert GetPartyAccountBal(traders[6], 'Margin', pytest.VUSD_ID) == '6636'
 
 
 @pytest.mark.asyncio
@@ -242,18 +284,25 @@ async def test_MargLev_WashGTC(Limit_Order_Submit,
                                GetPartyAccountBal,
                                Cancel_Order,
                                Verify_Order):
+    """
+    Trader submits both Buy and Sell order
+    trying to create a Wash Trade.
+    Second Sell order is Stopped.
+    Margin Levels for the trader are back to
+    the state after the 1st order.
+    """
     mlevs = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         marginlevs_sub,
                         MarketID,
-                        conftest.walletsPubKeys['margt_8'],
+                        conftest.walletsPubKeys[traders[7]],
                         grpc_stub_trd_data)
     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10,
                                    price=38,
                                    side='Buy',
-                                   trader='margt_8',
+                                   trader=traders[7],
                                    tforce='GTC')
-    assert CheckOrderOnStream(market=MarketID, trader='margt_8',
+    assert CheckOrderOnStream(market=MarketID, trader=traders[7],
                               size=10,
                               price=38,
                               status='Active',
@@ -266,10 +315,10 @@ async def test_MargLev_WashGTC(Limit_Order_Submit,
                          collRelLev=73680)
     ord_ref_2 = Limit_Order_Submit(market=MarketID, size=10,
                                    price=38, side='Sell',
-                                   trader='margt_8',
+                                   trader=traders[7],
                                    tforce='GTT',
                                    expireInSecs=120)
-    assert CheckOrderOnStream(market=MarketID, trader='margt_8',
+    assert CheckOrderOnStream(market=MarketID, trader=traders[7],
                               size=10,
                               price=38,
                               status='Rejected',
@@ -284,7 +333,7 @@ async def test_MargLev_WashGTC(Limit_Order_Submit,
     print(order)
     Verify_Order(order,
                  marketId=MarketID,
-                 partyId='margt_8',
+                 partyId=traders[7],
                  size='10',
                  price='38',
                  remaining='10',
@@ -297,18 +346,14 @@ async def test_MargLev_WashGTC(Limit_Order_Submit,
     ord_ref_2 = Limit_Order_Submit(market=MarketID, size=1,
                                    price=10000000000,
                                    side='Sell',
-                                   trader='margt_8',
+                                   trader=traders[7],
                                    tforce='GTC')
-    ordid = CheckOrderOnStream(market=MarketID, trader='margt_8',
+    ordid = CheckOrderOnStream(market=MarketID, trader=traders[7],
                                size=1,
                                price=10000000000,
                                status='Active',
                                ordRef=ord_ref_2,
                                tforce='GTC',
                                ordtype='Limit')
-    Cancel_Order(market=MarketID, trader='margt_8', orderId=ordid)
-    # Limit_Order_Submit(market=MarketID, size=1, price=100000,
-    #                    side='Sell',
-    #                    trader='margt_6',
-    #                    tforce='GTC')
-    assert GetPartyAccountBal('margt_8', 'Margin', pytest.VUSD_ID) == '52629'
+    Cancel_Order(market=MarketID, trader=traders[7], orderId=ordid)
+    assert GetPartyAccountBal(traders[7], 'Margin', pytest.VUSD_ID) == '52629'

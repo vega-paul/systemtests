@@ -68,7 +68,6 @@ def createWallets_topUpAccounts(grpc_stub_trd,
         print(trader, " - ", conftest.walletsPubKeys[trader])
 
 
-@pytest.mark.must_pass_dev
 @pytest.mark.parametrize(
     'order_param',
     ([[19, 10, 'Buy', traders[0], 'GTC',
@@ -149,7 +148,6 @@ async def test_FullyFilled(grpc_stub_trd_data,
     infrBal = GetInfraAccountBal(pytest.VUSD_ID)
     assert infrBal == str(2), \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(2, infrBal)
-    # waiting for fix in #2122
     CheckMarketAcctBal(marketId=MarketID,
                        acctype='Liquidity',
                        asset=pytest.VUSD_ID,
@@ -168,7 +166,6 @@ async def test_FullyFilled(grpc_stub_trd_data,
        ]]),
     indirect=True
 )
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2123")
 @pytest.mark.asyncio
 async def test_PartialFills(grpc_stub_trd_data,
                             Limit_Order_Submit,
@@ -233,13 +230,12 @@ async def test_PartialFills(grpc_stub_trd_data,
                     avgEntryPrc=order_param[34],
                     realisedPnL=order_param[35],
                     unrealisedPnL=order_param[36])
-    # CheckMarketData(marketId=MarketID,
-    #                 markPrice=25,
-    #                 openInterest=73)
+    CheckMarketData(marketId=MarketID,
+                    markPrice=25,
+                    openInterest=68)
     infrBal = GetInfraAccountBal(pytest.VUSD_ID)
     assert infrBal == str(6), \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(6, infrBal)
-    # waiting for fix in #2122
     CheckMarketAcctBal(marketId=MarketID,
                        acctype='Liquidity',
                        asset=pytest.VUSD_ID,
