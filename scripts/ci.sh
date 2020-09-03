@@ -18,7 +18,7 @@ logfile="$(mktemp)"
 (
 	/usr/local/bin/systemtests.sh \
 		"${pytest_mark_opts[@]}" \
-		-x "$PWD/cmd/vega/vega-linux-amd64-systemtests" \
+		-x "$PWD/cmd/vega/vega-linux-amd64" \
 		-v all
 	echo "$?" >"$codefile"
 ) 2>&1 | tee "$logfile"
