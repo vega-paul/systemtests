@@ -333,37 +333,6 @@ def test_Markets(grpc_stub_trd_data):
 
 
 @pytest.mark.must_pass_dev
-def test_MarketsData(grpc_stub_trd_data):
-    """
-        Gets all the markets data and checks that
-        data structure is as expected.
-        """
-    response = grpc_stub_trd_data.MarketsData(Empty())
-    if response:
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True))
-        for i in range(0, len(jsons['marketsData'])):
-            assert ('markPrice' in
-                    jsons['marketsData'][i])
-            assert ('market' in
-                    jsons['marketsData'][i])
-            assert ('timestamp' in
-                    jsons['marketsData'][i])
-            assert ('bestBidPrice' in
-                    jsons['marketsData'][i])
-            assert ('bestBidVolume' in
-                    jsons['marketsData'][i])
-            assert ('bestOfferPrice' in
-                    jsons['marketsData'][i])
-            assert ('bestOfferVolume' in
-                    jsons['marketsData'][i])
-            assert ('midPrice' in
-                    jsons['marketsData'][i])
-    else:
-        assert False
-
-
-@pytest.mark.must_pass_dev
 def test_Deposit_BuiltIn_Asset(rp_logger,
                                wallet_create_auth, DepositAsset):
     """

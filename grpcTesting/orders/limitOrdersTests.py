@@ -475,97 +475,6 @@ def test_RejectedGTT_MarginCheckFail(CheckOrderOnStream,
                               ) is not None
 
 
-@pytest.mark.skip(reason="need market to propose the high fees")
-def test_RejectedGTT_InsufficientFees(CheckOrderOnStream, DepositAsset,
-                                      GetPartyAccountBal,
-                                      wallet_create_auth,
-                                      GetMarkPrice, Limit_Order_Submit):
-    """
-    User submits a GTT order but doesn't have
-    sufficient funds for the fees.
-    Order status is set to Rejected.
-    """
-
-    ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser,
-                                conftest.good_pass)
-    print(pubKey)
-    DepositAsset(partyId=ruser,
-                 pubKey=pubKey,
-                 assetId=pytest.VUSD_ID,
-                 amount=10000000)
-    bal = GetPartyAccountBal(
-        ruser, 'General', pytest.VUSD_ID)
-    print(bal)
-    mprice = GetMarkPrice(MarketID)
-    print(mprice)
-    ord_ref_1 = Limit_Order_Submit(market=MarketID,
-                                   size=120,
-                                   price=100, side='Buy',
-                                   trader=ruser,
-                                   tforce='GTT',
-                                   expireInSecs=120)
-    assert CheckOrderOnStream(market=MarketID, trader=ruser,
-                              size=120,
-                              price=100,
-                              status='Active',
-                              ordRef=ord_ref_1,
-                              tforce='GTT',
-                              ordtype='Limit'
-                              ) is not None
-
-    ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser,
-                                conftest.good_pass)
-    print(pubKey)
-    DepositAsset(partyId=ruser,
-                 pubKey=pubKey,
-                 assetId=pytest.VUSD_ID,
-                 amount=600)
-    bal = GetPartyAccountBal(
-        ruser, 'General', pytest.VUSD_ID)
-    print(bal)
-    ord_ref_1 = Limit_Order_Submit(market=MarketID,
-                                   size=120,
-                                   price=100, side='Sell',
-                                   trader=ruser,
-                                   tforce='GTT',
-                                   expireInSecs=120)
-    assert CheckOrderOnStream(market=MarketID, trader=ruser,
-                              size=120,
-                              price=100,
-                              status='Rejected',
-                              ordRef=ord_ref_1,
-                              tforce='GTT',
-                              ordtype='Limit',
-                              reason='InsufficientFeeFunds'
-                              ) is not None
-    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=1,
-                                   price=75, side='Buy',
-                                   trader=traders[5],
-                                   tforce='GTC')
-    assert CheckOrderOnStream(market=MarketID, trader=traders[5], size=1,
-                              price=75,
-                              status='Active',
-                              ordRef=ord_ref_1,
-                              tforce='GTC',
-                              ordtype='Limit') is not None
-    ord_ref_1 = Limit_Order_Submit(market=MarketID,
-                                   size=1,
-                                   price=75,
-                                   side='Sell',
-                                   trader=traders[2],
-                                   tforce='FOK')
-    assert CheckOrderOnStream(market=MarketID,
-                              trader=traders[2],
-                              size=1,
-                              price=75,
-                              status='Filled',
-                              ordRef=ord_ref_1,
-                              tforce='FOK',
-                              ordtype='Limit') is not None
-
-
 def test_WithdrawAllFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                    WithdrawAsset, GetAccBalance,
                                    AssertMarkPrice):
@@ -586,7 +495,7 @@ def test_WithdrawAllFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                               tforce='GTT',
                               ordtype='Limit') is not None
     bal = 0
-    while bal == 0:
+    while bal == 0 or bal is None:
         bal = GetAccBalance(market='!',
                             trader=traders[3],
                             asset=pytest.VUSD_ID)
@@ -594,6 +503,11 @@ def test_WithdrawAllFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
     WithdrawAsset(trader=traders[3],
                   assetId=pytest.VUSD_ID,
                   amount=int(bal))
+    while bal != 0 or bal is None:
+        bal = GetAccBalance(market='!',
+                            trader=traders[3],
+                            asset=pytest.VUSD_ID)
+        time.sleep(1)
     oref = Limit_Order_Submit(market=MarketID, size=10,
                               price=10000, side='Sell',
                               trader=traders[4],
@@ -637,7 +551,7 @@ def test_WithdrawAllFundsGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                               tforce='GTC',
                               ordtype='Limit') is not None
     bal = 0
-    while bal == 0:
+    while bal == 0 or bal is None:
         bal = GetAccBalance(market='!',
                             trader=ruser,
                             asset=pytest.VUSD_ID)
@@ -645,6 +559,11 @@ def test_WithdrawAllFundsGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
     WithdrawAsset(trader=ruser,
                   assetId=pytest.VUSD_ID,
                   amount=int(bal))
+    while bal != 0 or bal is None:
+        bal = GetAccBalance(market='!',
+                            trader=ruser,
+                            asset=pytest.VUSD_ID)
+        time.sleep(1)
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=5,
                                    price=1000, side='Buy',

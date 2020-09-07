@@ -2,6 +2,7 @@ import pytest
 import asyncio
 import string
 import random
+import time
 from grpcTesting.modules.walletMod import walletsMod as Wallet
 from concurrent.futures import ThreadPoolExecutor
 
@@ -233,6 +234,7 @@ async def test_PartialFills(grpc_stub_trd_data,
     CheckMarketData(marketId=MarketID,
                     markPrice=25,
                     openInterest=68)
+    time.sleep(3)
     infrBal = GetInfraAccountBal(pytest.VUSD_ID)
     assert infrBal == str(6), \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(6, infrBal)

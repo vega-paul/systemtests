@@ -496,6 +496,7 @@ async def test_TradeGTC_ToFOK(grpc_stub_trd_data,
         status='Filled',
         tforce='FOK',
         ordtype='Market')
+    time.sleep(2)
     assert CheckTradeByOrderId(
         direction='sell',
         orderId=ord_id,
@@ -1005,14 +1006,16 @@ def test_NoTradeGTC_ToStopped(grpc_stub_trd_data,
 
 @pytest.mark.asyncio
 async def test_MultiCloseOutTradersBuy(Limit_Order_Submit,
-                                       grpc_stub_trd_data, Market_Order_Submit,
+                                       grpc_stub_trd_data,
+                                       Market_Order_Submit,
                                        DepositAsset, CheckBalTransfers,
                                        CheckTradesForParty,
                                        CheckPositionsForParty,
                                        CheckTraderAcctBal,
                                        AssertMarkPrice,
                                        AssertLastTrade,
-                                       wallet_create_auth, CheckMarketAcctBal,
+                                       wallet_create_auth,
+                                       CheckMarketAcctBal,
                                        CheckMarketData, CheckNetworkOrder):
     """
     Two traders has a Long orders position.

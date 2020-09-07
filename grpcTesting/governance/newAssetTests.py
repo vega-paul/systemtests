@@ -368,6 +368,34 @@ def test_Deposit_BuiltIn_AmtGreatMaxDep(wallet_create_auth, DepositAsset):
     assert 'amount request exceed maximal amount of' in response
 
 
+def test_Deposit_NotEnactedAsset(
+        wallet_create_auth, grpc_stub_trd_data,
+        NewMarket_Proposal_Chain_Submission,
+        Vote_Proposal_Chain_Submission,
+        DepositAsset, GetIdAssertProposal,
+        Vote_Registered_Proposal
+):
+    """
+    User tries to deposit the Declined, Open, Passed Asset.
+    Asset deposit is Rejected with Invalid Asset message.
+    """
+    ref = conftest.stringRand(15)
+    print(ref)
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser,
+                                conftest.good_pass)
+    for assetidState in ['Declined', 'Passed', 'Open']:
+        assetid = get_test_asset_id(assetidState)
+
+        conftest.walletsPubKeys[ruser] = pubKey
+        response = DepositAsset(partyId=ruser,
+                                pubKey=pubKey,
+                                assetId=assetid,
+                                invalidDeposit=True,
+                                amount=100)
+        assert 'asset was not found' in response
+
+
 def test_Withdraw_Enacted_BuiltIn_Asset(wallet_create_auth,
                                         WithdrawAsset,
                                         GetAccBalance,
@@ -746,6 +774,61 @@ def test_ProposeBuiltIn_MaxFaucetAmtZero(
     )
 
 
+@pytest.mark.skip("WIP")
+@pytest.mark.asyncio
+async def test_ProposeBuiltInAssetAlreadyEnacted(
+        Vote_Registered_Proposal, grpc_stub_trd_data, GetIdAssertProposal,
+        Vote_Proposal_Chain_Submission,
+        NewBuiltInAsset_Proposal_Chain_Submission):
+    """
+        Reject Proposal for BuiltinAsset which is identical
+        to one that is already Enacted.
+    """
+    ref = conftest.stringRand(15)
+    print(ref)
+    sym = 'GTK'
+    pprops = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        party_proposals_sub,
+                        conftest.walletsPubKeys[traders[0]],
+                        grpc_stub_trd_data)
+    NewBuiltInAsset_Proposal_Chain_Submission(
+        trader=traders[0],
+        ref=ref,
+        closeTimeOffSec=30,
+        enactTimeOffSec=35,
+        validTimeOffSec=20,
+        name='George Token',
+        sym=sym,
+        totalSupply='100000000000',
+        decimals=5,
+        maxDeposit=100000000
+    )
+
+    prop_id = GetIdAssertProposal(
+        stream=pprops,
+        ref=ref,
+        state='Open',
+        partyId=traders[0])
+    vstrm = await asyncio.get_event_loop() \
+        .run_in_executor(_executor,
+                         party_votes_sub,
+                         conftest.walletsPubKeys[traders[1]],
+                         grpc_stub_trd_data)
+    assert Vote_Proposal_Chain_Submission(None,
+                                          trader=traders[1],
+                                          propID=prop_id,
+                                          voteYN='Y')
+    assert Vote_Registered_Proposal(vstrm,
+                                    trader=traders[1],
+                                    propID=prop_id,
+                                    voteYN='Y')
+    GetIdAssertProposal(stream=pprops,
+                        ref=ref,
+                        state='Enacted',
+                        partyId=traders[0])
+
+
 @pytest.mark.asyncio
 async def test_Declined_BuiltinAsset_Deposit(
         grpc_stub_trd_data,
@@ -860,7 +943,6 @@ async def test_ProposeMarket_InvalidAsset(
                         conftest.walletsPubKeys[traders[0]],
                         grpc_stub_trd_data)
     for assetidState in ['Declined', 'Passed', 'Open']:
-
         assetid = get_test_asset_id(assetidState)
         NewMarket_Proposal_Chain_Submission(
             trader=traders[0],
@@ -890,7 +972,6 @@ async def test_ProposeMarket_InvalidAsset(
             reason="InvalidAsset")
 
 
-@pytest.mark.must_pass_dev
 def test_SubmitOrder_NewMarket_New_Asset(CheckOrderOnStream,
                                          Limit_Order_Submit,
                                          DepositAsset):
@@ -1009,7 +1090,7 @@ def test_CancelOrder_NewMarket_New_Asset(CheckOrderOnStream,
 
 
 @pytest.mark.asyncio
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2180")
+# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2180")
 async def test_MultiCloseOutTradersBuy(Limit_Order_Submit,
                                        grpc_stub_trd_data, Market_Order_Submit,
                                        DepositAsset, CheckBalTransfers,
@@ -1158,12 +1239,12 @@ async def test_MultiCloseOutTradersBuy(Limit_Order_Submit,
                                nettradeType='CloseOutBad'
                                ) == 1
     CheckPositionsForParty(ruser_5, openVolume=0, unrealisedPNL=0,
-                           realisedPNL=-102, averageEntryPrice=0)
+                           realisedPNL=-104, averageEntryPrice=0)
     CheckTraderAcctBal(ruser_5, pytest.AssetID_Enacted,
                        'General', 0)
     CheckNetworkOrder(partyId=ruser_x, side='Sell')
     CheckPositionsForParty(ruser_x, openVolume=0, unrealisedPNL=0,
-                           realisedPNL=-102, averageEntryPrice=0)
+                           realisedPNL=-104, averageEntryPrice=0)
     CheckTraderAcctBal(ruser_x, pytest.AssetID_Enacted,
                        'General', 0)
     CheckMarketAcctBal(marketId=pytest.MarketID_Enacted,
@@ -1172,42 +1253,256 @@ async def test_MultiCloseOutTradersBuy(Limit_Order_Submit,
                        balance='0')
     AssertMarkPrice(pytest.MarketID_Enacted, '100')
     AssertLastTrade(marketId=pytest.MarketID_Enacted,
-                    price='88',
+                    price='84',  # 88
                     buyer='network',
                     seller=ruser_x,
                     size='4')
 
-# @pytest.mark.asyncio
-# async def test_NewBuiltIn_Asset(grpc_stub_trd_data,
-#                                 NewBuiltInAsset_Proposal_Chain_Submission,
-#                                 Vote_Proposal_Chain_Submission,
-#                                 GetIdAssertProposal,
-#                                 Vote_Registered_Proposal
-#                                 ):
-#     # OPEN
-#     ref = conftest.stringRand(15)
-#     print(ref)
-#     sym = 'ZERO'
-#     pprops = await asyncio.get_event_loop(). \
-#         run_in_executor(_executor,
-#                         party_proposals_sub,
-#                         conftest.walletsPubKeys[traders[0]],
-#                         grpc_stub_trd_data)
+
+def test_RejectedGTT_InsufficientFees(CheckOrderOnStream, DepositAsset,
+                                      GetPartyAccountBal,
+                                      Market_Order_Submit, wallet_create_auth,
+                                      GetMarkPrice, Limit_Order_Submit):
+    """
+    User submits a GTT order but doesn't have
+    sufficient funds for the fees.
+    Order status is set to Rejected.
+    """
+
+    ruser_a = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_a,
+                                conftest.good_pass)
+    print(pubKey)
+    DepositAsset(partyId=ruser_a,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=1000)
+    bal = GetPartyAccountBal(
+        ruser_a, 'General',
+        pytest.AssetID_Enacted)
+    print(bal)
+    # mprice = int(GetMarkPrice(pytest.MarketID_Enacted))
+    # print(mprice)
+    ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                                   size=20,
+                                   price=100, side='Buy',
+                                   trader=ruser_a,
+                                   tforce='GTT',
+                                   expireInSecs=120)
+    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                              trader=ruser_a,
+                              size=20,
+                              price=100,
+                              status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GTT',
+                              ordtype='Limit'
+                              ) is not None
+
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser,
+                                conftest.good_pass)
+    print(pubKey)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=578)
+    bal = GetPartyAccountBal(
+        ruser, 'General', pytest.AssetID_Enacted)
+    print(bal)
+    ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                                   size=19,
+                                   price=100, side='Sell',
+                                   trader=ruser,
+                                   tforce='GTT',
+                                   expireInSecs=120)
+    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                              trader=ruser,
+                              size=19,
+                              price=100,
+                              status='Rejected',
+                              ordRef=ord_ref_1,
+                              tforce='GTT',
+                              ordtype='Limit',
+                              reason='InsufficientFeeFunds'
+                              ) is not None
+    ruser_b = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_b,
+                                conftest.good_pass)
+    print(pubKey)
+    DepositAsset(partyId=ruser_b,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=1000)
+    Limit_Order_Submit(market=pytest.MarketID_Enacted, size=50,
+                       price=100,
+                       side='Sell',
+                       trader=ruser_b,
+                       tforce='GTC')
+    # ord_ref_1 = Limit_Order_Submit(market=MarketID, size=1,
+    #                                price=75, side='Buy',
+    #                                trader=traders[5],
+    #                                tforce='GTC')
+    # assert CheckOrderOnStream(market=MarketID, trader=traders[5], size=1,
+    #                           price=75,
+    #                           status='Active',
+    #                           ordRef=ord_ref_1,
+    #                           tforce='GTC',
+    #                           ordtype='Limit') is not None
+    # ord_ref_1 = Limit_Order_Submit(market=MarketID,
+    #                                size=1,
+    #                                price=75,
+    #                                side='Sell',
+    #                                trader=traders[2],
+    #                                tforce='FOK')
+    # assert CheckOrderOnStream(market=MarketID,
+    #                           trader=traders[2],
+    #                           size=1,
+    #                           price=75,
+    #                           status='Filled',
+    #                           ordRef=ord_ref_1,
+    #                           tforce='FOK',
+    #                           ordtype='Limit') is not None
+
+
+@pytest.mark.parametrize(
+    'order_param', [['Buy', 'Sell', 'IOC'], ['Sell', 'Buy', 'GTC']],
+    indirect=True)
 #
-#     NewBuiltInAsset_Proposal_Chain_Submission(
-#         trader=traders[0],
-#         ref=ref,
-#         closeTimeOffSec=30,
-#         enactTimeOffSec=35,
-#         validTimeOffSec=20,
-#         name='Zero Supply Token',
-#         sym=sym,
-#         totalSupply='1',
-#         decimals=5
-#     )
-#
-#     prop_id = GetIdAssertProposal(
-#         stream=pprops,
-#         ref=ref,
-#         state='Rejected',
-#         partyId=traders[0])
+def test_RejectedIOCFOKGTC_InSuffFees(CheckOrderOnStream, DepositAsset,
+                                      order_param, GetPartyAccountBal,
+                                      wallet_create_auth,
+                                      GetMarkPrice, Limit_Order_Submit):
+    """
+    User submits a GTC, FOK, IOC order but doesn't have
+    sufficient funds for the fees.
+    Order status is set to Rejected.
+    """
+
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser,
+                                conftest.good_pass)
+    print(pubKey)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=100000000)
+    bal = GetPartyAccountBal(
+        ruser, 'General',
+        pytest.AssetID_Enacted)
+    print(bal)
+    # mprice = int(GetMarkPrice(pytest.MarketID_Enacted))
+    # print(mprice)
+    ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                                   size=100,
+                                   price=100,
+                                   side=order_param[0],
+                                   trader=ruser,
+                                   tforce='GTT',
+                                   expireInSecs=120)
+    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                              trader=ruser,
+                              size=100,
+                              price=100,
+                              # status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GTT',
+                              ordtype='Limit'
+                              ) is not None
+
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser,
+                                conftest.good_pass)
+    print(pubKey)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=578)
+    bal = GetPartyAccountBal(
+        ruser, 'General',
+        pytest.AssetID_Enacted)
+    print(bal)
+    ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                                   size=19,
+                                   price=100, side=order_param[1],
+                                   trader=ruser,
+                                   tforce=order_param[2])
+    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                              trader=ruser,
+                              size=19,
+                              price=100,
+                              status='Rejected',
+                              ordRef=ord_ref_1,
+                              tforce=order_param[2],
+                              ordtype='Limit',
+                              reason='InsufficientFeeFunds'
+                              ) is not None
+
+
+def test_RejectMarketOrd_InsufficientFees(CheckOrderOnStream, DepositAsset,
+                                          GetPartyAccountBal,
+                                          Limit_Order_Submit,
+                                          wallet_create_auth,
+                                          GetMarkPrice, Market_Order_Submit):
+    """
+    User submits a Market order but doesn't have
+    sufficient funds for the fees.
+    Order status is set to Rejected.
+    """
+
+    ruser_a = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_a,
+                                conftest.good_pass)
+    print(pubKey)
+    DepositAsset(partyId=ruser_a,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=1000)
+    bal = GetPartyAccountBal(
+        ruser_a, 'General',
+        pytest.AssetID_Enacted)
+    print(bal)
+    # mprice = int(GetMarkPrice(pytest.MarketID_Enacted))
+    # print(mprice)
+    ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                                   size=300,
+                                   price=100, side='Buy',
+                                   trader=ruser_a,
+                                   tforce='GTT',
+                                   expireInSecs=120)
+    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                              trader=ruser_a,
+                              size=300,
+                              price=100,
+                              # status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GTT',
+                              ordtype='Limit'
+                              ) is not None
+
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser,
+                                conftest.good_pass)
+    print(pubKey)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=578)
+    bal = GetPartyAccountBal(
+        ruser, 'General', pytest.AssetID_Enacted)
+    print(bal)
+    ord_ref_1 = Market_Order_Submit(market=pytest.MarketID_Enacted,
+                                    size=19,
+                                    side='Sell',
+                                    trader=ruser,
+                                    tforce='IOC')
+    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                              trader=ruser,
+                              size=19,
+                              price=0,
+                              status='Rejected',
+                              ordRef=ord_ref_1,
+                              tforce='IOC',
+                              ordtype='Market',
+                              reason='InsufficientFeeFunds'
+                              ) is not None
