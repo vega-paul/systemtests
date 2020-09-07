@@ -476,7 +476,7 @@ def test_RejectedGTT_MarginCheckFail(CheckOrderOnStream,
 
 
 def test_WithdrawAllFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
-                                   WithdrawAsset, GetAccBalance,
+                                   WithdrawAsset, GetPartyAccountBal,
                                    AssertMarkPrice):
     """
     Submit GTT order which gets Filled
@@ -494,20 +494,18 @@ def test_WithdrawAllFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                               ordRef=ord_ref_1,
                               tforce='GTT',
                               ordtype='Limit') is not None
-    bal = 0
-    while bal == 0 or bal is None:
-        bal = GetAccBalance(market='!',
-                            trader=traders[3],
-                            asset=pytest.VUSD_ID)
-        time.sleep(1)
+    time.sleep(1)
+    bal = GetPartyAccountBal(trader=traders[3],
+                             accType='General',
+                             asset=pytest.VUSD_ID)
     WithdrawAsset(trader=traders[3],
                   assetId=pytest.VUSD_ID,
                   amount=int(bal))
-    while bal != 0 or bal is None:
-        bal = GetAccBalance(market='!',
-                            trader=traders[3],
-                            asset=pytest.VUSD_ID)
-        time.sleep(1)
+    time.sleep(3)
+    bal = GetPartyAccountBal(trader=traders[3],
+                             accType='General',
+                             asset=pytest.VUSD_ID)
+    assert bal == '0'
     oref = Limit_Order_Submit(market=MarketID, size=10,
                               price=10000, side='Sell',
                               trader=traders[4],
@@ -528,7 +526,7 @@ def test_WithdrawAllFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
 
 def test_WithdrawAllFundsGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                   wallet_create_auth, DepositAsset,
-                                  GetAccBalance, WithdrawAsset):
+                                  GetPartyAccountBal, WithdrawAsset):
     """
     Submit GTC order when all the funds are withdrawn.
     Order is Rejected.
@@ -550,20 +548,18 @@ def test_WithdrawAllFundsGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                               ordRef=ord_ref_1,
                               tforce='GTC',
                               ordtype='Limit') is not None
-    bal = 0
-    while bal == 0 or bal is None:
-        bal = GetAccBalance(market='!',
-                            trader=ruser,
-                            asset=pytest.VUSD_ID)
-        time.sleep(1)
+    time.sleep(3)
+    bal = GetPartyAccountBal(trader=ruser,
+                             accType='General',
+                             asset=pytest.VUSD_ID)
     WithdrawAsset(trader=ruser,
                   assetId=pytest.VUSD_ID,
                   amount=int(bal))
-    while bal != 0 or bal is None:
-        bal = GetAccBalance(market='!',
-                            trader=ruser,
-                            asset=pytest.VUSD_ID)
-        time.sleep(1)
+    time.sleep(3)
+    bal = GetPartyAccountBal(trader=ruser,
+                             accType='General',
+                             asset=pytest.VUSD_ID)
+    assert bal == '0'
     ord_ref_1 = Limit_Order_Submit(market=MarketID,
                                    size=5,
                                    price=1000, side='Buy',

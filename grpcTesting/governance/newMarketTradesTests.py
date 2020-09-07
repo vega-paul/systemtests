@@ -765,15 +765,17 @@ async def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                     size='4')
 
 
-def test_CloseOutTraderSellOrders(Limit_Order_Submit,
-                                  Market_Order_Submit,
-                                  CheckTradesForParty,
-                                  CheckPositionsForParty,
-                                  CheckTraderAcctBal,
-                                  AssertMarkPrice,
-                                  AssertLastTrade,
-                                  CheckMarketData, CheckMarketAcctBal,
-                                  CheckNetworkOrder):
+@pytest.mark.asyncio
+async def test_CloseOutTraderSellOrders(Limit_Order_Submit,
+                                        Market_Order_Submit,
+                                        CheckTradesForParty,
+                                        CheckPositionsForParty,
+                                        CheckTraderAcctBal,
+                                        AssertMarkPrice,
+                                        CheckBalTransfers, AssertLastTrade,
+                                        CheckMarketData, CheckMarketAcctBal,
+                                        CheckNetworkOrder):
+    global transferStrm
     Limit_Order_Submit(market=MarketID,
                        size=5,
                        price=20,
@@ -830,10 +832,15 @@ def test_CloseOutTraderSellOrders(Limit_Order_Submit,
                            realisedPNL=-102, averageEntryPrice=0)
     CheckTraderAcctBal('tt_15', pytest.VUSD_ID,
                        'General', 0)
+    # balance should be 96 - changed for v .024.0
     CheckMarketAcctBal(marketId=MarketID,
                        acctype='Insurance',
                        asset=pytest.VUSD_ID,
                        balance='38')
+
+    # assert CheckBalTransfers(transferStrm, txfrRef='MtmWin',
+    #                          asset=pytest.VUSD_ID,
+    #                          accType='General', bal=31576)
     # AssertMarkPrice(MarketID, '20')
     AssertLastTrade(marketId=MarketID,
                     price='50',

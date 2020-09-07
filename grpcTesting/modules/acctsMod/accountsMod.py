@@ -39,8 +39,8 @@ def CheckBalTransfers(transfers_subscribe_req):
 
         for tsub in tstrm:
             print(tsub)
-            print(dir(tsub))
-            print(type(tsub))
+            # print(dir(tsub))
+            # print(type(tsub))
             txfers = tsub.transfers
             for txfer in txfers:
                 if txfer.reference == conftest.txferTypeStrD.get(txfrRef):
