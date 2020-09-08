@@ -45,6 +45,10 @@ EOF
 curl -s -XPOST -d "$(cat "$datafile")" "$SLACK_HOOK_URL"
 rm -f "$datafile"
 
+if test "$DRONE_TARGET_BRANCH" '!=' master ; then
+	exit 1
+fi
+
 # Make Github PR comment
 commentfile="$(mktemp)"
 (
