@@ -7,9 +7,9 @@ if ! test -n "${DRONE:-}" ; then
 fi
 
 # Run all system-tests on PRs to master. Run a limited set of tests otherwise.
-pytest_mark_opts=()
+file_limit_opts=("-f" ".")
 if test "$DRONE_TARGET_BRANCH" '!=' master ; then
-	pytest_mark_opts=("-m" "must_pass_dev")
+	file_limit_opts=("-f" "/bvt/")
 fi
 
 # Run system-tests, using previously built executable with custom Governance parameters.
@@ -17,7 +17,7 @@ codefile="$(mktemp)"
 logfile="$(mktemp)"
 (
 	/usr/local/bin/systemtests.sh \
-		"${pytest_mark_opts[@]}" \
+		"${file_limit_opts[@]}" \
 		-x "$PWD/cmd/vega/vega-linux-amd64" \
 		-v all
 	echo "$?" >"$codefile"

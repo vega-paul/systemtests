@@ -227,7 +227,6 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     assert GetActiveNetworkOrder() is None
 
 
-@pytest.mark.must_pass_dev
 def test_Markets(grpc_stub_trd_data):
     """
     Gets all the markets and checks that
@@ -332,7 +331,6 @@ def test_Markets(grpc_stub_trd_data):
         assert False
 
 
-@pytest.mark.must_pass_dev
 def test_Deposit_BuiltIn_Asset(rp_logger,
                                wallet_create_auth, DepositAsset):
     """
@@ -349,7 +347,6 @@ def test_Deposit_BuiltIn_Asset(rp_logger,
                  amount=200)
 
 
-@pytest.mark.must_pass_dev
 def test_Withdraw_Enacted_BuiltIn_Asset(wallet_create_auth,
                                         WithdrawAsset,
                                         GetAccBalance,
@@ -373,7 +370,6 @@ def test_Withdraw_Enacted_BuiltIn_Asset(wallet_create_auth,
                          asset=pytest.AssetID_Enacted) == 100
 
 
-@pytest.mark.must_pass_dev
 def test_Withdraw_Any_BuiltIn_Asset(wallet_create_auth,
                                     WithdrawAsset,
                                     DepositAsset,
@@ -399,7 +395,6 @@ def test_Withdraw_Any_BuiltIn_Asset(wallet_create_auth,
                          asset=assetId) == 100
 
 
-@pytest.mark.must_pass_dev
 @pytest.mark.asyncio
 async def test_CheckFeesAggressiveSell(grpc_stub_trd_data,
                                        CheckOrderOnStream,
@@ -472,7 +467,6 @@ async def test_CheckFeesAggressiveSell(grpc_stub_trd_data,
                        balance=liqFeeAccBal)
 
 
-@pytest.mark.must_pass_dev
 @pytest.mark.asyncio
 async def test_CheckFeesAggressiveBuy(grpc_stub_trd_data,
                                       CheckOrderOnStream,
@@ -541,7 +535,6 @@ async def test_CheckFeesAggressiveBuy(grpc_stub_trd_data,
                     openInterest=10)
 
 
-@pytest.mark.must_pass_dev
 @pytest.mark.asyncio
 async def test_MultiCloseOutTradersBuy(Limit_Order_Submit,
                                        grpc_stub_trd_data, Market_Order_Submit,
@@ -719,7 +712,6 @@ async def test_MultiCloseOutTradersBuy(Limit_Order_Submit,
                     size='4')
 
 
-@pytest.mark.must_pass_dev
 def test_PartiallyFilledGTC(wallet_create_auth,
                             CheckOrderOnStream, Limit_Order_Submit,
                             AssertMarkPrice):
@@ -757,7 +749,6 @@ def test_PartiallyFilledGTC(wallet_create_auth,
     AssertMarkPrice(pytest.MarketID_Enacted, '3000')
 
 
-@pytest.mark.must_pass_dev
 def test_ExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                          AssertMarkPrice, Get_Order_ById, Verify_Order):
     """
@@ -794,7 +785,6 @@ def test_ExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                  kind='Limit')
 
 
-@pytest.mark.must_pass_dev
 def test_RejectedGTT_MarginCheckFail(CheckOrderOnStream,
                                      Limit_Order_Submit):
     """
@@ -827,7 +817,6 @@ def test_RejectedGTT_MarginCheckFail(CheckOrderOnStream,
      [2, 15, 'Buy', traders[2], 'FOK']),
     indirect=True
 )
-@pytest.mark.must_pass_dev
 def test_GetOrderByMarketAndId(rp_logger,
                                Limit_Order_Submit,
                                grpc_stub_trd_data,
@@ -867,7 +856,6 @@ def test_GetOrderByMarketAndId(rp_logger,
     OrderHasAllFields(order)
 
 
-@pytest.mark.must_pass_dev
 def test_OrdersByMarket(rp_logger,
                         grpc_stub_trd,
                         grpc_stub_trd_data,
@@ -888,7 +876,6 @@ def test_OrdersByMarket(rp_logger,
         OrderListHasAllFields(jsons['orders'][i])
 
 
-@pytest.mark.must_pass_dev
 @pytest.mark.parametrize(
     'order_param',
     ([2, 15, 'Buy', traders[0], 'IOC'],
@@ -920,7 +907,6 @@ def test_OrdersByPartyId(Limit_Order_Submit,
         OrderListHasAllFields(jsons['orders'][i])
 
 
-@pytest.mark.must_pass_dev
 @pytest.mark.parametrize(
     'order_param',
     ([2, 15, 'Sell', traders[0], 'IOC'],
@@ -951,7 +937,6 @@ def test_OrderByReference(grpc_stub_trd_data,
     OrderHasAllFields(jsons)
 
 
-@pytest.mark.must_pass_dev
 def test_StoppedFOK_NonMatch(Market_Order_Submit, CheckOrderOnStream):
     """
     User submits FOK Market order which is not matched
@@ -970,7 +955,6 @@ def test_StoppedFOK_NonMatch(Market_Order_Submit, CheckOrderOnStream):
                               ordtype='Market') is not None
 
 
-@pytest.mark.must_pass_dev
 def test_StoppedFOK_MatchPartially(Market_Order_Submit, Limit_Order_Submit,
                                    CheckOrderOnStream, AssertMarkPrice):
     """
@@ -996,7 +980,6 @@ def test_StoppedFOK_MatchPartially(Market_Order_Submit, Limit_Order_Submit,
     AssertMarkPrice(pytest.MarketID_Enacted, '120')
 
 
-@pytest.mark.must_pass_dev
 def test_FilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
                         Market_Order_Submit, AssertMarkPrice):
     """
@@ -1024,7 +1007,6 @@ def test_FilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
     AssertMarkPrice(pytest.MarketID_Enacted, '17')
 
 
-@pytest.mark.must_pass_dev
 def test_CancelGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
                         Cancel_Order, Get_Order_ById):
     """
@@ -1051,7 +1033,6 @@ def test_CancelGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
     assert response.get('status') == conftest.statusStrD['Cancelled']
 
 
-@pytest.mark.must_pass_dev
 def test_CancelGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                         Cancel_Order, Get_Order_ById):
     """
@@ -1080,7 +1061,6 @@ def test_CancelGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
     assert response.get('status') == conftest.statusStrD['Cancelled']
 
 
-@pytest.mark.must_pass_dev
 def test_WashGTTOrder(Limit_Order_Submit,
                       GetMarkPrice, CheckOrderOnStream,
                       GetInfraAccountBal, Get_Order_ByRef,
