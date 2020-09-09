@@ -104,19 +104,17 @@ run_test() {
 	echo "$!" >"$tendermint_pidfile"
 
 	test -n "$verbose_vegawait" && echo -n "Waiting for vega+tendermint to become ready. Block height: "
-	runtest=yes
-	while true ; do
+	runtest=no
+	for ((i=0;i<20;i++)) ; do
 		stats="$(curl -s http://localhost:3003/statistics)"
 		height="$(echo "$stats" | jq -r .blockHeight)"
 		if test -z "$height" ; then
-			test -n "$verbose_vegawait" && echo -n ". "
+			test -n "$verbose_vegawait" && echo -n "z "
 		elif test "$height" == null ; then
-			echo "Statistics endpoint does not contain blockHeight."
-			echo "$stats"
-			runtest=no
-			break
+			test -n "$verbose_vegawait" && echo -n "x "
 		elif test "$height" -ge 1 ; then
 			test -n "$verbose_vegawait" && echo "$height ok."
+			runtest=yes
 			break
 		else
 			test -n "$verbose_vegawait" && echo -n "$height "
@@ -149,6 +147,8 @@ run_test() {
 			fi
 		fi
 	else
+		stats="$(curl -s http://localhost:3003/statistics)"
+		echo "Latest stats: $stats"
 		echo "Skipping pytest."
 		code=1
 	fi
