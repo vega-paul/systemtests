@@ -591,11 +591,6 @@ async def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
     """
     ref = conftest.stringRand(15)
     print(ref)
-    # pprops = await asyncio.get_event_loop(). \
-    #     run_in_executor(_executor,
-    #                     party_proposals_sub,
-    #                     conftest.walletsPubKeys['pt_1'],
-    #                     grpc_stub_trd_data)
     NewMarket_Proposal_Chain_Submission(
         # errMsg='abc',
         trader='pt_1',
@@ -674,7 +669,6 @@ async def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
                         conftest.walletsPubKeys['pt_1'],
                         grpc_stub_trd_data)
     NewMarket_Proposal_Chain_Submission(
-        # errMsg='abc',
         trader='pt_1',
         ref=ref,
         tickSize=1,
@@ -826,6 +820,67 @@ async def test_NewMarketValidProposal(grpc_stub_trd_data,
                                ref=ref,
                                state='Open',
                                partyId='pt_1') is not None
+
+
+@pytest.mark.asyncio
+async def test_NewMarketVOTEAssetProposal(
+        grpc_stub_trd_data, CheckFinalProposalState,
+        Vote_Registered_Proposal, GetIdAssertProposal,
+        Vote_Proposal_Chain_Submission, party_prop_sub,
+        NewMarket_Proposal_Chain_Submission):
+    """
+    New Market Proposal where Asset = VOTE
+    has been submitted and
+    Proposal is in state Open.
+    It is voted with Yes votes and Enacted.
+    """
+    ref = conftest.stringRand(15)
+    print(ref)
+    pprops = await asyncio.get_event_loop().run_in_executor(
+        _executor,
+        party_proposals_sub,
+        conftest.walletsPubKeys['pt_1'],
+        grpc_stub_trd_data)
+    NewMarket_Proposal_Chain_Submission(
+        trader='pt_1',
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=6,
+        enactTimeOffSec=7,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='USD',
+        f_maturity='2020-12-30T22:59:59Z',
+        f_asset='VOTE',
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5
+    )
+    prop_id = GetIdAssertProposal(pprops,
+                                  ref=ref,
+                                  state='Open',
+                                  partyId='pt_1')
+    vstrm = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        party_votes_sub,
+                        conftest.walletsPubKeys['pt_2'],
+                        grpc_stub_trd_data)
+    assert Vote_Proposal_Chain_Submission(None,
+                                          trader='pt_2',
+                                          propID=prop_id,
+                                          voteYN='Y')
+    assert Vote_Registered_Proposal(vstrm,
+                                    trader='pt_2',
+                                    propID=prop_id,
+                                    voteYN='Y')
+    time.sleep(7)
+    assert CheckFinalProposalState(ref=ref,
+                                   state='Enacted',
+                                   partyId='pt_1') is not None
 
 
 def test_GetAllProposals(grpc_stub_trd_data):
@@ -1077,7 +1132,6 @@ async def test_Vote_Y_SmallHolder(grpc_stub_trd_data,
                                         grpc_stub_trd_data)
 
     NewMarket_Proposal_Chain_Submission(
-        # errMsg='abc',
         trader='pt_1',
         ref=ref,
 
@@ -1148,7 +1202,6 @@ async def test_Vote_Y_Medium_N_SmallHolder(
         conftest.walletsPubKeys['pt_1'],
         grpc_stub_trd_data)
     NewMarket_Proposal_Chain_Submission(
-        # errMsg='abc',
         trader='pt_1',
         ref=ref,
         tickSize=1,
@@ -1314,7 +1367,6 @@ async def test_Vote_YN_NoFunds_Proposal(
         conftest.walletsPubKeys['pt_1'],
         grpc_stub_trd_data)
     NewMarket_Proposal_Chain_Submission(
-        # errMsg='abc',
         trader='pt_1',
         ref=ref,
         tickSize=1,
@@ -1427,7 +1479,7 @@ def test_InvalidEnactTime(grpc_stub_trd_data,
     ref = conftest.stringRand(15)
     print(ref)
     Exception_NewMarket_Proposal(
-        errMsg='invalid proposal terms',
+        errMsg='failed to prepare a proposal',
         trader='pt_1',
         ref=ref,
         tickSize=1,
@@ -1601,10 +1653,9 @@ def test_NoTradingMode_Reject(grpc_stub_trd_data,
         rejectReason='NoTradingMode') is not None
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2138")
 def test_IdenticalTimestamps_Reject(grpc_stub_trd_data,
                                     CheckFinalProposalState,
-                                    NewMarket_Proposal_Chain_Submission):
+                                    Exception_NewMarket_Proposal):
     """
     Submits New Market Proposal Closing and Enactment
     timestamps are valid, but all the same.
@@ -1613,8 +1664,9 @@ def test_IdenticalTimestamps_Reject(grpc_stub_trd_data,
     ref = conftest.stringRand(15)
     print(ref)
 
-    NewMarket_Proposal_Chain_Submission(
+    Exception_NewMarket_Proposal(
         trader='pt_1',
+        errMsg='failed to prepare a proposal',
         ref=ref,
         tickSize=1,
         closeTimeOffSec=45,
@@ -1632,12 +1684,6 @@ def test_IdenticalTimestamps_Reject(grpc_stub_trd_data,
         rmodp_sgm=0.09,
         rmodp_mu=0.1, dec=5
     )
-    time.sleep(4)
-    assert CheckFinalProposalState(
-        ref=ref,
-        state='Rejected',
-        partyId='pt_1',
-        rejectReason='IncompatibleTimestamps') is not None
 
 
 @pytest.mark.asyncio
@@ -2053,7 +2099,78 @@ async def test_Vote_Y_TaintedKey(CheckVoteForProposalId,
                                       'yes')
 
 
-# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1834")
+@pytest.mark.asyncio
+async def test_SubmitProposalVote_Y_TaintKey(
+        wallet_create_auth, GetIdAssertProposal, CheckVoteForProposalId,
+        CheckFinalProposalState, DepositAsset, Vote_Proposal_Chain_Submission,
+        NewMarket_Proposal_Chain_Submission, Vote_Registered_Proposal,
+        grpc_stub_trd_data):
+    """
+    Votes Yes on an Open New Market Proposal,
+    User  taints the key in the wallet.
+    Proposal is Enacted
+    """
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser,
+                                conftest.good_pass)
+    print(pubKey)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId='VOTE',
+                 amount=1000)
+    pprops = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        party_proposals_sub,
+                        conftest.walletsPubKeys[ruser],
+                        grpc_stub_trd_data)
+    ref = conftest.stringRand(15)
+    print(ref)
+    NewMarket_Proposal_Chain_Submission(
+        trader=ruser,
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=7,
+        enactTimeOffSec=7,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/NOV20',
+        ins_name='NOV 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='USD',
+        f_maturity='2020-12-30T22:59:59Z',
+        f_asset=pytest.VUSD_ID,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5
+    )
+    prop_id = GetIdAssertProposal(stream=pprops,
+                                  ref=ref,
+                                  state='Open',
+                                  partyId=ruser)
+    vstrm = await asyncio.get_event_loop().run_in_executor(
+        _executor,
+        party_votes_sub,
+        conftest.walletsPubKeys[ruser],
+        grpc_stub_trd_data)
+    assert Vote_Proposal_Chain_Submission(None,
+                                          trader=ruser,
+                                          propID=prop_id,
+                                          voteYN='Y')
+    assert Vote_Registered_Proposal(vstrm,
+                                    trader=ruser,
+                                    propID=prop_id,
+                                    voteYN='Y') is True
+    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    r = wcli.login(ruser, conftest.good_pass)
+    assert r.status_code == 200
+    wcli.taintkey(conftest.walletsPubKeys[ruser],
+                  conftest.good_pass)
+    assert CheckFinalProposalState(ref=ref,
+                                   state='Enacted',
+                                   partyId=ruser) is not None
+
+
 @pytest.mark.asyncio
 async def test_NewMarketClosedProposal(grpc_stub_trd_data,
                                        GetIdAssertProposal,
@@ -2216,7 +2333,6 @@ async def test_FiftyYesVoteProposal(grpc_stub_trd_data,
                                      vote='no') == 0
 
 
-@pytest.mark.wd
 @pytest.mark.asyncio
 async def test_Vote_WithdrawAllDuringVote(
         grpc_stub_trd_data,
@@ -2302,7 +2418,95 @@ async def test_Vote_WithdrawAllDuringVote(
         partyId='pt_16') is not None
 
 
-@pytest.mark.skip("WIP")
+@pytest.mark.asyncio
+async def test_WithdrawYesVotesFundsDuringVote(
+        grpc_stub_trd_data,
+        grpc_stub_trd,
+        NewMarket_Proposal_Chain_Submission,
+        GetIdAssertProposal,
+        Vote_Proposal_Chain_Submission,
+        wallet_create_auth,
+        GetAccBalance,
+        Vote_Registered_Proposal,
+        GetPartyAccountBal,
+        WithdrawAsset, DepositAsset,
+        CheckFinalProposalState
+):
+    """
+    New Market Proposal has 6 Yes Votes from token
+    holders. It has also 3 No Votes from token holders.
+    VOTE balance from 2 Yes votes holders
+    have gone to 0 during before voting closes.
+    Market should be Enacted.
+    """
+    l_traders = ['lt_10', 'lt_20', 'lt_30', 'lt_4', 'lt_5', 'lt_6',
+                 'lt_7', 'lt_8', 'lt_9']
+    for trader in l_traders:
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        conftest.walletsPubKeys[trader] = pubKey
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId='VOTE',
+                     amount=100)
+    ref = conftest.stringRand(15)
+    print(ref)
+    loop = asyncio.get_event_loop()
+    pprops = await loop.run_in_executor(
+        _executor,
+        party_proposals_sub,
+        conftest.walletsPubKeys['pt_16'],
+        grpc_stub_trd_data)
+    NewMarket_Proposal_Chain_Submission(
+        trader='pt_16',
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=50,
+        enactTimeOffSec=50,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='USD',
+        f_maturity='2020-12-30T22:59:59Z',
+        f_asset=pytest.VUSD_ID,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5
+    )
+    prop_id = GetIdAssertProposal(pprops,
+                                  ref=ref,
+                                  state='Open',
+                                  partyId='pt_16')
+    votersList = [('lt_10', 'Y'), ('lt_20', 'Y'), ('lt_30', 'Y'),
+                  ('lt_4', 'Y'), ('lt_5', 'Y'), ('lt_6', 'Y'),
+                  ('lt_7', 'N'), ('lt_8', 'N'), ('lt_9', 'N')]
+    for vote in votersList:
+        vstrm = await loop.run_in_executor(
+            _executor,
+            party_votes_sub,
+            conftest.walletsPubKeys[vote[0]],
+            grpc_stub_trd_data)
+        assert Vote_Proposal_Chain_Submission(None,
+                                              trader=vote[0],
+                                              propID=prop_id,
+                                              voteYN=vote[1])
+        assert Vote_Registered_Proposal(vstrm,
+                                        trader=vote[0],
+                                        propID=prop_id,
+                                        voteYN=vote[1])
+    time.sleep(30)
+    for trader in ['lt_10', 'lt_20']:
+        WithdrawAsset(trader=trader,
+                      assetId='VOTE',
+                      amount=100)
+    assert CheckFinalProposalState(
+        ref=ref,
+        state='Enacted',
+        partyId='pt_16') is not None
+
+
 def test_graphQl_CheckMetaData():
     """
     Checks that metadata values are in New Market Proposals.

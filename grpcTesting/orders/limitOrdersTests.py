@@ -8,7 +8,7 @@ vt_req = trd.VegaTimeResponse()
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 
 traders = []
-for n in range(8):
+for n in range(10):
     traders.append(conftest.stringRand(10))
 
 
@@ -506,11 +506,11 @@ def test_WithdrawAllFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                              accType='General',
                              asset=pytest.VUSD_ID)
     assert bal == '0'
-    oref = Limit_Order_Submit(market=MarketID, size=10,
-                              price=10000, side='Sell',
-                              trader=traders[4],
-                              tforce='GTT',
-                              expireInSecs=120)
+    Limit_Order_Submit(market=MarketID, size=10,
+                       price=10000, side='Sell',
+                       trader=traders[4],
+                       tforce='GTT',
+                       expireInSecs=120)
     assert CheckOrderOnStream(market=MarketID, trader=traders[3],
                               size=10,
                               price=10000,
@@ -518,7 +518,6 @@ def test_WithdrawAllFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                               ordRef=ord_ref_1,
                               tforce='GTT',
                               ordtype='Limit') is not None
-    conftest.orders[traders[4]].append(oref)
     time.sleep(2)
     AssertMarkPrice(MarketID, '10000')
     # assert False
@@ -574,3 +573,162 @@ def test_WithdrawAllFundsGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                               ordtype='Limit',
                               reason='MarginCheckFailed'
                               ) is not None
+
+
+@pytest.mark.skip(reason="not yet supported")
+def test_ActiveGFNOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
+                        AssertMarkPrice, GetMarkPrice):
+    """
+    User can submit a GFN order.
+    Order status is set to Active.
+    """
+    rp_logger.info("Step1. Get current markPrice")
+    mprice = GetMarkPrice(MarketID)
+    rp_logger.info("Step2. Submit Limit Order of type GFN")
+    ord_ref_1 = Limit_Order_Submit(market=MarketID,
+                                   size=21,
+                                   price=22,
+                                   side='Buy',
+                                   trader=traders[1],
+                                   tforce='GFN')
+    rp_logger.info("Step3. Check order received on stream")
+    assert CheckOrderOnStream(market=MarketID,
+                              trader=traders[1],
+                              size=21,
+                              price=22,
+                              status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GFN',
+                              ordtype='Limit') is not None
+    conftest.orders[traders[1]].append(ord_ref_1)
+    time.sleep(4)
+    rp_logger.info("Step3. Check markPrice remains the same")
+    AssertMarkPrice(MarketID, mprice)
+
+
+@pytest.mark.skip(reason="WIP")
+def test_OrderStoppedCloseoutLargePriceChange(
+        CheckOrderOnStream, Limit_Order_Submit,
+        CheckTraderAcctBal, wallet_create_auth,
+        Verify_Order, WithdrawAsset, GetPartyAccountBal,
+        AssertMarkPrice, DepositAsset,
+        Get_Order_ById, Market_Order_Submit):
+    """
+    Submit Active GTT order.
+    Withdraw all funds.
+    Another trade updates markPrice.
+    Trader's order is Stopped.
+    """
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser,
+                                conftest.good_pass)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=3200)
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=5, price=20,
+                                   side='Buy',
+                                   trader=ruser,
+                                   tforce='GTC',
+                                   )
+    ord_id = CheckOrderOnStream(market=MarketID, trader=ruser,
+                                size=5,
+                                price=20,
+                                status='Active',
+                                ordRef=ord_ref_1,
+                                tforce='GTC',
+                                ordtype='Limit')
+    assert ord_id is not None
+    time.sleep(3)
+    bal = GetPartyAccountBal(trader=ruser,
+                             accType='General',
+                             asset=pytest.VUSD_ID)
+
+    WithdrawAsset(trader=ruser,
+                  assetId=pytest.VUSD_ID,
+                  amount=int(bal))
+    time.sleep(3)
+    bal = GetPartyAccountBal(trader=ruser,
+                             accType='General',
+                             asset=pytest.VUSD_ID)
+    assert bal == '0'
+    oref = Limit_Order_Submit(market=MarketID, size=100,
+                              price=30000, side='Buy',
+                              trader=traders[3],
+                              tforce='GTT',
+                              expireInSecs=240)
+    assert CheckOrderOnStream(market=MarketID, trader=traders[3],
+                              size=100,
+                              price=30000,
+                              status='Active',
+                              ordRef=oref,
+                              tforce='GTT',
+                              ordtype='Limit') is not None
+    oref = Limit_Order_Submit(market=MarketID, size=100,
+                              price=30000, side='Sell',
+                              trader=traders[4],
+                              tforce='GTT',
+                              expireInSecs=120)
+    assert CheckOrderOnStream(market=MarketID, trader=traders[4],
+                              size=100,
+                              price=30000,
+                              status='Filled',
+                              ordRef=oref,
+                              tforce='GTT',
+                              ordtype='Limit') is not None
+    time.sleep(2)
+    AssertMarkPrice(MarketID, '30000')
+    ruser_a = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_a,
+                                conftest.good_pass)
+    DepositAsset(partyId=ruser_a,
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=10000000)
+    Limit_Order_Submit(market=MarketID, size=234,
+                       price=10000,
+                       side='Buy',
+                       trader=ruser_a,
+                       tforce='GTC')
+
+    oref = Limit_Order_Submit(market=MarketID, size=5,
+                              price=15000, side='Buy',
+                              trader=traders[8],
+                              tforce='GTT',
+                              expireInSecs=240)
+    assert CheckOrderOnStream(market=MarketID, trader=traders[8],
+                              size=5,
+                              price=15000,
+                              status='Active',
+                              ordRef=oref,
+                              tforce='GTT',
+                              ordtype='Limit') is not None
+    oref = Limit_Order_Submit(market=MarketID, size=5,
+                              price=15000, side='Sell',
+                              trader=traders[9],
+                              tforce='GTT',
+                              expireInSecs=120)
+    assert CheckOrderOnStream(market=MarketID, trader=traders[9],
+                              size=5,
+                              price=15000,
+                              status='Filled',
+                              ordRef=oref,
+                              tforce='GTT',
+                              ordtype='Limit') is not None
+    time.sleep(2)
+    AssertMarkPrice(MarketID, '15000')
+    order = Get_Order_ById(ord_id)
+    print(order)
+    Verify_Order(order,
+                 marketId=MarketID,
+                 partyId=ruser,
+                 size='5',
+                 price='20',
+                 remaining='5',
+                 tif='GTT',
+                 status='Stopped',
+                 reason='null',
+                 side='Buy',
+                 kind='Limit')
+    CheckTraderAcctBal(ruser, pytest.VUSD_ID,
+                       'Margin', 0)

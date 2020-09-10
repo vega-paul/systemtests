@@ -115,7 +115,7 @@ def WithdrawAsset(grpc_stub_trd, GetPartyAccountBal,
                        amount=None,
                        invalidWithdraw=None):
         request = trd.PrepareWithdrawRequest(
-            withdraw=vega.Withdraw())
+            withdraw=vega.WithdrawSubmission())
         if trader:
             if trader in conftest.walletsPubKeys:
                 request.withdraw.partyID = conftest.walletsPubKeys[trader]
@@ -126,6 +126,8 @@ def WithdrawAsset(grpc_stub_trd, GetPartyAccountBal,
             request.withdraw.asset = assetId
         if amount:
             request.withdraw.amount = amount
+        request.withdraw.ext.erc20.receiverAddress = \
+            '0xb8e34B54399348ea8bA32016E2882BD1b2356C87'
         response = grpc_stub_trd.PrepareWithdraw(request)
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))

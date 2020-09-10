@@ -689,7 +689,7 @@ def test_CancelPartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                  kind='Limit')
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2190")
+# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2190")
 @pytest.mark.parametrize(
     'order_param',
     ([[19, 10, 'Buy', traders[-1], 'GTC',
@@ -736,12 +736,11 @@ def test_CancelAllForPartyMarket(grpc_stub_trd_data,
     if not jsons['orders']:
         assert False, "Expected orders but got none"
     for i in range(0, len(jsons['orders'])):
-        # print(jsons['orders'][i])
-        assert jsons['orders'][i]['status'] == 'Cancelled'
+        assert jsons['orders'][i]['status'] == conftest.statusStrD.get(
+            'Cancelled')
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2190")
-@pytest.mark.canc
+# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2190")
 @pytest.mark.parametrize(
     'order_param',
     ([[20, 10, 'Buy', traders[-3], 'GTC',
@@ -793,4 +792,5 @@ def test_CancelAllPartyMultiMarkets(grpc_stub_trd_data,
         assert False, "Expected orders but got none"
     for i in range(0, len(jsons['orders'])):
         # print(jsons['orders'][i])
-        assert jsons['orders'][i]['status'] == 'Cancelled'
+        assert jsons['orders'][i]['status'] == conftest.statusStrD.get(
+            'Cancelled')

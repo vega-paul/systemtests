@@ -966,44 +966,6 @@ def test_TradeGTT_ToFOK(grpc_stub_trd_data,
                     openInterest=292)
 
 
-def test_NoTradeGTC_ToStopped(grpc_stub_trd_data,
-                              Market_Order_Submit,
-                              CheckOrderOnStream,
-                              Limit_Order_Submit,
-                              GetMarkPrice,
-                              CheckMarketData, CheckTradeByOrderId):
-    """
-    GTC order is not matched with Rejected order
-    """
-    mprice = GetMarkPrice(marketId=MarketID)
-    print(mprice)
-    Limit_Order_Submit(market=MarketID,
-                       size=20,
-                       price=120,
-                       side='Buy',
-                       trader='tt_8',
-                       tforce='GTC')
-    ord_ref = Market_Order_Submit(
-        market=MarketID, size=200000, side='Sell',
-        trader='tt_9',
-        tforce='FOK')
-    assert CheckOrderOnStream(
-        market=MarketID,
-        trader='tt_9',
-        ordRef=ord_ref,
-        size=200000,
-        side='Sell',
-        status='Stopped',
-        # reason='MarginCheckFailed',
-        tforce='FOK',
-        ordtype='Market')
-
-    assert CheckTradeByOrderId() is None
-    CheckMarketData(marketId=MarketID,
-                    markPrice=100,
-                    openInterest=292)
-
-
 @pytest.mark.asyncio
 async def test_MultiCloseOutTradersBuy(Limit_Order_Submit,
                                        grpc_stub_trd_data,
@@ -1137,6 +1099,12 @@ async def test_MultiCloseOutTradersBuy(Limit_Order_Submit,
     #                 markPrice=150,
     #                 openInterest=158)
     Limit_Order_Submit(market=MarketID,
+                       size=8,
+                       price=200,
+                       side='Buy',
+                       trader='tt_9',
+                       tforce='GTC')
+    Limit_Order_Submit(market=MarketID,
                        size=25,
                        price=100,
                        side='Buy',
@@ -1181,3 +1149,102 @@ async def test_MultiCloseOutTradersBuy(Limit_Order_Submit,
                     buyer='network',
                     seller=ruser_x,
                     size='4')
+
+
+def test_NoTradeGTC_ToStopped(grpc_stub_trd_data,
+                              Market_Order_Submit,
+                              CheckOrderOnStream,
+                              Limit_Order_Submit,
+                              GetMarkPrice,
+                              CheckMarketData, CheckTradeByOrderId):
+    """
+    GTC order is not matched with Rejected order
+    """
+    mprice = int(GetMarkPrice(marketId=MarketID))
+    print(mprice)
+    ord_ref = Limit_Order_Submit(market=MarketID,
+                                 size=20,
+                                 price=mprice * 5,
+                                 side='Buy',
+                                 trader='tt_8',
+                                 tforce='GTC')
+    ord_id = CheckOrderOnStream(
+        market=MarketID,
+        trader='tt_8',
+        ordRef=ord_ref,
+        size=20,
+        status='Active',
+        tforce='GTC',
+        ordtype='Limit')
+    assert ord_id is not None
+    ord_ref = Market_Order_Submit(
+        market=MarketID, size=2000, side='Sell',
+        trader='tt_9',
+        tforce='FOK')
+    assert CheckOrderOnStream(
+        market=MarketID,
+        trader='tt_9',
+        ordRef=ord_ref,
+        size=2000,
+        side='Sell',
+        status='Stopped',
+        tforce='FOK',
+        ordtype='Market')
+
+    assert CheckTradeByOrderId(
+        direction='buy',
+        orderId=ord_id,
+        buyer='tt_8',
+        seller='tt_9',
+        price='500',
+        size='20'
+    ) is None
+
+
+def test_NoTradeGTC_ToExpiredGTT(grpc_stub_trd_data,
+                                 Market_Order_Submit,
+                                 CheckOrderOnStream,
+                                 Verify_Order, Limit_Order_Submit,
+                                 Get_Order_ById, GetMarkPrice,
+                                 CheckMarketData, CheckTradeByOrderId):
+    """
+    GTC order is not matched with GTT
+    order that has Expired.
+    """
+    mprice = int(GetMarkPrice(marketId=MarketID))
+    print(mprice)
+    Limit_Order_Submit(market=MarketID,
+                       size=20,
+                       price=mprice * 10,
+                       side='Buy',
+                       trader='tt_8',
+                       tforce='GTT',
+                       expireInSecs=4)
+    time.sleep(5)
+    ord_ref = Limit_Order_Submit(
+        market=MarketID, size=20, side='Sell',
+        price=mprice * 10,
+        trader='tt_9',
+        tforce='GTC')
+    ord_id = CheckOrderOnStream(
+        market=MarketID,
+        trader='tt_9',
+        ordRef=ord_ref,
+        size=20,
+        side='Sell',
+        status='Active',
+        tforce='GTC',
+        ordtype='Limit')
+
+    order = Get_Order_ById(ord_id)
+    Verify_Order(order, id=ord_id,
+                 marketId=MarketID,
+                 partyId='tt_9',
+                 size='20',
+                 price=str(mprice * 10),
+                 tif='GTC',
+                 status='Active',
+                 side='Sell',
+                 kind='Limit')
+    CheckMarketData(marketId=MarketID,
+                    markPrice=100)

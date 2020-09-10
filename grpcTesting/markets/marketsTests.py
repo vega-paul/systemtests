@@ -178,9 +178,12 @@ def test_MarketsData(grpc_stub_trd_data):
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
         for i in range(0, len(jsons['marketsData'])):
+            print(jsons['marketsData'][i])
             assert ('markPrice' in
                     jsons['marketsData'][i])
             assert ('market' in
+                    jsons['marketsData'][i])
+            assert ('marketState' in
                     jsons['marketsData'][i])
             assert ('timestamp' in
                     jsons['marketsData'][i])
@@ -193,6 +196,16 @@ def test_MarketsData(grpc_stub_trd_data):
             assert ('bestOfferVolume' in
                     jsons['marketsData'][i])
             assert ('midPrice' in
+                    jsons['marketsData'][i])
+            assert ('openInterest' in
+                    jsons['marketsData'][i])
+            assert ('auctionStart' in
+                    jsons['marketsData'][i])
+            assert ('auctionEnd' in
+                    jsons['marketsData'][i])
+            assert ('indicativePrice' in
+                    jsons['marketsData'][i])
+            assert ('indicativeVolume' in
                     jsons['marketsData'][i])
     else:
         assert False

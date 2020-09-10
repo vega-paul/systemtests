@@ -29,12 +29,6 @@ def setup_Wallets(grpc_stub_trd,
         pytest.VUSD_ID = FindAssetId('VUSD')
         for trader in traders:
             pubKey = wallet_create_auth(trader, conftest.good_pass)
-            # req = trd.NotifyTraderAccountRequest(
-            #     notif=vega.NotifyTraderAccount(
-            #         traderID=pubKey, amount=10000000)
-            # )
-            # response = grpc_stub_trd.NotifyTraderAccount(req)
-            # assert response.submitted
             conftest.walletsPubKeys[trader] = pubKey
             DepositAsset(partyId=trader,
                          pubKey=pubKey,
@@ -118,10 +112,6 @@ def submitVerifyMarketOrder(Market_Order_Submit,
     return _subVerMrktOrd
 
 
-'''
-GTC Orders submission
-'''
-
 orders_batch_1 = [[20, 12, 'Buy', traders_batch_1[0], 'GTC'],
                   [3, 11, 'Buy', traders_batch_1[1], 'GTC'],
                   [10, 15, 'Sell', traders_batch_1[2], 'GTC'],
@@ -137,13 +127,13 @@ def test_GTCOrders(Limit_Order_Submit,
                    setup_Wallets,
                    submitVerifyLimitOrder
                    ):
+    """
+    GTC Orders submission in parallel
+    with other orders.
+    """
     setup_Wallets(traders=traders_batch_1)
     submitVerifyLimitOrder(orders_batch_1)
 
-
-'''
-GTT Order submission.
-'''
 
 orders_batch_2 = [[15, 25, 'Buy', traders_batch_2[0], 'GTT'],
                   [9, 20, 'Buy', traders_batch_2[1], 'GTT'],
@@ -159,6 +149,9 @@ def test_GTTOrder(
         setup_Wallets,
         submitVerifyLimitOrder
 ):
+    """
+    GTT Order submission in parallel.
+    """
     setup_Wallets(traders=traders_batch_2)
     submitVerifyLimitOrder(orders_batch_2)
 
@@ -177,6 +170,9 @@ orders_batch_3 = [[25, 'Buy', traders_batch_3[0], 'FOK'],
 def test_FOKOrder(
         setup_Wallets,
         submitVerifyMarketOrder):
+    """
+        FOK Order submission in parallel.
+        """
     setup_Wallets(traders=traders_batch_3)
     submitVerifyMarketOrder(orders_batch_3)
 
@@ -195,6 +191,9 @@ orders_batch_4 = [[20, 'Sell', traders_batch_4[0], 'IOC'],
 def test_IOCOrder(
         setup_Wallets,
         submitVerifyMarketOrder):
+    """
+        IOC Order submission in parallel.
+        """
     setup_Wallets(traders=traders_batch_4)
     submitVerifyMarketOrder(orders_batch_4)
 
@@ -214,6 +213,9 @@ def test_MixMarket(
         setup_Wallets,
         submitVerifyMarketOrder
 ):
+    """
+        Mixed Market Order submission in parallel.
+        """
     setup_Wallets(traders=traders_batch_5)
     submitVerifyMarketOrder(orders_batch_5)
 
@@ -232,6 +234,9 @@ orders_batch_6 = [[2, 15, 'Sell', traders_batch_6[0], 'IOC'],
 def test_MixLimit(
         setup_Wallets,
         submitVerifyLimitOrder):
+    """
+        Mixed Limit Order submission in parallel.
+        """
     setup_Wallets(traders=traders_batch_6)
     submitVerifyLimitOrder(orders_batch_6)
 
@@ -306,6 +311,9 @@ def test_Cancellations(Limit_Order_Submit,
                        CheckOrderOnStream,
                        Get_Order_ById,
                        Cancel_Order):
+    """
+        Cancel Order submission in parallel.
+        """
     setup_Wallets(traders=traders_batch_8)
     order_batch = orders_batch_8
     for i in range(len(order_batch)):

@@ -206,11 +206,19 @@ run_tests() {
 
 	codefile="$(mktemp)"
 	echo 0 >"$codefile"
-	find /grpcTesting /rest -path /grpcTesting/devnet -prune -o -name '*Tests.py' -print | grep -E "$file_regex" | sort | while read -r filename
-	do
-		run_test "$filename"
-		test "$?" -gt 0 && echo 1 >"$codefile"
-	done
+	if [[ "${pytest_mark_opts[@]}" =~ "must_pass_dev" ]]; then
+	    find /grpcTesting/bvt /rest -name '*Tests.py' | grep -E "$file_regex" | sort | while read -r filename
+	    do
+		    run_test "$filename"
+		    test "$?" -gt 0 && echo 1 >"$codefile"
+	    done
+	else
+	    find /grpcTesting /rest -path /grpcTesting/devnet -prune -o -name '*Tests.py' -print | grep -E "$file_regex" | sort | while read -r filename
+	    do
+		    run_test "$filename"
+		    test "$?" -gt 0 && echo 1 >"$codefile"
+	    done
+	fi
 	code="$(cat "$codefile")"
 	rm -f "$codefile"
 	echo -e "\n\n=== Test summary ==="

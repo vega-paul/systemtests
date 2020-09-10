@@ -750,7 +750,7 @@ async def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                                ) == 1
     CheckNetworkOrder(partyId='tt_5', side='Sell')
     CheckPositionsForParty('tt_5', openVolume=0, unrealisedPNL=0,
-                           realisedPNL=-104, averageEntryPrice=0)
+                           realisedPNL=-102, averageEntryPrice=0)
     CheckTraderAcctBal('tt_5', pytest.VUSD_ID,
                        'General', 0)
     CheckMarketAcctBal(marketId=MarketID,
@@ -829,7 +829,7 @@ async def test_CloseOutTraderSellOrders(Limit_Order_Submit,
                                ) == 1
     CheckNetworkOrder(partyId='tt_15', side='Buy')
     CheckPositionsForParty('tt_15', openVolume=0, unrealisedPNL=0,
-                           realisedPNL=-102, averageEntryPrice=0)
+                           realisedPNL=-104, averageEntryPrice=0)
     CheckTraderAcctBal('tt_15', pytest.VUSD_ID,
                        'General', 0)
     # balance should be 96 - changed for v .024.0

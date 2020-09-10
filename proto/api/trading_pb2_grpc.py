@@ -488,6 +488,11 @@ class trading_dataStub(object):
                 request_serializer=proto_dot_api_dot_trading__pb2.ObserveProposalVotesRequest.SerializeToString,
                 response_deserializer=proto_dot_governance__pb2.Vote.FromString,
                 )
+        self.ObserveEventBus = channel.unary_stream(
+                '/api.trading_data/ObserveEventBus',
+                request_serializer=proto_dot_api_dot_trading__pb2.ObserveEventsRequest.SerializeToString,
+                response_deserializer=proto_dot_api_dot_trading__pb2.ObserveEventsResponse.FromString,
+                )
         self.Statistics = channel.unary_unary(
                 '/api.trading_data/Statistics',
                 request_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
@@ -562,6 +567,21 @@ class trading_dataStub(object):
                 '/api.trading_data/EstimateFee',
                 request_serializer=proto_dot_api_dot_trading__pb2.EstimateFeeRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.EstimateFeeResponse.FromString,
+                )
+        self.ERC20WithdrawalApproval = channel.unary_unary(
+                '/api.trading_data/ERC20WithdrawalApproval',
+                request_serializer=proto_dot_api_dot_trading__pb2.ERC20WithdrawalApprovalRequest.SerializeToString,
+                response_deserializer=proto_dot_api_dot_trading__pb2.ERC20WithdrawalApprovalResponse.FromString,
+                )
+        self.Withdrawal = channel.unary_unary(
+                '/api.trading_data/Withdrawal',
+                request_serializer=proto_dot_api_dot_trading__pb2.WithdrawalRequest.SerializeToString,
+                response_deserializer=proto_dot_api_dot_trading__pb2.WithdrawalResponse.FromString,
+                )
+        self.Withdrawals = channel.unary_unary(
+                '/api.trading_data/Withdrawals',
+                request_serializer=proto_dot_api_dot_trading__pb2.WithdrawalsRequest.SerializeToString,
+                response_deserializer=proto_dot_api_dot_trading__pb2.WithdrawalsResponse.FromString,
                 )
 
 
@@ -838,6 +858,13 @@ class trading_dataServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def ObserveEventBus(self, request, context):
+        """Subscribe to a stream of events from the core
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def Statistics(self, request, context):
         """-- Misc --
 
@@ -940,6 +967,28 @@ class trading_dataServicer(object):
 
     def EstimateFee(self, request, context):
         """Get an estimate for the fee to be paid for a given order
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ERC20WithdrawalApproval(self, request, context):
+        """Get the bundle approval for an ERC20 withdrawal
+        these data are being used to bundle the call to the smart contract on the ethereum bridge
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Withdrawal(self, request, context):
+        """Get a withdrawal by its ID
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Withdrawals(self, request, context):
+        """Get withdrawals for a party
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -1128,6 +1177,11 @@ def add_trading_dataServicer_to_server(servicer, server):
                     request_deserializer=proto_dot_api_dot_trading__pb2.ObserveProposalVotesRequest.FromString,
                     response_serializer=proto_dot_governance__pb2.Vote.SerializeToString,
             ),
+            'ObserveEventBus': grpc.unary_stream_rpc_method_handler(
+                    servicer.ObserveEventBus,
+                    request_deserializer=proto_dot_api_dot_trading__pb2.ObserveEventsRequest.FromString,
+                    response_serializer=proto_dot_api_dot_trading__pb2.ObserveEventsResponse.SerializeToString,
+            ),
             'Statistics': grpc.unary_unary_rpc_method_handler(
                     servicer.Statistics,
                     request_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
@@ -1202,6 +1256,21 @@ def add_trading_dataServicer_to_server(servicer, server):
                     servicer.EstimateFee,
                     request_deserializer=proto_dot_api_dot_trading__pb2.EstimateFeeRequest.FromString,
                     response_serializer=proto_dot_api_dot_trading__pb2.EstimateFeeResponse.SerializeToString,
+            ),
+            'ERC20WithdrawalApproval': grpc.unary_unary_rpc_method_handler(
+                    servicer.ERC20WithdrawalApproval,
+                    request_deserializer=proto_dot_api_dot_trading__pb2.ERC20WithdrawalApprovalRequest.FromString,
+                    response_serializer=proto_dot_api_dot_trading__pb2.ERC20WithdrawalApprovalResponse.SerializeToString,
+            ),
+            'Withdrawal': grpc.unary_unary_rpc_method_handler(
+                    servicer.Withdrawal,
+                    request_deserializer=proto_dot_api_dot_trading__pb2.WithdrawalRequest.FromString,
+                    response_serializer=proto_dot_api_dot_trading__pb2.WithdrawalResponse.SerializeToString,
+            ),
+            'Withdrawals': grpc.unary_unary_rpc_method_handler(
+                    servicer.Withdrawals,
+                    request_deserializer=proto_dot_api_dot_trading__pb2.WithdrawalsRequest.FromString,
+                    response_serializer=proto_dot_api_dot_trading__pb2.WithdrawalsResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -1790,6 +1859,22 @@ class trading_data(object):
             call_credentials, compression, wait_for_ready, timeout, metadata)
 
     @staticmethod
+    def ObserveEventBus(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_stream(request, target, '/api.trading_data/ObserveEventBus',
+            proto_dot_api_dot_trading__pb2.ObserveEventsRequest.SerializeToString,
+            proto_dot_api_dot_trading__pb2.ObserveEventsResponse.FromString,
+            options, channel_credentials,
+            call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
     def Statistics(request,
             target,
             options=(),
@@ -2026,5 +2111,53 @@ class trading_data(object):
         return grpc.experimental.unary_unary(request, target, '/api.trading_data/EstimateFee',
             proto_dot_api_dot_trading__pb2.EstimateFeeRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.EstimateFeeResponse.FromString,
+            options, channel_credentials,
+            call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
+    def ERC20WithdrawalApproval(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/ERC20WithdrawalApproval',
+            proto_dot_api_dot_trading__pb2.ERC20WithdrawalApprovalRequest.SerializeToString,
+            proto_dot_api_dot_trading__pb2.ERC20WithdrawalApprovalResponse.FromString,
+            options, channel_credentials,
+            call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
+    def Withdrawal(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/Withdrawal',
+            proto_dot_api_dot_trading__pb2.WithdrawalRequest.SerializeToString,
+            proto_dot_api_dot_trading__pb2.WithdrawalResponse.FromString,
+            options, channel_credentials,
+            call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
+    def Withdrawals(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/Withdrawals',
+            proto_dot_api_dot_trading__pb2.WithdrawalsRequest.SerializeToString,
+            proto_dot_api_dot_trading__pb2.WithdrawalsResponse.FromString,
             options, channel_credentials,
             call_credentials, compression, wait_for_ready, timeout, metadata)

@@ -1,0 +1,95 @@
+import json
+import requests
+from grpcTesting import conftest
+
+
+def test_Assets():
+    """
+    Checks that assets graphQl schema
+    has the correct structure.
+    """
+    query = """{
+        assets
+        {
+        id
+        name
+        symbol
+        source
+        {
+          ... on BuiltinAsset {
+            name
+        symbol
+            totalSupply
+        decimals
+          }
+          ... on ERC20 {
+            contractAddress
+          }
+        }
+        totalSupply
+        decimals
+        }
+    }
+    """
+    r = requests.post(
+        conftest.ENVS[conftest.ENV]['gql_node'], json={'query': query})
+    json_data = json.loads(r.text)
+    print(json_data)
+    for asset in json_data['data'].get('assets'):
+        if asset:
+            assert 'id' in asset, asset
+            assert 'name' in asset, asset
+            assert 'symbol' in asset, asset
+            assert 'totalSupply' in asset, asset
+            assert 'decimals' in asset, asset
+            assert 'name' in asset['source'], asset
+            assert 'symbol' in asset['source'], asset
+            assert 'totalSupply' in asset['source'], asset
+            assert 'decimals' in asset['source'], asset
+        else:
+            assert False, 'No assets from GraphQL query'
+
+
+def test_Markets_Accounts():
+    """
+    Checks that markets graphQl schema
+    has all of the accounts.
+    """
+    query = """
+    {
+    markets
+    {
+    accounts {
+    type
+    asset {
+    id
+        infrastructureFeeAccount{
+          balance
+        }
+      }
+      balance
+    }
+    id
+    name
+  }
+    }
+    """
+
+    r = requests.post(
+        conftest.ENVS[conftest.ENV]['gql_node'], json={'query': query})
+    json_data = json.loads(r.text)
+    print(json_data)
+    for market in json_data['data'].get('markets'):
+        if market:
+            assert 'id' in market
+            assert 'name' in market
+            for account in market['accounts']:
+                assert 'type' in account
+                assert 'asset' in account
+                assert 'id' in account['asset']
+                assert 'infrastructureFeeAccount' in account['asset']
+                assert 'balance' in account
+                assert 'FeeLiquidity' in account['type'] or \
+                       'Insurance' in account['type']
+        else:
+            assert False, 'No assets from GraphQL query'
