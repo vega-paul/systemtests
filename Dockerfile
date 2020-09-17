@@ -15,7 +15,7 @@ RUN \
 		python3 \
 		python3-pip \
 		python3-toml \
-		python5-yaml \
+		python3-yaml \
 		wget
 
 ENV GETH_VERSION="1.9.13-cbc4ac26"
