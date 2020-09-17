@@ -59,9 +59,15 @@ def test_CancelGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
                                ordtype='Limit')
     assert isinstance(ordId, str)
     Cancel_Order(market=MarketID, trader=traders[5], orderId=ordId)
-    time.sleep(3)
-    response = Get_Order_ById(ordId)
-    assert response.get('status') == conftest.statusStrD['Cancelled']
+    CheckOrderOnStream(market=MarketID, trader=traders[5],
+                       size=19,
+                       price=25, status='Cancelled',
+                       ordRef=ord_ref_1,
+                       tforce='GTC',
+                       ordtype='Limit')
+    # time.sleep(3)
+    # response = Get_Order_ById(ordId)
+    # assert response.get('status') == conftest.statusStrD['Cancelled']
 
 
 def test_CancelGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
@@ -85,9 +91,15 @@ def test_CancelGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
     assert isinstance(ordId, str)
     time.sleep(2)
     Cancel_Order(market=MarketID, trader=traders[5], orderId=ordId)
-    time.sleep(3)
-    response = Get_Order_ById(ordId)
-    assert response.get('status') == conftest.statusStrD['Cancelled']
+    CheckOrderOnStream(market=MarketID, trader=traders[5],
+                       size=10,
+                       price=40, status='Cancelled',
+                       ordRef=ord_ref_1,
+                       tforce='GTT',
+                       ordtype='Limit')
+    # time.sleep(3)
+    # response = Get_Order_ById(ordId)
+    # assert response.get('status') == conftest.statusStrD['Cancelled']
 
 
 def test_CancelCancelledOrder(CheckOrderOnStream, Limit_Order_Submit,
@@ -113,10 +125,12 @@ def test_CancelCancelledOrder(CheckOrderOnStream, Limit_Order_Submit,
     assert isinstance(ordId, str)
     time.sleep(2)
     Cancel_Order(market=MarketID, trader=traders[5], orderId=ordId)
-    time.sleep(3)
-    response = Get_Order_ById(ordId)
-    assert response.get('status') == conftest.statusStrD['Cancelled']
-    time.sleep(2)
+    CheckOrderOnStream(market=MarketID, trader=traders[5],
+                       size=10,
+                       price=40, status='Cancelled',
+                       ordRef=ord_ref_1,
+                       tforce='GTT',
+                       ordtype='Limit')
     Cancel_Order(market=MarketID, trader=traders[5], orderId=ordId)
     time.sleep(3)
     response = Get_Order_ById(ordId)
@@ -174,9 +188,17 @@ def test_CancelPartiallyFilledGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
                                ordtype='Limit')
     assert isinstance(ordId, str)
     Cancel_Order(market=MarketID, trader=traders[0], orderId=ordId)
-    time.sleep(2)
-    response = Get_Order_ById(ordId)
-    assert response.get('status') == conftest.statusStrD['Cancelled']
+    assert CheckOrderOnStream(market=MarketID, trader=traders[0],
+                              size=30,
+                              price=25,
+                              status='Cancelled',
+                              ordRef=ord_ref,
+                              tforce='GTC',
+                              ordtype='Limit',
+                              )
+    # time.sleep(2)
+    # response = Get_Order_ById(ordId)
+    # assert response.get('status') == conftest.statusStrD['Cancelled']
 
 
 def test_CancelFilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
@@ -601,7 +623,6 @@ def test_CancelNewPubKey(Limit_Order_Submit,
                  kind='Limit')
 
 
-@pytest.mark.skip(reason="disabledamends")
 def test_AmendCancelGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
                              Cancel_Order, Get_Order_ById, Amend_Order,
                              Verify_Order):
@@ -668,28 +689,45 @@ def test_CancelPartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                ordRef=ord_ref,
                                tforce='GTT',
                                ordtype='Limit')
+    assert isinstance(ordId, str)
     Limit_Order_Submit(market=MarketID, size=5,
                        price=41, side='Sell',
                        trader=traders[4],
                        tforce='GTT',
                        expireInSecs=120)
-    assert isinstance(ordId, str)
+    CheckOrderOnStream(market=MarketID, trader=traders[3],
+                       size=10,
+                       price=41,
+                       status='Active',
+                       remaining=5,
+                       ordRef=ord_ref,
+                       tforce='GTT',
+                       ordtype='Limit',
+                       )
     Cancel_Order(market=MarketID, trader=traders[3], orderId=ordId)
-    time.sleep(2)
-    order = Get_Order_ById(ordId)
-    Verify_Order(order, id=ordId,
-                 marketId=MarketID,
-                 partyId=traders[3],
-                 size='10',
-                 price='41',
-                 remaining='5',
-                 tif='GTT',
-                 status='Cancelled',
-                 side='Buy',
-                 kind='Limit')
+    CheckOrderOnStream(market=MarketID, trader=traders[3],
+                       size=10,
+                       price=41,
+                       status='Cancelled',
+                       remaining=5,
+                       ordRef=ord_ref,
+                       tforce='GTT',
+                       ordtype='Limit',
+                       )
+    # time.sleep(2)
+    # order = Get_Order_ById(ordId)
+    # Verify_Order(order, id=ordId,
+    #              marketId=MarketID,
+    #              partyId=traders[3],
+    #              size='10',
+    #              price='41',
+    #              remaining='5',
+    #              tif='GTT',
+    #              status='Cancelled',
+    #              side='Buy',
+    #              kind='Limit')
 
 
-# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2190")
 @pytest.mark.parametrize(
     'order_param',
     ([[19, 10, 'Buy', traders[-1], 'GTC',
@@ -740,7 +778,6 @@ def test_CancelAllForPartyMarket(grpc_stub_trd_data,
             'Cancelled')
 
 
-# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2190")
 @pytest.mark.parametrize(
     'order_param',
     ([[20, 10, 'Buy', traders[-3], 'GTC',
@@ -784,7 +821,6 @@ def test_CancelAllPartyMultiMarkets(grpc_stub_trd_data,
                        side=order_param[17],
                        trader=order_param[18],
                        tforce=order_param[19])
-    print("trader: ", traders[-3])
     Cancel_Order(trader=traders[-3])
     time.sleep(3)
     jsons = GetOrdersByParty(traders[-3])

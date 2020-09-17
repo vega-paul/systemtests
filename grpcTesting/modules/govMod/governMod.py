@@ -43,7 +43,8 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                                              rmodp_mu,
                                              dec,
                                              product='Future',
-                                             tmode='Continuous'
+                                             tmode='Continuous',
+                                             openAuctDur=1
                                              ):
         tags = []
         tags.extend(['asset_class:fx/crypto', 'product:futures'])
@@ -92,7 +93,7 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                         decimalPlaces=dec,  # 5,
                         metadata=tags,  # gov.NewMarketConfiguration.metadata(
                             # tags),
-                        openingAuctionDuration=1,
+                        openingAuctionDuration=openAuctDur,
                         continuous=trdm)
 
                 )))
@@ -220,9 +221,9 @@ def Vote_Proposal_Chain_Submission(grpc_stub_trd,
             value=voteVal,
             partyID=conftest.walletsPubKeys[trader],
             proposalID=propID))
-        print(request)
+        # print(request)
         response = grpc_stub_trd.PrepareVote(request)
-        print(response)
+        # print(response)
         wallet_sign_submit_tnx(trader, response)
         time.sleep(3)
         if vstrm is None:
@@ -315,11 +316,11 @@ def CheckVoteForProposalId(grpc_stub_trd_data):
         resp = grpc_stub_trd_data.GetProposalByID(req)
         jsons = json.loads(
             MessageToJson(resp, including_default_value_fields=True))
-        print("Check vote proposal json is: ", jsons)
+        # print("Check vote proposal json is: ", jsons)
         voteCheck = False
-        print(vote)
+        # print(vote)
         vl = jsons['data'][vote]
-        print(vl)
+        # print(vl)
         if vl:
             for j in range(0, len(jsons['data'][vote])):
                 if jsons['data'][vote][j]['partyID'] == \

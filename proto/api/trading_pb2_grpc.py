@@ -583,6 +583,16 @@ class trading_dataStub(object):
                 request_serializer=proto_dot_api_dot_trading__pb2.WithdrawalsRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.WithdrawalsResponse.FromString,
                 )
+        self.Deposit = channel.unary_unary(
+                '/api.trading_data/Deposit',
+                request_serializer=proto_dot_api_dot_trading__pb2.DepositRequest.SerializeToString,
+                response_deserializer=proto_dot_api_dot_trading__pb2.DepositResponse.FromString,
+                )
+        self.Deposits = channel.unary_unary(
+                '/api.trading_data/Deposits',
+                request_serializer=proto_dot_api_dot_trading__pb2.DepositsRequest.SerializeToString,
+                response_deserializer=proto_dot_api_dot_trading__pb2.DepositsResponse.FromString,
+                )
 
 
 class trading_dataServicer(object):
@@ -994,6 +1004,20 @@ class trading_dataServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def Deposit(self, request, context):
+        """Get a deposit by its ID
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def Deposits(self, request, context):
+        """Get withdrawals for a party
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_trading_dataServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -1271,6 +1295,16 @@ def add_trading_dataServicer_to_server(servicer, server):
                     servicer.Withdrawals,
                     request_deserializer=proto_dot_api_dot_trading__pb2.WithdrawalsRequest.FromString,
                     response_serializer=proto_dot_api_dot_trading__pb2.WithdrawalsResponse.SerializeToString,
+            ),
+            'Deposit': grpc.unary_unary_rpc_method_handler(
+                    servicer.Deposit,
+                    request_deserializer=proto_dot_api_dot_trading__pb2.DepositRequest.FromString,
+                    response_serializer=proto_dot_api_dot_trading__pb2.DepositResponse.SerializeToString,
+            ),
+            'Deposits': grpc.unary_unary_rpc_method_handler(
+                    servicer.Deposits,
+                    request_deserializer=proto_dot_api_dot_trading__pb2.DepositsRequest.FromString,
+                    response_serializer=proto_dot_api_dot_trading__pb2.DepositsResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -2159,5 +2193,37 @@ class trading_data(object):
         return grpc.experimental.unary_unary(request, target, '/api.trading_data/Withdrawals',
             proto_dot_api_dot_trading__pb2.WithdrawalsRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.WithdrawalsResponse.FromString,
+            options, channel_credentials,
+            call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
+    def Deposit(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/Deposit',
+            proto_dot_api_dot_trading__pb2.DepositRequest.SerializeToString,
+            proto_dot_api_dot_trading__pb2.DepositResponse.FromString,
+            options, channel_credentials,
+            call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
+    def Deposits(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/Deposits',
+            proto_dot_api_dot_trading__pb2.DepositsRequest.SerializeToString,
+            proto_dot_api_dot_trading__pb2.DepositsResponse.FromString,
             options, channel_credentials,
             call_credentials, compression, wait_for_ready, timeout, metadata)

@@ -18,7 +18,7 @@ def orders_subscribe_req(grpc_stub_trd_data):
         orders_sub_req = trd.OrdersSubscribeRequest(
             marketID=market, partyID=pubKey)
         ord_subs = grpc_stub_trd_data.OrdersSubscribe(
-            orders_sub_req, timeout=10)
+            orders_sub_req, timeout=20)
         return ord_subs
 
     return _orders_subscribe_req
@@ -67,11 +67,15 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
         request.submission.partyID = conftest.walletsPubKeys[trader]
         # print(walletsPubKeys[trader])
         if expireInSecs:
-            request.submission.expiresAt = int(
-                grpc_stub_trd_data.GetVegaTime(
-                    Empty()).timestamp) + int(expireInSecs) \
-                                           * 1000000000  # 120000000000
-            print(request.submission.expiresAt)
+            if isinstance(expireInSecs, int):
+                request.submission.expiresAt = int(
+                    grpc_stub_trd_data.GetVegaTime(
+                        Empty()).timestamp) + int(expireInSecs) \
+                                               * 1000000000
+                # 120000000000
+            else:
+                request.submission.expiresAt = int(expireInSecs)
+            # print(request.submission.expiresAt)
         response = grpc_stub_trd.PrepareSubmitOrder(request)
         jsons = json.loads(
             MessageToJson(response,
@@ -205,7 +209,8 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
                 try:
                     grpc_stub_trd.PrepareSubmitOrder(request)
                 except grpc.RpcError as e:
-                    if e.code() == grpc.StatusCode.INTERNAL:
+                    if e.code() == grpc.StatusCode.INTERNAL or \
+                            e.code() == grpc.StatusCode.INVALID_ARGUMENT:
                         exceptionHandler.get_status_metadata(e)
                     else:
                         raise e
@@ -239,7 +244,8 @@ def Amend_Order(grpc_stub_trd, Amend_Order_Request,
         except ValueError as e:
             return str(e)
         except grpc.RpcError as e:
-            if e.code() == grpc.StatusCode.INTERNAL:
+            if e.code() == grpc.StatusCode.INTERNAL or \
+                    e.code() == grpc.StatusCode.INVALID_ARGUMENT:
                 exceptionHandler.get_status_metadata(e)
 
     return _Amend_Order
@@ -271,12 +277,12 @@ def Amend_Order_Request(grpc_stub_trd,
         if timeInForce:
             request.amendment.timeInForce = conftest.tifDict.get(timeInForce)
         if expireInSecs:
-            if expireInSecs == 0:
-                request.amendment.expiresAt.value = 0
-            else:
-                newexpirytime = AddSubVegaTime(expireInSecs)
-                print(newexpirytime)
-                request.amendment.expiresAt.value = newexpirytime
+            # if expireInSecs == 0:
+            #     request.amendment.expiresAt.value = 0
+            # else:
+            #     newexpirytime = AddSubVegaTime(expireInSecs)
+            #     print(newexpirytime)
+            request.amendment.expiresAt.value = int(expireInSecs)
         return request
 
     return _Amend_Order_Request
@@ -311,7 +317,8 @@ def Exception_Amend_Order(grpc_stub_trd, Amend_Order_Request,
                 # print(json_resp)
                 # assert json_resp == 'abc'
             except grpc.RpcError as e:
-                if e.code() == grpc.StatusCode.INTERNAL:
+                if e.code() == grpc.StatusCode.INTERNAL or \
+                            e.code() == grpc.StatusCode.INVALID_ARGUMENT:
                     exceptionHandler.get_status_metadata(e)
                 else:
                     raise e
@@ -374,7 +381,8 @@ def PrepSub_Args_Order(grpc_stub_trd):
             try:
                 grpc_stub_trd.PrepareSubmitOrder(req)
             except grpc.RpcError as e:
-                if e.code() == grpc.StatusCode.INTERNAL:
+                if e.code() == grpc.StatusCode.INTERNAL or \
+                            e.code() == grpc.StatusCode.INVALID_ARGUMENT:
                     exceptionHandler.get_status_metadata(e)
                 else:
                     raise e
@@ -461,14 +469,17 @@ def CheckOrderOnStream(orders_subscribe_req,
                                 ordStream.orders[i].version == int(amendVer), \
                                 "Order version not set"
                         return ordStream.orders[i].id
-                break
+                assert False,\
+                    "Order ref.: {} not found on the stream".format(ordRef)
+                # break
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-                order = Get_Order_ByRef(ordRef)
-                print(order)
-                if 'id' in order:
-                    return order['id']
-                return None
+                # order = Get_Order_ByRef(ordRef)
+                # print(order)
+                # if 'id' in order:
+                #     return order['id']
+                assert False, \
+                    "Order ref.: {} not found on the stream".format(ordRef)
         return None
 
     return _CheckOrderOnStream
@@ -640,8 +651,6 @@ def GetOrdersByParty(grpc_stub_trd_data):
     def _GetOrdsByParty(party_id):
         request = trd.OrdersByPartyRequest(
             partyID=conftest.walletsPubKeys[party_id])
-        print("pubkey for party: ", party_id, " : ",
-              conftest.walletsPubKeys[party_id])
         response = grpc_stub_trd_data.OrdersByParty(request)
         jsons = json.loads(
             MessageToJson(
@@ -649,3 +658,37 @@ def GetOrdersByParty(grpc_stub_trd_data):
         return jsons
 
     return _GetOrdsByParty
+
+
+@pytest.fixture(scope='module')
+def VegaOrder():
+    def _VegaOrder(marketId=None,
+                   price=None,  size=None):
+        vo = vega.Order()
+        vo.marketID = marketId
+        vo.size = size
+        vo.price = price
+        return vo
+    return _VegaOrder
+
+
+@pytest.fixture(scope='module')
+def EstimateOrderFees(grpc_stub_trd_data):
+    def _EstimateFees(order):
+        request = trd.EstimateFeeRequest(order=order)
+        try:
+            response = grpc_stub_trd_data.EstimateFee(request)
+            jsons = json.loads(
+                MessageToJson(
+                    response, including_default_value_fields=True))
+            print(jsons)
+            return jsons
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL or \
+                    e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
+    return _EstimateFees

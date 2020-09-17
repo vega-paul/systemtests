@@ -401,7 +401,7 @@ def AddSubVegaTime(grpc_stub_trd_data):
                 grpc_stub_trd_data.GetVegaTime(
                     Empty()).timestamp) - abs(int(secs)) \
                       * 1000000000
-            # print(newTime)
+            print(newTime)
             return newTime
         else:
             return None

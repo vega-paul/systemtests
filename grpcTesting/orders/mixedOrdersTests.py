@@ -44,19 +44,16 @@ def setup_WalletsTests1(grpc_stub_trd,
     time.sleep(10)
     AssertMarkPrice(MarketID, '11')
     buyDepth = [{'price': '17', 'numberOfOrders': '1',
-                 'volume': '6',
-                 'cumulativeVolume': '6'}]
+                 'volume': '6'}]
     sellDepth = []
     CheckMarketDepth(marketId=MarketID,
                      buydepth=buyDepth,
                      selldepth=sellDepth)
-
-    # disabled amends - uncomment
-    # AssertLastTrade(marketId=MarketID,
-    #                 price='11',
-    #                 buyer=traders[1],
-    #                 seller=traders[6],
-    #                 size='3')
+    AssertLastTrade(marketId=MarketID,
+                    price='11',
+                    buyer=traders[1],
+                    seller=traders[6],
+                    size='3')
 
 
 @pytest.mark.parametrize(
@@ -198,9 +195,17 @@ def test_MixCancellations(Limit_Order_Submit,
                                ordtype='Limit')
     time.sleep(2)
     Cancel_Order(market=MarketID, trader=order_param[3], orderId=ordId)
-    time.sleep(3)
-    response = Get_Order_ById(ordId)
-    assert response.get('status') == conftest.statusStrD['Cancelled']
+    CheckOrderOnStream(market=MarketID,
+                       trader=order_param[3],
+                       size=order_param[0],
+                       price=order_param[1],
+                       status='Cancelled',
+                       ordRef=ord_ref_1,
+                       tforce=order_param[4],
+                       ordtype='Limit')
+    # time.sleep(3)
+    # response = Get_Order_ById(ordId)
+    # assert response.get('status') == conftest.statusStrD['Cancelled']
 
 
 @pytest.mark.parametrize(
@@ -209,7 +214,6 @@ def test_MixCancellations(Limit_Order_Submit,
      [10, 4, 'Buy', traders[7], 'GTC']),
     indirect=True
 )
-@pytest.mark.skip(reason="DisabledAmends")
 def test_MixAmends(Limit_Order_Submit,
                    CheckOrderOnStream,
                    Amend_Order,

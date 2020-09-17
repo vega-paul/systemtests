@@ -279,6 +279,9 @@ async def test_PartialFills(grpc_stub_trd_data,
                         side=order_param[38],
                         trader=order_param[39],
                         tforce=order_param[40])
+    CheckMarketData(marketId=MarketID,
+                    markPrice=20,
+                    openInterest=63)
 
 
 @pytest.mark.parametrize(
@@ -334,13 +337,12 @@ async def test_MultiWashTrades(grpc_stub_trd_data,
                        side=order_param[26],
                        trader=order_param[27],
                        tforce=order_param[28])
+    CheckMarketData(marketId=MarketID,
+                    markPrice=20,
+                    openInterest=63)
     CheckPositionsForParty(
         order_param[3], openVolume=0, unrealisedPNL=0,
         realisedPNL=0, averageEntryPrice=0)
-    CheckMarketData(marketId=MarketID,
-                    markPrice=25,
-                    openInterest=68)
-    time.sleep(3)
     infrBal = GetInfraAccountBal(pytest.VUSD_ID)
     assert infrBal == str(7), \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(7, infrBal)
@@ -367,7 +369,7 @@ async def test_MultiWashTrades(grpc_stub_trd_data,
 async def test_CheckMakeRecFees(grpc_stub_trd_data,
                                 CheckOrderOnStream,
                                 Limit_Order_Submit,
-                                CheckTradeFees,
+                                CheckTrade,
                                 Market_Order_Submit, CheckMarketAcctBal,
                                 order_param, GetInfraAccountBal,
                                 CheckBalTransfers, CheckTradeByOrderId):

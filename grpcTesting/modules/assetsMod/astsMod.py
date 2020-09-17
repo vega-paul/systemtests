@@ -148,7 +148,7 @@ def ExceptionWithdrawAsset(grpc_stub_trd):
                                 amount=None,
                                 errMsg=None):
         request = trd.PrepareWithdrawRequest(
-            withdraw=vega.Withdraw())
+            withdraw=vega.WithdrawSubmission())
         if trader:
             if trader in conftest.walletsPubKeys:
                 request.withdraw.partyID = conftest.walletsPubKeys[trader]

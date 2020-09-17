@@ -537,9 +537,9 @@ async def test_Future_Expired_Reject(grpc_stub_trd_data,
                                      CheckFinalProposalState
                                      ):
     """
-    New Market Proposal has 1 Yes Vote and can be Enacted.
-    As Future settlement date for the market is in the past
-    the proposal should be in Rejected state on Enactement.
+    New Market Proposal Future settlement date
+    for the market is in the past.
+    The proposal should be in Rejected state.
     """
     ref = conftest.stringRand(15)
     print(ref)
@@ -549,7 +549,6 @@ async def test_Future_Expired_Reject(grpc_stub_trd_data,
                         conftest.walletsPubKeys['pt_1'],
                         grpc_stub_trd_data)
     NewMarket_Proposal_Chain_Submission(
-        # errMsg='abc',
         trader='pt_1',
         ref=ref,
         tickSize=1,
@@ -562,6 +561,55 @@ async def test_Future_Expired_Reject(grpc_stub_trd_data,
         ins_quote='USD',
 
         f_maturity='2019-10-30T22:59:59Z',
+        f_asset=pytest.VUSD_ID,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5
+    )
+
+    assert GetIdAssertProposal(pprops,
+                               ref=ref,
+                               state='Rejected',
+                               partyId='pt_1') is not None
+
+
+@pytest.mark.skip("WIP")
+@pytest.mark.asyncio
+async def test_Future_ExpireBeforeClosing_Reject(
+        grpc_stub_trd_data,
+        NewMarket_Proposal_Chain_Submission,
+        Vote_Proposal_Chain_Submission,
+        GetIdAssertProposal,
+        party_prop_sub,
+        CheckFinalProposalState
+):
+    """
+    New Market Proposal Future settlement date
+    for the market expires before Closing.
+    The proposal should be in Rejected state.
+    """
+    ref = conftest.stringRand(15)
+    print(ref)
+    pprops = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        party_proposals_sub,
+                        conftest.walletsPubKeys['pt_1'],
+                        grpc_stub_trd_data)
+    NewMarket_Proposal_Chain_Submission(
+        trader='pt_1',
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=60,
+        enactTimeOffSec=60,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='USD',
+
+        f_maturity='2020-09-17T09:47:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,

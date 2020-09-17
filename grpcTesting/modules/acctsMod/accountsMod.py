@@ -38,7 +38,7 @@ def CheckBalTransfers(transfers_subscribe_req):
                            accType=None, bal=None):
 
         for tsub in tstrm:
-            print(tsub)
+            # print(tsub)
             # print(dir(tsub))
             # print(type(tsub))
             txfers = tsub.transfers
@@ -46,10 +46,10 @@ def CheckBalTransfers(transfers_subscribe_req):
                 if txfer.reference == conftest.txferTypeStrD.get(txfrRef):
                     balances = tsub.balances
                     for balance in balances:
-                        print(balance.account.owner)
-                        print(balance.account.asset)
-                        print(balance.account.type)
-                        print(balance.balance)
+                        # print(balance.account.owner)
+                        # print(balance.account.asset)
+                        # print(balance.account.type)
+                        # print(balance.balance)
                         if balance.account.asset == asset:
                             if balance.account.type == \
                                     conftest.accTypeDict.get(accType):
@@ -84,7 +84,7 @@ def GetSubStreamAcc():
     def _GetSubStreamAcc(stream, asset, acctype, bal):
         try:
             for acc in stream:
-                print(acc)
+                # print("account is: ", acc)
                 if acc.asset == asset and \
                         acc.type == conftest.accTypeDict.get(acctype):
                     if acc.balance == bal:
@@ -119,6 +119,28 @@ def CheckMarketAcctBal(grpc_stub_trd_data):
         assert checked, "No account found"
 
     return _CheckMarketAcctBal
+
+
+@pytest.fixture(scope='module')
+def GetMarketAcctBal(grpc_stub_trd_data):
+    def _GetMarketAcctBal(marketId,
+                          acctype,
+                          asset):
+        req = trd.MarketAccountsRequest(marketID=marketId,
+                                        asset=asset)
+        response = grpc_stub_trd_data.MarketAccounts(req)
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
+        for i in range(0, len(jsons['accounts'])):
+            if jsons['accounts'][i]['type'] == \
+                    conftest.accTypeStrD.get(acctype) and \
+                    jsons['accounts'][i]['asset'] == asset:
+                return int(jsons['accounts'][i]['balance'])
+        assert False, \
+            "Account type: {} not found for market: {}, asset: {}".format(
+                acctype, marketId, asset)
+
+    return _GetMarketAcctBal
 
 
 @pytest.fixture(scope='session')
@@ -185,6 +207,7 @@ def CheckTraderAcctBal(grpc_stub_trd_data):
 @pytest.fixture(scope='session')
 def GetInfraAccountBal(grpc_stub_trd_data):
     def _GetInfraAccBal(assetId):
+        time.sleep(3)
         request = trd.FeeInfrastructureAccountsRequest(asset=assetId)
         response = grpc_stub_trd_data.FeeInfrastructureAccounts(request)
         if response:

@@ -4,7 +4,7 @@ import pytest
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
 from grpcTesting import conftest
-# from grpcTesting import exceptionHandler
+import time
 
 from proto.api import (
     trading as trd
@@ -178,53 +178,89 @@ def CheckTradeByOrderId(grpc_stub_trd_data):
     return _CheckTradeByOrderId
 
 
+def TradeStreamCheck(trade, buyer=None,
+                     seller=None,
+                     price=None,
+                     size=None,
+                     bmkrFee=None,
+                     binfraFee=None,
+                     bliqFee=None,
+                     smkrFee=None,
+                     sinfraFee=None,
+                     sliqFee=None):
+    if buyer:
+        assert conftest.walletsPubKeys[buyer] == trade.buyer
+    if seller:
+        assert conftest.walletsPubKeys[seller] == trade.seller
+    if price:
+        assert price == trade.price
+    if size:
+        assert size == trade.size
+    if bmkrFee:
+        assert bmkrFee == trade.buyerFee.makerFee
+    if binfraFee:
+        assert binfraFee == \
+               trade.buyerFee.infrastructureFee
+    if bliqFee:
+        assert bliqFee == \
+               trade.buyerFee.liquidityFee
+    if smkrFee:
+        assert smkrFee == trade.sellerFee.makerFee
+    if sinfraFee:
+        assert sinfraFee == \
+               trade.sellerFee.infrastructureFee
+    if sliqFee:
+        assert sliqFee == \
+               trade.sellerFee.liquidityFee
+    return True
+
+
 @pytest.fixture(scope='module')
-def CheckTradeFees(trades_subscribe_req):
-    def _CheckTradeFees(tstrm=None,
-                        bmkrFee=None,
-                        binfraFee=None,
-                        bliqFee=None,
-                        smkrFee=None,
-                        sinfraFee=None,
-                        sliqFee=None
-                        ):
+def CheckTrade(trades_subscribe_req):
+    def _CheckTrade(tstrm=None,
+                    bOrdId=None,
+                    sOrdId=None,
+                    buyer=None,
+                    seller=None,
+                    price=None,
+                    size=None,
+                    bmkrFee=None,
+                    binfraFee=None,
+                    bliqFee=None,
+                    smkrFee=None,
+                    sinfraFee=None,
+                    sliqFee=None
+                    ):
         """
-        Checks for Fees on the stream.
+        Checks for trade data on the stream.
         """
         try:
-            checked = False
             for t in tstrm:
                 trades = t.trades
                 for trade in trades:
-                    if bmkrFee:
-                        assert bmkrFee == trade.buyerFee.makerFee
-                        checked = True
-                    if binfraFee:
-                        assert binfraFee == \
-                               trade.buyerFee.infrastructureFee
-                        checked = True
-                    if bliqFee:
-                        assert bliqFee == \
-                               trade.buyerFee.liquidityFee
-                        checked = True
-                    if smkrFee:
-                        assert smkrFee == trade.sellerFee.makerFee
-                        checked = True
-                    if sinfraFee:
-                        assert sinfraFee == \
-                               trade.sellerFee.infrastructureFee
-                        checked = True
-                    if sliqFee:
-                        assert sliqFee == \
-                               trade.sellerFee.liquidityFee
-                        checked = True
-            assert checked
+                    if bOrdId:
+                        if trade.buyOrder == bOrdId:
+                            assert TradeStreamCheck(
+                                trade, buyer, seller,
+                                price, size, bmkrFee, binfraFee,
+                                bliqFee, smkrFee, sinfraFee,
+                                sliqFee)
+                            return True
+                    elif sOrdId:
+                        if trade.sellOrder == sOrdId:
+                            assert TradeStreamCheck(
+                                trade, buyer, seller,
+                                price, size, bmkrFee, binfraFee,
+                                bliqFee, smkrFee, sinfraFee,
+                                sliqFee)
+                            return True
+                return False
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-                return None
-        return None
+                return "Trade not found on the subscription stream"
+        return "Trade not found on the subscription stream"
 
-    return _CheckTradeFees
+    return _CheckTrade
 
 
 @pytest.fixture(scope='module')
@@ -362,6 +398,29 @@ def CheckPositionsForParty(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
+def GetPartyPosition(grpc_stub_trd_data):
+    def _GetPartyPosition(trader,
+                          posFld):
+        request = trd.PositionsByPartyRequest(
+            partyID=conftest.walletsPubKeys[trader])
+        response = grpc_stub_trd_data.PositionsByParty(request)
+        jsons = json.loads(MessageToJson(response,
+                                         including_default_value_fields=True))
+        print(jsons)
+        if len(jsons['positions']) > 0:
+            if posFld in jsons['positions'][0]:
+                return jsons['positions'][0][posFld]
+            else:
+                assert False, " {} not found in {}".format(
+                    posFld, jsons['positions'][0])
+        else:
+            assert False, "{} has no positions".format(
+                conftest.walletsPubKeys[trader])
+
+    return _GetPartyPosition
+
+
+@pytest.fixture(scope='module')
 def CheckNetworkOrder(grpc_stub_trd, grpc_stub_trd_data):
     def _CheckNetworkOrder(
             partyId=None,
@@ -429,9 +488,6 @@ def MarketDepthLoop():
             assert \
                 jsons[direction][i]['volume'] \
                 == depth[i].get('volume')
-            assert \
-                jsons[direction][i]['cumulativeVolume'] \
-                == depth[i].get('cumulativeVolume')
 
     return _MarketDepthLoop
 
@@ -487,7 +543,7 @@ def AssertPositions(grpc_stub_trd_data):
                          realisedPnL=None,
                          unrealisedPnL=None):
         for pos in stream:
-            print('Position is: ', pos)
+            # print('Position is: ', pos)
             assert pos.openVolume == openVol
             assert pos.averageEntryPrice == avgEntryPrc
             assert pos.realisedPNL == realisedPnL
@@ -500,6 +556,33 @@ def AssertPositions(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
+def GetMarketData(grpc_stub_trd_data):
+    def _GetMarketData(marketId=None,
+                       marketData=None
+                       ):
+        request = trd.MarketDataByIDRequest(marketID=marketId)
+        response = grpc_stub_trd_data.MarketDataByID(request)
+        if response:
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True))
+            if marketData == 'markPrice':
+                return int(jsons['marketData']['markPrice'])
+            elif marketData == 'bestBid':
+                return int(jsons['marketData']['bestBidPrice'])
+            elif marketData == 'bestOffer':
+                return int(jsons['marketData']['bestOfferPrice'])
+            elif marketData == 'openInterest':
+                return int(jsons['marketData']['openInterest'])
+            else:
+                assert False, 'Market data: {} does not exist in: {}'.format(
+                    marketData, jsons)
+        else:
+            assert False, 'No response for MarketDataByID'
+
+    return _GetMarketData
+
+
+@pytest.fixture(scope='module')
 def CheckMarketData(grpc_stub_trd_data):
     def _CheckMarketData(marketId=None,
                          markPrice=None,
@@ -507,6 +590,7 @@ def CheckMarketData(grpc_stub_trd_data):
                          bestOffer=None,
                          openInterest=None
                          ):
+        time.sleep(4)
         request = trd.MarketDataByIDRequest(marketID=marketId)
         response = grpc_stub_trd_data.MarketDataByID(request)
         if response:
@@ -517,14 +601,8 @@ def CheckMarketData(grpc_stub_trd_data):
             assert jsons['marketData']['markPrice'] == str(markPrice)
         if bestBid:
             assert jsons['marketData']['bestBidPrice'] == str(bestBid)
-        # assert ('bestBidVolume' in
-        #         jsons['marketData'])
         if bestOffer:
             assert jsons['marketData']['bestOfferPrice'] == str(bestOffer)
-        # assert ('bestOfferVolume' in
-        #         jsons['marketData'])
-        # assert ('midPrice' in
-        #         jsons['marketData'])
         if openInterest:
             assert jsons['marketData']['openInterest'] == str(openInterest)
 
@@ -578,7 +656,7 @@ def GetFeeFactorForMarket(grpc_stub_trd_data):
                     lfee = \
                         jsons['markets'][i]['fees']['factors']['liquidityFee']
                     ifee = \
-                        jsons['markets'][i]['fees']['factors']['infrastructureFee'] # noqa E501
+                        jsons['markets'][i]['fees']['factors']['infrastructureFee']  # noqa E501
                     return float(mfee), float(lfee), float(ifee)
         return None
 

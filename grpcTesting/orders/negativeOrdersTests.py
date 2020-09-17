@@ -1,5 +1,6 @@
 import pytest
 import time
+import datetime
 from grpcTesting import conftest
 
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
@@ -163,7 +164,7 @@ def test_SubmitInvalidMarketIdOrder(Limit_Order_Submit,
                               'Margin') is None
 
 
-def test_WashGTTOrder(Limit_Order_Submit,
+def test_WashGTTOrder(Limit_Order_Submit, CheckMarketAcctBal,
                       GetMarkPrice, CheckOrderOnStream,
                       GetInfraAccountBal, Get_Order_ByRef,
                       CheckMarketData, Verify_Order):
@@ -216,6 +217,10 @@ def test_WashGTTOrder(Limit_Order_Submit,
     infrBal = GetInfraAccountBal(pytest.VUSD_ID)
     assert infrBal == str(0), \
         "InfrafeeAcc Bal. expected: 0 Got: {}".format(infrBal)
+    CheckMarketAcctBal(marketId=MarketID,
+                       acctype='Liquidity',
+                       asset=pytest.VUSD_ID,
+                       balance=0)
 
 
 @pytest.mark.parametrize(
@@ -277,7 +282,7 @@ def test_NoFundsSubmitGTTOrder(grpc_stub_trd,
                               status='Active',
                               ordRef=ord_ref_1,
                               tforce='GTT',
-                              ordtype='Limit') is not None
+                              ordtype='Limit')
     ord_ref_2 = Limit_Order_Submit(market=MarketID, size=5,
                                    price=200, side='Sell',
                                    trader=traders[1],
@@ -289,16 +294,19 @@ def test_NoFundsSubmitGTTOrder(grpc_stub_trd,
                               status='Filled',
                               ordRef=ord_ref_2,
                               tforce='GTT',
-                              ordtype='Limit') is not None
+                              ordtype='Limit')
     ordRef = Limit_Order_Submit(market=MarketID, size=5,
                                 price=100000,
                                 side='Buy',
                                 trader=ruser,
                                 tforce='GTT',
                                 expireInSecs=60)
-    time.sleep(2)
+    time.sleep(4)
     order = Get_Order_ByRef(ordRef)
+    if order is None:
+        assert False, "Not found order with ref: {}".format(ordRef)
     print(order)
+
     Verify_Order(order,
                  marketId=MarketID,
                  partyId=ruser,
@@ -333,7 +341,6 @@ def test_SubmitNegativePriceLimitOrder(Limit_Order_Submit_Exception,
     (['Buy', traders[0], 'Active'], ['Sell', traders[1], 'Filled']),
     indirect=True
 )
-@pytest.mark.skip(reason="Disabled Amends")
 def test_AmendZeroPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                 Exception_Amend_Order,
                                 order_param,
@@ -377,7 +384,6 @@ def test_AmendZeroPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
 
 @pytest.mark.parametrize("param_req", ['Buy',
                                        'Sell'])
-@pytest.mark.skip(reason="Disabled Amends")
 def test_AmendNegPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                Exception_Amend_Order,
                                Get_Order_ById,
@@ -420,7 +426,6 @@ def test_AmendNegPriceGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                  kind='Limit')
 
 
-@pytest.mark.skip(reason="Disabled Amends")
 def test_AmendExpiredGTTOrder(CheckOrderOnStream,
                               Limit_Order_Submit,
                               Amend_Order,
@@ -433,11 +438,11 @@ def test_AmendExpiredGTTOrder(CheckOrderOnStream,
     """
     ord_ref = Limit_Order_Submit(market=MarketID, size=300, price=40,
                                  side='Sell',
-                                 trader=traders[0],
+                                 trader=traders[1],
                                  tforce='GTT',
                                  expireInSecs=4)
     time.sleep(3)
-    ord_id = CheckOrderOnStream(market=MarketID, trader=traders[0],
+    ord_id = CheckOrderOnStream(market=MarketID, trader=traders[1],
                                 size=300,
                                 price=40,
                                 status='Expired',
@@ -445,34 +450,25 @@ def test_AmendExpiredGTTOrder(CheckOrderOnStream,
                                 tforce='GTT',
                                 ordtype='Limit')
     Amend_Order(market=MarketID,
-                trader=traders[0],
+                trader=traders[1],
                 orderId=ord_id,
                 price=10,
                 sizeDelta=20
                 )
-    # assert CheckOrderOnStream(market=MarketID,
-    #                           trader='test_trader_8',
-    #                           size=320,
-    #                           price=10,
-    #                           status='Expired',
-    #                           ordRef=ord_ref,
-    #                           tforce='GTT',
-    #                           ordtype='Limit') is None
     time.sleep(5)
     order = Get_Order_ById(ord_id)
     Verify_Order(order, id=ord_id,
                  marketId=MarketID,
-                 partyId=traders[0],
+                 partyId=traders[1],
                  size='300',
                  price='40',
-                 remaining='300',
+                 remaining='297',
                  tif='GTT',
                  status='Expired',
                  side='Sell',
                  kind='Limit')
 
 
-@pytest.mark.skip(reason="Disabled Amends")
 def test_AmendSizePartiallyFilledIOCOrder(CheckOrderOnStream,
                                           Limit_Order_Submit,
                                           Market_Order_Submit,
@@ -650,43 +646,6 @@ def test_PrepSubMrktOrder_UnspecifiedTiF(
                        errMsg="no value")
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/1634")
-def test_WashGTTOrdChangeKey(Limit_Order_Submit,
-                             CheckOrderOnStream,
-                             DepositAsset,
-                             GenNewWalletKey):
-    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=10,
-                                   price=38,
-                                   side='Buy',
-                                   trader=traders[0],
-                                   tforce='GTT',
-                                   expireInSecs=120)
-    assert CheckOrderOnStream(market=MarketID, trader='test_trader_8',
-                              size=10,
-                              price=38,
-                              status='Active',
-                              ordRef=ord_ref_1,
-                              tforce='GTT',
-                              ordtype='Limit') is not None
-    newpubKey = GenNewWalletKey(traders[0])
-    DepositAsset(partyId=traders[0],
-                 pubKey=newpubKey,
-                 assetId=pytest.VUSD_ID,
-                 amount=1000000)
-    ord_ref_2 = Limit_Order_Submit(market=MarketID, size=10,
-                                   price=38, side='Sell',
-                                   trader=traders[0],
-                                   tforce='GTT',
-                                   expireInSecs=120)
-    assert CheckOrderOnStream(market=MarketID, trader=traders[0],
-                              size=10,
-                              price=38,
-                              status='Stopped',
-                              ordRef=ord_ref_2,
-                              tforce='GTT',
-                              ordtype='Limit') is not None
-
-
 @pytest.mark.parametrize("param_req", ['GTC',
                                        'GTT',
                                        ],
@@ -757,3 +716,120 @@ def test_SubmitOrderNoSide(PrepSub_Args_Order):
                        tif='GTC',
                        ordType='Limit',
                        errMsg='no value has been set for the side')
+
+
+def test_InvalidTimestampGTT(grpc_stub_trd,
+                             grpc_stub_trd_data,
+                             wallet_create_auth,
+                             Limit_Order_Submit,
+                             Get_Order_ById,
+                             CheckOrderOnStream,
+                             AddSubVegaTime, Verify_Order,
+                             DepositAsset):
+    """
+    GTT order is sent with invalid format of
+    the timestamp. Order is Rejected.
+    """
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser,
+                                conftest.good_pass)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.VUSD_ID,
+                 amount=10000)
+    time.sleep(4)
+    for tst in ['tsformat', 'negts', 'hrfmt']:
+        if tst == 'tsformat':
+            expireAt = str((datetime.datetime.now() + datetime.timedelta(
+                0, 100)).strftime("%Y%m%d%H%M%S"))
+        elif tst == 'negts':
+            expireAt = str(AddSubVegaTime(-60))
+        elif tst == 'hrfmt':
+            expireAt = str((datetime.datetime.now() + datetime.timedelta(
+                0, 100)).strftime("%H%M%S"))
+        oref = Limit_Order_Submit(market=MarketID, size=5,
+                                  price=200,
+                                  side='Buy',
+                                  trader=ruser,
+                                  tforce='GTT',
+                                  expireInSecs=expireAt)
+        ord_id = CheckOrderOnStream(market=MarketID, trader=ruser,
+                                    size=5,
+                                    price=200,
+                                    status='Rejected',
+                                    ordRef=oref,
+                                    tforce='GTT',
+                                    ordtype='Limit')
+        order = Get_Order_ById(ord_id)
+        Verify_Order(order, id=ord_id,
+                     marketId=MarketID,
+                     partyId=ruser,
+                     size='5',
+                     price='200',
+                     remaining='5',
+                     tif='GTT',
+                     status='Rejected',
+                     reason='InvalidExpiryDateTime',
+                     side='Buy',
+                     kind='Limit')
+
+
+def test_NoWash_DifferentMarkets(Limit_Order_Submit, CheckMarketAcctBal,
+                                 GetMarkPrice, CheckOrderOnStream,
+                                 GetInfraAccountBal, Get_Order_ByRef,
+                                 CheckMarketData, Verify_Order):
+    """
+    Trader submits Buy order on one market
+    and Sell order on another market.
+    Both orders are Active (no Wash Trade).
+    """
+    # mprice = GetMarkPrice(MarketID)
+    ord_ref_1 = Limit_Order_Submit(market=MarketID, size=5,
+                                   price=100,
+                                   side='Buy',
+                                   trader=traders[0],
+                                   tforce='GTT',
+                                   expireInSecs=120)
+    assert CheckOrderOnStream(market=MarketID, trader=traders[0],
+                              size=5,
+                              price=100,
+                              status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GTT',
+                              ordtype='Limit') is not None
+    ord_ref_2 = Limit_Order_Submit(market=MarketID_1, size=5,
+                                   price=100, side='Sell',
+                                   trader=traders[0],
+                                   tforce='GTT',
+                                   expireInSecs=120)
+    assert CheckOrderOnStream(market=MarketID_1, trader=traders[0],
+                              size=5,
+                              price=100,
+                              status='Active',
+                              ordRef=ord_ref_2,
+                              tforce='GTT',
+                              ordtype='Limit') is not None
+    order = Get_Order_ByRef(ord_ref_1)
+    print(order)
+    Verify_Order(order,
+                 marketId=MarketID,
+                 partyId=traders[0],
+                 size='5',
+                 price='100',
+                 remaining='5',
+                 tif='GTT',
+                 status='Active',
+                 side='Buy',
+                 kind='Limit')
+    order = Get_Order_ByRef(ord_ref_2)
+    print(order)
+    Verify_Order(order,
+                 marketId=MarketID_1,
+                 partyId=traders[0],
+                 size='5',
+                 price='100',
+                 remaining='5',
+                 tif='GTT',
+                 status='Active',
+                 side='Sell',
+                 kind='Limit')

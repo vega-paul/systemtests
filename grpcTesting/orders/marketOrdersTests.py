@@ -7,9 +7,6 @@ vt_req = trd.VegaTimeResponse()
 
 # return orders_sub_req
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
-# traders = [traders[0], traders[1], traders[2], traders[3],
-#            traders[4], traders[5], traders[6],
-#            traders[7]]
 
 
 traders = []

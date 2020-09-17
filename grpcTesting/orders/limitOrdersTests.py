@@ -1,5 +1,6 @@
 import time
 import pytest
+import math
 from grpcTesting import conftest
 from proto.api import trading as trd
 
@@ -606,7 +607,7 @@ def test_ActiveGFNOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
     AssertMarkPrice(MarketID, mprice)
 
 
-@pytest.mark.skip(reason="WIP")
+# @pytest.mark.skip(reason="WIP")
 def test_OrderStoppedCloseoutLargePriceChange(
         CheckOrderOnStream, Limit_Order_Submit,
         CheckTraderAcctBal, wallet_create_auth,
@@ -617,6 +618,7 @@ def test_OrderStoppedCloseoutLargePriceChange(
     Submit Active GTT order.
     Withdraw all funds.
     Another trade updates markPrice.
+    Trader is closed out.
     Trader's order is Stopped.
     """
     ruser = conftest.stringRand(10)
@@ -725,10 +727,121 @@ def test_OrderStoppedCloseoutLargePriceChange(
                  size='5',
                  price='20',
                  remaining='5',
-                 tif='GTT',
+                 tif='GTC',
                  status='Stopped',
-                 reason='null',
+                 # reason='null',
                  side='Buy',
                  kind='Limit')
-    CheckTraderAcctBal(ruser, pytest.VUSD_ID,
+    CheckTraderAcctBal(traders[3], pytest.VUSD_ID,
                        'Margin', 0)
+    DepositAsset(partyId=traders[3],
+                 pubKey=conftest.walletsPubKeys[traders[3]],
+                 assetId=pytest.VUSD_ID,
+                 amount=10000000)
+    time.sleep(4)
+    oref = Limit_Order_Submit(market=MarketID, size=10,
+                              price=15000, side='Buy',
+                              trader=traders[3],
+                              tforce='GTT',
+                              expireInSecs=240)
+    assert CheckOrderOnStream(market=MarketID, trader=traders[3],
+                              size=10,
+                              price=15000,
+                              status='Active',
+                              ordRef=oref,
+                              tforce='GTT',
+                              ordtype='Limit') is not None
+    oref = Limit_Order_Submit(market=MarketID, size=5,
+                              price=15000, side='Buy',
+                              trader=traders[8],
+                              tforce='GTT',
+                              expireInSecs=240)
+    assert CheckOrderOnStream(market=MarketID, trader=traders[8],
+                              size=5,
+                              price=15000,
+                              status='Active',
+                              ordRef=oref,
+                              tforce='GTT',
+                              ordtype='Limit') is not None
+    oref = Limit_Order_Submit(market=MarketID, size=15,
+                              price=15000, side='Sell',
+                              trader=traders[9],
+                              tforce='GTT',
+                              expireInSecs=120)
+    assert CheckOrderOnStream(market=MarketID, trader=traders[9],
+                              size=15,
+                              price=15000,
+                              status='Filled',
+                              ordRef=oref,
+                              tforce='GTT',
+                              ordtype='Limit') is not None
+
+
+# def test_Reject_IOC_(CheckOrderOnStream, Limit_Order_Submit,
+#                      AssertMarkPrice, Get_Order_ById,
+#                      Verify_Order, CheckTradeByOrderId):
+#     """
+#     Submit IOC Limit order which although can fill fails
+#     due to Margin check fail. IOC order is Stopped.
+#     """
+#     ord_ref_1 = Limit_Order_Submit(market=MarketID, size=5, price=78,
+#                                    side='Buy',
+#                                    trader=traders[3],
+#                                    tforce='GTC')
+#     ord_id = CheckOrderOnStream(market=MarketID, trader=traders[3],
+#                                 size=5,
+#                                 price=78,
+#                                 status='Active',
+#                                 ordRef=ord_ref_1,
+#                                 tforce='GTC',
+#                                 ordtype='Limit')
+#     assert ord_id is not None
+#     oref = Limit_Order_Submit(market=MarketID, size=8, price=78, side='Sell',
+#                               trader=traders[4],
+#                               tforce='IOC')
+#     ord_id = CheckOrderOnStream(market=MarketID,
+#                                 trader=traders[4],
+#                                 size=8,
+#                                 price=78,
+#                                 status='PartiallyFilled',
+#                                 remaining=3,
+#                                 ordRef=oref,
+#                                 tforce='IOC',
+#                                 ordtype='Limit')
+#     assert ord_id is not None
+#     conftest.orders[traders[4]].append(oref)
+#     time.sleep(2)
+#     AssertMarkPrice(MarketID, '78')
+#     order = Get_Order_ById(ord_id)
+#     Verify_Order(order, id=ord_id,
+#                  marketId=MarketID,
+#                  partyId=traders[4],
+#                  size='8',
+#                  price='78',
+#                  remaining='3',
+#                  tif='IOC',
+#                  status='PartiallyFilled',
+#                  side='Sell',
+#                  kind='Limit')
+@pytest.mark.fees
+def test_CheckFeesEstimate(grpc_stub_trd_data, wallet_create_auth,
+                           GetFeeFactorForMarket,
+                           DepositAsset, EstimateOrderFees, VegaOrder):
+    """
+    User wants to find out the fees before submitting
+    an order. Calling EstimateFee method calculates the
+    correct fees.
+    """
+    (Mfee, Lfee, Ifee) = GetFeeFactorForMarket(
+        MarketID)
+    print(Mfee, Lfee, Ifee)
+    mkrFee = str(math.ceil((float(Mfee * 65000 * 7))))
+    infraFee = str(math.ceil(float(Ifee * 65000 * 7)))
+    liqFee = str(math.ceil(float(Lfee * 65000 * 7)))
+    vo = VegaOrder(marketId=MarketID,
+                   price=65000,
+                   size=7)
+    fees = EstimateOrderFees(vo)
+    assert fees['fee']['infrastructureFee'] == infraFee
+    assert fees['fee']['liquidityFee'] == liqFee
+    assert fees['fee']['makerFee'] == mkrFee

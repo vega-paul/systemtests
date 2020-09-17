@@ -22,6 +22,7 @@ def pytest_namespace():
     return {'VUSD_ID': None}
 
 
+global mdstrm
 traders = []
 for n in range(8):
     traders.append(conftest.stringRand(10))
@@ -52,16 +53,40 @@ def mdepth_sub(marketId, grpc_stub_trd_data):
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
                                 FindAssetId,
-                                DepositAsset):
+                                grpc_stub_trd_data, DepositAsset):
+    global mdstrm
     pytest.VUSD_ID = FindAssetId('VUSD')
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         conftest.walletsPubKeys[trader] = pubKey
-        print(trader)
         DepositAsset(partyId=trader,
                      pubKey=pubKey,
                      assetId=pytest.VUSD_ID,
                      amount=10000000)
+    mdstrm = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        mdepth_sub,
+                        MarketID,
+                        grpc_stub_trd_data)
+
+
+# @pytest.mark.stat
+# def test_Statistics(GetStatistics, grpc_stub_trd_data):
+#     """
+#     Checks Core statistics.
+#     """
+#     try:
+#         response = GetStatistics()
+#     except grpc.RpcError as e:
+#         if e.code() == grpc.StatusCode.INTERNAL:
+#             exceptionHandler.get_status_metadata(e)
+#         else:
+#             raise e
+#     except Exception as e:
+#         raise e
+#     if response:
+#         jsons = json.loads(
+#             MessageToJson(response, including_default_value_fields=True))
 
 
 def test_Markets(grpc_stub_trd_data):
@@ -240,6 +265,14 @@ def test_MarketDataByID(grpc_stub_trd_data):
                     jsons['marketData'])
             assert ('openInterest' in
                     jsons['marketData'])
+            assert ('auctionStart' in
+                    jsons['marketData'])
+            assert ('auctionEnd' in
+                    jsons['marketData'])
+            assert ('indicativePrice' in
+                    jsons['marketData'])
+            assert ('indicativeVolume' in
+                    jsons['marketData'])
         else:
             assert False
 
@@ -314,6 +347,34 @@ def test_MarketDepthEmpty(grpc_stub_trd_data,
         CheckMarketDepth(marketId=market,
                          buydepth=[],
                          selldepth=[])
+
+
+def test_MarketDepthRejectedOrder(Cancel_Order,
+                                  CheckOrderOnStream,
+                                  Get_Order_ById,
+                                  grpc_stub_trd_data,
+                                  Limit_Order_Submit,
+                                  CheckMarketDepth):
+    """
+    MarketDepth is empty as all of the orders
+    are Rejected.
+    """
+    for i in range(1, 3):
+        Limit_Order_Submit(market=MarketID,
+                           size=200000,
+                           price=100000 * i,
+                           side='Buy',
+                           trader=traders[0],
+                           tforce='GTC')
+    for i in range(1, 3):
+        Limit_Order_Submit(market=MarketID,
+                           size=200000,
+                           price=100000 * i,
+                           side='Sell',
+                           trader=traders[1],
+                           tforce='GTC')
+    time.sleep(4)
+    CheckMarketDepth(marketId=MarketID)
 
 
 def test_MarketDepthExpiredOrder(wallet_create_auth,
@@ -391,10 +452,14 @@ def test_MarketDepthCancelOrder(Cancel_Order,
                                ordtype='Limit')
     assert isinstance(ordId, str)
     Cancel_Order(market=MarketID, trader=traders[0], orderId=ordId)
-    time.sleep(2)
-    response = Get_Order_ById(ordId)
-    assert response.get('status') == conftest.statusStrD['Cancelled']
-    time.sleep(4)
+    CheckOrderOnStream(market=MarketID,
+                       trader=traders[0],
+                       size=10,
+                       price=38,
+                       status='Cancelled',
+                       ordRef=ord_ref,
+                       tforce='GTT',
+                       ordtype='Limit')
     CheckMarketDepth(marketId=MarketID)
 
 
@@ -415,8 +480,7 @@ def test_MarketDepthSellOnly(grpc_stub_trd_data,
         expireInSecs=120)
     time.sleep(4)
     sellDepth = [{'price': '30', 'numberOfOrders': '1',
-                  'volume': '5',
-                  'cumulativeVolume': '5'}]
+                  'volume': '5'}]
     CheckMarketDepth(marketId=MarketID,
                      selldepth=sellDepth)
     Limit_Order_Submit(
@@ -446,8 +510,7 @@ def test_MarketDepthBuyOnly(grpc_stub_trd_data,
         expireInSecs=120)
     time.sleep(4)
     buyDepth = [{'price': '29', 'numberOfOrders': '1',
-                 'volume': '7',
-                 'cumulativeVolume': '7'}]
+                 'volume': '7'}]
     CheckMarketDepth(marketId=MarketID,
                      buydepth=buyDepth)
     Limit_Order_Submit(market=MarketID, size=7,
@@ -481,11 +544,9 @@ def test_MarketDepthLevel1(grpc_stub_trd_data,
                            tforce='GTC')
     time.sleep(4)
     buyDepth = [{'price': '15', 'numberOfOrders': '2',
-                 'volume': '4',
-                 'cumulativeVolume': '4'}]
+                 'volume': '4'}]
     sellDepth = [{'price': '20', 'numberOfOrders': '2',
-                  'volume': '4',
-                  'cumulativeVolume': '4'}]
+                  'volume': '4'}]
     CheckMarketDepth(marketId=MarketID,
                      buydepth=buyDepth,
                      selldepth=sellDepth)
@@ -527,19 +588,15 @@ def test_MarketDepthLevel2(grpc_stub_trd_data,
                            tforce='GTC')
     time.sleep(4)
     buyDepth = [{'price': '10', 'numberOfOrders': '1',
-                 'volume': '2',
-                 'cumulativeVolume': '2'},
+                 'volume': '2'},
                 {'price': '5', 'numberOfOrders': '1',
-                 'volume': '2',
-                 'cumulativeVolume': '4'}
+                 'volume': '2'}
                 ]
     sellDepth = [
         {'price': '11', 'numberOfOrders': '1',
-         'volume': '2',
-         'cumulativeVolume': '2'},
+         'volume': '2'},
         {'price': '22', 'numberOfOrders': '1',
-         'volume': '2',
-         'cumulativeVolume': '4'}
+         'volume': '2'}
     ]
     CheckMarketDepth(marketId=MarketID,
                      buydepth=buyDepth,
@@ -568,7 +625,7 @@ def test_MarketBestBid(grpc_stub_trd_data,
                        side='Buy',
                        trader=traders[0],
                        tforce='GTC')
-    time.sleep(5)
+    time.sleep(7)
     request = trd.MarketDataByIDRequest(marketID=MarketID)
     response = grpc_stub_trd_data.MarketDataByID(request)
     if response:
@@ -592,7 +649,7 @@ def test_MarketBestAsk(grpc_stub_trd_data,
                        side='Sell',
                        trader=traders[1],
                        tforce='GTC')
-    time.sleep(5)
+    time.sleep(7)
     request = trd.MarketDataByIDRequest(marketID=MarketID)
     response = grpc_stub_trd_data.MarketDataByID(request)
     if response:
@@ -612,11 +669,7 @@ async def test_MarketCrossedBook(grpc_stub_trd_data,
     Checks the correctness of the MarketDepth
     as received on the stream.
     """
-    # mdstrm = await asyncio.get_event_loop(). \
-    #     run_in_executor(_executor,
-    #                     mdepth_sub,
-    #                     MarketID,
-    #                     grpc_stub_trd_data)
+    global mdstrm
     for i in range(1, 20):
         Limit_Order_Submit(market=MarketID,
                            size=2,
@@ -816,3 +869,36 @@ def test_OrderByReference(grpc_stub_trd_data,
         MessageToJson(
             response, including_default_value_fields=True))
     OrderHasAllFields(jsons)
+
+
+def test_PartyById(grpc_stub_trd_data):
+    """
+    Retrieves parties by PartyID
+    """
+    for trader in traders:
+        request = trd.PartyByIDRequest(
+            partyID=conftest.walletsPubKeys[trader])
+        response = grpc_stub_trd_data.PartyByID(request)
+        jsons = json.loads(
+            MessageToJson(
+                response, including_default_value_fields=True))
+        assert jsons['party']['id'] == conftest.walletsPubKeys[trader]
+
+
+def test_GetAllParties(wallet_create_auth, grpc_stub_trd_data):
+    """
+    Retrieves parties by PartyID
+    """
+    for m in range(1000):
+        trader = conftest.stringRand(10)
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        conftest.walletsPubKeys[trader] = pubKey
+    response = grpc_stub_trd_data.Parties(Empty())
+    jsons = json.loads(
+        MessageToJson(
+            response, including_default_value_fields=True))
+    assert len(jsons['parties']) > 0, "Parties not returned"
+    for party in jsons['parties']:
+        if party['id'] == 'network':
+            continue
+        assert party['id'] in conftest.walletsPubKeys.values()
