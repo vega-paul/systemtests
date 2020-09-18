@@ -213,7 +213,7 @@ run_tests() {
 	#	    test "$?" -gt 0 && echo 1 >"$codefile"
 	#    done
 	#else
-	find /grpcTesting /rest -path /grpcTesting/devnet -prune -o -name '*Tests.py' -print | grep -E "$file_regex" | sort | while read -r filename
+	find ./grpcTesting ./rest -path /grpcTesting/devnet -prune -o -name '*Tests.py' -print | grep -E "$file_regex" | sort | while read -r filename
 	do
 		    run_test "$filename"
 		    test "$?" -gt 0 && echo 1 >"$codefile"
@@ -270,7 +270,11 @@ init_vegatendermint() {
 
 	# Write default vega app_state to tendermint genesis file
 	genesis_json="$tendermint_dir/config/genesis.json"
-	"$vega" genesis --in-place "$genesis_json"
+	"$vega" genesis \
+		--tm-root="$tendermint_dir" \
+		--vega-wallet-path="$vegaimport_dir/$chainwallet_vega_name" \
+		--vega-wallet-passphrase="$chainwallet_vega_passphrase"
+
 	if test "$(jq -Mr .app_state "$genesis_json")" == null ; then
 		echo "Error: Failed to inject default app_state."
 		return 1
