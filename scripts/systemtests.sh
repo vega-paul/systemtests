@@ -213,7 +213,7 @@ run_tests() {
 	#	    test "$?" -gt 0 && echo 1 >"$codefile"
 	#    done
 	#else
-	find ./grpcTesting ./rest -path /grpcTesting/devnet -prune -o -name '*Tests.py' -print | grep -E "$file_regex" | sort | while read -r filename
+	find /grpcTesting /rest -path /grpcTesting/devnet -prune -o -name '*Tests.py' -print | grep -E "$file_regex" | sort | while read -r filename
 	do
 		    run_test "$filename"
 		    test "$?" -gt 0 && echo 1 >"$codefile"
