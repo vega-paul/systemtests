@@ -38,19 +38,19 @@ def CheckBalTransfers(transfers_subscribe_req):
                            accType=None, bal=None):
 
         for tsub in tstrm:
-            #print(tsub)
+            # print(tsub)
             # print(dir(tsub))
             # print(type(tsub))
             txfers = tsub.transfers
             for txfer in txfers:
                 if txfer.reference == conftest.txferTypeStrD.get(txfrRef):
-                    print(txfer)
+                    # print(txfer)
                     balances = tsub.balances
                     for balance in balances:
-                        print(balance.account.owner)
-                        print(balance.account.asset)
-                        print(balance.account.type)
-                        print(balance.balance)
+                        # print(balance.account.owner)
+                        # print(balance.account.asset)
+                        # print(balance.account.type)
+                        # print(balance.balance)
                         if balance.account.asset == asset:
                             if balance.account.type == \
                                     conftest.accTypeDict.get(accType):
