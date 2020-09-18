@@ -244,9 +244,9 @@ async def test_CheckFeesAggressiveSell(
     global infraFeeAccBal
     global liqFeeAccBal
     global transferStrm
-    smkrFee = float(pytest.Mfee * 100000 * 5)
-    sinfraFee = float(pytest.Ifee * 100000 * 5)
-    sliqFee = float(pytest.Lfee * 100000 * 5)
+    smkrFee = math.ceil(float(pytest.Mfee * 100000 * 5))
+    sinfraFee = math.ceil(float(pytest.Ifee * 100000 * 5))
+    sliqFee = math.ceil(float(pytest.Lfee * 100000 * 5))
     tstrm = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         trades_subscribe_req,
@@ -316,9 +316,9 @@ async def test_CheckFeesAggressiveBuy(grpc_stub_trd_data,
     """
     global infraFeeAccBal
     global liqFeeAccBal
-    bmkrFee = float(pytest.Mfee * 75000 * 5)
-    binfraFee = float(pytest.Ifee * 75000 * 5)
-    bliqFee = float(pytest.Lfee * 75000 * 5)
+    bmkrFee = math.ceil(float(pytest.Mfee * 75000 * 5))
+    binfraFee = math.ceil(float(pytest.Ifee * 75000 * 5))
+    bliqFee = math.ceil(float(pytest.Lfee * 75000 * 5))
     tstrm = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         trades_subscribe_req,
@@ -1375,15 +1375,6 @@ async def test_Amend_GTC_CheckFees(
                price=5000, size=10, smkrFee=smkrFee,
                sinfraFee=sinfraFee,
                sliqFee=sliqFee)
-    # time.sleep(3)
-    # assert CheckTradeByOrderId(
-    #     direction='sell',
-    #     orderId=ord_id,
-    #     buyer='tt_2',
-    #     seller='tt_1',
-    #     price='5000',
-    #     size='10'
-    # ) is not None
     infraFeeAccBal += sinfraFee
     liqFeeAccBal += sliqFee
     infrBal = GetInfraAccountBal(pytest.VUSD_ID)
@@ -1404,11 +1395,11 @@ def test_CheckFeesEstimate(grpc_stub_trd_data, wallet_create_auth,
     correct fees.
     """
     (Mfee, Lfee, Ifee) = GetFeeFactorForMarket(
-        pytest.MarketID)
+        MarketID)
     mkrFee = str(math.ceil((float(Mfee * 65000 * 7))))
     infraFee = str(math.ceil(float(Ifee * 65000 * 7)))
     liqFee = str(math.ceil(float(Lfee * 65000 * 7)))
-    vo = VegaOrder(marketId=pytest.MarketID,
+    vo = VegaOrder(marketId=MarketID,
                    price=65000,
                    size=7)
     fees = EstimateOrderFees(vo)
