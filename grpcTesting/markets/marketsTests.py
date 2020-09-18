@@ -50,10 +50,11 @@ def mdepth_sub(marketId, grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module', autouse=True)
-def createWallets_topUpAccounts(grpc_stub_trd,
-                                wallet_create_auth,
-                                FindAssetId,
-                                grpc_stub_trd_data, DepositAsset):
+@pytest.mark.asyncio
+async def createWallets_topUpAccounts(grpc_stub_trd,
+                                      wallet_create_auth,
+                                      FindAssetId,
+                                      grpc_stub_trd_data, DepositAsset):
     global mdstrm
     pytest.VUSD_ID = FindAssetId('VUSD')
     for trader in traders:

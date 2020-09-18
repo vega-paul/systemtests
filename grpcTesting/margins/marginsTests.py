@@ -43,16 +43,34 @@ def acct_sub(market, pubKey, asset, accttype, grpc_stub_trd_data):
         accounts_sub_req, timeout=20)
 
 
+def party_positions_sub(pubKey, grpc_stub_trd_data):
+    ppos_req = trd.PositionsSubscribeRequest(
+        partyID=pubKey)
+    return grpc_stub_trd_data.PositionsSubscribe(
+        ppos_req, timeout=10)
+
+
+def mdata_sub(marketId, grpc_stub_trd_data):
+    mdata_sub_req = trd.MarketsDataSubscribeRequest(
+        marketID=marketId)
+    return grpc_stub_trd_data.MarketsDataSubscribe(
+        mdata_sub_req, timeout=120)
+
+
 traders = []
 for n in range(9):
     traders.append(conftest.stringRand(10))
 
+global mdstream
 
+
+@pytest.mark.asyncio
 @pytest.fixture(scope='module', autouse=True)
-def createWallets_topUpAccounts(grpc_stub_trd,
-                                wallet_create_auth,
-                                FindAssetId,
-                                DepositAsset):
+async def createWallets_topUpAccounts(grpc_stub_trd,
+                                      wallet_create_auth,
+                                      FindAssetId,
+                                      grpc_stub_trd_data, DepositAsset):
+    global mdstream
     pytest.VUSD_ID = FindAssetId('VUSD')
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -62,6 +80,11 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                      pubKey=pubKey,
                      assetId=pytest.VUSD_ID,
                      amount=10000000)
+    mdstream = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        mdata_sub,
+                        MarketID,
+                        grpc_stub_trd_data)
 
 
 def test_NoMarginAcctsIfNoOrders(grpc_stub_trd_data):
@@ -141,19 +164,19 @@ async def test_ReleaseMarginOnZeroPosSubmit(
                               status='Active',
                               ordRef=ord_ref_1,
                               tforce='GTC',
-                              ordtype='Limit') is not None
-    Limit_Order_Submit(market=MarketID, size=19,
-                       price=25, side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
+                              ordtype='Limit')
+    oref = Limit_Order_Submit(market=MarketID, size=19,
+                              price=25, side='Sell',
+                              trader=traders[1],
+                              tforce='GTC')
     assert CheckOrderOnStream(market=MarketID,
-                              trader=traders[0],
+                              trader=traders[1],
                               size=19,
                               price=25,
                               status='Filled',
-                              ordRef=ord_ref_1,
+                              ordRef=oref,
                               tforce='GTC',
-                              ordtype='Limit') is not None
+                              ordtype='Limit')
     # time.sleep(2)
     # AssertMarkPrice(MarketID, '25')
     # mlevs = await asyncio.get_event_loop(). \
@@ -238,16 +261,16 @@ async def test_ReleaseMarginOnZeroPosAmend(
                               ordRef=ord_ref_1,
                               tforce='GTC',
                               ordtype='Limit') is not None
-    Limit_Order_Submit(market=MarketID, size=19,
-                       price=25, side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
+    oref = Limit_Order_Submit(market=MarketID, size=19,
+                              price=25, side='Sell',
+                              trader=traders[1],
+                              tforce='GTC')
     assert CheckOrderOnStream(market=MarketID,
-                              trader=traders[0],
+                              trader=traders[1],
                               size=19,
                               price=25,
                               status='Filled',
-                              ordRef=ord_ref_1,
+                              ordRef=oref,
                               tforce='GTC',
                               ordtype='Limit') is not None
     accs = await asyncio.get_event_loop(). \
@@ -508,3 +531,214 @@ async def test_MultiMarketTradeMargin(grpc_stub_trd_data, CheckOrderOnStream,
                          initMargin=2001,
                          searchLev=1834,
                          collRelLev=2335)
+
+
+def test_StoppedFOK_NonMatch(Market_Order_Submit, CheckOrderOnStream):
+    """
+    User submits FOK Market order which is not matched
+    immediately. Order is Stopped.
+    """
+    ord_ref = Market_Order_Submit(market=MarketID, size=50,
+                                  side='Buy',
+                                  trader=traders[0],
+                                  tforce='FOK')
+    assert CheckOrderOnStream(market=MarketID,
+                              trader=traders[0],
+                              ordRef=ord_ref,
+                              size=50,
+                              status='Stopped',
+                              tforce='FOK',
+                              ordtype='Market')
+
+
+def test_RejectedFOK_MarginCheckFail(Market_Order_Submit, CheckOrderOnStream):
+    """
+    User submits FOK Market order which is too big in size.
+    Margin check fails and order is Rejected.
+    """
+    ord_ref = Market_Order_Submit(market=MarketID, size=2500000000,
+                                  side='Buy',
+                                  trader=traders[0],
+                                  tforce='FOK')
+    assert CheckOrderOnStream(market=MarketID,
+                              trader=traders[0],
+                              ordRef=ord_ref,
+                              size=2500000000,
+                              status='Rejected',
+                              tforce='FOK',
+                              ordtype='Market',
+                              reason='MarginCheckFailed'
+                              ) is not None
+
+
+@pytest.mark.asyncio
+async def test_FilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
+                              grpc_stub_trd_data, CheckOrderOnStream,
+                              AssertPositions, CheckSubMarginLevels,
+                              CheckMrktDataStream):
+    """
+    User submits FOK Market order which is matched
+    immediately. Order is Filled.
+    Trader position is updated and markPrice.
+    """
+    global mdstream
+    mlevs = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        marginlevs_sub,
+                        MarketID,
+                        conftest.walletsPubKeys[traders[5]],
+                        grpc_stub_trd_data)
+    pos_sub_1 = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        party_positions_sub,
+                        conftest.walletsPubKeys[traders[5]],
+                        grpc_stub_trd_data)
+    Limit_Order_Submit(market=MarketID, size=5,
+                       price=100,
+                       side='Buy',
+                       trader=traders[5],
+                       tforce='GTC')
+    CheckSubMarginLevels(mlevs, asset=pytest.VUSD_ID,
+                         initMargin=31578)
+    ord_ref = Market_Order_Submit(market=MarketID, size=5,
+                                  side='Sell',
+                                  trader=traders[0],
+                                  tforce='FOK')
+    assert CheckOrderOnStream(market=MarketID,
+                              trader=traders[0],
+                              ordRef=ord_ref,
+                              size=5,
+                              status='Filled',
+                              tforce='FOK',
+                              ordtype='Market') is not None
+    AssertPositions(pos_sub_1,
+                    partyId=traders[5],
+                    openVol=1,
+                    avgEntryPrc=100,
+                    realisedPnL=0,
+                    unrealisedPnL=0)
+    CheckMrktDataStream(mdstream, markPrice=100, openInt=9)
+
+
+def test_StoppedFOK_MatchPartially(Market_Order_Submit, Limit_Order_Submit,
+                                   CheckOrderOnStream, AssertMarkPrice):
+    """
+    User submits FOK Market order which is matched
+    partially by another order. Order is Stopped.
+    """
+    Limit_Order_Submit(market=MarketID, size=15,
+                       price=11,
+                       side='Buy',
+                       trader=traders[5],
+                       tforce='GTC')
+    ord_ref = Market_Order_Submit(market=MarketID, size=800,
+                                  side='Sell',
+                                  trader=traders[0],
+                                  tforce='FOK')
+    assert CheckOrderOnStream(market=MarketID,
+                              trader=traders[0],
+                              ordRef=ord_ref,
+                              size=800,
+                              status='Stopped',
+                              tforce='FOK',
+                              ordtype='Market') is not None
+    AssertMarkPrice(MarketID, '100')
+
+
+def test_StoppedIOC_NonMatch(CheckOrderOnStream,
+                             Market_Order_Submit,
+                             AssertMarkPrice):
+    """
+    User submits IOC Market order which is not matched
+    by another order. Order is Stopped.
+    """
+    ord_ref = Market_Order_Submit(market=MarketID, size=100,
+                                  side='Buy',
+                                  trader=traders[1],
+                                  tforce='IOC')
+    assert CheckOrderOnStream(market=MarketID,
+                              trader=traders[1],
+                              ordRef=ord_ref,
+                              size=100,
+                              status='Stopped',
+                              tforce='IOC',
+                              ordtype='Market') is not None
+    # conftest.orders[traders[1]].append(ord_ref)
+    AssertMarkPrice(MarketID, '100')
+
+
+def test_StoppedIOC_PartialMatch(CheckOrderOnStream, Market_Order_Submit,
+                                 AssertMarkPrice):
+    """
+    User submits IOC Market order which is partially matched
+    by another order. Order is Partially matched.
+    """
+    ord_ref = Market_Order_Submit(market=MarketID, size=100,
+                                  side='Buy',
+                                  trader=traders[1],
+                                  tforce='IOC')
+    Market_Order_Submit(market=MarketID, size=14,
+                        side='Sell',
+                        trader=traders[0],
+                        tforce='FOK')
+
+    assert CheckOrderOnStream(market=MarketID,
+                              trader=traders[1],
+                              ordRef=ord_ref,
+                              size=100,
+                              status='Stopped',
+                              tforce='IOC',
+                              ordtype='Market') is not None
+    # conftest.orders[traders[1]].append(ord_ref)
+    # AssertMarkPrice(MarketID, '100')
+
+
+def test_RejectedIOC_MarginCheckFail(CheckOrderOnStream,
+                                     Market_Order_Submit,
+                                     AssertMarkPrice):
+    """
+    User submits IOC Market order which is Rejected
+    as it fails Margin check.
+    """
+    ord_ref = Market_Order_Submit(market=MarketID,
+                                  size=100000000000,
+                                  side='Buy',
+                                  trader=traders[1],
+                                  tforce='IOC')
+    assert CheckOrderOnStream(market=MarketID,
+                              trader=traders[1],
+                              ordRef=ord_ref, size=100000000000,
+                              status='Rejected',
+                              tforce='IOC',
+                              ordtype='Market',
+                              reason='MarginCheckFailed'
+                              ) is not None
+    # conftest.orders[traders[1]].append(ord_ref)
+    AssertMarkPrice(MarketID, '11')
+
+
+def test_FilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
+                        Market_Order_Submit, AssertMarkPrice):
+    """
+    User submits IOC Market order which is matched
+    immediately. Order is immediately Filled.
+    """
+    Limit_Order_Submit(market=MarketID, size=5,
+                       price=15,
+                       side='Buy',
+                       trader=traders[5],
+                       tforce='GTC')
+
+    ord_ref = Market_Order_Submit(market=MarketID,
+                                  size=5,
+                                  side='Sell',
+                                  trader=traders[0],
+                                  tforce='IOC')
+    assert CheckOrderOnStream(market=MarketID,
+                              trader=traders[0],
+                              status='Filled',
+                              tforce='IOC',
+                              ordtype='Market',
+                              ordRef=ord_ref, size=5) is not None
+    time.sleep(2)
+    AssertMarkPrice(MarketID, '15')

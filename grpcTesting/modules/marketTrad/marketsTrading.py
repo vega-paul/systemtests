@@ -69,8 +69,16 @@ def CheckSubMarginLevels():
                 if collRelLev:
                     if int(lev.collateralReleaseLevel) == collRelLev:
                         collev = True
-            if initm and maintm and srchlev and collev:
-                return True
+                if initm and maintm and srchlev and collev:
+                    return True
+                elif initm:
+                    return True
+                elif maintm:
+                    return True
+                elif collev:
+                    return True
+                elif srchlev:
+                    return True
         return False
 
     return _CheckMarginLevels
@@ -544,10 +552,10 @@ def AssertPositions(grpc_stub_trd_data):
                          unrealisedPnL=None):
         for pos in stream:
             # print('Position is: ', pos)
-            assert pos.openVolume == openVol
-            assert pos.averageEntryPrice == avgEntryPrc
-            assert pos.realisedPNL == realisedPnL
-            assert pos.unrealisedPNL == unrealisedPnL
+            assert pos.openVolume == int(openVol)
+            assert pos.averageEntryPrice == int(avgEntryPrc)
+            assert pos.realisedPNL == int(realisedPnL)
+            assert pos.unrealisedPNL == int(unrealisedPnL)
             assert pos.partyID == conftest.walletsPubKeys[partyId]
             return True
         return None
@@ -607,6 +615,50 @@ def CheckMarketData(grpc_stub_trd_data):
             assert jsons['marketData']['openInterest'] == str(openInterest)
 
     return _CheckMarketData
+
+
+@pytest.fixture(scope='module')
+def CheckMrktDataStream(grpc_stub_trd_data):
+    def _MrktDataStream(stream=None,
+                        markPrice=None,
+                        bbPrice=None,
+                        bbVol=None,
+                        boPrice=None,
+                        boVol=None,
+                        auctStart=None,
+                        auctEnd=None,
+                        indPrice=None,
+                        indVol=None,
+                        mrktStatus=None,
+                        openInt=None):
+        for md in stream:
+            print('MData is: ', md)
+            if markPrice:
+                if md.markPrice == markPrice:
+                    if bbPrice:
+                        assert md.bestBidPrice == bbPrice
+                    if bbVol:
+                        assert md.bestBidVolume == bbVol
+                    if boPrice:
+                        assert md.bestOfferPrice == boPrice
+                    if boVol:
+                        assert md.bestOfferVolume == boVol
+                    if mrktStatus:
+                        assert md.marketState == mrktStatus
+                    if openInt:
+                        assert md.openInterest == openInt
+                    if auctStart:
+                        assert md.auctStart == auctStart
+                    if auctEnd:
+                        assert md.auctEnd == auctEnd
+                    if indPrice:
+                        assert md.indicativePrice == indPrice
+                    if indVol:
+                        assert md.indicativeVolume == indVol
+                    return True
+        return None
+
+    return _MrktDataStream
 
 
 @pytest.fixture(scope='module')

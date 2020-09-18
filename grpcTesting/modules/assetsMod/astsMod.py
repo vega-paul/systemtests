@@ -62,7 +62,7 @@ def FindAssetId(grpc_stub_trd_data):
             for i in range(0, len(jsons.get('assets'))):
                 if symbol == jsons['assets'][i]['symbol']:
                     return jsons['assets'][i]['ID']
-            return None
+            assert False, "No Asset for symbol: {}".format(symbol)
         else:
             assert False, 'Unable to get list of Vega Assets'
 

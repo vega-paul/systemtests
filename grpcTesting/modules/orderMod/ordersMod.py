@@ -469,8 +469,9 @@ def CheckOrderOnStream(orders_subscribe_req,
                                 ordStream.orders[i].version == int(amendVer), \
                                 "Order version not set"
                         return ordStream.orders[i].id
-                assert False,\
-                    "Order ref.: {} not found on the stream".format(ordRef)
+                break
+                # assert False,\
+                #     "Order ref.: {} not found on the stream".format(ordRef)
                 # break
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
