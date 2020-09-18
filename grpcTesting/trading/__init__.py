@@ -1,4 +1,3 @@
-from . import positionsTests as positions
-from . import tradesTests as trades
+from . import contTradingTests as trades
 
-__all__ = ["positions", "trades"]
+__all__ = ["trades"]

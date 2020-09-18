@@ -720,7 +720,6 @@ def test_GetOrderByMarketAndId(rp_logger,
     Retrieve order using OrderByMarketID
     and check fields and values.
     """
-    print(traders[0])
     rp_logger.info("Step1. Submit GTC Limit Order")
     ord_ref = Limit_Order_Submit(market=MarketID,
                                  size=order_param[0],
