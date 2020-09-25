@@ -418,11 +418,8 @@ def test_Deposit_BuiltIn_AmtGreatMaxDep(wallet_create_auth, DepositAsset):
 
 
 def test_Deposit_NotEnactedAsset(
-        wallet_create_auth, grpc_stub_trd_data,
-        NewMarket_Proposal_Chain_Submission,
-        Vote_Proposal_Chain_Submission,
-        DepositAsset, GetIdAssertProposal,
-        Vote_Registered_Proposal
+        wallet_create_auth,
+        DepositAsset
 ):
     """
     User tries to deposit the Declined, Open, Passed Asset.
@@ -445,9 +442,10 @@ def test_Deposit_NotEnactedAsset(
         assert 'asset was not found' in response
 
 
-def test_Withdraw_Enacted_BuiltIn_Asset(wallet_create_auth,
+def test_Withdraw_Enacted_BuiltIn_Asset(grpc_stub_trd_data,
+                                        wallet_create_auth,
                                         WithdrawAsset,
-                                        GetAccBalance,
+                                        AccSubStream,
                                         DepositAsset):
     """
     Withdraw funds of the newly created (Enacted) Asset
@@ -456,21 +454,33 @@ def test_Withdraw_Enacted_BuiltIn_Asset(wallet_create_auth,
     pubKey = wallet_create_auth(ruser,
                                 conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
+    accs = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        conftest.acc_sub,
+                        '!',
+                        conftest.walletsPubKeys[ruser],
+                        pytest.AssetID_Enacted,
+                        'General',
+                        grpc_stub_trd_data)
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=200)
+    assert AccSubStream(accs, pytest.AssetID_Enacted, 'General') == 200, \
+        "General acc bal for asset: {} not set to 200".format(
+            pytest.AssetID_Enacted)
     WithdrawAsset(trader=ruser,
                   assetId=pytest.AssetID_Enacted,
                   amount=100)
-    assert GetAccBalance(market='!',
-                         trader=ruser,
-                         asset=pytest.AssetID_Enacted) == 100
+    assert AccSubStream(accs, pytest.AssetID_Enacted, 'General') == 100, \
+        "General acc bal for asset: {} not set to 100".format(
+            pytest.AssetID_Enacted)
 
 
-def test_Withdraw_VOTE_BuiltIn_Asset(wallet_create_auth,
+def test_Withdraw_VOTE_BuiltIn_Asset(grpc_stub_trd_data,
+                                     wallet_create_auth,
                                      DepositAsset,
-                                     GetAccBalance,
+                                     AccSubStream,
                                      WithdrawAsset):
     """
     Withdraw funds of the VOTE Asset
@@ -478,41 +488,27 @@ def test_Withdraw_VOTE_BuiltIn_Asset(wallet_create_auth,
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser,
                                 conftest.good_pass)
+    accs = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        conftest.acc_sub,
+                        '!',
+                        conftest.walletsPubKeys[ruser],
+                        'VOTE',
+                        'General',
+                        grpc_stub_trd_data)
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId='VOTE',
                  amount=100)
+    assert AccSubStream(accs, 'VOTE', 'General') == 100, \
+        "General acc bal for asset: {} not set to 100".format(
+            'VOTE')
     WithdrawAsset(trader=ruser,
                   assetId='VOTE',
                   amount=100)
-    assert GetAccBalance(market='!',
-                         trader=ruser,
-                         asset='VOTE') == 0
-
-
-def test_Withdraw_Any_BuiltIn_Asset(wallet_create_auth,
-                                    WithdrawAsset,
-                                    DepositAsset,
-                                    GetAccBalance,
-                                    GetRandomBuiltInAssetId):
-    """
-    Deposit and Withdraw funds of the random BuiltIn Asset
-    """
-    ruser = conftest.stringRand(10)
-    assetId = GetRandomBuiltInAssetId()
-    pubKey = wallet_create_auth(ruser,
-                                conftest.good_pass)
-    print(assetId)
-    DepositAsset(partyId=ruser,
-                 pubKey=pubKey,
-                 assetId=assetId,
-                 amount=200)
-    WithdrawAsset(trader=ruser,
-                  assetId=assetId,
-                  amount=100)
-    assert GetAccBalance(market='!',
-                         trader=ruser,
-                         asset=assetId) == 100
+    assert AccSubStream(accs, 'VOTE', 'General') == 0, \
+        "General acc bal for asset: {} not set to 0".format(
+            pytest.AssetID_Enacted)
 
 
 def test_Withdraw_NoFundsBuiltIn_Asset(wallet_create_auth,
@@ -554,34 +550,48 @@ def test_Withdraw_InvalidAssetId(wallet_create_auth,
                            amount=100)
 
 
-def test_Withdraw_Max_BuiltInAsset(wallet_create_auth,
-                                   WithdrawAsset,
-                                   DepositAsset,
-                                   GetAccBalance,
-                                   GetRandomBuiltInAssetId):
+@pytest.mark.asyncio
+async def test_Withdraw_Max_BuiltInAsset(grpc_stub_trd_data,
+                                         wallet_create_auth,
+                                         WithdrawAsset,
+                                         DepositAsset,
+                                         AccSubStream):
     """
     Deposit and Withdraw max amounts from the Enacted asset
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser,
                                 conftest.good_pass)
+    accs = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        conftest.acc_sub,
+                        '!',
+                        conftest.walletsPubKeys[ruser],
+                        pytest.AssetID_Enacted,
+                        'General',
+                        grpc_stub_trd_data)
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=100000000)
+    assert AccSubStream(
+        accs, pytest.AssetID_Enacted, 'General') == 100000000, \
+        "General acc bal for asset: {} not set to 100000000".format(
+            pytest.AssetID_Enacted)
     WithdrawAsset(trader=ruser,
                   assetId=pytest.AssetID_Enacted,
                   amount=100000000)
-    assert GetAccBalance(market='!',
-                         trader=ruser,
-                         asset=pytest.AssetID_Enacted) == 0
+    assert AccSubStream(
+        accs, pytest.AssetID_Enacted, 'General') == 0, \
+        "General acc bal for asset: {} not set to 0".format(
+            pytest.AssetID_Enacted)
 
 
 def test_Withdraw_GtThanMax_BuiltInAsset(wallet_create_auth,
                                          WithdrawAsset,
                                          DepositAsset,
                                          GetPartyAccountBal,
-                                         GetRandomBuiltInAssetId):
+                                         ):
     """
     Deposit max amounts for the Enacted asset.
     Withdraw maxamount + 1 for the same asset.
@@ -622,12 +632,7 @@ def test_Withdraw_NegativeAmt(wallet_create_auth,
 @pytest.mark.asyncio
 async def test_Withdraw_Declined_BuiltIn(
         wallet_create_auth,
-        WithdrawAsset,
-        NewBuiltInAsset_Proposal_Chain_Submission,
-        GetIdAssertProposal, GetAccBalance,
-        Vote_Proposal_Chain_Submission,
-        Vote_Registered_Proposal,
-        grpc_stub_trd_data):
+        WithdrawAsset, GetAccBalance):
     """
     Proposal for the Asset is Declined.
     User attempts to Withdraw asset and it fails.
@@ -648,7 +653,6 @@ async def test_Withdraw_Declined_BuiltIn(
 
 @pytest.mark.asyncio
 async def test_Withdraws_Passed_Builtin(
-        grpc_stub_trd_data,
         wallet_create_auth,
         WithdrawAsset, GetAccBalance
 ):

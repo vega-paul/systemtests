@@ -128,9 +128,9 @@ run_test() {
 		(
 			pytest_opts=()
 			pytest_opts+=("${pytest_mark_opts[@]}")
-			if [[ "$testfile" =~ "arallel" ]]; then
-				pytest_opts+=("--workers" "2")
-			fi
+#			if [[ "$testfile" =~ "arallel" ]]; then
+#				pytest_opts+=("--workers" "2")
+#			fi
 			echo "Running: pytest ${pytest_opts[*]} $testfile"
 			pytest "${pytest_opts[@]}" "$testfile"
 			echo "$?" >"$codefile"
@@ -206,18 +206,11 @@ run_tests() {
 
 	codefile="$(mktemp)"
 	echo 0 >"$codefile"
-	# if [[ "${pytest_mark_opts[@]}" =~ "must_pass_dev" ]]; then
-	#    find /grpcTesting/bvt /rest -name '*Tests.py' | grep -E "$file_regex" | sort | while read -r filename
-	#    do
-  #		    run_test "$filename"
-	#	    test "$?" -gt 0 && echo 1 >"$codefile"
-	#    done
-	#else
-	find /grpcTesting /rest -path /grpcTesting/devnet -prune -o -name '*Tests.py' -print | grep -E "$file_regex" | sort | while read -r filename
+	find /grpcTesting /rest -path /grpcTesting/devnet -prune -o -name '*_test.py' -print | grep -E "$file_regex" | sort | while read -r filename
 	do
 		    run_test "$filename"
 		    test "$?" -gt 0 && echo 1 >"$codefile"
-	    done
+	done
 	#fi
 	code="$(cat "$codefile")"
 	rm -f "$codefile"
@@ -270,11 +263,12 @@ init_vegatendermint() {
 
 	# Write default vega app_state to tendermint genesis file
 	genesis_json="$tendermint_dir/config/genesis.json"
+	# "$vega" genesis --in-place "$genesis_json"
 	"$vega" genesis \
-		--in-place \
-		--tm-root="$tendermint_dir" \
-		--vega-wallet-path="$vegaimport_dir/$chainwallet_vega_name" \
-		--vega-wallet-passphrase="$chainwallet_vega_passphrase"
+                --in-place \
+                --tm-root="$tendermint_dir" \
+                --vega-wallet-path="$vegaimport_dir/$chainwallet_vega_name" \
+                --vega-wallet-passphrase="$chainwallet_vega_passphrase"
 
 	if test "$(jq -Mr .app_state "$genesis_json")" == null ; then
 		echo "Error: Failed to inject default app_state."
@@ -290,7 +284,8 @@ init_vegatendermint() {
       "MinClose": "5s",
       "MinEnact": "5s",
       "MakerFee": "0.004",
-      "LiquidityFee": "0.3"
+      "LiquidityFee": "0.3",
+      "InfrastructureFee": "0.001"
     }
   }
 }

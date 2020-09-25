@@ -50,7 +50,7 @@ class FaucetClient(object):
         return r.text
 
 
-@pytest.fixture(scope='session')
+@pytest.fixture(scope='module')
 def FindAssetId(grpc_stub_trd_data):
     def _FindAssetId(symbol=None):
         request = trd.AssetsRequest()
@@ -135,6 +135,7 @@ def WithdrawAsset(grpc_stub_trd, GetPartyAccountBal,
         wallet_sign_submit_tnx(trader, response)
         if invalidWithdraw:
             return
+        time.sleep(2)
         assert GetPartyAccountBal(
             trader, 'General', assetId) is not None
 
@@ -168,7 +169,7 @@ def ExceptionWithdrawAsset(grpc_stub_trd):
     return _ExceptionWithdrawAsset
 
 
-@pytest.fixture(scope='session')
+@pytest.fixture(scope='module')
 def GetRandomBuiltInAssetId(grpc_stub_trd_data):
     def _GetRandomBuiltInAssetId():
         request = trd.AssetsRequest()

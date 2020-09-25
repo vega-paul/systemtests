@@ -12,14 +12,14 @@ from concurrent.futures import ThreadPoolExecutor
 _executor = ThreadPoolExecutor(200)
 
 vt_req = trd.VegaTimeResponse()
-MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
-marketList = ['LBXRA65PN4FN5HBWRI2YBCOYDG2PBGYU',
-              'RTJVFCMFZZQQLLYVSXTWEN62P6AH6OCN',
-              'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67']
+pytest.MrktID_Enacted = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 
 
 def pytest_namespace():
-    return {'VUSD_ID': None}
+    return {'AssetID_Enacted': None,
+            'MrktID_Enacted': None,
+            'MrktID_1_Enacted': None,
+            }
 
 
 global mdstrm
@@ -49,25 +49,147 @@ def mdepth_sub(marketId, grpc_stub_trd_data):
         mdepth_sub_req, timeout=180)
 
 
+def party_proposals_sub(pubKey, grpc_stub_trd_data):
+    pprop_sub_req = trd.ObservePartyProposalsRequest(
+        partyID=pubKey)
+    return grpc_stub_trd_data.ObservePartyProposals(
+        pprop_sub_req, timeout=50)
+
+
+def party_votes_sub(pubKey, grpc_stub_trd_data):
+    votes_sub_req = trd.ObservePartyVotesRequest(
+        partyID=pubKey)
+    return grpc_stub_trd_data.ObservePartyVotes(
+        votes_sub_req, timeout=10)
+
+
 @pytest.fixture(scope='module', autouse=True)
 @pytest.mark.asyncio
-async def createWallets_topUpAccounts(grpc_stub_trd,
-                                      wallet_create_auth,
-                                      FindAssetId,
-                                      grpc_stub_trd_data, DepositAsset):
+async def createWallets_topUpAccounts(
+        rp_logger, grpc_stub_trd,
+        wallet_create_auth, NewBuiltInAsset_Proposal_Chain_Submission,
+        GetIdAssertProposal, Vote_Proposal_Chain_Submission,
+        grpc_stub_trd_data, Vote_Registered_Proposal, DepositAsset,
+        CheckFinalProposalState, NewMarket_Proposal_Chain_Submission):
     global mdstrm
-    pytest.VUSD_ID = FindAssetId('VUSD')
+    # pytest.VUSD_ID = FindAssetId('VUSD')
+    for trader in traders:
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId='VOTE',
+                     amount=1000)
+        print(trader, "- ", pubKey)
+        # ENACTED Asset
+    ref = conftest.stringRand(15)
+    print(ref)
+    sym = 'GTK'
+    pprops = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        party_proposals_sub,
+                        conftest.walletsPubKeys[traders[0]],
+                        grpc_stub_trd_data)
+    rp_logger.info("Step1. Propose New Builtin Asset - GTK")
+    NewBuiltInAsset_Proposal_Chain_Submission(
+        trader=traders[0],
+        ref=ref,
+        closeTimeOffSec=30,
+        enactTimeOffSec=35,
+        validTimeOffSec=20,
+        name='George Token',
+        sym=sym,
+        totalSupply='100000000000',
+        decimals=5,
+        maxDeposit=100000000
+    )
+
+    prop_id = GetIdAssertProposal(
+        stream=pprops,
+        ref=ref,
+        state='Open',
+        partyId=traders[0])
+
+    vstrm = await asyncio.get_event_loop() \
+        .run_in_executor(_executor,
+                         party_votes_sub,
+                         conftest.walletsPubKeys[traders[1]],
+                         grpc_stub_trd_data)
+    rp_logger.info("Step2. Vote Y on proposed Asset - GTK")
+    assert Vote_Proposal_Chain_Submission(None,
+                                          trader=traders[1],
+                                          propID=prop_id,
+                                          voteYN='Y')
+    rp_logger.info("Step3. Vote another Y on proposed Asset - GTK")
+    assert Vote_Registered_Proposal(vstrm,
+                                    trader=traders[1],
+                                    propID=prop_id,
+                                    voteYN='Y')
+    rp_logger.info("Step4. Check Asset Enacted after voting closed")
+    asset_id = GetIdAssertProposal(stream=pprops,
+                                   ref=ref,
+                                   state='Enacted',
+                                   partyId=traders[0])
+    print(asset_id)
+    pytest.AssetID_Enacted = asset_id
+
+    # Enacted Market
+    ref = conftest.stringRand(15)
+    print(ref)
+    NewMarket_Proposal_Chain_Submission(
+        trader=traders[0],
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=6,
+        enactTimeOffSec=6,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='USD',
+        f_maturity='2020-12-30T22:59:59Z',
+        f_asset=pytest.AssetID_Enacted,
+        rmod_ravp=0.001,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=1.5,
+        rmodp_mu=0, dec=5
+    )
+    prop_id = GetIdAssertProposal(
+        stream=pprops,
+        ref=ref,
+        state='Open',
+        partyId=traders[0])
+
+    vstrm = await asyncio.get_event_loop() \
+        .run_in_executor(_executor,
+                         party_votes_sub,
+                         conftest.walletsPubKeys[traders[1]],
+                         grpc_stub_trd_data)
+
+    assert Vote_Proposal_Chain_Submission(None,
+                                          trader=traders[2],
+                                          propID=prop_id,
+                                          voteYN='Y')
+    assert Vote_Registered_Proposal(vstrm,
+                                    trader=traders[2],
+                                    propID=prop_id,
+                                    voteYN='Y')
+    assert CheckFinalProposalState(ref=ref,
+                                   state='Enacted',
+                                   partyId=traders[0]) is not None
+    pytest.MrktID_Enacted = prop_id
+    pytest.ProposalID_Enacted = prop_id
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         conftest.walletsPubKeys[trader] = pubKey
         DepositAsset(partyId=trader,
                      pubKey=pubKey,
-                     assetId=pytest.VUSD_ID,
+                     assetId=pytest.AssetID_Enacted,
                      amount=10000000)
     mdstrm = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         mdepth_sub,
-                        MarketID,
+                        pytest.MrktID_Enacted,
                         grpc_stub_trd_data)
 
 
@@ -242,6 +364,21 @@ def test_MarketDataByID(grpc_stub_trd_data):
         Gets MarketDataByID and checks
         that all fields are present.
         """
+    marketList = []
+    try:
+        response = grpc_stub_trd_data.Markets(Empty())
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+    if response:
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
+        for i in range(0, len(jsons['markets'])):
+            marketList.append(jsons['markets'][i]['id'])
     for market in marketList:
         request = trd.MarketDataByIDRequest(marketID=market)
         response = grpc_stub_trd_data.MarketDataByID(request)
@@ -283,6 +420,21 @@ def test_GetMarketsByID(grpc_stub_trd_data):
     Gets all markets with MarketByID and checks
     that all fields are present.
     """
+    marketList = []
+    try:
+        response = grpc_stub_trd_data.Markets(Empty())
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+    if response:
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
+        for i in range(0, len(jsons['markets'])):
+            marketList.append(jsons['markets'][i]['id'])
     for market in marketList:
         request = trd.MarketByIDRequest(marketID=market)
         response = grpc_stub_trd_data.MarketByID(request)
@@ -339,21 +491,17 @@ def test_GetMarketsByID(grpc_stub_trd_data):
             assert False
 
 
-def test_MarketDepthEmpty(grpc_stub_trd_data,
-                          CheckMarketDepth):
+def test_MarketDepthEmpty(
+        CheckMarketDepth):
     """
     Checks MarketDepth is empty when no trades.
     """
-    for market in marketList:
-        CheckMarketDepth(marketId=market,
-                         buydepth=[],
-                         selldepth=[])
+    CheckMarketDepth(marketId=pytest.MrktID_Enacted,
+                     buydepth=[],
+                     selldepth=[])
 
 
-def test_MarketDepthRejectedOrder(Cancel_Order,
-                                  CheckOrderOnStream,
-                                  Get_Order_ById,
-                                  grpc_stub_trd_data,
+def test_MarketDepthRejectedOrder(
                                   Limit_Order_Submit,
                                   CheckMarketDepth):
     """
@@ -361,26 +509,24 @@ def test_MarketDepthRejectedOrder(Cancel_Order,
     are Rejected.
     """
     for i in range(1, 3):
-        Limit_Order_Submit(market=MarketID,
-                           size=200000,
-                           price=100000 * i,
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                           size=20000000000,
+                           price=1000000000 * i,
                            side='Buy',
                            trader=traders[0],
                            tforce='GTC')
     for i in range(1, 3):
-        Limit_Order_Submit(market=MarketID,
-                           size=200000,
-                           price=100000 * i,
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                           size=20000000000,
+                           price=1000000000 * i,
                            side='Sell',
                            trader=traders[1],
                            tforce='GTC')
     time.sleep(4)
-    CheckMarketDepth(marketId=MarketID)
+    CheckMarketDepth(marketId=pytest.MrktID_Enacted)
 
 
-def test_MarketDepthExpiredOrder(wallet_create_auth,
-                                 grpc_stub_trd,
-                                 grpc_stub_trd_data,
+def test_MarketDepthExpiredOrder(
                                  Limit_Order_Submit,
                                  CheckMarketDepth):
     """
@@ -388,7 +534,7 @@ def test_MarketDepthExpiredOrder(wallet_create_auth,
     are Expired.
     """
     Limit_Order_Submit(
-        market=MarketID,
+        market=pytest.MrktID_Enacted,
         size=15,
         price=33,
         side='Buy',
@@ -396,12 +542,10 @@ def test_MarketDepthExpiredOrder(wallet_create_auth,
         tforce='GTT',
         expireInSecs=2)
     time.sleep(4)
-    CheckMarketDepth(marketId=MarketID)
+    CheckMarketDepth(marketId=pytest.MrktID_Enacted)
 
 
-def test_MarketDepthEmptyFilledOrder(wallet_create_auth,
-                                     grpc_stub_trd,
-                                     grpc_stub_trd_data,
+def test_MarketDepthEmptyFilledOrder(
                                      Limit_Order_Submit,
                                      CheckMarketDepth):
     """
@@ -409,27 +553,25 @@ def test_MarketDepthEmptyFilledOrder(wallet_create_auth,
     are Filled.
     """
     Limit_Order_Submit(
-        market=MarketID, size=10,
+        market=pytest.MrktID_Enacted, size=10,
         price=38,
         side='Buy',
         trader=traders[0],
         tforce='GTT',
         expireInSecs=120)
     Limit_Order_Submit(
-        market=MarketID, size=10,
+        market=pytest.MrktID_Enacted, size=10,
         price=38,
         side='Sell',
         trader=traders[1],
         tforce='GTT',
         expireInSecs=120)
     time.sleep(4)
-    CheckMarketDepth(marketId=MarketID)
+    CheckMarketDepth(marketId=pytest.MrktID_Enacted)
 
 
 def test_MarketDepthCancelOrder(Cancel_Order,
                                 CheckOrderOnStream,
-                                Get_Order_ById,
-                                grpc_stub_trd_data,
                                 Limit_Order_Submit,
                                 CheckMarketDepth):
     """
@@ -437,13 +579,13 @@ def test_MarketDepthCancelOrder(Cancel_Order,
     are Cancelled.
     """
     ord_ref = Limit_Order_Submit(
-        market=MarketID, size=10,
+        market=pytest.MrktID_Enacted, size=10,
         price=38,
         side='Buy',
         trader=traders[0],
         tforce='GTT',
         expireInSecs=120)
-    ordId = CheckOrderOnStream(market=MarketID,
+    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
                                trader=traders[0],
                                size=10,
                                price=38,
@@ -452,8 +594,9 @@ def test_MarketDepthCancelOrder(Cancel_Order,
                                tforce='GTT',
                                ordtype='Limit')
     assert isinstance(ordId, str)
-    Cancel_Order(market=MarketID, trader=traders[0], orderId=ordId)
-    CheckOrderOnStream(market=MarketID,
+    Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[0],
+                 orderId=ordId)
+    CheckOrderOnStream(market=pytest.MrktID_Enacted,
                        trader=traders[0],
                        size=10,
                        price=38,
@@ -461,10 +604,10 @@ def test_MarketDepthCancelOrder(Cancel_Order,
                        ordRef=ord_ref,
                        tforce='GTT',
                        ordtype='Limit')
-    CheckMarketDepth(marketId=MarketID)
+    CheckMarketDepth(marketId=pytest.MrktID_Enacted)
 
 
-def test_MarketDepthSellOnly(grpc_stub_trd_data,
+def test_MarketDepthSellOnly(
                              Limit_Order_Submit,
                              CheckMarketDepth):
     """
@@ -472,7 +615,7 @@ def test_MarketDepthSellOnly(grpc_stub_trd_data,
     orders in the book
     """
     Limit_Order_Submit(
-        market=MarketID,
+        market=pytest.MrktID_Enacted,
         size=5,
         price=30,
         side='Sell',
@@ -482,10 +625,10 @@ def test_MarketDepthSellOnly(grpc_stub_trd_data,
     time.sleep(4)
     sellDepth = [{'price': '30', 'numberOfOrders': '1',
                   'volume': '5'}]
-    CheckMarketDepth(marketId=MarketID,
+    CheckMarketDepth(marketId=pytest.MrktID_Enacted,
                      selldepth=sellDepth)
     Limit_Order_Submit(
-        market=MarketID,
+        market=pytest.MrktID_Enacted,
         size=5,
         price=30,
         side='Buy',
@@ -494,7 +637,7 @@ def test_MarketDepthSellOnly(grpc_stub_trd_data,
         expireInSecs=120)
 
 
-def test_MarketDepthBuyOnly(grpc_stub_trd_data,
+def test_MarketDepthBuyOnly(
                             Limit_Order_Submit,
                             CheckMarketDepth):
     """
@@ -502,7 +645,7 @@ def test_MarketDepthBuyOnly(grpc_stub_trd_data,
     orders in the book
     """
     Limit_Order_Submit(
-        market=MarketID,
+        market=pytest.MrktID_Enacted,
         size=7,
         price=29,
         side='Buy',
@@ -512,9 +655,9 @@ def test_MarketDepthBuyOnly(grpc_stub_trd_data,
     time.sleep(4)
     buyDepth = [{'price': '29', 'numberOfOrders': '1',
                  'volume': '7'}]
-    CheckMarketDepth(marketId=MarketID,
+    CheckMarketDepth(marketId=pytest.MrktID_Enacted,
                      buydepth=buyDepth)
-    Limit_Order_Submit(market=MarketID, size=7,
+    Limit_Order_Submit(market=pytest.MrktID_Enacted, size=7,
                        price=29,
                        side='Sell',
                        trader=traders[1],
@@ -522,7 +665,7 @@ def test_MarketDepthBuyOnly(grpc_stub_trd_data,
                        expireInSecs=120)
 
 
-def test_MarketDepthLevel1(grpc_stub_trd_data,
+def test_MarketDepthLevel1(
                            Limit_Order_Submit,
                            CheckMarketDepth):
     """
@@ -530,14 +673,14 @@ def test_MarketDepthLevel1(grpc_stub_trd_data,
     and Sells orders in the book at the same price.
     """
     for i in range(0, 2):
-        Limit_Order_Submit(market=MarketID,
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
                            size=2,
                            price=15,
                            side='Buy',
                            trader=traders[0],
                            tforce='GTC')
     for i in range(0, 2):
-        Limit_Order_Submit(market=MarketID,
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
                            size=2,
                            price=20,
                            side='Sell',
@@ -548,16 +691,16 @@ def test_MarketDepthLevel1(grpc_stub_trd_data,
                  'volume': '4'}]
     sellDepth = [{'price': '20', 'numberOfOrders': '2',
                   'volume': '4'}]
-    CheckMarketDepth(marketId=MarketID,
+    CheckMarketDepth(marketId=pytest.MrktID_Enacted,
                      buydepth=buyDepth,
                      selldepth=sellDepth)
-    Limit_Order_Submit(market=MarketID, size=4,
+    Limit_Order_Submit(market=pytest.MrktID_Enacted, size=4,
                        price=15,
                        side='Sell',
                        trader=traders[1],
                        tforce='GTT',
                        expireInSecs=120)
-    Limit_Order_Submit(market=MarketID, size=4,
+    Limit_Order_Submit(market=pytest.MrktID_Enacted, size=4,
                        price=20,
                        side='Buy',
                        trader=traders[0],
@@ -565,7 +708,7 @@ def test_MarketDepthLevel1(grpc_stub_trd_data,
                        expireInSecs=120)
 
 
-def test_MarketDepthLevel2(grpc_stub_trd_data,
+def test_MarketDepthLevel2(
                            Limit_Order_Submit,
                            CheckMarketDepth):
     """
@@ -574,14 +717,14 @@ def test_MarketDepthLevel2(grpc_stub_trd_data,
     prices.
     """
     for i in range(1, 3):
-        Limit_Order_Submit(market=MarketID,
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
                            size=2,
                            price=5 * i,
                            side='Buy',
                            trader=traders[0],
                            tforce='GTC')
     for i in range(1, 3):
-        Limit_Order_Submit(market=MarketID,
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
                            size=2,
                            price=11 * i,
                            side='Sell',
@@ -599,16 +742,16 @@ def test_MarketDepthLevel2(grpc_stub_trd_data,
         {'price': '22', 'numberOfOrders': '1',
          'volume': '2'}
     ]
-    CheckMarketDepth(marketId=MarketID,
+    CheckMarketDepth(marketId=pytest.MrktID_Enacted,
                      buydepth=buyDepth,
                      selldepth=sellDepth)
-    Limit_Order_Submit(market=MarketID, size=4,
+    Limit_Order_Submit(market=pytest.MrktID_Enacted, size=4,
                        price=5,
                        side='Sell',
                        trader=traders[1],
                        tforce='GTT',
                        expireInSecs=120)
-    Limit_Order_Submit(market=MarketID, size=4,
+    Limit_Order_Submit(market=pytest.MrktID_Enacted, size=4,
                        price=22,
                        side='Buy',
                        trader=traders[0],
@@ -621,13 +764,13 @@ def test_MarketBestBid(grpc_stub_trd_data,
     """
        Checks for market BestBid Price and Volume.
        """
-    Limit_Order_Submit(market=MarketID, size=15,
+    Limit_Order_Submit(market=pytest.MrktID_Enacted, size=15,
                        price=11,
                        side='Buy',
                        trader=traders[0],
                        tforce='GTC')
     time.sleep(7)
-    request = trd.MarketDataByIDRequest(marketID=MarketID)
+    request = trd.MarketDataByIDRequest(marketID=pytest.MrktID_Enacted)
     response = grpc_stub_trd_data.MarketDataByID(request)
     if response:
         jsons = json.loads(
@@ -645,13 +788,13 @@ def test_MarketBestAsk(grpc_stub_trd_data,
     """
           Checks for market BestOffer Price and Volume.
           """
-    Limit_Order_Submit(market=MarketID, size=25,
+    Limit_Order_Submit(market=pytest.MrktID_Enacted, size=25,
                        price=15,
                        side='Sell',
                        trader=traders[1],
                        tforce='GTC')
     time.sleep(7)
-    request = trd.MarketDataByIDRequest(marketID=MarketID)
+    request = trd.MarketDataByIDRequest(marketID=pytest.MrktID_Enacted)
     response = grpc_stub_trd_data.MarketDataByID(request)
     if response:
         jsons = json.loads(
@@ -672,28 +815,28 @@ async def test_MarketCrossedBook(grpc_stub_trd_data,
     """
     global mdstrm
     for i in range(1, 20):
-        Limit_Order_Submit(market=MarketID,
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
                            size=2,
                            price=10 * i,
                            side='Buy',
                            trader=traders[0],
                            tforce='GTC')
     for i in range(1, 20):
-        Limit_Order_Submit(market=MarketID,
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
                            size=2,
                            price=10 * i,
                            side='Sell',
                            trader=traders[1],
                            tforce='GTC')
     for i in range(1, 10):
-        Limit_Order_Submit(market=MarketID,
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
                            size=2,
                            price=12 * i,
                            side='Buy',
                            trader=traders[0],
                            tforce='GTC')
     for i in range(1, 10):
-        Limit_Order_Submit(market=MarketID,
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
                            size=2,
                            price=10 * i,
                            side='Sell',
@@ -717,18 +860,18 @@ def test_GetOrderByMarketAndId(rp_logger,
                                OrderHasAllFields):
     """
     Submit GTC order.
-    Retrieve order using OrderByMarketID
+    Retrieve order using OrderBypytest.MrktID_Enacted
     and check fields and values.
     """
     rp_logger.info("Step1. Submit GTC Limit Order")
-    ord_ref = Limit_Order_Submit(market=MarketID,
+    ord_ref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                  size=order_param[0],
                                  price=order_param[1],
                                  side=order_param[2],
                                  trader=order_param[3],
                                  tforce=order_param[4])
     rp_logger.info("Step2. Check Order received on stream")
-    ord_id = CheckOrderOnStream(market=MarketID,
+    ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
                                 trader=order_param[3],
                                 size=order_param[0],
                                 price=order_param[1],
@@ -739,7 +882,7 @@ def test_GetOrderByMarketAndId(rp_logger,
     assert isinstance(ord_id, str), "No order id on the stream"
     rp_logger.info("Step3. Fetch Order by Market and ID Request")
     request = trd.OrderByMarketAndIdRequest(
-        marketID=MarketID,
+        marketID=pytest.MrktID_Enacted,
         orderID=ord_id)
     response = grpc_stub_trd_data.OrderByMarketAndID(request)
     order = json.loads(
@@ -750,7 +893,6 @@ def test_GetOrderByMarketAndId(rp_logger,
 
 
 def test_OrdersByMarket(rp_logger,
-                        grpc_stub_trd,
                         grpc_stub_trd_data,
                         OrderListHasAllFields):
     """
@@ -759,7 +901,7 @@ def test_OrdersByMarket(rp_logger,
     present.
     """
     rp_logger.info("Step1. Call OrdersByMarketRequest for single market")
-    request = trd.OrdersByMarketRequest(marketID=MarketID)
+    request = trd.OrdersByMarketRequest(marketID=pytest.MrktID_Enacted)
     response = grpc_stub_trd_data.OrdersByMarket(request)
     jsons = json.loads(MessageToJson(response,
                                      including_default_value_fields=True))
@@ -780,14 +922,13 @@ def test_OrdersByMarket(rp_logger,
     indirect=True
 )
 def test_OrdersByPartyId(Limit_Order_Submit,
-                         grpc_stub_trd_data,
                          GetOrdersByParty, order_param,
                          OrderListHasAllFields):
     """
     Check that orders belong to the given
     PartyId using OrdersByParty.
     """
-    Limit_Order_Submit(market=MarketID,
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=order_param[0],
                        price=order_param[1],
                        side=order_param[2],
@@ -817,13 +958,13 @@ def test_OrdersByOrderId(grpc_stub_trd_data,
     Check that orders can be retrieved
     with OrdersByOrderId.
     """
-    ord_ref = Limit_Order_Submit(market=MarketID,
+    ord_ref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                  size=order_param[0],
                                  price=order_param[1],
                                  side=order_param[2],
                                  trader=order_param[3],
                                  tforce=order_param[4])
-    ord_id = CheckOrderOnStream(market=MarketID,
+    ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
                                 trader=order_param[3],
                                 size=order_param[0],
                                 price=order_param[1],
@@ -832,7 +973,7 @@ def test_OrdersByOrderId(grpc_stub_trd_data,
                                 ordtype='Limit')
     order = Get_Order_ById(ord_id)
     Verify_Order(order, id=ord_id,
-                 marketId=MarketID,
+                 marketId=pytest.MrktID_Enacted,
                  partyId=order_param[3],
                  size=str(order_param[0]),
                  price=str(order_param[1]),
@@ -855,13 +996,13 @@ def test_OrderByReference(grpc_stub_trd_data,
     Check that orders can be retrieved
     with OrdersByReference.
     """
-    ord_ref = Limit_Order_Submit(market=MarketID,
+    ord_ref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                  size=order_param[0],
                                  price=order_param[1],
                                  side=order_param[2],
                                  trader=order_param[3],
                                  tforce=order_param[4])
-    time.sleep(3)
+    time.sleep(5)
     request = trd.OrderByReferenceRequest(
         reference=str(ord_ref))
     response = grpc_stub_trd_data.OrderByReference(request)
@@ -885,20 +1026,19 @@ def test_PartyById(grpc_stub_trd_data):
         assert jsons['party']['id'] == conftest.walletsPubKeys[trader]
 
 
-def test_GetAllParties(wallet_create_auth, grpc_stub_trd_data):
+def test_GetAllParties(grpc_stub_trd_data):
     """
     Retrieves parties by PartyID
     """
-    for m in range(1000):
-        trader = conftest.stringRand(10)
-        pubKey = wallet_create_auth(trader, conftest.good_pass)
-        conftest.walletsPubKeys[trader] = pubKey
+    # for m in range(1000):
+    #     trader = conftest.stringRand(10)
+    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
+    #     conftest.walletsPubKeys[trader] = pubKey
     response = grpc_stub_trd_data.Parties(Empty())
     jsons = json.loads(
         MessageToJson(
             response, including_default_value_fields=True))
     assert len(jsons['parties']) > 0, "Parties not returned"
-    for party in jsons['parties']:
-        if party['id'] == 'network':
-            continue
-        assert party['id'] in conftest.walletsPubKeys.values()
+    all_parties = [x['id'] for x in jsons['parties'] if x['id'] != 'network']
+    for party in conftest.walletsPubKeys.values():
+        assert party in all_parties

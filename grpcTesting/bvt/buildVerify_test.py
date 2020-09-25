@@ -8,6 +8,7 @@ from grpcTesting import exceptionHandler
 import json
 import pytest
 import time
+import math
 from google.protobuf.json_format import MessageToJson
 
 _executor = ThreadPoolExecutor(2)
@@ -68,13 +69,6 @@ def party_votes_sub(pubKey, grpc_stub_trd_data):
         votes_sub_req, timeout=10)
 
 
-def trades_subscribe_req(marketId, pubKey, grpc_stub_trd_data):
-    trd_sub_req = trd.TradesSubscribeRequest(
-        marketID=marketId, partyID=pubKey)
-    return grpc_stub_trd_data.TradesSubscribe(
-        trd_sub_req, timeout=5)
-
-
 def transfers_subscribe_req(grpc_stub_trd_data):
     return grpc_stub_trd_data.TransferResponsesSubscribe(
         Empty(), timeout=90)
@@ -82,7 +76,8 @@ def transfers_subscribe_req(grpc_stub_trd_data):
 
 @pytest.fixture(scope='module')
 def event_loop():
-    loop = asyncio.get_event_loop()
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
     yield loop
     loop.close()
 
@@ -350,10 +345,12 @@ def test_Deposit_BuiltIn_Asset(rp_logger,
                  amount=200)
 
 
-def test_Withdraw_Enacted_BuiltIn_Asset(rp_logger, wallet_create_auth,
-                                        WithdrawAsset,
-                                        GetAccBalance,
-                                        DepositAsset):
+@pytest.mark.asyncio
+async def test_Withdraw_Enacted_BuiltIn_Asset(
+        grpc_stub_trd_data, rp_logger, wallet_create_auth,
+        WithdrawAsset,
+        AccSubStream,
+        DepositAsset):
     """
     Withdraw funds of the newly created (Enacted) Asset
     """
@@ -361,47 +358,30 @@ def test_Withdraw_Enacted_BuiltIn_Asset(rp_logger, wallet_create_auth,
     pubKey = wallet_create_auth(ruser,
                                 conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
+    accs = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        conftest.acc_sub,
+                        '!',
+                        conftest.walletsPubKeys[ruser],
+                        pytest.AssetID_Enacted,
+                        'General',
+                        grpc_stub_trd_data)
     rp_logger.info("Step1. Deposit 200 for the Enacted Asset - GTK")
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=200)
+    assert AccSubStream(accs, pytest.AssetID_Enacted, 'General') == 200, \
+        "General acc bal for asset: {} not set to 200".format(
+            pytest.AssetID_Enacted)
     rp_logger.info("Step2. Withdraw 100 for the Enacted Asset - GTK")
     WithdrawAsset(trader=ruser,
                   assetId=pytest.AssetID_Enacted,
                   amount=100)
     rp_logger.info("Step2. Check asset balance = 100")
-    assert GetAccBalance(market='!',
-                         trader=ruser,
-                         asset=pytest.AssetID_Enacted) == 100
-
-
-def test_Withdraw_Any_BuiltIn_Asset(rp_logger, wallet_create_auth,
-                                    WithdrawAsset,
-                                    DepositAsset,
-                                    GetAccBalance,
-                                    GetRandomBuiltInAssetId):
-    """
-    Deposit and Withdraw funds of the random BuiltIn Asset
-    """
-    ruser = conftest.stringRand(10)
-    rp_logger.info("Step1. Retrieve Id of the random Builtin Asset")
-    assetId = GetRandomBuiltInAssetId()
-    pubKey = wallet_create_auth(ruser,
-                                conftest.good_pass)
-    rp_logger.info("Step2. Deposit 200 to that Asset")
-    DepositAsset(partyId=ruser,
-                 pubKey=pubKey,
-                 assetId=assetId,
-                 amount=200)
-    rp_logger.info("Step3. Withdraw 100 of the  Asset")
-    WithdrawAsset(trader=ruser,
-                  assetId=assetId,
-                  amount=100)
-    rp_logger.info("Step4. Check user Asset balance = 100")
-    assert GetAccBalance(market='!',
-                         trader=ruser,
-                         asset=assetId) == 100
+    assert AccSubStream(accs, pytest.AssetID_Enacted, 'General') == 100, \
+        "General acc bal for asset: {} not set to 100".format(
+            pytest.AssetID_Enacted)
 
 
 @pytest.mark.asyncio
@@ -411,7 +391,7 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
                                        CheckTrade,
                                        CheckMarketAcctBal,
                                        CheckMarketData, GetInfraAccountBal,
-                                       CheckBalTransfers, CheckTradeByOrderId):
+                                       CheckBalTransfers):
     """
     Aggressive Sell order trade causes Seller to pay Fees.
     """
@@ -419,12 +399,12 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
     global liqFeeAccBal
     global transferStrm
     rp_logger.info("Step0. Calculate expected fees for the market/order")
-    smkrFee = float(pytest.Mfee * 100000 * 5)
-    sinfraFee = float(pytest.Ifee * 100000 * 5)
-    sliqFee = float(pytest.Lfee * 100000 * 5)
+    smkrFee = math.ceil(float(pytest.Mfee * 100000 * 5))
+    sinfraFee = math.ceil(float(pytest.Ifee * 100000 * 5))
+    sliqFee = math.ceil(float(pytest.Lfee * 100000 * 5))
     tstrm = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
-                        trades_subscribe_req,
+                        conftest.trades_subscribe_req,
                         pytest.MarketID_Enacted,
                         conftest.walletsPubKeys[traders[0]],
                         grpc_stub_trd_data)
@@ -468,7 +448,7 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
         seller=traders[1],
         price=100000, size=5, smkrFee=smkrFee,
         sinfraFee=sinfraFee,
-        sliqFee=sliqFee)
+        sliqFee=sliqFee) is True
     infraFeeAccBal += sinfraFee
     liqFeeAccBal += sliqFee
     rp_logger.info("Step7. Check Infrastructure acc bal updated")
@@ -486,6 +466,7 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
                     openInterest=5)
 
 
+@pytest.mark.wa
 @pytest.mark.asyncio
 async def test_CheckFeesAggressiveBuy(rp_logger, grpc_stub_trd_data,
                                       CheckBalTransfers, CheckOrderOnStream,
@@ -493,19 +474,19 @@ async def test_CheckFeesAggressiveBuy(rp_logger, grpc_stub_trd_data,
                                       CheckTrade,
                                       GetInfraAccountBal,
                                       CheckMarketAcctBal, CheckMarketData,
-                                      CheckTradeByOrderId):
+                                      ):
     """
     Aggressive Buy order trade causes Buyer to pay Fees.
     """
     global infraFeeAccBal
     global liqFeeAccBal
     rp_logger.info("Step0. Calculate expected fees for the market/order")
-    bmkrFee = float(pytest.Mfee * 75000 * 6)
-    binfraFee = float(pytest.Ifee * 75000 * 6)
-    bliqFee = float(pytest.Lfee * 75000 * 6)
+    bmkrFee = math.ceil(float(pytest.Mfee * 75000 * 6))
+    binfraFee = math.ceil(float(pytest.Ifee * 75000 * 6))
+    bliqFee = math.ceil(float(pytest.Lfee * 75000 * 6))
     tstrm = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
-                        trades_subscribe_req,
+                        conftest.trades_subscribe_req,
                         pytest.MarketID_Enacted,
                         conftest.walletsPubKeys[traders[1]],
                         grpc_stub_trd_data)
@@ -548,10 +529,7 @@ async def test_CheckFeesAggressiveBuy(rp_logger, grpc_stub_trd_data,
         seller=traders[1],
         price=75000, size=6, bmkrFee=bmkrFee,
         binfraFee=binfraFee,
-        bliqFee=bliqFee)
-    CheckTrade(tstrm, sOrdId=ord_id, bmkrFee=bmkrFee,
-               binfraFee=binfraFee,
-               bliqFee=bliqFee)
+        bliqFee=bliqFee) is True
     infraFeeAccBal += binfraFee
     liqFeeAccBal += bliqFee
     rp_logger.info("Step6. Check Infrastructure acc bal updated")
@@ -1142,10 +1120,18 @@ def test_CancelGTTOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
     rp_logger.info("Step2. Cancel GTT order")
     Cancel_Order(market=pytest.MarketID_Enacted,
                  trader=traders[2], orderId=ordId)
-    time.sleep(3)
     rp_logger.info("Step3. Check status = Cancelled for the GTT order")
-    response = Get_Order_ById(ordId)
-    assert response.get('status') == conftest.statusStrD['Cancelled']
+    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                              trader=traders[2],
+                              size=10,
+                              price=400, status='Cancelled',
+                              ordRef=ord_ref_1,
+                              tforce='GTT',
+                              ordtype='Limit')
+    # time.sleep(3)
+    #
+    # response = Get_Order_ById(ordId)
+    # assert response.get('status') == conftest.statusStrD['Cancelled']
 
 
 def test_WashGTTOrder(rp_logger, Limit_Order_Submit,

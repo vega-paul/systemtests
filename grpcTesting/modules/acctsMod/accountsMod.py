@@ -99,6 +99,25 @@ def GetSubStreamAcc():
 
 
 @pytest.fixture(scope='module')
+def AccSubStream():
+    def _AccSubStream(stream, asset, acctype):
+        try:
+            for acc in stream:
+                print("account is: ", acc)
+                if acc.asset == asset and \
+                        acc.type == conftest.accTypeDict.get(acctype):
+                    return acc.balance
+            return False
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                assert False, "No account balance for asset: {}".format(
+                    asset
+                )
+
+    return _AccSubStream
+
+
+@pytest.fixture(scope='module')
 def CheckMarketAcctBal(grpc_stub_trd_data):
     def _CheckMarketAcctBal(marketId,
                             acctype,
@@ -109,7 +128,7 @@ def CheckMarketAcctBal(grpc_stub_trd_data):
         response = grpc_stub_trd_data.MarketAccounts(req)
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
-        print("MarketAccounts: ", jsons)
+        # print("MarketAccounts: ", jsons)
         checked = False
         for i in range(0, len(jsons['accounts'])):
             if jsons['accounts'][i]['type'] == \
@@ -144,7 +163,7 @@ def GetMarketAcctBal(grpc_stub_trd_data):
     return _GetMarketAcctBal
 
 
-@pytest.fixture(scope='session')
+@pytest.fixture(scope='module')
 def GetPartyAccountBal(grpc_stub_trd_data):
     def _GetPartyAccountBal(trader, accType, asset):
         start = time.time()
@@ -205,7 +224,7 @@ def CheckTraderAcctBal(grpc_stub_trd_data):
     return _CheckTraderAcctBal
 
 
-@pytest.fixture(scope='session')
+@pytest.fixture(scope='module')
 def GetInfraAccountBal(grpc_stub_trd_data):
     def _GetInfraAccBal(assetId):
         time.sleep(3)

@@ -1,7 +1,5 @@
-import binascii
 import grpc
 import json
-import os
 import random
 import string
 from google.protobuf.json_format import MessageToJson
@@ -14,13 +12,15 @@ from pytest_reportportal import RPLogger, RPLogHandler
 
 from proto import (
     governance as gov,
-    vega as vega_pb2
+    vega as vega_pb2,
+    events_pb2 as events
 )
 from proto.api import (
     trading as trd,
     trading_grpc
 )
-from .trading import trades  # noqa: F401
+
+# from .trading import trades  # noqa: F401
 
 pytest_plugins = 'grpcTesting.modules.orderMod.ordersMod', \
                  'grpcTesting.modules.walletMod.walletsMod', \
@@ -235,7 +235,10 @@ orderErrorDict = {
     'InsufficientFeeFunds':
         vega_pb2.OrderError.ORDER_ERROR_INSUFFICIENT_FUNDS_TO_PAY_FEES,
     'IncorrectMarketType':
-        vega_pb2.OrderError.ORDER_ERROR_INCORRECT_MARKET_TYPE
+        vega_pb2.OrderError.ORDER_ERROR_INCORRECT_MARKET_TYPE,
+    'InvalidTimeInForce':
+        vega_pb2.OrderError.ORDER_ERROR_INVALID_TIME_IN_FORCE
+
 }
 
 orderErrorStrD = {
@@ -250,7 +253,9 @@ orderErrorStrD = {
     'InsufficientFeeFunds':
         vega_pb2.OrderError.Name(21),
     'IncorrectMarketType':
-        vega_pb2.OrderError.Name(22)
+        vega_pb2.OrderError.Name(22),
+    'InvalidTimeInForce':
+        vega_pb2.OrderError.Name(23)
 }
 
 proposalErrDict = {
@@ -319,8 +324,18 @@ proposalErrDictStr = {
     'IncompatibleTimestamps': gov.ProposalError.Name(17)
 }
 
+busEventTypeDict = {
+    'Unspecified': events.BusEventType.BUS_EVENT_TYPE_UNSPECIFIED,
+    'All': events.BusEventType.BUS_EVENT_TYPE_ALL
+}
 
-@pytest.fixture(scope="session")
+busEventTypeStrD = {
+    'Unspecified': events.BusEventType.Name(0),
+    'All': events.BusEventType.Name(1)
+}
+
+
+@pytest.fixture(scope="module")
 def rp_logger(request):
     logger = logging.getLogger(__name__)
     logger.setLevel(logging.DEBUG)
@@ -341,7 +356,7 @@ def rp_logger(request):
     return logger
 
 
-@pytest.fixture(scope='session')
+@pytest.fixture(scope='module')
 def grpc_channel():
     channel = grpc.insecure_channel(ENVS[ENV]["grpc_node"])
     try:
@@ -351,12 +366,12 @@ def grpc_channel():
     yield channel
 
 
-@pytest.fixture(scope='session')
+@pytest.fixture(scope='module')
 def grpc_stub_trd_data(grpc_channel):
     return trading_grpc.trading_dataStub(grpc_channel)
 
 
-@pytest.fixture(scope='session')
+@pytest.fixture(scope='module')
 def grpc_stub_trd(grpc_channel):
     return trading_grpc.tradingStub(grpc_channel)
 
@@ -401,7 +416,7 @@ def AddSubVegaTime(grpc_stub_trd_data):
                 grpc_stub_trd_data.GetVegaTime(
                     Empty()).timestamp) - abs(int(secs)) \
                       * 1000000000
-            print(newTime)
+            # print(newTime)
             return newTime
         else:
             return None
@@ -423,35 +438,23 @@ def Get_Party_OpenVolume(grpc_stub_trd_data):
     return _Get_Party_OpenVolume
 
 
-@pytest.fixture(scope='module')
-def Exception_Withdrawal(grpc_stub_trd):
-    def _Exception_Withdrawal(
-            trader, amt,
-            asset, errMsg):
-        if trader not in walletsPubKeys:
-            pubKey = binascii.b2a_hex(os.urandom(64))
-        else:
-            pubKey = walletsPubKeys[trader]
-        request = trd.WithdrawRequest(
-            withdraw=vega_pb2.Withdraw(
-                partyID=pubKey,
-                amount=amt,
-                asset=asset))
-        response = grpc_stub_trd.Withdraw(request)
-        js = json.loads(
-            MessageToJson(response, including_default_value_fields=True))
-        print(js)
+def mdata_sub(marketId, grpc_stub_trd_data):
+    mdata_sub_req = trd.MarketsDataSubscribeRequest(
+        marketID=marketId)
+    return grpc_stub_trd_data.MarketsDataSubscribe(
+        mdata_sub_req, timeout=120)
 
-        # with pytest.raises(ValueError) as e_info:
-        #     try:
-        #         grpc_stub_trd.Withdraw(request)
-        #     except grpc.RpcError as e:
-        #         if e.code() == grpc.StatusCode.INTERNAL:
-        #             exceptionHandler.get_status_metadata(e)
-        #         else:
-        #             raise e
-        #     except Exception as e:
-        #         raise e
-        # assert errMsg in str(e_info.value)
 
-    return _Exception_Withdrawal
+def acc_sub(market, pubKey, asset, accttype, grpc_stub_trd_data):
+    accounts_sub_req = trd.AccountsSubscribeRequest(
+        marketID=market, partyID=pubKey, asset=asset)
+    accounts_sub_req.type = accTypeDict.get(accttype)
+    return grpc_stub_trd_data.AccountsSubscribe(
+        accounts_sub_req, timeout=20)
+
+
+def trades_subscribe_req(marketId, pubKey, grpc_stub_trd_data):
+    trd_sub_req = trd.TradesSubscribeRequest(
+        marketID=marketId, partyID=pubKey)
+    return grpc_stub_trd_data.TradesSubscribe(
+        trd_sub_req, timeout=20)

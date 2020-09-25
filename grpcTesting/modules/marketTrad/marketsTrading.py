@@ -246,6 +246,7 @@ def CheckTrade(trades_subscribe_req):
             for t in tstrm:
                 trades = t.trades
                 for trade in trades:
+                    print(trade)
                     if bOrdId:
                         if trade.buyOrder == bOrdId:
                             assert TradeStreamCheck(
@@ -630,7 +631,8 @@ def CheckMrktDataStream(grpc_stub_trd_data):
                         indPrice=None,
                         indVol=None,
                         mrktStatus=None,
-                        openInt=None):
+                        openInt=None,
+                        auctDur=None):
         for md in stream:
             print('MData is: ', md)
             if markPrice:
@@ -643,18 +645,24 @@ def CheckMrktDataStream(grpc_stub_trd_data):
                         assert md.bestOfferPrice == boPrice
                     if boVol:
                         assert md.bestOfferVolume == boVol
-                    if mrktStatus:
-                        assert md.marketState == mrktStatus
                     if openInt:
                         assert md.openInterest == openInt
                     if auctStart:
-                        assert md.auctStart == auctStart
+                        assert md.auctionStart == auctStart
                     if auctEnd:
-                        assert md.auctEnd == auctEnd
+                        assert md.auctionEnd == auctEnd
                     if indPrice:
                         assert md.indicativePrice == indPrice
                     if indVol:
                         assert md.indicativeVolume == indVol
+                    if auctDur:
+                        assert int(
+                            (md.auctionEnd - md.auctionStart) / 1000000000) \
+                               == auctDur
+                    if mrktStatus:
+                        if md.marketState == conftest.marketStateDict.get(
+                                mrktStatus):
+                            return True
                     return True
         return None
 
@@ -695,11 +703,12 @@ def MarketDepthStream(grpc_stub_trd_data):
     return _MarketDepth
 
 
-@pytest.fixture(scope='session')
+@pytest.fixture(scope='module')
 def GetFeeFactorForMarket(grpc_stub_trd_data):
     def _GetFeeFactorForMarket(marketId=None):
         response = grpc_stub_trd_data.Markets(Empty())
         if response:
+            print(response)
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True))
             for i in range(0, len(jsons['markets'])):
@@ -713,3 +722,13 @@ def GetFeeFactorForMarket(grpc_stub_trd_data):
         return None
 
     return _GetFeeFactorForMarket
+
+
+# @pytest.fixture(scope='module')
+# def EventsDataStream(grpc_stub_trd_data):
+#     def _EventsDataStream(evtstrm=None, marketId=None, partyId=None):
+#         for events in evtstrm:
+#             print
+#             pass
+#
+#     return _EventsDataStream

@@ -2586,7 +2586,10 @@ decimalPlaces
     # print(json_data)
     for prop in json_data['data'].get('proposals'):
         if prop:
-            print(prop['terms']['change']['metadata'])
-            assert all(a == b for a, b in zip(
-                ['asset_class:fx/crypto', 'product:futures'],
-                prop['terms']['change']['metadata']))
+            if 'metadata' in prop['terms']['change']:
+                print(prop['terms']['change']['metadata'])
+                assert all(a == b for a, b in zip(
+                    ['asset_class:fx/crypto', 'product:futures'],
+                    prop['terms']['change']['metadata']))
+            else:
+                print(prop['terms']['change'])
