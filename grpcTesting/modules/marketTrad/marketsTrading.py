@@ -633,37 +633,42 @@ def CheckMrktDataStream(grpc_stub_trd_data):
                         mrktStatus=None,
                         openInt=None,
                         auctDur=None):
-        for md in stream:
-            print('MData is: ', md)
-            if markPrice:
-                if md.markPrice == markPrice:
-                    if bbPrice:
-                        assert md.bestBidPrice == bbPrice
-                    if bbVol:
-                        assert md.bestBidVolume == bbVol
-                    if boPrice:
-                        assert md.bestOfferPrice == boPrice
-                    if boVol:
-                        assert md.bestOfferVolume == boVol
-                    if openInt:
-                        assert md.openInterest == openInt
-                    if auctStart:
-                        assert md.auctionStart == auctStart
-                    if auctEnd:
-                        assert md.auctionEnd == auctEnd
-                    if indPrice:
-                        assert md.indicativePrice == indPrice
-                    if indVol:
-                        assert md.indicativeVolume == indVol
-                    if auctDur:
-                        assert int(
-                            (md.auctionEnd - md.auctionStart) / 1000000000) \
-                               == auctDur
-                    if mrktStatus:
-                        if md.marketState == conftest.marketStateDict.get(
-                                mrktStatus):
-                            return True
-                    return True
+        try:
+            for md in stream:
+                print('MData is: ', md)
+                if markPrice:
+                    if md.markPrice == markPrice:
+                        if bbPrice:
+                            assert md.bestBidPrice == bbPrice
+                        if bbVol:
+                            assert md.bestBidVolume == bbVol
+                        if boPrice:
+                            assert md.bestOfferPrice == boPrice
+                        if boVol:
+                            assert md.bestOfferVolume == boVol
+                        if openInt:
+                            assert md.openInterest == openInt
+                        if auctStart:
+                            assert md.auctionStart == auctStart
+                        if auctEnd:
+                            assert md.auctionEnd == auctEnd
+                        if indPrice:
+                            assert md.indicativePrice == indPrice
+                        if indVol:
+                            assert md.indicativeVolume == indVol
+                        if auctDur:
+                            assert int(
+                                (md.auctionEnd - md.auctionStart)
+                                / 1000000000) \
+                                   == auctDur
+                        if mrktStatus:
+                            if md.marketState == conftest.marketStateDict.get(
+                                    mrktStatus):
+                                return True
+                        return True
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                return None
         return None
 
     return _MrktDataStream
@@ -724,11 +729,15 @@ def GetFeeFactorForMarket(grpc_stub_trd_data):
     return _GetFeeFactorForMarket
 
 
-# @pytest.fixture(scope='module')
-# def EventsDataStream(grpc_stub_trd_data):
-#     def _EventsDataStream(evtstrm=None, marketId=None, partyId=None):
-#         for events in evtstrm:
-#             print
-#             pass
-#
-#     return _EventsDataStream
+@pytest.fixture(scope='module')
+def EventsDataStream(grpc_stub_trd_data):
+    def _EventsDataStream(evtstrm=None, marketId=None, partyId=None):
+        try:
+            for events in evtstrm:
+                print(events)
+                assert False
+
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                return None
+    return _EventsDataStream

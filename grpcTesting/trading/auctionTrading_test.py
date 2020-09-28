@@ -4,9 +4,9 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from grpcTesting import conftest
 from proto.api import trading as trd
-from proto import (
-    events_pb2 as events
-)
+# from proto import (
+#     events_pb2 as events
+# )
 
 global evtsBusStrm
 global mdstream
@@ -63,15 +63,6 @@ def party_votes_sub(pubKey, grpc_stub_trd_data):
         votes_sub_req, timeout=10)
 
 
-def events_bus_sub(evts, marketId, pubKey,
-                   grpc_stub_trd_data):
-    req = trd.ObserveEventsRequest(type=evts,
-                                   marketID=marketId,
-                                   partyID=pubKey)
-    return grpc_stub_trd_data.ObserveEventBus(
-        req, timeout=120)
-
-
 @pytest.fixture(scope='module')
 def event_loop():
     # asyncio.set_event_loop(asyncio.new_event_loop())
@@ -94,7 +85,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         CheckFinalProposalState,
         Vote_Registered_Proposal
 ):
-    global evtsBusStrm
+    # global evtsBusStrm
     global mdstream
     auctDuration = 90
     for trader in traders:
@@ -220,27 +211,28 @@ async def setup_BuiltIn_Asset_Market_Proposal(
                      pubKey=pubKey,
                      assetId=pytest.AssetID_Enacted,
                      amount=100000)
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ORDER]
-    evtsBusStrm = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        events_bus_sub,
-                        evtBusTypeList,
-                        pytest.MarketID_Enacted,
-                        traders[0],
-                        grpc_stub_trd_data)
+    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ALL]
+    # evtsBusStrm = await asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     conftest.events_bus_sub,
+    #                     evtBusTypeList,
+    #                     pytest.MarketID_Enacted,
+    #                     traders[0],
+    #                     grpc_stub_trd_data)
 
 
 @pytest.mark.parametrize("param_req", ['IOC',
                                        'FOK'
                                        ],
                          indirect=True)
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2306")
 def test_LimitOrderTypesNotAllowed(param_req,
                                    Limit_Order_Submit,
                                    CheckOrderOnStream,
                                    GetMarkPrice):
     """
     Submit Limit order types which are not allowed during
-    the
+    the Auction.
     """
     mprice = GetMarkPrice(marketId=pytest.MarketID_Enacted)
     print(mprice)
@@ -257,7 +249,7 @@ def test_LimitOrderTypesNotAllowed(param_req,
         price=int(mprice) * 10000,
         size=5,
         side='Buy',
-        status='Stopped',
+        status='Rejected',
         tforce=param_req,
         ordtype='Limit')
 
@@ -555,7 +547,7 @@ def test_Cancel_GFAOrder(CheckOrderOnStream, Limit_Order_Submit,
                               ordtype='Limit') == ordId
 
 
-@pytest.mark.inv
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2306")
 def test_SubmitIncorrectTiFs(
         CheckOrderOnStream,
         Limit_Order_Submit,
@@ -563,7 +555,7 @@ def test_SubmitIncorrectTiFs(
 ):
     """
     Submits both Limit and Market
-    FOK/IOC orders during Continuous trading.
+    FOK/IOC orders during Auction trading.
     Orders are Rejected as the trading mode
     is in Auction.
     """
@@ -573,7 +565,7 @@ def test_SubmitIncorrectTiFs(
                                trader=traders[0],
                                tforce='FOK')
     assert CheckOrderOnStream(
-        market=pytest.MrktID_Enacted,
+        market=pytest.MarketID_Enacted,
         trader=traders[0],
         ordRef=oref,
         size=5,

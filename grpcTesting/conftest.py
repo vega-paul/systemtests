@@ -458,3 +458,12 @@ def trades_subscribe_req(marketId, pubKey, grpc_stub_trd_data):
         marketID=marketId, partyID=pubKey)
     return grpc_stub_trd_data.TradesSubscribe(
         trd_sub_req, timeout=20)
+
+
+def events_bus_sub(evts, marketId, trader,
+                   grpc_stub_trd_data):
+    req = trd.ObserveEventsRequest(type=evts,
+                                   marketID=marketId,
+                                   partyID=walletsPubKeys[trader])
+    return grpc_stub_trd_data.ObserveEventBus(
+        req, timeout=120)

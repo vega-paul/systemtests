@@ -16,6 +16,8 @@ RUN \
 		python3-pip \
 		python3-toml \
 		python3-yaml \
+		python3-dev \
+		build-essential \
 		wget
 
 ENV GETH_VERSION="1.9.13-cbc4ac26"

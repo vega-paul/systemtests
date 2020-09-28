@@ -3,6 +3,9 @@ import pytest
 import asyncio
 from grpcTesting import conftest
 from proto.api import trading as trd
+from proto import (
+    events_pb2 as events
+)
 from concurrent.futures import ThreadPoolExecutor
 
 _executor = ThreadPoolExecutor(2)
@@ -16,7 +19,8 @@ for n in range(10):
 
 @pytest.fixture(scope='module')
 def event_loop():
-    loop = asyncio.get_event_loop()
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
     yield loop
     loop.close()
 
@@ -58,8 +62,8 @@ async def createWallets_topUpAccounts(
         NewBuiltInAsset_Proposal_Chain_Submission,
         GetIdAssertProposal,
         NewMarket_Proposal_Chain_Submission,
-        CheckFinalProposalState,
-        FindAssetId):
+        CheckFinalProposalState):
+    global evtsBusStrm
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader,
@@ -175,14 +179,26 @@ async def createWallets_topUpAccounts(
                      amount=10000000)
         conftest.orders[trader] = []
         print(trader, " - ", pubKey)
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ALL]
+    evtsBusStrm = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        conftest.events_bus_sub,
+                        evtBusTypeList,
+                        pytest.MrktID_Enacted,
+                        traders[1],
+                        grpc_stub_trd_data)
 
 
-def test_ActiveGTCOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
-                        AssertMarkPrice, GetMarkPrice):
+def test_ActiveGTCOrder(rp_logger, CheckOrderOnStream,
+                        Limit_Order_Submit,
+                        AssertMarkPrice,
+                        EventsDataStream,
+                        GetMarkPrice):
     """
     User can submit a GTC order.
     Order status is set to Active.
     """
+    # global evtsBusStrm
     rp_logger.info("Step1. Get current markPrice")
     mprice = GetMarkPrice(pytest.MrktID_Enacted)
     rp_logger.info("Step2. Submit Limit Order")
@@ -205,6 +221,7 @@ def test_ActiveGTCOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
     time.sleep(4)
     rp_logger.info("Step3. Check markPrice remains the same")
     AssertMarkPrice(pytest.MrktID_Enacted, mprice)
+    # EventsDataStream(evtsBusStrm)
 
 
 def test_RejectedGTC_MarginCheckFail(CheckOrderOnStream,
