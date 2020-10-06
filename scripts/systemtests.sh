@@ -280,12 +280,48 @@ init_vegatendermint() {
 	cat >"$vega_genesis_override_json" <<EOF
 {
   "app_state": {
-    "governance": {
-      "MinClose": "5s",
-      "MinEnact": "5s",
-      "MakerFee": "0.004",
-      "LiquidityFee": "0.3",
-      "InfrastructureFee": "0.001"
+     "network_parameters": {
+      "governance.proposal.asset.maxClose": "8760h0m0s",
+      "governance.proposal.asset.maxEnact": "8760h0m0s",
+      "governance.proposal.asset.minClose": "5s",
+      "governance.proposal.asset.minEnact": "5s",
+      "governance.proposal.asset.minProposerBalance": "0.00001",
+      "governance.proposal.asset.minVoterBalance": "0.00001",
+      "governance.proposal.asset.requiredMajority": "0.66",
+      "governance.proposal.asset.requiredParticipation": "0.00001",
+      "governance.proposal.market.maxClose": "8760h0m0s",
+      "governance.proposal.market.maxEnact": "8760h0m0s",
+      "governance.proposal.market.minClose": "5s",
+      "governance.proposal.market.minEnact": "5s",
+      "governance.proposal.market.minProposerBalance": "0.00001",
+      "governance.proposal.market.minVoterBalance": "0.00001",
+      "governance.proposal.market.requiredMajority": "0.66",
+      "governance.proposal.market.requiredParticipation": "0.00001",
+      "governance.proposal.updateMarket.maxClose": "8760h0m0s",
+      "governance.proposal.updateMarket.maxEnact": "8760h0m0s",
+      "governance.proposal.updateMarket.minClose": "5s",
+      "governance.proposal.updateMarket.minEnact": "5s",
+      "governance.proposal.updateMarket.minProposerBalance": "0.00001",
+      "governance.proposal.updateMarket.minVoterBalance": "0.00001",
+      "governance.proposal.updateMarket.requiredMajority": "0.66",
+      "governance.proposal.updateMarket.requiredParticipation": "0.00001",
+      "governance.proposal.updateNetParam.maxClose": "8760h0m0s",
+      "governance.proposal.updateNetParam.maxEnact": "8760h0m0s",
+      "governance.proposal.updateNetParam.minClose": "5s",
+      "governance.proposal.updateNetParam.minEnact": "5s",
+      "governance.proposal.updateNetParam.minProposerBalance": "0.00001",
+      "governance.proposal.updateNetParam.minVoterBalance": "0.00001",
+      "governance.proposal.updateNetParam.requiredMajority": "0.66",
+      "governance.proposal.updateNetParam.requiredParticipation": "0.00001",
+      "market.auction.maximumDuration": "168h0m0s",
+      "market.auction.minimumDuration": "30m0s",
+      "market.fee.factors.infrastructureFee": "0.0001",
+      "market.fee.factors.liquidityFee": "0.3",
+      "market.fee.factors.makerFee": "0.004",
+      "market.initialMarkPrice": "1",
+      "market.margin.scalingFactor.collateralRelease": "1.4",
+      "market.margin.scalingFactor.initialMargin": "1.2",
+      "market.margin.scalingFactor.searchLevel": "1.1"
     }
   }
 }
