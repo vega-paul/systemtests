@@ -216,7 +216,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
                         conftest.events_bus_sub,
                         grpc_stub_trd_data,
                         evtBusTypeList,
-                        pytest.MarketID_Enacted,
+                        pytest.MarketID_Enacted
                         )
 
 

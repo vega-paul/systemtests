@@ -14,6 +14,7 @@ _sym_db = _symbol_database.Default()
 
 from proto import markets_pb2 as proto_dot_markets__pb2
 from .markets_pb2 import (DESCRIPTOR as markets_DESCRIPTOR, _MARKET as markets_MARKET)
+from proto import vega_pb2 as proto_dot_vega__pb2
 from .assets_pb2 import (DESCRIPTOR as assets_DESCRIPTOR, _ASSET as assets_ASSET, _ASSETSOURCE as assets_ASSETSOURCE)
 
 
@@ -23,9 +24,9 @@ DESCRIPTOR = _descriptor.FileDescriptor(
   syntax='proto3',
   serialized_options=b'Z\037code.vegaprotocol.io/vega/proto',
   create_key=_descriptor._internal_create_key,
-  serialized_pb=b'\n\x16proto/governance.proto\x12\x04vega\x1a\x13proto/markets.proto\x1a\x12proto/assets.proto\"\xe3\x02\n\x14NetworkConfiguration\x12\x19\n\x11minCloseInSeconds\x18\x01 \x01(\x03\x12\x19\n\x11maxCloseInSeconds\x18\x02 \x01(\x03\x12\x19\n\x11minEnactInSeconds\x18\x03 \x01(\x03\x12\x19\n\x11maxEnactInSeconds\x18\x04 \x01(\x03\x12\x1d\n\x15requiredParticipation\x18\x05 \x01(\x02\x12\x18\n\x10requiredMajority\x18\x06 \x01(\x02\x12\x1a\n\x12minProposerBalance\x18\x07 \x01(\x02\x12\x17\n\x0fminVoterBalance\x18\x08 \x01(\x02\x12\x31\n\x13marginConfiguration\x18\t \x01(\x0b\x32\x14.vega.ScalingFactors\x12>\n\x17\x66\x65\x65\x46\x61\x63torsConfiguration\x18\n \x01(\x0b\x32\x1d.vega.FeeFactorsConfiguration\"\\\n\x17\x46\x65\x65\x46\x61\x63torsConfiguration\x12\x19\n\x11infrastructureFee\x18\x01 \x01(\t\x12\x10\n\x08makerFee\x18\x02 \x01(\t\x12\x14\n\x0cliquidityFee\x18\x03 \x01(\t\"0\n\rFutureProduct\x12\x10\n\x08maturity\x18\x01 \x01(\t\x12\r\n\x05\x61sset\x18\x02 \x01(\t\"\x8c\x01\n\x17InstrumentConfiguration\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0c\n\x04\x63ode\x18\x02 \x01(\t\x12\x10\n\x08\x62\x61seName\x18\x03 \x01(\t\x12\x11\n\tquoteName\x18\x04 \x01(\t\x12%\n\x06\x66uture\x18\x64 \x01(\x0b\x32\x13.vega.FutureProductH\x00\x42\t\n\x07product\"\xeb\x02\n\x16NewMarketConfiguration\x12\x31\n\ninstrument\x18\x01 \x01(\x0b\x32\x1d.vega.InstrumentConfiguration\x12\x15\n\rdecimalPlaces\x18\x02 \x01(\x04\x12\x10\n\x08metadata\x18\x03 \x03(\t\x12\x1e\n\x16openingAuctionDuration\x18\x04 \x01(\x03\x12)\n\x06simple\x18\x64 \x01(\x0b\x32\x17.vega.SimpleModelParamsH\x00\x12-\n\tlogNormal\x18\x65 \x01(\x0b\x32\x18.vega.LogNormalRiskModelH\x00\x12.\n\ncontinuous\x18\xc8\x01 \x01(\x0b\x32\x17.vega.ContinuousTradingH\x01\x12*\n\x08\x64iscrete\x18\xc9\x01 \x01(\x0b\x32\x15.vega.DiscreteTradingH\x01\x42\x10\n\x0eriskParametersB\r\n\x0btradingMode\":\n\tNewMarket\x12-\n\x07\x63hanges\x18\x01 \x01(\x0b\x32\x1c.vega.NewMarketConfiguration\"\x0e\n\x0cUpdateMarket\"<\n\rUpdateNetwork\x12+\n\x07\x63hanges\x18\x01 \x01(\x0b\x32\x1a.vega.NetworkConfiguration\".\n\x08NewAsset\x12\"\n\x07\x63hanges\x18\x01 \x01(\x0b\x32\x11.vega.AssetSource\"\x90\x02\n\rProposalTerms\x12\x18\n\x10\x63losingTimestamp\x18\x01 \x01(\x03\x12\x1a\n\x12\x65nactmentTimestamp\x18\x02 \x01(\x03\x12\x1b\n\x13validationTimestamp\x18\x03 \x01(\x03\x12*\n\x0cupdateMarket\x18\x65 \x01(\x0b\x32\x12.vega.UpdateMarketH\x00\x12$\n\tnewMarket\x18\x66 \x01(\x0b\x32\x0f.vega.NewMarketH\x00\x12,\n\rupdateNetwork\x18g \x01(\x0b\x32\x13.vega.UpdateNetworkH\x00\x12\"\n\x08newAsset\x18h \x01(\x0b\x32\x0e.vega.NewAssetH\x00\x42\x08\n\x06\x63hange\"\xc6\x02\n\x0eGovernanceData\x12 \n\x08proposal\x18\x01 \x01(\x0b\x32\x0e.vega.Proposal\x12\x17\n\x03yes\x18\x02 \x03(\x0b\x32\n.vega.Vote\x12\x16\n\x02no\x18\x03 \x03(\x0b\x32\n.vega.Vote\x12\x34\n\x08yesParty\x18\x04 \x03(\x0b\x32\".vega.GovernanceData.YesPartyEntry\x12\x32\n\x07noParty\x18\x05 \x03(\x0b\x32!.vega.GovernanceData.NoPartyEntry\x1a;\n\rYesPartyEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\x19\n\x05value\x18\x02 \x01(\x0b\x32\n.vega.Vote:\x02\x38\x01\x1a:\n\x0cNoPartyEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\x19\n\x05value\x18\x02 \x01(\x0b\x32\n.vega.Vote:\x02\x38\x01\"\xec\x02\n\x08Proposal\x12\n\n\x02ID\x18\x01 \x01(\t\x12\x11\n\treference\x18\x02 \x01(\t\x12\x0f\n\x07partyID\x18\x03 \x01(\t\x12#\n\x05state\x18\x04 \x01(\x0e\x32\x14.vega.Proposal.State\x12\x11\n\ttimestamp\x18\x05 \x01(\x03\x12\"\n\x05terms\x18\x06 \x01(\x0b\x32\x13.vega.ProposalTerms\x12#\n\x06reason\x18\x07 \x01(\x0e\x32\x13.vega.ProposalError\"\xae\x01\n\x05State\x12\x15\n\x11STATE_UNSPECIFIED\x10\x00\x12\x10\n\x0cSTATE_FAILED\x10\x01\x12\x0e\n\nSTATE_OPEN\x10\x02\x12\x10\n\x0cSTATE_PASSED\x10\x03\x12\x12\n\x0eSTATE_REJECTED\x10\x04\x12\x12\n\x0eSTATE_DECLINED\x10\x05\x12\x11\n\rSTATE_ENACTED\x10\x06\x12\x1f\n\x1bSTATE_WAITING_FOR_NODE_VOTE\x10\x07\"\x9c\x01\n\x04Vote\x12\x0f\n\x07partyID\x18\x01 \x01(\t\x12\x1f\n\x05value\x18\x02 \x01(\x0e\x32\x10.vega.Vote.Value\x12\x12\n\nproposalID\x18\x03 \x01(\t\x12\x11\n\ttimestamp\x18\x04 \x01(\x03\";\n\x05Value\x12\x15\n\x11VALUE_UNSPECIFIED\x10\x00\x12\x0c\n\x08VALUE_NO\x10\x01\x12\r\n\tVALUE_YES\x10\x02*\xa6\x06\n\rProposalError\x12\x1e\n\x1aPROPOSAL_ERROR_UNSPECIFIED\x10\x00\x12&\n\"PROPOSAL_ERROR_CLOSE_TIME_TOO_SOON\x10\x01\x12&\n\"PROPOSAL_ERROR_CLOSE_TIME_TOO_LATE\x10\x02\x12&\n\"PROPOSAL_ERROR_ENACT_TIME_TOO_SOON\x10\x03\x12&\n\"PROPOSAL_ERROR_ENACT_TIME_TOO_LATE\x10\x04\x12&\n\"PROPOSAL_ERROR_INSUFFICIENT_TOKENS\x10\x05\x12.\n*PROPOSAL_ERROR_INVALID_INSTRUMENT_SECURITY\x10\x06\x12\x1d\n\x19PROPOSAL_ERROR_NO_PRODUCT\x10\x07\x12&\n\"PROPOSAL_ERROR_UNSUPPORTED_PRODUCT\x10\x08\x12\x33\n/PROPOSAL_ERROR_INVALID_FUTURE_PRODUCT_TIMESTAMP\x10\t\x12-\n)PROPOSAL_ERROR_PRODUCT_MATURITY_IS_PASSED\x10\n\x12\"\n\x1ePROPOSAL_ERROR_NO_TRADING_MODE\x10\x0b\x12+\n\'PROPOSAL_ERROR_UNSUPPORTED_TRADING_MODE\x10\x0c\x12)\n%PROPOSAL_ERROR_NODE_VALIDATION_FAILED\x10\r\x12.\n*PROPOSAL_ERROR_MISSING_BUILTIN_ASSET_FIELD\x10\x0e\x12\x31\n-PROPOSAL_ERROR_MISSING_ERC20_CONTRACT_ADDRESS\x10\x0f\x12 \n\x1cPROPOSAL_ERROR_INVALID_ASSET\x10\x10\x12*\n&PROPOSAL_ERROR_INCOMPATIBLE_TIMESTAMPS\x10\x11\x12%\n!PROPOSAL_ERROR_NO_RISK_PARAMETERS\x10\x12\x42!Z\x1f\x63ode.vegaprotocol.io/vega/protob\x06proto3'
+  serialized_pb=b'\n\x16proto/governance.proto\x12\x04vega\x1a\x13proto/markets.proto\x1a\x10proto/vega.proto\x1a\x12proto/assets.proto\"0\n\rFutureProduct\x12\x10\n\x08maturity\x18\x01 \x01(\t\x12\r\n\x05\x61sset\x18\x02 \x01(\t\"\x8c\x01\n\x17InstrumentConfiguration\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0c\n\x04\x63ode\x18\x02 \x01(\t\x12\x10\n\x08\x62\x61seName\x18\x03 \x01(\t\x12\x11\n\tquoteName\x18\x04 \x01(\t\x12%\n\x06\x66uture\x18\x64 \x01(\x0b\x32\x13.vega.FutureProductH\x00\x42\t\n\x07product\"\xeb\x02\n\x16NewMarketConfiguration\x12\x31\n\ninstrument\x18\x01 \x01(\x0b\x32\x1d.vega.InstrumentConfiguration\x12\x15\n\rdecimalPlaces\x18\x02 \x01(\x04\x12\x10\n\x08metadata\x18\x03 \x03(\t\x12\x1e\n\x16openingAuctionDuration\x18\x04 \x01(\x03\x12)\n\x06simple\x18\x64 \x01(\x0b\x32\x17.vega.SimpleModelParamsH\x00\x12-\n\tlogNormal\x18\x65 \x01(\x0b\x32\x18.vega.LogNormalRiskModelH\x00\x12.\n\ncontinuous\x18\xc8\x01 \x01(\x0b\x32\x17.vega.ContinuousTradingH\x01\x12*\n\x08\x64iscrete\x18\xc9\x01 \x01(\x0b\x32\x15.vega.DiscreteTradingH\x01\x42\x10\n\x0eriskParametersB\r\n\x0btradingMode\":\n\tNewMarket\x12-\n\x07\x63hanges\x18\x01 \x01(\x0b\x32\x1c.vega.NewMarketConfiguration\"\x0e\n\x0cUpdateMarket\"A\n\x16UpdateNetworkParameter\x12\'\n\x07\x63hanges\x18\x01 \x01(\x0b\x32\x16.vega.NetworkParameter\".\n\x08NewAsset\x12\"\n\x07\x63hanges\x18\x01 \x01(\x0b\x32\x11.vega.AssetSource\"\xa2\x02\n\rProposalTerms\x12\x18\n\x10\x63losingTimestamp\x18\x01 \x01(\x03\x12\x1a\n\x12\x65nactmentTimestamp\x18\x02 \x01(\x03\x12\x1b\n\x13validationTimestamp\x18\x03 \x01(\x03\x12*\n\x0cupdateMarket\x18\x65 \x01(\x0b\x32\x12.vega.UpdateMarketH\x00\x12$\n\tnewMarket\x18\x66 \x01(\x0b\x32\x0f.vega.NewMarketH\x00\x12>\n\x16updateNetworkParameter\x18g \x01(\x0b\x32\x1c.vega.UpdateNetworkParameterH\x00\x12\"\n\x08newAsset\x18h \x01(\x0b\x32\x0e.vega.NewAssetH\x00\x42\x08\n\x06\x63hange\"\xc6\x02\n\x0eGovernanceData\x12 \n\x08proposal\x18\x01 \x01(\x0b\x32\x0e.vega.Proposal\x12\x17\n\x03yes\x18\x02 \x03(\x0b\x32\n.vega.Vote\x12\x16\n\x02no\x18\x03 \x03(\x0b\x32\n.vega.Vote\x12\x34\n\x08yesParty\x18\x04 \x03(\x0b\x32\".vega.GovernanceData.YesPartyEntry\x12\x32\n\x07noParty\x18\x05 \x03(\x0b\x32!.vega.GovernanceData.NoPartyEntry\x1a;\n\rYesPartyEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\x19\n\x05value\x18\x02 \x01(\x0b\x32\n.vega.Vote:\x02\x38\x01\x1a:\n\x0cNoPartyEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\x19\n\x05value\x18\x02 \x01(\x0b\x32\n.vega.Vote:\x02\x38\x01\"\xec\x02\n\x08Proposal\x12\n\n\x02ID\x18\x01 \x01(\t\x12\x11\n\treference\x18\x02 \x01(\t\x12\x0f\n\x07partyID\x18\x03 \x01(\t\x12#\n\x05state\x18\x04 \x01(\x0e\x32\x14.vega.Proposal.State\x12\x11\n\ttimestamp\x18\x05 \x01(\x03\x12\"\n\x05terms\x18\x06 \x01(\x0b\x32\x13.vega.ProposalTerms\x12#\n\x06reason\x18\x07 \x01(\x0e\x32\x13.vega.ProposalError\"\xae\x01\n\x05State\x12\x15\n\x11STATE_UNSPECIFIED\x10\x00\x12\x10\n\x0cSTATE_FAILED\x10\x01\x12\x0e\n\nSTATE_OPEN\x10\x02\x12\x10\n\x0cSTATE_PASSED\x10\x03\x12\x12\n\x0eSTATE_REJECTED\x10\x04\x12\x12\n\x0eSTATE_DECLINED\x10\x05\x12\x11\n\rSTATE_ENACTED\x10\x06\x12\x1f\n\x1bSTATE_WAITING_FOR_NODE_VOTE\x10\x07\"\x9c\x01\n\x04Vote\x12\x0f\n\x07partyID\x18\x01 \x01(\t\x12\x1f\n\x05value\x18\x02 \x01(\x0e\x32\x10.vega.Vote.Value\x12\x12\n\nproposalID\x18\x03 \x01(\t\x12\x11\n\ttimestamp\x18\x04 \x01(\x03\";\n\x05Value\x12\x15\n\x11VALUE_UNSPECIFIED\x10\x00\x12\x0c\n\x08VALUE_NO\x10\x01\x12\r\n\tVALUE_YES\x10\x02*\xc4\x07\n\rProposalError\x12\x1e\n\x1aPROPOSAL_ERROR_UNSPECIFIED\x10\x00\x12&\n\"PROPOSAL_ERROR_CLOSE_TIME_TOO_SOON\x10\x01\x12&\n\"PROPOSAL_ERROR_CLOSE_TIME_TOO_LATE\x10\x02\x12&\n\"PROPOSAL_ERROR_ENACT_TIME_TOO_SOON\x10\x03\x12&\n\"PROPOSAL_ERROR_ENACT_TIME_TOO_LATE\x10\x04\x12&\n\"PROPOSAL_ERROR_INSUFFICIENT_TOKENS\x10\x05\x12.\n*PROPOSAL_ERROR_INVALID_INSTRUMENT_SECURITY\x10\x06\x12\x1d\n\x19PROPOSAL_ERROR_NO_PRODUCT\x10\x07\x12&\n\"PROPOSAL_ERROR_UNSUPPORTED_PRODUCT\x10\x08\x12\x33\n/PROPOSAL_ERROR_INVALID_FUTURE_PRODUCT_TIMESTAMP\x10\t\x12-\n)PROPOSAL_ERROR_PRODUCT_MATURITY_IS_PASSED\x10\n\x12\"\n\x1ePROPOSAL_ERROR_NO_TRADING_MODE\x10\x0b\x12+\n\'PROPOSAL_ERROR_UNSUPPORTED_TRADING_MODE\x10\x0c\x12)\n%PROPOSAL_ERROR_NODE_VALIDATION_FAILED\x10\r\x12.\n*PROPOSAL_ERROR_MISSING_BUILTIN_ASSET_FIELD\x10\x0e\x12\x31\n-PROPOSAL_ERROR_MISSING_ERC20_CONTRACT_ADDRESS\x10\x0f\x12 \n\x1cPROPOSAL_ERROR_INVALID_ASSET\x10\x10\x12*\n&PROPOSAL_ERROR_INCOMPATIBLE_TIMESTAMPS\x10\x11\x12%\n!PROPOSAL_ERROR_NO_RISK_PARAMETERS\x10\x12\x12\x30\n,PROPOSAL_ERROR_NETWORK_PARAMETER_INVALID_KEY\x10\x13\x12\x32\n.PROPOSAL_ERROR_NETWORK_PARAMETER_INVALID_VALUE\x10\x14\x12\x36\n2PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED\x10\x15\x42!Z\x1f\x63ode.vegaprotocol.io/vega/protob\x06proto3'
   ,
-  dependencies=[markets_DESCRIPTOR,assets_DESCRIPTOR,])
+  dependencies=[markets_DESCRIPTOR,proto_dot_vega__pb2.DESCRIPTOR,assets_DESCRIPTOR,])
 
 _PROPOSALERROR = _descriptor.EnumDescriptor(
   name='ProposalError',
@@ -129,11 +130,26 @@ _PROPOSALERROR = _descriptor.EnumDescriptor(
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
+    _descriptor.EnumValueDescriptor(
+      name='PROPOSAL_ERROR_NETWORK_PARAMETER_INVALID_KEY', index=19, number=19,
+      serialized_options=None,
+      type=None,
+      create_key=_descriptor._internal_create_key),
+    _descriptor.EnumValueDescriptor(
+      name='PROPOSAL_ERROR_NETWORK_PARAMETER_INVALID_VALUE', index=20, number=20,
+      serialized_options=None,
+      type=None,
+      create_key=_descriptor._internal_create_key),
+    _descriptor.EnumValueDescriptor(
+      name='PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED', index=21, number=21,
+      serialized_options=None,
+      type=None,
+      create_key=_descriptor._internal_create_key),
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=2401,
-  serialized_end=3207,
+  serialized_start=1990,
+  serialized_end=2954,
 )
 _sym_db.RegisterEnumDescriptor(_PROPOSALERROR)
 
@@ -157,6 +173,9 @@ PROPOSAL_ERROR_MISSING_ERC20_CONTRACT_ADDRESS = 15
 PROPOSAL_ERROR_INVALID_ASSET = 16
 PROPOSAL_ERROR_INCOMPATIBLE_TIMESTAMPS = 17
 PROPOSAL_ERROR_NO_RISK_PARAMETERS = 18
+PROPOSAL_ERROR_NETWORK_PARAMETER_INVALID_KEY = 19
+PROPOSAL_ERROR_NETWORK_PARAMETER_INVALID_VALUE = 20
+PROPOSAL_ERROR_NETWORK_PARAMETER_VALIDATION_FAILED = 21
 
 
 _PROPOSAL_STATE = _descriptor.EnumDescriptor(
@@ -209,8 +228,8 @@ _PROPOSAL_STATE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=2065,
-  serialized_end=2239,
+  serialized_start=1654,
+  serialized_end=1828,
 )
 _sym_db.RegisterEnumDescriptor(_PROPOSAL_STATE)
 
@@ -239,151 +258,10 @@ _VOTE_VALUE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=2339,
-  serialized_end=2398,
+  serialized_start=1928,
+  serialized_end=1987,
 )
 _sym_db.RegisterEnumDescriptor(_VOTE_VALUE)
-
-
-_NETWORKCONFIGURATION = _descriptor.Descriptor(
-  name='NetworkConfiguration',
-  full_name='vega.NetworkConfiguration',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='minCloseInSeconds', full_name='vega.NetworkConfiguration.minCloseInSeconds', index=0,
-      number=1, type=3, cpp_type=2, label=1,
-      has_default_value=False, default_value=0,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='maxCloseInSeconds', full_name='vega.NetworkConfiguration.maxCloseInSeconds', index=1,
-      number=2, type=3, cpp_type=2, label=1,
-      has_default_value=False, default_value=0,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='minEnactInSeconds', full_name='vega.NetworkConfiguration.minEnactInSeconds', index=2,
-      number=3, type=3, cpp_type=2, label=1,
-      has_default_value=False, default_value=0,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='maxEnactInSeconds', full_name='vega.NetworkConfiguration.maxEnactInSeconds', index=3,
-      number=4, type=3, cpp_type=2, label=1,
-      has_default_value=False, default_value=0,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='requiredParticipation', full_name='vega.NetworkConfiguration.requiredParticipation', index=4,
-      number=5, type=2, cpp_type=6, label=1,
-      has_default_value=False, default_value=float(0),
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='requiredMajority', full_name='vega.NetworkConfiguration.requiredMajority', index=5,
-      number=6, type=2, cpp_type=6, label=1,
-      has_default_value=False, default_value=float(0),
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='minProposerBalance', full_name='vega.NetworkConfiguration.minProposerBalance', index=6,
-      number=7, type=2, cpp_type=6, label=1,
-      has_default_value=False, default_value=float(0),
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='minVoterBalance', full_name='vega.NetworkConfiguration.minVoterBalance', index=7,
-      number=8, type=2, cpp_type=6, label=1,
-      has_default_value=False, default_value=float(0),
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='marginConfiguration', full_name='vega.NetworkConfiguration.marginConfiguration', index=8,
-      number=9, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='feeFactorsConfiguration', full_name='vega.NetworkConfiguration.feeFactorsConfiguration', index=9,
-      number=10, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=74,
-  serialized_end=429,
-)
-
-
-_FEEFACTORSCONFIGURATION = _descriptor.Descriptor(
-  name='FeeFactorsConfiguration',
-  full_name='vega.FeeFactorsConfiguration',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='infrastructureFee', full_name='vega.FeeFactorsConfiguration.infrastructureFee', index=0,
-      number=1, type=9, cpp_type=9, label=1,
-      has_default_value=False, default_value=b"".decode('utf-8'),
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='makerFee', full_name='vega.FeeFactorsConfiguration.makerFee', index=1,
-      number=2, type=9, cpp_type=9, label=1,
-      has_default_value=False, default_value=b"".decode('utf-8'),
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='liquidityFee', full_name='vega.FeeFactorsConfiguration.liquidityFee', index=2,
-      number=3, type=9, cpp_type=9, label=1,
-      has_default_value=False, default_value=b"".decode('utf-8'),
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=431,
-  serialized_end=523,
-)
 
 
 _FUTUREPRODUCT = _descriptor.Descriptor(
@@ -420,8 +298,8 @@ _FUTUREPRODUCT = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=525,
-  serialized_end=573,
+  serialized_start=91,
+  serialized_end=139,
 )
 
 
@@ -485,8 +363,8 @@ _INSTRUMENTCONFIGURATION = _descriptor.Descriptor(
       create_key=_descriptor._internal_create_key,
     fields=[]),
   ],
-  serialized_start=576,
-  serialized_end=716,
+  serialized_start=142,
+  serialized_end=282,
 )
 
 
@@ -576,8 +454,8 @@ _NEWMARKETCONFIGURATION = _descriptor.Descriptor(
       create_key=_descriptor._internal_create_key,
     fields=[]),
   ],
-  serialized_start=719,
-  serialized_end=1082,
+  serialized_start=285,
+  serialized_end=648,
 )
 
 
@@ -608,8 +486,8 @@ _NEWMARKET = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1084,
-  serialized_end=1142,
+  serialized_start=650,
+  serialized_end=708,
 )
 
 
@@ -633,21 +511,21 @@ _UPDATEMARKET = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1144,
-  serialized_end=1158,
+  serialized_start=710,
+  serialized_end=724,
 )
 
 
-_UPDATENETWORK = _descriptor.Descriptor(
-  name='UpdateNetwork',
-  full_name='vega.UpdateNetwork',
+_UPDATENETWORKPARAMETER = _descriptor.Descriptor(
+  name='UpdateNetworkParameter',
+  full_name='vega.UpdateNetworkParameter',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='changes', full_name='vega.UpdateNetwork.changes', index=0,
+      name='changes', full_name='vega.UpdateNetworkParameter.changes', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -665,8 +543,8 @@ _UPDATENETWORK = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1160,
-  serialized_end=1220,
+  serialized_start=726,
+  serialized_end=791,
 )
 
 
@@ -697,8 +575,8 @@ _NEWASSET = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1222,
-  serialized_end=1268,
+  serialized_start=793,
+  serialized_end=839,
 )
 
 
@@ -746,7 +624,7 @@ _PROPOSALTERMS = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='updateNetwork', full_name='vega.ProposalTerms.updateNetwork', index=5,
+      name='updateNetworkParameter', full_name='vega.ProposalTerms.updateNetworkParameter', index=5,
       number=103, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -776,8 +654,8 @@ _PROPOSALTERMS = _descriptor.Descriptor(
       create_key=_descriptor._internal_create_key,
     fields=[]),
   ],
-  serialized_start=1271,
-  serialized_end=1543,
+  serialized_start=842,
+  serialized_end=1132,
 )
 
 
@@ -815,8 +693,8 @@ _GOVERNANCEDATA_YESPARTYENTRY = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1753,
-  serialized_end=1812,
+  serialized_start=1342,
+  serialized_end=1401,
 )
 
 _GOVERNANCEDATA_NOPARTYENTRY = _descriptor.Descriptor(
@@ -853,8 +731,8 @@ _GOVERNANCEDATA_NOPARTYENTRY = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1814,
-  serialized_end=1872,
+  serialized_start=1403,
+  serialized_end=1461,
 )
 
 _GOVERNANCEDATA = _descriptor.Descriptor(
@@ -912,8 +790,8 @@ _GOVERNANCEDATA = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1546,
-  serialized_end=1872,
+  serialized_start=1135,
+  serialized_end=1461,
 )
 
 
@@ -987,8 +865,8 @@ _PROPOSAL = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1875,
-  serialized_end=2239,
+  serialized_start=1464,
+  serialized_end=1828,
 )
 
 
@@ -1041,12 +919,10 @@ _VOTE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2242,
-  serialized_end=2398,
+  serialized_start=1831,
+  serialized_end=1987,
 )
 
-_NETWORKCONFIGURATION.fields_by_name['marginConfiguration'].message_type = proto_dot_markets__pb2._SCALINGFACTORS
-_NETWORKCONFIGURATION.fields_by_name['feeFactorsConfiguration'].message_type = _FEEFACTORSCONFIGURATION
 _INSTRUMENTCONFIGURATION.fields_by_name['future'].message_type = _FUTUREPRODUCT
 _INSTRUMENTCONFIGURATION.oneofs_by_name['product'].fields.append(
   _INSTRUMENTCONFIGURATION.fields_by_name['future'])
@@ -1069,11 +945,11 @@ _NEWMARKETCONFIGURATION.oneofs_by_name['tradingMode'].fields.append(
   _NEWMARKETCONFIGURATION.fields_by_name['discrete'])
 _NEWMARKETCONFIGURATION.fields_by_name['discrete'].containing_oneof = _NEWMARKETCONFIGURATION.oneofs_by_name['tradingMode']
 _NEWMARKET.fields_by_name['changes'].message_type = _NEWMARKETCONFIGURATION
-_UPDATENETWORK.fields_by_name['changes'].message_type = _NETWORKCONFIGURATION
+_UPDATENETWORKPARAMETER.fields_by_name['changes'].message_type = proto_dot_vega__pb2._NETWORKPARAMETER
 _NEWASSET.fields_by_name['changes'].message_type = assets_ASSETSOURCE
 _PROPOSALTERMS.fields_by_name['updateMarket'].message_type = _UPDATEMARKET
 _PROPOSALTERMS.fields_by_name['newMarket'].message_type = _NEWMARKET
-_PROPOSALTERMS.fields_by_name['updateNetwork'].message_type = _UPDATENETWORK
+_PROPOSALTERMS.fields_by_name['updateNetworkParameter'].message_type = _UPDATENETWORKPARAMETER
 _PROPOSALTERMS.fields_by_name['newAsset'].message_type = _NEWASSET
 _PROPOSALTERMS.oneofs_by_name['change'].fields.append(
   _PROPOSALTERMS.fields_by_name['updateMarket'])
@@ -1082,8 +958,8 @@ _PROPOSALTERMS.oneofs_by_name['change'].fields.append(
   _PROPOSALTERMS.fields_by_name['newMarket'])
 _PROPOSALTERMS.fields_by_name['newMarket'].containing_oneof = _PROPOSALTERMS.oneofs_by_name['change']
 _PROPOSALTERMS.oneofs_by_name['change'].fields.append(
-  _PROPOSALTERMS.fields_by_name['updateNetwork'])
-_PROPOSALTERMS.fields_by_name['updateNetwork'].containing_oneof = _PROPOSALTERMS.oneofs_by_name['change']
+  _PROPOSALTERMS.fields_by_name['updateNetworkParameter'])
+_PROPOSALTERMS.fields_by_name['updateNetworkParameter'].containing_oneof = _PROPOSALTERMS.oneofs_by_name['change']
 _PROPOSALTERMS.oneofs_by_name['change'].fields.append(
   _PROPOSALTERMS.fields_by_name['newAsset'])
 _PROPOSALTERMS.fields_by_name['newAsset'].containing_oneof = _PROPOSALTERMS.oneofs_by_name['change']
@@ -1102,14 +978,12 @@ _PROPOSAL.fields_by_name['reason'].enum_type = _PROPOSALERROR
 _PROPOSAL_STATE.containing_type = _PROPOSAL
 _VOTE.fields_by_name['value'].enum_type = _VOTE_VALUE
 _VOTE_VALUE.containing_type = _VOTE
-DESCRIPTOR.message_types_by_name['NetworkConfiguration'] = _NETWORKCONFIGURATION
-DESCRIPTOR.message_types_by_name['FeeFactorsConfiguration'] = _FEEFACTORSCONFIGURATION
 DESCRIPTOR.message_types_by_name['FutureProduct'] = _FUTUREPRODUCT
 DESCRIPTOR.message_types_by_name['InstrumentConfiguration'] = _INSTRUMENTCONFIGURATION
 DESCRIPTOR.message_types_by_name['NewMarketConfiguration'] = _NEWMARKETCONFIGURATION
 DESCRIPTOR.message_types_by_name['NewMarket'] = _NEWMARKET
 DESCRIPTOR.message_types_by_name['UpdateMarket'] = _UPDATEMARKET
-DESCRIPTOR.message_types_by_name['UpdateNetwork'] = _UPDATENETWORK
+DESCRIPTOR.message_types_by_name['UpdateNetworkParameter'] = _UPDATENETWORKPARAMETER
 DESCRIPTOR.message_types_by_name['NewAsset'] = _NEWASSET
 DESCRIPTOR.message_types_by_name['ProposalTerms'] = _PROPOSALTERMS
 DESCRIPTOR.message_types_by_name['GovernanceData'] = _GOVERNANCEDATA
@@ -1117,20 +991,6 @@ DESCRIPTOR.message_types_by_name['Proposal'] = _PROPOSAL
 DESCRIPTOR.message_types_by_name['Vote'] = _VOTE
 DESCRIPTOR.enum_types_by_name['ProposalError'] = _PROPOSALERROR
 _sym_db.RegisterFileDescriptor(DESCRIPTOR)
-
-NetworkConfiguration = _reflection.GeneratedProtocolMessageType('NetworkConfiguration', (_message.Message,), {
-  'DESCRIPTOR' : _NETWORKCONFIGURATION,
-  '__module__' : 'proto.governance_pb2'
-  # @@protoc_insertion_point(class_scope:vega.NetworkConfiguration)
-  })
-_sym_db.RegisterMessage(NetworkConfiguration)
-
-FeeFactorsConfiguration = _reflection.GeneratedProtocolMessageType('FeeFactorsConfiguration', (_message.Message,), {
-  'DESCRIPTOR' : _FEEFACTORSCONFIGURATION,
-  '__module__' : 'proto.governance_pb2'
-  # @@protoc_insertion_point(class_scope:vega.FeeFactorsConfiguration)
-  })
-_sym_db.RegisterMessage(FeeFactorsConfiguration)
 
 FutureProduct = _reflection.GeneratedProtocolMessageType('FutureProduct', (_message.Message,), {
   'DESCRIPTOR' : _FUTUREPRODUCT,
@@ -1167,12 +1027,12 @@ UpdateMarket = _reflection.GeneratedProtocolMessageType('UpdateMarket', (_messag
   })
 _sym_db.RegisterMessage(UpdateMarket)
 
-UpdateNetwork = _reflection.GeneratedProtocolMessageType('UpdateNetwork', (_message.Message,), {
-  'DESCRIPTOR' : _UPDATENETWORK,
+UpdateNetworkParameter = _reflection.GeneratedProtocolMessageType('UpdateNetworkParameter', (_message.Message,), {
+  'DESCRIPTOR' : _UPDATENETWORKPARAMETER,
   '__module__' : 'proto.governance_pb2'
-  # @@protoc_insertion_point(class_scope:vega.UpdateNetwork)
+  # @@protoc_insertion_point(class_scope:vega.UpdateNetworkParameter)
   })
-_sym_db.RegisterMessage(UpdateNetwork)
+_sym_db.RegisterMessage(UpdateNetworkParameter)
 
 NewAsset = _reflection.GeneratedProtocolMessageType('NewAsset', (_message.Message,), {
   'DESCRIPTOR' : _NEWASSET,

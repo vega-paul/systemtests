@@ -479,14 +479,16 @@ def trades_subscribe_req(marketId, pubKey, grpc_stub_trd_data):
         trd_sub_req, timeout=20)
 
 
-def events_bus_sub(grpc_stub_trd_data, evts, marketId=None, trader=None
-                   ):
-    if trader:
+def events_bus_sub(grpc_stub_trd_data, evts, marketId=None, trader=None,
+                   bsize=1000):
+    if trader is not None:
         req = trd.ObserveEventsRequest(type=evts,
                                        marketID=marketId,
-                                       partyID=walletsPubKeys[trader])
+                                       partyID=walletsPubKeys[trader],
+                                       batchSize=bsize)
     else:
         req = trd.ObserveEventsRequest(type=evts,
-                                       marketID=marketId)
+                                       marketID=marketId,
+                                       batchSize=bsize)
     return grpc_stub_trd_data.ObserveEventBus(
         req, timeout=120)

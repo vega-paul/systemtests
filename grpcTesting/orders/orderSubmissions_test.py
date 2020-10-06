@@ -3,9 +3,9 @@ import pytest
 import asyncio
 from grpcTesting import conftest
 from proto.api import trading as trd
-from proto import (
-    events_pb2 as events
-)
+# from proto import (
+#     events_pb2 as events
+# )
 from concurrent.futures import ThreadPoolExecutor
 
 _executor = ThreadPoolExecutor(2)
@@ -77,7 +77,7 @@ async def createWallets_topUpAccounts(
     sym = 'GTK'
     pprops = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
-                        party_proposals_sub,
+                        conftest.party_proposals_sub,
                         conftest.walletsPubKeys[traders[0]],
                         grpc_stub_trd_data)
     rp_logger.info("Step1. Propose New Builtin Asset - GTK")
@@ -179,14 +179,14 @@ async def createWallets_topUpAccounts(
                      amount=10000000)
         conftest.orders[trader] = []
         print(trader, " - ", pubKey)
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ALL]
-    evtsBusStrm = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.events_bus_sub,
-                        evtBusTypeList,
-                        pytest.MrktID_Enacted,
-                        traders[1],
-                        grpc_stub_trd_data)
+    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ALL]
+    # evtsBusStrm = await asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     conftest.events_bus_sub,
+    #                     evtBusTypeList,
+    #                     pytest.MrktID_Enacted,
+    #                     traders[1],
+    #                     grpc_stub_trd_data)
 
 
 def test_ActiveGTCOrder(rp_logger, CheckOrderOnStream,
@@ -362,16 +362,16 @@ def test_ExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                    side='Sell',
                                    trader=traders[5],
                                    tforce='GTT',
-                                   expireInSecs=4)
-    time.sleep(3)
+                                   expireInSecs=5)
     ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
                                 trader=traders[5],
                                 size=300,
                                 price=40,
-                                status='Expired',
+                                status='Active',
                                 ordRef=ord_ref_1,
                                 tforce='GTT',
                                 ordtype='Limit')
+    time.sleep(5)
     AssertMarkPrice(pytest.MrktID_Enacted, '38')
     order = Get_Order_ById(ord_id)
     print(order)

@@ -607,6 +607,11 @@ class trading_dataStub(object):
                 request_serializer=proto_dot_api_dot_trading__pb2.DepositsRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.DepositsResponse.FromString,
                 )
+        self.NetworkParameters = channel.unary_unary(
+                '/api.trading_data/NetworkParameters',
+                request_serializer=proto_dot_api_dot_trading__pb2.NetworkParametersRequest.SerializeToString,
+                response_deserializer=proto_dot_api_dot_trading__pb2.NetworkParametersResponse.FromString,
+                )
 
 
 class trading_dataServicer(object):
@@ -1039,6 +1044,13 @@ class trading_dataServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def NetworkParameters(self, request, context):
+        """Get the network parameters
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
 
 def add_trading_dataServicer_to_server(servicer, server):
     rpc_method_handlers = {
@@ -1331,6 +1343,11 @@ def add_trading_dataServicer_to_server(servicer, server):
                     servicer.Deposits,
                     request_deserializer=proto_dot_api_dot_trading__pb2.DepositsRequest.FromString,
                     response_serializer=proto_dot_api_dot_trading__pb2.DepositsResponse.SerializeToString,
+            ),
+            'NetworkParameters': grpc.unary_unary_rpc_method_handler(
+                    servicer.NetworkParameters,
+                    request_deserializer=proto_dot_api_dot_trading__pb2.NetworkParametersRequest.FromString,
+                    response_serializer=proto_dot_api_dot_trading__pb2.NetworkParametersResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -2325,5 +2342,22 @@ class trading_data(object):
         return grpc.experimental.unary_unary(request, target, '/api.trading_data/Deposits',
             proto_dot_api_dot_trading__pb2.DepositsRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.DepositsResponse.FromString,
+            options, channel_credentials,
+            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
+    def NetworkParameters(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/NetworkParameters',
+            proto_dot_api_dot_trading__pb2.NetworkParametersRequest.SerializeToString,
+            proto_dot_api_dot_trading__pb2.NetworkParametersResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
