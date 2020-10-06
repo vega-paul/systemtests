@@ -246,7 +246,7 @@ def CheckTrade(trades_subscribe_req):
             for t in tstrm:
                 trades = t.trades
                 for trade in trades:
-                    print(trade)
+                    print("trade is: ", trade)
                     if bOrdId:
                         if trade.buyOrder == bOrdId:
                             assert TradeStreamCheck(
@@ -451,12 +451,14 @@ def CheckNetworkOrder(grpc_stub_trd, grpc_stub_trd_data):
                     == conftest.sideStrD.get(side)
                 assert \
                     jsons['orders'][i]['status'] \
-                    == conftest.statusStrD.get('Filled')
+                    == conftest.statusStrD.get('Filled'), \
+                    "Network order not Filled"
                 assert jsons['orders'][i]['reference'] \
                     .startswith('distressed')
                 assert \
                     jsons['orders'][i]['timeInForce'] \
-                    == conftest.tifStrD.get('FOK')
+                    == conftest.tifStrD.get('FOK'), "Network order" \
+                                                    "not set to FOK"
                 assert jsons['orders'][i]['remaining'] == '0'
         return net_ords_cnt
 
@@ -592,6 +594,20 @@ def GetMarketData(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
+def GetOrdersByMarket(grpc_stub_trd_data):
+    def _GetOrdersByMarket(marketId):
+        request = trd.OrdersByMarketRequest(marketID=marketId)
+        response = grpc_stub_trd_data.OrdersByMarket(request)
+        jsons = json.loads(MessageToJson(response,
+                                         including_default_value_fields=True))
+        if not jsons['orders']:
+            assert False, "Expected orders but got none"
+        return jsons
+
+    return _GetOrdersByMarket
+
+
+@pytest.fixture(scope='module')
 def CheckMarketData(grpc_stub_trd_data):
     def _CheckMarketData(marketId=None,
                          markPrice=None,
@@ -665,7 +681,7 @@ def CheckMrktDataStream(grpc_stub_trd_data):
                             if md.marketState == conftest.marketStateDict.get(
                                     mrktStatus):
                                 return True
-                        return True
+                        # return True
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
                 return None
@@ -733,11 +749,12 @@ def GetFeeFactorForMarket(grpc_stub_trd_data):
 def EventsDataStream(grpc_stub_trd_data):
     def _EventsDataStream(evtstrm=None, marketId=None, partyId=None):
         try:
-            for events in evtstrm:
-                print(events)
-                assert False
-
+            for evts in evtstrm:
+                subEvents = evts.events
+                for event in subEvents:
+                    print(event)
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
                 return None
+
     return _EventsDataStream

@@ -44,7 +44,10 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                                              dec,
                                              product='Future',
                                              tmode='Continuous',
-                                             openAuctDur=1
+                                             openAuctDur=1,
+                                             riskModel='LogNormal',
+                                             flong=0.00,
+                                             fshort=0.00
                                              ):
         tags = []
         tags.extend(['asset_class:fx/crypto', 'product:futures'])
@@ -54,49 +57,80 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
             pubKey = conftest.walletsPubKeys[trader]
         if product == 'Future':
             fut = gov.FutureProduct(
-                                    maturity=f_maturity,
-                                    # '2020-08-30T22:59:59Z',
-                                    asset=f_asset)
+                maturity=f_maturity,
+                # '2020-08-30T22:59:59Z',
+                asset=f_asset)
         else:
             fut = None
         if tmode == 'Continuous':
             trdm = mrkt.ContinuousTrading(
-                            tickSize=str(tickSize))
+                tickSize=str(tickSize))
         else:
             trdm = None
-        request = trd.PrepareProposalRequest(
-            partyID=pubKey,
-            proposal=gov.ProposalTerms(
-                closingTimestamp=calendar.timegm(
-                    time.gmtime()) + closeTimeOffSec,
-                enactmentTimestamp=calendar.timegm(
-                    time.gmtime()) + enactTimeOffSec,
-                validationTimestamp=calendar.timegm(
-                    time.gmtime()) + validTimeOffSec,
-                newMarket=gov.NewMarket(
-                    changes=gov.NewMarketConfiguration(
-                        instrument=gov.InstrumentConfiguration(
-                            code=ins_code,  # 'CRYPTO:GBPUSD/AUG20',
-                            name=ins_name,  # 'Aug 2020 GBP vs USD future',
-                            baseName=ins_base,  # 'GBP',
-                            quoteName=ins_quote,  # 'USD',
-                            future=fut),  # 'VUSD',
-                        logNormal=mrkt.LogNormalRiskModel(
-                            riskAversionParameter=rmod_ravp,
-                            # 0.01,
-                            tau=rmod_tau,
-                            # 0.00011407711613050422,
-                            params=mrkt.LogNormalModelParams(
-                                r=rmodp_r,  # 0.016,
-                                sigma=rmodp_sgm,  # 0.09,
-                                mu=rmodp_mu)),  # 0.1
-                        decimalPlaces=dec,  # 5,
-                        metadata=tags,  # gov.NewMarketConfiguration.metadata(
+        if riskModel == 'LogNormal':
+            request = trd.PrepareProposalRequest(
+                partyID=pubKey,
+                proposal=gov.ProposalTerms(
+                    closingTimestamp=calendar.timegm(
+                        time.gmtime()) + closeTimeOffSec,
+                    enactmentTimestamp=calendar.timegm(
+                        time.gmtime()) + enactTimeOffSec,
+                    validationTimestamp=calendar.timegm(
+                        time.gmtime()) + validTimeOffSec,
+                    newMarket=gov.NewMarket(
+                        changes=gov.NewMarketConfiguration(
+                            instrument=gov.InstrumentConfiguration(
+                                code=ins_code,  # 'CRYPTO:GBPUSD/AUG20',
+                                name=ins_name,  # 'Aug 2020 GBP vs USD future',
+                                baseName=ins_base,  # 'GBP',
+                                quoteName=ins_quote,  # 'USD',
+                                future=fut),  # 'VUSD',
+                            logNormal=mrkt.LogNormalRiskModel(
+                                riskAversionParameter=rmod_ravp,
+                                # 0.01,
+                                tau=rmod_tau,
+                                # 0.00011407711613050422,
+                                params=mrkt.LogNormalModelParams(
+                                    r=rmodp_r,  # 0.016,
+                                    sigma=rmodp_sgm,  # 0.09,
+                                    mu=rmodp_mu)),  # 0.1
+                            decimalPlaces=dec,  # 5,
+                            metadata=tags,
+                            # gov.NewMarketConfiguration.metadata(
                             # tags),
-                        openingAuctionDuration=openAuctDur,
-                        continuous=trdm)
+                            openingAuctionDuration=openAuctDur,
+                            continuous=trdm)
 
-                )))
+                    )))
+        else:
+            request = trd.PrepareProposalRequest(
+                partyID=pubKey,
+                proposal=gov.ProposalTerms(
+                    closingTimestamp=calendar.timegm(
+                        time.gmtime()) + closeTimeOffSec,
+                    enactmentTimestamp=calendar.timegm(
+                        time.gmtime()) + enactTimeOffSec,
+                    validationTimestamp=calendar.timegm(
+                        time.gmtime()) + validTimeOffSec,
+                    newMarket=gov.NewMarket(
+                        changes=gov.NewMarketConfiguration(
+                            instrument=gov.InstrumentConfiguration(
+                                code=ins_code,  # 'CRYPTO:GBPUSD/AUG20',
+                                name=ins_name,  # 'Aug 2020 GBP vs USD future',
+                                baseName=ins_base,  # 'GBP',
+                                quoteName=ins_quote,  # 'USD',
+                                future=fut),  # 'VUSD',
+                            simple=mrkt.SimpleModelParams(
+                                factorLong=flong,
+                                factorShort=fshort),
+                            decimalPlaces=dec,  # 5,
+                            metadata=tags,
+                            # gov.NewMarketConfiguration.metadata(
+                            # tags),
+                            openingAuctionDuration=openAuctDur,
+                            continuous=trdm)
+
+                    )))
         if ref:
             request.reference = ref
         try:
@@ -145,6 +179,19 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                                       ):
         tags = []
         tags.extend(['asset_class:fx/crypto', 'product:futures'])
+        if f_maturity:
+            fut = gov.FutureProduct(
+                maturity=f_maturity,
+                # '2020-08-30T22:59:59Z',
+                asset=f_asset  # 'VUSD',
+            )
+        else:
+            fut = None
+        if tickSize:
+            mode = mrkt.ContinuousTrading(
+                tickSize=str(tickSize))
+        else:
+            mode = None
         request = trd.PrepareProposalRequest(
             partyID=conftest.walletsPubKeys[trader],
             # reference=stringRand(15),
@@ -162,11 +209,7 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                             name=ins_name,  # 'Aug 2020 GBP vs USD future',
                             baseName=ins_base,  # 'GBP',
                             quoteName=ins_quote,  # 'USD',
-                            future=gov.FutureProduct(
-                                maturity=f_maturity,
-                                # '2020-08-30T22:59:59Z',
-                                asset=f_asset  # 'VUSD',
-                            )),
+                            future=fut),
                         logNormal=mrkt.LogNormalRiskModel(
                             riskAversionParameter=rmod_ravp,
                             # 0.01,
@@ -178,8 +221,7 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                                 mu=rmodp_mu)),  # 0.1
                         decimalPlaces=dec,  # 5,
                         metadata=tags,
-                        continuous=mrkt.ContinuousTrading(
-                            tickSize=str(tickSize))
+                        continuous=mode
                     )))
         )
         if ref:
@@ -386,9 +428,6 @@ def GetIdAssertProposal(grpc_stub_trd_data):
                              state=None,
                              partyId=None,
                              reason=None):
-        # for fut in stream:
-        #    print("return value is {}".format(fut.result()))
-        # print(dir(stream))
         start = time.time()
         while time.time() - start < conftest.max_wait:
             for pprop in stream:
@@ -444,26 +483,31 @@ def CheckFinalProposalState(grpc_stub_trd_data):
                                  partyId=None, rejectReason=None):
         start = time.time()
         while time.time() - start < conftest.max_wait:
-            req = trd.GetProposalByReferenceRequest(Reference=ref)
-            resp = grpc_stub_trd_data.GetProposalByReference(req)
-            jsons = json.loads(
-                MessageToJson(resp, including_default_value_fields=True))
-            print(jsons)
-            # if ref:
-            assert jsons['data']['proposal']['reference'] == ref
-            assert jsons['data']['proposal']['ID'] != ''
-            # if state:
-            if partyId and partyId in conftest.walletsPubKeys:
-                assert jsons['data']['proposal']['partyID'] == \
-                       conftest.walletsPubKeys[partyId]
-            if rejectReason:
-                assert jsons['data']['proposal']['reason'] == \
-                    conftest.proposalErrDictStr.get(rejectReason)
+            try:
+                req = trd.GetProposalByReferenceRequest(Reference=ref)
+                resp = grpc_stub_trd_data.GetProposalByReference(req)
+                jsons = json.loads(
+                    MessageToJson(resp, including_default_value_fields=True))
+                print(jsons)
+                # if ref:
+                assert jsons['data']['proposal']['reference'] == ref
+                assert jsons['data']['proposal']['ID'] != ''
+                # if state:
+                if partyId and partyId in conftest.walletsPubKeys:
+                    assert jsons['data']['proposal']['partyID'] == \
+                           conftest.walletsPubKeys[partyId]
+                if rejectReason:
+                    assert jsons['data']['proposal']['reason'] == \
+                           conftest.proposalErrDictStr.get(rejectReason)
 
-            if jsons['data']['proposal']['state'] \
-                    == conftest.proposalStateStrD.get(state):
-                return jsons['data']['proposal']['ID']
-            time.sleep(5)
+                if jsons['data']['proposal']['state'] \
+                        == conftest.proposalStateStrD.get(state):
+                    return jsons['data']['proposal']['ID']
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.INTERNAL:
+                    # exceptionHandler.get_status_metadata(e)
+                    print("Core - Internal error...Retry")
+                time.sleep(5)
         return None
 
     return _CheckFinalProposalState
@@ -568,7 +612,7 @@ def Exception_NewBuiltInAsset_Proposal(grpc_stub_trd,
                 builtinAsset.totalSupply = totalSupply
         if decimals:
             try:
-                request.proposal.newAsset.changes.builtinAsset.decimals =\
+                request.proposal.newAsset.changes.builtinAsset.decimals = \
                     decimals
             except ValueError:
                 pass

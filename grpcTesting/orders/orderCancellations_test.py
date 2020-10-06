@@ -574,7 +574,14 @@ def test_CancelExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                    trader=traders[0],
                                    tforce='GTT',
                                    expireInSecs=4)
-    time.sleep(3)
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=traders[0],
+                              size=300,
+                              price=40,
+                              status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GTT',
+                              ordtype='Limit') is not None
     ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
                                trader=traders[0],
                                size=300,
@@ -880,18 +887,13 @@ def test_AmendCancelGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
                               ordtype='Limit')
     Cancel_Order(market=pytest.MrktID_Enacted,
                  trader=traders[5], orderId=ordId)
-    time.sleep(3)
-    order = Get_Order_ById(ordId)
-    Verify_Order(order, id=ordId,
-                 marketId=pytest.MrktID_Enacted,
-                 partyId=traders[5],
-                 size='21',
-                 price='25',
-                 remaining='21',
-                 tif='GTC',
-                 status='Cancelled',
-                 side='Buy',
-                 kind='Limit')
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=traders[5],
+                              size=21,
+                              price=25, status='Cancelled',
+                              ordRef=ord_ref_1,
+                              tforce='GTC',
+                              ordtype='Limit') is not None
 
 
 def test_CancelPartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
@@ -998,7 +1000,7 @@ def test_CancelAllForPartyMarket(grpc_stub_trd_data,
                        trader=order_param[18],
                        tforce=order_param[19])
     Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[-1])
-    time.sleep(3)
+    time.sleep(6)
     jsons = GetOrdersByParty(traders[-1])
     if not jsons['orders']:
         assert False, "Expected orders but got none"

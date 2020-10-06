@@ -103,7 +103,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     sym = 'GTK'
     pprops = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
-                        party_proposals_sub,
+                        conftest.party_proposals_sub,
                         conftest.walletsPubKeys[traders[0]],
                         grpc_stub_trd_data)
     rp_logger.info("Step1. Propose New Builtin Asset - GTK")
@@ -152,11 +152,11 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     # DECLINED
     ref = conftest.stringRand(15)
     sym = 'GTA'
-    pprops = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        party_proposals_sub,
-                        conftest.walletsPubKeys[traders[0]],
-                        grpc_stub_trd_data)
+    # pprops = await asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     party_proposals_sub,
+    #                     conftest.walletsPubKeys[traders[0]],
+    #                     grpc_stub_trd_data)
 
     NewBuiltInAsset_Proposal_Chain_Submission(
         trader=traders[0],
@@ -201,11 +201,11 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     ref = conftest.stringRand(15)
     print(ref)
     sym = 'GTF'
-    pprops = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        party_proposals_sub,
-                        conftest.walletsPubKeys[traders[0]],
-                        grpc_stub_trd_data)
+    # pprops = await asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     conftest.party_proposals_sub,
+    #                     conftest.walletsPubKeys[traders[0]],
+    #                     grpc_stub_trd_data)
 
     NewBuiltInAsset_Proposal_Chain_Submission(
         trader=traders[0],
@@ -250,11 +250,11 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     ref = conftest.stringRand(15)
     print(ref)
     sym = 'GTF'
-    pprops = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        party_proposals_sub,
-                        conftest.walletsPubKeys[traders[0]],
-                        grpc_stub_trd_data)
+    # pprops = await asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     party_proposals_sub,
+    #                     conftest.walletsPubKeys[traders[0]],
+    #                     grpc_stub_trd_data)
     NewBuiltInAsset_Proposal_Chain_Submission(
         trader=traders[0],
         ref=ref,
@@ -330,13 +330,13 @@ async def setup_BuiltIn_Asset_Market_Proposal(
 
 
 @pytest.mark.asyncio
-async def test_NewAssetRejectNoStake(
+async def test_NewAssetRejectNoGovTokens(
         wallet_create_auth, grpc_stub_trd_data,
         DepositAsset, GetIdAssertProposal,
         NewBuiltInAsset_Proposal_Chain_Submission):
     """
     New Asset Proposal has been submitted by the party
-    that has 0 stake. Proposal should be Rejected.
+    that has 0 Gov Tokens. Proposal should be Rejected.
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
@@ -442,11 +442,12 @@ def test_Deposit_NotEnactedAsset(
         assert 'asset was not found' in response
 
 
-def test_Withdraw_Enacted_BuiltIn_Asset(grpc_stub_trd_data,
-                                        wallet_create_auth,
-                                        WithdrawAsset,
-                                        AccSubStream,
-                                        DepositAsset):
+@pytest.mark.asyncio
+async def test_Withdraw_Enacted_BuiltIn_Asset(grpc_stub_trd_data,
+                                              wallet_create_auth,
+                                              WithdrawAsset,
+                                              AccSubStream,
+                                              DepositAsset):
     """
     Withdraw funds of the newly created (Enacted) Asset
     """
@@ -477,11 +478,12 @@ def test_Withdraw_Enacted_BuiltIn_Asset(grpc_stub_trd_data,
             pytest.AssetID_Enacted)
 
 
-def test_Withdraw_VOTE_BuiltIn_Asset(grpc_stub_trd_data,
-                                     wallet_create_auth,
-                                     DepositAsset,
-                                     AccSubStream,
-                                     WithdrawAsset):
+@pytest.mark.asyncio
+async def test_Withdraw_VOTE_BuiltIn_Asset(grpc_stub_trd_data,
+                                           wallet_create_auth,
+                                           DepositAsset,
+                                           AccSubStream,
+                                           WithdrawAsset):
     """
     Withdraw funds of the VOTE Asset
     """
@@ -492,7 +494,7 @@ def test_Withdraw_VOTE_BuiltIn_Asset(grpc_stub_trd_data,
         run_in_executor(_executor,
                         conftest.acc_sub,
                         '!',
-                        conftest.walletsPubKeys[ruser],
+                        pubKey,
                         'VOTE',
                         'General',
                         grpc_stub_trd_data)
@@ -501,19 +503,16 @@ def test_Withdraw_VOTE_BuiltIn_Asset(grpc_stub_trd_data,
                  assetId='VOTE',
                  amount=100)
     assert AccSubStream(accs, 'VOTE', 'General') == 100, \
-        "General acc bal for asset: {} not set to 100".format(
-            'VOTE')
+        "General acc bal for asset VOTE not set to 100"
     WithdrawAsset(trader=ruser,
                   assetId='VOTE',
                   amount=100)
     assert AccSubStream(accs, 'VOTE', 'General') == 0, \
-        "General acc bal for asset: {} not set to 0".format(
-            pytest.AssetID_Enacted)
+        "General acc bal for asset: VOTE not set to 0"
 
 
 def test_Withdraw_NoFundsBuiltIn_Asset(wallet_create_auth,
                                        WithdrawAsset,
-                                       DepositAsset,
                                        GetPartyAccountBal,
                                        GetRandomBuiltInAssetId):
     """
@@ -533,10 +532,7 @@ def test_Withdraw_NoFundsBuiltIn_Asset(wallet_create_auth,
 
 
 def test_Withdraw_InvalidAssetId(wallet_create_auth,
-                                 ExceptionWithdrawAsset,
-                                 DepositAsset,
-                                 GetAccBalance,
-                                 GetRandomBuiltInAssetId):
+                                 ExceptionWithdrawAsset):
     """
     BuiltInAsset - Fail to Withdraw funds with Invalid Asset Id
     """
@@ -566,7 +562,7 @@ async def test_Withdraw_Max_BuiltInAsset(grpc_stub_trd_data,
         run_in_executor(_executor,
                         conftest.acc_sub,
                         '!',
-                        conftest.walletsPubKeys[ruser],
+                        pubKey,
                         pytest.AssetID_Enacted,
                         'General',
                         grpc_stub_trd_data)
@@ -613,8 +609,6 @@ def test_Withdraw_GtThanMax_BuiltInAsset(wallet_create_auth,
 
 def test_Withdraw_NegativeAmt(wallet_create_auth,
                               ExceptionWithdrawAsset,
-                              DepositAsset,
-                              GetAccBalance,
                               GetRandomBuiltInAssetId):
     """
     BuiltInAsset - Fail to Withdraw funds with Invalid Amount
@@ -674,7 +668,6 @@ async def test_Withdraws_Passed_Builtin(
 
 @pytest.mark.asyncio
 async def test_Withdraws_Open_Builtin(
-        grpc_stub_trd_data,
         wallet_create_auth,
         WithdrawAsset, GetAccBalance
 ):
@@ -695,9 +688,7 @@ async def test_Withdraws_Open_Builtin(
 
 
 def test_ProposeBuiltIn_Asset_NoSymbol(
-        grpc_stub_trd_data,
         Exception_NewBuiltInAsset_Proposal,
-        GetIdAssertProposal
 ):
     """
     Reject Proposal for BuiltinAsset with no Symbol.
@@ -717,7 +708,6 @@ def test_ProposeBuiltIn_Asset_NoSymbol(
 
 
 def test_ProposeBuiltIn_Asset_NoName(
-        grpc_stub_trd_data,
         Exception_NewBuiltInAsset_Proposal
 ):
     """
@@ -739,7 +729,6 @@ def test_ProposeBuiltIn_Asset_NoName(
 
 
 def test_ProposeBuiltIn_Asset_NoTotalSupply(
-        grpc_stub_trd_data,
         Exception_NewBuiltInAsset_Proposal
 ):
     """
@@ -760,7 +749,6 @@ def test_ProposeBuiltIn_Asset_NoTotalSupply(
 
 
 def test_ProposeBuiltIn_Asset_NoDecimals(
-        grpc_stub_trd_data,
         Exception_NewBuiltInAsset_Proposal
 ):
     """
@@ -782,7 +770,6 @@ def test_ProposeBuiltIn_Asset_NoDecimals(
 
 
 def test_ProposeBuiltIn_NegativeDecimals(
-        grpc_stub_trd_data,
         Exception_NewBuiltInAsset_Proposal
 ):
     """
@@ -914,13 +901,8 @@ async def test_Declined_BuiltinAsset_Deposit(
 
 @pytest.mark.asyncio
 async def test_Passed_BuiltinAsset_Deposit(
-        grpc_stub_trd_data,
         wallet_create_auth,
-        NewBuiltInAsset_Proposal_Chain_Submission,
-        Vote_Proposal_Chain_Submission,
-        GetIdAssertProposal,
         DepositAsset,
-        Vote_Registered_Proposal,
         GetPartyAccountBal
 ):
     """
@@ -942,14 +924,7 @@ async def test_Passed_BuiltinAsset_Deposit(
 
 @pytest.mark.asyncio
 async def test_CloseLessThanValidTimestamp(
-        grpc_stub_trd_data,
-        wallet_create_auth,
-        Exception_NewBuiltInAsset_Proposal,
-        Vote_Proposal_Chain_Submission,
-        GetIdAssertProposal,
-        DepositAsset,
-        Vote_Registered_Proposal,
-        GetPartyAccountBal
+        Exception_NewBuiltInAsset_Proposal
 ):
     """
     Create new builtin Asset in which
@@ -980,9 +955,7 @@ async def test_CloseLessThanValidTimestamp(
 async def test_ProposeMarket_InvalidAsset(
         grpc_stub_trd_data,
         NewMarket_Proposal_Chain_Submission,
-        Vote_Proposal_Chain_Submission,
-        GetIdAssertProposal,
-        Vote_Registered_Proposal
+        CheckFinalProposalState
 ):
     """
     User proposes a market with the Declined, Open, Passed Asset.
@@ -990,11 +963,11 @@ async def test_ProposeMarket_InvalidAsset(
     """
     ref = conftest.stringRand(15)
     print(ref)
-    pprops = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        party_proposals_sub,
-                        conftest.walletsPubKeys[traders[0]],
-                        grpc_stub_trd_data)
+    # pprops = await asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     party_proposals_sub,
+    #                     conftest.walletsPubKeys[traders[0]],
+    #                     grpc_stub_trd_data)
     for assetidState in ['Declined', 'Passed', 'Open']:
         assetid = get_test_asset_id(assetidState)
         NewMarket_Proposal_Chain_Submission(
@@ -1016,13 +989,12 @@ async def test_ProposeMarket_InvalidAsset(
             rmodp_sgm=0.09,
             rmodp_mu=0.1, dec=5
         )
-
-        GetIdAssertProposal(
-            stream=pprops,
-            ref=ref,
-            state='Rejected',
-            partyId=traders[0],
-            reason="InvalidAsset")
+        print(assetid)
+        assert CheckFinalProposalState(ref=ref,
+                                       state='Rejected',
+                                       partyId=traders[0],
+                                       rejectReason="InvalidAsset")\
+               is not None
 
 
 def test_SubmitOrder_NewMarket_New_Asset(CheckOrderOnStream,

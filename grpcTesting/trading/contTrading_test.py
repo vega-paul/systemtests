@@ -77,13 +77,6 @@ def party_positions_sub(pubKey, grpc_stub_trd_data):
         ppos_req, timeout=25)
 
 
-def party_proposals_sub(pubKey, grpc_stub_trd_data):
-    pprop_sub_req = trd.ObservePartyProposalsRequest(
-        partyID=pubKey)
-    return grpc_stub_trd_data.ObservePartyProposals(
-        pprop_sub_req, timeout=50)
-
-
 def party_votes_sub(pubKey, grpc_stub_trd_data):
     votes_sub_req = trd.ObservePartyVotesRequest(
         partyID=pubKey)
@@ -121,7 +114,7 @@ async def setup_AccountsMarketAsset(rp_logger, grpc_stub_trd_data,
     sym = 'GTK'
     pprops = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
-                        party_proposals_sub,
+                        conftest.party_proposals_sub,
                         conftest.walletsPubKeys[traders[0]],
                         grpc_stub_trd_data)
     rp_logger.info("Step1. Propose New Builtin Asset - GTK")
@@ -221,7 +214,7 @@ async def setup_AccountsMarketAsset(rp_logger, grpc_stub_trd_data,
     print(ref)
     pprops = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
-                        party_proposals_sub,
+                        conftest.party_proposals_sub,
                         conftest.walletsPubKeys[traders[1]],
                         grpc_stub_trd_data)
     NewMarket_Proposal_Chain_Submission(
@@ -320,6 +313,7 @@ async def setup_AccountsMarketAsset(rp_logger, grpc_stub_trd_data,
 
 @pytest.mark.asyncio
 async def test_CheckFeesAggressiveSell(grpc_stub_trd_data,
+                                       rp_logger,
                                        CheckOrderOnStream,
                                        Limit_Order_Submit,
                                        CheckTrade,
@@ -335,6 +329,7 @@ async def test_CheckFeesAggressiveSell(grpc_stub_trd_data,
     smkrFee = float(pytest.Mfee * 100000 * 5)
     sinfraFee = float(pytest.Ifee * 100000 * 5)
     sliqFee = float(pytest.Lfee * 100000 * 5)
+    rp_logger.info("Step0. Calculate expected fees for the market/order")
     tstrm = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         trades_subscribe_req,
@@ -1175,17 +1170,23 @@ async def test_MultiCloseOutTradersBuy(Limit_Order_Submit,
     assert CheckTradesForParty(partyId=ruser_10,
                                direction='seller',
                                nettradeType='CloseOutGood'
-                               ) == 1
+                               ) == 1, "No network good closeout trade" \
+                                       " for Seller: {}".format(
+        conftest.walletsPubKeys[ruser_10]
+    )
     assert CheckTradesForParty(partyId=ruser_5,
                                direction='buyer',
                                nettradeType='CloseOutBad'
-                               ) == 1
-    CheckNetworkOrder(partyId=ruser_5, side='Sell')
+                               ) == 1, "No network bad closeout trade" \
+                                       " for Buyer: {}".format(
+        conftest.walletsPubKeys[ruser_10]
+    )
+    assert CheckNetworkOrder(partyId=ruser_5, side='Sell') == 1
     assert CheckTradesForParty(partyId=ruser_x,
                                direction='buyer',
                                nettradeType='CloseOutBad'
                                ) == 1
-    CheckNetworkOrder(partyId=ruser_x, side='Sell')
+    assert CheckNetworkOrder(partyId=ruser_x, side='Sell') == 1
     CheckPositionsForParty(ruser_5, openVolume=0, unrealisedPNL=0,
                            realisedPNL=-104, averageEntryPrice=0)
     CheckTraderAcctBal(ruser_5, pytest.AssetID_Enacted,
@@ -1921,7 +1922,6 @@ def test_CheckFeesEstimate(
         "InfrafeeAcc Bal. expected: {} Got: {}".format(1457, infrBal)
 
 
-@pytest.mark.gfa
 def test_SubmitIncorrectTiFs_ContTrading(
         CheckOrderOnStream,
         PrepSub_Args_Order,
@@ -1946,6 +1946,7 @@ def test_SubmitIncorrectTiFs_ContTrading(
         size=5,
         side='Sell',
         status='Rejected',
+        reason='GFADuringContinuous',
         tforce='GFA',
         ordtype='Limit') is not None
 

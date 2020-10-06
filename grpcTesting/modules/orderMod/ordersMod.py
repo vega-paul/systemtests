@@ -179,7 +179,6 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
             trader, tforce, errMsg=None, expireInSecs=None):
         if trader not in conftest.walletsPubKeys:
             pubKey = binascii.hexlify(os.urandom(32)).decode('utf-8')
-            # binascii.b2a_hex(os.urandom(64))
         else:
             pubKey = conftest.walletsPubKeys[trader]
         request = trd.SubmitOrderRequest(
@@ -219,6 +218,45 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
             assert errMsg in str(e_info.value)
 
     return _Limit_Order_Submit_Exception
+
+
+@pytest.fixture(scope='module')
+def Market_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
+    def _Market_Order_Submit_Exception(
+            market, size, side,
+            trader, tforce, errMsg=None):
+        if trader not in conftest.walletsPubKeys:
+            pubKey = binascii.hexlify(os.urandom(32)).decode('utf-8')
+        else:
+            pubKey = conftest.walletsPubKeys[trader]
+        request = trd.SubmitOrderRequest(
+            submission=vega.OrderSubmission(marketID=market))
+        request.submission.type = conftest.orderTypeDict.get('Limit')
+        request.submission.timeInForce = conftest.tifDict.get(tforce)
+        request.submission.side = conftest.sideDict.get(side)
+        request.submission.size = size
+        request.submission.partyID = pubKey
+        if trader not in conftest.walletsPubKeys:
+            response = grpc_stub_trd.PrepareSubmitOrder(request)
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True))
+            assert jsons['submitID'] != ''
+            return jsons['submitID']
+        else:
+            with pytest.raises(ValueError) as e_info:
+                try:
+                    grpc_stub_trd.PrepareSubmitOrder(request)
+                except grpc.RpcError as e:
+                    if e.code() == grpc.StatusCode.INTERNAL or \
+                            e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                        exceptionHandler.get_status_metadata(e)
+                    else:
+                        raise e
+                except Exception as e:
+                    raise e
+            assert errMsg in str(e_info.value)
+
+    return _Market_Order_Submit_Exception
 
 
 @pytest.fixture(scope='module')

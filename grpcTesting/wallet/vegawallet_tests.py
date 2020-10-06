@@ -435,7 +435,7 @@ def test_UpdateMetaLargeVal():
     assert j_key['key'].get('meta') == meta
 
 
-def test_Logout_SignTnx(grpc_stub_trd, PrepSub_Market_Order):
+def test_Logout_SignTnx(PrepSub_Market_Order):
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     r = wcli.login('wt_1', conftest.good_pass)
     assert r.status_code == 200
@@ -836,8 +836,7 @@ def test_SignTnxTAddTnxLength(wallet_sign_tx, PrepSub_Market_Order,
 
 
 @pytest.mark.skip(reason="Not applicable after changes to wallet in Core 0.23")
-def test_SignTnxBuffOverflow(wallet_sign_tx, PrepSub_Market_Order,
-                             grpc_stub_trd):
+def test_SignTnxBuffOverflow(wallet_sign_tx, PrepSub_Market_Order):
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     wcli.login('wt_1', conftest.good_pass)
     response = PrepSub_Market_Order(pytest.MrktID_Enacted, 'wt_1')

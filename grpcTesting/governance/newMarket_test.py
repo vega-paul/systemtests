@@ -13,8 +13,6 @@ from concurrent.futures import ThreadPoolExecutor
 from grpcTesting import conftest, exceptionHandler
 from proto.api import trading as trd
 
-MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS77'
-
 
 def pytest_namespace():
     return {'MarketID_Enacted': None,
@@ -465,7 +463,8 @@ async def create_Test_Proposals(grpc_stub_trd_data,
 
 
 @pytest.mark.asyncio
-async def test_Vote_N_Decline(grpc_stub_trd_data,
+async def test_Vote_N_Decline(rp_logger,
+                              grpc_stub_trd_data,
                               NewMarket_Proposal_Chain_Submission,
                               Vote_Proposal_Chain_Submission,
                               Vote_Registered_Proposal,
@@ -483,7 +482,7 @@ async def test_Vote_N_Decline(grpc_stub_trd_data,
                         party_proposals_sub,
                         conftest.walletsPubKeys['pt_1'],
                         grpc_stub_trd_data)
-
+    rp_logger.info("Step1. Submit new Market proposal")
     NewMarket_Proposal_Chain_Submission(
         trader='pt_1',
         ref=ref,
@@ -505,6 +504,8 @@ async def test_Vote_N_Decline(grpc_stub_trd_data,
         rmodp_mu=0.1, dec=5
     )
     # time.sleep(3)
+    rp_logger.info("Step2. Check proposal state changed"
+                   "to Open")
     prop_id = GetIdAssertProposal(pprops,
                                   ref=ref,
                                   state='Open',
@@ -514,6 +515,8 @@ async def test_Vote_N_Decline(grpc_stub_trd_data,
                         party_votes_sub,
                         conftest.walletsPubKeys['pt_2'],
                         grpc_stub_trd_data)
+    rp_logger.info("Step3. Succesfully Vote N for the"
+                   "proposal")
     assert Vote_Proposal_Chain_Submission(None,
                                           trader='pt_2',
                                           propID=prop_id,
@@ -523,6 +526,8 @@ async def test_Vote_N_Decline(grpc_stub_trd_data,
                                     propID=prop_id,
                                     voteYN='N')
     time.sleep(7)
+    rp_logger.info("Step3. Check that proposal is"
+                   "in state Declined")
     assert CheckFinalProposalState(ref=ref,
                                    state='Declined',
                                    partyId='pt_1') is not None
@@ -531,10 +536,7 @@ async def test_Vote_N_Decline(grpc_stub_trd_data,
 @pytest.mark.asyncio
 async def test_Future_Expired_Reject(grpc_stub_trd_data,
                                      NewMarket_Proposal_Chain_Submission,
-                                     Vote_Proposal_Chain_Submission,
-                                     GetIdAssertProposal,
-                                     party_prop_sub,
-                                     CheckFinalProposalState
+                                     GetIdAssertProposal
                                      ):
     """
     New Market Proposal Future settlement date
@@ -789,12 +791,12 @@ async def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
 
 
 @pytest.mark.asyncio
-async def test_NewMarketRejectNoStake(grpc_stub_trd_data,
-                                      GetIdAssertProposal,
-                                      NewMarket_Proposal_Chain_Submission):
+async def test_NewMarketRejectNoGovTokens(grpc_stub_trd_data,
+                                          GetIdAssertProposal,
+                                          NewMarket_Proposal_Chain_Submission):
     """
     New Market Proposal has been submitted by the party
-    that has 0 stake. Proposal should be Rejected.
+    that has 0 governance tokens. Proposal should be Rejected.
     """
     ref = conftest.stringRand(15)
     print(ref)
@@ -1233,7 +1235,6 @@ async def test_Vote_Y_Medium_N_SmallHolder(
         GetIdAssertProposal,
         Vote_Proposal_Chain_Submission,
         CheckFinalProposalState,
-        party_prop_sub,
         Vote_Registered_Proposal
 ):
     """
@@ -1298,14 +1299,11 @@ async def test_Vote_Y_Medium_N_SmallHolder(
 @pytest.mark.asyncio
 async def test_Vote_TopUpSmallDuringVote(
         grpc_stub_trd_data,
-        grpc_stub_trd,
         NewMarket_Proposal_Chain_Submission,
         GetIdAssertProposal,
         Vote_Proposal_Chain_Submission,
         wallet_create_auth,
-        GetAccBalance,
         Vote_Registered_Proposal,
-        GetPartyAccountBal,
         DepositAsset,
         CheckFinalProposalState
 ):
@@ -1473,7 +1471,6 @@ async def test_Vote_YN_NoFunds_Proposal(
 
 
 def test_NewMarketInvalidParty(NewMarket_Proposal_Chain_Submission,
-                               GetIdAssertProposal,
                                grpc_stub_trd_data):
     """
     Submits New Market Proposal with Invalid Party.
@@ -1517,8 +1514,7 @@ def test_NewMarketInvalidParty(NewMarket_Proposal_Chain_Submission,
     assert 'proposal not found' in str(e_info.value)
 
 
-def test_InvalidEnactTime(grpc_stub_trd_data,
-                          Exception_NewMarket_Proposal):
+def test_InvalidEnactTime(Exception_NewMarket_Proposal):
     """
     Submits New Market Proposal where closingTime is
     greater than enactmentTime.
@@ -1548,8 +1544,7 @@ def test_InvalidEnactTime(grpc_stub_trd_data,
     )
 
 
-def test_SameBaseQuote_Reject(grpc_stub_trd_data, CheckFinalProposalState,
-                              NewMarket_Proposal_Chain_Submission):
+def test_SameBaseQuote_Reject(Exception_NewMarket_Proposal):
     """
     Submits New Market Proposal where quote and base
     instrument names are the same.
@@ -1557,8 +1552,8 @@ def test_SameBaseQuote_Reject(grpc_stub_trd_data, CheckFinalProposalState,
     """
     ref = conftest.stringRand(15)
     print(ref)
-
-    NewMarket_Proposal_Chain_Submission(
+    Exception_NewMarket_Proposal(
+        errMsg='failed to prepare a proposal',
         trader='pt_1',
         ref=ref,
         tickSize=1,
@@ -1567,8 +1562,8 @@ def test_SameBaseQuote_Reject(grpc_stub_trd_data, CheckFinalProposalState,
         validTimeOffSec=1,
         ins_code='CRYPTO:GBPUSD/AUG20',
         ins_name='Aug 2020 GBP vs USD future',
-        ins_base='BTC',
-        ins_quote='BTC',
+        ins_base='GBP',
+        ins_quote='GBP',
         f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.VUSD_ID,
         rmod_ravp=0.01,
@@ -1577,17 +1572,9 @@ def test_SameBaseQuote_Reject(grpc_stub_trd_data, CheckFinalProposalState,
         rmodp_sgm=0.09,
         rmodp_mu=0.1, dec=5
     )
-    time.sleep(4)
-    assert CheckFinalProposalState(
-        ref=ref,
-        state='Rejected',
-        partyId='pt_1',
-        rejectReason='InvalidInstrumentSecurity') is not None
 
 
-def test_InvalidFutureMaturity_Reject(grpc_stub_trd_data,
-                                      CheckFinalProposalState,
-                                      NewMarket_Proposal_Chain_Submission):
+def test_InvalidFutureMaturity_Reject(Exception_NewMarket_Proposal):
     """
        Submits New Market Proposal where future maturity
        date is not the correct format.
@@ -1596,7 +1583,39 @@ def test_InvalidFutureMaturity_Reject(grpc_stub_trd_data,
     ref = conftest.stringRand(15)
     print(ref)
 
-    NewMarket_Proposal_Chain_Submission(
+    Exception_NewMarket_Proposal(
+        errMsg='failed to prepare a proposal',
+        trader='pt_1',
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=500000,
+        enactTimeOffSec=860000,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='GBP',
+        f_maturity='2021-30-12T22:59:59Z',
+        f_asset=pytest.VUSD_ID,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5
+    )
+
+
+def test_NoProduct_Reject(Exception_NewMarket_Proposal):
+    """
+       Submits New Market Proposal where product
+       is not specified.
+       Proposal is Rejected.
+       """
+
+    ref = conftest.stringRand(15)
+    print(ref)
+    Exception_NewMarket_Proposal(
+        errMsg='failed to prepare a proposal',
         trader='pt_1',
         ref=ref,
         tickSize=1,
@@ -1615,69 +1634,22 @@ def test_InvalidFutureMaturity_Reject(grpc_stub_trd_data,
         rmodp_sgm=0.09,
         rmodp_mu=0.1, dec=5
     )
-    time.sleep(4)
-    assert CheckFinalProposalState(
-        ref=ref,
-        state='Rejected',
-        partyId='pt_1',
-        rejectReason='InvalidFutureTimestamp') is not None
 
 
-def test_NoProduct_Reject(grpc_stub_trd_data,
-                          CheckFinalProposalState,
-                          NewMarket_Proposal_Chain_Submission):
-    """
-       Submits New Market Proposal where product
-       is not specified.
-       Proposal is Rejected.
-       """
-
-    ref = conftest.stringRand(15)
-    print(ref)
-
-    NewMarket_Proposal_Chain_Submission(
-        trader='pt_1',
-        ref=ref,
-        tickSize=1,
-        closeTimeOffSec=500000,
-        enactTimeOffSec=860000,
-        validTimeOffSec=1,
-        ins_code='CRYPTO:GBPUSD/AUG20',
-        ins_name='Aug 2020 GBP vs USD future',
-        ins_base='ETH',
-        ins_quote='BTC',
-        f_maturity='2021-30-12T22:59:59Z',
-        f_asset=pytest.VUSD_ID,
-        rmod_ravp=0.01,
-        rmod_tau=0.00011407711613050422,
-        rmodp_r=0.016,
-        rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5, product='None'
-    )
-    time.sleep(4)
-    assert CheckFinalProposalState(
-        ref=ref,
-        state='Rejected',
-        partyId='pt_1',
-        rejectReason='NoProduct') is not None
-
-
-def test_NoTradingMode_Reject(grpc_stub_trd_data,
-                              CheckFinalProposalState,
-                              NewMarket_Proposal_Chain_Submission):
+def test_NoTradingMode_Reject(Exception_NewMarket_Proposal):
     """
        Submits New Market Proposal where trading mode
-       is not specified.
+       is not specified (tickSize not specified).
        Proposal is Rejected.
        """
 
     ref = conftest.stringRand(15)
     print(ref)
 
-    NewMarket_Proposal_Chain_Submission(
+    Exception_NewMarket_Proposal(
+        errMsg='failed to prepare a proposal',
         trader='pt_1',
         ref=ref,
-        tickSize=1,
         closeTimeOffSec=500000,
         enactTimeOffSec=860000,
         validTimeOffSec=1,
@@ -1691,19 +1663,12 @@ def test_NoTradingMode_Reject(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5, tmode='None'
+        rmodp_mu=0.1, dec=5
     )
-    time.sleep(4)
-    assert CheckFinalProposalState(
-        ref=ref,
-        state='Rejected',
-        partyId='pt_1',
-        rejectReason='NoTradingMode') is not None
 
 
-def test_IdenticalTimestamps_Reject(grpc_stub_trd_data,
-                                    CheckFinalProposalState,
-                                    Exception_NewMarket_Proposal):
+def test_IdenticalTimestamps_Reject(
+        Exception_NewMarket_Proposal):
     """
     Submits New Market Proposal Closing and Enactment
     timestamps are valid, but all the same.

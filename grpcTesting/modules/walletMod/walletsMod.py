@@ -5,6 +5,8 @@ import requests
 import sys
 import random
 import string
+import grpc
+from grpcTesting import exceptionHandler
 
 from typing import Any, Dict, List
 from google.protobuf.json_format import MessageToJson
@@ -265,9 +267,18 @@ def wallet_sign_submit_tnx(grpc_stub_trd,
             )
         else:
             return "Missing signature arguments - unable to submit"
-        response = grpc_stub_trd.SubmitTransaction(req)
-        if not response.success:
-            assert False
+        try:
+            response = grpc_stub_trd.SubmitTransaction(req)
+            if not response.success:
+                assert False
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL or \
+                    e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
         assert jsons.get('success')

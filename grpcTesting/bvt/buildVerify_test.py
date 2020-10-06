@@ -696,14 +696,14 @@ async def test_MultiCloseOutTradersBuy(rp_logger, Limit_Order_Submit,
                                nettradeType='CloseOutBad'
                                ) == 1
     rp_logger.info("Step5. Check closeout network trade")
-    CheckNetworkOrder(partyId=ruser_5, side='Sell')
+    assert CheckNetworkOrder(partyId=ruser_5, side='Sell') == 1
     rp_logger.info("Step6. Check trade for another distressed trader")
     assert CheckTradesForParty(partyId=ruser_x,
                                direction='buyer',
                                nettradeType='CloseOutBad'
                                ) == 1
     rp_logger.info("Step7. Check another closeout network trade")
-    CheckNetworkOrder(partyId=ruser_x, side='Sell')
+    assert CheckNetworkOrder(partyId=ruser_x, side='Sell') == 1
     rp_logger.info("Step8. Check closed out party positions are 0"
                    " and negative PnL")
     CheckPositionsForParty(ruser_5, openVolume=0, unrealisedPNL=0,
@@ -734,7 +734,7 @@ async def test_MultiCloseOutTradersBuy(rp_logger, Limit_Order_Submit,
                     size='4')
 
 
-def test_PartiallyFilledGTC(wallet_create_auth,
+def test_PartiallyFilledGTC(
                             CheckOrderOnStream, Limit_Order_Submit,
                             AssertMarkPrice):
     """

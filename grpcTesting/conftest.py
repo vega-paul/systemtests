@@ -237,7 +237,13 @@ orderErrorDict = {
     'IncorrectMarketType':
         vega_pb2.OrderError.ORDER_ERROR_INCORRECT_MARKET_TYPE,
     'InvalidTimeInForce':
-        vega_pb2.OrderError.ORDER_ERROR_INVALID_TIME_IN_FORCE
+        vega_pb2.OrderError.ORDER_ERROR_INVALID_TIME_IN_FORCE,
+    'GFNDuringAuction':
+        vega_pb2.OrderError.ORDER_ERROR_GFN_ORDER_DURING_AN_AUCTION,
+    'GFADuringContinuous':
+        vega_pb2.OrderError.ORDER_ERROR_GFA_ORDER_DURING_CONTINUOUS_TRADING,
+    'NoAmendGFAorGFN':
+        vega_pb2.OrderError.ORDER_ERROR_CANNOT_AMEND_TO_GFA_OR_GFN
 
 }
 
@@ -255,7 +261,13 @@ orderErrorStrD = {
     'IncorrectMarketType':
         vega_pb2.OrderError.Name(22),
     'InvalidTimeInForce':
-        vega_pb2.OrderError.Name(23)
+        vega_pb2.OrderError.Name(23),
+    'GFNDuringAuction':
+        vega_pb2.OrderError.Name(24),
+    'GFADuringContinuous':
+        vega_pb2.OrderError.Name(25),
+    'NoAmendGFAorGFN':
+        vega_pb2.OrderError.Name(30)
 }
 
 proposalErrDict = {
@@ -438,11 +450,18 @@ def Get_Party_OpenVolume(grpc_stub_trd_data):
     return _Get_Party_OpenVolume
 
 
+def party_proposals_sub(pubKey, grpc_stub_trd_data):
+    pprop_sub_req = trd.ObservePartyProposalsRequest(
+        partyID=pubKey)
+    return grpc_stub_trd_data.ObservePartyProposals(
+        pprop_sub_req)
+
+
 def mdata_sub(marketId, grpc_stub_trd_data):
     mdata_sub_req = trd.MarketsDataSubscribeRequest(
         marketID=marketId)
     return grpc_stub_trd_data.MarketsDataSubscribe(
-        mdata_sub_req, timeout=120)
+        mdata_sub_req, timeout=300)
 
 
 def acc_sub(market, pubKey, asset, accttype, grpc_stub_trd_data):
@@ -460,10 +479,14 @@ def trades_subscribe_req(marketId, pubKey, grpc_stub_trd_data):
         trd_sub_req, timeout=20)
 
 
-def events_bus_sub(evts, marketId, trader,
-                   grpc_stub_trd_data):
-    req = trd.ObserveEventsRequest(type=evts,
-                                   marketID=marketId,
-                                   partyID=walletsPubKeys[trader])
+def events_bus_sub(grpc_stub_trd_data, evts, marketId=None, trader=None
+                   ):
+    if trader:
+        req = trd.ObserveEventsRequest(type=evts,
+                                       marketID=marketId,
+                                       partyID=walletsPubKeys[trader])
+    else:
+        req = trd.ObserveEventsRequest(type=evts,
+                                       marketID=marketId)
     return grpc_stub_trd_data.ObserveEventBus(
         req, timeout=120)

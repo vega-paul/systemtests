@@ -4,9 +4,10 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from grpcTesting import conftest
 from proto.api import trading as trd
-# from proto import (
-#     events_pb2 as events
-# )
+
+from proto import (
+    events_pb2 as events
+)
 
 global evtsBusStrm
 global mdstream
@@ -46,14 +47,7 @@ def trades_subscribe_req(marketId, pubKey, grpc_stub_trd_data):
     trd_sub_req = trd.TradesSubscribeRequest(
         marketID=marketId, partyID=pubKey)
     return grpc_stub_trd_data.TradesSubscribe(
-        trd_sub_req, timeout=25)
-
-
-def party_proposals_sub(pubKey, grpc_stub_trd_data):
-    pprop_sub_req = trd.ObservePartyProposalsRequest(
-        partyID=pubKey)
-    return grpc_stub_trd_data.ObservePartyProposals(
-        pprop_sub_req, timeout=50)
+        trd_sub_req, timeout=120)
 
 
 def party_votes_sub(pubKey, grpc_stub_trd_data):
@@ -65,10 +59,8 @@ def party_votes_sub(pubKey, grpc_stub_trd_data):
 
 @pytest.fixture(scope='module')
 def event_loop():
-    # asyncio.set_event_loop(asyncio.new_event_loop())
     loop = asyncio.new_event_loop()
     asyncio.set_event_loop(loop)
-    # loop = asyncio.get_event_loop()
     yield loop
     loop.close()
 
@@ -85,9 +77,9 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         CheckFinalProposalState,
         Vote_Registered_Proposal
 ):
-    # global evtsBusStrm
+    global evtsBusStrm
     global mdstream
-    auctDuration = 90
+    auctDuration = 120
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader,
@@ -101,7 +93,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     sym = 'GTK'
     pprops = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
-                        party_proposals_sub,
+                        conftest.party_proposals_sub,
                         conftest.walletsPubKeys[traders[0]],
                         grpc_stub_trd_data)
     NewBuiltInAsset_Proposal_Chain_Submission(
@@ -145,7 +137,19 @@ async def setup_BuiltIn_Asset_Market_Proposal(
                                    partyId=traders[0])
     print(asset_id)
     pytest.AssetID_Enacted = asset_id
-
+    for trader in traders:
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId=pytest.AssetID_Enacted,
+                     amount=100000)
+    pprops = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        conftest.party_proposals_sub,
+                        conftest.walletsPubKeys[traders[0]],
+                        grpc_stub_trd_data)
+    ref = conftest.stringRand(15)
+    print(ref)
     NewMarket_Proposal_Chain_Submission(
         trader=traders[0],
         ref=ref,
@@ -175,7 +179,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     vstrm = await asyncio.get_event_loop() \
         .run_in_executor(_executor,
                          party_votes_sub,
-                         conftest.walletsPubKeys[traders[1]],
+                         conftest.walletsPubKeys[traders[2]],
                          grpc_stub_trd_data)
 
     assert Vote_Proposal_Chain_Submission(None,
@@ -205,20 +209,15 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     CheckMrktDataStream(mdstream, markPrice=1,
                         mrktStatus='Auction',
                         auctDur=auctDuration)
-    for trader in traders:
-        pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId=pytest.AssetID_Enacted,
-                     amount=100000)
-    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ALL]
-    # evtsBusStrm = await asyncio.get_event_loop(). \
-    #     run_in_executor(_executor,
-    #                     conftest.events_bus_sub,
-    #                     evtBusTypeList,
-    #                     pytest.MarketID_Enacted,
-    #                     traders[0],
-    #                     grpc_stub_trd_data)
+
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ALL]
+    evtsBusStrm = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        conftest.events_bus_sub,
+                        grpc_stub_trd_data,
+                        evtBusTypeList,
+                        pytest.MarketID_Enacted,
+                        )
 
 
 @pytest.mark.parametrize("param_req", ['IOC',
@@ -254,12 +253,37 @@ def test_LimitOrderTypesNotAllowed(param_req,
         ordtype='Limit')
 
 
-@pytest.mark.skip(reason='https://github.com/vegaprotocol/vega/issues/2291')
+@pytest.mark.skip(reason="WIP")
+def test_NoMarketOrderDuringAuction(Market_Order_Submit,
+                                    Verify_Order, Get_Order_ByRef):
+    """
+    Submitting Market order during an
+    Auction period is not allowed.
+    """
+    oref = Market_Order_Submit(market=pytest.MarketID_Enacted,
+                               size=25,
+                               side='Sell',
+                               trader=traders[0],
+                               tforce='FOK')
+    time.sleep(5)
+    order = Get_Order_ByRef(oref)
+    print(order)
+    Verify_Order(order,
+                 marketId=pytest.MarketID_Enacted,
+                 partyId=traders[0],
+                 size='25',
+                 remaining='25',
+                 tif='FOK',
+                 status='Rejected',
+                 side='Sell',
+                 kind='Market')
+
+
 @pytest.mark.asyncio
 async def test_SubmitGFN_ContTrading(
         CheckOrderOnStream,
         Limit_Order_Submit,
-        Market_Order_Submit, GetMarkPrice,
+        GetMarkPrice,
 ):
     """
     Submits GFN orders during Auctions trading.
@@ -278,26 +302,9 @@ async def test_SubmitGFN_ContTrading(
         size=5,
         side='Sell',
         status='Rejected',
-        reason='InvalidTimeInForce',
+        reason='GFNDuringAuction',
         tforce='GFN',
-        ordtype='Limit') is True
-
-    oref = Market_Order_Submit(market=pytest.MarketID_Enacted,
-                               size=5,
-                               price=int(mprice) * 10000,
-                               side='Buy',
-                               trader=traders[0],
-                               tforce='GFA')
-    assert CheckOrderOnStream(
-        market=pytest.MarketID_Enacted,
-        trader=traders[0],
-        ordRef=oref,
-        size=5,
-        side='Buy',
-        status='Rejected',
-        reason='InvalidTimeInForce',
-        tforce='GFN',
-        ordtype='Market') is True
+        ordtype='Limit') is not None
 
 
 @pytest.mark.asyncio
@@ -311,8 +318,8 @@ async def test_Amend_GFA_SizePrice(Amend_Order,
 
     mprice = GetMarkPrice(marketId=pytest.MarketID_Enacted)
     oref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                              size=5,
-                              price=int(mprice) * 10000,
+                              size=6,
+                              price=int(mprice) * 12000,
                               side='Buy',
                               trader=traders[0],
                               tforce='GFA')
@@ -320,7 +327,7 @@ async def test_Amend_GFA_SizePrice(Amend_Order,
         market=pytest.MarketID_Enacted,
         trader=traders[0],
         ordRef=oref,
-        size=5,
+        size=6,
         side='Buy',
         status='Active',
         tforce='GFA',
@@ -337,7 +344,7 @@ async def test_Amend_GFA_SizePrice(Amend_Order,
         trader=traders[0],
         ordRef=oref,
         price=5000,
-        size=2,
+        size=3,
         side='Buy',
         status='Active',
         tforce='GFA',
@@ -434,16 +441,17 @@ async def test_Amend_GFA_NegSize(Amend_Order,
 @pytest.mark.asyncio
 async def test_Amend_GTC_to_GFA(Amend_Order,
                                 CheckOrderOnStream,
-                                Limit_Order_Submit,
-                                GetMarkPrice):
+                                Verify_Order, Limit_Order_Submit,
+                                Get_Order_ById, GetMarkPrice):
     """
-    Amends GTC order to GFA order.
+    User attempts to amends GTC order to GFA order.
+    Order cannot be amended.
     """
 
     mprice = GetMarkPrice(marketId=pytest.MarketID_Enacted)
     oref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                               size=5,
-                              price=int(mprice) * 10000,
+                              price=int(mprice) * 8000,
                               side='Buy',
                               trader=traders[0],
                               tforce='GTC')
@@ -462,30 +470,45 @@ async def test_Amend_GTC_to_GFA(Amend_Order,
                 orderId=ord_id,
                 timeInForce='GFA'
                 )
-    assert CheckOrderOnStream(
-        market=pytest.MarketID_Enacted,
-        trader=traders[0],
-        ordRef=oref,
-        size=5,
-        side='Buy',
-        status='Active',
-        tforce='GFA',
-        ordtype='Limit') is not None
+    # CheckOrderOnStream(
+    #     market=pytest.MarketID_Enacted,
+    #     trader=traders[0],
+    #     ordRef=oref,
+    #     size=5,
+    #     side='Buy',
+    #     price=str(int(mprice) * 8000),
+    #     reason='NoAmendGFAorGFN',
+    #     status='Active',
+    #     tforce='GTC',
+    #     ordtype='Limit')
+    time.sleep(2)
+    order = Get_Order_ById(ord_id)
+    Verify_Order(order, id=ord_id,
+                 marketId=pytest.MarketID_Enacted,
+                 partyId=traders[0],
+                 size='5',
+                 price=str(int(mprice) * 8000),
+                 remaining='5',
+                 tif='GTC',
+                 status='Active',
+                 side='Buy',
+                 kind='Limit')
 
 
 @pytest.mark.asyncio
 async def test_Amend_GTT_to_GFA(Amend_Order,
                                 CheckOrderOnStream,
-                                Limit_Order_Submit,
-                                GetMarkPrice):
+                                Verify_Order, Limit_Order_Submit,
+                                Get_Order_ById, GetMarkPrice):
     """
-    Amends GTT order to GFA order.
+    User attempts to amends GTT order to GFA order.
+    Order cannot be amended.
     """
 
     mprice = GetMarkPrice(marketId=pytest.MarketID_Enacted)
     oref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                               size=5,
-                              price=int(mprice) * 10000,
+                              price=int(mprice) * 9000,
                               side='Buy',
                               trader=traders[0],
                               tforce='GTT',
@@ -505,15 +528,29 @@ async def test_Amend_GTT_to_GFA(Amend_Order,
                 orderId=ord_id,
                 timeInForce='GFA'
                 )
-    assert CheckOrderOnStream(
-        market=pytest.MarketID_Enacted,
-        trader=traders[0],
-        ordRef=oref,
-        size=5,
-        side='Buy',
-        status='Active',
-        tforce='GFA',
-        ordtype='Limit') is not None
+    # assert CheckOrderOnStream(
+    #     market=pytest.MarketID_Enacted,
+    #     trader=traders[0],
+    #     ordRef=oref,
+    #     size=5,
+    #     price=str(int(mprice) * 9000),
+    #     side='Buy',
+    #     reason='NoAmendGFAorGFN',
+    #     status='Active',
+    #     tforce='GTT',
+    #     ordtype='Limit') is not None
+    time.sleep(2)
+    order = Get_Order_ById(ord_id)
+    Verify_Order(order, id=ord_id,
+                 marketId=pytest.MarketID_Enacted,
+                 partyId=traders[0],
+                 size='5',
+                 price=str(int(mprice) * 9000),
+                 remaining='5',
+                 tif='GTT',
+                 status='Active',
+                 side='Buy',
+                 kind='Limit')
 
 
 def test_Cancel_GFAOrder(CheckOrderOnStream, Limit_Order_Submit,
@@ -550,11 +587,10 @@ def test_Cancel_GFAOrder(CheckOrderOnStream, Limit_Order_Submit,
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2306")
 def test_SubmitIncorrectTiFs(
         CheckOrderOnStream,
-        Limit_Order_Submit,
         Market_Order_Submit
 ):
     """
-    Submits both Limit and Market
+    Submits Market
     FOK/IOC orders during Auction trading.
     Orders are Rejected as the trading mode
     is in Auction.
@@ -589,42 +625,41 @@ def test_SubmitIncorrectTiFs(
         tforce='IOC',
         ordtype='Market') is not None
 
-    ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                                   size=10,
-                                   price=4000, side='Sell',
-                                   trader=traders[0],
-                                   tforce='FOK')
-    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
-                              trader=traders[0],
-                              size=10,
-                              price=4000, status='Rejected',
-                              ordRef=ord_ref_1,
-                              tforce='FOK',
-                              ordtype='Limit') is not None
-    ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                                   size=10,
-                                   price=4000, side='Sell',
-                                   trader=traders[0],
-                                   tforce='IOC')
-    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
-                              trader=traders[0],
-                              size=10,
-                              price=4000, status='Rejected',
-                              ordRef=ord_ref_1,
-                              tforce='IOC',
-                              ordtype='Limit') is not None
+
+# def test_MarginCheck(CheckOrderOnStream, Limit_Order_Submit,
+#                          Cancel_Order):
+#     """
+#     User Submits a GFA order.
+#     Order is Active before being Cancelled.
+#     Order status is set to Cancelled.
+#     """
+#     ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted, size=10,
+#                                    price=4000, side='Sell',
+#                                    trader=traders[0],
+#                                    tforce='GFA')
+#     ordId = CheckOrderOnStream(market=pytest.MarketID_Enacted,
+#                                trader=traders[0],
+#                                size=10,
+#                                price=4000, status='Active',
+#                                ordRef=ord_ref_1,
+#                                tforce='GFA',
+#                                ordtype='Limit')
+#     assert isinstance(ordId, str)
 
 
 @pytest.mark.asyncio
 async def test_OpenAuction_Trade(grpc_stub_trd_data, CheckTrade,
                                  CheckOrderOnStream,
                                  Limit_Order_Submit,
-                                 GetMarkPrice,
-                                 CheckMrktDataStream):
+                                 EventsDataStream, GetMarkPrice,
+                                 CheckMrktDataStream,
+                                 CheckMarketAcctBal,
+                                 GetInfraAccountBal, GetOrdersByMarket):
     """
     First trade for the Opening Auction
     """
     global mdstream
+    global evtsBusStrm
     tstrm = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         trades_subscribe_req,
@@ -664,12 +699,67 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, CheckTrade,
         price=int(mprice) + 10000,
         trader=traders[1],
         tforce='GFA')
-    CheckMrktDataStream(mdstream, markPrice=1,
-                        mrktStatus='Auction')
+    # ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
+    #                                size=4, price=int(mprice) * 3000,
+    #                                side='Buy',
+    #                                trader=traders[2],
+    #                                tforce='GFA',
+    #                                )
+    # assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+    #                           trader=traders[2],
+    #                           size=4,
+    #                           price=int(mprice) * 3000,
+    #                           status='Active',
+    #                           ordRef=ord_ref_1,
+    #                           tforce='GFA',
+    #                           ordtype='Limit') is not None
+    # assert ord_id is not None
+    # oref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
+    #                           size=3, price=int(mprice) * 3000,
+    #                           side='Sell',
+    #                           trader=traders[3],
+    #                           tforce='GFA')
+    # assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+    #                           trader=traders[3],
+    #                           size=3,
+    #                           price=int(mprice) * 3000,
+    #                           status='Active',
+    #                           remaining=3,
+    #                           ordRef=oref,
+    #                           tforce='GFA',
+    #                           ordtype='Limit') is not None
     assert CheckMrktDataStream(mdstream, markPrice=1,
+                               mrktStatus='Auction') is True
+    assert CheckMrktDataStream(mdstream, markPrice=10000,
                                mrktStatus='Continuous') is True
     # pytest.set_trace()
     assert CheckTrade(
         tstrm, sOrdId=ord_id, buyer=traders[0],
         seller=traders[1],
         price=10000, size=5) is True
+    m_orders = GetOrdersByMarket(pytest.MarketID_Enacted)
+    if not m_orders:
+        assert False, "Expected orders but got none for: {}".format(
+            pytest.MarketID_Enacted)
+    for i in range(0, len(m_orders['orders'])):
+        if 'timeInForce' in m_orders['orders'][i]:
+            if m_orders['orders'][i]['timeInForce'] == \
+                    conftest.statusDict.get('GFA'):
+                if m_orders['orders'][i]['status'] != \
+                        conftest.statusDict.get(
+                            'Cancelled') or \
+                        m_orders['orders'][i]['status'] != \
+                        conftest.statusDict.get('Filled'):
+                    assert False, "GFA order not Cancelled/Filled: {}".format(
+                        m_orders['orders'][i]
+                    )
+    # EventsDataStream(evtsBusStrm)
+    # CheckMarketAcctBal(marketId=pytest.MarketID_Enacted,
+    #                    acctype='Insurance',
+    #                    asset=pytest.AssetID_Enacted,
+    #                    balance='0')
+    # assert GetInfraAccountBal(pytest.AssetID_Enacted) == '0'
+    # CheckMarketAcctBal(marketId=pytest.MarketID_Enacted,
+    #                    acctype='Liquidity',
+    #                    asset=pytest.AssetID_Enacted,
+    #                    balance='0')
