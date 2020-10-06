@@ -314,7 +314,7 @@ init_vegatendermint() {
       "governance.proposal.updateNetParam.requiredMajority": "0.66",
       "governance.proposal.updateNetParam.requiredParticipation": "0.00001",
       "market.auction.maximumDuration": "168h0m0s",
-      "market.auction.minimumDuration": "30m0s",
+      "market.auction.minimumDuration": "1m0s",
       "market.fee.factors.infrastructureFee": "0.001",
       "market.fee.factors.liquidityFee": "0.3",
       "market.fee.factors.makerFee": "0.004",
