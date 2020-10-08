@@ -43,6 +43,7 @@ def CheckBalTransfers(transfers_subscribe_req):
             # print(type(tsub))
             txfers = tsub.transfers
             for txfer in txfers:
+                print(txfer)
                 if txfer.reference == conftest.txferTypeStrD.get(txfrRef):
                     # print(txfer)
                     balances = tsub.balances
@@ -85,7 +86,10 @@ def GetSubStreamAcc():
     def _GetSubStreamAcc(stream, asset, acctype, bal):
         try:
             for acc in stream:
-                # print("account is: ", acc)
+                print("account is: ", acc)
+                print(bal)
+                print(asset)
+                print(conftest.accTypeDict.get(acctype))
                 if acc.asset == asset and \
                         acc.type == conftest.accTypeDict.get(acctype):
                     if acc.balance == bal:

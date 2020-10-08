@@ -11,7 +11,6 @@ from concurrent.futures import ThreadPoolExecutor
 _executor = ThreadPoolExecutor(2)
 vt_req = trd.VegaTimeResponse()
 
-
 traders = []
 for n in range(10):
     traders.append(conftest.stringRand(10))
@@ -170,7 +169,6 @@ async def createWallets_topUpAccounts(
                                    partyId=traders[0]) is not None
     pytest.MrktID_Enacted = pytest.ProposalID_Enacted = prop_id
     # pytest.ProposalID_Enacted = prop_id
-    # pytest.AssetID_Enacted = FindAssetId('VUSD')
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader,
@@ -460,7 +458,7 @@ def test_ExpirePartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                    side='Buy',
                                    trader=traders[3],
                                    tforce='GTT',
-                                   expireInSecs=7)
+                                   expireInSecs=10)
     ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
                                 trader=traders[3],
                                 size=70,
@@ -484,7 +482,7 @@ def test_ExpirePartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                               ordRef=ord_ref_1,
                               tforce='GTT',
                               ordtype='Limit') is not None
-    time.sleep(5)
+    time.sleep(9)
     AssertMarkPrice(pytest.MrktID_Enacted, '25')
     order = Get_Order_ById(ord_id)
     print(order)
@@ -656,13 +654,25 @@ def test_RejectedGTT_MarginCheckFail(CheckOrderOnStream,
                               ) is not None
 
 
-def test_WithdrawAllFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
-                                   WithdrawAsset, GetPartyAccountBal,
-                                   AssertMarkPrice):
+@pytest.mark.asyncio
+async def test_WithdrawAllFilledGTTOrder(
+        CheckOrderOnStream,
+        Limit_Order_Submit,
+        WithdrawAsset, GetPartyAccountBal,
+        grpc_stub_trd_data, AssertMarkPrice,
+        GetSubStreamAcc):
     """
     Submit GTT order which gets Filled
     after party has withdrawn all funds. markPrice is updated.
     """
+    accs = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        conftest.acc_sub,
+                        '!',
+                        conftest.walletsPubKeys[traders[3]],
+                        pytest.AssetID_Enacted,
+                        'General',
+                        grpc_stub_trd_data)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                    size=10, price=10000,
                                    side='Buy',
@@ -684,11 +694,14 @@ def test_WithdrawAllFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
     WithdrawAsset(trader=traders[3],
                   assetId=pytest.AssetID_Enacted,
                   amount=int(bal))
-    time.sleep(3)
-    bal = GetPartyAccountBal(trader=traders[3],
-                             accType='General',
-                             asset=pytest.AssetID_Enacted)
-    assert bal == '0'
+    assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 0), \
+        "General acc bal for asset: {} not set to 0".format(
+            pytest.AssetID_Enacted)
+    # time.sleep(3)
+    # bal = GetPartyAccountBal(trader=traders[3],
+    #                          accType='General',
+    #                          asset=pytest.AssetID_Enacted)
+    # assert bal == '0'
     Limit_Order_Submit(market=pytest.MrktID_Enacted, size=10,
                        price=10000, side='Sell',
                        trader=traders[4],
@@ -701,14 +714,17 @@ def test_WithdrawAllFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                               ordRef=ord_ref_1,
                               tforce='GTT',
                               ordtype='Limit') is not None
-    time.sleep(2)
+    time.sleep(3)
     AssertMarkPrice(pytest.MrktID_Enacted, '10000')
     # assert False
 
 
-def test_WithdrawAllFundsGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
-                                  wallet_create_auth, DepositAsset,
-                                  GetPartyAccountBal, WithdrawAsset):
+@pytest.mark.asyncio
+async def test_WithdrawAllFundsGTCOrder(
+        CheckOrderOnStream, Limit_Order_Submit,
+        wallet_create_auth, DepositAsset,
+        GetPartyAccountBal, WithdrawAsset,
+        grpc_stub_trd_data, GetSubStreamAcc):
     """
     Submit GTC order when all the funds are withdrawn.
     Order is Rejected.
@@ -720,6 +736,14 @@ def test_WithdrawAllFundsGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=10000000)
+    accs = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        conftest.acc_sub,
+                        '!',
+                        conftest.walletsPubKeys[ruser],
+                        pytest.AssetID_Enacted,
+                        'General',
+                        grpc_stub_trd_data)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                    size=5,
                                    price=10000, side='Buy',
@@ -739,11 +763,14 @@ def test_WithdrawAllFundsGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
     WithdrawAsset(trader=ruser,
                   assetId=pytest.AssetID_Enacted,
                   amount=int(bal))
-    time.sleep(3)
-    bal = GetPartyAccountBal(trader=ruser,
-                             accType='General',
-                             asset=pytest.AssetID_Enacted)
-    assert bal == '0'
+    assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 0), \
+        "General acc bal for asset: {} not set to 0".format(
+            pytest.AssetID_Enacted)
+    # time.sleep(3)
+    # bal = GetPartyAccountBal(trader=ruser,
+    #                          accType='General',
+    #                          asset=pytest.AssetID_Enacted)
+    # assert bal == '0'
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                    size=5,
                                    price=1000, side='Buy',
@@ -761,7 +788,6 @@ def test_WithdrawAllFundsGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                               ) is not None
 
 
-@pytest.mark.skip(reason="not yet supported")
 def test_ActiveGFNOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
                         AssertMarkPrice, GetMarkPrice):
     """
@@ -793,12 +819,13 @@ def test_ActiveGFNOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
 
 
 # @pytest.mark.skip(reason="WIP")
-def test_OrderStoppedCloseoutLargePriceChange(
+@pytest.mark.asyncio
+async def test_OrderStoppedCloseoutLargePriceChange(
         CheckOrderOnStream, Limit_Order_Submit,
         CheckTraderAcctBal, wallet_create_auth,
         Verify_Order, WithdrawAsset, GetPartyAccountBal,
         AssertMarkPrice, DepositAsset,
-        Get_Order_ById, Market_Order_Submit):
+        grpc_stub_trd_data, GetSubStreamAcc, Get_Order_ById):
     """
     Submit Active GTT order.
     Withdraw all funds.
@@ -813,6 +840,14 @@ def test_OrderStoppedCloseoutLargePriceChange(
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=3200)
+    accs = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        conftest.acc_sub,
+                        '!',
+                        conftest.walletsPubKeys[ruser],
+                        pytest.AssetID_Enacted,
+                        'General',
+                        grpc_stub_trd_data)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=5,
                                    price=20,
                                    side='Buy',
@@ -836,11 +871,14 @@ def test_OrderStoppedCloseoutLargePriceChange(
     WithdrawAsset(trader=ruser,
                   assetId=pytest.AssetID_Enacted,
                   amount=int(bal))
-    time.sleep(3)
-    bal = GetPartyAccountBal(trader=ruser,
-                             accType='General',
-                             asset=pytest.AssetID_Enacted)
-    assert bal == '0'
+    assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 0), \
+        "General acc bal for asset: {} not set to 0".format(
+            pytest.AssetID_Enacted)
+    # time.sleep(3)
+    # bal = GetPartyAccountBal(trader=ruser,
+    #                          accType='General',
+    #                          asset=pytest.AssetID_Enacted)
+    # assert bal == '0'
     oref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                               size=100,
                               price=30000, side='Buy',

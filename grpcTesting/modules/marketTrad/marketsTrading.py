@@ -753,6 +753,7 @@ def EventsDataStream(grpc_stub_trd_data):
                 subEvents = evts.events
                 for event in subEvents:
                     print(event)
+
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
                 return None

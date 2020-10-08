@@ -80,7 +80,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     global evtsBusStrm
     global mdstream
     auctDuration = 120
-    for trader in traders:
+    for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader,
                      pubKey=pubKey,
@@ -146,12 +146,12 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     pprops = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         conftest.party_proposals_sub,
-                        conftest.walletsPubKeys[traders[0]],
+                        conftest.walletsPubKeys[traders[1]],
                         grpc_stub_trd_data)
     ref = conftest.stringRand(15)
     print(ref)
     NewMarket_Proposal_Chain_Submission(
-        trader=traders[0],
+        trader=traders[1],
         ref=ref,
         tickSize=1,
         closeTimeOffSec=6,
@@ -174,7 +174,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         stream=pprops,
         ref=ref,
         state='Open',
-        partyId=traders[0])
+        partyId=traders[1])
 
     vstrm = await asyncio.get_event_loop() \
         .run_in_executor(_executor,
@@ -198,7 +198,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
 
     assert CheckFinalProposalState(ref=ref,
                                    state='Enacted',
-                                   partyId=traders[0]) is not None
+                                   partyId=traders[1]) is not None
     pytest.MarketID_Enacted = prop_id
     pytest.ProposalID_Enacted = prop_id
     mdstream = await asyncio.get_event_loop(). \
@@ -699,35 +699,35 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, CheckTrade,
         price=int(mprice) + 10000,
         trader=traders[1],
         tforce='GFA')
-    # ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
-    #                                size=4, price=int(mprice) * 3000,
-    #                                side='Buy',
-    #                                trader=traders[2],
-    #                                tforce='GFA',
-    #                                )
-    # assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
-    #                           trader=traders[2],
-    #                           size=4,
-    #                           price=int(mprice) * 3000,
-    #                           status='Active',
-    #                           ordRef=ord_ref_1,
-    #                           tforce='GFA',
-    #                           ordtype='Limit') is not None
-    # assert ord_id is not None
-    # oref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
-    #                           size=3, price=int(mprice) * 3000,
-    #                           side='Sell',
-    #                           trader=traders[3],
-    #                           tforce='GFA')
-    # assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
-    #                           trader=traders[3],
-    #                           size=3,
-    #                           price=int(mprice) * 3000,
-    #                           status='Active',
-    #                           remaining=3,
-    #                           ordRef=oref,
-    #                           tforce='GFA',
-    #                           ordtype='Limit') is not None
+    ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                                   size=4, price=int(mprice) * 3000,
+                                   side='Buy',
+                                   trader=traders[2],
+                                   tforce='GFA',
+                                   )
+    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                              trader=traders[2],
+                              size=4,
+                              price=int(mprice) * 3000,
+                              status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GFA',
+                              ordtype='Limit') is not None
+    assert ord_id is not None
+    oref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                              size=3, price=int(mprice) * 3000,
+                              side='Sell',
+                              trader=traders[3],
+                              tforce='GFA')
+    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                              trader=traders[3],
+                              size=3,
+                              price=int(mprice) * 3000,
+                              status='Active',
+                              remaining=3,
+                              ordRef=oref,
+                              tforce='GFA',
+                              ordtype='Limit') is not None
     assert CheckMrktDataStream(mdstream, markPrice=1,
                                mrktStatus='Auction') is True
     assert CheckMrktDataStream(mdstream, markPrice=10000,
@@ -736,7 +736,7 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, CheckTrade,
     assert CheckTrade(
         tstrm, sOrdId=ord_id, buyer=traders[0],
         seller=traders[1],
-        price=10000, size=5) is True
+        price=10000, size=2) is True
     m_orders = GetOrdersByMarket(pytest.MarketID_Enacted)
     if not m_orders:
         assert False, "Expected orders but got none for: {}".format(
