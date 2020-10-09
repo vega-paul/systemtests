@@ -128,7 +128,12 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                             # gov.NewMarketConfiguration.metadata(
                             # tags),
                             openingAuctionDuration=openAuctDur,
-                            continuous=trdm)
+                            continuous=trdm
+                            # priceMonitoringSettings=mrkt.PriceMonitoringSettings(
+                            #     priceMonitoringParameters=[],
+                            #     updateFrequency=60
+                            # )
+                        )
 
                     )))
         if ref:
@@ -222,6 +227,10 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                         decimalPlaces=dec,  # 5,
                         metadata=tags,
                         continuous=mode
+                        # priceMonitoringSettings=mrkt.PriceMonitoringSettings(
+                        #     priceMonitoringParameters=[],
+                        #     updateFrequency=60
+                        # )
                     )))
         )
         if ref:
@@ -457,7 +466,7 @@ def GetProposalByRef(grpc_stub_trd_data):
             jsons = json.loads(
                 MessageToJson(
                     resp, including_default_value_fields=True))
-            print(jsons)
+            # print(jsons)
         except grpc.RpcError as e:
             print(str(e))
             assert False, str(e)
@@ -488,7 +497,7 @@ def CheckFinalProposalState(grpc_stub_trd_data):
                 resp = grpc_stub_trd_data.GetProposalByReference(req)
                 jsons = json.loads(
                     MessageToJson(resp, including_default_value_fields=True))
-                print(jsons)
+                # print(jsons)
                 # if ref:
                 assert jsons['data']['proposal']['reference'] == ref
                 assert jsons['data']['proposal']['ID'] != ''

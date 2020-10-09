@@ -3,8 +3,7 @@ import pytest
 from grpcTesting import conftest
 from proto.api import trading as trd
 from concurrent.futures import ThreadPoolExecutor
-vt_req = trd.VegaTimeResponse()
-
+from proto import events_pb2 as events
 _executor = ThreadPoolExecutor(20)
 
 
@@ -12,10 +11,7 @@ def pytest_namespace():
     return {'AssetID_Enacted': None,
             'MrktID_Enacted': None,
             'MrktID_1_Enacted': None,
-            'ProposalID_Enacted': None,
-            'Mfee': None,
-            'Lfee': None,
-            'Ifee': None
+            'ProposalID_Enacted': None
             }
 
 
@@ -74,8 +70,7 @@ traders = []
 for n in range(3):
     traders.append(conftest.stringRand(10))
 
-global m_acc_sub
-global g_acc_sub
+global evtsBusStrm
 global mainTrader
 
 
@@ -147,8 +142,7 @@ async def setup_SlippageTraders(
         Limit_Order_Submit, CheckFinalProposalState,
         GetMarkPrice, Vote_Registered_Proposal,
         NewMarket_Proposal_Chain_Submission):
-    global m_acc_sub
-    global g_acc_sub
+    global evtsBusStrm
     global mainTrader
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -256,30 +250,30 @@ async def setup_SlippageTraders(
                                    partyId=traders[0]) is not None
     pytest.MrktID_Enacted = prop_id
     pytest.ProposalID_Enacted = prop_id
-    m_acc_sub = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        acct_sub,
-                        pytest.MrktID_Enacted,
-                        conftest.walletsPubKeys[traders[2]],
-                        pytest.AssetID_Enacted,
-                        'Margin',
-                        grpc_stub_trd_data)
-    g_acc_sub = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        acct_sub,
-                        pytest.MrktID_Enacted,
-                        conftest.walletsPubKeys[traders[2]],
-                        pytest.AssetID_Enacted,
-                        'General',
-                        grpc_stub_trd_data)
-    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ALL]
-    # evtsBusStrm = await asyncio.get_event_loop(). \
+    # m_acc_sub = await asyncio.get_event_loop(). \
     #     run_in_executor(_executor,
-    #                     conftest.events_bus_sub,
-    #                     grpc_stub_trd_data,
-    #                     evtBusTypeList
-    #                     # pytest.MrktID_Enacted
-    #                     )
+    #                     acct_sub,
+    #                     pytest.MrktID_Enacted,
+    #                     conftest.walletsPubKeys[traders[2]],
+    #                     pytest.AssetID_Enacted,
+    #                     'Margin',
+    #                     grpc_stub_trd_data)
+    # g_acc_sub = await asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     acct_sub,
+    #                     pytest.MrktID_Enacted,
+    #                     conftest.walletsPubKeys[traders[2]],
+    #                     pytest.AssetID_Enacted,
+    #                     'General',
+    #                     grpc_stub_trd_data)
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
+    evtsBusStrm = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        conftest.events_bus_sub,
+                        grpc_stub_trd_data,
+                        evtBusTypeList,
+                        pytest.MrktID_Enacted
+                        )
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         conftest.walletsPubKeys[trader] = pubKey
@@ -315,44 +309,46 @@ orders_batch_1 = [[1, 10000000, 'Buy', traders[0], 'GTC'],
                   ]
 acc_bals = {'general': 995688721,
             'margin': 4311279}
+
+
 # margin_calcs = {'init': 4311279,
 #                 'maint': 1437093,
 #                 'search': 2874186,
 #                 'coll': 5748372}
 
 
-def test_Scenario1(GetSubStreamAcc, Limit_Order_Submit):
-    return True
-    # global mainTrader
-    # global m_acc_sub
-    # global g_acc_sub
-    # order_batch = orders_batch_1
-    # for i in range(len(order_batch)):
-    #     Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                        size=order_batch[i][0],
-    #                        price=order_batch[i][1],
-    #                        side=order_batch[i][2],
-    #                        trader=order_batch[i][3],
-    #                        tforce=order_batch[i][4])
-    # # mainTrader.setInitMarg(margin_calcs.get('init'))
-    # # mainTrader.setMaintMarg(margin_calcs.get('maint'))
-    # # mainTrader.setSrchLev(margin_calcs.get('search'))
-    # # mainTrader.setCollRel(margin_calcs.get('coll'))
-    # # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    # #                    size=1,
-    # #                    price=10000000, side='Buy',
-    # #                    trader=traders[0],
-    # #                    tforce='GTC')
-    # # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    # #                    size=1,
-    # #                    price=10000000, side='Sell',
-    # #                    trader=traders[2],
-    # #                    tforce='GTC')
+def test_Scenario1(EventsDataStream, Limit_Order_Submit):
+    global mainTrader
+    global evtsBusStrm
+    order_batch = orders_batch_1
+    for i in range(len(order_batch)):
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                           size=order_batch[i][0],
+                           price=order_batch[i][1],
+                           side=order_batch[i][2],
+                           trader=order_batch[i][3],
+                           tforce=order_batch[i][4])
+    # mainTrader.setInitMarg(margin_calcs.get('init'))
+    # mainTrader.setMaintMarg(margin_calcs.get('maint'))
+    # mainTrader.setSrchLev(margin_calcs.get('search'))
+    # mainTrader.setCollRel(margin_calcs.get('coll'))
+    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
+    #                    size=1,
+    #                    price=10000000, side='Buy',
+    #                    trader=traders[0],
+    #                    tforce='GTC')
+    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
+    #                    size=1,
+    #                    price=10000000, side='Sell',
+    #                    trader=traders[2],
+    #                    tforce='GTC')
     # assert GetSubStreamAcc(m_acc_sub, pytest.AssetID_Enacted,
     #                        'Margin', acc_bals.get('margin')), \
     #     "Margin acc bal not set to: {}".format(acc_bals.get('margin'))
     # assert GetSubStreamAcc(g_acc_sub, pytest.AssetID_Enacted,
     #                        'General', acc_bals.get('general')), \
     #     "General acc bal not set to: {}".format(acc_bals.get('general'))
-    # mainTrader.setGenAccount(acc_bals.get('general'))
-    # mainTrader.setMargAccount(acc_bals.get('margin'))
+    EventsDataStream(evtsBusStrm)
+    mainTrader.setGenAccount(acc_bals.get('general'))
+    mainTrader.setMargAccount(acc_bals.get('margin'))
+    assert False

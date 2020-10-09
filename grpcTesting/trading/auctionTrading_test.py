@@ -209,6 +209,9 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     CheckMrktDataStream(mdstream, markPrice=1,
                         mrktStatus='Auction',
                         auctDur=auctDuration)
+    # CheckMrktDataStream(mdstream, markPrice=1,
+    #                     mrktStatus='OpenAuction',
+    #                     auctDur=auctDuration)
 
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ALL]
     evtsBusStrm = await asyncio.get_event_loop(). \
@@ -730,6 +733,8 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, CheckTrade,
                               ordtype='Limit') is not None
     assert CheckMrktDataStream(mdstream, markPrice=1,
                                mrktStatus='Auction') is True
+    # assert CheckMrktDataStream(mdstream, markPrice=1,
+    #                            mrktStatus='OpenAuction') is True
     assert CheckMrktDataStream(mdstream, markPrice=10000,
                                mrktStatus='Continuous') is True
     # pytest.set_trace()

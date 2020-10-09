@@ -1042,3 +1042,96 @@ def test_NoWash_DifferentMarkets(Limit_Order_Submit,
                  status='Active',
                  side='Sell',
                  kind='Limit')
+
+
+@pytest.mark.skip("WIP")
+@pytest.mark.parametrize("param_req", ['IOC',
+                                       'FOK'])
+def test_AmendGTC_IOC_FOK_Order(
+        CheckOrderOnStream, Limit_Order_Submit,
+        Exception_Amend_Order,
+        Get_Order_ById,
+        Verify_Order,
+        param_req
+):
+    """
+    Trader attempts to amend order from GTC->IOC/FOK.
+    Order is not amended.
+    """
+    ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                                   size=1,
+                                   price=1,
+                                   side='Buy',
+                                   trader=traders[0],
+                                   tforce='GTC')
+    ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                                trader=traders[0],
+                                size=1,
+                                price=1,
+                                # status='Active',
+                                ordRef=ord_ref_1,
+                                tforce='GTC',
+                                ordtype='Limit')
+    Exception_Amend_Order(market=pytest.MrktID_Enacted,
+                          trader=traders[0],
+                          errMsg="Value out of range: -1",
+                          orderId=ord_id,
+                          tforce=param_req)
+    order = Get_Order_ById(ord_id)
+    print(order)
+    Verify_Order(order, id=ord_id,
+                 marketId=pytest.MrktID_Enacted,
+                 partyId=traders[0],
+                 size='1',
+                 price='1',
+                 remaining='1',
+                 tif='GTC',
+                 side='Buy',
+                 kind='Limit')
+
+
+@pytest.mark.skip("WIP")
+@pytest.mark.parametrize("param_req", ['IOC',
+                                       'FOK'])
+def test_AmendGTT_IOC_FOK_Order(
+        CheckOrderOnStream, Limit_Order_Submit,
+        Exception_Amend_Order,
+        Get_Order_ById,
+        Verify_Order,
+        param_req
+):
+    """
+    Trader attempts to amend order timeInForce GTT->IOC/FOK.
+    Order is not amended.
+    """
+    ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                                   size=1,
+                                   price=1,
+                                   side='Buy',
+                                   trader=traders[0],
+                                   tforce='GTT',
+                                   expiresAt=120)
+    ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                                trader=traders[0],
+                                size=1,
+                                price=1,
+                                # status='Active',
+                                ordRef=ord_ref_1,
+                                tforce='GTT',
+                                ordtype='Limit')
+    Exception_Amend_Order(market=pytest.MrktID_Enacted,
+                          trader=traders[0],
+                          errMsg="Value out of range: -1",
+                          orderId=ord_id,
+                          tforce=param_req)
+    order = Get_Order_ById(ord_id)
+    print(order)
+    Verify_Order(order, id=ord_id,
+                 marketId=pytest.MrktID_Enacted,
+                 partyId=traders[0],
+                 size='1',
+                 price='1',
+                 remaining='1',
+                 tif='GTT',
+                 side='Buy',
+                 kind='Limit')

@@ -1650,6 +1650,7 @@ def test_NoTradingMode_Reject(Exception_NewMarket_Proposal):
         errMsg='failed to prepare a proposal',
         trader='pt_1',
         ref=ref,
+        tickSize=None,
         closeTimeOffSec=500000,
         enactTimeOffSec=860000,
         validTimeOffSec=1,

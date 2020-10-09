@@ -557,7 +557,7 @@ async def test_MultiCloseOutTradersBuy(rp_logger, Limit_Order_Submit,
                                        AssertMarkPrice,
                                        AssertLastTrade,
                                        wallet_create_auth, CheckMarketAcctBal,
-                                       CheckMarketData, CheckNetworkOrder):
+                                       CheckNetworkOrder):
     """
     Two traders has a Long orders position.
     Other traders trade and the mark price goes below
@@ -735,8 +735,8 @@ async def test_MultiCloseOutTradersBuy(rp_logger, Limit_Order_Submit,
 
 
 def test_PartiallyFilledGTC(
-                            CheckOrderOnStream, Limit_Order_Submit,
-                            AssertMarkPrice):
+        CheckOrderOnStream, Limit_Order_Submit,
+        AssertMarkPrice):
     """
     Submits a GTC order which get PartiallyFilled(Active).
     markPrice is being updated.
@@ -783,8 +783,15 @@ def test_ExpiredGTTOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
                                    side='Sell',
                                    trader=traders[2],
                                    tforce='GTT',
-                                   expireInSecs=4)
-    time.sleep(3)
+                                   expireInSecs=5)
+    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                              trader=traders[2],
+                              size=30,
+                              price=1500,
+                              status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GTT',
+                              ordtype='Limit') is not None
     ord_id = CheckOrderOnStream(market=pytest.MarketID_Enacted,
                                 trader=traders[2],
                                 size=30,

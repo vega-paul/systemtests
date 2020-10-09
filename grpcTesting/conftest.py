@@ -139,12 +139,19 @@ marketStateDict = {
     'Unspecified': vega_pb2.MarketState.MARKET_STATE_UNSPECIFIED,
     'Continuous': vega_pb2.MarketState.MARKET_STATE_CONTINUOUS,
     'Auction': vega_pb2.MarketState.MARKET_STATE_AUCTION
+    # 'BatchAuction': vega_pb2.MarketState.MARKET_STATE_BATCH_AUCTION,
+    # 'OpenAuction': vega_pb2.MarketState.MARKET_STATE_OPENING_AUCTION,
+    # 'MonitorAuction': vega_pb2.MarketState.MARKET_STATE_MONITORING_AUCTION
 }
 
 marketStateStrD = {
     'Unspecified': vega_pb2.MarketState.Name(0),
     'Continuous': vega_pb2.MarketState.Name(1),
     'Auction': vega_pb2.MarketState.Name(2)
+    # 'BatchAuction': vega_pb2.MarketState.Name(2),
+    # 'OpenAuction': vega_pb2.MarketState.Name(3),
+    # 'MonitorAuction': vega_pb2.MarketState.Name(4)
+
 }
 
 accTypeDict = {
@@ -480,8 +487,9 @@ def trades_subscribe_req(marketId, pubKey, grpc_stub_trd_data):
 
 
 def events_bus_sub(grpc_stub_trd_data, evts, marketId=None, trader=None,
-                   bsize=5):
+                   bsize=10):
     if trader is not None and marketId is not None:
+        # print(trader, " - ", walletsPubKeys[trader])
         req = trd.ObserveEventsRequest(type=evts,
                                        marketID=marketId,
                                        partyID=walletsPubKeys[trader],
@@ -494,7 +502,7 @@ def events_bus_sub(grpc_stub_trd_data, evts, marketId=None, trader=None,
         req = trd.ObserveEventsRequest(type=evts,
                                        batchSize=bsize)
     return grpc_stub_trd_data.ObserveEventBus(
-        req, timeout=120)
+        req, timeout=300)
 
 
 def transfers_subscribe_req(grpc_stub_trd_data):

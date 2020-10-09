@@ -532,6 +532,11 @@ class trading_dataStub(object):
                 request_serializer=proto_dot_api_dot_trading__pb2.MarketDepthSubscribeRequest.SerializeToString,
                 response_deserializer=proto_dot_vega__pb2.MarketDepth.FromString,
                 )
+        self.MarketDepthUpdatesSubscribe = channel.unary_stream(
+                '/api.trading_data/MarketDepthUpdatesSubscribe',
+                request_serializer=proto_dot_api_dot_trading__pb2.MarketDepthUpdatesSubscribeRequest.SerializeToString,
+                response_deserializer=proto_dot_vega__pb2.MarketDepthUpdate.FromString,
+                )
         self.MarketsDataSubscribe = channel.unary_stream(
                 '/api.trading_data/MarketsDataSubscribe',
                 request_serializer=proto_dot_api_dot_trading__pb2.MarketsDataSubscribeRequest.SerializeToString,
@@ -938,6 +943,13 @@ class trading_dataServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def MarketDepthUpdatesSubscribe(self, request, context):
+        """Subscribe to a stream of Market Depth PriceLevel Updates
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def MarketsDataSubscribe(self, request, context):
         """Subscribe to a stream of Markets Data
         """
@@ -1268,6 +1280,11 @@ def add_trading_dataServicer_to_server(servicer, server):
                     servicer.MarketDepthSubscribe,
                     request_deserializer=proto_dot_api_dot_trading__pb2.MarketDepthSubscribeRequest.FromString,
                     response_serializer=proto_dot_vega__pb2.MarketDepth.SerializeToString,
+            ),
+            'MarketDepthUpdatesSubscribe': grpc.unary_stream_rpc_method_handler(
+                    servicer.MarketDepthUpdatesSubscribe,
+                    request_deserializer=proto_dot_api_dot_trading__pb2.MarketDepthUpdatesSubscribeRequest.FromString,
+                    response_serializer=proto_dot_vega__pb2.MarketDepthUpdate.SerializeToString,
             ),
             'MarketsDataSubscribe': grpc.unary_stream_rpc_method_handler(
                     servicer.MarketsDataSubscribe,
@@ -2087,6 +2104,23 @@ class trading_data(object):
         return grpc.experimental.unary_stream(request, target, '/api.trading_data/MarketDepthSubscribe',
             proto_dot_api_dot_trading__pb2.MarketDepthSubscribeRequest.SerializeToString,
             proto_dot_vega__pb2.MarketDepth.FromString,
+            options, channel_credentials,
+            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
+    def MarketDepthUpdatesSubscribe(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_stream(request, target, '/api.trading_data/MarketDepthUpdatesSubscribe',
+            proto_dot_api_dot_trading__pb2.MarketDepthUpdatesSubscribeRequest.SerializeToString,
+            proto_dot_vega__pb2.MarketDepthUpdate.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
