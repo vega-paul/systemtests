@@ -699,8 +699,8 @@ def test_ExpiredGTTOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
                                 status='Active',
                                 ordRef=ord_ref_1,
                                 tforce='GTT',
-                                ordtype='Limit') is not None
-    time.sleep(8)
+                                ordtype='Limit')
+    time.sleep(5)
     # assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
     #                           trader=traders[2],
     #                           size=30,
