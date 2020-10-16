@@ -43,7 +43,7 @@ def CheckBalTransfers(transfers_subscribe_req):
             # print(type(tsub))
             txfers = tsub.transfers
             for txfer in txfers:
-                print(txfer)
+                # print(txfer)
                 if txfer.reference == conftest.txferTypeStrD.get(txfrRef):
                     # print(txfer)
                     balances = tsub.balances
@@ -238,7 +238,7 @@ def GetInfraAccountBal(grpc_stub_trd_data):
             jsons = json.loads(
                 MessageToJson(
                     response, including_default_value_fields=True))
-            print(jsons)
+            # print(jsons)
             for i in range(0, len(jsons['accounts'])):
                 if jsons['accounts'][i]['asset'] == assetId and \
                         jsons['accounts'][i]['type'] \

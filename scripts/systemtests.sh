@@ -270,10 +270,10 @@ init_vegatendermint() {
                 --vega-wallet-path="$vegaimport_dir/$chainwallet_vega_name" \
                 --vega-wallet-passphrase="$chainwallet_vega_passphrase"
 
-	if test "$(jq -Mr .app_state "$genesis_json")" == null ; then
-		echo "Error: Failed to inject default app_state."
-		return 1
-	fi
+#	if test "$(jq -Mr .app_state "$genesis_json")" == null ; then
+#		echo "Error: Failed to inject default app_state."
+#		return 1
+#	fi
 
 	# Write system-tests-specific custom app_state tendermint genesis file
 	vega_genesis_override_json="$(mktemp tmp.XXXXXXXX.json)"

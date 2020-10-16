@@ -2,6 +2,7 @@ import grpc
 import json
 import random
 import string
+import queue
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
 from concurrent.futures import ThreadPoolExecutor
@@ -138,21 +139,36 @@ tradeTypeStrD = {
 marketStateDict = {
     'Unspecified': vega_pb2.MarketState.MARKET_STATE_UNSPECIFIED,
     'Continuous': vega_pb2.MarketState.MARKET_STATE_CONTINUOUS,
-    'Auction': vega_pb2.MarketState.MARKET_STATE_AUCTION
-    # 'BatchAuction': vega_pb2.MarketState.MARKET_STATE_BATCH_AUCTION,
-    # 'OpenAuction': vega_pb2.MarketState.MARKET_STATE_OPENING_AUCTION,
-    # 'MonitorAuction': vega_pb2.MarketState.MARKET_STATE_MONITORING_AUCTION
+    # 'Auction': vega_pb2.MarketState.MARKET_STATE_AUCTION
+    'BatchAuction': vega_pb2.MarketState.MARKET_STATE_BATCH_AUCTION,
+    'OpenAuction': vega_pb2.MarketState.MARKET_STATE_OPENING_AUCTION,
+    'MonitorAuction': vega_pb2.MarketState.MARKET_STATE_MONITORING_AUCTION
 }
 
 marketStateStrD = {
     'Unspecified': vega_pb2.MarketState.Name(0),
     'Continuous': vega_pb2.MarketState.Name(1),
-    'Auction': vega_pb2.MarketState.Name(2)
-    # 'BatchAuction': vega_pb2.MarketState.Name(2),
-    # 'OpenAuction': vega_pb2.MarketState.Name(3),
-    # 'MonitorAuction': vega_pb2.MarketState.Name(4)
-
+    # 'Auction': vega_pb2.MarketState.Name(2)
+    'BatchAuction': vega_pb2.MarketState.Name(2),
+    'OpenAuction': vega_pb2.MarketState.Name(3),
+    'MonitorAuction': vega_pb2.MarketState.Name(4)
 }
+
+# auctionTriggerDict = {
+#     'Unspecified': vega_pb2.AuctionTrigger.AUCTION_TRIGGER_UNSPECIFIED,
+#     'Batch': vega_pb2.AuctionTrigger.AUCTION_TRIGGER_BATCH,
+#     'Opening': vega_pb2.AuctionTrigger.AUCTION_TRIGGER_OPENING,
+#     'Price': vega_pb2.AuctionTrigger.AUCTION_TRIGGER_PRICE,
+#     'Liquidity': vega_pb2.AuctionTrigger.AUCTION_TRIGGER_LIQUIDITY
+# }
+#
+# auctionTriggerStrD = {
+#     'Unspecified': vega_pb2.AuctionTrigger.Name(0),
+#     'Batch': vega_pb2.AuctionTrigger.Name(1),
+#     'Opening': vega_pb2.AuctionTrigger.Name(2),
+#     'Price': vega_pb2.AuctionTrigger.Name(3),
+#     'Liquidity': vega_pb2.AuctionTrigger.Name(4)
+# }
 
 accTypeDict = {
     'Unspecified': vega_pb2.AccountType.ACCOUNT_TYPE_UNSPECIFIED,
@@ -250,7 +266,11 @@ orderErrorDict = {
     'GFADuringContinuous':
         vega_pb2.OrderError.ORDER_ERROR_GFA_ORDER_DURING_CONTINUOUS_TRADING,
     'NoAmendGFAorGFN':
-        vega_pb2.OrderError.ORDER_ERROR_CANNOT_AMEND_TO_GFA_OR_GFN
+        vega_pb2.OrderError.ORDER_ERROR_CANNOT_AMEND_TO_GFA_OR_GFN,
+    'IOCDuringAuction':
+        vega_pb2.OrderError.ORDER_ERROR_CANNOT_SEND_IOC_ORDER_DURING_AUCTION,
+    'FOKDuringAuction':
+        vega_pb2.OrderError.ORDER_ERROR_CANNOT_SEND_FOK_ORDER_DURING_AUCTION
 
 }
 
@@ -274,7 +294,11 @@ orderErrorStrD = {
     'GFADuringContinuous':
         vega_pb2.OrderError.Name(25),
     'NoAmendGFAorGFN':
-        vega_pb2.OrderError.Name(30)
+        vega_pb2.OrderError.Name(30),
+    'IOCDuringAuction':
+        vega_pb2.OrderError.Name(32),
+    'FOKDuringAuction':
+        vega_pb2.OrderError.Name(33)
 }
 
 proposalErrDict = {
@@ -476,18 +500,51 @@ def acc_sub(market, pubKey, asset, accttype, grpc_stub_trd_data):
         marketID=market, partyID=pubKey, asset=asset)
     accounts_sub_req.type = accTypeDict.get(accttype)
     return grpc_stub_trd_data.AccountsSubscribe(
-        accounts_sub_req, timeout=20)
+        accounts_sub_req, timeout=40)
 
 
 def trades_subscribe_req(marketId, pubKey, grpc_stub_trd_data):
     trd_sub_req = trd.TradesSubscribeRequest(
         marketID=marketId, partyID=pubKey)
     return grpc_stub_trd_data.TradesSubscribe(
-        trd_sub_req, timeout=20)
+        trd_sub_req, timeout=40)
 
 
-def events_bus_sub(grpc_stub_trd_data, evts, marketId=None, trader=None,
-                   bsize=10):
+def party_votes_sub(pubKey, grpc_stub_trd_data):
+    votes_sub_req = trd.ObservePartyVotesRequest(
+        partyID=pubKey)
+    return grpc_stub_trd_data.ObservePartyVotes(
+        votes_sub_req, timeout=10)
+
+
+@pytest.mark.asyncio
+async def events_bus_sub_fix(grpc_stub_trd_data, evts,
+                             marketId=None, trader=None,
+                             bsize=0, tmout=60):
+    send_queue = queue.SimpleQueue()
+    try:
+        stream = grpc_stub_trd_data.ObserveEventBus(iter(send_queue.get, None))
+    except Exception as e:
+        print(str(e))
+    if trader is not None and marketId is not None:
+        req = trd.ObserveEventsRequest(type=evts,
+                                       marketID=marketId,
+                                       partyID=walletsPubKeys[trader],
+                                       batchSize=bsize)
+    elif marketId is not None:
+        req = trd.ObserveEventsRequest(type=evts,
+                                       marketID=marketId,
+                                       batchSize=bsize)
+    else:
+        req = trd.ObserveEventsRequest(type=evts,
+                                       batchSize=bsize)
+    send_queue.put_nowait(req)
+    return stream
+
+
+@pytest.mark.asyncio
+async def events_bus_sub(grpc_stub_trd_data, evts, marketId=None, trader=None,
+                         bsize=0):
     if trader is not None and marketId is not None:
         # print(trader, " - ", walletsPubKeys[trader])
         req = trd.ObserveEventsRequest(type=evts,

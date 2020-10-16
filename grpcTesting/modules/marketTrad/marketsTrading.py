@@ -613,11 +613,16 @@ def CheckMarketData(grpc_stub_trd_data):
                          markPrice=None,
                          bestBid=None,
                          bestOffer=None,
-                         openInterest=None
+                         openInterest=None,
+                         state=None
                          ):
-        time.sleep(4)
-        request = trd.MarketDataByIDRequest(marketID=marketId)
-        response = grpc_stub_trd_data.MarketDataByID(request)
+        time.sleep(2)
+        try:
+            request = trd.MarketDataByIDRequest(marketID=marketId)
+            response = grpc_stub_trd_data.MarketDataByID(request)
+        except Exception as e:
+            print(str(e))
+            return True
         if response:
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True))
@@ -630,6 +635,10 @@ def CheckMarketData(grpc_stub_trd_data):
             assert jsons['marketData']['bestOfferPrice'] == str(bestOffer)
         if openInterest:
             assert jsons['marketData']['openInterest'] == str(openInterest)
+        if state:
+            assert jsons['marketData']['marketState'] ==\
+                   conftest.marketStateStrD.get(
+                                    state)
 
     return _CheckMarketData
 
@@ -637,6 +646,7 @@ def CheckMarketData(grpc_stub_trd_data):
 @pytest.fixture(scope='module')
 def CheckMrktDataStream(grpc_stub_trd_data):
     def _MrktDataStream(stream=None,
+                        marketId=None,
                         markPrice=None,
                         bbPrice=None,
                         bbVol=None,
@@ -652,36 +662,41 @@ def CheckMrktDataStream(grpc_stub_trd_data):
         try:
             for md in stream:
                 print('MData is: ', md)
-                if markPrice:
-                    if md.markPrice == markPrice:
+                events = md.events
+                for event in events:
+                    if event.marketData.market == marketId:
+                        if markPrice:
+                            assert event.marketData.markPrice == markPrice
                         if bbPrice:
-                            assert md.bestBidPrice == bbPrice
+                            assert event.marketData.bestBidPrice == bbPrice
                         if bbVol:
-                            assert md.bestBidVolume == bbVol
+                            assert event.marketData.bestBidVolume == bbVol
                         if boPrice:
-                            assert md.bestOfferPrice == boPrice
+                            assert event.marketData.bestOfferPrice == boPrice
                         if boVol:
-                            assert md.bestOfferVolume == boVol
+                            assert event.marketData.bestOfferVolume == boVol
                         if openInt:
-                            assert md.openInterest == openInt
+                            assert event.marketData.openInterest == openInt
                         if auctStart:
-                            assert md.auctionStart == auctStart
+                            assert event.marketData.auctionStart == auctStart
                         if auctEnd:
-                            assert md.auctionEnd == auctEnd
+                            assert event.marketData.auctionEnd == auctEnd
                         if indPrice:
-                            assert md.indicativePrice == indPrice
+                            assert event.marketData.indicativePrice == indPrice
                         if indVol:
-                            assert md.indicativeVolume == indVol
+                            assert event.marketData.indicativeVolume == indVol
                         if auctDur:
                             assert int(
-                                (md.auctionEnd - md.auctionStart)
+                                (event.marketData.auctionEnd -
+                                 event.marketData.auctionStart)
                                 / 1000000000) \
                                    == auctDur
                         if mrktStatus:
-                            if md.marketState == conftest.marketStateDict.get(
-                                    mrktStatus):
-                                return True
-                        # return True
+                            assert event.marketData.marketState ==\
+                                   conftest.marketStateDict.get(
+                                    mrktStatus)
+                        return True
+            return False
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
                 return None

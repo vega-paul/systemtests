@@ -71,7 +71,7 @@ def party_votes_sub(pubKey, grpc_stub_trd_data):
 
 def transfers_subscribe_req(grpc_stub_trd_data):
     return grpc_stub_trd_data.TransferResponsesSubscribe(
-        Empty(), timeout=90)
+        Empty(), timeout=120)
 
 
 @pytest.fixture(scope='module')
@@ -87,7 +87,7 @@ def event_loop():
 async def setup_BuiltIn_Asset_Market_Proposal(
         rp_logger, GetActiveNetworkOrder,
         grpc_stub_trd_data, DepositAsset,
-        NewBuiltInAsset_Proposal_Chain_Submission,
+        NewAsset, NewMarket,
         Vote_Proposal_Chain_Submission,
         wallet_create_auth, GetIdAssertProposal,
         FindAssetId, NewMarket_Proposal_Chain_Submission,
@@ -108,104 +108,12 @@ async def setup_BuiltIn_Asset_Market_Proposal(
                      amount=1000)
         print(trader, "- ", pubKey)
     # ENACTED Asset
-    ref = conftest.stringRand(15)
-    print(ref)
-    sym = 'GTK'
-    pprops = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        party_proposals_sub,
-                        conftest.walletsPubKeys[traders[0]],
-                        grpc_stub_trd_data)
-    rp_logger.info("Step1. Propose New Builtin Asset - GTK")
-    NewBuiltInAsset_Proposal_Chain_Submission(
-        trader=traders[0],
-        ref=ref,
-        closeTimeOffSec=30,
-        enactTimeOffSec=35,
-        validTimeOffSec=20,
-        name='George Token',
-        sym=sym,
-        totalSupply='100000000000',
-        decimals=5,
-        maxDeposit=100000000
-    )
-
-    prop_id = GetIdAssertProposal(
-        stream=pprops,
-        ref=ref,
-        state='Open',
-        partyId=traders[0])
-
-    vstrm = await asyncio.get_event_loop() \
-        .run_in_executor(_executor,
-                         party_votes_sub,
-                         conftest.walletsPubKeys[traders[1]],
-                         grpc_stub_trd_data)
-    rp_logger.info("Step2. Vote Y on proposed Asset - GTK")
-    assert Vote_Proposal_Chain_Submission(None,
-                                          trader=traders[1],
-                                          propID=prop_id,
-                                          voteYN='Y')
-    rp_logger.info("Step3. Vote another Y on proposed Asset - GTK")
-    assert Vote_Registered_Proposal(vstrm,
-                                    trader=traders[1],
-                                    propID=prop_id,
-                                    voteYN='Y')
-    rp_logger.info("Step4. Check Asset Enacted after voting closed")
-    asset_id = GetIdAssertProposal(stream=pprops,
-                                   ref=ref,
-                                   state='Enacted',
-                                   partyId=traders[0])
-    print(asset_id)
-    pytest.AssetID_Enacted = asset_id
+    pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
 
     # Enacted Market
-    ref = conftest.stringRand(15)
-    print(ref)
-    NewMarket_Proposal_Chain_Submission(
-        trader=traders[0],
-        ref=ref,
-        tickSize=1,
-        closeTimeOffSec=6,
-        enactTimeOffSec=6,
-        validTimeOffSec=1,
-        ins_code='CRYPTO:GBPUSD/AUG20',
-        ins_name='Aug 2020 GBP vs USD future',
-        ins_base='GBP',
-        ins_quote='USD',
-        f_maturity='2020-12-30T22:59:59Z',
-        f_asset=pytest.AssetID_Enacted,
-        rmod_ravp=0.01,
-        rmod_tau=0.00011407711613050422,
-        rmodp_r=0.016,
-        rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
-    )
-    prop_id = GetIdAssertProposal(
-        stream=pprops,
-        ref=ref,
-        state='Open',
-        partyId=traders[0])
-
-    vstrm = await asyncio.get_event_loop() \
-        .run_in_executor(_executor,
-                         party_votes_sub,
-                         conftest.walletsPubKeys[traders[1]],
-                         grpc_stub_trd_data)
-
-    assert Vote_Proposal_Chain_Submission(None,
-                                          trader=traders[2],
-                                          propID=prop_id,
-                                          voteYN='Y')
-    assert Vote_Registered_Proposal(vstrm,
-                                    trader=traders[2],
-                                    propID=prop_id,
-                                    voteYN='Y')
-    assert CheckFinalProposalState(ref=ref,
-                                   state='Enacted',
-                                   partyId=traders[0]) is not None
-    pytest.MarketID_Enacted = prop_id
-    pytest.ProposalID_Enacted = prop_id
+    pytest.MarketID_Enacted = await NewMarket(
+        proposer=traders[0], voter=traders[1],
+        assetId=pytest.AssetID_Enacted, openAuctDur=1)
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader,
@@ -549,8 +457,8 @@ async def test_CheckFeesAggressiveBuy(rp_logger, grpc_stub_trd_data,
 
 @pytest.mark.asyncio
 async def test_MultiCloseOutTradersBuy(rp_logger, Limit_Order_Submit,
-                                       grpc_stub_trd_data, Market_Order_Submit,
-                                       DepositAsset, CheckBalTransfers,
+                                       Market_Order_Submit,
+                                       DepositAsset,
                                        CheckTradesForParty,
                                        CheckPositionsForParty,
                                        CheckTraderAcctBal,
@@ -684,7 +592,7 @@ async def test_MultiCloseOutTradersBuy(rp_logger, Limit_Order_Submit,
                         side='Sell',
                         trader=ruser_11,
                         tforce='FOK')
-    time.sleep(4)
+    time.sleep(10)
     rp_logger.info("Step3. Check trade for a Liquidity sourcing trader")
     assert CheckTradesForParty(partyId=ruser_10,
                                direction='seller',
@@ -784,22 +692,23 @@ def test_ExpiredGTTOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
                                    trader=traders[2],
                                    tforce='GTT',
                                    expireInSecs=5)
-    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
-                              trader=traders[2],
-                              size=30,
-                              price=1500,
-                              status='Active',
-                              ordRef=ord_ref_1,
-                              tforce='GTT',
-                              ordtype='Limit') is not None
     ord_id = CheckOrderOnStream(market=pytest.MarketID_Enacted,
                                 trader=traders[2],
                                 size=30,
                                 price=1500,
-                                status='Expired',
+                                status='Active',
                                 ordRef=ord_ref_1,
                                 tforce='GTT',
-                                ordtype='Limit')
+                                ordtype='Limit') is not None
+    time.sleep(8)
+    # assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+    #                           trader=traders[2],
+    #                           size=30,
+    #                           price=1500,
+    #                           status='Expired',
+    #                           ordRef=ord_ref_1,
+    #                           tforce='GTT',
+    #                           ordtype='Limit') is not None
     AssertMarkPrice(pytest.MarketID_Enacted, '3000')
     order = Get_Order_ById(ord_id)
     print(order)
@@ -962,7 +871,7 @@ def test_OrderByReference(rp_logger, grpc_stub_trd_data,
                                  side=order_param[2],
                                  trader=order_param[3],
                                  tforce=order_param[4])
-    time.sleep(5)
+    time.sleep(7)
     try:
         request = trd.OrderByReferenceRequest(
             reference=str(ord_ref))
@@ -1074,7 +983,7 @@ def test_FilledIOCOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
 
 
 def test_CancelGTCOrder(rp_logger, Limit_Order_Submit, CheckOrderOnStream,
-                        Cancel_Order, Get_Order_ById):
+                        Cancel_Order):
     """
     User Submits a GTC order.
     Order is Active before being Cancelled.
@@ -1096,14 +1005,20 @@ def test_CancelGTCOrder(rp_logger, Limit_Order_Submit, CheckOrderOnStream,
     rp_logger.info("Step2. Cancel GTC order")
     Cancel_Order(market=pytest.MarketID_Enacted,
                  trader=traders[0], orderId=ordId)
-    time.sleep(3)
     rp_logger.info("Step3. Check status = Cancelled for the GTC order")
-    response = Get_Order_ById(ordId)
-    assert response.get('status') == conftest.statusStrD['Cancelled']
+    CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                       trader=traders[0],
+                       size=19,
+                       price=25,
+                       status='Cancelled',
+                       ordRef=ord_ref_1,
+                       tforce='GTC',
+                       ordtype='Limit',
+                       )
 
 
 def test_CancelGTTOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
-                        Cancel_Order, Get_Order_ById):
+                        Cancel_Order):
     """
     User Submits a GTT order.
     Order is Active before being Cancelled.

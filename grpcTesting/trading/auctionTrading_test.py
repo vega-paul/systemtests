@@ -1,16 +1,14 @@
 import pytest
 import asyncio
 import time
+import math
 from concurrent.futures import ThreadPoolExecutor
 from grpcTesting import conftest
 from proto.api import trading as trd
 
-from proto import (
-    events_pb2 as events
-)
-
 global evtsBusStrm
 global mdstream
+global mdstream_auct_no
 _executor = ThreadPoolExecutor(2)
 traders = []
 for n in range(5):
@@ -39,7 +37,9 @@ def get_test_asset_id(state):
 def pytest_namespace():
     return {'AssetID_Enacted': None,
             'MarketID_Enacted': None,
-            'ProposalID_Enacted': None
+            'ProposalID_Enacted': None,
+            'AuctionMarket_NoOrders': None,
+            'AuctionMarket_WashedTrades': None,
             }
 
 
@@ -67,19 +67,24 @@ def event_loop():
 
 @pytest.fixture(scope='module', autouse=True)
 @pytest.mark.asyncio
-async def setup_BuiltIn_Asset_Market_Proposal(
-        rp_logger, CheckMrktDataStream,
+async def setup_BuiltIn_Asset_AuctionMarkets(
+        rp_logger, NewMarket, CheckMrktDataStream,
         DepositAsset, grpc_stub_trd_data,
-        NewBuiltInAsset_Proposal_Chain_Submission,
-        Vote_Proposal_Chain_Submission,
-        wallet_create_auth, GetIdAssertProposal,
-        NewMarket_Proposal_Chain_Submission,
-        CheckFinalProposalState,
-        Vote_Registered_Proposal
+        EventsDataStream, NewAsset,
+        wallet_create_auth,
+        CheckMarketData,
+
 ):
     global evtsBusStrm
     global mdstream
-    auctDuration = 120
+
+    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ALL]
+    # evtsBusStrm = await asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     conftest.events_bus_sub,
+    #                     grpc_stub_trd_data,
+    #                     evtBusTypeList
+    #                     )
     for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader,
@@ -87,151 +92,41 @@ async def setup_BuiltIn_Asset_Market_Proposal(
                      assetId='VOTE',
                      amount=1000)
         print(trader, "- ", pubKey)
-    # ENACTED Asset
-    ref = conftest.stringRand(15)
-    print(ref)
-    sym = 'GTK'
-    pprops = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.party_proposals_sub,
-                        conftest.walletsPubKeys[traders[0]],
-                        grpc_stub_trd_data)
-    NewBuiltInAsset_Proposal_Chain_Submission(
-        trader=traders[0],
-        ref=ref,
-        closeTimeOffSec=30,
-        enactTimeOffSec=35,
-        validTimeOffSec=20,
-        name='George Token',
-        sym=sym,
-        totalSupply='100000000000',
-        decimals=5,
-        maxDeposit=100000000
-    )
-
-    prop_id = GetIdAssertProposal(
-        stream=pprops,
-        ref=ref,
-        state='Open',
-        partyId=traders[0])
-
-    vstrm = await asyncio.get_event_loop() \
-        .run_in_executor(_executor,
-                         party_votes_sub,
-                         conftest.walletsPubKeys[traders[1]],
-                         grpc_stub_trd_data)
-
-    assert Vote_Proposal_Chain_Submission(None,
-                                          trader=traders[1],
-                                          propID=prop_id,
-                                          voteYN='Y')
-
-    assert Vote_Registered_Proposal(vstrm,
-                                    trader=traders[1],
-                                    propID=prop_id,
-                                    voteYN='Y')
-
-    asset_id = GetIdAssertProposal(stream=pprops,
-                                   ref=ref,
-                                   state='Enacted',
-                                   partyId=traders[0])
-    print(asset_id)
-    pytest.AssetID_Enacted = asset_id
+    pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader,
                      pubKey=pubKey,
                      assetId=pytest.AssetID_Enacted,
                      amount=100000)
-    pprops = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.party_proposals_sub,
-                        conftest.walletsPubKeys[traders[1]],
-                        grpc_stub_trd_data)
-    ref = conftest.stringRand(15)
-    print(ref)
-    NewMarket_Proposal_Chain_Submission(
-        trader=traders[1],
-        ref=ref,
-        tickSize=1,
-        closeTimeOffSec=6,
-        enactTimeOffSec=6,
-        validTimeOffSec=1,
-        ins_code='CRYPTO:GBPUSD/AUG20',
-        ins_name='Aug 2020 GBP vs USD future',
-        ins_base='GBP',
-        ins_quote='USD',
-        f_maturity='2020-12-30T22:59:59Z',
-        f_asset=pytest.AssetID_Enacted,
-        rmod_ravp=0.01,
-        rmod_tau=0.00011407711613050422,
-        rmodp_r=0.016,
-        rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5,
-        openAuctDur=auctDuration
-    )
-    prop_id = GetIdAssertProposal(
-        stream=pprops,
-        ref=ref,
-        state='Open',
-        partyId=traders[1])
-
-    vstrm = await asyncio.get_event_loop() \
-        .run_in_executor(_executor,
-                         party_votes_sub,
-                         conftest.walletsPubKeys[traders[2]],
-                         grpc_stub_trd_data)
-
-    assert Vote_Proposal_Chain_Submission(None,
-                                          trader=traders[2],
-                                          propID=prop_id,
-                                          voteYN='Y')
-    assert Vote_Registered_Proposal(vstrm,
-                                    trader=traders[2],
-                                    propID=prop_id,
-                                    voteYN='Y')
-    # time.sleep(2)
-    # GetIdAssertProposal(stream=pprops,
-    #                     ref=ref,
-    #                     state='Passed',
-    #                     partyId=traders[0])
-
-    assert CheckFinalProposalState(ref=ref,
-                                   state='Enacted',
-                                   partyId=traders[1]) is not None
-    pytest.MarketID_Enacted = prop_id
-    pytest.ProposalID_Enacted = prop_id
-    mdstream = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.mdata_sub,
-                        prop_id,
-                        grpc_stub_trd_data)
-    CheckMrktDataStream(mdstream, markPrice=1,
-                        mrktStatus='Auction',
-                        auctDur=auctDuration)
-    # CheckMrktDataStream(mdstream, markPrice=1,
-    #                     mrktStatus='OpenAuction',
-    #                     auctDur=auctDuration)
-
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ALL]
-    evtsBusStrm = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.events_bus_sub,
-                        grpc_stub_trd_data,
-                        evtBusTypeList,
-                        pytest.MarketID_Enacted
-                        )
+    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ALL]
+    # mdstream = await conftest.events_bus_sub(grpc_stub_trd_data,
+    # evtBusTypeList)
+    # mdstream = await asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     conftest.events_bus_sub,
+    #                     grpc_stub_trd_data,
+    #                     evtBusTypeList
+    #                     )
+    pytest.MarketID_Enacted = await NewMarket(
+        proposer=traders[1], voter=traders[2],
+        assetId=pytest.AssetID_Enacted, openAuctDur=150)
+    # EventsDataStream(evtsBusStrm)
+    CheckMarketData(marketId=pytest.MarketID_Enacted, state='OpenAuction')
+    # assert CheckMrktDataStream(mdstream, marketId=pytest.MarketID_Enacted,
+    #                            markPrice=1,
+    #                            mrktStatus='Auction',
+    #                            auctDur=150)
 
 
 @pytest.mark.parametrize("param_req", ['IOC',
                                        'FOK'
                                        ],
                          indirect=True)
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2306")
-def test_LimitOrderTypesNotAllowed(param_req,
-                                   Limit_Order_Submit,
-                                   CheckOrderOnStream,
-                                   GetMarkPrice):
+def test_RejectLimitOrdersInAuction(param_req,
+                                    Limit_Order_Submit,
+                                    CheckOrderOnStream,
+                                    GetMarkPrice):
     """
     Submit Limit order types which are not allowed during
     the Auction.
@@ -244,7 +139,7 @@ def test_LimitOrderTypesNotAllowed(param_req,
                               side='Buy',
                               trader=traders[0],
                               tforce=param_req)
-    CheckOrderOnStream(
+    assert CheckOrderOnStream(
         market=pytest.MarketID_Enacted,
         trader=traders[0],
         ordRef=oref,
@@ -253,33 +148,48 @@ def test_LimitOrderTypesNotAllowed(param_req,
         side='Buy',
         status='Rejected',
         tforce=param_req,
-        ordtype='Limit')
+        ordtype='Limit') is not None
 
 
-@pytest.mark.skip(reason="WIP")
-def test_NoMarketOrderDuringAuction(Market_Order_Submit,
-                                    Verify_Order, Get_Order_ByRef):
+@pytest.mark.parametrize('param_req', [('IOC', 'IOCDuringAuction'),
+                                       ('FOK', 'FOKDuringAuction')],
+                         indirect=True)
+def test_RejectMarketOrderInAuction(param_req,
+                                    Market_Order_Submit,
+                                    CheckOrderOnStream):
     """
     Submitting Market order during an
-    Auction period is not allowed.
+    Auction period sets them to Rejected.
     """
+    print(param_req)
     oref = Market_Order_Submit(market=pytest.MarketID_Enacted,
                                size=25,
                                side='Sell',
                                trader=traders[0],
-                               tforce='FOK')
-    time.sleep(5)
-    order = Get_Order_ByRef(oref)
-    print(order)
-    Verify_Order(order,
-                 marketId=pytest.MarketID_Enacted,
-                 partyId=traders[0],
-                 size='25',
-                 remaining='25',
-                 tif='FOK',
-                 status='Rejected',
-                 side='Sell',
-                 kind='Market')
+                               tforce=param_req[0])
+    assert CheckOrderOnStream(
+        market=pytest.MarketID_Enacted,
+        trader=traders[0],
+        ordRef=oref,
+        size=25,
+        remaining=25,
+        side='Sell',
+        status='Rejected',
+        reason=param_req[1],
+        tforce=param_req[0],
+        ordtype='Market') is not None
+    # time.sleep(5)
+    # order = Get_Order_ByRef(oref)
+    # print(order)
+    # Verify_Order(order,
+    #              marketId=pytest.MarketID_Enacted,
+    #              partyId=traders[0],
+    #              size='25',
+    #              remaining='25',
+    #              tif='FOK',
+    #              status='Rejected',
+    #              side='Sell',
+    #              kind='Market')
 
 
 @pytest.mark.asyncio
@@ -587,48 +497,6 @@ def test_Cancel_GFAOrder(CheckOrderOnStream, Limit_Order_Submit,
                               ordtype='Limit') == ordId
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2306")
-def test_SubmitIncorrectTiFs(
-        CheckOrderOnStream,
-        Market_Order_Submit
-):
-    """
-    Submits Market
-    FOK/IOC orders during Auction trading.
-    Orders are Rejected as the trading mode
-    is in Auction.
-    """
-    oref = Market_Order_Submit(market=pytest.MarketID_Enacted,
-                               size=5,
-                               side='Buy',
-                               trader=traders[0],
-                               tforce='FOK')
-    assert CheckOrderOnStream(
-        market=pytest.MarketID_Enacted,
-        trader=traders[0],
-        ordRef=oref,
-        size=5,
-        side='Buy',
-        status='Rejected',
-        tforce='FOK',
-        ordtype='Market') is not None
-
-    oref = Market_Order_Submit(market=pytest.MarketID_Enacted,
-                               size=5,
-                               side='Buy',
-                               trader=traders[0],
-                               tforce='IOC')
-    assert CheckOrderOnStream(
-        market=pytest.MarketID_Enacted,
-        trader=traders[0],
-        ordRef=oref,
-        size=5,
-        side='Buy',
-        status='Rejected',
-        tforce='IOC',
-        ordtype='Market') is not None
-
-
 # def test_MarginCheck(CheckOrderOnStream, Limit_Order_Submit,
 #                          Cancel_Order):
 #     """
@@ -659,7 +527,8 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, CheckTrade,
                                  CheckMarketAcctBal,
                                  GetInfraAccountBal, GetOrdersByMarket):
     """
-    First trade for the Opening Auction
+    Orders during the Opening Auctions that have
+    uncrossed generate the trades
     """
     global mdstream
     global evtsBusStrm
@@ -731,12 +600,10 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, CheckTrade,
                               ordRef=oref,
                               tforce='GFA',
                               ordtype='Limit') is not None
-    assert CheckMrktDataStream(mdstream, markPrice=1,
-                               mrktStatus='Auction') is True
     # assert CheckMrktDataStream(mdstream, markPrice=1,
-    #                            mrktStatus='OpenAuction') is True
-    assert CheckMrktDataStream(mdstream, markPrice=10000,
-                               mrktStatus='Continuous') is True
+    #                            mrktStatus='Auction') is True
+    # assert CheckMrktDataStream(mdstream, markPrice=10000,
+    #                            mrktStatus='Continuous') is True
     # pytest.set_trace()
     assert CheckTrade(
         tstrm, sOrdId=ord_id, buyer=traders[0],
@@ -759,12 +626,326 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, CheckTrade,
                         m_orders['orders'][i]
                     )
     # EventsDataStream(evtsBusStrm)
-    # CheckMarketAcctBal(marketId=pytest.MarketID_Enacted,
-    #                    acctype='Insurance',
-    #                    asset=pytest.AssetID_Enacted,
-    #                    balance='0')
-    # assert GetInfraAccountBal(pytest.AssetID_Enacted) == '0'
-    # CheckMarketAcctBal(marketId=pytest.MarketID_Enacted,
-    #                    acctype='Liquidity',
-    #                    asset=pytest.AssetID_Enacted,
-    #                    balance='0')
+    CheckMarketAcctBal(marketId=pytest.MarketID_Enacted,
+                       acctype='Insurance',
+                       asset=pytest.AssetID_Enacted,
+                       balance='0')
+    assert GetInfraAccountBal(pytest.AssetID_Enacted) == '0'
+    CheckMarketAcctBal(marketId=pytest.MarketID_Enacted,
+                       acctype='Liquidity',
+                       asset=pytest.AssetID_Enacted,
+                       balance='0')
+
+
+@pytest.mark.asyncio
+async def test_OpenAuction_ContTrade(grpc_stub_trd_data, CheckTrade,
+                                     CheckOrderOnStream,
+                                     Limit_Order_Submit,
+                                     NewMarket, GetMarkPrice,
+                                     CheckMarketData,
+                                     CheckMarketAcctBal, GetFeeFactorForMarket,
+                                     GetInfraAccountBal):
+    """
+    Orders from OpenAuction are first matched.
+    Orders during Cont. trading period are matched.
+    """
+    newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
+                                  assetId=pytest.AssetID_Enacted,
+                                  openAuctDur=10)
+    CheckMarketData(marketId=newMarketId, state='OpenAuction')
+
+    (Mfee, Lfee, Ifee) = GetFeeFactorForMarket(
+        newMarketId)
+    mprice = GetMarkPrice(marketId=newMarketId)
+    smkrFee = math.ceil(float(Mfee * int(mprice) * 4000 * 5))
+    sinfraFee = math.ceil(float(Ifee * int(mprice) * 4000 * 5))
+    sliqFee = math.ceil(float(Lfee * int(mprice) * 4000 * 5))
+    Limit_Order_Submit(market=newMarketId,
+                       size=5,
+                       price=int(mprice) * 2000,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GFA')
+
+    # assert CheckMrktDataStream(mdstream_auct_no, markPrice=1,
+    #                            mrktStatus='Auction') is True
+    # assert CheckMrktDataStream(mdstream_auct_no, markPrice=1,
+    #                            openInt=0,
+    #                            mrktStatus='Continuous') is True
+    Limit_Order_Submit(market=newMarketId,
+                       size=5,
+                       price=int(mprice) * 2000,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GFA')
+    time.sleep(12)
+    CheckMarketData(marketId=newMarketId, state='Continuous')
+    tstrm = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        trades_subscribe_req,
+                        newMarketId,
+                        conftest.walletsPubKeys[traders[1]],
+                        grpc_stub_trd_data)
+    mprice = GetMarkPrice(marketId=newMarketId)
+    ord_ref = Limit_Order_Submit(market=newMarketId,
+                                 size=5,
+                                 price=int(mprice) * 2,
+                                 side='Buy',
+                                 trader=traders[1],
+                                 tforce='GTC')
+    ord_id = CheckOrderOnStream(
+        market=newMarketId,
+        trader=traders[1],
+        ordRef=ord_ref,
+        size=5,
+        price=int(mprice) * 2,
+        side='Buy',
+        status='Active',
+        tforce='GTC',
+        ordtype='Limit')
+    # assert CheckMrktDataStream(mdstream_auct_no, markPrice=1,
+    #                            mrktStatus='Auction') is True
+    # assert CheckMrktDataStream(mdstream_auct_no, markPrice=1,
+    #                            openInt=0,
+    #                            mrktStatus='Continuous') is True
+    Limit_Order_Submit(market=newMarketId,
+                       size=5,
+                       price=int(mprice) * 2,
+                       side='Sell',
+                       trader=traders[0],
+                       tforce='GTC')
+    assert CheckOrderOnStream(
+        market=newMarketId,
+        trader=traders[1],
+        ordRef=ord_ref,
+        size=5,
+        price=int(mprice) * 2,
+        side='Buy',
+        status='Filled',
+        tforce='GTC',
+        ordtype='Limit') is not None
+    assert CheckTrade(
+        tstrm, bOrdId=ord_id, buyer=traders[1],
+        seller=traders[0],
+        price=4000, size=5, smkrFee=smkrFee,
+        sinfraFee=sinfraFee,
+        sliqFee=sliqFee) is True
+    assert GetInfraAccountBal(newMarketId) == str(sinfraFee)
+    CheckMarketAcctBal(marketId=newMarketId,
+                       acctype='Liquidity',
+                       asset=pytest.AssetID_Enacted,
+                       balance=str(sliqFee))
+
+
+@pytest.mark.asyncio
+@pytest.mark.skip(reason="WIP")
+async def test_OpenAuction_SelfTrade(grpc_stub_trd_data, CheckTrade,
+                                     CheckOrderOnStream,
+                                     Limit_Order_Submit,
+                                     NewMarket, GetMarkPrice,
+                                     CheckMarketData,
+                                     CheckMarketAcctBal, GetFeeFactorForMarket,
+                                     GetInfraAccountBal):
+    """
+    Self-trade Orders from OpenAuction are matched
+    on Uncrossing, but are Rejected in Continuous.
+    """
+    newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
+                                  assetId=pytest.AssetID_Enacted,
+                                  openAuctDur=10)
+    CheckMarketData(marketId=newMarketId, state='OpenAuction')
+
+    mprice = GetMarkPrice(marketId=newMarketId)
+    Limit_Order_Submit(market=newMarketId,
+                       size=5,
+                       price=int(mprice) * 2000,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GFA')
+    Limit_Order_Submit(market=newMarketId,
+                       size=5,
+                       price=int(mprice) * 2000,
+                       side='Sell',
+                       trader=traders[0],
+                       tforce='GFA')
+    time.sleep(12)
+    CheckMarketData(marketId=newMarketId, state='Continuous')
+    mprice = GetMarkPrice(marketId=newMarketId)
+    ord_ref = Limit_Order_Submit(market=newMarketId,
+                                 size=5,
+                                 price=int(mprice) * 2,
+                                 side='Buy',
+                                 trader=traders[0],
+                                 tforce='GTC')
+    CheckOrderOnStream(
+        market=newMarketId,
+        trader=traders[0],
+        ordRef=ord_ref,
+        size=5,
+        price=int(mprice) * 2,
+        side='Buy',
+        status='Active',
+        tforce='GTC',
+        ordtype='Limit')
+    # assert CheckMrktDataStream(mdstream_auct_no, markPrice=1,
+    #                            mrktStatus='Auction') is True
+    # assert CheckMrktDataStream(mdstream_auct_no, markPrice=1,
+    #                            openInt=0,
+    #                            mrktStatus='Continuous') is True
+    Limit_Order_Submit(market=newMarketId,
+                       size=5,
+                       price=int(mprice) * 2,
+                       side='Sell',
+                       trader=traders[0],
+                       tforce='GTC')
+    assert CheckOrderOnStream(
+        market=newMarketId,
+        trader=traders[0],
+        ordRef=ord_ref,
+        size=5,
+        price=int(mprice) * 2,
+        side='Buy',
+        status='Rejected',
+        reason='SelfTrade',
+        tforce='GTC',
+        ordtype='Limit') is not None
+    assert GetInfraAccountBal(newMarketId) == '22'
+    CheckMarketAcctBal(marketId=newMarketId,
+                       acctype='Liquidity',
+                       asset=pytest.AssetID_Enacted,
+                       balance='0')
+
+
+# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2385")
+@pytest.mark.cls
+@pytest.mark.asyncio
+async def test_NoCloseOutInOpenAuction(rp_logger, Limit_Order_Submit,
+                                       Market_Order_Submit,
+                                       DepositAsset,
+                                       wallet_create_auth,
+                                       CheckMarketData, NewMarket):
+    """
+    Two traders has a Long orders position.
+    Other traders trade and the mark price goes below
+    traders orders price. Traders will not be
+    closed out in the Opening Auction.
+    """
+    # Setup Auction
+
+    ruser_4 = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_4, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_4] = pubKey
+    DepositAsset(partyId=ruser_4,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=500000)
+    ruser_5 = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_5, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_5] = pubKey
+    DepositAsset(partyId=ruser_5,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=100)
+    ruser_x = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_x, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_x] = pubKey
+    DepositAsset(partyId=ruser_x,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=100)
+    ruser_6 = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_6, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_6] = pubKey
+    DepositAsset(partyId=ruser_6,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=100000000)
+    ruser_y = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_y, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_y] = pubKey
+    DepositAsset(partyId=ruser_y,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=100000000)
+    ruser_10 = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_10, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_10] = pubKey
+    DepositAsset(partyId=ruser_10,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=10000000)
+    ruser_11 = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_11, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_11] = pubKey
+    DepositAsset(partyId=ruser_11,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=10000000)
+    newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
+                                  assetId=pytest.AssetID_Enacted,
+                                  openAuctDur=60)
+    CheckMarketData(marketId=newMarketId, state='OpenAuction')
+    Limit_Order_Submit(market=newMarketId,
+                       size=5,
+                       price=100,
+                       side='Buy',
+                       trader=ruser_10,
+                       tforce='GTT',
+                       expireInSecs=120)
+    Limit_Order_Submit(
+        market=newMarketId,
+        size=5,
+        price=100,
+        side='Sell',
+        trader=ruser_11,
+        tforce='GTT',
+        expireInSecs=120)
+    time.sleep(3)
+    rp_logger.info("Step1. Trade orders at markPrice 150")
+    for i in range(0, 2):
+        Limit_Order_Submit(market=newMarketId,
+                           size=2,
+                           price=150,
+                           side='Buy',
+                           trader=ruser_4,
+                           tforce='GTC')
+    for i in range(0, 2):
+        Limit_Order_Submit(market=newMarketId,
+                           size=2,
+                           price=150,
+                           side='Buy',
+                           trader=ruser_5,
+                           tforce='GTC')
+        Limit_Order_Submit(market=newMarketId,
+                           size=2,
+                           price=150,
+                           side='Sell',
+                           trader=ruser_6,
+                           tforce='GTC')
+    for i in range(0, 2):
+        Limit_Order_Submit(market=newMarketId,
+                           size=2,
+                           price=150,
+                           side='Buy',
+                           trader=ruser_x,
+                           tforce='GTC')
+        Limit_Order_Submit(market=newMarketId,
+                           size=2,
+                           price=150,
+                           side='Sell',
+                           trader=ruser_y,
+                           tforce='GTC')
+    time.sleep(3)
+    rp_logger.info("Step2. Trade orders at markPrice 120 "
+                   "creating volume for traders closeout")
+    Limit_Order_Submit(market=newMarketId,
+                       size=33,
+                       price=120,
+                       side='Buy',
+                       trader=ruser_10,
+                       tforce='GTC')
+    Market_Order_Submit(market=newMarketId,
+                        size=25,
+                        side='Sell',
+                        trader=ruser_11,
+                        tforce='FOK')

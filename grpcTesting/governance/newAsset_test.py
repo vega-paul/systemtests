@@ -72,10 +72,17 @@ def event_loop():
 
 
 @pytest.fixture(scope='module', autouse=True)
-def createWallets_topUpAccounts(grpc_stub_trd,
-                                wallet_create_auth,
-                                DepositAsset,
-                                ):
+@pytest.mark.asyncio
+async def setup_BuiltIn_Asset_Market_Proposal(
+        rp_logger,
+        grpc_stub_trd_data, DepositAsset,
+        NewAsset, NewMarket,
+        Vote_Proposal_Chain_Submission,
+        wallet_create_auth,
+        NewMarket_Proposal_Chain_Submission,
+        CheckFinalProposalState,
+        Vote_Registered_Proposal
+):
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader,
@@ -83,250 +90,24 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                      assetId='VOTE',
                      amount=1000)
         print(trader, "- ", pubKey)
-
-
-@pytest.fixture(scope='module', autouse=True)
-@pytest.mark.asyncio
-async def setup_BuiltIn_Asset_Market_Proposal(
-        rp_logger,
-        grpc_stub_trd_data,
-        NewBuiltInAsset_Proposal_Chain_Submission,
-        Vote_Proposal_Chain_Submission,
-        GetIdAssertProposal,
-        NewMarket_Proposal_Chain_Submission,
-        CheckFinalProposalState,
-        Vote_Registered_Proposal
-):
     # ENACTED Asset
-    ref = conftest.stringRand(15)
-    print(ref)
-    sym = 'GTK'
-    pprops = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.party_proposals_sub,
-                        conftest.walletsPubKeys[traders[0]],
-                        grpc_stub_trd_data)
-    rp_logger.info("Step1. Propose New Builtin Asset - GTK")
-    NewBuiltInAsset_Proposal_Chain_Submission(
-        trader=traders[0],
-        ref=ref,
-        closeTimeOffSec=30,
-        enactTimeOffSec=35,
-        validTimeOffSec=20,
-        name='George Token',
-        sym=sym,
-        totalSupply='100000000000',
-        decimals=5,
-        maxDeposit=100000000
-    )
-
-    prop_id = GetIdAssertProposal(
-        stream=pprops,
-        ref=ref,
-        state='Open',
-        partyId=traders[0])
-
-    vstrm = await asyncio.get_event_loop() \
-        .run_in_executor(_executor,
-                         party_votes_sub,
-                         conftest.walletsPubKeys[traders[1]],
-                         grpc_stub_trd_data)
-    rp_logger.info("Step2. Vote Y on proposed Asset - GTK")
-    assert Vote_Proposal_Chain_Submission(None,
-                                          trader=traders[1],
-                                          propID=prop_id,
-                                          voteYN='Y')
-    rp_logger.info("Step3. Vote another Y on proposed Asset - GTK")
-    assert Vote_Registered_Proposal(vstrm,
-                                    trader=traders[1],
-                                    propID=prop_id,
-                                    voteYN='Y')
-    rp_logger.info("Step4. Check Asset Enacted after voting closed")
-    asset_id = GetIdAssertProposal(stream=pprops,
-                                   ref=ref,
-                                   state='Enacted',
-                                   partyId=traders[0])
-    print(asset_id)
-    pytest.AssetID_Enacted = asset_id
+    pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
 
     # DECLINED
-    ref = conftest.stringRand(15)
-    sym = 'GTA'
-    # pprops = await asyncio.get_event_loop(). \
-    #     run_in_executor(_executor,
-    #                     party_proposals_sub,
-    #                     conftest.walletsPubKeys[traders[0]],
-    #                     grpc_stub_trd_data)
-
-    NewBuiltInAsset_Proposal_Chain_Submission(
-        trader=traders[0],
-        ref=ref,
-        closeTimeOffSec=30,
-        enactTimeOffSec=35,
-        validTimeOffSec=20,
-        name='George Token',
-        sym=sym,
-        totalSupply='1000000000',
-        decimals=5,
-        maxDeposit=1000
-    )
-
-    prop_id = GetIdAssertProposal(
-        stream=pprops,
-        ref=ref,
-        state='Open',
-        partyId=traders[0])
-
-    vstrm = await asyncio.get_event_loop() \
-        .run_in_executor(_executor,
-                         party_votes_sub,
-                         conftest.walletsPubKeys[traders[1]],
-                         grpc_stub_trd_data)
-    assert Vote_Proposal_Chain_Submission(None,
-                                          trader=traders[1],
-                                          propID=prop_id,
-                                          voteYN='N')
-    assert Vote_Registered_Proposal(vstrm,
-                                    trader=traders[1],
-                                    propID=prop_id,
-                                    voteYN='N')
-
-    asset_id = GetIdAssertProposal(stream=pprops,
-                                   ref=ref,
-                                   state='Declined',
-                                   partyId=traders[0])
-    pytest.AssetID_Declined = asset_id
+    pytest.AssetID_Declined = await NewAsset(traders[0], traders[1],
+                                             voteVal='N', state='Declined')
 
     # PASSED
-    ref = conftest.stringRand(15)
-    print(ref)
-    sym = 'GTF'
-    # pprops = await asyncio.get_event_loop(). \
-    #     run_in_executor(_executor,
-    #                     conftest.party_proposals_sub,
-    #                     conftest.walletsPubKeys[traders[0]],
-    #                     grpc_stub_trd_data)
-
-    NewBuiltInAsset_Proposal_Chain_Submission(
-        trader=traders[0],
-        ref=ref,
-        closeTimeOffSec=21,
-        enactTimeOffSec=35000,
-        validTimeOffSec=20,
-        name='George Token',
-        sym=sym,
-        totalSupply='1000000000',
-        decimals=5,
-        maxDeposit=1000
-    )
-
-    prop_id = GetIdAssertProposal(
-        stream=pprops,
-        ref=ref,
-        state='Open',
-        partyId=traders[0])
-
-    vstrm = await asyncio.get_event_loop() \
-        .run_in_executor(_executor,
-                         party_votes_sub,
-                         conftest.walletsPubKeys[traders[1]],
-                         grpc_stub_trd_data)
-    assert Vote_Proposal_Chain_Submission(None,
-                                          trader=traders[1],
-                                          propID=prop_id,
-                                          voteYN='Y')
-    assert Vote_Registered_Proposal(vstrm,
-                                    trader=traders[1],
-                                    propID=prop_id,
-                                    voteYN='Y')
-
-    asset_id = GetIdAssertProposal(stream=pprops,
-                                   ref=ref,
-                                   state='Passed',
-                                   partyId=traders[0])
-    pytest.AssetID_Passed = asset_id
-
-    # OPEN
-    ref = conftest.stringRand(15)
-    print(ref)
-    sym = 'GTF'
-    # pprops = await asyncio.get_event_loop(). \
-    #     run_in_executor(_executor,
-    #                     party_proposals_sub,
-    #                     conftest.walletsPubKeys[traders[0]],
-    #                     grpc_stub_trd_data)
-    NewBuiltInAsset_Proposal_Chain_Submission(
-        trader=traders[0],
-        ref=ref,
-        closeTimeOffSec=35000,
-        enactTimeOffSec=36000,
-        validTimeOffSec=20,
-        name='George Token',
-        sym=sym,
-        totalSupply='1000000000',
-        decimals=5,
-        maxDeposit=1000
-    )
-
-    asset_id = GetIdAssertProposal(stream=pprops,
-                                   ref=ref,
-                                   state='Open',
-                                   partyId=traders[0])
-    pytest.AssetID_Open = asset_id
-
-    ref = conftest.stringRand(15)
-    print(ref)
-
-    NewMarket_Proposal_Chain_Submission(
-        trader=traders[0],
-        ref=ref,
-        tickSize=1,
-        closeTimeOffSec=6,
-        enactTimeOffSec=6,
-        validTimeOffSec=1,
-        ins_code='CRYPTO:GBPUSD/AUG20',
-        ins_name='Aug 2020 GBP vs USD future',
-        ins_base='GBP',
-        ins_quote='USD',
-        f_maturity='2020-12-30T22:59:59Z',
-        f_asset=pytest.AssetID_Enacted,
-        rmod_ravp=0.01,
-        rmod_tau=0.00011407711613050422,
-        rmodp_r=0.016,
-        rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
-    )
-    prop_id = GetIdAssertProposal(
-        stream=pprops,
-        ref=ref,
-        state='Open',
-        partyId=traders[0])
-
-    vstrm = await asyncio.get_event_loop() \
-        .run_in_executor(_executor,
-                         party_votes_sub,
-                         conftest.walletsPubKeys[traders[1]],
-                         grpc_stub_trd_data)
-
-    assert Vote_Proposal_Chain_Submission(None,
-                                          trader=traders[2],
-                                          propID=prop_id,
-                                          voteYN='Y')
-    assert Vote_Registered_Proposal(vstrm,
-                                    trader=traders[2],
-                                    propID=prop_id,
-                                    voteYN='Y')
-    # time.sleep(2)
-    # GetIdAssertProposal(stream=pprops,
-    #                     ref=ref,
-    #                     state='Passed',
-    #                     partyId=traders[0])
-
-    assert CheckFinalProposalState(ref=ref,
-                                   state='Enacted',
-                                   partyId=traders[0]) is not None
-    pytest.MarketID_Enacted = prop_id
-    pytest.ProposalID_Enacted = prop_id
+    pytest.AssetID_Passed = await NewAsset(traders[0], traders[1],
+                                           enactTimeOffset=35000,
+                                           voteVal='Y', state='Passed')
+    pytest.AssetID_Open = await NewAsset(traders[0], traders[1],
+                                         closeTimeOffset=35000,
+                                         enactTimeOffset=36000,
+                                         voteVal='Y', state='Open')
+    pytest.MarketID_Enacted = await NewMarket(
+        proposer=traders[0], voter=traders[1],
+        assetId=pytest.AssetID_Enacted, openAuctDur=1)
 
 
 @pytest.mark.asyncio
@@ -993,7 +774,7 @@ async def test_ProposeMarket_InvalidAsset(
         assert CheckFinalProposalState(ref=ref,
                                        state='Rejected',
                                        partyId=traders[0],
-                                       rejectReason="InvalidAsset")\
+                                       rejectReason="InvalidAsset") \
                is not None
 
 
