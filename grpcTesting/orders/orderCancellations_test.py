@@ -915,7 +915,7 @@ def test_CancelAllPartyMultiMarkets(
                        trader=order_param[18],
                        tforce=order_param[19])
     Cancel_Order(trader=traders[-3])
-    time.sleep(3)
+    time.sleep(6)
     jsons = GetOrdersByParty(traders[-3])
     if not jsons['orders']:
         assert False, "Expected orders but got none"

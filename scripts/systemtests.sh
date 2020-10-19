@@ -327,10 +327,10 @@ init_vegatendermint() {
 }
 EOF
 	override --file "$genesis_json" --override "$vega_genesis_override_json"
-	if test "$(jq -Mr .app_state.network_parameters.governance.proposal.market.minClose "$genesis_json")" '!=' "5s" ; then
-		echo "Error: Failed to inject custom app_state."
-		return 1
-	fi
+#	if test "$(jq -Mr .app_state.network_parameters.governance.proposal.market.minClose "$genesis_json")" '!=' "5s" ; then
+#		echo "Error: Failed to inject custom app_state."
+#		return 1
+#	fi
 
 	echo "Tendermint genesis app_state:"
 	jq -Mr .app_state "$genesis_json"

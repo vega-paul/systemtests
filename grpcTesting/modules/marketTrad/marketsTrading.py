@@ -122,9 +122,10 @@ def AssertMarkPrice(grpc_stub_trd_data):
                 if jsons['marketsData'][i]['market'] == marketId:
                     assert jsons['marketsData'][i]['markPrice'] == new_price
                     checked = True
-            assert checked, "No Mark Price"
+            assert checked, "Mark Price set to: {}, Expected: {}".format(
+                jsons['marketsData'][i]['markPrice'], new_price)
         else:
-            assert False, "No Mark Price"
+            assert False, "No Mark Price for Market: {}".format(marketId)
 
     return _AssertMarkPrice
 

@@ -27,6 +27,13 @@ def pytest_namespace():
             }
 
 
+@pytest.fixture(scope='module')
+def event_loop():
+    loop = asyncio.get_event_loop()
+    yield loop
+    loop.close()
+
+
 def party_proposals_sub(pubKey, grpc_stub_trd_data):
     pprop_sub_req = trd.ObservePartyProposalsRequest(
         partyID=pubKey)
@@ -1783,10 +1790,11 @@ def test_AmendGTT_to_GFA(CheckOrderOnStream,
                  )
 
 
-@pytest.mark.skip(reason="WIP")
+@pytest.mark.am
+# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2430")
 def test_AmendGTT_to_GFN(CheckOrderOnStream,
                          Limit_Order_Submit,
-                         AddSubVegaTime, Amend_Order,
+                         AddSubVegaTime, Exception_Amend_Order,
                          Get_Order_ById,
                          Verify_Order):
     """
@@ -1809,23 +1817,14 @@ def test_AmendGTT_to_GFN(CheckOrderOnStream,
                                 ordtype='Limit')
     time.sleep(2)
     expireAt = AddSubVegaTime(60)
-    Amend_Order(market=pytest.MrktID_Enacted,
-                trader=traders[1],
-                orderId=ord_id,
-                sizeDelta=-5,
-                timeInForce='GFN',
-                expireInSecs=expireAt
-                )
-    # assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
-    #                           trader=traders[1],
-    #                           size=10,
-    #                           price=50,
-    #                           status='Active',
-    #                           ordRef=ord_ref,
-    #                           tforce='GFN',
-    #                           ordtype='Limit',
-    #                           expiresAt=expireAt,
-    #                           amendVer='2') is not None
+    Exception_Amend_Order(market=pytest.MrktID_Enacted,
+                          trader=traders[1],
+                          orderId=ord_id,
+                          sizeDelta=-5,
+                          timeInForce='GFN',
+                          errMsg="no amends from GTT to GFN",
+                          expireInSecs=expireAt
+                          )
     time.sleep(3)
     order = Get_Order_ById(ord_id)
     Verify_Order(order, id=ord_id,
@@ -1834,24 +1833,25 @@ def test_AmendGTT_to_GFN(CheckOrderOnStream,
                  size='10',
                  price='50',
                  remaining='10',
-                 tif='GFN',
+                 tif='GTT',
                  status='Active',
                  side='Sell',
                  kind='Limit',
-                 version='2',
+                 version='1',
                  )
 
 
-@pytest.mark.skip(reason="WIP")
+@pytest.mark.am
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2430")
 def test_AmendPriceGTC_to_GFN(CheckOrderOnStream,
                               Limit_Order_Submit,
-                              Amend_Order,
+                              Exception_Amend_Order,
                               Get_Order_ById,
                               Verify_Order):
     """
     Trader submits a GTC order.
-    The order is amended to a GFN order
-    with a new price.
+    The order cannot be amended
+    to the GFN order.
     """
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                    size=21,
@@ -1866,28 +1866,21 @@ def test_AmendPriceGTC_to_GFN(CheckOrderOnStream,
                                 ordRef=ord_ref_1,
                                 tforce='GTC',
                                 ordtype='Limit')
-    Amend_Order(market=pytest.MrktID_Enacted,
-                trader=traders[0],
-                orderId=ord_id,
-                price=40,
-                timeInForce='GFN'
-                )
-    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                              trader=traders[0],
-                              size=21,
-                              price=40, status='Active',
-                              ordRef=ord_ref_1,
-                              tforce='GFN',
-                              ordtype='Limit',
-                              amendVer='2') is not None
+    Exception_Amend_Order(market=pytest.MrktID_Enacted,
+                          trader=traders[0],
+                          orderId=ord_id,
+                          price=40,
+                          errMsg="no amends from GTC to GFN",
+                          timeInForce='GFN'
+                          )
     order = Get_Order_ById(ord_id)
     Verify_Order(order, id=ord_id,
                  marketId=pytest.MrktID_Enacted,
                  partyId=traders[0],
                  size='21',
-                 price='40',
+                 price='22',
                  remaining='21',
-                 tif='GFN',
+                 tif='GTC',
                  status='Active',
                  side='Buy',
                  kind='Limit')

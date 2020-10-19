@@ -139,36 +139,34 @@ tradeTypeStrD = {
 marketStateDict = {
     'Unspecified': vega_pb2.MarketState.MARKET_STATE_UNSPECIFIED,
     'Continuous': vega_pb2.MarketState.MARKET_STATE_CONTINUOUS,
-    # 'Auction': vega_pb2.MarketState.MARKET_STATE_AUCTION
-    'BatchAuction': vega_pb2.MarketState.MARKET_STATE_BATCH_AUCTION,
-    'OpenAuction': vega_pb2.MarketState.MARKET_STATE_OPENING_AUCTION,
-    'MonitorAuction': vega_pb2.MarketState.MARKET_STATE_MONITORING_AUCTION
+    # 'BatchAuction': vega_pb2.MarketState.MARKET_STATE_BATCH_AUCTION,
+    # 'OpenAuction': vega_pb2.MarketState.MARKET_STATE_OPENING_AUCTION,
+    # 'MonitorAuction': vega_pb2.MarketState.MARKET_STATE_MONITORING_AUCTION
 }
 
 marketStateStrD = {
     'Unspecified': vega_pb2.MarketState.Name(0),
     'Continuous': vega_pb2.MarketState.Name(1),
-    # 'Auction': vega_pb2.MarketState.Name(2)
     'BatchAuction': vega_pb2.MarketState.Name(2),
     'OpenAuction': vega_pb2.MarketState.Name(3),
     'MonitorAuction': vega_pb2.MarketState.Name(4)
 }
 
-# auctionTriggerDict = {
-#     'Unspecified': vega_pb2.AuctionTrigger.AUCTION_TRIGGER_UNSPECIFIED,
-#     'Batch': vega_pb2.AuctionTrigger.AUCTION_TRIGGER_BATCH,
-#     'Opening': vega_pb2.AuctionTrigger.AUCTION_TRIGGER_OPENING,
-#     'Price': vega_pb2.AuctionTrigger.AUCTION_TRIGGER_PRICE,
-#     'Liquidity': vega_pb2.AuctionTrigger.AUCTION_TRIGGER_LIQUIDITY
-# }
-#
-# auctionTriggerStrD = {
-#     'Unspecified': vega_pb2.AuctionTrigger.Name(0),
-#     'Batch': vega_pb2.AuctionTrigger.Name(1),
-#     'Opening': vega_pb2.AuctionTrigger.Name(2),
-#     'Price': vega_pb2.AuctionTrigger.Name(3),
-#     'Liquidity': vega_pb2.AuctionTrigger.Name(4)
-# }
+auctionTriggerDict = {
+    'Unspecified': vega_pb2.AuctionTrigger.AUCTION_TRIGGER_UNSPECIFIED,
+    'Batch': vega_pb2.AuctionTrigger.AUCTION_TRIGGER_BATCH,
+    'Opening': vega_pb2.AuctionTrigger.AUCTION_TRIGGER_OPENING,
+    'Price': vega_pb2.AuctionTrigger.AUCTION_TRIGGER_PRICE,
+    'Liquidity': vega_pb2.AuctionTrigger.AUCTION_TRIGGER_LIQUIDITY
+}
+
+auctionTriggerStrD = {
+    'Unspecified': vega_pb2.AuctionTrigger.Name(0),
+    'Batch': vega_pb2.AuctionTrigger.Name(1),
+    'Opening': vega_pb2.AuctionTrigger.Name(2),
+    'Price': vega_pb2.AuctionTrigger.Name(3),
+    'Liquidity': vega_pb2.AuctionTrigger.Name(4)
+}
 
 accTypeDict = {
     'Unspecified': vega_pb2.AccountType.ACCOUNT_TYPE_UNSPECIFIED,
@@ -518,9 +516,9 @@ def party_votes_sub(pubKey, grpc_stub_trd_data):
 
 
 @pytest.mark.asyncio
-async def events_bus_sub_fix(grpc_stub_trd_data, evts,
-                             marketId=None, trader=None,
-                             bsize=0, tmout=60):
+async def events_bus_sub(grpc_stub_trd_data, evts,
+                         marketId=None, trader=None,
+                         bsize=0, tmout=60):
     send_queue = queue.SimpleQueue()
     try:
         stream = grpc_stub_trd_data.ObserveEventBus(iter(send_queue.get, None))
@@ -543,8 +541,9 @@ async def events_bus_sub_fix(grpc_stub_trd_data, evts,
 
 
 @pytest.mark.asyncio
-async def events_bus_sub(grpc_stub_trd_data, evts, marketId=None, trader=None,
-                         bsize=0):
+async def events_bus_sub_old(grpc_stub_trd_data, evts,
+                             marketId=None, trader=None,
+                             bsize=0):
     if trader is not None and marketId is not None:
         # print(trader, " - ", walletsPubKeys[trader])
         req = trd.ObserveEventsRequest(type=evts,

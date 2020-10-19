@@ -30,7 +30,12 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
               Vote_Registered_Proposal,
               CheckFinalProposalState):
     @pytest.mark.asyncio
-    async def _NewMarket(proposer, voter, assetId=None, openAuctDur=1):
+    async def _NewMarket(proposer, voter, assetId=None, openAuctDur=1,
+                         closeTimeOffset=10,
+                         enactTimeOffset=12, ravp=0.001,
+                         r=0.016, sgm=1.5, mu=0,
+                         voteVal='Y', state='Enacted'
+                         ):
         evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
                           events.BusEventType.BUS_EVENT_TYPE_VOTE]
         # ebus = await asyncio.get_event_loop(). \
@@ -48,8 +53,8 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
             trader=proposer,
             ref=ref,
             tickSize=1,
-            closeTimeOffSec=10,
-            enactTimeOffSec=12,
+            closeTimeOffSec=closeTimeOffset,
+            enactTimeOffSec=enactTimeOffset,
             validTimeOffSec=8,
             ins_code='CRYPTO:GBPUSD/AUG20',
             ins_name='Aug 2020 GBP vs USD future',
@@ -57,31 +62,40 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
             ins_quote='USD',
             f_maturity='2020-12-30T22:59:59Z',
             f_asset=assetId,
-            rmod_ravp=0.01,
+            rmod_ravp=ravp,
             rmod_tau=0.00011407711613050422,
-            rmodp_r=0.016,
-            rmodp_sgm=0.09,
-            rmodp_mu=0.1, dec=5,
+            rmodp_r=r,
+            rmodp_sgm=sgm,
+            rmodp_mu=mu, dec=5,
             openAuctDur=openAuctDur
         )
+        if state == 'Rejected':
+            prop_id = GetNewMarketIdFromPropStream(
+                stream=ebus,
+                ref=ref,
+                state='Rejected')
+            return prop_id
         prop_id = GetNewMarketIdFromPropStream(
             stream=ebus,
             ref=ref,
             state='Open')
+        if state == 'Open':
+            ebus.cancel()
+            return prop_id
         assert Vote_Proposal_Chain_Submission(None,
                                               trader=voter,
                                               propID=prop_id,
-                                              voteYN='Y')
+                                              voteYN=voteVal)
         assert Vote_Registered_Proposal(ebus,
                                         trader=voter,
                                         propID=prop_id,
-                                        voteYN='Y')
+                                        voteYN=voteVal)
         assert GetNewMarketIdFromPropStream(
             stream=ebus,
             ref=ref,
-            state='Enacted') is not None
+            state=state) is not None
 
-        print("Enacted Market with Id: {}".format(prop_id))
+        print("{} Market with Id: {}".format(state, prop_id))
         ebus.cancel()
         return prop_id
 
@@ -129,6 +143,9 @@ def NewAsset(grpc_stub_trd_data,
             ref=ref,
             state='Open')
         assert prop_id is not None, "Asset proposal not in state Open"
+        if state == 'Open':
+            ebus.cancel()
+            return prop_id
 
         assert Vote_Proposal_Chain_Submission(None,
                                               trader=voter,
@@ -410,7 +427,7 @@ def Vote_Registered_Proposal(grpc_stub_trd,
         try:
             for vote in vstrm:
                 evts = vote.events
-                print('New Market prop Event is: ', evts)
+                print('Vote Events are: ', evts)
                 for event in evts:
                     print("Found vote: ", event)
                     if event.vote.partyID == conftest.walletsPubKeys[trader]:

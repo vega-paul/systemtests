@@ -9,7 +9,7 @@ from grpcTesting import conftest, exceptionHandler
 from proto.api import trading as trd
 from concurrent.futures import ThreadPoolExecutor
 
-_executor = ThreadPoolExecutor(200)
+_executor = ThreadPoolExecutor(2)
 
 vt_req = trd.VegaTimeResponse()
 pytest.MrktID_Enacted = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'

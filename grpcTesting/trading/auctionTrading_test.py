@@ -730,6 +730,7 @@ async def test_OpenAuction_ContTrade(grpc_stub_trd_data, CheckTrade,
         price=4000, size=5, smkrFee=smkrFee,
         sinfraFee=sinfraFee,
         sliqFee=sliqFee) is True
+    time.sleep(3)
     assert GetInfraAccountBal(newMarketId) == str(sinfraFee)
     CheckMarketAcctBal(marketId=newMarketId,
                        acctype='Liquidity',

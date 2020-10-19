@@ -497,7 +497,7 @@ class trading_dataStub(object):
                 request_serializer=proto_dot_api_dot_trading__pb2.ObserveProposalVotesRequest.SerializeToString,
                 response_deserializer=proto_dot_governance__pb2.Vote.FromString,
                 )
-        self.ObserveEventBus = channel.unary_stream(
+        self.ObserveEventBus = channel.stream_stream(
                 '/api.trading_data/ObserveEventBus',
                 request_serializer=proto_dot_api_dot_trading__pb2.ObserveEventsRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.ObserveEventsResponse.FromString,
@@ -892,7 +892,7 @@ class trading_dataServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def ObserveEventBus(self, request, context):
+    def ObserveEventBus(self, request_iterator, context):
         """Subscribe to a stream of events from the core
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
@@ -1246,7 +1246,7 @@ def add_trading_dataServicer_to_server(servicer, server):
                     request_deserializer=proto_dot_api_dot_trading__pb2.ObserveProposalVotesRequest.FromString,
                     response_serializer=proto_dot_governance__pb2.Vote.SerializeToString,
             ),
-            'ObserveEventBus': grpc.unary_stream_rpc_method_handler(
+            'ObserveEventBus': grpc.stream_stream_rpc_method_handler(
                     servicer.ObserveEventBus,
                     request_deserializer=proto_dot_api_dot_trading__pb2.ObserveEventsRequest.FromString,
                     response_serializer=proto_dot_api_dot_trading__pb2.ObserveEventsResponse.SerializeToString,
@@ -1989,7 +1989,7 @@ class trading_data(object):
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
     @staticmethod
-    def ObserveEventBus(request,
+    def ObserveEventBus(request_iterator,
             target,
             options=(),
             channel_credentials=None,
@@ -1999,7 +1999,7 @@ class trading_data(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_stream(request, target, '/api.trading_data/ObserveEventBus',
+        return grpc.experimental.stream_stream(request_iterator, target, '/api.trading_data/ObserveEventBus',
             proto_dot_api_dot_trading__pb2.ObserveEventsRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.ObserveEventsResponse.FromString,
             options, channel_credentials,

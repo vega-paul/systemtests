@@ -101,13 +101,15 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     pytest.AssetID_Passed = await NewAsset(traders[0], traders[1],
                                            enactTimeOffset=35000,
                                            voteVal='Y', state='Passed')
+    #
     pytest.AssetID_Open = await NewAsset(traders[0], traders[1],
                                          closeTimeOffset=35000,
                                          enactTimeOffset=36000,
                                          voteVal='Y', state='Open')
     pytest.MarketID_Enacted = await NewMarket(
         proposer=traders[0], voter=traders[1],
-        assetId=pytest.AssetID_Enacted, openAuctDur=1)
+        assetId=pytest.AssetID_Enacted, ravp=0.01,
+        sgm=0.09, mu=0.1, openAuctDur=1)
 
 
 @pytest.mark.asyncio
@@ -652,13 +654,8 @@ async def test_ProposeBuiltInAssetAlreadyEnacted(
 
 @pytest.mark.asyncio
 async def test_Declined_BuiltinAsset_Deposit(
-        grpc_stub_trd_data,
         wallet_create_auth,
-        NewBuiltInAsset_Proposal_Chain_Submission,
-        Vote_Proposal_Chain_Submission,
-        GetIdAssertProposal,
         DepositAsset,
-        Vote_Registered_Proposal,
         GetPartyAccountBal
 ):
     """
@@ -734,7 +731,6 @@ async def test_CloseLessThanValidTimestamp(
 
 @pytest.mark.asyncio
 async def test_ProposeMarket_InvalidAsset(
-        grpc_stub_trd_data,
         NewMarket_Proposal_Chain_Submission,
         CheckFinalProposalState
 ):
@@ -862,7 +858,7 @@ async def test_Trade_NewMarket_New_Asset(
 
 def test_CancelOrder_NewMarket_New_Asset(CheckOrderOnStream,
                                          Limit_Order_Submit,
-                                         wallet_create_auth, Get_Order_ById,
+                                         wallet_create_auth,
                                          Cancel_Order, DepositAsset):
     """
     A Limit order has been submitted and then Cancelled
@@ -900,16 +896,17 @@ def test_CancelOrder_NewMarket_New_Asset(CheckOrderOnStream,
                               ordtype='Limit')
 
 
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2180")
+# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2180")
+@pytest.mark.mc
 @pytest.mark.asyncio
 async def test_MultiCloseOutTradersBuy(Limit_Order_Submit,
-                                       grpc_stub_trd_data, Market_Order_Submit,
-                                       DepositAsset, CheckBalTransfers,
+                                       Market_Order_Submit,
+                                       DepositAsset,
                                        CheckTradesForParty,
                                        CheckPositionsForParty,
                                        CheckTraderAcctBal,
                                        AssertMarkPrice,
-                                       GetIdAssertProposal, AssertLastTrade,
+                                       AssertLastTrade,
                                        wallet_create_auth, CheckMarketAcctBal,
                                        CheckMarketData, CheckNetworkOrder):
     """
@@ -957,6 +954,7 @@ async def test_MultiCloseOutTradersBuy(Limit_Order_Submit,
                  assetId=pytest.AssetID_Enacted,
                  amount=100000000)
     ruser_10 = conftest.stringRand(10)
+    print("ruser_10: ", ruser_10)
     pubKey = wallet_create_auth(ruser_10, conftest.good_pass)
     conftest.walletsPubKeys[ruser_10] = pubKey
     DepositAsset(partyId=ruser_10,
@@ -1034,7 +1032,7 @@ async def test_MultiCloseOutTradersBuy(Limit_Order_Submit,
                         side='Sell',
                         trader=ruser_11,
                         tforce='FOK')
-    time.sleep(3)
+    time.sleep(6)
 
     assert CheckTradesForParty(partyId=ruser_10,
                                direction='seller',
@@ -1064,7 +1062,7 @@ async def test_MultiCloseOutTradersBuy(Limit_Order_Submit,
                        balance='0')
     AssertMarkPrice(pytest.MarketID_Enacted, '100')
     AssertLastTrade(marketId=pytest.MarketID_Enacted,
-                    price='88',  # 88
+                    price='87',  # 87
                     buyer='network',
                     seller=ruser_x,
                     size='4')
