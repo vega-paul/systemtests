@@ -521,7 +521,8 @@ async def events_bus_sub(grpc_stub_trd_data, evts,
                          bsize=0, tmout=60):
     send_queue = queue.SimpleQueue()
     try:
-        stream = grpc_stub_trd_data.ObserveEventBus(iter(send_queue.get, None))
+        stream = grpc_stub_trd_data.ObserveEventBus(iter(send_queue.get, None),
+                                                    timeout=tmout)
     except Exception as e:
         print(str(e))
     if trader is not None and marketId is not None:

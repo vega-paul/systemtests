@@ -952,7 +952,6 @@ def test_AmendGTC_IOC_FOK_Order(
                  kind='Limit')
 
 
-@pytest.mark.am
 @pytest.mark.parametrize("param_req", ['IOC',
                                        'FOK'])
 def test_AmendGTT_IOC_FOK_Order(

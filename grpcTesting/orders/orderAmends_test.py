@@ -1740,9 +1740,10 @@ def test_AmendMultiGTCtoGTT(Limit_Order_Submit,
                      kind='Limit')
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2430")
 def test_AmendGTT_to_GFA(CheckOrderOnStream,
                          Limit_Order_Submit,
-                         Amend_Order,
+                         Exception_Amend_Order,
                          Get_Order_ById,
                          Verify_Order):
     """
@@ -1766,14 +1767,13 @@ def test_AmendGTT_to_GFA(CheckOrderOnStream,
                                 tforce='GTT',
                                 ordtype='Limit')
     time.sleep(2)
-    # expireAt = AddSubVegaTime(60)
-    Amend_Order(market=pytest.MrktID_Enacted,
-                trader=traders[1],
-                orderId=ord_id,
-                sizeDelta=-5,
-                timeInForce='GFA'
-                # expireInSecs=expireAt
-                )
+    Exception_Amend_Order(market=pytest.MrktID_Enacted,
+                          trader=traders[1],
+                          orderId=ord_id,
+                          sizeDelta=-5,
+                          timeInForce='GFA',
+                          errMsg="no amends from GTT to GFA",
+                          )
     time.sleep(3)
     order = Get_Order_ById(ord_id)
     Verify_Order(order, id=ord_id,
@@ -1790,8 +1790,7 @@ def test_AmendGTT_to_GFA(CheckOrderOnStream,
                  )
 
 
-@pytest.mark.am
-# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2430")
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2430")
 def test_AmendGTT_to_GFN(CheckOrderOnStream,
                          Limit_Order_Submit,
                          AddSubVegaTime, Exception_Amend_Order,

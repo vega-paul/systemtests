@@ -637,9 +637,9 @@ def CheckMarketData(grpc_stub_trd_data):
         if openInterest:
             assert jsons['marketData']['openInterest'] == str(openInterest)
         if state:
-            assert jsons['marketData']['marketState'] ==\
+            assert jsons['marketData']['marketState'] == \
                    conftest.marketStateStrD.get(
-                                    state)
+                       state)
 
     return _CheckMarketData
 
@@ -693,9 +693,9 @@ def CheckMrktDataStream(grpc_stub_trd_data):
                                 / 1000000000) \
                                    == auctDur
                         if mrktStatus:
-                            assert event.marketData.marketState ==\
+                            assert event.marketData.marketState == \
                                    conftest.marketStateDict.get(
-                                    mrktStatus)
+                                       mrktStatus)
                         return True
             return False
         except grpc.RpcError as e:
@@ -762,16 +762,35 @@ def GetFeeFactorForMarket(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
-def EventsDataStream(grpc_stub_trd_data):
-    def _EventsDataStream(evtstrm=None, marketId=None, partyId=None):
+def EBusMarketAccounts(grpc_stub_trd_data):
+    def _EBusAccounts(evtstrm=None, marketId=None,
+                      asset=None, accType=None,
+                      balance=None):
         try:
             for evts in evtstrm:
                 subEvents = evts.events
                 for event in subEvents:
                     print(event)
-
+                    if event.account.asset == asset and \
+                            event.account.marketID == marketId and \
+                            event.account.type == \
+                            conftest.accTypeStrD.get(accType):
+                        assert event.account.balance == balance
+                        return True
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
                 return None
 
-    return _EventsDataStream
+    return _EBusAccounts
+
+
+@pytest.fixture(scope='module')
+def GetTradesForMarket(grpc_stub_trd_data):
+    def _GetTradesForMarket(marketId):
+        request = trd.TradesByMarketRequest(marketID=marketId)
+        response = grpc_stub_trd_data.TradesByMarket(request)
+        jsons = json.loads(MessageToJson(response,
+                                         including_default_value_fields=True))
+        return jsons['trades']
+
+    return _GetTradesForMarket
