@@ -554,8 +554,7 @@ def test_Cancel_GFAOrder(CheckOrderOnStream, Limit_Order_Submit,
 async def test_OpenAuction_Trade(grpc_stub_trd_data, CheckTrade,
                                  CheckOrderOnStream,
                                  Limit_Order_Submit,
-                                 EventsDataStream, GetMarkPrice,
-                                 CheckMrktDataStream,
+                                 GetMarkPrice,
                                  CheckMarketAcctBal,
                                  GetInfraAccountBal, GetOrdersByMarket):
     """
@@ -657,7 +656,6 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, CheckTrade,
                     assert False, "GFA order not Cancelled/Filled: {}".format(
                         m_orders['orders'][i]
                     )
-    # EventsDataStream(evtsBusStrm)
     CheckMarketAcctBal(marketId=pytest.MarketID_Enacted,
                        acctype='Insurance',
                        asset=pytest.AssetID_Enacted,
@@ -779,7 +777,6 @@ async def test_OpenAuction_ContTrade(grpc_stub_trd_data, CheckTrade,
 
 
 @pytest.mark.asyncio
-# @pytest.mark.skip(reason="WIP")
 async def test_OpenAuction_SelfTrade(
         CheckOrderOnStream,
         Limit_Order_Submit,
@@ -795,8 +792,9 @@ async def test_OpenAuction_SelfTrade(
                                   assetId=pytest.AssetID_Enacted,
                                   openAuctDur=10)
     CheckMarketData(marketId=newMarketId, state='OpenAuction')
-
     mprice = GetMarkPrice(marketId=newMarketId)
+    if not mprice:
+        mprice = 1
     Limit_Order_Submit(market=newMarketId,
                        size=5,
                        price=int(mprice) * 2000,

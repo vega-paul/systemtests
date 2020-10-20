@@ -2173,7 +2173,7 @@ async def test_WithdrawYesVotesFundsDuringVote(
         partyId='pt_16') is not None
 
 
-@pytest.mark.tok
+@pytest.mark.skip(reason="WIP")
 @pytest.mark.asyncio
 async def test_RejectNoMajorityStake(
         grpc_stub_trd_data,

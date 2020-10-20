@@ -896,8 +896,7 @@ def test_CancelOrder_NewMarket_New_Asset(CheckOrderOnStream,
                               ordtype='Limit')
 
 
-# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2180")
-@pytest.mark.mc
+@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2180")
 @pytest.mark.asyncio
 async def test_MultiCloseOutTradersBuy(Limit_Order_Submit,
                                        Market_Order_Submit,

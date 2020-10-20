@@ -87,7 +87,6 @@ async def createWallets_topUpAccounts(
 def test_ActiveGTCOrder(rp_logger, CheckOrderOnStream,
                         Limit_Order_Submit,
                         AssertMarkPrice,
-                        EventsDataStream,
                         GetMarkPrice):
     """
     User can submit a GTC order.
@@ -355,7 +354,7 @@ def test_ExpirePartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                    side='Buy',
                                    trader=traders[3],
                                    tforce='GTT',
-                                   expireInSecs=10)
+                                   expireInSecs=8)
     ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
                                 trader=traders[3],
                                 size=70,
