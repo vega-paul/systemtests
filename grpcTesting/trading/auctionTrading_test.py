@@ -791,6 +791,7 @@ async def test_OpenAuction_SelfTrade(
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
                                   assetId=pytest.AssetID_Enacted,
                                   openAuctDur=10)
+    time.sleep(4)
     CheckMarketData(marketId=newMarketId, state='OpenAuction')
     mprice = GetMarkPrice(marketId=newMarketId)
     if not mprice:
