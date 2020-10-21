@@ -1529,13 +1529,12 @@ async def test_Vote_No_Stake_AddFunds(CheckVoteForProposalId,
     Vote is rejected. partyId adds tokens and Votes Y.
     Vote is accepted.
     """
-    # vstrm = await asyncio.get_event_loop().run_in_executor(
-    #     _executor,
-    #     party_votes_sub,
-    #     conftest.walletsPubKeys['nfg_1'],
-    #     grpc_stub_trd_data)
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
                       events.BusEventType.BUS_EVENT_TYPE_VOTE]
+    # DepositAsset(partyId='nfg_1',
+    #              pubKey=pubKey,
+    #              assetId='VOTE',
+    #              amount=1000)
     Vote_Proposal_Chain_Submission(None,
                                    trader='nfg_1',
                                    propID=pytest.ProposalID_Open,
@@ -2173,14 +2172,14 @@ async def test_WithdrawYesVotesFundsDuringVote(
         partyId='pt_16') is not None
 
 
-@pytest.mark.skip(reason="WIP")
+@pytest.mark.skip("WIP")
 @pytest.mark.asyncio
 async def test_RejectNoMajorityStake(
-        grpc_stub_trd_data,
+        grpc_stub_trd_data, wallet_create_auth,
         NewMarket_Proposal_Chain_Submission,
         GetNewMarketIdFromPropStream,
         Vote_Proposal_Chain_Submission,
-        Vote_Registered_Proposal
+        Vote_Registered_Proposal, DepositAsset
 ):
     """
     New Market Proposal has Y Votes from single Token holders.
@@ -2190,6 +2189,11 @@ async def test_RejectNoMajorityStake(
     """
     ref = conftest.stringRand(15)
     print(ref)
+    pubKey = wallet_create_auth(ref, conftest.good_pass)
+    DepositAsset(partyId=ref,
+                 pubKey=pubKey,
+                 assetId='VOTE',
+                 amount=500000)
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
                       events.BusEventType.BUS_EVENT_TYPE_VOTE]
     ebus = await conftest.events_bus_sub(

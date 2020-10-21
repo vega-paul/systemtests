@@ -777,6 +777,7 @@ async def test_OpenAuction_ContTrade(grpc_stub_trd_data, CheckTrade,
                        balance=str(sliqFee))
 
 
+@pytest.mark.skip("WIP")
 @pytest.mark.asyncio
 async def test_OpenAuction_SelfTrade(
         CheckOrderOnStream,
