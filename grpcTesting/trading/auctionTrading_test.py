@@ -686,7 +686,8 @@ async def test_OpenAuction_ContTrade(grpc_stub_trd_data, CheckTrade,
 
     (Mfee, Lfee, Ifee) = GetFeeFactorForMarket(
         newMarketId)
-    mprice = GetMarkPrice(marketId=newMarketId)
+    mprice = 1
+    # GetMarkPrice(marketId=newMarketId)
     smkrFee = math.ceil(float(Mfee * int(mprice) * 4000 * 5))
     sinfraFee = math.ceil(float(Ifee * int(mprice) * 4000 * 5))
     sliqFee = math.ceil(float(Lfee * int(mprice) * 4000 * 5))
@@ -791,11 +792,11 @@ async def test_OpenAuction_SelfTrade(
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
                                   assetId=pytest.AssetID_Enacted,
                                   openAuctDur=10)
-    time.sleep(4)
+    # time.sleep(4)
     CheckMarketData(marketId=newMarketId, state='OpenAuction')
-    mprice = GetMarkPrice(marketId=newMarketId)
-    if not mprice:
-        mprice = 1
+    # mprice = GetMarkPrice(marketId=newMarketId)
+    # if not mprice:
+    mprice = 1
     Limit_Order_Submit(market=newMarketId,
                        size=5,
                        price=int(mprice) * 2000,
