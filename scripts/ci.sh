@@ -9,7 +9,7 @@ fi
 # Run all system-tests on PRs to master. Run a limited set of tests otherwise.
 file_limit_opts=("-f" ".")
 if test "$DRONE_TARGET_BRANCH" '!=' master ; then
-	file_limit_opts=("-f" "/bvt/")
+	file_limit_opts=("-f" "bvt")
 fi
 
 # Run system-tests, using previously built executable with custom Governance parameters.
