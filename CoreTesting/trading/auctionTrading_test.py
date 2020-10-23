@@ -794,7 +794,7 @@ async def test_OpenAuction_SelfTrade(
     # time.sleep(12)
     CheckMarketData(marketId=newMarketId, state='Continuous')
     mprice = GetMarkPrice(marketId=newMarketId)
-    infrabal = GetInfraAccountBal(newMarketId)
+    infrabal = GetInfraAccountBal(pytest.AssetID_Enacted)
     ord_ref = Limit_Order_Submit(market=newMarketId,
                                  size=5,
                                  price=int(mprice) * 2,
@@ -828,7 +828,7 @@ async def test_OpenAuction_SelfTrade(
         reason='SelfTrading',
         tforce='GTC',
         ordtype='Limit') is not None
-    assert GetInfraAccountBal(newMarketId) == infrabal
+    assert GetInfraAccountBal(pytest.AssetID_Enacted) == infrabal
     CheckMarketAcctBal(marketId=newMarketId,
                        acctype='Liquidity',
                        asset=pytest.AssetID_Enacted,
