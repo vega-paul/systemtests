@@ -236,6 +236,7 @@ def CheckTraderAcctBal(grpc_stub_trd_data):
 @pytest.fixture(scope='module')
 def GetInfraAccountBal(grpc_stub_trd_data):
     def _GetInfraAccBal(assetId):
+        time.sleep(4)
         start = time.time()
         while time.time() - start < conftest.max_wait:
             request = trd.FeeInfrastructureAccountsRequest(asset=assetId)

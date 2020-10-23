@@ -635,7 +635,7 @@ def CheckMarketData(grpc_stub_trd_data):
         if response:
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True))
-        print(jsons)
+        #print(jsons)
         if markPrice:
             assert jsons['marketData']['markPrice'] == str(markPrice)
         if bestBid:
@@ -671,7 +671,7 @@ def CheckMrktDataStream(grpc_stub_trd_data):
                         ):
         try:
             for md in stream:
-                print('MData is: ', md)
+                # print('MData is: ', md)
                 events = md.events
                 for event in events:
                     numchecks = checks = 0
@@ -800,7 +800,7 @@ def EBusMarketAccounts(grpc_stub_trd_data):
             for evts in evtstrm:
                 subEvents = evts.events
                 for event in subEvents:
-                    print(event)
+                    #print(event)
                     if event.account.asset == asset and \
                             event.account.marketID == marketId and \
                             event.account.type == \
@@ -826,7 +826,7 @@ def EBusTrades(grpc_stub_trd_data, TradeStreamCheck):
             for evts in evtstrm:
                 subEvents = evts.events
                 for event in subEvents:
-                    print(event)
+                    #print(event)
                     if bOrdId:
                         if event.trade.buyOrder == bOrdId:
                             assert TradeStreamCheck(
