@@ -1,4 +1,4 @@
-#!/bin/bash -e
+#!/bin/bash
 
 # This script assumes it is being run from inside the system-tests container,
 # with $PWD pointing to the trading-core source, and with a "$vega" binary built
@@ -106,8 +106,8 @@ run_test() {
 	test -n "$verbose_vegawait" && echo -n "Waiting for vega+tendermint to become ready. Block height: "
 	runtest=no
 	for ((i=0;i<20;i++)) ; do
-		stats="$(curl -s http://localhost:3003/statistics || true)"
-		height="$(echo "$stats" | jq -r .blockHeight || true)"
+		stats="$(curl -s http://localhost:3003/statistics)"
+		height="$(echo "$stats" | jq -r .blockHeight)"
 		if test -z "$height" ; then
 			test -n "$verbose_vegawait" && echo -n "z "
 		elif test "$height" == null ; then
@@ -128,26 +128,25 @@ run_test() {
 		(
 			pytest_opts=()
 			pytest_opts+=("${pytest_mark_opts[@]}")
-			# if [[ "$testfile" =~ "arallel" ]]; then
-			# 	pytest_opts+=("--workers" "2")
-			# fi
+#			if [[ "$testfile" =~ "arallel" ]]; then
+#				pytest_opts+=("--workers" "2")
+#			fi "--junitxml" "result.xml"
+      pytest_opts+=("-v" "-n" "auto" "--instafail" "--dist" "loadfile" )
 			echo "Running: pytest ${pytest_opts[*]} $testfile"
-			set +e
-			pytest "${pytest_opts[@]}" "$testfile"
+			pytest "${pytest_opts[@]}" "${testfile}"
 			echo "$?" >"$codefile"
-			set -e
 		) 2>&1 | tee -a "$pytest_logfile"
 		code="$(cat "$codefile")"
 		rm -f "$codefile"
-		if test "$code" -gt 0 ; then
-			echo "pytest exited with code $code"
-			if test "$code" == 5 ; then
-				echo "pytest exits with code 5 if no tests were collected for a file, or all tests were deselected using: pytest -m somemark"
-				echo "see also https://docs.pytest.org/en/stable/usage.html#possible-exit-codes"
-				echo "Grudgingly ignoring pytest exit code 5 for $testfile."
-				code=0
-			fi
-		fi
+#		if test "$code" -gt 0 ; then
+#			echo "pytest exited with code $code"
+#			if test "$code" == 5 ; then
+#				echo "pytest exits with code 5 if no tests were collected for a file, or all tests were deselected using: pytest -m somemark"
+#				echo "see also https://docs.pytest.org/en/stable/usage.html#possible-exit-codes"
+#				echo "Grudgingly ignoring pytest exit code 5 for $testfile."
+#				code=0
+#			fi
+#		fi
 	else
 		stats="$(curl -s http://localhost:3003/statistics)"
 		echo "Latest stats: $stats"
@@ -194,7 +193,7 @@ run_test() {
 }
 
 run_tests() {
-	local code codefile
+	local codefile
 
 	init_vegatendermint
 	init_vegawallet
@@ -208,18 +207,30 @@ run_tests() {
 
 	codefile="$(mktemp)"
 	echo 0 >"$codefile"
-	find /grpcTesting /rest -path /grpcTesting/devnet -prune -o -name '*_test.py' -print | grep -E "$file_regex" | sort | while read -r filename
-	do
-		code=0
-		if ! run_test "$filename" ; then
-			code=1
-		fi
-		echo "$code" >"$codefile"
-	done
+	if [ -n "$file_regex" ]; then
+	  file_regex="/""$file_regex"
+	  dir_arr=($(ls -R /CoreTesting | grep -v pycache | grep -E "$file_regex" | sed 's/.$//'))
+	  if [ "${#dir_arr[@]}" -gt 0 ]; then
+	    run_test "${dir_arr[@]}"
+	  else
+	    echo "No directories with tests found when searching: $file_regex in system-tests"
+	    exit 1
+	  fi
+	else
+	  run_test /CoreTesting
+	fi
+#	find /CoreTesting /rest -path /CoreTesting/devnet -prune -o -name '*_test.py' -print | grep -E "$file_regex" | sort | while read -r filename
+#	do
+#		    run_test "$filename"
+#		    test "$?" -gt 0 && echo 1 >"$codefile"
+#	done
+
+	#fi
 	code="$(cat "$codefile")"
 	rm -f "$codefile"
 	echo -e "\n\n=== Test summary ==="
-	grep --text -E '(^__|\[[1 ][0-9][0-9]%\]$)' "$pytest_logfile" | tr -d _
+	# grep --text -E '(^__|\[[1 ][0-9][0-9]%\]$)' "$pytest_logfile" | tr -d _
+	grep -E '::.*' "$pytest_logfile"
 	return "$code"
 }
 
@@ -269,10 +280,15 @@ init_vegatendermint() {
 	genesis_json="$tendermint_dir/config/genesis.json"
 	# "$vega" genesis --in-place "$genesis_json"
 	"$vega" genesis \
-		--in-place \
-		--tm-root="$tendermint_dir" \
-		--vega-wallet-path="$vegaimport_dir/$chainwallet_vega_name" \
-		--vega-wallet-passphrase="$chainwallet_vega_passphrase"
+                --in-place \
+                --tm-root="$tendermint_dir" \
+                --vega-wallet-path="$vegaimport_dir/$chainwallet_vega_name" \
+                --vega-wallet-passphrase="$chainwallet_vega_passphrase"
+
+#	if test "$(jq -Mr .app_state "$genesis_json")" == null ; then
+#		echo "Error: Failed to inject default app_state."
+#		return 1
+#	fi
 
 	# Write system-tests-specific custom app_state tendermint genesis file
 	vega_genesis_override_json="$(mktemp tmp.XXXXXXXX.json)"
@@ -326,10 +342,10 @@ init_vegatendermint() {
 }
 EOF
 	override --file "$genesis_json" --override "$vega_genesis_override_json"
-	if test "$(jq -Mr '.app_state.network_parameters."governance.proposal.market.minClose"' "$genesis_json")" '!=' "5s" ; then
-		echo "Error: Failed to inject custom app_state."
-		exit 1
-	fi
+#	if test "$(jq -Mr .app_state.network_parameters.governance.proposal.market.minClose "$genesis_json")" '!=' "5s" ; then
+#		echo "Error: Failed to inject custom app_state."
+#		return 1
+#	fi
 
 	echo "Tendermint genesis app_state:"
 	jq -Mr .app_state "$genesis_json"
@@ -340,6 +356,7 @@ init_vegawallet() {
 
 	test -n "$verbose_vegainit" && echo "Intialising vega wallet"
 	"$vega" wallet service init -r "$vegawallet_dir" --genrsakey -f
+
 }
 
 init_vegafaucet() {
@@ -356,6 +373,7 @@ init_vegafaucet() {
 		echo "Unable to add pubkey $pubkey to BlockchainQueueWhitelist in $veganode_dir/config.toml"
 		exit 1
 	fi
+
 }
 
 parse_args() {
@@ -398,7 +416,7 @@ parse_args() {
 				fi
 			else
 				echo "Invalid option argument for -$flag: $OPTARG"
-				exit 1
+				return 1
 			fi
 			;;
 		x)
@@ -407,7 +425,7 @@ parse_args() {
 		h)
 			echo "Command line arguments:"
 			echo
-			echo "    -f regex          Run only pytest files that match regex. Default: \".\" (i.e. run all pytest files)"
+			echo "    -f regex          Run only pytest directories that match regex. Default: \".\" (i.e. run all pytest files)"
 			echo "    -m somemark       (Optional) Use specified pytest mark (See @pytest.mark.somemark in py files)"
 			echo "    -v thing          Make \"thing\" verbose"
 			echo "    -s thing          Make \"thing\" silent"
@@ -419,23 +437,23 @@ parse_args() {
 			for v in "${allowed_vars[@]}" ; do
 				echo "    $v"
 			done
-			exit 0
+			return 1
 			;;
 		*)
 			echo "Invalid option: $flag"
-			exit 1
+			return 1
 			;;
 		esac
 	done
 
 	if ! test -x "$vega" ; then
 		echo "File not found or not executable: $vega"
-		exit 1
+		return 1
 	fi
 }
 
 # # #
 
-parse_args "$@"
+parse_args "$@" || exit 1
 run_tests
 exit "$?"
