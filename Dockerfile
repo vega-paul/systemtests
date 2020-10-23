@@ -33,10 +33,10 @@ COPY --from=tendermint /usr/local/bin/tendermint /usr/local/bin/
 ADD requirements.txt /
 RUN pip3 install -r requirements.txt && rm -rf /root/.cache
 
-ENV PYTHONPATH=/:/grpcTesting
+ENV PYTHONPATH=/:/CoreTesting
 
 ADD proto /proto
-ADD grpcTesting /grpcTesting
+ADD CoreTesting /CoreTesting
 ADD rest /rest
 
 ADD scripts/* /usr/local/bin/
