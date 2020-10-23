@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/bin/bash -e
 
 # This script assumes it is being run from inside the system-tests container,
 # with $PWD pointing to the trading-core source, and with a "$vega" binary built
@@ -106,8 +106,8 @@ run_test() {
 	test -n "$verbose_vegawait" && echo -n "Waiting for vega+tendermint to become ready. Block height: "
 	runtest=no
 	for ((i=0;i<20;i++)) ; do
-		stats="$(curl -s http://localhost:3003/statistics)"
-		height="$(echo "$stats" | jq -r .blockHeight)"
+		stats="$(curl -s http://localhost:3003/statistics || true)"
+		height="$(echo "$stats" | jq -r .blockHeight || true)"
 		if test -z "$height" ; then
 			test -n "$verbose_vegawait" && echo -n "z "
 		elif test "$height" == null ; then
@@ -128,12 +128,14 @@ run_test() {
 		(
 			pytest_opts=()
 			pytest_opts+=("${pytest_mark_opts[@]}")
-#			if [[ "$testfile" =~ "arallel" ]]; then
-#				pytest_opts+=("--workers" "2")
-#			fi
+			# if [[ "$testfile" =~ "arallel" ]]; then
+			# 	pytest_opts+=("--workers" "2")
+			# fi
 			echo "Running: pytest ${pytest_opts[*]} $testfile"
+			set +e
 			pytest "${pytest_opts[@]}" "$testfile"
 			echo "$?" >"$codefile"
+			set -e
 		) 2>&1 | tee -a "$pytest_logfile"
 		code="$(cat "$codefile")"
 		rm -f "$codefile"
@@ -192,7 +194,7 @@ run_test() {
 }
 
 run_tests() {
-	local codefile
+	local code codefile
 
 	init_vegatendermint
 	init_vegawallet
@@ -208,10 +210,12 @@ run_tests() {
 	echo 0 >"$codefile"
 	find /grpcTesting /rest -path /grpcTesting/devnet -prune -o -name '*_test.py' -print | grep -E "$file_regex" | sort | while read -r filename
 	do
-		    run_test "$filename"
-		    test "$?" -gt 0 && echo 1 >"$codefile"
+		code=0
+		if ! run_test "$filename" ; then
+			code=1
+		fi
+		echo "$code" >"$codefile"
 	done
-	#fi
 	code="$(cat "$codefile")"
 	rm -f "$codefile"
 	echo -e "\n\n=== Test summary ==="
@@ -265,15 +269,10 @@ init_vegatendermint() {
 	genesis_json="$tendermint_dir/config/genesis.json"
 	# "$vega" genesis --in-place "$genesis_json"
 	"$vega" genesis \
-                --in-place \
-                --tm-root="$tendermint_dir" \
-                --vega-wallet-path="$vegaimport_dir/$chainwallet_vega_name" \
-                --vega-wallet-passphrase="$chainwallet_vega_passphrase"
-
-#	if test "$(jq -Mr .app_state "$genesis_json")" == null ; then
-#		echo "Error: Failed to inject default app_state."
-#		return 1
-#	fi
+		--in-place \
+		--tm-root="$tendermint_dir" \
+		--vega-wallet-path="$vegaimport_dir/$chainwallet_vega_name" \
+		--vega-wallet-passphrase="$chainwallet_vega_passphrase"
 
 	# Write system-tests-specific custom app_state tendermint genesis file
 	vega_genesis_override_json="$(mktemp tmp.XXXXXXXX.json)"
@@ -327,10 +326,10 @@ init_vegatendermint() {
 }
 EOF
 	override --file "$genesis_json" --override "$vega_genesis_override_json"
-#	if test "$(jq -Mr .app_state.network_parameters.governance.proposal.market.minClose "$genesis_json")" '!=' "5s" ; then
-#		echo "Error: Failed to inject custom app_state."
-#		return 1
-#	fi
+	if test "$(jq -Mr '.app_state.network_parameters."governance.proposal.market.minClose"' "$genesis_json")" '!=' "5s" ; then
+		echo "Error: Failed to inject custom app_state."
+		exit 1
+	fi
 
 	echo "Tendermint genesis app_state:"
 	jq -Mr .app_state "$genesis_json"
@@ -341,7 +340,6 @@ init_vegawallet() {
 
 	test -n "$verbose_vegainit" && echo "Intialising vega wallet"
 	"$vega" wallet service init -r "$vegawallet_dir" --genrsakey -f
-
 }
 
 init_vegafaucet() {
@@ -358,7 +356,6 @@ init_vegafaucet() {
 		echo "Unable to add pubkey $pubkey to BlockchainQueueWhitelist in $veganode_dir/config.toml"
 		exit 1
 	fi
-
 }
 
 parse_args() {
@@ -401,7 +398,7 @@ parse_args() {
 				fi
 			else
 				echo "Invalid option argument for -$flag: $OPTARG"
-				return 1
+				exit 1
 			fi
 			;;
 		x)
@@ -422,23 +419,23 @@ parse_args() {
 			for v in "${allowed_vars[@]}" ; do
 				echo "    $v"
 			done
-			return 1
+			exit 0
 			;;
 		*)
 			echo "Invalid option: $flag"
-			return 1
+			exit 1
 			;;
 		esac
 	done
 
 	if ! test -x "$vega" ; then
 		echo "File not found or not executable: $vega"
-		return 1
+		exit 1
 	fi
 }
 
 # # #
 
-parse_args "$@" || exit 1
+parse_args "$@"
 run_tests
 exit "$?"
