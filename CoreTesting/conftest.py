@@ -21,7 +21,6 @@ from proto.api import (
     trading_grpc
 )
 
-
 pytest_plugins = 'CoreTesting.modules.orderMod.ordersMod', \
                  'CoreTesting.modules.walletMod.walletsMod', \
                  'CoreTesting.modules.govMod.governMod', \
@@ -32,7 +31,6 @@ pytest_plugins = 'CoreTesting.modules.orderMod.ordersMod', \
 _executor = ThreadPoolExecutor(2)
 vt_req = trd.VegaTimeResponse()
 max_wait = 40
-
 
 # def pytest_terminal_summary(terminalreporter, exitstatus, config):
 #     terminalreporter.section('Failed tests')
@@ -49,9 +47,15 @@ max_wait = 40
 ENVS = {
     "devnet": {
         "grpc_node": "n04.d.vega.xyz:3002",
-        "gql_node": "http://n04.d.vega.xyz:3004/query",
+        "gql_node": "https://n04.d.vega.xyz:3004/query",
         "walletserver": "https://wallet.d.vega.xyz",
-        "faucetserver": "http://faucet.d.vega.xyz:1790"
+        "faucetserver": "https://faucet.d.vega.xyz"
+    },
+    "stagnet": {
+        "grpc_node": "n04.s.vega.xyz:3002",
+        "gql_node": "https://n04.s.vega.xyz:3004/query",
+        "walletserver": "https://wallet.s.vega.xyz",
+        "faucetserver": "https://faucet.s.vega.xyz"
     },
     "local": {
         "grpc_node": "127.0.0.1:3002",

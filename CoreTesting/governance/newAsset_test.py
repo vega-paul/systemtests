@@ -1069,8 +1069,8 @@ async def test_MultiCloseOutTradersBuy(Limit_Order_Submit,
 
 def test_RejectedGTT_InsufficientFees(CheckOrderOnStream, DepositAsset,
                                       GetPartyAccountBal,
-                                      Market_Order_Submit, wallet_create_auth,
-                                      GetMarkPrice, Limit_Order_Submit):
+                                      wallet_create_auth,
+                                      Limit_Order_Submit):
     """
     User submits a GTT order but doesn't have
     sufficient funds for the fees.

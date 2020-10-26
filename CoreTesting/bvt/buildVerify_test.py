@@ -112,11 +112,14 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         print(trader, "- ", pubKey)
     # ENACTED Asset
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
+    openAuctDur = 1
+    if conftest.ENV != 'local':
+        openAuctDur = 6000
 
     # Enacted Market
     pytest.MarketID_Enacted = await NewMarket(
         proposer=traders[0], voter=traders[1],
-        assetId=pytest.AssetID_Enacted, openAuctDur=1)
+        assetId=pytest.AssetID_Enacted, openAuctDur=openAuctDur)
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader,
@@ -166,8 +169,9 @@ def test_Markets(rp_logger, grpc_stub_trd_data):
                     jsons['markets'][i]['tradableInstrument']['instrument'])
             assert ('name' in
                     jsons['markets'][i]['tradableInstrument']['instrument'])
-            assert ('baseName' in
-                    jsons['markets'][i]['tradableInstrument']['instrument'])
+            # commented due to PR 2453
+            # assert ('baseName' in
+            #         jsons['markets'][i]['tradableInstrument']['instrument'])
             assert ('quoteName' in
                     jsons['markets'][i]['tradableInstrument']['instrument'])
             assert ('metadata' in
@@ -1053,16 +1057,12 @@ def test_CancelGTTOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
                               ordRef=ord_ref_1,
                               tforce='GTT',
                               ordtype='Limit')
-    # time.sleep(3)
-    #
-    # response = Get_Order_ById(ordId)
-    # assert response.get('status') == conftest.statusStrD['Cancelled']
 
 
 def test_WashGTTOrder(rp_logger, Limit_Order_Submit,
-                      GetMarkPrice, CheckOrderOnStream,
-                      GetInfraAccountBal, Get_Order_ByRef,
-                      CheckMarketData, Verify_Order):
+                      CheckOrderOnStream,
+                      Get_Order_ByRef,
+                      Verify_Order):
     """
     Trader submits both Buy and Sell order
     trying to create a Wash Trade.
@@ -1166,7 +1166,6 @@ def test_AmendSizeIncreaseGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                  kind='Limit')
 
 
-@pytest.mark.auct
 @pytest.mark.asyncio
 async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllTrades,
                                  CheckOrderOnStream,

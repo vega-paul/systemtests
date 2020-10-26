@@ -97,7 +97,7 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
             state=state) is not None
 
         print("{} Market with Id: {}".format(state, prop_id))
-        # ebus.cancel()
+        ebus.cancel()
         return prop_id
 
     return _NewMarket
@@ -157,7 +157,7 @@ def NewAsset(grpc_stub_trd_data,
             state=state) is not None, \
             "Asset proposal: {} not {}".format(prop_id, state)
         print("{} Asset: {}".format(state, prop_id))
-        # ebus.cancel()
+        ebus.cancel()
         return prop_id
 
     return _NewAsset
