@@ -831,7 +831,6 @@ async def test_NewMarketCustomTickSizeOrder(
 
 @pytest.mark.asyncio
 async def test_NewMarketOpenSingleTok(grpc_stub_trd_data,
-                                      GetIdAssertProposal,
                                       GetNewMarketIdFromPropStream,
                                       NewMarket_Proposal_Chain_Submission):
     """
@@ -2216,7 +2215,7 @@ decimalPlaces
     for prop in json_data['data'].get('proposals'):
         if prop:
             if 'metadata' in prop['terms']['change']:
-                print(prop['terms']['change']['metadata'])
+                # print(prop['terms']['change']['metadata'])
                 assert all(a == b for a, b in zip(
                     ['asset_class:fx/crypto', 'product:futures'],
                     prop['terms']['change']['metadata']))

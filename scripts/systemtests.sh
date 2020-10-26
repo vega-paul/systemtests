@@ -24,6 +24,7 @@ vegafaucet_dir=/tmp/vegafaucet
 vegafaucet_pidfile=/tmp/vegafaucet.pid
 vegafaucet_logfile=/tmp/vegafaucet.log
 
+test_reports_dir=/tmp/test_reports
 # Config for Vega nodewallet imports
 vegaimport_dir=/tmp/vegaimport
 
@@ -123,12 +124,13 @@ run_test() {
 	done
 
 	if test "$runtest" == yes ; then
+	  rm -rf "$test_reports_dir" && mkdir -p "$test_reports_dir" # dir must exist
 		# run test
 		codefile="$(mktemp)"
 		(
 			pytest_opts=()
 			pytest_opts+=("${pytest_mark_opts[@]}")
-      pytest_opts+=("-v" "-n" "auto" "--instafail" "--dist" "loadfile" )
+      pytest_opts+=("-v" "-n" "auto" "--instafail" "--dist" "loadfile" "--junitxml" "$test_reports_dir/system-test-results.xml")
 			echo "Running: pytest ${pytest_opts[*]} $testfile"
 			set +e
 			pytest "${pytest_opts[@]}" "${testfile}"

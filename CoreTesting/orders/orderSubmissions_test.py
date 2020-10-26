@@ -1,6 +1,7 @@
 import time
 import pytest
 import asyncio
+import math
 from CoreTesting import conftest
 from concurrent.futures import ThreadPoolExecutor
 
@@ -1068,3 +1069,100 @@ def test_MixLimit(Limit_Order_Submit,
                        side=order_param[2],
                        trader=order_param[3],
                        tforce=order_param[4])
+
+
+@pytest.mark.parametrize('param_req', [(65000, 7),
+                                       (35000, 12),
+                                       (15000, 18),
+                                       (190000, 2000)],
+                         indirect=True)
+@pytest.mark.asyncio
+def test_EstimateFeesOnOrders(
+        GetInfraAccountBal, GetFeeFactorForMarket,
+        EstimateOrderFees, VegaOrder, param_req):
+    """
+    User wants to find out the fees before submitting
+    an order. Calling EstimateFee method calculates the
+    correct fees.
+    """
+    infrBalStart = GetInfraAccountBal(pytest.AssetID_Enacted)
+    (Mfee, Lfee, Ifee) = GetFeeFactorForMarket(
+        pytest.MrktID_Enacted)
+    mkrFee = str(math.ceil((float(Mfee * param_req[0] * param_req[1]))))
+    infraFee = str(math.ceil(float(Ifee * param_req[0] * param_req[1])))
+    liqFee = str(math.ceil(float(Lfee * param_req[0] * param_req[1])))
+    vo = VegaOrder(marketId=pytest.MrktID_Enacted,
+                   price=param_req[0],
+                   size=param_req[1])
+    fees = EstimateOrderFees(vo)
+    assert fees['fee']['infrastructureFee'] == infraFee
+    assert fees['fee']['liquidityFee'] == liqFee
+    assert fees['fee']['makerFee'] == mkrFee
+    infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
+    assert infrBal == str(infrBalStart), \
+        "InfrafeeAcc Bal. expected: {} Got: {}".format(infrBalStart, infrBal)
+    # assert infrBal == str(1457), \
+    #     "InfrafeeAcc Bal. expected: {} Got: {}".format(1457, infrBal)
+
+
+@pytest.mark.parametrize('param_req', [(65000, 7, 'GTC', 'Buy', 'Limit',
+                                        436, 480, 524, 611),
+                                       (35000, 12, 'IOC', 'Sell', 'Market',
+                                        757, 833, 908, 1060),
+                                       (15000, 18, 'FOK', 'Buy', 'Market',
+                                        1123, 1235, 1348, 1572),
+                                       (190000, 2000, 'GFN', 'Buy', 'Limit',
+                                        124838, 137322, 149806, 174774),
+                                       (250000, 10000, 'GFA', 'Buy', 'Limit',
+                                        624193, 686612, 749031, 873870)],
+                         indirect=True)
+@pytest.mark.asyncio
+def test_EstimateMarginsOnOrders(Limit_Order_Submit, CheckOrderOnStream,
+                                 EstimateOrderMargins, VegaOrder,
+                                 param_req, AssertMarkPrice):
+    """
+    User wants to find out the Margin levels before submitting
+    an order. Calling EstimateMargins method calculates the
+    correct margin levels.
+    """
+    ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                                   size=5, price=24500,
+                                   side='Buy',
+                                   trader=traders[3],
+                                   tforce='GTT',
+                                   expireInSecs=120)
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted, trader=traders[3],
+                              size=5,
+                              price=24500,
+                              status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GTT',
+                              ordtype='Limit') is not None
+    oref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                              size=5, price=24500, side='Sell',
+                              trader=traders[4],
+                              tforce='GTT',
+                              expireInSecs=120)
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted, trader=traders[3],
+                              size=5,
+                              price=24500,
+                              status='Filled',
+                              ordRef=ord_ref_1,
+                              tforce='GTT',
+                              ordtype='Limit') is not None
+    conftest.orders[traders[4]].append(oref)
+    time.sleep(2)
+    AssertMarkPrice(pytest.MrktID_Enacted, '24500')
+    vo = VegaOrder(marketId=pytest.MrktID_Enacted,
+                   price=param_req[0],
+                   size=param_req[1],
+                   tif=param_req[2],
+                   side=param_req[3],
+                   ordType=param_req[4])
+    margins = EstimateOrderMargins(vo)
+    print(margins)
+    assert margins['marginLevels']['maintenanceMargin'] == str(param_req[5])
+    assert margins['marginLevels']['searchLevel'] == str(param_req[6])
+    assert margins['marginLevels']['initialMargin'] == str(param_req[7])
+    assert margins['marginLevels']['collateralReleaseLevel'] == \
+           str(param_req[8])

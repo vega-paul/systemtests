@@ -1180,7 +1180,7 @@ def test_RejectedGTT_InsufficientFees(CheckOrderOnStream, DepositAsset,
 def test_RejectedIOCFOKGTC_InSuffFees(CheckOrderOnStream, DepositAsset,
                                       order_param, GetPartyAccountBal,
                                       wallet_create_auth,
-                                      GetMarkPrice, Limit_Order_Submit):
+                                      Limit_Order_Submit):
     """
     User submits a GTC, FOK, IOC order but doesn't have
     sufficient funds for the fees.
@@ -1215,15 +1215,13 @@ def test_RejectedIOCFOKGTC_InSuffFees(CheckOrderOnStream, DepositAsset,
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser,
                                 conftest.good_pass)
-    print(pubKey)
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=578)
-    bal = GetPartyAccountBal(
-        ruser, 'General',
-        pytest.AssetID_Enacted)
-    print(bal)
+    # bal = GetPartyAccountBal(
+    #     ruser, 'General',
+    #     pytest.AssetID_Enacted)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                                    size=19,
                                    price=100, side=order_param[1],

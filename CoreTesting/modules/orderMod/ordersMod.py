@@ -231,7 +231,7 @@ def Market_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
             pubKey = conftest.walletsPubKeys[trader]
         request = trd.SubmitOrderRequest(
             submission=vega.OrderSubmission(marketID=market))
-        request.submission.type = conftest.orderTypeDict.get('Limit')
+        request.submission.type = conftest.orderTypeDict.get('Market')
         request.submission.timeInForce = conftest.tifDict.get(tforce)
         request.submission.side = conftest.sideDict.get(side)
         request.submission.size = size
@@ -702,8 +702,16 @@ def GetOrdersByParty(grpc_stub_trd_data):
 @pytest.fixture(scope='module')
 def VegaOrder():
     def _VegaOrder(marketId=None,
-                   price=None, size=None):
+                   price=None, size=None,
+                   side=None, ordType=None,
+                   tif=None):
         vo = vega.Order()
+        if ordType:
+            vo.type = conftest.orderTypeDict.get('Limit')
+        if tif:
+            vo.timeInForce = conftest.tifDict.get(tif)
+        if side:
+            vo.side = conftest.sideDict.get(side)
         vo.marketID = marketId
         vo.size = size
         vo.price = price
@@ -733,6 +741,29 @@ def EstimateOrderFees(grpc_stub_trd_data):
             raise e
 
     return _EstimateFees
+
+
+@pytest.fixture(scope='module')
+def EstimateOrderMargins(grpc_stub_trd_data):
+    def _EstimateMargins(order):
+        request = trd.EstimateMarginRequest(order=order)
+        try:
+            response = grpc_stub_trd_data.EstimateMargin(request)
+            jsons = json.loads(
+                MessageToJson(
+                    response, including_default_value_fields=True))
+            print(jsons)
+            return jsons
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL or \
+                    e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
+
+    return _EstimateMargins
 
 
 @pytest.fixture(scope='module')

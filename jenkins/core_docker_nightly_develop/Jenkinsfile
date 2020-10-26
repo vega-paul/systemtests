@@ -1,0 +1,75 @@
+node {
+    stage('Check out code') {
+        cleanWs()
+        dir('vega') {
+            git branch: '$branch_core', credentialsId: 'vega-ci-bot', url: 'git@github.com:vegaprotocol/vega.git'
+        }
+        dir('system-tests') {
+            git branch: '$branch_systemtests', credentialsId: 'vega-ci-bot', url: 'git@github.com:vegaprotocol/system-tests.git'
+        }
+    }
+    stage('Pull docker container images') {
+        withCredentials([file(credentialsId: 'docker-config-json-github-token', variable: 'docker_config_json')]) {
+            sh label: 'Pull cipipeline', script: '''
+                umask 0077
+                mkdir -p "$HOME/.docker"
+                ln -sf "$docker_config_json" "$HOME/.docker/config.json"
+                docker pull docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline:1.14.4
+                docker pull docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline:latest
+                rm "$HOME/.docker/config.json"
+            '''
+        }
+    }
+    stage('Build core app') {
+        sh 'mkdir -p "$HOME/persistent/core-plus-system-tests/go/cache" "$HOME/persistent/core-plus-system-tests/go/pkg"'
+        dir('vega') {
+            withCredentials([file(credentialsId: 'deploy-ssh-privkey', variable: 'DEPLOY_SSH_PRIVATE_KEY')]) {
+                withDockerContainer(
+                    args: '''
+                        -e DEPLOY_SSH_PRIVATE_KEY
+                        -e GOCACHE=/go/cache
+                        -v "$HOME/persistent/core-plus-system-tests/go/cache:/go/cache"
+                        -v "$HOME/persistent/core-plus-system-tests/go/pkg:/go/pkg"
+                    ''',
+                    image: 'docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline:1.14.4'
+                ) {
+                    sh label: 'dockerised build of core', script: '''
+                        umask 0077
+                        git config --global url."git@github.com:vegaprotocol".insteadOf "https://github.com/vegaprotocol"
+                        mkdir -p ~/.ssh
+                        if ! grep -q "BEGIN [A-Z]* PRIVATE KEY" "$DEPLOY_SSH_PRIVATE_KEY" ; then echo "Need env var DEPLOY_SSH_PRIVATE_KEY to point to a private key file" ; exit 1 ; fi
+                        ln -fs "$DEPLOY_SSH_PRIVATE_KEY" ~/.ssh/id_ed25519
+                        ssh-keyscan github.com 1>~/.ssh/known_hosts 2>/dev/null
+                        unset DEPLOY_SSH_PRIVATE_KEY
+                        ./script/build.sh -a build -t linux/amd64
+                    '''
+                }
+            }
+        }
+    }
+    stage('Build system-tests docker container') {
+        sh label: 'create docker tag from sanitised branch names', script: '''
+            sanitised_branch_core="$(echo "$branch_core" | tr / - | tr -dc '[:alnum:]_.-')"
+            sanitised_branch_systemtests="$(echo "$branch_systemtests" | tr / - | tr -dc '[:alnum:]_.-')"
+            echo -n "core.$sanitised_branch_core.system-tests.$sanitised_branch_systemtests" >system-tests/tag.txt
+            cp -a system-tests/tag.txt vega/
+        '''
+        dir('system-tests') {
+            sh 'docker build -t "system-tests:$(cat tag.txt)" .'
+        }
+    }
+    stage('Run system-tests') {
+        dir('vega') {
+            withDockerContainer(image: 'system-tests:' + readFile(file: 'tag.txt')) {
+                sh label: 'dockerised system-tests', script: '''
+                    core="$PWD/cmd/vega/vega-linux-amd64"
+                    test -x "$core"
+                    # Set HOME to somewhere writable by the (nonexistant) jenkins user.
+                    HOME=/tmp /usr/local/bin/systemtests.sh -x "$core" -v all -f "$file_regex"
+                '''
+                newApp.inside('-e NODE_ENV=test') { sh 'npm install --dev' sh 'gulp test:unit' } junit 'test_reports/*.xml'
+            }
+        }
+    }
+
+}

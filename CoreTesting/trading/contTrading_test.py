@@ -1704,20 +1704,25 @@ async def test_MultiMarketTrades(wallet_create_auth, grpc_stub_trd_data,
                     openInterest=10)
 
 
+@pytest.mark.parametrize("param_req", ['GTC',
+                                       'GFN'
+                                       ],
+                         indirect=True)
 @pytest.mark.asyncio
-async def test_Amend_GTC_CheckFees(
+async def test_Amend_PersistentOrders_CheckFees(
         grpc_stub_trd_data,
-        Amend_Order,
+        Amend_Order, param_req,
         CheckTrade, CheckOrderOnStream,
         Limit_Order_Submit,
         GetInfraAccountBal, GetMarkPrice,
         CheckMarketData):
     """
-    GTC order order is amended so that it trades.
+    Persistent orders are amended so that they trade.
     Correct Fees are generated on the trade.
     """
     global infraFeeAccBal
     global liqFeeAccBal
+    infraFeeAccBal = GetInfraAccountBal(pytest.AssetID_Enacted)
     smkrFee = math.ceil(float(pytest.Mfee * 5000 * 10))
     sinfraFee = math.ceil(float(pytest.Ifee * 5000 * 10))
     sliqFee = math.ceil(float(pytest.Lfee * 5000 * 10))
@@ -1732,7 +1737,7 @@ async def test_Amend_GTC_CheckFees(
                        price=5000,
                        side='Buy',
                        trader=traders[1],
-                       tforce='GTC')
+                       tforce=param_req)
     mprice = int(GetMarkPrice(marketId=pytest.MrktID_Enacted))
     print(mprice)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
@@ -1740,13 +1745,13 @@ async def test_Amend_GTC_CheckFees(
                                    price=int(mprice),
                                    side='Sell',
                                    trader=traders[0],
-                                   tforce='GTC')
+                                   tforce=param_req)
     ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
                                 trader=traders[0],
                                 size=10,
                                 price=int(mprice), status='Active',
                                 ordRef=ord_ref_1,
-                                tforce='GTC',
+                                tforce=param_req,
                                 ordtype='Limit')
     time.sleep(5)
 
@@ -1754,7 +1759,7 @@ async def test_Amend_GTC_CheckFees(
                 trader=traders[0],
                 orderId=ord_id,
                 price=5000,
-                timeInForce='GTC'
+                timeInForce=param_req
                 )
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=traders[0],
@@ -1762,7 +1767,7 @@ async def test_Amend_GTC_CheckFees(
                               price=5000,
                               status='Filled',
                               ordRef=ord_ref_1,
-                              tforce='GTC',
+                              tforce=param_req,
                               ordtype='Limit',
                               amendVer='2') is not None
     assert CheckTrade(tstrm, sOrdId=ord_id, buyer=traders[1],
@@ -1778,32 +1783,6 @@ async def test_Amend_GTC_CheckFees(
     CheckMarketData(marketId=pytest.MrktID_Enacted,
                     markPrice=5000,
                     openInterest=405)
-
-
-@pytest.mark.asyncio
-def test_CheckFeesEstimate(
-        GetInfraAccountBal, GetFeeFactorForMarket,
-        EstimateOrderFees, VegaOrder):
-    """
-    User wants to find out the fees before submitting
-    an order. Calling EstimateFee method calculates the
-    correct fees.
-    """
-    (Mfee, Lfee, Ifee) = GetFeeFactorForMarket(
-        pytest.MrktID_Enacted)
-    mkrFee = str(math.ceil((float(Mfee * 65000 * 7))))
-    infraFee = str(math.ceil(float(Ifee * 65000 * 7)))
-    liqFee = str(math.ceil(float(Lfee * 65000 * 7)))
-    vo = VegaOrder(marketId=pytest.MrktID_Enacted,
-                   price=65000,
-                   size=7)
-    fees = EstimateOrderFees(vo)
-    assert fees['fee']['infrastructureFee'] == infraFee
-    assert fees['fee']['liquidityFee'] == liqFee
-    assert fees['fee']['makerFee'] == mkrFee
-    infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    assert infrBal == str(1457), \
-        "InfrafeeAcc Bal. expected: {} Got: {}".format(1457, infrBal)
 
 
 def test_SubmitIncorrectTiFs_ContTrading(
@@ -1843,7 +1822,6 @@ def test_SubmitIncorrectTiFs_ContTrading(
                        errMsg="invalid time in force for market order")
 
 
-@pytest.mark.gfn
 @pytest.mark.asyncio
 async def test_Fill_GFN_To_GFN(
         grpc_stub_trd_data,
@@ -1888,15 +1866,6 @@ async def test_Fill_GFN_To_GFN(
                                 ordRef=ord_ref_1,
                                 tforce='GFN',
                                 ordtype='Limit')
-    # assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
-    #                           trader=traders[0],
-    #                           size=10,
-    #                           price=mprice,
-    #                           status='Filled',
-    #                           ordRef=ord_ref_1,
-    #                           tforce='GFN',
-    #                           ordtype='Limit',
-    #                           ) is not None
     assert CheckTrade(tstrm, sOrdId=ord_id, buyer=traders[1],
                       seller=traders[0],
                       price=mprice, size=10, smkrFee=smkrFee,
@@ -1904,16 +1873,20 @@ async def test_Fill_GFN_To_GFN(
                       sliqFee=sliqFee) is True
 
 
+@pytest.mark.parametrize("param_req", ['IOC',
+                                       'FOK'
+                                       ],
+                         indirect=True)
 @pytest.mark.asyncio
-async def test_Fill_GFN_To_IOC(
+async def test_Fill_GFN_To_IOC_FOK(
         grpc_stub_trd_data,
         EBusTrades, CheckOrderOnStream,
         Limit_Order_Submit,
-        GetMarkPrice
+        GetMarkPrice, param_req
 ):
     """
     GFN order is submitted and it trades
-    with another GFN order.
+    with another IOC/FOK order.
     Correct Fees are generated on the trade.
     """
     global infraFeeAccBal
@@ -1937,13 +1910,13 @@ async def test_Fill_GFN_To_IOC(
                                    side='Sell',
                                    price=mprice,
                                    trader=traders[0],
-                                   tforce='IOC')
+                                   tforce=param_req)
     ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
                                 trader=traders[0],
                                 size=10,
                                 price=int(mprice), status='Filled',
                                 ordRef=ord_ref_1,
-                                tforce='IOC',
+                                tforce=param_req,
                                 ordtype='Limit')
     assert EBusTrades(ebus, sOrdId=ord_id, buyer=traders[1],
                       seller=traders[0],
