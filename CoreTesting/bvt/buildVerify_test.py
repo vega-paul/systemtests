@@ -1167,7 +1167,7 @@ def test_AmendSizeIncreaseGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
 
 
 @pytest.mark.asyncio
-async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllTrades,
+async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllEvents,
                                  CheckOrderOnStream,
                                  Limit_Order_Submit, FindTradeInEventBus,
                                  GetMarkPrice, NewMarket,
@@ -1255,7 +1255,7 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllTrades,
                                   ordRef=oref,
                                   tforce='GFA',
                                   ordtype='Limit')
-    tradeEvents = EBusGetAllTrades(ebus)
+    tradeEvents = EBusGetAllEvents(ebus)
     assert FindTradeInEventBus(
         tradeEvents, sOrdId=ord_id_3, buyer=traders[0],
         seller=traders[1],

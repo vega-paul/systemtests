@@ -753,7 +753,6 @@ async def test_OpenAuction_ContTrade(grpc_stub_trd_data, CheckTrade,
                        balance=str(sliqFee))
 
 
-@pytest.mark.st
 @pytest.mark.asyncio
 async def test_OpenAuction_SelfTrade(
         CheckOrderOnStream,
@@ -873,10 +872,11 @@ async def test_OpenAuction_MarginCheckFail(
 
 
 # @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2385")
+@pytest.mark.cls
 @pytest.mark.asyncio
 async def test_NoCloseOutInOpenAuction(rp_logger, Limit_Order_Submit,
-                                       Market_Order_Submit,
-                                       DepositAsset,
+                                       Market_Order_Submit, EBusGetAllEvents,
+                                       DepositAsset, grpc_stub_trd_data,
                                        wallet_create_auth,
                                        CheckMarketData, NewMarket):
     """
@@ -993,6 +993,11 @@ async def test_NoCloseOutInOpenAuction(rp_logger, Limit_Order_Submit,
     time.sleep(3)
     rp_logger.info("Step2. Trade orders at markPrice 120 "
                    "creating volume for traders closeout")
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
+                      events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
+                      events.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=10)
     Limit_Order_Submit(market=newMarketId,
                        size=33,
                        price=120,
@@ -1004,3 +1009,5 @@ async def test_NoCloseOutInOpenAuction(rp_logger, Limit_Order_Submit,
                         side='Sell',
                         trader=ruser_11,
                         tforce='FOK')
+    allEvents = EBusGetAllEvents(ebus)
+    print(allEvents)

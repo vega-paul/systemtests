@@ -851,7 +851,7 @@ def EBusTrades(grpc_stub_trd_data, TradeStreamCheck):
 
 
 @pytest.fixture(scope='module')
-def EBusGetAllTrades(grpc_stub_trd_data):
+def EBusGetAllEvents(grpc_stub_trd_data):
     def _EBusAllTrades(evtstrm=None):
         eventsList = []
         try:
