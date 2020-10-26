@@ -67,8 +67,12 @@ node {
                     # Set HOME to somewhere writable by the (nonexistant) jenkins user.
                     HOME=/tmp /usr/local/bin/systemtests.sh -x "$core" -v all -f "$file_regex"
                 '''
-                newApp.inside('-e NODE_ENV=test') { sh 'npm install --dev' sh 'gulp test:unit' } junit 'test_reports/*.xml'
             }
+        }
+    }
+    post {
+        always {
+            junit 'test_reports/**/*.xml'
         }
     }
 
