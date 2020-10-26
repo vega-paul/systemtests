@@ -940,6 +940,11 @@ async def test_NoCloseOutInOpenAuction(rp_logger, Limit_Order_Submit,
                                   assetId=pytest.AssetID_Enacted,
                                   openAuctDur=60)
     CheckMarketData(marketId=newMarketId, state='OpenAuction')
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
+                      events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
+                      events.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList)
     Limit_Order_Submit(market=newMarketId,
                        size=5,
                        price=100,
@@ -993,11 +998,6 @@ async def test_NoCloseOutInOpenAuction(rp_logger, Limit_Order_Submit,
     time.sleep(3)
     rp_logger.info("Step2. Trade orders at markPrice 120 "
                    "creating volume for traders closeout")
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
-                      events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
-                      events.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED]
-    ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=10)
     Limit_Order_Submit(market=newMarketId,
                        size=33,
                        price=120,
