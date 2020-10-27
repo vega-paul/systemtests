@@ -826,13 +826,15 @@ def test_CancelPartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
     ([[19, 10, 'Buy', traders[-1], 'GTC',
        19, 10, 'Buy', traders[-1], 'GTC',
        19, 12, 'Buy', traders[-1], 'GTC',
-       19, 12, 'Buy', traders[-1], 'GTC']]),
+       19, 12, 'Buy', traders[-1], 'GTC',
+       19, 13, 'Buy', traders[-1], 'GFN',
+       19, 13, 'Buy', traders[-1], 'GTT']]),
     indirect=True
 )
 def test_CancelAllForPartyMarket(
-                                 Limit_Order_Submit,
-                                 GetOrdersByParty, order_param,
-                                 Cancel_Order):
+        Limit_Order_Submit,
+        GetOrdersByParty, order_param,
+        Cancel_Order):
     """
     Party submits number of Active orders.
     Party cancels all of the orders for the Market.
@@ -861,6 +863,19 @@ def test_CancelAllForPartyMarket(
                        side=order_param[17],
                        trader=order_param[18],
                        tforce=order_param[19])
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=order_param[20],
+                       price=order_param[21],
+                       side=order_param[22],
+                       trader=order_param[23],
+                       tforce=order_param[24])
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=order_param[25],
+                       price=order_param[26],
+                       side=order_param[27],
+                       trader=order_param[28],
+                       tforce=order_param[29],
+                       expireInSecs=120)
     Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[-1])
     time.sleep(6)
     jsons = GetOrdersByParty(traders[-1])
@@ -868,15 +883,17 @@ def test_CancelAllForPartyMarket(
         assert False, "Expected orders but got none"
     for i in range(0, len(jsons['orders'])):
         assert jsons['orders'][i]['status'] == conftest.statusStrD.get(
-            'Cancelled')
+            'Cancelled'), "Order Id not Cancelled: {}".format(
+            jsons['orders'][i]['id']
+        )
 
 
 @pytest.mark.parametrize(
     'order_param',
-    ([[20, 10, 'Buy', traders[-3], 'GTC',
+    ([[20, 10, 'Buy', traders[-3], 'GFN',
        25, 10, 'Buy', traders[-3], 'GTC',
        30, 12, 'Buy', traders[-3], 'GTC',
-       35, 12, 'Buy', traders[-3], 'GTC',
+       35, 12, 'Buy', traders[-3], 'GFN',
        40, 25, 'Buy', traders[-3], 'GTC',
        40, 1000, 'Sell', traders[-3], 'GTC',
        40, 1500, 'Buy', traders[-3], 'GTC']]),
@@ -920,6 +937,5 @@ def test_CancelAllPartyMultiMarkets(
     if not jsons['orders']:
         assert False, "Expected orders but got none"
     for i in range(0, len(jsons['orders'])):
-        # print(jsons['orders'][i])
         assert jsons['orders'][i]['status'] == conftest.statusStrD.get(
             'Cancelled')

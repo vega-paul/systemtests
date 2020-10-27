@@ -597,8 +597,8 @@ async def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                                        CheckPositionsForParty,
                                        CheckTraderAcctBal,
                                        AssertMarkPrice,
-                                       AssertLastTrade,
-                                       CheckMarketAcctBal,
+                                       AssertLastTrade, EBusGetAllEvents,
+                                       CheckMarketAcctBal, grpc_stub_trd_data,
                                        CheckMarketData, CheckNetworkOrder):
     """
     Trader has a Long orders position.
@@ -615,6 +615,12 @@ async def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
     #                     transfers_subscribe_req,
     #                     grpc_stub_trd_data)
     global transferStrm
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
+                      events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
+                      # events.BusEventType.BUS_EVENT_TYPE_MARKET_DATA,
+                      events.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=5,
                        price=100,
@@ -702,20 +708,30 @@ async def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                     buyer='network',
                     seller=users[2],
                     size='4')
+    allEvents = EBusGetAllEvents(ebus)
+    print(allEvents)
 
 
-def test_CloseOutTraderSellOrders(Limit_Order_Submit,
-                                  CheckTradesForParty,
-                                  CheckPositionsForParty,
-                                  CheckTraderAcctBal,
-                                  AssertLastTrade,
-                                  CheckMarketData, CheckMarketAcctBal,
-                                  CheckNetworkOrder):
+@pytest.mark.asyncio
+async def test_CloseOutTraderSellOrders(Limit_Order_Submit,
+                                        CheckTradesForParty,
+                                        CheckPositionsForParty,
+                                        grpc_stub_trd_data,
+                                        CheckTraderAcctBal, EBusGetAllEvents,
+                                        AssertLastTrade,
+                                        CheckMarketData, CheckMarketAcctBal,
+                                        CheckNetworkOrder):
     """
     Trader has a Short orders position.
     Other traders trade and the mark price goes below
     traders orders price. Trader must be closed out.
     """
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
+                      events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
+                      # events.BusEventType.BUS_EVENT_TYPE_MARKET_DATA,
+                      events.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=5,
                        price=20,
@@ -782,6 +798,8 @@ def test_CloseOutTraderSellOrders(Limit_Order_Submit,
                     buyer=users[4],
                     seller='network',
                     size='4')
+    allEvents = EBusGetAllEvents(ebus)
+    print(allEvents)
 
 
 def test_TradesByMarket(grpc_stub_trd_data):
@@ -1702,87 +1720,6 @@ async def test_MultiMarketTrades(wallet_create_auth, grpc_stub_trd_data,
     CheckMarketData(marketId=pytest.MrktID_1_Enacted,
                     markPrice=5000,
                     openInterest=10)
-
-
-@pytest.mark.parametrize("param_req", ['GTC',
-                                       'GFN'
-                                       ],
-                         indirect=True)
-@pytest.mark.asyncio
-async def test_Amend_PersistentOrders_CheckFees(
-        grpc_stub_trd_data,
-        Amend_Order, param_req,
-        CheckTrade, CheckOrderOnStream,
-        Limit_Order_Submit,
-        GetInfraAccountBal, GetMarkPrice,
-        CheckMarketData):
-    """
-    Persistent orders are amended so that they trade.
-    Correct Fees are generated on the trade.
-    """
-    global infraFeeAccBal
-    global liqFeeAccBal
-    infraFeeAccBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    smkrFee = math.ceil(float(pytest.Mfee * 5000 * 10))
-    sinfraFee = math.ceil(float(pytest.Ifee * 5000 * 10))
-    sliqFee = math.ceil(float(pytest.Lfee * 5000 * 10))
-    tstrm = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        trades_subscribe_req,
-                        pytest.MrktID_Enacted,
-                        conftest.walletsPubKeys[traders[0]],
-                        grpc_stub_trd_data)
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=10,
-                       price=5000,
-                       side='Buy',
-                       trader=traders[1],
-                       tforce=param_req)
-    mprice = int(GetMarkPrice(marketId=pytest.MrktID_Enacted))
-    print(mprice)
-    ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                                   size=10,
-                                   price=int(mprice),
-                                   side='Sell',
-                                   trader=traders[0],
-                                   tforce=param_req)
-    ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                                trader=traders[0],
-                                size=10,
-                                price=int(mprice), status='Active',
-                                ordRef=ord_ref_1,
-                                tforce=param_req,
-                                ordtype='Limit')
-    time.sleep(5)
-
-    Amend_Order(market=pytest.MrktID_Enacted,
-                trader=traders[0],
-                orderId=ord_id,
-                price=5000,
-                timeInForce=param_req
-                )
-    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                              trader=traders[0],
-                              size=10,
-                              price=5000,
-                              status='Filled',
-                              ordRef=ord_ref_1,
-                              tforce=param_req,
-                              ordtype='Limit',
-                              amendVer='2') is not None
-    assert CheckTrade(tstrm, sOrdId=ord_id, buyer=traders[1],
-                      seller=traders[0],
-                      price=5000, size=10, smkrFee=smkrFee,
-                      sinfraFee=sinfraFee,
-                      sliqFee=sliqFee) is True
-    infraFeeAccBal += sinfraFee
-    liqFeeAccBal += sliqFee
-    infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    assert infrBal == str(1457), \
-        "InfrafeeAcc Bal. expected: {} Got: {}".format(1457, infrBal)
-    CheckMarketData(marketId=pytest.MrktID_Enacted,
-                    markPrice=5000,
-                    openInterest=405)
 
 
 def test_SubmitIncorrectTiFs_ContTrading(

@@ -70,6 +70,38 @@ def FindAssetId(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
+def GetDepositsForParty(grpc_stub_trd_data):
+    def _GetDepositsForParty(partyId=None):
+        request = trd.DepositsRequest(
+            partyID=conftest.walletsPubKeys[partyId])
+        response = grpc_stub_trd_data.Deposits(request)
+        if response:
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True))
+            print(jsons)
+            return jsons
+        else:
+            assert False, "Unable to submit Deposits request for the party"
+    return _GetDepositsForParty
+
+
+@pytest.fixture(scope='module')
+def GetWithdrawalsForParty(grpc_stub_trd_data):
+    def _GetWithdrawalsForParty(partyId=None):
+        request = trd.WithdrawalsRequest(
+            partyID=conftest.walletsPubKeys[partyId])
+        response = grpc_stub_trd_data.Withdrawals(request)
+        if response:
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True))
+            print(jsons)
+            return jsons
+        else:
+            assert False, "Unable to submit Withdrawals request for the party"
+    return _GetWithdrawalsForParty
+
+
+@pytest.fixture(scope='module')
 def DepositAsset(grpc_stub_trd, GetPartyAccountBal,
                  wallet_create_auth):
     def _DepositAsset(partyId=None,

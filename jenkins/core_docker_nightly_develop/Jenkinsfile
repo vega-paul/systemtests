@@ -66,7 +66,6 @@ node {
                     test -x "$core"
                     # Set HOME to somewhere writable by the (nonexistant) jenkins user.
                     HOME=/tmp /usr/local/bin/systemtests.sh -x "$core" -v all -f "$file_regex"
-                    junit /tmp/test_reports/*.xml
                 '''
             }
         }
