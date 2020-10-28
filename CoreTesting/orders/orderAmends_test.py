@@ -1795,7 +1795,7 @@ def test_NoAmendGTC_to_GFN(CheckOrderOnStream,
 
 
 # could occasionally fail ..see issue #2500
-@pytest.mark.parametrize("param_req", [('GTC', 40, 4, 5000, 15)
+@pytest.mark.parametrize("param_req", [('GTC', 40, 4, 5000, 16)
                                        ],
                          indirect=True)
 @pytest.mark.asyncio
