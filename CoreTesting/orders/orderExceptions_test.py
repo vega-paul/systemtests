@@ -907,7 +907,6 @@ def test_NoWash_DifferentMarkets(Limit_Order_Submit,
                  kind='Limit')
 
 
-@pytest.mark.am
 @pytest.mark.parametrize("param_req", ['IOC',
                                        'FOK'])
 def test_AmendGTC_IOC_FOK_Order(

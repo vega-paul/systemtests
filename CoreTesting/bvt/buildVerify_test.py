@@ -381,7 +381,6 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
                     openInterest=5)
 
 
-@pytest.mark.wa
 @pytest.mark.asyncio
 async def test_CheckFeesAggressiveBuy(rp_logger, grpc_stub_trd_data,
                                       CheckBalTransfers, CheckOrderOnStream,

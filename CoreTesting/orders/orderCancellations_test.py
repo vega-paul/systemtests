@@ -80,7 +80,6 @@ async def createWallets_topUpAccounts(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, openAuctDur=1)
     # pytest.ProposalID_Enacted = prop_id
-    # pytest.AssetID_Enacted = FindAssetId('VUSD')
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         conftest.walletsPubKeys[trader] = pubKey

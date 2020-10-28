@@ -203,6 +203,7 @@ def TradeStreamCheck():
                           smkrFee=None,
                           sinfraFee=None,
                           sliqFee=None):
+        print(trade)
         if buyer:
             assert conftest.walletsPubKeys[buyer] == trade.buyer
         if seller:

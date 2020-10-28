@@ -820,7 +820,6 @@ def test_OrdersByMarket(rp_logger,
         OrderListHasAllFields(jsons['orders'][i])
 
 
-@pytest.mark.ords
 @pytest.mark.parametrize(
     'order_param',
     ([2, 15, 'Buy', traders[0], 'IOC'],

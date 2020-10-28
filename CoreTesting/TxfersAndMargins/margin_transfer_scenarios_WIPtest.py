@@ -134,8 +134,8 @@ class Trader(object):
 @pytest.mark.asyncio
 @pytest.fixture(scope='module', autouse=True)
 async def setup_SlippageTraders(
-        rp_logger, grpc_stub_trd,
-        GetIdAssertProposal, wallet_create_auth,
+        rp_logger, grpc_stub_trd, NewAsset,
+        GetIdAssertProposal, NewMarket, wallet_create_auth,
         NewBuiltInAsset_Proposal_Chain_Submission,
         grpc_stub_trd_data, DepositAsset,
         Vote_Proposal_Chain_Submission,
@@ -151,129 +151,46 @@ async def setup_SlippageTraders(
                      assetId='VOTE',
                      amount=1000)
         print(trader, "- ", pubKey)
-        # ENACTED Asset
-    ref = conftest.stringRand(15)
-    print(ref)
-    sym = 'GTK'
-    pprops = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        party_proposals_sub,
-                        conftest.walletsPubKeys[traders[0]],
-                        grpc_stub_trd_data)
-    rp_logger.info("Step1. Propose New Builtin Asset - GTK")
-    NewBuiltInAsset_Proposal_Chain_Submission(
-        trader=traders[0],
-        ref=ref,
-        closeTimeOffSec=30,
-        enactTimeOffSec=35,
-        validTimeOffSec=20,
-        name='George Token',
-        sym=sym,
-        totalSupply='10000000000000',
-        decimals=5,
-        maxDeposit=100000000000
-    )
 
-    prop_id = GetIdAssertProposal(
-        stream=pprops,
-        ref=ref,
-        state='Open',
-        partyId=traders[0])
-
-    vstrm = await asyncio.get_event_loop() \
-        .run_in_executor(_executor,
-                         party_votes_sub,
-                         conftest.walletsPubKeys[traders[1]],
-                         grpc_stub_trd_data)
-    rp_logger.info("Step2. Vote Y on proposed Asset - GTK")
-    assert Vote_Proposal_Chain_Submission(None,
-                                          trader=traders[1],
-                                          propID=prop_id,
-                                          voteYN='Y')
-    rp_logger.info("Step3. Vote another Y on proposed Asset - GTK")
-    assert Vote_Registered_Proposal(vstrm,
-                                    trader=traders[1],
-                                    propID=prop_id,
-                                    voteYN='Y')
-    rp_logger.info("Step4. Check Asset Enacted after voting closed")
-    asset_id = GetIdAssertProposal(stream=pprops,
-                                   ref=ref,
-                                   state='Enacted',
-                                   partyId=traders[0])
-    print(asset_id)
-    pytest.AssetID_Enacted = asset_id
+    # ENACTED Asset
+    pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
 
     # Enacted Market
-    ref = conftest.stringRand(15)
-    print(ref)
-    NewMarket_Proposal_Chain_Submission(
-        trader=traders[0],
-        ref=ref,
-        tickSize=1,
-        closeTimeOffSec=6,
-        enactTimeOffSec=6,
-        validTimeOffSec=1,
-        ins_code='CRYPTO:GBPUSD/AUG20',
-        ins_name='Aug 2020 GBP vs USD future',
-        ins_base='GBP',
-        ins_quote='USD',
-        f_maturity='2020-12-30T22:59:59Z',
-        f_asset=pytest.AssetID_Enacted,
-        rmod_ravp=0.001,
-        rmod_tau=0.00011407711613050400,
-        rmodp_r=0.016,
-        rmodp_sgm=2.5,
-        rmodp_mu=0, dec=5
-    )
-    prop_id = GetIdAssertProposal(
-        stream=pprops,
-        ref=ref,
-        state='Open',
-        partyId=traders[0])
-
-    vstrm = await asyncio.get_event_loop() \
-        .run_in_executor(_executor,
-                         party_votes_sub,
-                         conftest.walletsPubKeys[traders[2]],
-                         grpc_stub_trd_data)
-
-    assert Vote_Proposal_Chain_Submission(None,
-                                          trader=traders[2],
-                                          propID=prop_id,
-                                          voteYN='Y')
-    assert Vote_Registered_Proposal(vstrm,
-                                    trader=traders[2],
-                                    propID=prop_id,
-                                    voteYN='Y')
-    assert CheckFinalProposalState(ref=ref,
-                                   state='Enacted',
-                                   partyId=traders[0]) is not None
-    pytest.MrktID_Enacted = prop_id
-    pytest.ProposalID_Enacted = prop_id
-    # m_acc_sub = await asyncio.get_event_loop(). \
+    pytest.MrktID_Enacted = await NewMarket(
+        proposer=traders[0], voter=traders[1],
+        assetId=pytest.AssetID_Enacted, ravp=0.001,
+        sgm=2.5, mu=0, openAuctDur=1)
+    # NewMarket_Proposal_Chain_Submission(
+    #     trader=traders[0],
+    #     ref=ref,
+    #     tickSize=1,
+    #     closeTimeOffSec=6,
+    #     enactTimeOffSec=6,
+    #     validTimeOffSec=1,
+    #     ins_code='CRYPTO:GBPUSD/AUG20',
+    #     ins_name='Aug 2020 GBP vs USD future',
+    #     ins_base='GBP',
+    #     ins_quote='USD',
+    #     f_maturity='2020-12-30T22:59:59Z',
+    #     f_asset=pytest.AssetID_Enacted,
+    #     rmod_ravp=0.001,
+    #     rmod_tau=0.00011407711613050400,
+    #     rmodp_r=0.016,
+    #     rmodp_sgm=2.5,
+    #     rmodp_mu=0, dec=5
+    # )
+    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
+    #                   events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
+    #                   events.BusEventType.BUS_EVENT_TYPE_TRADE,
+    #                   events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
+    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
+    # evtsBusStrm = await asyncio.get_event_loop(). \
     #     run_in_executor(_executor,
-    #                     acct_sub,
-    #                     pytest.MrktID_Enacted,
-    #                     conftest.walletsPubKeys[traders[2]],
-    #                     pytest.AssetID_Enacted,
-    #                     'Margin',
-    #                     grpc_stub_trd_data)
-    # g_acc_sub = await asyncio.get_event_loop(). \
-    #     run_in_executor(_executor,
-    #                     acct_sub,
-    #                     pytest.MrktID_Enacted,
-    #                     conftest.walletsPubKeys[traders[2]],
-    #                     pytest.AssetID_Enacted,
-    #                     'General',
-    #                     grpc_stub_trd_data)
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
-    evtsBusStrm = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.events_bus_sub,
-                        grpc_stub_trd_data,
-                        evtBusTypeList,
-                        pytest.MrktID_Enacted
-                        )
+    #                     conftest.events_bus_sub,
+    #                     grpc_stub_trd_data,
+    #                     evtBusTypeList,
+    #                     pytest.MrktID_Enacted
+    #                     )
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         conftest.walletsPubKeys[trader] = pubKey
@@ -317,9 +234,11 @@ acc_bals = {'general': 995688721,
 #                 'coll': 5748372}
 
 
-def test_Scenario1(EventsDataStream, Limit_Order_Submit):
+def test_Scenario1(EBusGetAllEvents, grpc_stub_trd_data, Limit_Order_Submit):
     global mainTrader
-    global evtsBusStrm
+    global evtBusTypeList
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList)
     order_batch = orders_batch_1
     for i in range(len(order_batch)):
         Limit_Order_Submit(market=pytest.MrktID_Enacted,
@@ -348,7 +267,8 @@ def test_Scenario1(EventsDataStream, Limit_Order_Submit):
     # assert GetSubStreamAcc(g_acc_sub, pytest.AssetID_Enacted,
     #                        'General', acc_bals.get('general')), \
     #     "General acc bal not set to: {}".format(acc_bals.get('general'))
-    EventsDataStream(evtsBusStrm)
+    allEvents = EBusGetAllEvents(ebus)
+    print(allEvents)
     mainTrader.setGenAccount(acc_bals.get('general'))
     mainTrader.setMargAccount(acc_bals.get('margin'))
     assert False
