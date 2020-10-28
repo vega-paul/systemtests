@@ -1868,7 +1868,7 @@ async def test_Amend_GTC_CheckFees(
 
 
 @pytest.mark.parametrize("param_req", [
-    ('GTT', 10, 6000, 131)
+    ('GTT', 10, 6000, 132)
 ],
                          indirect=True)
 @pytest.mark.asyncio
@@ -1933,6 +1933,7 @@ async def test_Amend_GTT_CheckFees(
         seller=traders[1],
         price=param_req[2], size=param_req[1],
         smkrFee=smkrFee, sinfraFee=sinfraFee, sliqFee=sliqFee)
+    time.sleep(3)
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
     assert infrBal == str(param_req[3]), \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(param_req[3], infrBal)
