@@ -3,7 +3,7 @@ import pytest
 from CoreTesting import conftest
 from proto.api import trading as trd
 from concurrent.futures import ThreadPoolExecutor
-# from proto import events_pb2 as events
+from proto import events_pb2 as events
 _executor = ThreadPoolExecutor(20)
 
 
@@ -142,7 +142,7 @@ async def setup_SlippageTraders(
         Limit_Order_Submit, CheckFinalProposalState,
         GetMarkPrice, Vote_Registered_Proposal,
         NewMarket_Proposal_Chain_Submission):
-    global evtsBusStrm
+    global evtBusTypeList
     global mainTrader
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -153,7 +153,8 @@ async def setup_SlippageTraders(
         print(trader, "- ", pubKey)
 
     # ENACTED Asset
-    pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
+    pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1],
+                                            maxDep=1000000000)
 
     # Enacted Market
     pytest.MrktID_Enacted = await NewMarket(
@@ -179,10 +180,10 @@ async def setup_SlippageTraders(
     #     rmodp_sgm=2.5,
     #     rmodp_mu=0, dec=5
     # )
-    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
-    #                   events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
-    #                   events.BusEventType.BUS_EVENT_TYPE_TRADE,
-    #                   events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
+                      events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
+                      events.BusEventType.BUS_EVENT_TYPE_TRADE,
+                      events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
     # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
     # evtsBusStrm = await asyncio.get_event_loop(). \
     #     run_in_executor(_executor,
@@ -201,10 +202,6 @@ async def setup_SlippageTraders(
                      amount=1000000000)
     mainTrader = Trader(conftest.walletsPubKeys[traders[2]])
     mainTrader.setGenAccount(1000000000)
-    # transferStrm = await asyncio.get_event_loop(). \
-    #     run_in_executor(_executor,
-    #                     conftest.transfers_subscribe_req,
-    #                     grpc_stub_trd_data)
     mprice = GetMarkPrice(pytest.MrktID_Enacted)
     print(mprice)
     mprice = 10000000
@@ -233,8 +230,9 @@ acc_bals = {'general': 995688721,
 #                 'search': 2874186,
 #                 'coll': 5748372}
 
-
-def test_Scenario1(EBusGetAllEvents, grpc_stub_trd_data, Limit_Order_Submit):
+@pytest.mark.asyncio
+async def test_Scenario1(EBusGetAllEvents, grpc_stub_trd_data,
+                         Limit_Order_Submit):
     global mainTrader
     global evtBusTypeList
     ebus = await conftest.events_bus_sub(

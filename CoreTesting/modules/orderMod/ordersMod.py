@@ -432,7 +432,7 @@ def PrepSub_Args_Order(grpc_stub_trd):
 
 
 @pytest.fixture(scope='module')
-def CheckOrderOnStream(orders_subscribe_req,
+def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
                        Get_Order_ByRef):
     def _CheckOrderOnStream(market, trader, status=None,
                             tforce=None, ordtype=None,
@@ -443,10 +443,13 @@ def CheckOrderOnStream(orders_subscribe_req,
                             amendVer=None):
         if not ordRef:
             return None
+        # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ORDER]
+        # ebus = await conftest.events_bus_sub(
+        #     grpc_stub_trd_data, evtBusTypeList, tmout=5)
         try:
             ords_sub = orders_subscribe_req(
                 market, conftest.walletsPubKeys[trader])
-
+            # ords_sub = ebus.events
             for ordStream in ords_sub:
                 # print(dir(ordStream))
                 for i in range(0, len(ordStream.orders)):
@@ -513,10 +516,20 @@ def CheckOrderOnStream(orders_subscribe_req,
                 # break
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-                # order = Get_Order_ByRef(ordRef)
-                # print(order)
-                # if 'id' in order:
-                #     return order['id']
+                order = Get_Order_ByRef(ordRef)
+                if 'id' in order:
+                    if size and price and tforce and status \
+                            and side and ordtype:
+                        Verify_Order(order, id=order['id'],
+                                     marketId=market,
+                                     partyId=trader,
+                                     size=str(size),
+                                     price=str(price),
+                                     tif=tforce,
+                                     status=status,
+                                     side=side,
+                                     kind=ordtype)
+                    return order['id']
                 assert False, \
                     "Order ref.: {} not found on the stream".format(ordRef)
         return None

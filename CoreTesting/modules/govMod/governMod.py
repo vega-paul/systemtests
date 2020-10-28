@@ -111,7 +111,7 @@ def NewAsset(grpc_stub_trd_data,
     @pytest.mark.asyncio
     async def _NewAsset(proposer, voter, closeTimeOffset=10,
                         enactTimeOffset=12,
-                        voteVal='Y', state='Enacted'):
+                        voteVal='Y', state='Enacted', maxDep=100000000):
         # ENACTED Asset
         ref = conftest.stringRand(15)
         print("Reference for new asset: {}".format(ref))
@@ -130,7 +130,7 @@ def NewAsset(grpc_stub_trd_data,
             sym=sym,
             totalSupply='100000000000',
             decimals=5,
-            maxDeposit=100000000
+            maxDeposit=maxDep
         )
 
         prop_id = GetNewMarketIdFromPropStream(

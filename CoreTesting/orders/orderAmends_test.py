@@ -1859,6 +1859,7 @@ async def test_Amend_GTC_CheckFees(
         seller=traders[1],
         price=param_req[1], size=param_req[2],
         bmkrFee=bmkrFee, binfraFee=binfraFee, bliqFee=bliqFee)
+    time.sleep(5)
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
     assert infrBal == str(param_req[4]), \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(param_req[4], infrBal)
