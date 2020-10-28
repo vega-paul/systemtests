@@ -3,7 +3,7 @@ import pytest
 from CoreTesting import conftest
 from proto.api import trading as trd
 from concurrent.futures import ThreadPoolExecutor
-from proto import events_pb2 as events
+# from proto import events_pb2 as events
 _executor = ThreadPoolExecutor(20)
 
 
