@@ -164,7 +164,6 @@ def test_RejectMarketOrderInAuction(param_req,
     Submitting Market order during an
     Auction period sets them to Rejected.
     """
-    print(param_req)
     oref = Market_Order_Submit(market=pytest.MarketID_Enacted,
                                size=25,
                                side='Sell',
@@ -181,22 +180,10 @@ def test_RejectMarketOrderInAuction(param_req,
         reason=param_req[1],
         tforce=param_req[0],
         ordtype='Market') is not None
-    # time.sleep(5)
-    # order = Get_Order_ByRef(oref)
-    # print(order)
-    # Verify_Order(order,
-    #              marketId=pytest.MarketID_Enacted,
-    #              partyId=traders[0],
-    #              size='25',
-    #              remaining='25',
-    #              tif='FOK',
-    #              status='Rejected',
-    #              side='Sell',
-    #              kind='Market')
 
 
 @pytest.mark.asyncio
-async def test_SubmitGFN_ContTrading(
+async def test_RejectGFNOrders(
         CheckOrderOnStream,
         Limit_Order_Submit,
         GetMarkPrice,
@@ -221,6 +208,19 @@ async def test_SubmitGFN_ContTrading(
         reason='GFNDuringAuction',
         tforce='GFN',
         ordtype='Limit') is not None
+
+
+def test_SubmitNetworkOrderType(PrepSub_Args_Order):
+    """
+    User submits an order where Type is Network
+    Order is rejected.
+    """
+    PrepSub_Args_Order(marketId=pytest.MarketID_Enacted, size=20,
+                       side='Buy',
+                       trader=traders[0],
+                       tif='GTC',
+                       ordType='Network',
+                       errMsg='unauthorized order type')
 
 
 @pytest.mark.asyncio
@@ -498,23 +498,35 @@ async def test_Amend_GFA_to_FOK_IOC(Amend_Order,
                  kind='Limit')
 
 
-def test_Cancel_GFAOrder(CheckOrderOnStream, Limit_Order_Submit,
-                         Cancel_Order):
+@pytest.mark.parametrize("param_req", ['GFA',
+                                       'GTC',
+                                       'GTT'])
+def test_Cancel_AuctionOrder(CheckOrderOnStream,
+                             Limit_Order_Submit,
+                             param_req,
+                             Cancel_Order):
     """
-    User Submits a GFA order.
+    User Submits a valid order during an Auction.
     Order is Active before being Cancelled.
     Order status is set to Cancelled.
     """
-    ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted, size=10,
-                                   price=4000, side='Sell',
-                                   trader=traders[0],
-                                   tforce='GFA')
+    if param_req != 'GTT':
+        ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted, size=10,
+                                       price=4000, side='Sell',
+                                       trader=traders[0],
+                                       tforce=param_req)
+    else:
+        ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted, size=10,
+                                       price=4000, side='Sell',
+                                       trader=traders[0],
+                                       tforce=param_req,
+                                       expireInSecs=120)
     ordId = CheckOrderOnStream(market=pytest.MarketID_Enacted,
                                trader=traders[0],
                                size=10,
                                price=4000, status='Active',
                                ordRef=ord_ref_1,
-                               tforce='GFA',
+                               tforce=param_req,
                                ordtype='Limit')
     assert isinstance(ordId, str)
     time.sleep(2)
@@ -525,7 +537,7 @@ def test_Cancel_GFAOrder(CheckOrderOnStream, Limit_Order_Submit,
                               size=10,
                               price=4000, status='Cancelled',
                               ordRef=ord_ref_1,
-                              tforce='GFA',
+                              tforce=param_req,
                               ordtype='Limit') == ordId
 
 
@@ -678,12 +690,6 @@ async def test_OpenAuction_ContTrade(grpc_stub_trd_data, CheckTrade,
                        side='Buy',
                        trader=traders[0],
                        tforce='GFA')
-
-    # assert CheckMrktDataStream(mdstream_auct_no, markPrice=1,
-    #                            mrktStatus='Auction') is True
-    # assert CheckMrktDataStream(mdstream_auct_no, markPrice=1,
-    #                            openInt=0,
-    #                            mrktStatus='Continuous') is True
     Limit_Order_Submit(market=newMarketId,
                        size=5,
                        price=int(mprice) * 2000,
@@ -744,8 +750,6 @@ async def test_OpenAuction_ContTrade(grpc_stub_trd_data, CheckTrade,
                        asset=pytest.AssetID_Enacted,
                        accType='Infra',
                        balance=20)
-    # time.sleep(3)
-    # assert GetInfraAccountBal(newMarketId) == str(sinfraFee)
     EBusMarketAccounts(ebus,
                        marketId=newMarketId,
                        accType='Liquidity',
@@ -871,6 +875,128 @@ async def test_OpenAuction_MarginCheckFail(
         "There should be no trades for market: {}".format(newMarketId)
 
 
+@pytest.mark.skip("WIP")
+@pytest.mark.asyncio
+async def test_WithdrawAllFundsDuringAuction(
+        grpc_stub_trd_data, CheckTrade,
+        CheckOrderOnStream, wallet_create_auth,
+        Limit_Order_Submit, DepositAsset,
+        NewMarket, CheckMarketData,
+        GetMarkPrice, NewAsset,
+        CheckMarketAcctBal, WithdrawAsset,
+        GetInfraAccountBal, GetPartyAccountBal,
+        CheckOrdersAfterAuctionEnd):
+    """
+    Orders during the Opening Auctions have been placed.
+    Before the auction ends, user withdraw all the funds.
+    """
+    global mdstream
+    global evtsBusStrm
+
+    newAssetId = await NewAsset(traders[0], traders[1])
+    for trader in traders[:4]:
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId=newAssetId,
+                     amount=100000)
+        print(pubKey)
+    newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
+                                  assetId=newAssetId,
+                                  openAuctDur=45)
+    CheckMarketData(marketId=newMarketId, state='OpenAuction')
+    mprice = int(GetMarkPrice(marketId=newMarketId))
+    Limit_Order_Submit(market=newMarketId,
+                       size=5,
+                       price=int(mprice) * 10000,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GFA')
+    ord_ref = Limit_Order_Submit(
+        market=newMarketId, size=5, side='Sell',
+        price=int(mprice) * 10000,
+        trader=traders[1],
+        tforce='GFA')
+    ord_id = CheckOrderOnStream(
+        market=newMarketId,
+        trader=traders[1],
+        ordRef=ord_ref,
+        size=5,
+        side='Sell',
+        status='Active',
+        tforce='GFA',
+        ordtype='Limit')
+
+    Limit_Order_Submit(market=newMarketId,
+                       size=5,
+                       price=int(mprice) * 10000,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GFA')
+    Limit_Order_Submit(
+        market=newMarketId, size=5, side='Sell',
+        price=int(mprice) + 10000,
+        trader=traders[1],
+        tforce='GFA')
+    ord_ref_1 = Limit_Order_Submit(market=newMarketId,
+                                   size=4, price=int(mprice) * 3000,
+                                   side='Buy',
+                                   trader=traders[2],
+                                   tforce='GFA',
+                                   )
+    assert CheckOrderOnStream(market=newMarketId,
+                              trader=traders[2],
+                              size=4,
+                              price=int(mprice) * 3000,
+                              status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GFA',
+                              ordtype='Limit') is not None
+    assert ord_id is not None
+    oref = Limit_Order_Submit(market=newMarketId,
+                              size=3, price=int(mprice) * 3000,
+                              side='Sell',
+                              trader=traders[3],
+                              tforce='GFA')
+    assert CheckOrderOnStream(market=newMarketId,
+                              trader=traders[3],
+                              size=3,
+                              price=int(mprice) * 3000,
+                              status='Active',
+                              remaining=3,
+                              ordRef=oref,
+                              tforce='GFA',
+                              ordtype='Limit') is not None
+    for trader in traders[:4]:
+        accbal = int(GetPartyAccountBal(trader=trader, accType='General',
+                                        asset=newAssetId))
+        if accbal:
+            WithdrawAsset(trader=trader,
+                          assetId=newAssetId,
+                          amount=accbal)
+
+    tstrm = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        trades_subscribe_req,
+                        pytest.MarketID_Enacted,
+                        conftest.walletsPubKeys[traders[0]],
+                        grpc_stub_trd_data)
+    assert CheckTrade(
+        tstrm, sOrdId=ord_id, buyer=traders[0],
+        seller=traders[1],
+        price=10000, size=2) is True
+    CheckOrdersAfterAuctionEnd(pytest.MarketID_Enacted)
+    CheckMarketAcctBal(marketId=pytest.MarketID_Enacted,
+                       acctype='Insurance',
+                       asset=pytest.AssetID_Enacted,
+                       balance='1493')
+    assert GetInfraAccountBal(pytest.AssetID_Enacted) == '0'
+    CheckMarketAcctBal(marketId=pytest.MarketID_Enacted,
+                       acctype='Liquidity',
+                       asset=pytest.AssetID_Enacted,
+                       balance='0')
+
+
 # @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2385")
 @pytest.mark.cls
 @pytest.mark.asyncio
@@ -901,6 +1027,7 @@ async def test_NoCloseOutInOpenAuction(rp_logger, Limit_Order_Submit,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=100)
+    print("5: ", pubKey)
     ruser_x = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_x, conftest.good_pass)
     conftest.walletsPubKeys[ruser_x] = pubKey
@@ -908,6 +1035,7 @@ async def test_NoCloseOutInOpenAuction(rp_logger, Limit_Order_Submit,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=100)
+    print("x: ", pubKey)
     ruser_6 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_6, conftest.good_pass)
     conftest.walletsPubKeys[ruser_6] = pubKey
@@ -950,16 +1078,14 @@ async def test_NoCloseOutInOpenAuction(rp_logger, Limit_Order_Submit,
                        price=100,
                        side='Buy',
                        trader=ruser_10,
-                       tforce='GTT',
-                       expireInSecs=120)
+                       tforce='GFA')
     Limit_Order_Submit(
         market=newMarketId,
         size=5,
         price=100,
         side='Sell',
         trader=ruser_11,
-        tforce='GTT',
-        expireInSecs=120)
+        tforce='GFA')
     time.sleep(3)
     rp_logger.info("Step1. Trade orders at markPrice 150")
     for i in range(0, 2):
@@ -968,33 +1094,33 @@ async def test_NoCloseOutInOpenAuction(rp_logger, Limit_Order_Submit,
                            price=150,
                            side='Buy',
                            trader=ruser_4,
-                           tforce='GTC')
+                           tforce='GFA')
     for i in range(0, 2):
         Limit_Order_Submit(market=newMarketId,
                            size=2,
                            price=150,
                            side='Buy',
                            trader=ruser_5,
-                           tforce='GTC')
+                           tforce='GFA')
         Limit_Order_Submit(market=newMarketId,
                            size=2,
                            price=150,
                            side='Sell',
                            trader=ruser_6,
-                           tforce='GTC')
+                           tforce='GFA')
     for i in range(0, 2):
         Limit_Order_Submit(market=newMarketId,
                            size=2,
                            price=150,
                            side='Buy',
                            trader=ruser_x,
-                           tforce='GTC')
+                           tforce='GFA')
         Limit_Order_Submit(market=newMarketId,
                            size=2,
                            price=150,
                            side='Sell',
                            trader=ruser_y,
-                           tforce='GTC')
+                           tforce='GFA')
     time.sleep(3)
     rp_logger.info("Step2. Trade orders at markPrice 120 "
                    "creating volume for traders closeout")
@@ -1003,7 +1129,7 @@ async def test_NoCloseOutInOpenAuction(rp_logger, Limit_Order_Submit,
                        price=120,
                        side='Buy',
                        trader=ruser_10,
-                       tforce='GTC')
+                       tforce='GFA')
     Market_Order_Submit(market=newMarketId,
                         size=25,
                         side='Sell',

@@ -94,3 +94,8 @@ def test_CheckWithdrawalsForParties(GetWithdrawalsForParty):
             assert wdrawals['withdrawals'][0]['asset'] == \
                    pytest.AssetID_Enacted
             assert wdrawals['withdrawals'][0]['amount'] == '1000'
+
+
+def test_GetNetworkParameters(GetNetworkParams):
+    resp = GetNetworkParams()
+    assert len(resp['networkParameters']) > 0

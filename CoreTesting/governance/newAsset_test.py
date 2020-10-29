@@ -170,6 +170,24 @@ def test_Deposit_BuiltIn_Asset(rp_logger,
                  amount=200)
 
 
+def test_Deposit_ERC20_Asset(rp_logger, FindAssetId,
+                             wallet_create_auth, DepositAsset):
+    """
+    Deposit funds of the ERC20 Asset
+    """
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser,
+                                conftest.good_pass)
+    conftest.walletsPubKeys[ruser] = pubKey
+    vusd_AssetID = FindAssetId(symbol='VUSD5')
+    rp_logger.info("Step1. Deposit 200 for the VUSD5 Asset")
+    print(pubKey)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=vusd_AssetID,
+                 amount=200)
+
+
 def test_Deposit_BuiltIn_Asset_NegAmt(wallet_create_auth, DepositAsset):
     """
     Deposit negative amount funds of the newly created (Enacted) Asset
@@ -434,7 +452,7 @@ async def test_Withdraws_Passed_Builtin(
         WithdrawAsset, GetAccBalance
 ):
     """
-    Deposit funds of the newly created Asset
+    Withdraw funds of the newly created Asset
     that is in state Passed. Funds cannot be withdrawn.
     """
     ruser = conftest.stringRand(10)
@@ -575,7 +593,6 @@ def test_ProposeBuiltIn_NegativeDecimals(
 
 
 def test_ProposeBuiltIn_MaxFaucetAmtZero(
-        grpc_stub_trd_data,
         Exception_NewBuiltInAsset_Proposal
 ):
     """
@@ -740,11 +757,6 @@ async def test_ProposeMarket_InvalidAsset(
     """
     ref = conftest.stringRand(15)
     print(ref)
-    # pprops = await asyncio.get_event_loop(). \
-    #     run_in_executor(_executor,
-    #                     party_proposals_sub,
-    #                     conftest.walletsPubKeys[traders[0]],
-    #                     grpc_stub_trd_data)
     for assetidState in ['Declined', 'Passed', 'Open']:
         assetid = get_test_asset_id(assetidState)
         NewMarket_Proposal_Chain_Submission(

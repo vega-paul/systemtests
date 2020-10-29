@@ -854,8 +854,7 @@ def test_OrdersByPartyId(Limit_Order_Submit,
      [2, 15, 'Buy', traders[2], 'FOK']),
     indirect=True
 )
-def test_OrdersByOrderId(grpc_stub_trd_data,
-                         Limit_Order_Submit,
+def test_OrdersByOrderId(Limit_Order_Submit,
                          CheckOrderOnStream,
                          Get_Order_ById,
                          Verify_Order,
@@ -936,10 +935,6 @@ def test_GetAllParties(grpc_stub_trd_data):
     """
     Retrieves parties by PartyID
     """
-    # for m in range(1000):
-    #     trader = conftest.stringRand(10)
-    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
-    #     conftest.walletsPubKeys[trader] = pubKey
     response = grpc_stub_trd_data.Parties(Empty())
     jsons = json.loads(
         MessageToJson(

@@ -4,6 +4,7 @@ import pytest
 import asyncio
 import time
 import requests
+import datetime
 
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
@@ -1351,9 +1352,9 @@ def test_IdenticalTimestamps_Reject(
         errMsg='failed to prepare a proposal',
         ref=ref,
         tickSize=1,
-        closeTimeOffSec=45,
-        enactTimeOffSec=45,
-        validTimeOffSec=45,
+        closeTimeOffSec=500000,
+        enactTimeOffSec=860000,
+        validTimeOffSec=1,
         ins_code='CRYPTO:GBPUSD/AUG20',
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
@@ -1366,6 +1367,81 @@ def test_IdenticalTimestamps_Reject(
         rmodp_sgm=0.09,
         rmodp_mu=0.1, dec=5
     )
+
+
+@pytest.mark.asyncio
+async def test_InvalidAuctionDuration(Exception_NewMarket_Proposal):
+    """
+    Fails to create a market where Auction duration is not set
+    """
+    ref = conftest.stringRand(15)
+    print(ref)
+
+    Exception_NewMarket_Proposal(
+        trader='pt_1',
+        errMsg='failed to prepare a proposal',
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=500000,
+        enactTimeOffSec=860000,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='BTC',
+        f_maturity='2020-12-30T22:59:59Z',
+        f_asset=pytest.AssetID_Enacted,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5,
+        openAuctDur=605000
+    )
+
+
+@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2511")
+@pytest.mark.asyncio
+async def test_MarketExpiryLessThanCloseTime(
+        grpc_stub_trd_data, EBusGetAllEvents,
+        Exception_NewMarket_Proposal):
+    """
+    Fails to create a market where maturity date for
+    the market is less than closingTime duration.
+    """
+    ref = conftest.stringRand(15)
+    print(ref)
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    now = datetime.datetime.now()
+    t = now + datetime.timedelta(seconds=100)
+    maturity = datetime.datetime.strftime(t, fmt)
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
+                      events.BusEventType.BUS_EVENT_TYPE_VOTE]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList)
+    Exception_NewMarket_Proposal(
+        trader='pt_1',
+        errMsg='failed to prepare a proposal',
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=90,
+        enactTimeOffSec=860000,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='BTC',
+        f_maturity=maturity,
+        f_asset=pytest.AssetID_Enacted,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5,
+        openAuctDur=1
+    )
+    allEvents = EBusGetAllEvents(ebus)
+    print(allEvents)
 
 
 @pytest.mark.asyncio

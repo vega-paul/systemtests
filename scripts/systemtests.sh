@@ -134,7 +134,7 @@ run_test() {
 			set +e
 			pytest "${pytest_opts[@]}" "${testdir}"
 			echo "$?" >"$codefile"
-			set -e
+			# set -e
 		) 2>&1 | tee -a "$pytest_logfile"
 		code="$(cat "$codefile")"
 		rm -f "$codefile"

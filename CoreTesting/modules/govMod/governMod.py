@@ -295,7 +295,10 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                                       rmodp_r,
                                       rmodp_sgm,
                                       rmodp_mu,
-                                      dec
+                                      dec,
+                                      product='Future',
+                                      tmode='Continuous',
+                                      openAuctDur=1
                                       ):
         tags = []
         tags.extend(['asset_class:fx/crypto', 'product:futures'])
@@ -312,6 +315,11 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                 tickSize=str(tickSize))
         else:
             mode = None
+        # if tmode == 'Continuous':
+        #     trdm = mrkt.ContinuousTrading(
+        #         tickSize=str(tickSize))
+        # else:
+        #     trdm = None
         request = trd.PrepareProposalRequest(
             partyID=conftest.walletsPubKeys[trader],
             # reference=stringRand(15),
@@ -342,6 +350,7 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                         decimalPlaces=dec,  # 5,
                         metadata=tags,
                         continuous=mode,
+                        openingAuctionDuration=openAuctDur,
                         priceMonitoringSettings=mrkt.PriceMonitoringSettings(
                             priceMonitoringParameters=[],
                             updateFrequency=60
@@ -538,10 +547,10 @@ def GetVoteCountForParty(grpc_stub_trd_data):
         resp = grpc_stub_trd_data.GetProposalByID(req)
         jsons = json.loads(
             MessageToJson(resp, including_default_value_fields=True))
-        print("json is: ", jsons)
+        # print("json is: ", jsons)
         voteCount = 0
         vl = jsons['data'][vote]
-        print(vl)
+        # print(vl)
         if vl:
             for j in range(0, len(jsons['data'][vote])):
                 voteCount += 1
@@ -579,11 +588,6 @@ def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
     def _GetNewMarketIdFromPropStream(stream=None,
                                       ref=None,
                                       state=None):
-        # # print("Next: ", stream.next)
-        # print("Done: ", stream.done())
-        # print("Running: ", stream.running())
-        # # print("Result: ", stream.result)
-        # print("Active: ", stream.is_active())
         for pprop in stream:
             # print('New Market prop Event is: ', pprop)
             evts = pprop.events
@@ -788,3 +792,14 @@ def Exception_NewBuiltInAsset_Proposal(grpc_stub_trd,
         assert errMsg in str(e_info.value)
 
     return _ExceptionNewAsset_Proposal
+
+
+@pytest.fixture(scope='module')
+def GetNetworkParams(grpc_stub_trd_data):
+    def _GetNetworkParams():
+        req = trd.NetworkParametersRequest()
+        resp = grpc_stub_trd_data.NetworkParameters(req)
+        jsons = json.loads(
+            MessageToJson(resp, including_default_value_fields=True))
+        return jsons
+    return _GetNetworkParams

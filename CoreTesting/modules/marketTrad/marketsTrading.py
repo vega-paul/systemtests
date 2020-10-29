@@ -5,7 +5,7 @@ from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
 from CoreTesting import conftest
 import time
-
+from proto import events_pb2 as events
 from proto.api import (
     trading as trd
 )
@@ -790,6 +790,40 @@ def GetFeeFactorForMarket(grpc_stub_trd_data):
         return None
 
     return _GetFeeFactorForMarket
+
+
+@pytest.fixture(scope='module')
+def GetAccBalListFromEBus():
+    def _FindAccountBalInEBus(eventsList=None, marketId='!',
+                              asset=None, accType=None, owner=None,
+                              ):
+        balList = []
+        accEvtsList = [x for x in eventsList if x.type ==
+                       events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
+        if accEvtsList:
+            for i in range(0, len(accEvtsList)):
+                # print(accEvtsList[i])
+                if accEvtsList[i].account.marketID == marketId:
+                    if owner:
+                        # print(owner)
+                        if accEvtsList[i].account.owner != owner:
+                            continue
+                        # print(asset)
+                        # print(conftest.accTypeStrD.get(accType))
+                        # print(accEvtsList[i].account.type)
+                    if accEvtsList[i].account.asset == asset and \
+                            accEvtsList[i].account.type == \
+                            conftest.accTypeDict.get(accType):
+                        balList.append(accEvtsList[i].account.balance)
+            if balList:
+                return balList
+            else:
+                assert False, "No events found that match filter"
+        else:
+            assert False, "No events of type: BUS_EVENT_TYPE_ACCOUNT found"
+        return None
+
+    return _FindAccountBalInEBus
 
 
 @pytest.fixture(scope='module')

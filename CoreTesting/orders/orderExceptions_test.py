@@ -851,7 +851,6 @@ def test_NoWash_DifferentMarkets(Limit_Order_Submit,
     and Sell order on another market.
     Both orders are Active (no Wash Trade).
     """
-    # mprice = GetMarkPrice(pytest.MrktID_Enacted)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                    size=5,
                                    price=100,
@@ -918,6 +917,7 @@ def test_AmendGTC_IOC_FOK_Order(
 ):
     """
     Trader attempts to amend order from GTC->IOC/FOK.
+    Orders cannot be amended.
     """
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                    size=1,
@@ -995,3 +995,54 @@ def test_AmendGTT_IOC_FOK_Order(
                  tif='GTT',
                  side='Buy',
                  kind='Limit')
+
+
+@pytest.mark.asyncio
+async def test_OpenAuction_InvalidGTTOrders(
+        GetTradesForMarket,
+        Limit_Order_Submit_Exception,
+        NewMarket,
+        CheckMarketData,
+):
+    """
+    Orders from OpenAuction are not valid orders.
+    There are no trades on Uncrossing.
+    """
+    newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
+                                  assetId=pytest.AssetID_Enacted,
+                                  openAuctDur=20)
+    CheckMarketData(marketId=newMarketId, state='OpenAuction')
+
+    Limit_Order_Submit_Exception(market=newMarketId,
+                                 size=5,
+                                 price=22000, side='Buy',
+                                 trader=traders[0],
+                                 tforce='GFA',
+                                 expireInSecs=120,
+                                 errMsg="non GTT order with expiry")
+    Limit_Order_Submit_Exception(market=newMarketId,
+                                 size=5,
+                                 price=22000, side='Buy',
+                                 trader=traders[0],
+                                 tforce='GFN',
+                                 expireInSecs=120,
+                                 errMsg="non GTT order with expiry")
+    Limit_Order_Submit_Exception(market=newMarketId,
+                                 size=5,
+                                 price=22000, side='Buy',
+                                 trader=traders[0],
+                                 tforce='IOC',
+                                 expireInSecs=120,
+                                 errMsg="non GTT order with expiry")
+    Limit_Order_Submit_Exception(market=newMarketId,
+                                 size=5,
+                                 price=22000, side='Buy',
+                                 trader=traders[0],
+                                 tforce='FOK',
+                                 expireInSecs=120,
+                                 errMsg="non GTT order with expiry")
+    time.sleep(20)
+    CheckMarketData(marketId=newMarketId, state='Continuous')
+    trades = GetTradesForMarket(newMarketId)
+    assert len(trades) == 0, \
+        "There should be no trades for market: {}".format(newMarketId)
