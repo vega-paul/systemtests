@@ -7,9 +7,9 @@ if ! test -n "${DRONE:-}" ; then
 fi
 
 # Run all system-tests on PRs to master. Run a limited set of tests otherwise.
-file_limit_opts=("-f" ".")
+dir_limit_opts=()
 if test "$DRONE_TARGET_BRANCH" '!=' master ; then
-	file_limit_opts=("-f" "bvt")
+	dir_limit_opts=("-d" "bvt")
 fi
 
 # Run system-tests, using previously built executable with custom Governance parameters.
@@ -17,7 +17,7 @@ codefile="$(mktemp)"
 logfile="$(mktemp)"
 (
 	/usr/local/bin/systemtests.sh \
-		"${file_limit_opts[@]}" \
+		"${dir_limit_opts[@]}" \
 		-x "$PWD/cmd/vega/vega-linux-amd64" \
 		-v all
 	echo "$?" >"$codefile"

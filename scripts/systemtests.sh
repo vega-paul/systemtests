@@ -68,11 +68,10 @@ kill_proc() {
 }
 
 run_test() {
-	local code
-	local codefile
+	local code codefile testdir
 
-	testfile="$1"
-	echo -e "\n\n=== Begin $testfile ==="
+	testdir="${1:?}"
+	echo -e "\n\n=== Begin $testdir ==="
 
 	# reinit vega+tendermint
 	rm -rf "$veganode_dir" "$tendermint_dir" "$vegaimport_dir"
@@ -124,30 +123,21 @@ run_test() {
 	done
 
 	if test "$runtest" == yes ; then
-	  rm -rf "$test_reports_dir" && mkdir -p "$test_reports_dir" # dir must exist
+		rm -rf "$test_reports_dir" && mkdir -p "$test_reports_dir" # dir must exist
 		# run test
 		codefile="$(mktemp)"
 		(
 			pytest_opts=()
 			pytest_opts+=("${pytest_mark_opts[@]}")
-      pytest_opts+=("-v" "-n" "auto" "--instafail" "--dist" "loadfile" "--junitxml" "$test_reports_dir/system-test-results.xml")
-			echo "Running: pytest ${pytest_opts[*]} $testfile"
+			pytest_opts+=("-v" "-n" "auto" "--instafail" "--dist" "loadfile" "--junitxml" "$test_reports_dir/system-test-results.xml")
+			echo "Running: pytest ${pytest_opts[*]} $testdir"
 			set +e
-			pytest "${pytest_opts[@]}" "${testfile}"
+			pytest "${pytest_opts[@]}" "${testdir}"
 			echo "$?" >"$codefile"
 			set -e
 		) 2>&1 | tee -a "$pytest_logfile"
 		code="$(cat "$codefile")"
 		rm -f "$codefile"
-#		if test "$code" -gt 0 ; then
-#			echo "pytest exited with code $code"
-#			if test "$code" == 5 ; then
-#				echo "pytest exits with code 5 if no tests were collected for a file, or all tests were deselected using: pytest -m somemark"
-#				echo "see also https://docs.pytest.org/en/stable/usage.html#possible-exit-codes"
-#				echo "Grudgingly ignoring pytest exit code 5 for $testfile."
-#				code=0
-#			fi
-#		fi
 	else
 		stats="$(curl -s http://localhost:3003/statistics)"
 		echo "Latest stats: $stats"
@@ -189,7 +179,7 @@ run_test() {
 	kill_proc "$tendermint_pidfile"
 	kill_proc "$vegafaucet_pidfile"
 
-	echo -e "=== End $testfile ($code) ==="
+	echo -e "=== End $testdir ($code) ==="
 	return "$code"
 }
 
@@ -208,33 +198,21 @@ run_tests() {
 
 	codefile="$(mktemp)"
 	echo 0 >"$codefile"
-	if [ -n "$file_regex" ]; then
-	  file_regex="/""$file_regex"
-	  dir_arr=($(ls -R /CoreTesting | grep -v pycache | grep -E "$file_regex" | sed 's/.$//'))
-	  if [ "${#dir_arr[@]}" -gt 0 ]; then
-	    run_test "${dir_arr[@]}"
-	  else
-	    echo "No directories with tests found when searching: $file_regex in system-tests"
-	    exit 1
-	  fi
-	else
-	  run_test /CoreTesting
-	fi
-#	find /CoreTesting /rest -path /CoreTesting/devnet -prune -o -name '*_test.py' -print | grep -E "$file_regex" | sort | while read -r filename
-#	do
-#    code=0
-#		if ! run_test "$filename" ; then
-#			code=1
-#		fi
-#		echo "$code" >"$codefile"
-#	done
 
-	#fi
+	mapfile -t dir_arr < <(find /CoreTesting -type d -and -name "$dir_glob")
+	if [ "${#dir_arr[@]}" -gt 0 ]; then
+		for testdir in "${dir_arr[@]}" ; do
+			run_test "$testdir"
+		done
+	else
+		echo "No directories found when searching with glob: $dir_glob"
+		return 1
+	fi
+
 	code="$(cat "$codefile")"
 	rm -f "$codefile"
 	echo -e "\n\n=== Test summary ==="
-	# grep --text -E '(^__|\[[1 ][0-9][0-9]%\]$)' "$pytest_logfile" | tr -d _
-	grep -E '::.*' "$pytest_logfile"
+	grep :: "$pytest_logfile"
 	return "$code"
 }
 
@@ -282,9 +260,8 @@ init_vegatendermint() {
 
 	# Write default vega app_state to tendermint genesis file
 	genesis_json="$tendermint_dir/config/genesis.json"
-	# "$vega" genesis --in-place "$genesis_json"
 	"$vega" genesis \
-                --in-place \
+		--in-place \
 		--tm-root="$tendermint_dir" \
 		--vega-wallet-path="$vegaimport_dir/$chainwallet_vega_name" \
 		--vega-wallet-passphrase="$chainwallet_vega_passphrase"
@@ -342,7 +319,7 @@ init_vegatendermint() {
 }
 EOF
 	override --file "$genesis_json" --override "$vega_genesis_override_json"
-if test "$(jq -Mr '.app_state.network_parameters."governance.proposal.market.minClose"' "$genesis_json")" '!=' "5s" ; then
+	if test "$(jq -Mr '.app_state.network_parameters."governance.proposal.market.minClose"' "$genesis_json")" '!=' "5s" ; then
 		echo "Error: Failed to inject custom app_state."
 		exit 1
 	fi
@@ -377,8 +354,9 @@ init_vegafaucet() {
 }
 
 parse_args() {
+	default_dir_glob=/CoreTesting
 	# set defaults
-	file_regex="."
+	dir_glob=""
 	pytest_mark_opts=()
 	sleep_after_fail=no
 	verbose_kill=""
@@ -390,10 +368,10 @@ parse_args() {
 	allowed_vars=("kill" "vegainit" "vegawait")
 	allowed_vars_regex="^(all$(for v in "${allowed_vars[@]}" ; do echo -n "|$v" ; done))$"
 
-	while getopts 'f:m:s:v:x:zh' flag; do
+	while getopts 'd:m:s:v:x:zh' flag; do
 		case "$flag" in
-		f)
-			file_regex="$OPTARG"
+		d)
+			dir_glob="$OPTARG"
 			;;
 		m)
 			pytest_mark_opts=("-m" "$OPTARG")
@@ -425,7 +403,7 @@ parse_args() {
 		h)
 			echo "Command line arguments:"
 			echo
-			echo "    -f regex          Run only pytest directories that match regex. Default: \".\" (i.e. run all pytest files)"
+			echo "    -d glob           Run pytest in directories that match the glob. Default: /CoreTesting (i.e. run everything)"
 			echo "    -m somemark       (Optional) Use specified pytest mark (See @pytest.mark.somemark in py files)"
 			echo "    -v thing          Make \"thing\" verbose"
 			echo "    -s thing          Make \"thing\" silent"
@@ -445,6 +423,10 @@ parse_args() {
 			;;
 		esac
 	done
+
+	if test -z "$dir_glob" ; then
+		dir_glob="$default_dir_glob"
+	fi
 
 	if ! test -x "$vega" ; then
 		echo "File not found or not executable: $vega"
