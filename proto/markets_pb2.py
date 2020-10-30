@@ -19,7 +19,7 @@ DESCRIPTOR = _descriptor.FileDescriptor(
   syntax='proto3',
   serialized_options=b'Z\037code.vegaprotocol.io/vega/proto',
   create_key=_descriptor._internal_create_key,
-  serialized_pb=b'\n\x13proto/markets.proto\x12\x04vega\"3\n\x0f\x41uctionDuration\x12\x10\n\x08\x64uration\x18\x01 \x01(\x03\x12\x0e\n\x06volume\x18\x02 \x01(\x04\"%\n\x11\x43ontinuousTrading\x12\x10\n\x08tickSize\x18\x01 \x01(\t\"7\n\x0f\x44iscreteTrading\x12\x12\n\ndurationNs\x18\x01 \x01(\x03\x12\x10\n\x08tickSize\x18\x02 \x01(\t\"a\n\x06\x46uture\x12\x10\n\x08maturity\x18\x01 \x01(\t\x12\r\n\x05\x61sset\x18\x02 \x01(\t\x12,\n\rethereumEvent\x18\x64 \x01(\x0b\x32\x13.vega.EthereumEventH\x00\x42\x08\n\x06oracle\"A\n\rEthereumEvent\x12\x12\n\ncontractID\x18\x01 \x01(\t\x12\r\n\x05\x65vent\x18\x02 \x01(\t\x12\r\n\x05value\x18\x03 \x01(\x04\"\"\n\x12InstrumentMetadata\x12\x0c\n\x04tags\x18\x01 \x03(\t\"\xca\x01\n\nInstrument\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0c\n\x04\x63ode\x18\x02 \x01(\t\x12\x0c\n\x04name\x18\x03 \x01(\t\x12\x10\n\x08\x62\x61seName\x18\x04 \x01(\t\x12\x11\n\tquoteName\x18\x05 \x01(\t\x12*\n\x08metadata\x18\x06 \x01(\x0b\x32\x18.vega.InstrumentMetadata\x12\x18\n\x10initialMarkPrice\x18\x07 \x01(\x04\x12\x1e\n\x06\x66uture\x18\x64 \x01(\x0b\x32\x0c.vega.FutureH\x00\x42\t\n\x07product\"l\n\x12LogNormalRiskModel\x12\x1d\n\x15riskAversionParameter\x18\x01 \x01(\x01\x12\x0b\n\x03tau\x18\x02 \x01(\x01\x12*\n\x06params\x18\x03 \x01(\x0b\x32\x1a.vega.LogNormalModelParams\"<\n\x14LogNormalModelParams\x12\n\n\x02mu\x18\x01 \x01(\x01\x12\t\n\x01r\x18\x02 \x01(\x01\x12\r\n\x05sigma\x18\x03 \x01(\x01\":\n\x0fSimpleRiskModel\x12\'\n\x06params\x18\x01 \x01(\x0b\x32\x17.vega.SimpleModelParams\"d\n\x11SimpleModelParams\x12\x12\n\nfactorLong\x18\x01 \x01(\x01\x12\x13\n\x0b\x66\x61\x63torShort\x18\x02 \x01(\x01\x12\x11\n\tmaxMoveUp\x18\x03 \x01(\x01\x12\x13\n\x0bminMoveDown\x18\x04 \x01(\x01\"W\n\x0eScalingFactors\x12\x13\n\x0bsearchLevel\x18\x01 \x01(\x01\x12\x15\n\rinitialMargin\x18\x02 \x01(\x01\x12\x19\n\x11\x63ollateralRelease\x18\x03 \x01(\x01\"@\n\x10MarginCalculator\x12,\n\x0escalingFactors\x18\x01 \x01(\x0b\x32\x14.vega.ScalingFactors\"\xe3\x01\n\x12TradableInstrument\x12$\n\ninstrument\x18\x01 \x01(\x0b\x32\x10.vega.Instrument\x12\x30\n\x10marginCalculator\x18\x02 \x01(\x0b\x32\x16.vega.MarginCalculator\x12\x36\n\x12logNormalRiskModel\x18\x64 \x01(\x0b\x32\x18.vega.LogNormalRiskModelH\x00\x12\x30\n\x0fsimpleRiskModel\x18\x65 \x01(\x0b\x32\x15.vega.SimpleRiskModelH\x00\x42\x0b\n\triskModel\"O\n\nFeeFactors\x12\x10\n\x08makerFee\x18\x01 \x01(\t\x12\x19\n\x11infrastructureFee\x18\x02 \x01(\t\x12\x14\n\x0cliquidityFee\x18\x03 \x01(\t\")\n\x04\x46\x65\x65s\x12!\n\x07\x66\x61\x63tors\x18\x01 \x01(\x0b\x32\x10.vega.FeeFactors\"[\n\x19PriceMonitoringParameters\x12\x0f\n\x07horizon\x18\x01 \x01(\x03\x12\x13\n\x0bprobability\x18\x02 \x01(\x01\x12\x18\n\x10\x61uctionExtension\x18\x03 \x01(\x03\"v\n\x17PriceMonitoringSettings\x12\x42\n\x19priceMonitoringParameters\x18\x01 \x03(\x0b\x32\x1f.vega.PriceMonitoringParameters\x12\x17\n\x0fupdateFrequency\x18\x02 \x01(\x03\"\xd3\x02\n\x06Market\x12\n\n\x02id\x18\x01 \x01(\t\x12\x34\n\x12tradableInstrument\x18\x02 \x01(\x0b\x32\x18.vega.TradableInstrument\x12\x15\n\rdecimalPlaces\x18\x03 \x01(\x04\x12\x18\n\x04\x66\x65\x65s\x18\x04 \x01(\x0b\x32\n.vega.Fees\x12-\n\x0eopeningAuction\x18\x05 \x01(\x0b\x32\x15.vega.AuctionDuration\x12-\n\ncontinuous\x18\x64 \x01(\x0b\x32\x17.vega.ContinuousTradingH\x00\x12)\n\x08\x64iscrete\x18\x65 \x01(\x0b\x32\x15.vega.DiscreteTradingH\x00\x12>\n\x17priceMonitoringSettings\x18\x06 \x01(\x0b\x32\x1d.vega.PriceMonitoringSettingsB\r\n\x0btradingModeB!Z\x1f\x63ode.vegaprotocol.io/vega/protob\x06proto3'
+  serialized_pb=b'\n\x13proto/markets.proto\x12\x04vega\"3\n\x0f\x41uctionDuration\x12\x10\n\x08\x64uration\x18\x01 \x01(\x03\x12\x0e\n\x06volume\x18\x02 \x01(\x04\"%\n\x11\x43ontinuousTrading\x12\x10\n\x08tickSize\x18\x01 \x01(\t\"7\n\x0f\x44iscreteTrading\x12\x12\n\ndurationNs\x18\x01 \x01(\x03\x12\x10\n\x08tickSize\x18\x02 \x01(\t\"a\n\x06\x46uture\x12\x10\n\x08maturity\x18\x01 \x01(\t\x12\r\n\x05\x61sset\x18\x02 \x01(\t\x12,\n\rethereumEvent\x18\x64 \x01(\x0b\x32\x13.vega.EthereumEventH\x00\x42\x08\n\x06oracle\"A\n\rEthereumEvent\x12\x12\n\ncontractID\x18\x01 \x01(\t\x12\r\n\x05\x65vent\x18\x02 \x01(\t\x12\r\n\x05value\x18\x03 \x01(\x04\"\"\n\x12InstrumentMetadata\x12\x0c\n\x04tags\x18\x01 \x03(\t\"\xb8\x01\n\nInstrument\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0c\n\x04\x63ode\x18\x02 \x01(\t\x12\x0c\n\x04name\x18\x03 \x01(\t\x12\x11\n\tquoteName\x18\x04 \x01(\t\x12*\n\x08metadata\x18\x05 \x01(\x0b\x32\x18.vega.InstrumentMetadata\x12\x18\n\x10initialMarkPrice\x18\x06 \x01(\x04\x12\x1e\n\x06\x66uture\x18\x64 \x01(\x0b\x32\x0c.vega.FutureH\x00\x42\t\n\x07product\"l\n\x12LogNormalRiskModel\x12\x1d\n\x15riskAversionParameter\x18\x01 \x01(\x01\x12\x0b\n\x03tau\x18\x02 \x01(\x01\x12*\n\x06params\x18\x03 \x01(\x0b\x32\x1a.vega.LogNormalModelParams\"<\n\x14LogNormalModelParams\x12\n\n\x02mu\x18\x01 \x01(\x01\x12\t\n\x01r\x18\x02 \x01(\x01\x12\r\n\x05sigma\x18\x03 \x01(\x01\":\n\x0fSimpleRiskModel\x12\'\n\x06params\x18\x01 \x01(\x0b\x32\x17.vega.SimpleModelParams\"d\n\x11SimpleModelParams\x12\x12\n\nfactorLong\x18\x01 \x01(\x01\x12\x13\n\x0b\x66\x61\x63torShort\x18\x02 \x01(\x01\x12\x11\n\tmaxMoveUp\x18\x03 \x01(\x01\x12\x13\n\x0bminMoveDown\x18\x04 \x01(\x01\"W\n\x0eScalingFactors\x12\x13\n\x0bsearchLevel\x18\x01 \x01(\x01\x12\x15\n\rinitialMargin\x18\x02 \x01(\x01\x12\x19\n\x11\x63ollateralRelease\x18\x03 \x01(\x01\"@\n\x10MarginCalculator\x12,\n\x0escalingFactors\x18\x01 \x01(\x0b\x32\x14.vega.ScalingFactors\"\xe3\x01\n\x12TradableInstrument\x12$\n\ninstrument\x18\x01 \x01(\x0b\x32\x10.vega.Instrument\x12\x30\n\x10marginCalculator\x18\x02 \x01(\x0b\x32\x16.vega.MarginCalculator\x12\x36\n\x12logNormalRiskModel\x18\x64 \x01(\x0b\x32\x18.vega.LogNormalRiskModelH\x00\x12\x30\n\x0fsimpleRiskModel\x18\x65 \x01(\x0b\x32\x15.vega.SimpleRiskModelH\x00\x42\x0b\n\triskModel\"O\n\nFeeFactors\x12\x10\n\x08makerFee\x18\x01 \x01(\t\x12\x19\n\x11infrastructureFee\x18\x02 \x01(\t\x12\x14\n\x0cliquidityFee\x18\x03 \x01(\t\")\n\x04\x46\x65\x65s\x12!\n\x07\x66\x61\x63tors\x18\x01 \x01(\x0b\x32\x10.vega.FeeFactors\"[\n\x19PriceMonitoringParameters\x12\x0f\n\x07horizon\x18\x01 \x01(\x03\x12\x13\n\x0bprobability\x18\x02 \x01(\x01\x12\x18\n\x10\x61uctionExtension\x18\x03 \x01(\x03\"v\n\x17PriceMonitoringSettings\x12\x42\n\x19priceMonitoringParameters\x18\x01 \x03(\x0b\x32\x1f.vega.PriceMonitoringParameters\x12\x17\n\x0fupdateFrequency\x18\x02 \x01(\x03\"\xd3\x02\n\x06Market\x12\n\n\x02id\x18\x01 \x01(\t\x12\x34\n\x12tradableInstrument\x18\x02 \x01(\x0b\x32\x18.vega.TradableInstrument\x12\x15\n\rdecimalPlaces\x18\x03 \x01(\x04\x12\x18\n\x04\x66\x65\x65s\x18\x04 \x01(\x0b\x32\n.vega.Fees\x12-\n\x0eopeningAuction\x18\x05 \x01(\x0b\x32\x15.vega.AuctionDuration\x12-\n\ncontinuous\x18\x64 \x01(\x0b\x32\x17.vega.ContinuousTradingH\x00\x12)\n\x08\x64iscrete\x18\x65 \x01(\x0b\x32\x15.vega.DiscreteTradingH\x00\x12>\n\x17priceMonitoringSettings\x18\x06 \x01(\x0b\x32\x1d.vega.PriceMonitoringSettingsB\r\n\x0btradingModeB!Z\x1f\x63ode.vegaprotocol.io/vega/protob\x06proto3'
 )
 
 
@@ -294,35 +294,28 @@ _INSTRUMENT = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='baseName', full_name='vega.Instrument.baseName', index=3,
+      name='quoteName', full_name='vega.Instrument.quoteName', index=3,
       number=4, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='quoteName', full_name='vega.Instrument.quoteName', index=4,
-      number=5, type=9, cpp_type=9, label=1,
-      has_default_value=False, default_value=b"".decode('utf-8'),
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='metadata', full_name='vega.Instrument.metadata', index=5,
-      number=6, type=11, cpp_type=10, label=1,
+      name='metadata', full_name='vega.Instrument.metadata', index=4,
+      number=5, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='initialMarkPrice', full_name='vega.Instrument.initialMarkPrice', index=6,
-      number=7, type=4, cpp_type=4, label=1,
+      name='initialMarkPrice', full_name='vega.Instrument.initialMarkPrice', index=5,
+      number=6, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='future', full_name='vega.Instrument.future', index=7,
+      name='future', full_name='vega.Instrument.future', index=6,
       number=100, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -346,7 +339,7 @@ _INSTRUMENT = _descriptor.Descriptor(
     fields=[]),
   ],
   serialized_start=381,
-  serialized_end=583,
+  serialized_end=565,
 )
 
 
@@ -391,8 +384,8 @@ _LOGNORMALRISKMODEL = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=585,
-  serialized_end=693,
+  serialized_start=567,
+  serialized_end=675,
 )
 
 
@@ -437,8 +430,8 @@ _LOGNORMALMODELPARAMS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=695,
-  serialized_end=755,
+  serialized_start=677,
+  serialized_end=737,
 )
 
 
@@ -469,8 +462,8 @@ _SIMPLERISKMODEL = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=757,
-  serialized_end=815,
+  serialized_start=739,
+  serialized_end=797,
 )
 
 
@@ -522,8 +515,8 @@ _SIMPLEMODELPARAMS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=817,
-  serialized_end=917,
+  serialized_start=799,
+  serialized_end=899,
 )
 
 
@@ -568,8 +561,8 @@ _SCALINGFACTORS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=919,
-  serialized_end=1006,
+  serialized_start=901,
+  serialized_end=988,
 )
 
 
@@ -600,8 +593,8 @@ _MARGINCALCULATOR = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1008,
-  serialized_end=1072,
+  serialized_start=990,
+  serialized_end=1054,
 )
 
 
@@ -658,8 +651,8 @@ _TRADABLEINSTRUMENT = _descriptor.Descriptor(
       create_key=_descriptor._internal_create_key,
     fields=[]),
   ],
-  serialized_start=1075,
-  serialized_end=1302,
+  serialized_start=1057,
+  serialized_end=1284,
 )
 
 
@@ -704,8 +697,8 @@ _FEEFACTORS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1304,
-  serialized_end=1383,
+  serialized_start=1286,
+  serialized_end=1365,
 )
 
 
@@ -736,8 +729,8 @@ _FEES = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1385,
-  serialized_end=1426,
+  serialized_start=1367,
+  serialized_end=1408,
 )
 
 
@@ -782,8 +775,8 @@ _PRICEMONITORINGPARAMETERS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1428,
-  serialized_end=1519,
+  serialized_start=1410,
+  serialized_end=1501,
 )
 
 
@@ -821,8 +814,8 @@ _PRICEMONITORINGSETTINGS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1521,
-  serialized_end=1639,
+  serialized_start=1503,
+  serialized_end=1621,
 )
 
 
@@ -907,8 +900,8 @@ _MARKET = _descriptor.Descriptor(
       create_key=_descriptor._internal_create_key,
     fields=[]),
   ],
-  serialized_start=1642,
-  serialized_end=1981,
+  serialized_start=1624,
+  serialized_end=1963,
 )
 
 _FUTURE.fields_by_name['ethereumEvent'].message_type = _ETHEREUMEVENT

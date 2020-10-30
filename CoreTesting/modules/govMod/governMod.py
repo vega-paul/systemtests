@@ -227,7 +227,7 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                             code=ins_code,  # 'CRYPTO:GBPUSD/AUG20',
                             name=ins_name,
                             # ins_name,  # 'Aug 2020 GBP vs USD future',
-                            baseName=ins_base,  # 'GBP',
+                            # baseName=ins_base,  # 'GBP',
                             quoteName=ins_quote,  # 'USD',
                             future=fut),  # 'VUSD',
                         logNormal=mrkt.LogNormalRiskModel(
@@ -336,7 +336,7 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                         instrument=gov.InstrumentConfiguration(
                             code=ins_code,  # 'CRYPTO:GBPUSD/AUG20',
                             name=ins_name,  # 'Aug 2020 GBP vs USD future',
-                            baseName=ins_base,  # 'GBP',
+                            # baseName=ins_base,  # 'GBP',
                             quoteName=ins_quote,  # 'USD',
                             future=fut),
                         logNormal=mrkt.LogNormalRiskModel(
