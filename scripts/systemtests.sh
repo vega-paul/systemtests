@@ -354,7 +354,7 @@ init_vegafaucet() {
 }
 
 parse_args() {
-	default_dir_glob=/CoreTesting
+	default_dir_glob=CoreTesting
 	# set defaults
 	dir_glob=""
 	pytest_mark_opts=()
