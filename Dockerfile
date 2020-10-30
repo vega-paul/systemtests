@@ -1,4 +1,4 @@
-FROM docker.pkg.github.com/vegaprotocol/devops-infra/tendermint:v0.33.5-b8b50733 AS tendermint
+FROM docker.pkg.github.com/vegaprotocol/devops-infra/tendermint:v0.33.8 AS tendermint
 
 FROM docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline:latest AS cipipeline
 
