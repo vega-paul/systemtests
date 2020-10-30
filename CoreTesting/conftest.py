@@ -49,7 +49,8 @@ ENVS = {
         "grpc_node": "n04.d.vega.xyz:3002",
         "gql_node": "https://n04.d.vega.xyz:3004/query",
         "walletserver": "https://wallet.d.vega.xyz",
-        "faucetserver": "https://faucet.d.vega.xyz"
+        "faucetserver": "https://faucet.d.vega.xyz",
+        "walletpass": "DCBAabcd1357#*%^"
     },
     "stagnet": {
         "grpc_node": "n04.s.vega.xyz:3002",
@@ -61,7 +62,8 @@ ENVS = {
         "grpc_node": "127.0.0.1:3002",
         "gql_node": "http://127.0.0.1:3004/query",
         "walletserver": "http://127.0.0.1:1789",
-        "faucetserver": "http://127.0.0.1:1790"
+        "faucetserver": "http://127.0.0.1:1790",
+        "walletpass": "Password1$"
     }
 }
 
@@ -69,7 +71,7 @@ ENV = "local"
 
 walletsPubKeys = {}
 orders = {}
-good_pass = "Password1$"
+good_pass = ENVS[ENV]['walletpass']
 bad_pass = "Iambad1$"
 
 statusDict = {

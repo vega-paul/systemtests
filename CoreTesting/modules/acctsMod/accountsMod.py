@@ -143,7 +143,8 @@ def CheckMarketAcctBal(grpc_stub_trd_data):
                     assert jsons['accounts'][i]['balance'] == str(int(balance))
                     return
             time.sleep(1)
-        assert checked, "{} account found for market: {}".format(
+        print("MarketAccounts: ", jsons)
+        assert checked, "{} account not found for market: {}".format(
           acctype, marketId
         )
 

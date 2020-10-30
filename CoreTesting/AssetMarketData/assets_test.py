@@ -1,13 +1,9 @@
 import pytest
 import asyncio
 from CoreTesting import conftest
-from proto.api import trading as trd
 from concurrent.futures import ThreadPoolExecutor
 
 _executor = ThreadPoolExecutor(2)
-
-vt_req = trd.VegaTimeResponse()
-pytest.MrktID_Enacted = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 
 
 def pytest_namespace():
@@ -81,7 +77,6 @@ def test_CheckDepositsForParties(GetDepositsForParty):
 
 
 # TO DO: verify expiry and withdrawn fields
-
 def test_CheckWithdrawalsForParties(GetWithdrawalsForParty):
     for trader in traders[3:]:
         wdrawals = GetWithdrawalsForParty(trader)
@@ -98,4 +93,5 @@ def test_CheckWithdrawalsForParties(GetWithdrawalsForParty):
 
 def test_GetNetworkParameters(GetNetworkParams):
     resp = GetNetworkParams()
+    print(resp)
     assert len(resp['networkParameters']) > 0

@@ -170,6 +170,7 @@ def test_Deposit_BuiltIn_Asset(rp_logger,
                  amount=200)
 
 
+@pytest.mark.skip("WIP")
 def test_Deposit_ERC20_Asset(rp_logger, FindAssetId,
                              wallet_create_auth, DepositAsset):
     """

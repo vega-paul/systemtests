@@ -157,7 +157,7 @@ def test_Markets(rp_logger, grpc_stub_trd_data):
         rp_logger.info("Step2. Iterate through the Markets and validate"
                        "data structure")
         for i in range(0, len(jsons['markets'])):
-            # print(jsons['markets'][i])
+            print(jsons['markets'][i])
             assert ('id' in jsons['markets'][i])
             assert ('tradableInstrument' in
                     jsons['markets'][i])
@@ -681,7 +681,7 @@ def test_PartiallyFilledGTC(
                               ordRef=ord_ref_1,
                               tforce='GTC',
                               ordtype='Limit') is not None
-    time.sleep(2)
+    time.sleep(4)
     AssertMarkPrice(pytest.MarketID_Enacted, '3000')
 
 

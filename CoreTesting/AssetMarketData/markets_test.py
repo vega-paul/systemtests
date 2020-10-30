@@ -149,8 +149,8 @@ def test_Markets(grpc_stub_trd_data):
                     jsons['markets'][i]['tradableInstrument']['instrument'])
             assert ('name' in
                     jsons['markets'][i]['tradableInstrument']['instrument'])
-            assert ('baseName' in
-                    jsons['markets'][i]['tradableInstrument']['instrument'])
+            # assert ('baseName' in
+            #        jsons['markets'][i]['tradableInstrument']['instrument'])
             assert ('quoteName' in
                     jsons['markets'][i]['tradableInstrument']['instrument'])
             assert ('metadata' in
@@ -359,9 +359,9 @@ def test_GetMarketsByID(grpc_stub_trd_data):
             assert ('code' in
                     jsons['market']['tradableInstrument']
                     ['instrument'])
-            assert ('baseName' in
-                    jsons['market']['tradableInstrument']
-                    ['instrument'])
+            # assert ('baseName' in
+            #        jsons['market']['tradableInstrument']
+            #        ['instrument'])
             assert ('quoteName' in
                     jsons['market']['tradableInstrument']
                     ['instrument'])

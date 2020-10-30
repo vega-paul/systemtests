@@ -833,6 +833,8 @@ enum AccountType {
   ACCOUNT_TYPE_FEES_MAKER = 7;
   // This account is created to lock funds to be withdrawn by parties
   ACCOUNT_TYPE_LOCK_WITHDRAW = 8;
+  // This account is created to maintain liquidity providers funds commitments
+  ACCOUNT_TYPE_BOND = 9;
 
   // Note: If adding an enum value, add a matching entry in:
   //       - gateway/graphql/helpers_enum.go
@@ -1014,6 +1016,11 @@ message MarketData {
   MarketState marketState = 14;
   // if the market is in auction state, this field indicates what triggered the auction
   AuctionTrigger trigger = 15;
+  // the targeted stake for the given market
+  string targetStake = 16;
+  // the available stake fo the given market
+  string suppliedStake = 17;
+
 }
 
 // Represents Vega domain specific error information over gRPC/Protobuf.

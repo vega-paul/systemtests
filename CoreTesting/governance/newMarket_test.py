@@ -1213,6 +1213,7 @@ def test_InvalidEnactTime(Exception_NewMarket_Proposal):
     )
 
 
+@pytest.mark.skip(reason="Obsolete due to #2453")
 def test_SameBaseQuote_Reject(Exception_NewMarket_Proposal):
     """
     Submits New Market Proposal where quote and base
@@ -1352,9 +1353,9 @@ def test_IdenticalTimestamps_Reject(
         errMsg='failed to prepare a proposal',
         ref=ref,
         tickSize=1,
-        closeTimeOffSec=500000,
-        enactTimeOffSec=860000,
-        validTimeOffSec=1,
+        closeTimeOffSec=45,
+        enactTimeOffSec=45,
+        validTimeOffSec=45,
         ins_code='CRYPTO:GBPUSD/AUG20',
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',

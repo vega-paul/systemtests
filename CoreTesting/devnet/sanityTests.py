@@ -3,24 +3,28 @@ from CoreTesting import conftest
 from proto.api import trading as trd
 from concurrent.futures import ThreadPoolExecutor
 import asyncio
+import time
+import random
 
 vt_req = trd.VegaTimeResponse()
 _executor = ThreadPoolExecutor(200)
 
-# return orders_sub_req
-MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
-
-traders = ['test_trader_1',
-           'test_trader_2',
-           'test_trader_3', 'test_trader_4',
-           'test_trader_5', 'test_trader_6',
-           'test_trader_7']
+# traders = ['test_trader_1',
+#            'test_trader_2',
+#            'test_trader_3', 'test_trader_4',
+#            'test_trader_5', 'test_trader_6',
+#            'test_trader_7']
+traders = ['tamlyn1', 'tamlyn2', 'tamlyn3', 'tamlyn4', 'tamlyn5',
+           'tamlyn6', 'tamlyn7', 'tamlyn8', 'tamlyn9']
 
 conftest.ENV = 'devnet'
+conftest.good_pass = conftest.ENVS[conftest.ENV]['walletpass']
 
 
 def pytest_namespace():
-    return {'VUSD_ID': None}
+    return {'AssetID_Enacted': None,
+            'MarketID_Enacted': None
+            }
 
 
 @pytest.fixture(scope='module')
@@ -52,26 +56,29 @@ def party_votes_sub(pubKey, grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module', autouse=True)
-def createWallets_topUpAccounts(grpc_stub_trd,
-                                wallet_create_auth,
-                                FindAssetId,
-                                DepositAsset):
-    pytest.VUSD_ID = FindAssetId('VUSD')
-    for trader in traders:
+@pytest.mark.asyncio
+async def createWallets_topUpAccounts(grpc_stub_trd,
+                                      wallet_create_auth,
+                                      NewAsset, NewMarket,
+                                      DepositAsset):
+    for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        # req = trd.NotifyTraderAccountRequest(
-        #     notif=vega.NotifyTraderAccount(traderID=pubKey,
-        #                                    amount=1000000000000)
-        # )
-        # response = grpc_stub_trd.NotifyTraderAccount(req)
-        # assert response.submitted
-        conftest.walletsPubKeys[trader] = pubKey
         DepositAsset(partyId=trader,
                      pubKey=pubKey,
-                     assetId=pytest.VUSD_ID,
-                     amount=1000000000000)
-        conftest.orders[trader] = []
-        print(trader, " - ", pubKey)
+                     assetId='VOTE',
+                     amount=100)
+        print(trader, "- ", pubKey)
+    pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
+    for trader in traders:
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId=pytest.AssetID_Enacted,
+                     amount=10000000)
+
+    pytest.MarketID_Enacted = await NewMarket(
+        proposer=traders[1], voter=traders[2],
+        assetId=pytest.AssetID_Enacted, openAuctDur=600)
 
 
 '''
@@ -80,22 +87,23 @@ Order is received on the stream.
 '''
 
 
+@pytest.mark.skip
 def test_LimitGTCAboveMark(CheckOrderOnStream, Limit_Order_Submit,
-                           Market_Order_Submit, GetMarkPrice,
-                           AssertMarkPrice):
-    mprice = GetMarkPrice(MarketID)
+                           GetMarkPrice,
+                           ):
+    mprice = GetMarkPrice(pytest.MarketID_Enacted)
     print(mprice)
     newPrice = int(mprice) + int('1'.ljust(len(mprice), '0'))
-    oref = Limit_Order_Submit(market=MarketID, size=5,
+    oref = Limit_Order_Submit(market=pytest.MarketID_Enacted, size=5,
                               price=newPrice,
                               side='Buy',
-                              trader='test_trader_1',
+                              trader=traders[0],
                               tforce='GTC')
-    assert CheckOrderOnStream(market=MarketID,
-                              trader='test_trader_1',
+    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                              trader=traders[0],
                               size=5,
                               price=newPrice,
-                              # status='Active',
+                              status='Active',
                               ordRef=oref,
                               tforce='GTC',
                               ordtype='Limit')
@@ -107,22 +115,23 @@ Order is received on the stream.
 '''
 
 
+@pytest.mark.skip
 def test_LimitGTCBelowMark(CheckOrderOnStream, Limit_Order_Submit,
-                           Market_Order_Submit, GetMarkPrice,
-                           AssertMarkPrice):
-    mprice = GetMarkPrice(MarketID)
+                           GetMarkPrice,
+                           ):
+    mprice = GetMarkPrice(pytest.MarketID_Enacted)
     print(mprice)
     newPrice = int(mprice) - int('1'.ljust(len(mprice), '0'))
-    oref = Limit_Order_Submit(market=MarketID, size=5,
+    oref = Limit_Order_Submit(market=pytest.MarketID_Enacted, size=5,
                               price=newPrice,
                               side='Sell',
-                              trader='test_trader_2',
+                              trader=traders[1],
                               tforce='GTC')
-    assert CheckOrderOnStream(market=MarketID,
-                              trader='test_trader_2',
+    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                              trader=traders[1],
                               size=5,
                               price=newPrice,
-                              # status='Active',
+                              status='Active',
                               ordRef=oref,
                               tforce='GTC',
                               ordtype='Limit')
@@ -133,6 +142,7 @@ User submits IOC and FOK Market order.
 '''
 
 
+@pytest.mark.skip
 @pytest.mark.parametrize(
     'order_param',
     ([2, 'Buy', traders[4], 'FOK'], [1, 'Sell', traders[5], 'FOK']),
@@ -140,7 +150,7 @@ User submits IOC and FOK Market order.
 )
 def test_MarketOrderSubmissions(Market_Order_Submit,
                                 order_param):
-    Market_Order_Submit(market=MarketID,
+    Market_Order_Submit(market=pytest.MarketID_Enacted,
                         size=order_param[0],
                         side=order_param[1],
                         trader=order_param[2],
@@ -154,36 +164,37 @@ Result: Order has a new Price
 '''
 
 
+@pytest.mark.skip
 def test_PriceOrderAmendment(CheckOrderOnStream, Limit_Order_Submit,
                              Amend_Order,
                              Get_Order_ById,
                              Verify_Order,
                              GetMarkPrice):
-    mprice = GetMarkPrice(MarketID)
+    mprice = GetMarkPrice(pytest.MarketID_Enacted)
     print(mprice)
     newPrice = int(mprice) - int('1'.ljust(len(mprice), '0'))
     amendPrice = int(mprice) - int('2'.ljust(len(mprice), '0'))
-    oref = Limit_Order_Submit(market=MarketID,
+    oref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                               size=1,
                               price=newPrice,
                               side='Buy',
-                              trader='test_trader_1',
+                              trader=traders[0],
                               tforce='GTC')
-    ord_id = CheckOrderOnStream(market=MarketID,
-                                trader='test_trader_1',
+    ord_id = CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                                trader=traders[0],
                                 size=1,
                                 price=newPrice,
                                 status='Active',
                                 ordRef=oref,
                                 tforce='GTC',
                                 ordtype='Limit')
-    Amend_Order(market=MarketID,
-                trader='test_trader_1',
+    Amend_Order(market=pytest.MarketID_Enacted,
+                trader=traders[0],
                 orderId=ord_id,
                 price=amendPrice
                 )
-    assert CheckOrderOnStream(market=MarketID,
-                              trader='test_trader_1',
+    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                              trader=traders[0],
                               size=1,
                               price=amendPrice,
                               ordRef=oref,
@@ -192,8 +203,8 @@ def test_PriceOrderAmendment(CheckOrderOnStream, Limit_Order_Submit,
                               amendVer='2') is not None
     order = Get_Order_ById(ord_id)
     Verify_Order(order, id=ord_id,
-                 marketId=MarketID,
-                 partyId='test_trader_1',
+                 marketId=pytest.MarketID_Enacted,
+                 partyId=traders[0],
                  size='1',
                  price=str(amendPrice),
                  tif='GTC',
@@ -208,38 +219,119 @@ Result: Order has a status of Cancelled
 '''
 
 
+@pytest.mark.skip
 def test_OrderCancellation(CheckOrderOnStream, Limit_Order_Submit,
                            Cancel_Order,
-                           Get_Order_ById,
-                           Verify_Order,
                            GetMarkPrice):
-    mprice = GetMarkPrice(MarketID)
+    mprice = GetMarkPrice(pytest.MarketID_Enacted)
     print(mprice)
     newPrice = int(mprice) - int('1'.ljust(len(mprice), '0'))
-    oref = Limit_Order_Submit(market=MarketID,
+    oref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                               size=1,
                               price=newPrice,
                               side='Buy',
-                              trader='test_trader_3',
+                              trader=traders[4],
                               tforce='GTT',
                               expireInSecs=120)
-    ordId = CheckOrderOnStream(market=MarketID,
-                               trader='test_trader_3',
+    ordId = CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                               trader=traders[4],
                                size=1,
                                price=newPrice,
                                status='Active',
                                ordRef=oref,
                                tforce='GTT',
                                ordtype='Limit')
-    Cancel_Order(market=MarketID, trader='test_trader_3', orderId=ordId)
-    assert CheckOrderOnStream(market=MarketID,
-                              trader='test_trader_3',
+    Cancel_Order(market=pytest.MarketID_Enacted,
+                 trader=traders[4], orderId=ordId)
+    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                              trader=traders[4],
                               size=1,
                               price=newPrice,
                               status='Cancelled',
                               ordRef=oref,
                               tforce='GTT',
                               ordtype='Limit')
+
+
+@pytest.mark.asyncio
+async def test_OpenAuction_Orders(
+        Limit_Order_Submit
+):
+    """
+    Orders during the Opening Auctions that have
+    uncrossed generate the trades
+    """
+    start = time.time()
+    while time.time() - start < 600:
+        Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                           size=random.randint(1, 6),
+                           price=random.randint(4000, 13000),
+                           side='Buy',
+                           trader=traders[0],
+                           tforce='GFA')
+        Limit_Order_Submit(
+            market=pytest.MarketID_Enacted,
+            size=random.randint(1, 6), side='Sell',
+            price=random.randint(1000, 15000),
+            trader=traders[1],
+            tforce='GFA')
+
+        Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                           size=random.randint(1, 6),
+                           price=random.randint(1000, 15000),
+                           side='Buy',
+                           trader=traders[0],
+                           tforce='GFA')
+        Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                           size=random.randint(1, 6),
+                           price=random.randint(4000, 10000),
+                           side='Buy',
+                           trader=traders[3],
+                           tforce='GFA')
+        Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                           size=random.randint(1, 6),
+                           price=random.randint(2000, 6000),
+                           side='Sell',
+                           trader=traders[2],
+                           tforce='GFA')
+        Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                           size=random.randint(1, 6),
+                           price=random.randint(7000, 11000),
+                           side='Sell',
+                           trader=traders[4],
+                           tforce='GFA')
+        Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                           size=random.randint(1, 6),
+                           price=random.randint(6000, 12000),
+                           side='Buy',
+                           trader=traders[2],
+                           tforce='GFA',
+                           )
+        Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                           size=random.randint(1, 6),
+                           price=random.randint(1000, 15000),
+                           side='Sell',
+                           trader=traders[3],
+                           tforce='GFA')
+        Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                           size=random.randint(1, 6),
+                           price=random.randint(4000, 8000),
+                           side='Sell',
+                           trader=traders[6],
+                           tforce='GFA')
+        Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                           size=random.randint(1, 6),
+                           price=random.randint(2000, 11000),
+                           side='Buy',
+                           trader=traders[7],
+                           tforce='GFA')
+        Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                           size=random.randint(1, 6),
+                           price=random.randint(5000, 10000),
+                           side='Buy',
+                           trader=traders[8],
+                           tforce='GFA')
+        time.sleep(0.5)
 
 #
 # @pytest.mark.asyncio
