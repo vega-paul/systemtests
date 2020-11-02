@@ -818,12 +818,49 @@ def GetAccBalListFromEBus():
             if balList:
                 return balList
             else:
-                assert False, "No events found that match filter"
+                return "No events found that match filter"
         else:
-            assert False, "No events of type: BUS_EVENT_TYPE_ACCOUNT found"
+            return "No events of type: BUS_EVENT_TYPE_ACCOUNT found"
         return None
 
     return _FindAccountBalInEBus
+
+
+@pytest.fixture(scope='module')
+def GetTxfrBalListFromEBus():
+    def _FindTxfrBalInEBus(eventsList=None, reference=None,
+                           fromAcct=None, toAcct=None):
+        balList = []
+        txfrEvtsList = [x for x in eventsList if x.type ==
+                        events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES]
+        if txfrEvtsList:
+            for i in range(0, len(txfrEvtsList)):
+                for j in range(
+                        len(txfrEvtsList[i].transferResponses.responses)):
+                    for m in range(0, len(
+                            txfrEvtsList[i].transferResponses.responses[j].
+                            transfers)):
+                        if txfrEvtsList[i].transferResponses.responses[j]. \
+                                transfers[m].reference == \
+                                conftest.txferTypeStrD.get(reference):
+                            # print(toAcct)
+                            if fromAcct in txfrEvtsList[i].transferResponses. \
+                                    responses[j].transfers[m]. \
+                                    fromAccount and toAcct in \
+                                    txfrEvtsList[i].transferResponses. \
+                                    responses[j].transfers[m].toAccount:
+                                balList.append(
+                                    txfrEvtsList[i].transferResponses.
+                                    responses[j].transfers[m].amount)
+            if balList:
+                return balList
+            else:
+                return "No events found that match filter"
+        else:
+            return "No events of type: " \
+                   "BUS_EVENT_TYPE_TRANSFER_RESPONSES found"
+
+    return _FindTxfrBalInEBus
 
 
 @pytest.fixture(scope='module')

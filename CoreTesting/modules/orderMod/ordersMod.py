@@ -459,8 +459,9 @@ def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
                             assert \
                                 ordStream.orders[i].status == \
                                 conftest.statusDict.get(status), \
-                                "Order status mismatch: %s" \
-                                % ordStream.orders[i].id
+                                "Order status mismatch. Expected: {}".format(
+                                    conftest.statusStrD.get(status),
+                                )
                         if ordtype:
                             assert \
                                 ordStream.orders[i].type \
@@ -510,7 +511,7 @@ def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
                                 ordStream.orders[i].version == int(amendVer), \
                                 "Order version not set"
                         return ordStream.orders[i].id
-                break
+                # break
                 # assert False,\
                 #     "Order ref.: {} not found on the stream".format(ordRef)
                 # break

@@ -576,9 +576,9 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllEvents,
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRADE]
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, openAuctDur=20)
+        assetId=pytest.AssetID_Enacted, openAuctDur=30)
     ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=30)
+        grpc_stub_trd_data, evtBusTypeList, tmout=35)
     mprice = int(GetMarkPrice(marketId=marketId))
     oref = Limit_Order_Submit(market=marketId,
                               size=5,
@@ -1155,7 +1155,7 @@ async def test_WithdrawAllFundsDuringAuction(
                        balance='0')
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2385")
+# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2385")
 @pytest.mark.asyncio
 async def test_NoCloseOutInOpenAuction(rp_logger, Limit_Order_Submit,
                                        Market_Order_Submit, EBusGetAllEvents,
@@ -1235,14 +1235,14 @@ async def test_NoCloseOutInOpenAuction(rp_logger, Limit_Order_Submit,
                        price=100,
                        side='Buy',
                        trader=ruser_10,
-                       tforce='GFA')
+                       tforce='GTC')
     Limit_Order_Submit(
         market=newMarketId,
         size=5,
         price=100,
         side='Sell',
         trader=ruser_11,
-        tforce='GFA')
+        tforce='GTC')
     time.sleep(3)
     rp_logger.info("Step1. Trade orders at markPrice 150")
     for i in range(0, 2):
@@ -1251,33 +1251,33 @@ async def test_NoCloseOutInOpenAuction(rp_logger, Limit_Order_Submit,
                            price=150,
                            side='Buy',
                            trader=ruser_4,
-                           tforce='GFA')
+                           tforce='GTC')
     for i in range(0, 2):
         Limit_Order_Submit(market=newMarketId,
                            size=2,
                            price=150,
                            side='Buy',
                            trader=ruser_5,
-                           tforce='GFA')
+                           tforce='GTC')
         Limit_Order_Submit(market=newMarketId,
                            size=2,
                            price=150,
                            side='Sell',
                            trader=ruser_6,
-                           tforce='GFA')
+                           tforce='GTC')
     for i in range(0, 2):
         Limit_Order_Submit(market=newMarketId,
                            size=2,
                            price=150,
                            side='Buy',
                            trader=ruser_x,
-                           tforce='GFA')
+                           tforce='GTC')
         Limit_Order_Submit(market=newMarketId,
                            size=2,
                            price=150,
                            side='Sell',
                            trader=ruser_y,
-                           tforce='GFA')
+                           tforce='GTC')
     time.sleep(3)
     rp_logger.info("Step2. Trade orders at markPrice 120 "
                    "creating volume for traders closeout")
@@ -1286,11 +1286,11 @@ async def test_NoCloseOutInOpenAuction(rp_logger, Limit_Order_Submit,
                        price=120,
                        side='Buy',
                        trader=ruser_10,
-                       tforce='GFA')
-    Market_Order_Submit(market=newMarketId,
-                        size=25,
-                        side='Sell',
-                        trader=ruser_11,
-                        tforce='FOK')
+                       tforce='GTC')
+    # Market_Order_Submit(market=newMarketId,
+    #                     size=25,
+    #                     side='Sell',
+    #                     trader=ruser_11,
+    #                     tforce='FOK')
     allEvents = EBusGetAllEvents(ebus)
     print(allEvents)

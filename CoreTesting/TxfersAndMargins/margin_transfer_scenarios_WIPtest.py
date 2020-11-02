@@ -238,8 +238,8 @@ async def setup_SlippageTraders(
 orders_batch_1 = [[1, 10000000, 'Buy', traders[0], 'GTC'],
                   [1, 10000000, 'Sell', traders[2], 'GTC']
                   ]
-acc_bals = {'general': 995688721,
-            'margin': 4311279}
+acc_bals_1 = {'general': 995688721,
+              'margin': 4311279}
 
 
 # margin_calcs = {'init': 4311279,
@@ -281,44 +281,36 @@ async def test_Scenario1(EBusGetAllEvents, GetAccBalListFromEBus,
     balList = GetAccBalListFromEBus(allEvents, asset=pytest.AssetID_Enacted,
                                     accType='General',
                                     owner=conftest.walletsPubKeys[traders[2]])
-    assert acc_bals.get('general') in balList, \
-        "General account balance of: {} not found" \
+    assert acc_bals_1.get('general') in balList, \
+        "General account balance of: {} not found " \
         "in the event bus".format(
-            acc_bals.get('general'))
+            acc_bals_1.get('general'))
     balList = GetAccBalListFromEBus(
         allEvents, marketId=pytest.MrktID_Enacted,
         asset=pytest.AssetID_Enacted,
         accType='Margin',
         owner=conftest.walletsPubKeys[traders[2]])
-    assert acc_bals.get('margin') in balList, \
+    assert acc_bals_1.get('margin') in balList, \
         "Margin account balance of: {} not found" \
         "in the event bus".format(
-        acc_bals.get('margin'))
+            acc_bals_1.get('margin'))
     # print(allEvents)
-    mainTrader.setGenAccount(acc_bals.get('general'))
-    mainTrader.setMargAccount(acc_bals.get('margin'))
-    # # clear the slippage
-    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                    size=1,
-    #                    price=9500000, side='Sell',
-    #                    trader=traders[0],
-    #                    tforce='GTC')
-    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                    size=1,
-    #                    price=10500000, side='Buy',
-    #                    trader=traders[1],
-    #                    tforce='GTC')
-    # assert False
+    mainTrader.setGenAccount(acc_bals_1.get('general'))
+    mainTrader.setMargAccount(acc_bals_1.get('margin'))
 
 
 orders_batch_2 = [[1, 12000000, 'Buy', traders[1], 'GTC'],
                   [1, 12000000, 'Sell', traders[0], 'GTC']
                   ]
 
+acc_bals_2 = {'general': 993126467,
+              'margin': 2311279}
+txfers_2 = {'margin low': 2562254}
+
 
 # @pytest.mark.skip
 @pytest.mark.asyncio
-async def test_Scenario2(EBusGetAllEvents, Amend_Order, GetMarkPrice,
+async def test_Scenario2(EBusGetAllEvents, Amend_Order, GetTxfrBalListFromEBus,
                          grpc_stub_trd_data, GetAccBalListFromEBus,
                          Limit_Order_Submit):
     global mainTrader
@@ -328,16 +320,6 @@ async def test_Scenario2(EBusGetAllEvents, Amend_Order, GetMarkPrice,
     global ord_id_1
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=20)
-    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                    size=1,
-    #                    price=12500000, side='Sell',
-    #                    trader=traders[0],
-    #                    tforce='GTC')
-    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                    size=1,
-    #                    price=11500000, side='Buy',
-    #                    trader=traders[1],
-    #                    tforce='GTC')
     Amend_Order(market=pytest.MrktID_Enacted,
                 trader=traders[0],
                 orderId=ord_id,
@@ -355,9 +337,316 @@ async def test_Scenario2(EBusGetAllEvents, Amend_Order, GetMarkPrice,
                            side=order_batch[i][2],
                            trader=order_batch[i][3],
                            tforce=order_batch[i][4])
-    # time.sleep(5)
-    # mprice = int(GetMarkPrice(pytest.MrktID_Enacted))
-    # print(mprice)
 
     allEvents = EBusGetAllEvents(ebus)
     print(allEvents)
+    balList = GetAccBalListFromEBus(allEvents, asset=pytest.AssetID_Enacted,
+                                    accType='General',
+                                    owner=conftest.walletsPubKeys[traders[2]])
+    assert acc_bals_2.get('general') in balList, \
+        "General account balance of: {} not found" \
+        "in the event bus".format(
+            acc_bals_2.get('general'))
+    balList = GetAccBalListFromEBus(
+        allEvents, marketId=pytest.MrktID_Enacted,
+        asset=pytest.AssetID_Enacted,
+        accType='Margin',
+        owner=conftest.walletsPubKeys[traders[2]])
+    assert acc_bals_2.get('margin') in balList, \
+        "Margin account balance of: {} not found" \
+        "in the event bus".format(
+            acc_bals_2.get('margin'))
+    txfrList = GetTxfrBalListFromEBus(
+        allEvents,
+        reference='MarginLow',
+        fromAcct=conftest.walletsPubKeys[traders[2]],
+        toAcct=conftest.walletsPubKeys[traders[2]])
+    assert txfers_2.get('margin low') in txfrList, \
+        "Low Margin transfer of: {} not found" \
+        "in the event bus".format(
+            txfers_2.get('margin low'))
+    # print(allEvents)
+    mainTrader.setGenAccount(acc_bals_2.get('general'))
+    mainTrader.setMargAccount(acc_bals_2.get('margin'))
+
+
+orders_batch_3 = [[1, 14000000, 'Buy', traders[1], 'GTC'],
+                  [1, 14000000, 'Sell', traders[0], 'GTC']
+                  ]
+
+acc_bals_3 = {'general': 990564210,
+              'margin begin': 2873533,
+              'margin final': 5435790}
+txfers_3 = {'margin low': 2562257}
+
+
+@pytest.mark.asyncio
+async def test_Scenario3(EBusGetAllEvents, Amend_Order, GetTxfrBalListFromEBus,
+                         grpc_stub_trd_data, GetAccBalListFromEBus,
+                         Limit_Order_Submit):
+    global mainTrader
+    global evtBusTypeList
+    global ebus
+    global ord_id
+    global ord_id_1
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=20)
+    Amend_Order(market=pytest.MrktID_Enacted,
+                trader=traders[0],
+                orderId=ord_id,
+                price=14500000)
+    Amend_Order(market=pytest.MrktID_Enacted,
+                trader=traders[1],
+                orderId=ord_id_1,
+                price=13500000)
+    time.sleep(3)
+    order_batch = orders_batch_3
+    for i in range(len(order_batch)):
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                           size=order_batch[i][0],
+                           price=order_batch[i][1],
+                           side=order_batch[i][2],
+                           trader=order_batch[i][3],
+                           tforce=order_batch[i][4])
+
+    allEvents = EBusGetAllEvents(ebus)
+    print(allEvents)
+    balList = GetAccBalListFromEBus(allEvents, asset=pytest.AssetID_Enacted,
+                                    accType='General',
+                                    owner=conftest.walletsPubKeys[traders[2]])
+    assert acc_bals_3.get('general') in balList, \
+        "General account balance of: {} not found" \
+        "in the event bus".format(
+            acc_bals_3.get('general'))
+    balList = GetAccBalListFromEBus(
+        allEvents, marketId=pytest.MrktID_Enacted,
+        asset=pytest.AssetID_Enacted,
+        accType='Margin',
+        owner=conftest.walletsPubKeys[traders[2]])
+    assert acc_bals_3.get('margin begin') in balList, \
+        "Margin account balance of: {} not found" \
+        "in the event bus".format(
+            acc_bals_3.get('margin begin'))
+    assert acc_bals_3.get('margin final') in balList, \
+        "Margin account balance of: {} not found" \
+        "in the event bus".format(
+            acc_bals_3.get('margin final'))
+    txfrList = GetTxfrBalListFromEBus(
+        allEvents,
+        reference='MarginLow',
+        fromAcct=conftest.walletsPubKeys[traders[2]],
+        toAcct=conftest.walletsPubKeys[traders[2]])
+    assert txfers_3.get('margin low') in txfrList, \
+        "Low Margin transfer of: {} not found" \
+        "in the event bus".format(
+            txfers_3.get('margin low'))
+    # print(allEvents)
+    mainTrader.setGenAccount(acc_bals_3.get('general'))
+    mainTrader.setMargAccount(acc_bals_3.get('margin final'))
+
+
+orders_batch_4 = [[1, 16000000, 'Buy', traders[1], 'GTC'],
+                  [1, 16000000, 'Sell', traders[0], 'GTC']
+                  ]
+
+acc_bals_4 = {'general': 988001956,
+              'margin begin': 3435790,
+              'margin final': 5998044}
+txfers_4 = {'margin low': 2562254}
+
+
+@pytest.mark.asyncio
+async def test_Scenario4(EBusGetAllEvents, Amend_Order, GetTxfrBalListFromEBus,
+                         grpc_stub_trd_data, GetAccBalListFromEBus,
+                         Limit_Order_Submit):
+    global mainTrader
+    global evtBusTypeList
+    global ebus
+    global ord_id
+    global ord_id_1
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=20)
+    Amend_Order(market=pytest.MrktID_Enacted,
+                trader=traders[0],
+                orderId=ord_id,
+                price=16500000)
+    Amend_Order(market=pytest.MrktID_Enacted,
+                trader=traders[1],
+                orderId=ord_id_1,
+                price=15500000)
+    order_batch = orders_batch_4
+    for i in range(len(order_batch)):
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                           size=order_batch[i][0],
+                           price=order_batch[i][1],
+                           side=order_batch[i][2],
+                           trader=order_batch[i][3],
+                           tforce=order_batch[i][4])
+
+    allEvents = EBusGetAllEvents(ebus)
+    print(allEvents)
+    balList = GetAccBalListFromEBus(allEvents, asset=pytest.AssetID_Enacted,
+                                    accType='General',
+                                    owner=conftest.walletsPubKeys[traders[2]])
+    assert acc_bals_4.get('general') in balList, \
+        "General account balance of: {} not found" \
+        "in the event bus".format(
+            acc_bals_4.get('general'))
+    balList = GetAccBalListFromEBus(
+        allEvents, marketId=pytest.MrktID_Enacted,
+        asset=pytest.AssetID_Enacted,
+        accType='Margin',
+        owner=conftest.walletsPubKeys[traders[2]])
+    assert acc_bals_4.get('margin begin') in balList, \
+        "Margin account balance of: {} not found" \
+        "in the event bus".format(
+            acc_bals_4.get('margin begin'))
+    assert acc_bals_4.get('margin final') in balList, \
+        "Margin account balance of: {} not found" \
+        "in the event bus".format(
+            acc_bals_4.get('margin final'))
+    txfrList = GetTxfrBalListFromEBus(
+        allEvents,
+        reference='MarginLow',
+        fromAcct=conftest.walletsPubKeys[traders[2]],
+        toAcct=conftest.walletsPubKeys[traders[2]])
+    assert txfers_4.get('margin low') in txfrList, \
+        "Low Margin transfer of: {} not found" \
+        "in the event bus".format(
+            txfers_4.get('margin low'))
+    # print(allEvents)
+    mainTrader.setGenAccount(acc_bals_4.get('general'))
+    mainTrader.setMargAccount(acc_bals_4.get('margin final'))
+
+
+orders_batch_5 = [[1, 18000000, 'Buy', traders[1], 'GTC'],
+                  [1, 18000000, 'Sell', traders[0], 'GTC']
+                  ]
+
+acc_bals_5 = {'general': 985439699,
+              'margin begin': 3998044,
+              'margin final': 6560301}
+txfers_5 = {'margin low': 2562257}
+
+
+@pytest.mark.asyncio
+async def test_Scenario5(EBusGetAllEvents, Amend_Order, GetTxfrBalListFromEBus,
+                         grpc_stub_trd_data, GetAccBalListFromEBus,
+                         Limit_Order_Submit):
+    global mainTrader
+    global evtBusTypeList
+    global ebus
+    global ord_id
+    global ord_id_1
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=20)
+    Amend_Order(market=pytest.MrktID_Enacted,
+                trader=traders[0],
+                orderId=ord_id,
+                price=18500000)
+    Amend_Order(market=pytest.MrktID_Enacted,
+                trader=traders[1],
+                orderId=ord_id_1,
+                price=17500000)
+    order_batch = orders_batch_5
+    for i in range(len(order_batch)):
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                           size=order_batch[i][0],
+                           price=order_batch[i][1],
+                           side=order_batch[i][2],
+                           trader=order_batch[i][3],
+                           tforce=order_batch[i][4])
+
+    allEvents = EBusGetAllEvents(ebus)
+    print(allEvents)
+    balList = GetAccBalListFromEBus(allEvents, asset=pytest.AssetID_Enacted,
+                                    accType='General',
+                                    owner=conftest.walletsPubKeys[traders[2]])
+    assert acc_bals_5.get('general') in balList, \
+        "General account balance of: {} not found" \
+        "in the event bus".format(
+            acc_bals_5.get('general'))
+    balList = GetAccBalListFromEBus(
+        allEvents, marketId=pytest.MrktID_Enacted,
+        asset=pytest.AssetID_Enacted,
+        accType='Margin',
+        owner=conftest.walletsPubKeys[traders[2]])
+    assert acc_bals_5.get('margin begin') in balList, \
+        "Margin account balance of: {} not found" \
+        "in the event bus".format(
+            acc_bals_5.get('margin begin'))
+    assert acc_bals_5.get('margin final') in balList, \
+        "Margin account balance of: {} not found" \
+        "in the event bus".format(
+            acc_bals_5.get('margin final'))
+    txfrList = GetTxfrBalListFromEBus(
+        allEvents,
+        reference='MarginLow',
+        fromAcct=conftest.walletsPubKeys[traders[2]],
+        toAcct=conftest.walletsPubKeys[traders[2]])
+    assert txfers_5.get('margin low') in txfrList, \
+        "Low Margin transfer of: {} not found" \
+        "in the event bus".format(
+            txfers_5.get('margin low'))
+    # print(allEvents)
+    mainTrader.setGenAccount(acc_bals_5.get('general'))
+    mainTrader.setMargAccount(acc_bals_5.get('margin final'))
+
+
+orders_batch_6 = [[1, 18000000, 'Buy', traders[1], 'GTC'],
+                  [1, 18000000, 'Sell', traders[0], 'GTC']
+                  ]
+
+acc_bals_6 = {'general': 985439699,
+              'margin begin': 3998044,
+              'margin final': 6560301}
+txfers_6 = {'margin low': 2562257}
+
+
+@pytest.mark.asyncio
+async def test_Scenario6(EBusGetAllEvents, Amend_Order, GetTxfrBalListFromEBus,
+                         grpc_stub_trd_data, GetAccBalListFromEBus,
+                         Limit_Order_Submit):
+    global mainTrader
+    global evtBusTypeList
+    global ebus
+    global ord_id
+    global ord_id_1
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=20)
+    # Amend_Order(market=pytest.MrktID_Enacted,
+    #             trader=traders[0],
+    #             orderId=ord_id,
+    #             price=18500000)
+    # Amend_Order(market=pytest.MrktID_Enacted,
+    #             trader=traders[1],
+    #             orderId=ord_id_1,
+    #             price=17500000)
+    order_batch = orders_batch_6
+    for i in range(len(order_batch)):
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                           size=order_batch[i][0],
+                           price=order_batch[i][1],
+                           side=order_batch[i][2],
+                           trader=order_batch[i][3],
+                           tforce=order_batch[i][4])
+
+    allEvents = EBusGetAllEvents(ebus)
+    print(allEvents)
+    assert "No events" in GetAccBalListFromEBus(
+        allEvents, asset=pytest.AssetID_Enacted,
+        accType='General',
+        owner=conftest.walletsPubKeys[traders[2]])
+    assert "No events" in GetAccBalListFromEBus(
+        allEvents, marketId=pytest.MrktID_Enacted,
+        asset=pytest.AssetID_Enacted,
+        accType='Margin',
+        owner=conftest.walletsPubKeys[traders[2]])
+    assert "No events" in GetTxfrBalListFromEBus(
+        allEvents,
+        reference='MarginLow',
+        fromAcct=conftest.walletsPubKeys[traders[2]],
+        toAcct=conftest.walletsPubKeys[traders[2]])
+    # print(allEvents)
+    mainTrader.setGenAccount(acc_bals_6.get('general'))
+    mainTrader.setMargAccount(acc_bals_6.get('margin final'))

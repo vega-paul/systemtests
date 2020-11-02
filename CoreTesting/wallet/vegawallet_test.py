@@ -539,7 +539,7 @@ def test_SignTnxDifferentMarket(wallet_sign_tx, PrepSub_Market_Order,
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     wcli.login('wt_2', conftest.good_pass)
     response = PrepSub_Market_Order(pytest.MrktID_Enacted, 'wt_2')
-    print(response.blob)
+    # print(response.blob)
     dec_blob = bytes(response.blob.replace(
         b'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67',
         b'RTJVFCMFZZQQLLYVSXTWEN62P6AH6OCN'))
@@ -593,24 +593,10 @@ def test_SignTnxTaintKeySubmit(grpc_stub_trd,
                 #  pubKey=binascii.unhexlify(resp["pubKey"])
             )
         )
-        # req = trd.SubmitTransactionRequest(
-        #     tx=vega.SignedBundle(
-        #         data=base64.b64decode(signed_tnx.get("data")),
-        #         sig=base64.b64decode(signed_tnx.get("sig")),
-        #         pubKey=binascii.unhexlify(
-        #             conftest.walletsPubKeys['wt_1'])
-        #     ))
         resp = grpc_stub_trd.SubmitTransaction(req)
         js = json.loads(
             MessageToJson(resp, including_default_value_fields=True))
         assert js.get('success')
-        # with pytest.raises(Exception) as e_info:
-        #     try:
-        #         # Sign the tx
-        #         grpc_stub_trd.SubmitTransaction(req)
-        #     except Exception as e:
-        #         raise e
-        # assert 'error' in str(e_info.value)
     else:
         assert False, resp.json()
 
@@ -618,8 +604,6 @@ def test_SignTnxTaintKeySubmit(grpc_stub_trd,
 def test_CancelOrderTaintedKey(grpc_stub_trd,
                                Limit_Order_Submit,
                                CheckOrderOnStream,
-                               Cancel_Order,
-                               Get_Order_ById,
                                DepositAsset,
                                GetPartyAccountBal,
                                GenNewWalletKey):

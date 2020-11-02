@@ -220,8 +220,6 @@ def wallet_create_auth():
             # failed. try creating a wallet
             r = wallet.create(wname, wpass)
             if r.status_code != 200:
-                print(r.status_code)
-                print(r.text)
                 sys.exit("Failed to login or create a wallet")
 
         # get list of keypairs
@@ -236,6 +234,7 @@ def wallet_create_auth():
             if r.status_code != 200:
                 sys.exit("Failed to generate keypair")
             pubKey = r.json()["key"].get('pub')
+            # print(r.json())
         else:
             # one or more keypairs. use the zeroth one.
             pubKey = keypairs[0]['pub']
@@ -307,6 +306,7 @@ def wallet_new_token():
         r = wallet.generatekey(wpass, [])
         if r.status_code != 200:
             sys.exit("Failed to generate keypair")
+        print("json wallet is: ", r.json())
         pubKey = r.json()["key"].get('pub')
         return pubKey
 

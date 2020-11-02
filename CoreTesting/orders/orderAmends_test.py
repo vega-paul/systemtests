@@ -1795,7 +1795,7 @@ def test_NoAmendGTC_to_GFN(CheckOrderOnStream,
 
 
 # could occasionally fail ..see issue #2500
-@pytest.mark.parametrize("param_req", [('GTC', 40, 4, 5000, 16)
+@pytest.mark.parametrize("param_req", [('GTC', 40, 4, 5000, 14)
                                        ],
                          indirect=True)
 @pytest.mark.asyncio
@@ -1804,7 +1804,7 @@ async def test_Amend_GTC_CheckFees(
         Amend_Order, param_req,
         EBusGetAllEvents, CheckOrderOnStream,
         Limit_Order_Submit, FindTradeInEventBus,
-        GetInfraAccountBal, GetMarkPrice,
+        GetAccBalListFromEBus, GetMarkPrice,
         CheckMarketData):
     """
     GTC order is amended so that it trades.
@@ -1813,9 +1813,10 @@ async def test_Amend_GTC_CheckFees(
     bmkrFee = math.ceil(float(pytest.Mfee * param_req[1] * param_req[2]))
     binfraFee = math.ceil(float(pytest.Ifee * param_req[1] * param_req[2]))
     bliqFee = math.ceil(float(pytest.Lfee * param_req[1] * param_req[2]))
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRADE]
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRADE,
+                      events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
     ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=12)
+        grpc_stub_trd_data, evtBusTypeList, tmout=20)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=10,
                        price=param_req[3],
@@ -1836,7 +1837,7 @@ async def test_Amend_GTC_CheckFees(
                                 ordRef=ord_ref_1,
                                 tforce=param_req[0],
                                 ordtype='Limit')
-    time.sleep(5)
+    time.sleep(3)
     Amend_Order(market=pytest.MrktID_Enacted,
                 trader=traders[2],
                 orderId=ord_id,
@@ -1859,16 +1860,19 @@ async def test_Amend_GTC_CheckFees(
         seller=traders[1],
         price=param_req[1], size=param_req[2],
         bmkrFee=bmkrFee, binfraFee=binfraFee, bliqFee=bliqFee)
-    time.sleep(5)
-    infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    assert infrBal == str(param_req[4]), \
-        "InfrafeeAcc Bal. expected: {} Got: {}".format(param_req[4], infrBal)
+    balList = GetAccBalListFromEBus(tradeEvents, asset=pytest.AssetID_Enacted,
+                                    accType='Infra'
+                                    )
+    assert param_req[4] in balList
+    # infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
+    # assert infrBal == str(param_req[4]), \
+    #     "InfrafeeAcc Bal. expected: {} Got: {}".format(param_req[4], infrBal)
     CheckMarketData(marketId=pytest.MrktID_Enacted,
                     markPrice=param_req[1])
 
 
 @pytest.mark.parametrize("param_req", [
-    ('GTT', 10, 6000, 132)
+    ('GTT', 10, 6000, 130)
 ],
                          indirect=True)
 @pytest.mark.asyncio
@@ -1877,7 +1881,7 @@ async def test_Amend_GTT_CheckFees(
         Amend_Order, param_req,
         EBusGetAllEvents, CheckOrderOnStream,
         Limit_Order_Submit, FindTradeInEventBus,
-        GetInfraAccountBal, AddSubVegaTime,
+        GetAccBalListFromEBus, AddSubVegaTime,
         CheckMarketData):
     """
     GTT orders are amended so that they trade.
@@ -1886,9 +1890,10 @@ async def test_Amend_GTT_CheckFees(
     smkrFee = math.ceil(float(pytest.Mfee * param_req[1] * param_req[2]))
     sinfraFee = math.ceil(float(pytest.Ifee * param_req[1] * param_req[2]))
     sliqFee = math.ceil(float(pytest.Lfee * param_req[1] * param_req[2]))
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRADE]
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRADE,
+                      events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
     ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=12)
+        grpc_stub_trd_data, evtBusTypeList, tmout=20)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=60,
                        price=param_req[2],
@@ -1908,7 +1913,7 @@ async def test_Amend_GTT_CheckFees(
                                 ordRef=ord_ref_1,
                                 tforce='GTC',
                                 ordtype='Limit')
-    time.sleep(5)
+    time.sleep(3)
     expireAt = AddSubVegaTime(120)
     Amend_Order(market=pytest.MrktID_Enacted,
                 trader=traders[1],
@@ -1933,10 +1938,14 @@ async def test_Amend_GTT_CheckFees(
         seller=traders[1],
         price=param_req[2], size=param_req[1],
         smkrFee=smkrFee, sinfraFee=sinfraFee, sliqFee=sliqFee)
-    time.sleep(3)
-    infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    assert infrBal == str(param_req[3]), \
-        "InfrafeeAcc Bal. expected: {} Got: {}".format(param_req[3], infrBal)
+    balList = GetAccBalListFromEBus(tradeEvents, asset=pytest.AssetID_Enacted,
+                                    accType='Infra'
+                                    )
+    assert param_req[3] in balList
+    # time.sleep(3)
+    # infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
+    # assert infrBal == str(param_req[3]), \
+    #     "InfrafeeAcc Bal. expected: {} Got: {}".format(param_req[3], infrBal)
     CheckMarketData(marketId=pytest.MrktID_Enacted,
                     markPrice=param_req[2])
 
@@ -2053,7 +2062,7 @@ def test_AmendMultipleTimes(CheckOrderOnStream,
                                    side='Sell',
                                    trader=traders[1],
                                    tforce='GTT',
-                                   expireInSecs=20)
+                                   expireInSecs=90)
     ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
                                 trader=traders[1],
                                 size=10,
