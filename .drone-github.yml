@@ -41,7 +41,7 @@ steps:
       - test
     when:
       ref:
-        - refs/heads/master
+        - refs/heads/develop
 
 volumes:
   - name: dockersock
