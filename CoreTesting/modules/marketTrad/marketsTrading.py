@@ -864,6 +864,28 @@ def GetTxfrBalListFromEBus():
 
 
 @pytest.fixture(scope='module')
+def EBusCheckAuctionEnd(grpc_stub_trd_data):
+    def _EBusAuction(evtstrm=None, marketId=None
+                     ):
+        try:
+            for evts in evtstrm:
+                subEvents = evts.events
+                for event in subEvents:
+                    print(event)
+                    if hasattr(event.auction, 'leave') and \
+                            event.auction.marketID == marketId:
+                        if event.auction.leave:
+                            return True
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                return "Not received auction end for market: {}".format(
+                    marketId
+                )
+
+    return _EBusAuction
+
+
+@pytest.fixture(scope='module')
 def EBusMarketAccounts(grpc_stub_trd_data):
     def _EBusAccounts(evtstrm=None, marketId=None,
                       asset=None, accType=None,
