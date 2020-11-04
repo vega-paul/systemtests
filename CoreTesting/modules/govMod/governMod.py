@@ -12,7 +12,7 @@ from proto import (
 from proto import (
     governance as gov,
     markets as mrkt,
-    asset
+    assets
 )
 from google.protobuf.json_format import MessageToJson
 from proto.api import (
@@ -702,8 +702,8 @@ def NewBuiltInAsset_Proposal_Chain_Submission(grpc_stub_trd,
                 validationTimestamp=calendar.timegm(
                     time.gmtime()) + validTimeOffSec,
                 newAsset=gov.NewAsset(
-                    changes=asset.AssetSource(
-                        builtinAsset=asset.BuiltinAsset(
+                    changes=assets.AssetSource(
+                        builtinAsset=assets.BuiltinAsset(
                             name=name,
                             symbol=sym,
                             totalSupply=totalSupply,
@@ -757,8 +757,8 @@ def Exception_NewBuiltInAsset_Proposal(grpc_stub_trd,
                 validationTimestamp=calendar.timegm(
                     time.gmtime()) + validTimeOffSec,
                 newAsset=gov.NewAsset(
-                    changes=asset.AssetSource(
-                        builtinAsset=asset.BuiltinAsset(
+                    changes=assets.AssetSource(
+                        builtinAsset=assets.BuiltinAsset(
                         ))
 
                 )))

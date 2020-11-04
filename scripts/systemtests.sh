@@ -29,27 +29,26 @@ test_reports_dir=/tmp/test_reports
 vegaimport_dir=/tmp/vegaimport
 
 # Config for Vega nodewallet
-nodewallet_passphrase="n0d3w4ll3t-p4ssphr4e3"
 nodewallet_passphrase_file="$(mktemp)"
 chmod 0600 "$nodewallet_passphrase_file"
-echo -n "$nodewallet_passphrase" >"$nodewallet_passphrase_file"
+echo -n "n0d3w4ll3t-p4ssphr4e3" >"$nodewallet_passphrase_file"
 
 #Confir for Vega Faucet
-faucetwallet_passphrase="f4uc3tw4ll3t-v3g4-p4ssphr4e3"
 faucetwallet_passphrase_file="$(mktemp)"
 chmod 0600 "$faucetwallet_passphrase_file"
-echo -n "$faucetwallet_passphrase" >"$faucetwallet_passphrase_file"
+echo -n "f4uc3tw4ll3t-v3g4-p4ssphr4e3" >"$faucetwallet_passphrase_file"
 
 # Config for Chain wallet: Vega
 chainwallet_vega_name="wallet-vega"
-chainwallet_vega_passphrase="ch41nw4ll3t-v3g4-p4ssphr4e3"
+chainwallet_vega_passphrase_file="$(mktemp)"
+chmod 0600 "$chainwallet_vega_passphrase_file"
+echo -n "ch41nw4ll3t-v3g4-p4ssphr4e3" >"$chainwallet_vega_passphrase_file"
 
 # Config for Chain wallet: Ethereum
 chainwallet_ethereum_name="wallet-ethereum"
-chainwallet_ethereum_passphrase="ch41nw4ll3t-3th3r3um-p4ssphr4e3"
 chainwallet_ethereum_passphrase_file="$(mktemp)"
 chmod 0600 "$chainwallet_ethereum_passphrase_file"
-echo -n "$chainwallet_ethereum_passphrase" >"$chainwallet_ethereum_passphrase_file"
+echo -n "ch41nw4ll3t-3th3r3um-p4ssphr4e3" >"$chainwallet_ethereum_passphrase_file"
 
 pytest_logfile=/tmp/pytest.log
 echo "===" >"$pytest_logfile"
@@ -80,7 +79,7 @@ run_test() {
 	cp -a "$vegaimport_dir.backup" "$vegaimport_dir"
 
 	# run vega node
-	"$vega" node -C "$veganode_dir" --nodewallet-passphrase "$nodewallet_passphrase_file" 1>"$veganode_logfile" 2>&1 &
+	"$vega" node --root-path "$veganode_dir" --nodewallet-passphrase "$nodewallet_passphrase_file" 1>"$veganode_logfile" 2>&1 &
 	echo "$!" >"$veganode_pidfile"
 
 	# reinit vega wallet
@@ -139,7 +138,7 @@ run_test() {
 		code="$(cat "$codefile")"
 		rm -f "$codefile"
 	else
-		stats="$(curl -s http://localhost:3003/statistics)"
+		stats="$(curl -s http://localhost:3003/statistics || true)"
 		echo "Latest stats: $stats"
 		echo "Skipping pytest."
 		code=1
@@ -224,7 +223,7 @@ init_vegatendermint() {
 	"$vega" init -r "$veganode_dir" --nodewallet-passphrase "$nodewallet_passphrase_file"
 
 	test -n "$verbose_vegainit" && echo "Generating chainwallet: Vega"
-	"$vega" wallet genkey -r "$veganode_dir" --name="$chainwallet_vega_name" --passphrase="$chainwallet_vega_passphrase"
+	"$vega" wallet genkey -r "$veganode_dir" --name="$chainwallet_vega_name" --passphrase="$chainwallet_vega_passphrase_file"
 	chainwallet_vega_file="$vegaimport_dir/$chainwallet_vega_name"
 	mv "$veganode_dir/wallets/$chainwallet_vega_name" "$chainwallet_vega_file"
 	chmod 0600 "$chainwallet_vega_file"
@@ -233,8 +232,8 @@ init_vegatendermint() {
 	"$vega" nodewallet import \
 		-r "$veganode_dir" \
 		-c vega \
-		--passphrase "$nodewallet_passphrase" \
-		--wallet-passphrase "$chainwallet_vega_passphrase" \
+		--passphrase "$nodewallet_passphrase_file" \
+		--wallet-passphrase "$chainwallet_vega_passphrase_file" \
 		--wallet-path "$chainwallet_vega_file"
 	## WARNING: Do not: rm "$chainwallet_vega_file"
 	##          The wallet file is not really imported. Its location is recorded.
@@ -248,8 +247,8 @@ init_vegatendermint() {
 	"$vega" nodewallet import \
 		-r "$veganode_dir" \
 		-c ethereum \
-		--passphrase "$nodewallet_passphrase" \
-		--wallet-passphrase "$chainwallet_ethereum_passphrase" \
+		--passphrase "$nodewallet_passphrase_file" \
+		--wallet-passphrase "$chainwallet_ethereum_passphrase_file" \
 		--wallet-path "$chainwallet_ethereum_file"
 	## WARNING: Do not: rm "$chainwallet_ethereum_file"
 	##          The wallet file is not really imported. Its location is recorded.
@@ -264,7 +263,7 @@ init_vegatendermint() {
 		--in-place \
 		--tm-root="$tendermint_dir" \
 		--vega-wallet-path="$vegaimport_dir/$chainwallet_vega_name" \
-		--vega-wallet-passphrase="$chainwallet_vega_passphrase"
+		--vega-wallet-passphrase="$chainwallet_vega_passphrase_file"
 
 
 	# Write system-tests-specific custom app_state tendermint genesis file

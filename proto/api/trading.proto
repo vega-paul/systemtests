@@ -12,6 +12,7 @@ import "proto/events.proto";
 package api;
 
 import "google/protobuf/empty.proto";
+import "github.com/mwitkow/go-proto-validators/validator.proto";
 
 service trading {
 
@@ -364,7 +365,7 @@ message AssetsResponse {
 message AssetByIDRequest {
 
   // Asset identifier. Required field.
-  string ID = 1;
+  string ID = 1 [(validator.field) = {string_not_empty : true}];
 }
 
 // Response for an asset given an asset identifier.
@@ -378,7 +379,7 @@ message AssetByIDResponse {
 message GetNodeSignaturesAggregateRequest {
 
   // Resource identifier. Required field.
-  string ID = 1;
+  string ID = 1 [(validator.field) = {string_not_empty : true}];
 }
 
 // Response to specify the identifier of the resource we want to retrieve aggregated signatures for.
@@ -413,7 +414,7 @@ message GetProposalsResponse {
 message GetProposalsByPartyRequest {
 
   // Party identifier. Required field.
-  string partyID = 1;
+  string partyID = 1 [(validator.field) = {string_not_empty : true}];
   // Optional proposal state.
   OptionalProposalState selectInState = 2;
 }
@@ -429,7 +430,7 @@ message GetProposalsByPartyResponse {
 message GetVotesByPartyRequest {
 
   // Party identifier. Required field.
-  string partyID = 1;
+  string partyID = 1 [(validator.field) = {string_not_empty : true}];
 }
 
 // Response for a list of votes for a party.
@@ -457,7 +458,7 @@ message GetNewMarketProposalsResponse {
 message GetUpdateMarketProposalsRequest {
 
   // Market identifier. Required field.
-  string marketID = 1;
+  string marketID = 1 [(validator.field) = {string_not_empty : true}];
   // Proposal state.
   OptionalProposalState selectInState = 2;
 }
@@ -501,7 +502,7 @@ message GetNewAssetProposalsResponse {
 message GetProposalByIDRequest {
 
   // Proposal identifier. Required field.
-  string proposalID = 1;
+  string proposalID = 1 [(validator.field) = {string_not_empty : true}];
 }
 
 // Response for a governance proposal given a proposal identifier.
@@ -515,7 +516,7 @@ message GetProposalByIDResponse {
 message GetProposalByReferenceRequest {
 
   // Proposal reference. Required field.
-  string Reference = 1;
+  string Reference = 1 [(validator.field) = {string_not_empty : true}];
 }
 
 // Response for a governance proposal given a proposal reference.
@@ -529,21 +530,21 @@ message GetProposalByReferenceResponse {
 message ObservePartyProposalsRequest {
 
   // Party identifier. Required field.
-  string partyID = 1;
+  string partyID = 1  [(validator.field) = {string_not_empty : true }];
 }
 
 // Request to subscribe to a stream of governance votes for a proposal.
 message ObserveProposalVotesRequest {
 
   // Proposal identifier. Required field.
-  string proposalID = 1;
+  string proposalID = 1  [(validator.field) = {string_not_empty : true }];
 }
 
 // Request to subscribe to a stream of governance votes for a party.
 message ObservePartyVotesRequest {
 
   // Party identifier. Required field.
-  string partyID = 1;
+  string partyID = 1 [(validator.field) = {string_not_empty : true }];
 }
 
 // Request to subscribe to a stream of MarginLevels data matching the given party identifier.
@@ -551,7 +552,7 @@ message ObservePartyVotesRequest {
 message MarginLevelsSubscribeRequest {
 
   // Party identifier. Required field.
-  string partyID = 1;
+  string partyID = 1 [(validator.field) = {string_not_empty : true }];
   // Market identifier.
   string marketID = 2;
 }
@@ -560,7 +561,7 @@ message MarginLevelsSubscribeRequest {
 message MarginLevelsRequest {
 
   // Party identifier. Required field.
-  string partyID = 1;
+  string partyID = 1 [(validator.field) = {string_not_empty : true }];
   // Market identifier.
   string marketID = 2;
 }
@@ -584,7 +585,7 @@ message MarketsDataSubscribeRequest {
 message MarketDataByIDRequest {
 
   // Market identifier.
-  string marketID = 1;
+  string marketID = 1 [(validator.field) = {string_not_empty : true }];
 }
 
 // Response for market data for a market.
@@ -605,7 +606,7 @@ message MarketsDataResponse {
 message LastTradeRequest {
 
   // Market identifier. Required field.
-  string marketID = 1;
+  string marketID = 1 [(validator.field) = {string_not_empty : true }];
 }
 
 // Response for the latest trade that occurred on Vega for a given market.
@@ -619,7 +620,7 @@ message LastTradeResponse {
 message MarketByIDRequest {
 
   // Market identifier. Required field.
-  string marketID = 1;
+  string marketID = 1 [(validator.field) = {string_not_empty : true }];
 }
 
 // Response for a market given a market identifier.
@@ -633,7 +634,7 @@ message MarketByIDResponse {
 message PartyByIDRequest {
 
   // Party identifier. Required field.
-  string partyID = 1;
+  string partyID = 1 [(validator.field) = {string_not_empty : true }];
 }
 
 // Response for a party given a party identifier.
@@ -728,7 +729,7 @@ message TradesSubscribeRequest {
 message CandlesSubscribeRequest {
 
   // Market identifier. Required field.
-  string marketID = 1;
+  string marketID = 1 [(validator.field) = {string_not_empty : true}];
   // Time interval for the candles. Required field.
   vega.Interval interval = 2;
 }
@@ -737,14 +738,14 @@ message CandlesSubscribeRequest {
 message MarketDepthSubscribeRequest {
 
   // Market identifier. Required field.
-  string marketID = 1;
+  string marketID = 1 [(validator.field) = {string_not_empty : true}];
 }
 
 // Request to subscribe to a stream of (MarketDepth Update)[#vega.MarketDepthUpdate] data.
 message MarketDepthUpdatesSubscribeRequest {
 
   // Market identifier. Required field.
-  string marketID = 1;
+  string marketID = 1 [(validator.field) = {string_not_empty : true}];
 }
 
 // Request to subscribe to a stream of (Positions)[#vega.Position].
@@ -761,7 +762,7 @@ message PositionsSubscribeRequest {
 message OrdersByMarketRequest {
 
   // Market identifier. Required field.
-  string marketID = 1;
+  string marketID = 1 [(validator.field) = {string_not_empty : true}];
   // Optional pagination controls.
   Pagination pagination = 2;
 }
@@ -777,7 +778,7 @@ message OrdersByMarketResponse {
 message OrdersByPartyRequest {
 
   // Party identifier. Required field.
-  string partyID = 1;
+  string partyID = 1 [(validator.field) = {string_not_empty : true }];
   // Pagination controls.
   Pagination pagination = 2;
 }
@@ -793,9 +794,9 @@ message OrdersByPartyResponse {
 message OrderByMarketAndIdRequest {
 
   // Market identifier. Required field.
-  string marketID = 1;
+  string marketID = 1 [(validator.field) = {string_not_empty : true}];
   // Order identifier. Required field.
-  string orderID = 2;
+  string orderID = 2 [(validator.field) = {string_not_empty : true}];
 }
 
 // Response for an order on a market given an order identifier.
@@ -809,7 +810,7 @@ message OrderByMarketAndIdResponse {
 message OrderByReferenceRequest {
 
   // Unique reference. Required field.
-  string reference = 1;
+  string reference = 1 [(validator.field) = {string_not_empty : true}];
 }
 
 // Response for an order given an order reference.
@@ -830,10 +831,10 @@ message MarketsResponse {
 message CandlesRequest {
 
   // Market identifier. Required field.
-  string marketID = 1;
+  string marketID = 1 [(validator.field) = {string_not_empty : true}];
   // Timestamp to retrieve candles since, in nanoseconds since the epoch.
   // See [`VegaTimeResponse`](#api.VegaTimeResponse).`timestamp`. Required field.
-  int64 sinceTimestamp = 2;
+  int64 sinceTimestamp = 2 [(validator.field) = {int_gt: 0}];
   // Time interval for the candles. Required field.
   vega.Interval interval = 3;
 }
@@ -850,7 +851,7 @@ message CandlesResponse {
 message MarketDepthRequest {
 
   // Market identifier. Required field.
-  string marketID = 1;
+  string marketID = 1 [(validator.field) = {string_not_empty: true}];
   // Max depth limits the number of levels returned. Default is 0, which returns all levels.
   uint64 maxDepth = 2;
 }
@@ -874,7 +875,7 @@ message MarketDepthResponse {
 message TradesByMarketRequest {
 
   // Market identifier. Required field.
-  string marketID = 1;
+  string marketID = 1 [(validator.field) = {string_not_empty: true}];
   // Pagination controls.
   Pagination pagination = 2;
 }
@@ -891,7 +892,7 @@ message TradesByMarketResponse {
 message PositionsByPartyRequest {
 
   // Party identifier. Required field.
-  string partyID = 1;
+  string partyID = 1 [(validator.field) = {string_not_empty: true}];
   // Market identifier.
   string marketID = 2;
 }
@@ -993,11 +994,11 @@ message FeeInfrastructureAccountsResponse {
 message PrepareProposalRequest {
 
   // Party identifier. Required field.
-  string partyID = 1;
+  string partyID = 1 [(validator.field) = {string_not_empty : true}];
   // Unique reference.
   string reference = 2;
   // Proposal terms. Required field.
-  vega.ProposalTerms proposal = 3;
+  vega.ProposalTerms proposal = 3 [(validator.field) = {msg_exists : true}];
 }
 
 // Response to prepare a governance proposal.
@@ -1013,7 +1014,7 @@ message PrepareProposalResponse {
 message PrepareVoteRequest {
 
   // Vote. Required field.
-  vega.Vote vote = 1;
+  vega.Vote vote = 1 [(validator.field) = {msg_exists: true}];
 }
 
 // Response to prepare a governance vote.
@@ -1026,7 +1027,7 @@ message PrepareVoteResponse {
 }
 
 message PrepareLiquidityProvisionRequest {
-  vega.LiquidityProvisionSubmission submission = 1;
+  vega.LiquidityProvisionSubmission submission = 1 [(validator.field) = {msg_exists: true}];
 }
 
 message PrepareLiquidityProvisionResponse {
@@ -1038,7 +1039,7 @@ message PrepareLiquidityProvisionResponse {
 message OrderByIDRequest {
 
   // Order identifier. Required field.
-  string orderID = 1;
+  string orderID = 1 [(validator.field) = {msg_exists: true}];
   // Version of the order.
   // Set `version` to 0 for most recent version of the order.
   // Set `1` for original version of the order.
@@ -1049,7 +1050,7 @@ message OrderByIDRequest {
 // Request for a list of all versions of an order given the specified order identifier.
 message OrderVersionsByIDRequest {
   // Order identifier. Required field.
-  string orderID = 1;
+  string orderID = 1 [(validator.field) = {msg_exists: true}];
   // Pagination controls.
   Pagination pagination = 2;
 }
@@ -1115,7 +1116,7 @@ message ObserveEventsResponse {
 // A request to get a list of withdrawal from a given party
 message WithdrawalsRequest {
   // The party to get the withdrawals for
-  string partyID = 1;
+  string partyID = 1 [(validator.field) = {string_not_empty : true }];
 }
 
 // The response for a list of withdrawals
@@ -1127,7 +1128,7 @@ message WithdrawalsResponse {
 // A request to get a specific withdrawal by ID
 message WithdrawalRequest {
   // The id of the withdrawal
-  string ID = 1;
+  string ID = 1 [(validator.field) = {string_not_empty : true }];
 }
 
 // A response for a withdrawal
@@ -1140,7 +1141,7 @@ message WithdrawalResponse {
 // to finalize the withdrawal on the erc20 bridge
 message ERC20WithdrawalApprovalRequest {
   // The ID of the withdrawal
-  string withdrawalID = 1;
+  string withdrawalID = 1 [(validator.field) = {string_not_empty : true }];
 }
 
 // The response with all information required to bundle the call
@@ -1163,7 +1164,7 @@ message ERC20WithdrawalApprovalResponse {
 // A request to get a list of deposit from a given party
 message DepositsRequest {
   // The party to get the deposits for
-  string partyID = 1;
+  string partyID = 1 [(validator.field) = {string_not_empty : true }];
 }
 
 // The response for a list of deposits
@@ -1175,7 +1176,7 @@ message DepositsResponse {
 // A request to get a specific deposit by ID
 message DepositRequest {
   // The id of the withdrawal
-  string ID = 1;
+  string ID = 1 [(validator.field) = {string_not_empty : true }];
 }
 
 // A response for a deposit
