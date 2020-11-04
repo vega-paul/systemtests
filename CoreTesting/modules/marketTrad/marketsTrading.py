@@ -821,7 +821,6 @@ def GetAccBalListFromEBus():
                 return "No events found that match filter"
         else:
             return "No events of type: BUS_EVENT_TYPE_ACCOUNT found"
-        return None
 
     return _FindAccountBalInEBus
 
@@ -840,18 +839,20 @@ def GetTxfrBalListFromEBus():
                     for m in range(0, len(
                             txfrEvtsList[i].transferResponses.responses[j].
                             transfers)):
-                        if txfrEvtsList[i].transferResponses.responses[j]. \
-                                transfers[m].reference == \
-                                conftest.txferTypeStrD.get(reference):
-                            # print(toAcct)
-                            if fromAcct in txfrEvtsList[i].transferResponses. \
-                                    responses[j].transfers[m]. \
-                                    fromAccount and toAcct in \
-                                    txfrEvtsList[i].transferResponses. \
-                                    responses[j].transfers[m].toAccount:
-                                balList.append(
-                                    txfrEvtsList[i].transferResponses.
-                                    responses[j].transfers[m].amount)
+                        # if txfrEvtsList[i].transferResponses.responses[j]. \
+                        #         transfers[m].reference == \
+                        #         conftest.txferTypeStrD.get(reference):
+                        # print(toAcct)
+                        if fromAcct in txfrEvtsList[i].transferResponses. \
+                                responses[j].transfers[m]. \
+                                fromAccount or toAcct in \
+                                txfrEvtsList[i].transferResponses. \
+                                responses[j].transfers[m].toAccount:
+                            balList.append(
+                                (txfrEvtsList[i].transferResponses.
+                                 responses[j].transfers[m].reference,
+                                 txfrEvtsList[i].transferResponses.
+                                 responses[j].transfers[m].amount))
             if balList:
                 return balList
             else:
@@ -871,7 +872,7 @@ def EBusCheckAuctionEnd(grpc_stub_trd_data):
             for evts in evtstrm:
                 subEvents = evts.events
                 for event in subEvents:
-                    print(event)
+                    # print(event)
                     if hasattr(event.auction, 'leave') and \
                             event.auction.marketID == marketId:
                         if event.auction.leave:

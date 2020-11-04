@@ -17,7 +17,7 @@ _executor = ThreadPoolExecutor(200)
 traders = ['tamlyn1', 'tamlyn2', 'tamlyn3', 'tamlyn4', 'tamlyn5',
            'tamlyn6', 'tamlyn7', 'tamlyn8', 'tamlyn9']
 
-conftest.ENV = 'devnet'
+conftest.ENV = 'stagnet'
 conftest.good_pass = conftest.ENVS[conftest.ENV]['walletpass']
 
 

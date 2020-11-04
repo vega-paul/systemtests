@@ -53,10 +53,11 @@ ENVS = {
         "walletpass": "DCBAabcd1357#*%^"
     },
     "stagnet": {
-        "grpc_node": "n04.s.vega.xyz:3002",
+        "grpc_node": "n03.s.vega.xyz:3002",
         "gql_node": "https://n04.s.vega.xyz:3004/query",
         "walletserver": "https://wallet.s.vega.xyz",
-        "faucetserver": "https://faucet.s.vega.xyz"
+        "faucetserver": "https://faucet.s.vega.xyz",
+        "walletpass": "DCBAabcd1357#*%^"
     },
     "local": {
         "grpc_node": "127.0.0.1:3002",
@@ -219,7 +220,10 @@ txferTypeDict = {
     'InfraPayFee': vega_pb2.TransferType.TRANSFER_TYPE_INFRASTRUCTURE_FEE_PAY,
     'LiqPayFee': vega_pb2.TransferType.TRANSFER_TYPE_LIQUIDITY_FEE_PAY,
     'MtMLoss': vega_pb2.TransferType.TRANSFER_TYPE_MTM_LOSS,
-    'MtMWin': vega_pb2.TransferType.TRANSFER_TYPE_MTM_WIN
+    'MtMWin': vega_pb2.TransferType.TRANSFER_TYPE_MTM_WIN,
+    'Confiscated': vega_pb2.TransferType.TRANSFER_TYPE_MARGIN_CONFISCATED,
+    'Win': vega_pb2.TransferType.TRANSFER_TYPE_WIN,
+    'Loss': vega_pb2.TransferType.TRANSFER_TYPE_LOSS
 }
 
 txferTypeStrD = {
@@ -229,7 +233,12 @@ txferTypeStrD = {
     'PayMakerFee': vega_pb2.TransferType.Name(9),
     'RecMakerFee': vega_pb2.TransferType.Name(10),
     'InfraPayFee': vega_pb2.TransferType.Name(11),
-    'LiqPayFee': vega_pb2.TransferType.Name(12)
+    'LiqPayFee': vega_pb2.TransferType.Name(12),
+    'MtMLoss': vega_pb2.TransferType.Name(4),
+    'MtMWin': vega_pb2.TransferType.Name(5),
+    'Confiscated': vega_pb2.TransferType.Name(8),
+    'Win': vega_pb2.TransferType.Name(2),
+    'Loss': vega_pb2.TransferType.Name(1)
 }
 
 proposalStateDict = {
