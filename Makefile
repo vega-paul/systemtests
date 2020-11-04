@@ -1,8 +1,8 @@
 # Makefile
 
-GENERATED_DIR := .
-IMAGE := docker.pkg.github.com/vegaprotocol/system-tests/system-tests:latest
-TRADINGCORE := $(GOPATH)/src/code.vegaprotocol.io/vega
+SHELL := /usr/bin/env bash
+
+VEGACORE := $(GOPATH)/src/code.vegaprotocol.io/vega
 VENV := /tmp/venv-python-api-client
 
 .PHONY: default
@@ -10,40 +10,57 @@ default: help
 
 .PHONY: preproto
 preproto:
-	@mkdir -p proto && find "$(TRADINGCORE)"/proto -maxdepth 1 -name '*.proto' -exec cp '{}' proto/ ';'
-	@mkdir -p proto/api && find "$(TRADINGCORE)"/proto/api -maxdepth 1 -name '*.proto' -exec cp '{}' proto/api/ ';'
-	@(cd "$(TRADINGCORE)" && git describe --tags) >proto/from.txt
-	@find proto -name '*.proto' | \
-		xargs sed --in-place \
-			-e 's#[ \t][ \t]*$$##' \
-			-e '/^import "github.com\/mwitkow\/go-proto-validators\/validator.proto";$$/d' \
-			-e 's#[ ][ ]*\[[^]]*\];#;#'
+	@if test -z "$(VEGACORE)" ; then echo "Please set VEGACORE" ; exit 1 ; fi
+	@rm -rf proto && mkdir proto
+	@mkdir -p proto && find "$(VEGACORE)"/proto -maxdepth 1 -name '*.proto' -exec cp '{}' proto/ ';'
+	@mkdir -p proto/api && find "$(VEGACORE)"/proto/api -maxdepth 1 -name '*.proto' -exec cp '{}' proto/api/ ';'
+	@mkdir -p proto/tm && find "$(VEGACORE)"/proto/tm -maxdepth 1 -name '*.proto' -exec cp '{}' proto/tm/ ';'
+	@find proto -name '*.proto' -print0 | xargs -0 sed --in-place -re 's#[ \t]+$$##'
+	@(cd "$(VEGACORE)" && git describe --tags) >proto/from.txt
+
+PYTHON_GENERATED_DIR := .
 
 .PHONY: proto
 proto:
-	@mkdir -p "$(GENERATED_DIR)"
-	@find proto \
+	@mkdir -p "$(PYTHON_GENERATED_DIR)"
+	@pipenv --bare install 1>/dev/null 2>&1 && \
+	find proto \
 		-name '*.proto' | \
-		xargs python3 -m grpc_tools.protoc \
+		xargs pipenv run python3 pyproto.py \
 		-I. \
-		--python_out="$(GENERATED_DIR)" \
-		--grpc_python_out="$(GENERATED_DIR)"
+		-Iexternal \
+		--python_out="$(PYTHON_GENERATED_DIR)" \
+		--grpc_python_out="$(PYTHON_GENERATED_DIR)" && \
+	find external/github.com/mwitkow \
+		-name '*.proto' | \
+		xargs pipenv run python3 pyproto.py \
+		-Iexternal \
+		--python_out="$(PYTHON_GENERATED_DIR)" \
+		--grpc_python_out="$(PYTHON_GENERATED_DIR)"
 	@sed --in-place \
-		-e 's#from proto import assets_pb2 as proto_dot_assets__pb2#from .assets_pb2 import (DESCRIPTOR as assets_DESCRIPTOR, _ASSET as assets_ASSET, _ASSETSOURCE as assets_ASSETSOURCE)#' \
-		-e 's#proto_dot_assets__pb2.DESCRIPTOR#assets_DESCRIPTOR#' \
-		-e 's#proto_dot_assets__pb2._ASSET#assets_ASSET#' \
-		-e 's#from proto import markets_pb2 as proto_dot_markets__pb2#from .markets_pb2 import (DESCRIPTOR as markets_DESCRIPTOR, _MARKET as markets_MARKET)#' \
-		-e 's#proto_dot_markets__pb2.DESCRIPTOR#markets_DESCRIPTOR#' \
-		-e 's#proto_dot_markets__pb2._MARKET#markets_MARKET#' \
-		"$(GENERATED_DIR)/proto/governance_pb2.py"
-	@sed --in-place '14a\
-	from proto import markets_pb2 as proto_dot_markets__pb2'  "$(GENERATED_DIR)/proto/governance_pb2.py"
+		-e 's#^from proto import#from . import#' \
+		"$(PYTHON_GENERATED_DIR)/proto/"*.py
 	@sed --in-place \
-		-e 's#from proto import#from .. import#' \
-		-e 's#from proto.api import#from . import#' \
-		"$(GENERATED_DIR)/proto/api"/*.py
-	@printf 'from . import trading_pb2 as trading\nfrom . import trading_pb2_grpc as trading_grpc\n\n__all__ = ["trading", "trading_grpc"]' >"$(GENERATED_DIR)/proto/api/__init__.py"
-	@touch "$(GENERATED_DIR)/__init__.py" "$(GENERATED_DIR)/proto/__init__.py"
+		-e 's#^from proto import#from .. import#' \
+		-e 's#^from proto.api import#from . import#' \
+		"$(PYTHON_GENERATED_DIR)/proto/api"/*.py
+	@echo -e 'from . import trading_pb2 as trading\nfrom . import trading_pb2_grpc as trading_grpc\n\n__all__ = ["trading", "trading_grpc"]' \
+		>"$(PYTHON_GENERATED_DIR)/proto/api/__init__.py"
+	@echo -e 'from . import replay_pb2 as replay\nfrom . import replay_pb2_grpc as replay_grpc\n\n__all__ = ["replay", "replay_grpc"]' \
+		>"$(PYTHON_GENERATED_DIR)/proto/tm/__init__.py"
+	@touch "$(PYTHON_GENERATED_DIR)/__init__.py" "$(PYTHON_GENERATED_DIR)/proto/__init__.py"
+	@mv "$(PYTHON_GENERATED_DIR)/github/com/mwitkow/go_proto_validators/validator_pb2.py" "$(PYTHON_GENERATED_DIR)/proto/mwitkow_goprotovalidators_validator_pb2.py"
+	@mv "$(PYTHON_GENERATED_DIR)/github.com/mwitkow/go_proto_validators/validator_pb2_grpc.py" "$(PYTHON_GENERATED_DIR)/proto/mwitkow_goprotovalidators_validator_pb2_grpc.py"
+	@sed --in-place \
+		-e 's#^from github.com.mwitkow.go_proto_validators import validator_pb2 as#from . import mwitkow_goprotovalidators_validator_pb2 as#' \
+		"$(PYTHON_GENERATED_DIR)/proto"/*.py
+	@sed --in-place \
+		-e 's#^from github.com.mwitkow.go_proto_validators import validator_pb2 as#from .. import mwitkow_goprotovalidators_validator_pb2 as#' \
+		"$(PYTHON_GENERATED_DIR)/proto/api"/*.py
+	@rm -rf "$(PYTHON_GENERATED_DIR)/github" "$(PYTHON_GENERATED_DIR)/github.com"
+	@python3 generate_init.py >"$(PYTHON_GENERATED_DIR)/proto/__init__.py"
+	@find "$(PYTHON_GENERATED_DIR)" -name '*.py' -print0 | xargs -0 sed --in-place -re 's#[ \t]+$$##'
+
 
 # Make sure the mdspell command matches the one in .drone-github.yml.
 .PHONY: spellcheck
@@ -51,6 +68,7 @@ spellcheck: ## Run markdown spellcheck container
 	@docker run --rm -ti \
 		--entrypoint mdspell \
 		-v "$(PWD):/src" \
+		-w /src \
 		docker.pkg.github.com/vegaprotocol/devops-infra/markdownspellcheck:latest \
 			--en-gb \
 			--ignore-acronyms \
@@ -65,18 +83,6 @@ venv:
 	@. "$(VENV)/bin/activate" && \
 	pip install -r requirements.txt 1>/dev/null
 
-.PHONY: docker_pull
-docker_pull: ## Pull docker image from Gitlab registry
-	@docker pull "${IMAGE}"
-
 .PHONY: docker_build
 docker_build: ## Build local docker image
-	@docker build -t "${IMAGE}" .
-
-.PHONY: docker_push
-docker_push: docker_build ## Push docker image to Gitlab image registry
-	@docker push "${IMAGE}"
-
-.PHONY: help
-help: ## Display this help screen
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'
+	@docker build -t docker.pkg.github.com/vegaprotocol/system-tests/system-tests:local .
