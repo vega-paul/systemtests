@@ -43,7 +43,7 @@ make docker_build
 cd .../vega # trading-core
 
 # Build a binary
-./script/build.sh -a build -t linux/amd64
+./script/build.sh -a build -t default
 
 # Run system-tests
 docker run --rm -ti \
@@ -54,7 +54,7 @@ docker run --rm -ti \
 	docker.pkg.github.com/vegaprotocol/system-tests/system-tests:latest \
 		-f testSomething \
 		-v all \
-		-x /ci/project/cmd/vega/vega-linux-amd64 \
+		-x /ci/project/cmd/vega/vega \
 		-z
 ```
 
