@@ -12,10 +12,10 @@ from google.protobuf import symbol_database as _symbol_database
 _sym_db = _symbol_database.Default()
 
 
-from proto import markets_pb2 as proto_dot_markets__pb2
-from proto import assets_pb2 as proto_dot_assets__pb2
-from proto import governance_pb2 as proto_dot_governance__pb2
-from proto import vega_pb2 as proto_dot_vega__pb2
+from . import markets_pb2 as proto_dot_markets__pb2
+from . import assets_pb2 as proto_dot_assets__pb2
+from . import governance_pb2 as proto_dot_governance__pb2
+from . import vega_pb2 as proto_dot_vega__pb2
 
 
 DESCRIPTOR = _descriptor.FileDescriptor(

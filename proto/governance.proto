@@ -3,6 +3,7 @@ syntax = "proto3";
 package vega;
 option go_package = "code.vegaprotocol.io/vega/proto";
 
+import "github.com/mwitkow/go-proto-validators/validator.proto";
 
 import "proto/markets.proto";
 import "proto/vega.proto";
@@ -12,20 +13,20 @@ import "proto/assets.proto";
 message FutureProduct {
 
   // Future product maturity (ISO8601/RFC3339 timestamp).
-  string maturity = 1;
+  string maturity = 1 [(validator.field) = {string_not_empty : true}];
   // Product asset name.
-  string asset = 2;
+  string asset = 2  [(validator.field) = {string_not_empty : true}];
 }
 
 // Instrument configuration.
 message InstrumentConfiguration {
 
   // Instrument name.
-  string name = 1;
+  string name = 1 [(validator.field) = {string_not_empty : true}];
   // Instrument code.
-  string code = 2;
+  string code = 2 [(validator.field) = {string_not_empty : true}];
   // Quote (secondary) security.
-  string quoteName = 3;
+  string quoteName = 3 [(validator.field) = {string_not_empty : true}];
   // Product specification.
   oneof product {
     // Futures.
@@ -37,9 +38,9 @@ message InstrumentConfiguration {
 message NewMarketConfiguration {
 
   // New market instrument configuration.
-  InstrumentConfiguration instrument = 1;
+  InstrumentConfiguration instrument = 1 [(validator.field) = {msg_exists: true}];
   // Decimal places used for the new market.
-  uint64 decimalPlaces = 2;
+  uint64 decimalPlaces = 2 [(validator.field) = {int_lt: 150}];
   // Optional new market meta data, tags.
   repeated string metadata = 3;
   // Time duration for the opening auction to last.
@@ -65,7 +66,7 @@ message NewMarketConfiguration {
 // New market on Vega.
 message NewMarket {
   // Configuration.
-  NewMarketConfiguration changes = 1;
+  NewMarketConfiguration changes = 1 [(validator.field) = {msg_exists: true}];
 }
 
 // Update an existing market on Vega.
@@ -74,13 +75,13 @@ message UpdateMarket { }
 // Update network configuration on Vega.
 message UpdateNetworkParameter {
   // The network parameter to update
-  NetworkParameter changes = 1;
+  NetworkParameter changes = 1 [(validator.field) = {msg_exists: true}];
 }
 
 // New asset on Vega.
 message NewAsset {
   // Asset configuration.
-  AssetSource changes = 1;
+  AssetSource changes = 1 [(validator.field) = {msg_exists: true}];
 }
 
 // Terms for a governance proposal on Vega.
@@ -88,10 +89,10 @@ message ProposalTerms {
 
   // Timestamp (Unix time in seconds) when voting closes for this proposal.
   // Constrained by `minCloseInSeconds` and `maxCloseInSeconds` network parameters.
-  int64 closingTimestamp = 1;
+  int64 closingTimestamp = 1 [(validator.field) = {int_gt: 0}];
   // Timestamp (Unix time in seconds) when proposal gets enacted (if passed).
   // Constrained by `minEnactInSeconds` and `maxEnactInSeconds` network parameters.
-  int64 enactmentTimestamp = 2;
+  int64 enactmentTimestamp = 2 [(validator.field) = {int_gt: 0}];
   // Validation timestamp (Unix time in seconds).
   int64 validationTimestamp = 3;
   // Changes being proposed.
@@ -164,13 +165,13 @@ message Proposal {
   // Proposal reference.
   string reference = 2;
   // Party identifier of the author (the party submitting the proposal).
-  string partyID = 3;
+  string partyID = 3 [(validator.field) = {string_not_empty : true}];
   // Proposal state (see (Proposal.State)[#vega.Proposal.State] definition).
-  State state = 4;
+  State state = 4 [(validator.field) = {is_in_enum: true}];
   // Proposal timestamp for date and time (in nanoseconds) when proposal was submitted to the network.
   int64 timestamp = 5;
   // Proposal configuration and the actual change that is meant to be executed when proposal is enacted.
-  ProposalTerms terms = 6;
+  ProposalTerms terms = 6 [(validator.field) = {msg_exists: true}];
   // A reason for the current state of the proposal, this may be set in case of REJECTED and FAILED statuses.
   ProposalError reason = 7;
 }
@@ -247,11 +248,11 @@ message Vote {
   }
 
   // Voter's party identifier.
-  string partyID = 1;
+  string partyID = 1 [(validator.field) = {string_not_empty : true}];
   // Actual vote.
-  Value value = 2;
+  Value value = 2 [(validator.field) = {is_in_enum : true}];
   // Identifier of the proposal being voted on.
-  string proposalID = 3;
+  string proposalID = 3 [(validator.field) = {string_not_empty : true}];
   // Vote timestamp for date and time (in nanoseconds) when vote was submitted to the network.
   int64 timestamp  = 4;
 }
