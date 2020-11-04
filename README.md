@@ -52,7 +52,7 @@ docker run --rm -ti \
 	-w /ci/project \
 	--entrypoint systemtests.sh \
 	docker.pkg.github.com/vegaprotocol/system-tests/system-tests:latest \
-		-f testSomething \
+		-d dirglob \
 		-v all \
 		-x /ci/project/cmd/vega/vega \
 		-z
@@ -60,7 +60,7 @@ docker run --rm -ti \
 
 ### Script arguments
 
-* `-f fileregex` Run only pytest files that match `fileregex` (a bash extended regex). The default is `.`, i.e. run all pytest files.
+* `-d dirglob` Run pytest on directories that match `dirglob` (as recognised by `find -name 'dirglob'`). The default is `CoreTesting`.
 * `-m somemark` (Optional) Use specified pytest mark (See `@pytest.mark.somemark` in python files.
 * `-v thing` Make "thing" verbose. Use `-v all` to make everything verbose.
 * `-s thing` Make "thing" silent. Use `-s all` to make everything silent.
