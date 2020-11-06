@@ -1213,19 +1213,25 @@ def test_InvalidEnactTime(Exception_NewMarket_Proposal):
     )
 
 
-@pytest.mark.skip(reason="Obsolete due to #2453")
-def test_SameBaseQuote_Reject(Exception_NewMarket_Proposal):
+def test_NoReferenceProvided(grpc_stub_trd_data,
+                             NewMarket_Proposal_Chain_Submission):
     """
-    Submits New Market Proposal where quote and base
-    instrument names are the same.
-    Proposal is Rejected.
+    Submits New Market Proposal where reference
+    is not provided.
+    Proposal is in Open state.
     """
-    ref = conftest.stringRand(15)
-    print(ref)
-    Exception_NewMarket_Proposal(
-        errMsg='failed to prepare a proposal',
+    req = trd.GetProposalsByPartyRequest(
+        partyID=conftest.walletsPubKeys['pt_1']
+    )
+    req.selectInState.value = conftest.proposalStateDict.get('Open')
+    resp = grpc_stub_trd_data.GetProposalsByParty(req)
+    jsons = json.loads(
+        MessageToJson(resp, including_default_value_fields=True))
+    print(jsons)
+    befCnt = len(jsons['data'])
+    NewMarket_Proposal_Chain_Submission(
         trader='pt_1',
-        ref=ref,
+        ref=None,
         tickSize=1,
         closeTimeOffSec=500000,
         enactTimeOffSec=860000,
@@ -1233,7 +1239,47 @@ def test_SameBaseQuote_Reject(Exception_NewMarket_Proposal):
         ins_code='CRYPTO:GBPUSD/AUG20',
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
-        ins_quote='GBP',
+        ins_quote='ABC',
+        f_maturity='2020-12-30T22:59:59Z',
+        f_asset=pytest.AssetID_Enacted,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5
+    )
+    time.sleep(3)
+    req = trd.GetProposalsByPartyRequest(
+        partyID=conftest.walletsPubKeys['pt_1']
+    )
+    req.selectInState.value = conftest.proposalStateDict.get('Open')
+    resp = grpc_stub_trd_data.GetProposalsByParty(req)
+    jsons = json.loads(
+        MessageToJson(resp, including_default_value_fields=True))
+    print(jsons)
+    assert int(befCnt) + 1 == len(jsons['data'])
+
+
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2548")
+def test_LargeReferenceProvided(Exception_NewMarket_Proposal):
+    """
+    Submits New Market Proposal where reference
+    is very large text
+    Proposal fails submission.
+    """
+
+    Exception_NewMarket_Proposal(
+        trader='pt_1',
+        errMsg='failed to prepare a proposal',
+        ref=conftest.stringRand(10000),
+        tickSize=1,
+        closeTimeOffSec=500000,
+        enactTimeOffSec=860000,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='ABC',
         f_maturity='2020-12-30T22:59:59Z',
         f_asset=pytest.AssetID_Enacted,
         rmod_ravp=0.01,
