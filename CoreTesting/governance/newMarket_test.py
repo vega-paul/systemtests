@@ -1832,11 +1832,6 @@ async def test_SubmitProposalVote_Y_TaintKey(
                       events.BusEventType.BUS_EVENT_TYPE_VOTE]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList)
-    # pprops = await asyncio.get_event_loop(). \
-    #     run_in_executor(_executor,
-    #                     party_proposals_sub,
-    #                     conftest.walletsPubKeys[ruser],
-    #                     grpc_stub_trd_data)
     ref = conftest.stringRand(15)
     print(ref)
     NewMarket_Proposal_Chain_Submission(
@@ -1899,7 +1894,7 @@ async def test_NewMarketClosedProposal(grpc_stub_trd_data,
         trader='pt_1',
         ref=ref,
         tickSize=1,
-        closeTimeOffSec=5,
+        closeTimeOffSec=7,
         enactTimeOffSec=86400,
         validTimeOffSec=1,
         ins_code='CRYPTO:GBPUSD/NOV20',
@@ -1918,10 +1913,6 @@ async def test_NewMarketClosedProposal(grpc_stub_trd_data,
         stream=ebus,
         ref=ref,
         state='Declined') is not None
-    # assert CheckFinalProposalState(
-    #     ref=ref,
-    #     state='Declined',
-    #     partyId='pt_1') is not None
 
 
 def test_SubmitEnactedGTCOrder(CheckOrderOnStream,
@@ -2194,7 +2185,7 @@ async def test_WithdrawYesVoteFundsDuringVote(
         partyId='pt_16') is not None
 
 
-@pytest.mark.skip(reason="WIP")
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2546")
 @pytest.mark.asyncio
 async def test_RejectNoMajorityStake(
         grpc_stub_trd_data,

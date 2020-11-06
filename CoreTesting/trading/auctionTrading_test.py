@@ -1529,8 +1529,8 @@ async def test_MultipleOpenAuction(grpc_stub_trd_data, EBusGetAllEvents,
 
 @pytest.mark.asyncio
 async def test_OpenAuction_CancelAllOrders(
-        grpc_stub_trd_data,
-        CheckOrderOnStream,
+        grpc_stub_trd_data, DepositAsset,
+        CheckOrderOnStream, wallet_create_auth,
         Limit_Order_Submit, EBusCheckAuctionEnd,
         GetMarkPrice, NewMarket,
         Cancel_Order,
@@ -1541,7 +1541,20 @@ async def test_OpenAuction_CancelAllOrders(
     cancelled before they managed to uncross.
     No trades are generated for the market.
     """
-
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    conftest.walletsPubKeys[ruser] = pubKey
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=1000000)
+    ruser_1 = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_1] = pubKey
+    DepositAsset(partyId=ruser_1,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=1000000)
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, openAuctDur=30)
@@ -1553,10 +1566,10 @@ async def test_OpenAuction_CancelAllOrders(
                               size=5,
                               price=mprice * 9000,
                               side='Buy',
-                              trader=traders[0],
+                              trader=ruser,
                               tforce='GFA')
     CheckOrderOnStream(market=marketId,
-                       trader=traders[0],
+                       trader=ruser,
                        size=5,
                        price=mprice * 9000,
                        status='Active',
@@ -1566,17 +1579,17 @@ async def test_OpenAuction_CancelAllOrders(
     Limit_Order_Submit(
         market=marketId, size=5, side='Sell',
         price=mprice * 9000,
-        trader=traders[1],
+        trader=ruser_1,
         tforce='GFA')
 
     oref = Limit_Order_Submit(market=marketId,
                               size=4,
                               price=mprice * 8000,
                               side='Buy',
-                              trader=traders[0],
+                              trader=ruser,
                               tforce='GFA')
     CheckOrderOnStream(market=marketId,
-                       trader=traders[0],
+                       trader=ruser,
                        size=4,
                        price=mprice * 8000,
                        status='Active',
@@ -1586,10 +1599,10 @@ async def test_OpenAuction_CancelAllOrders(
     oref_1 = Limit_Order_Submit(
         market=marketId, size=4, side='Sell',
         price=mprice * 8000,
-        trader=traders[1],
+        trader=ruser_1,
         tforce='GFA')
     CheckOrderOnStream(market=marketId,
-                       trader=traders[1],
+                       trader=ruser_1,
                        size=4,
                        price=mprice * 8000,
                        status='Active',
@@ -1599,7 +1612,7 @@ async def test_OpenAuction_CancelAllOrders(
     Limit_Order_Submit(market=marketId,
                        size=4, price=int(mprice) * 3000,
                        side='Buy',
-                       trader=traders[2],
+                       trader=ruser,
                        tforce='GFA',
                        )
 
@@ -1607,11 +1620,11 @@ async def test_OpenAuction_CancelAllOrders(
                               size=3,
                               price=mprice * 3000,
                               side='Sell',
-                              trader=traders[1],
+                              trader=ruser_1,
                               tforce='GFA')
     CheckOrderOnStream(
         market=marketId,
-        trader=traders[1],
+        trader=ruser_1,
         size=3,
         price=mprice * 3000,
         status='Active',
@@ -1621,23 +1634,23 @@ async def test_OpenAuction_CancelAllOrders(
     Limit_Order_Submit(
         market=marketId, size=5, side='Sell',
         price=int(mprice) + 10000,
-        trader=traders[1],
+        trader=ruser,
         tforce='GFA')
     Limit_Order_Submit(
         market=marketId, size=5, side='Buy',
         price=int(mprice) + 15000,
-        trader=traders[0],
+        trader=ruser,
         tforce='GFA')
-    Cancel_Order(market=marketId, trader=traders[0])
-    Cancel_Order(market=marketId, trader=traders[1])
+    Cancel_Order(market=marketId, trader=ruser)
+    Cancel_Order(market=marketId, trader=ruser_1)
     assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId)
-    jsons = GetOrdersByParty(traders[0])
+    jsons = GetOrdersByParty(ruser)
     if not jsons['orders']:
         assert False, "Expected orders but got none"
     for i in range(0, len(jsons['orders'])):
         assert jsons['orders'][i]['status'] == conftest.statusStrD.get(
             'Cancelled')
-    jsons = GetOrdersByParty(traders[0])
+    jsons = GetOrdersByParty(ruser_1)
     if not jsons['orders']:
         assert False, "Expected orders but got none"
     for i in range(0, len(jsons['orders'])):
