@@ -581,6 +581,7 @@ def GetMarketData(grpc_stub_trd_data):
     def _GetMarketData(marketId=None,
                        marketData=None
                        ):
+        time.sleep(2)
         request = trd.MarketDataByIDRequest(marketID=marketId)
         response = grpc_stub_trd_data.MarketDataByID(request)
         print(response)
