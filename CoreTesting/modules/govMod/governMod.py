@@ -191,7 +191,7 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                                              openAuctDur=1
                                              ):
         tags = []
-        pmparams = []
+        # pmparams = []
         # pmparams.extend([mrkt.PriceMonitoringParameters(horizon=90,
         #                                                 probability=0.02,
         #                                                 auctionExtension=30)])
@@ -245,10 +245,10 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                         # tags),
                         openingAuctionDuration=openAuctDur,
                         continuous=trdm,
-                        priceMonitoringSettings=mrkt.PriceMonitoringSettings(
-                            priceMonitoringParameters=pmparams,
-                            updateFrequency=300
-                        )
+                        # priceMonitoringSettings=mrkt.PriceMonitoringSettings(
+                        #     priceMonitoringParameters=pmparams,
+                        #     updateFrequency=300
+                        # )
                     )
 
                 )))
@@ -352,10 +352,10 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                         metadata=tags,
                         continuous=mode,
                         openingAuctionDuration=openAuctDur,
-                        priceMonitoringSettings=mrkt.PriceMonitoringSettings(
-                            priceMonitoringParameters=[],
-                            updateFrequency=60
-                        )
+                        # priceMonitoringSettings=mrkt.PriceMonitoringSettings(
+                        #     priceMonitoringParameters=[],
+                        #     updateFrequency=60
+                        # )
                     )))
         )
         if ref:

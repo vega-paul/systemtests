@@ -18,19 +18,18 @@ from proto import (
 )
 
 
-def pytest_namespace():
-    return {'MarketID_Enacted': None,
-            'MarketID_Declined': None,
-            'MarketID_Open': None,
-            'ProposalID_Enacted': None,
-            'ProposalID_Declined': None,
-            'ProposalID_Open': None,
-            'MarketID_Passed': None,
-            'ProposalID_Passed': None,
-            'MarketID_Rejected': None,
-            'ProposalID_Rejected': None,
-            'AssetID_Enacted': None
-            }
+def pytest_configure():
+    pytest.MarketID_Enacted = None,
+    pytest.MarketID_Declined = None,
+    pytest.MarketID_Open = None,
+    pytest.ProposalID_Enacted = None,
+    pytest.ProposalID_Declined = None,
+    pytest.ProposalID_Open = None,
+    pytest.MarketID_Passed = None,
+    pytest.ProposalID_Passed = None,
+    pytest.MarketID_Rejected = None,
+    pytest.ProposalID_Rejected = None,
+    pytest.AssetID_Enacted = None
 
 
 voters = set()
@@ -2153,6 +2152,74 @@ async def test_Vote_WithdrawAllDuringVote(
 
 
 @pytest.mark.asyncio
+async def test_RejectNoMajorityStake(
+        grpc_stub_trd_data,
+        NewMarket_Proposal_Chain_Submission,
+        GetNewMarketIdFromPropStream, EBusGetAllEvents,
+        Vote_Proposal_Chain_Submission, DepositAsset,
+        wallet_create_auth, Vote_Registered_Proposal
+):
+    """
+    New Market Proposal has Y Votes from single Token holders.
+    This does not meet the criteria for the Majority Participation
+    requirement from the total Token issuance.
+    Market should be Declined.
+    """
+    ref = conftest.stringRand(15)
+    pubKey = wallet_create_auth(ref, conftest.good_pass)
+    conftest.walletsPubKeys[ref] = pubKey
+    print("Pubkey is: ", pubKey)
+    DepositAsset(partyId=ref,
+                 pubKey=pubKey,
+                 assetId='VOTE',
+                 amount=1)
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
+                      events.BusEventType.BUS_EVENT_TYPE_VOTE]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList)
+    NewMarket_Proposal_Chain_Submission(
+        trader='pt_1',
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=10,
+        enactTimeOffSec=10,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='USD',
+        f_maturity='2020-12-30T22:59:59Z',
+        f_asset=pytest.AssetID_Enacted,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5
+    )
+    prop_id = GetNewMarketIdFromPropStream(
+        stream=ebus,
+        ref=ref,
+        state='Open')
+    votersList = [(ref, 'Y')]
+    ebus_1 = await conftest.events_bus_sub(
+        grpc_stub_trd_data,
+        [events.BusEventType.BUS_EVENT_TYPE_TX_ERROR],
+        trader=ref)
+    for vote in votersList:
+        assert Vote_Proposal_Chain_Submission(None,
+                                              trader=vote[0],
+                                              propID=prop_id,
+                                              voteYN=vote[1])
+    assert GetNewMarketIdFromPropStream(
+        stream=ebus,
+        ref=ref,
+        state='Declined') is not None
+    allEvts = EBusGetAllEvents(ebus_1)
+    assert len(allEvts) > 0
+    print(allEvts)
+
+
+@pytest.mark.asyncio
 async def test_WithdrawYesVoteFundsDuringVote(
         grpc_stub_trd_data,
         NewMarket_Proposal_Chain_Submission,
@@ -2229,72 +2296,6 @@ async def test_WithdrawYesVoteFundsDuringVote(
         ref=ref,
         state='Enacted',
         partyId='pt_16') is not None
-
-
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2546")
-@pytest.mark.asyncio
-async def test_RejectNoMajorityStake(
-        grpc_stub_trd_data,
-        NewMarket_Proposal_Chain_Submission,
-        GetNewMarketIdFromPropStream,
-        Vote_Proposal_Chain_Submission, DepositAsset,
-        wallet_create_auth, Vote_Registered_Proposal
-):
-    """
-    New Market Proposal has Y Votes from single Token holders.
-    This does not meet the criteria for the Majority Participation
-    requirement from the total Token issuance.
-    Market should be Declined.
-    """
-    ref = conftest.stringRand(15)
-    pubKey = wallet_create_auth(ref, conftest.good_pass)
-    conftest.walletsPubKeys[ref] = pubKey
-    print("Pubkey is: ", pubKey)
-    DepositAsset(partyId=ref,
-                 pubKey=pubKey,
-                 assetId='VOTE',
-                 amount=1)
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
-                      events.BusEventType.BUS_EVENT_TYPE_VOTE]
-    ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList)
-    NewMarket_Proposal_Chain_Submission(
-        trader='pt_1',
-        ref=ref,
-        tickSize=1,
-        closeTimeOffSec=20,
-        enactTimeOffSec=20,
-        validTimeOffSec=1,
-        ins_code='CRYPTO:GBPUSD/AUG20',
-        ins_name='Aug 2020 GBP vs USD future',
-        ins_base='GBP',
-        ins_quote='USD',
-        f_maturity='2020-12-30T22:59:59Z',
-        f_asset=pytest.AssetID_Enacted,
-        rmod_ravp=0.01,
-        rmod_tau=0.00011407711613050422,
-        rmodp_r=0.016,
-        rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
-    )
-    prop_id = GetNewMarketIdFromPropStream(
-        stream=ebus,
-        ref=ref,
-        state='Open')
-    votersList = [(ref, 'Y')]
-    for vote in votersList:
-        assert Vote_Proposal_Chain_Submission(None,
-                                              trader=vote[0],
-                                              propID=prop_id,
-                                              voteYN=vote[1])
-        assert Vote_Registered_Proposal(ebus,
-                                        trader=vote[0],
-                                        propID=prop_id,
-                                        voteYN=vote[1])
-    assert GetNewMarketIdFromPropStream(
-        stream=ebus,
-        ref=ref,
-        state='Declined') is not None
 
 
 def test_graphQl_CheckMetaData():

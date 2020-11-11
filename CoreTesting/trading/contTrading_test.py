@@ -34,14 +34,14 @@ for n in range(5):
     users.append(conftest.stringRand(10))
 
 
-def pytest_namespace():
-    return {'AssetID_Enacted': None,
-            'MrktID_Enacted': None,
-            'MrktID_1_Enacted': None,
-            'ProposalID_Enacted': None,
-            'Mfee': None,
-            'Lfee': None,
-            'Ifee': None}
+def pytest_configure():
+    pytest.AssetID_Enacted = None,
+    pytest.MrktID_Enacted = None,
+    pytest.MrktID_1_Enacted = None,
+    pytest.ProposalID_Enacted = None,
+    pytest.Mfee = None,
+    pytest.Lfee = None,
+    pytest.Ifee = None
 
 
 global infraFeeAccBal
@@ -712,6 +712,7 @@ async def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
     print(allEvents)
 
 
+@pytest.mark.dis
 @pytest.mark.asyncio
 async def test_CloseOutTraderSellOrders(Limit_Order_Submit,
                                         CheckTradesForParty,
@@ -719,6 +720,7 @@ async def test_CloseOutTraderSellOrders(Limit_Order_Submit,
                                         grpc_stub_trd_data,
                                         CheckTraderAcctBal, EBusGetAllEvents,
                                         AssertLastTrade,
+                                        GetTxfrBalListFromEBus,
                                         CheckMarketData, CheckMarketAcctBal,
                                         CheckNetworkOrder):
     """
@@ -800,6 +802,12 @@ async def test_CloseOutTraderSellOrders(Limit_Order_Submit,
                     size='4')
     allEvents = EBusGetAllEvents(ebus)
     print(allEvents)
+    txfrList = GetTxfrBalListFromEBus(
+        allEvents,
+        fromAcct=conftest.walletsPubKeys[users[4]],
+        toAcct=conftest.walletsPubKeys[users[4]])
+    assert (conftest.txferTypeStrD.get('Confiscated'), 38) in txfrList
+    print(txfrList)
 
 
 def test_TradesByMarket(grpc_stub_trd_data):

@@ -83,7 +83,8 @@ statusDict = {
     'Cancelled': vega_pb2.Order.Status.STATUS_CANCELLED,
     'Filled': vega_pb2.Order.Status.STATUS_FILLED,
     'Rejected': vega_pb2.Order.Status.STATUS_REJECTED,
-    'PartiallyFilled': vega_pb2.Order.Status.STATUS_PARTIALLY_FILLED
+    'PartiallyFilled': vega_pb2.Order.Status.STATUS_PARTIALLY_FILLED,
+    'Parked': vega_pb2.Order.Status.STATUS_PARKED
 }
 
 statusStrD = {
@@ -94,7 +95,8 @@ statusStrD = {
     'Stopped': vega_pb2.Order.Status.Name(4),
     'Filled': vega_pb2.Order.Status.Name(5),
     'Rejected': vega_pb2.Order.Status.Name(6),
-    'PartiallyFilled': vega_pb2.Order.Status.Name(7)
+    'PartiallyFilled': vega_pb2.Order.Status.Name(7),
+    'Parked': vega_pb2.Order.Status.Name(8)
 }
 
 orderTypeDict = {
@@ -109,6 +111,20 @@ orderTypeStrD = {
     'Limit': vega_pb2.Order.Type.Name(1),
     'Market': vega_pb2.Order.Type.Name(2),
     'Network': vega_pb2.Order.Type.Name(3)
+}
+
+peggOrdRef = {
+    'Unspecifed': vega_pb2.PEGGED_REFERENCE_UNSPECIFIED,
+    'midPrice': vega_pb2.PEGGED_REFERENCE_MID,
+    'bestBidPrice': vega_pb2.PEGGED_REFERENCE_BEST_BID,
+    'bestOfferPrice': vega_pb2.PEGGED_REFERENCE_BEST_ASK
+}
+
+peggOrdRefStr = {
+    'Unspecifed': vega_pb2.PeggedReference.Name(0),
+    'midPrice': vega_pb2.PeggedReference.Name(1),
+    'bestBidPrice': vega_pb2.PeggedReference.Name(2),
+    'bestOfferPrice': vega_pb2.PeggedReference.Name(3)
 }
 
 tifDict = {
@@ -297,7 +313,9 @@ orderErrorDict = {
     'IOCDuringAuction':
         vega_pb2.OrderError.ORDER_ERROR_CANNOT_SEND_IOC_ORDER_DURING_AUCTION,
     'FOKDuringAuction':
-        vega_pb2.OrderError.ORDER_ERROR_CANNOT_SEND_FOK_ORDER_DURING_AUCTION
+        vega_pb2.OrderError.ORDER_ERROR_CANNOT_SEND_FOK_ORDER_DURING_AUCTION,
+    'InsufficientAssets':
+        vega_pb2.OrderError.ORDER_ERROR_INSUFFICIENT_ASSET_BALANCE
 
 }
 
@@ -325,7 +343,9 @@ orderErrorStrD = {
     'IOCDuringAuction':
         vega_pb2.OrderError.Name(32),
     'FOKDuringAuction':
-        vega_pb2.OrderError.Name(33)
+        vega_pb2.OrderError.Name(33),
+    'InsufficientAssets':
+        vega_pb2.OrderError.Name(43)
 }
 
 proposalErrDict = {
@@ -554,14 +574,19 @@ async def events_bus_sub(grpc_stub_trd_data, evts,
                                                     timeout=tmout)
     except Exception as e:
         print(str(e))
+        assert False, "Unable to start event bus stream"
     if trader is not None and marketId is not None:
         req = trd.ObserveEventsRequest(type=evts,
                                        marketID=marketId,
                                        partyID=walletsPubKeys[trader],
                                        batchSize=bsize)
-    elif marketId is not None:
+    elif marketId is not None and trader is None:
         req = trd.ObserveEventsRequest(type=evts,
                                        marketID=marketId,
+                                       batchSize=bsize)
+    elif trader is not None and marketId is None:
+        req = trd.ObserveEventsRequest(type=evts,
+                                       partyID=walletsPubKeys[trader],
                                        batchSize=bsize)
     else:
         req = trd.ObserveEventsRequest(type=evts,

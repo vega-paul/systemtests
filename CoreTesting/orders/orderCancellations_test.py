@@ -938,3 +938,50 @@ def test_CancelAllPartyMultiMarkets(
     for i in range(0, len(jsons['orders'])):
         assert jsons['orders'][i]['status'] == conftest.statusStrD.get(
             'Cancelled')
+
+
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2559")
+def test_CancelParkedPeggedOrder(
+        Limit_Order_Submit, Pegged_Order_Submit,
+        CheckOrderOnStream,
+        GetMarketData,
+        Get_Order_ByRef,
+        Cancel_Order,
+        Verify_Order):
+    """
+    Trader submits Pegged order.
+    Orders are Parked.
+    Trader cancels both order
+    """
+
+    # ref = int(GetMarketData(pytest.MrktID_Enacted,
+    #                         marketData='bestBidPrice'))
+
+    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=10,
+                               side='Sell',
+                               trader=traders[3],
+                               tforce='GTC',
+                               pegRef='bestOfferPrice',
+                               pegOffset=10,
+                               )
+    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                               trader=traders[3],
+                               size=10,
+                               status='Parked',
+                               ordRef=oref,
+                               tforce='GTC',
+                               ordtype='Limit',
+                               pegOrdRef='bestOfferPrice',
+                               pegOrdOff=10)
+    Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[3],
+                 orderId=ordId)
+    CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                       trader=traders[3],
+                       size=10,
+                       status='Cancelled',
+                       remaining=10,
+                       ordRef=oref,
+                       tforce='GTC',
+                       ordtype='Limit',
+                       )

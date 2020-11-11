@@ -9,12 +9,10 @@ from concurrent.futures import ThreadPoolExecutor
 _executor = ThreadPoolExecutor(20)
 
 
-def pytest_namespace():
-    return {'AssetID_Enacted': None,
-            'MrktID_Enacted': None,
-            'MrktID_1_Enacted': None,
-            'ProposalID_Enacted': None
-            }
+def pytest_configure():
+    pytest.AssetID_Enacted = None,
+    pytest.MrktID_Enacted = None,
+    pytest.MrktID_1_Enacted = None
 
 
 @pytest.fixture(scope='module')
@@ -39,7 +37,7 @@ def party_votes_sub(pubKey, grpc_stub_trd_data):
 
 
 traders = []
-for n in range(3):
+for n in range(4):
     traders.append(conftest.stringRand(10))
 
 
@@ -73,10 +71,11 @@ async def createWallets_topUpAccounts(
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         conftest.walletsPubKeys[trader] = pubKey
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId=pytest.AssetID_Enacted,
-                     amount=10000000)
+        if trader != traders[-1]:
+            DepositAsset(partyId=trader,
+                         pubKey=pubKey,
+                         assetId=pytest.AssetID_Enacted,
+                         amount=10000000)
         print(trader, " - ", pubKey)
 
 
@@ -677,7 +676,9 @@ def test_PrepSubOrder_NoTiF(
 
 
 @pytest.mark.parametrize("param_req", ['GTC',
-                                       'GTT'
+                                       'GTT',
+                                       'GFN',
+                                       'GFA'
                                        ],
                          indirect=True)
 def test_PrepSubMrktOrder_InvalidTiF(
@@ -1010,7 +1011,7 @@ async def test_OpenAuction_InvalidGTTOrders(
     """
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
                                   assetId=pytest.AssetID_Enacted,
-                                  openAuctDur=20)
+                                  openAuctDur=10)
     CheckMarketData(marketId=newMarketId, state='OpenAuction')
 
     Limit_Order_Submit_Exception(market=newMarketId,
@@ -1041,8 +1042,164 @@ async def test_OpenAuction_InvalidGTTOrders(
                                  tforce='FOK',
                                  expireInSecs=120,
                                  errMsg="non GTT order with expiry")
-    time.sleep(20)
+    time.sleep(10)
     CheckMarketData(marketId=newMarketId, state='Continuous')
     trades = GetTradesForMarket(newMarketId)
     assert len(trades) == 0, \
         "There should be no trades for market: {}".format(newMarketId)
+
+
+@pytest.mark.parametrize(
+    'order_param',
+    ([2, 'Buy', traders[0], 'GTC', 'midPrice', 10,
+      'pegged order offset must be < 0'],
+     [6, 'Buy', traders[1], 'GTC', 'bestBidPrice', 20,
+      'pegged order offset must be <= 0'],
+     [2, 'Sell', traders[2], 'GTT', 'bestOfferPrice', -50,
+      'pegged order offset must be >= 0'],
+     [20, 'Buy', traders[2], 'GTT', 'bestOfferPrice', 50,
+      'pegged buy order cannot refernce best ask'],
+     [10, 'Sell', traders[2], 'FOK', 'bestOfferPrice', 50,
+      'pegged orders must be limit orders', 'Market'],
+     [5, 'Sell', traders[2], 'IOC', 'bestOfferPrice', 1005,
+      'pegged orders must be GTT or GTC orders'],
+     [15, 'Buy', traders[2], 'FOK', 'bestBidPrice', -1500,
+      'pegged orders must be GTT or GTC orders'],
+     [25, 'Buy', traders[2], 'GFN', 'bestBidPrice', -1500,
+      'pegged orders must be GTT or GTC orders'],
+     [15, 'Sell', traders[2], 'GFA', 'bestOfferPrice', 1500,
+      'pegged orders must be GTT or GTC orders'],
+     [15, 'Sell', traders[-1], 'Unspecified', 'bestOfferPrice', 1500,
+      'no value has been set for the time in force']
+     ),
+    indirect=True
+)
+@pytest.mark.po
+def test_SubmitInvalidPeggedOrders(Exception_Pegged_Order_Submit,
+                                   CheckOrderOnStream,
+                                   order_param, GetMarketData):
+    """
+    Submits different types of Pegged orders that
+    cannot be accepted.
+    """
+    expireAt = None
+    if order_param[3] == 'GTT':
+        expireAt = 60
+    otype = 'Limit'
+    if 'Market' in order_param:
+        otype = 'Market'
+    Exception_Pegged_Order_Submit(
+        market=pytest.MrktID_Enacted,
+        size=order_param[0],
+        side=order_param[1],
+        trader=order_param[2],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+        expireInSecs=expireAt,
+        ordType=otype,
+        errMsg=order_param[6])
+
+
+@pytest.mark.parametrize(
+    'order_param',
+    ([[2, 'Buy', traders[-1], 'GTC', 'midPrice', -500],
+      [2, 'Buy', traders[-1], 'GTT', 'bestBidPrice', -500]]),
+    indirect=True
+)
+def test_SubmitPeggedInsuffAssets(
+        Pegged_Order_Submit, CheckOrderOnStream,
+        order_param, GetMarketData):
+    """
+    Submits different types of Pegged orders
+    """
+    expireAt = None
+    if order_param[3] == 'GTT':
+        expireAt = 60
+    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=order_param[0],
+                               side=order_param[1],
+                               trader=order_param[2],
+                               tforce=order_param[3],
+                               pegRef=order_param[4],
+                               pegOffset=order_param[5],
+                               expireInSecs=expireAt)
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=order_param[2],
+                              size=order_param[0],
+                              price=0,
+                              status='Rejected',
+                              ordRef=oref,
+                              tforce=order_param[3],
+                              ordtype='Limit',
+                              reason='InsufficientAssets',
+                              pegOrdRef=order_param[4],
+                              pegOrdOff=order_param[5]) is not None
+
+
+@pytest.mark.parametrize(
+    'order_param',
+    ([[20, 1000, 'Buy', traders[-1], 'GTC'],
+      [25, 5000, 'Buy', traders[-1], 'GTT'],
+      [25, 5000, 'Buy', traders[-1], 'IOC'],
+      [25, 5000, 'Buy', traders[-1], 'FOK'],
+      ]),
+    indirect=True
+)
+def test_SubmitLimitInsuffAssets(CheckOrderOnStream,
+                                 Limit_Order_Submit,
+                                 order_param,
+                                 ):
+    """
+    Submit Limit orders where the trader has no sufficient funds.
+    """
+    expireAt = None
+    if order_param[4] == 'GTT':
+        expireAt = 60
+    oref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                              size=order_param[0],
+                              price=order_param[1],
+                              side=order_param[2],
+                              trader=order_param[3],
+                              tforce=order_param[4],
+                              expireInSecs=expireAt)
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=order_param[3],
+                              size=order_param[0],
+                              price=order_param[1],
+                              status='Rejected',
+                              ordRef=oref,
+                              tforce=order_param[4],
+                              ordtype='Limit',
+                              reason='InsufficientAssets'
+                              ) is not None
+
+
+@pytest.mark.parametrize(
+    'order_param',
+    ([
+        [25, 'Buy', traders[-1], 'IOC'],
+        [25, 'Buy', traders[-1], 'FOK']]),
+    indirect=True
+)
+def test_SubmitMarketInsuffAssets(CheckOrderOnStream,
+                                  Market_Order_Submit,
+                                  order_param,
+                                  ):
+    """
+    Submit Market orders where the trader has no sufficient funds.
+    """
+    oref = Market_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=order_param[0],
+                               side=order_param[1],
+                               trader=order_param[2],
+                               tforce=order_param[3],
+                               )
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=order_param[2],
+                              size=order_param[0],
+                              status='Rejected',
+                              ordRef=oref,
+                              ordtype='Market',
+                              reason='InsufficientAssets'
+                              ) is not None

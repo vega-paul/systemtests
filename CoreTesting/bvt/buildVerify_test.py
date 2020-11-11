@@ -39,18 +39,18 @@ def get_test_asset_id(state):
     return None
 
 
-def pytest_namespace():
-    return {'AssetID_Enacted': None,
-            'AssetID_Declined': None,
-            'AssetID_Open': None,
-            'AssetID_Passed': None,
-            'AssetID_Rejected': None,
-            'MarketID_Enacted': None,
-            'ProposalID_Enacted': None,
-            'Mfee': None,
-            'Lfee': None,
-            'Ifee': None
-            }
+# def pytest_namespace():
+#     return {'AssetID_Enacted': None,
+#             'AssetID_Declined': None,
+#             'AssetID_Open': None,
+#             'AssetID_Passed': None,
+#             'AssetID_Rejected': None,
+#             'MarketID_Enacted': None,
+#             'ProposalID_Enacted': None,
+#             'Mfee': None,
+#             'Lfee': None,
+#             'Ifee': None
+#             }
 
 
 global infraFeeAccBal
@@ -1167,7 +1167,7 @@ def test_AmendSizeIncreaseGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
 
 @pytest.mark.asyncio
 async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllEvents,
-                                 CheckOrderOnStream,
+                                 CheckOrderOnStream, rp_logger,
                                  Limit_Order_Submit, FindTradeInEventBus,
                                  GetMarkPrice, NewMarket,
                                  CheckMarketAcctBal,
@@ -1177,15 +1177,18 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllEvents,
     Orders during the Opening Auctions that have
     uncrossed generate the trades
     """
-
+    rp_logger.info("Step1. Check Infra account balance ")
     infrabal = GetInfraAccountBal(pytest.AssetID_Enacted)
+    rp_logger.info("Step2. Create new market")
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, openAuctDur=20)
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRADE]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=30)
+    rp_logger.info("Step3. Get markPrice")
     mprice = int(GetMarkPrice(marketId=marketId))
+    rp_logger.info("Step3. Get markPrice")
     oref = Limit_Order_Submit(market=marketId,
                               size=5,
                               price=mprice * 9000,
@@ -1277,3 +1280,85 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllEvents,
                        acctype='Insurance',
                        asset=pytest.AssetID_Enacted,
                        balance='0')
+
+
+def test_SubmitGFNGTTOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
+                           AssertMarkPrice, GetMarkPrice):
+    """
+    User submits a GFN and GTT orders that will not match.
+    """
+    rp_logger.info("Step1. Submit Limit Order of type GFN")
+    ord_ref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                                 size=5,
+                                 price=12500,
+                                 side='Buy',
+                                 trader=traders[0],
+                                 tforce='GFN')
+    rp_logger.info("Step2. Check order received on stream")
+    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                              trader=traders[1],
+                              size=5,
+                              price=12500,
+                              status='Active',
+                              ordRef=ord_ref,
+                              tforce='GFN',
+                              ordtype='Limit') is not None
+
+    ord_ref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                                 size=10,
+                                 price=13000,
+                                 side='Sell',
+                                 trader=traders[1],
+                                 tforce='GTT',
+                                 expireInSecs=150)
+    rp_logger.info("Step3. Check order received on stream")
+    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                              trader=traders[1],
+                              size=10,
+                              price=13000,
+                              status='Active',
+                              ordRef=ord_ref,
+                              tforce='GTT',
+                              ordtype='Limit') is not None
+
+
+@pytest.mark.parametrize(
+    'order_param',
+    ([2, 'Buy', traders[0], 'GTC', 'midPrice', -5],
+     [6, 'Buy', traders[1], 'GTC', 'bestBidPrice', -2],
+     [2, 'Sell', traders[2], 'GTT', 'bestOfferPrice', 3]),
+    indirect=True
+)
+def test_SubmitPeggedOrders(rp_logger,
+                            Pegged_Order_Submit, CheckOrderOnStream,
+                            order_param, GetMarketData):
+    """
+    Submits different types of Pegged orders
+    """
+    expireAt = None
+    if order_param[3] == 'GTT':
+        expireAt = 60
+    ref = int(GetMarketData(pytest.MarketID_Enacted,
+                            marketData=order_param[4]))
+    expectedPrice = ref + order_param[5]
+    rp_logger.info("Step1. Submit {} Pegged Order ".format(order_param[3]))
+    oref = Pegged_Order_Submit(market=pytest.MarketID_Enacted,
+                               size=order_param[0],
+                               side=order_param[1],
+                               trader=order_param[2],
+                               tforce=order_param[3],
+                               pegRef=order_param[4],
+                               pegOffset=order_param[5],
+                               expireInSecs=expireAt)
+    rp_logger.info("Step1. Check {} Pegged Order is Active".format(
+        order_param[3]))
+    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                              trader=order_param[2],
+                              size=order_param[0],
+                              price=expectedPrice,
+                              status='Active',
+                              ordRef=oref,
+                              tforce=order_param[3],
+                              ordtype='Limit',
+                              pegOrdRef=order_param[4],
+                              pegOrdOff=order_param[5]) is not None

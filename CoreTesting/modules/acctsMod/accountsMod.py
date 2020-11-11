@@ -86,13 +86,10 @@ def GetSubStreamAcc():
     def _GetSubStreamAcc(stream, asset, acctype, bal):
         try:
             for acc in stream:
-                print("account is: ", acc)
-                print(bal)
-                print(asset)
-                print(conftest.accTypeDict.get(acctype))
                 if acc.asset == asset and \
                         acc.type == conftest.accTypeDict.get(acctype):
                     if acc.balance == bal:
+                        print("Balance matches for acc: ", acc)
                         return True
             return False
         except grpc.RpcError as e:

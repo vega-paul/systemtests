@@ -583,15 +583,18 @@ def GetMarketData(grpc_stub_trd_data):
                        ):
         request = trd.MarketDataByIDRequest(marketID=marketId)
         response = grpc_stub_trd_data.MarketDataByID(request)
+        print(response)
         if response:
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True))
             if marketData == 'markPrice':
                 return int(jsons['marketData']['markPrice'])
-            elif marketData == 'bestBid':
+            elif marketData == 'bestBidPrice':
                 return int(jsons['marketData']['bestBidPrice'])
-            elif marketData == 'bestOffer':
+            elif marketData == 'bestOfferPrice':
                 return int(jsons['marketData']['bestOfferPrice'])
+            elif marketData == 'midPrice':
+                return int(jsons['marketData']['midPrice'])
             elif marketData == 'openInterest':
                 return int(jsons['marketData']['openInterest'])
             else:

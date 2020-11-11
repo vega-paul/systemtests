@@ -116,6 +116,112 @@ def Market_Order_Submit(grpc_stub_trd, wallet_sign_submit_tnx):
 
 
 @pytest.fixture(scope='module')
+def Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
+                        wallet_sign_submit_tnx):
+    def _Pegged_Order_Submit(
+            market=None, size=None, side=None, price=None,
+            trader=None, tforce=None,
+            expireInSecs=None, pegRef=None, pegOffset=None):
+        request = trd.SubmitOrderRequest(
+            submission=vega.OrderSubmission(
+                marketID=market,
+                peggedOrder=vega.PeggedOrder(
+                    reference=conftest.peggOrdRef.get(pegRef),
+                    offset=int(pegOffset))))
+        request.submission.type = conftest.orderTypeDict.get('Limit')
+        request.submission.timeInForce = conftest.tifDict.get(tforce)
+        request.submission.side = conftest.sideDict.get(side)
+        request.submission.size = size
+        # request.submission.price = price
+        request.submission.partyID = conftest.walletsPubKeys[trader]
+        # print(walletsPubKeys[trader])
+        if expireInSecs:
+            if isinstance(expireInSecs, int):
+                request.submission.expiresAt = int(
+                    grpc_stub_trd_data.GetVegaTime(
+                        Empty()).timestamp) + int(expireInSecs) \
+                                               * 1000000000
+                # 120000000000
+            else:
+                request.submission.expiresAt = int(expireInSecs)
+        # request.submission.peggedOrder = vega.PeggedOrder()
+        # request.submission.peggedOrder.reference =
+        # conftest.peggOrdRef.get(pegRef)
+        # request.submission.peggedOrder.offset = int(pegOffset)
+        try:
+            response = grpc_stub_trd.PrepareSubmitOrder(request)
+            jsons = json.loads(
+                MessageToJson(response,
+                              including_default_value_fields=True))
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL or \
+                    e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
+        assert (jsons['blob'] != '')
+        assert jsons['submitID'] != '', \
+            'No submitID for order: %s' % jsons
+        ord_ref = jsons['submitID']
+        wallet_sign_submit_tnx(trader, response)
+        return ord_ref
+
+    return _Pegged_Order_Submit
+
+
+@pytest.fixture(scope='module')
+def Exception_Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data):
+    def _Exception_Pegged_Order_Submit(
+            market=None, size=None, side=None,
+            trader=None, tforce=None, ordType=None,
+            expireInSecs=None, pegRef=None, pegOffset=None,
+            errMsg=None):
+        request = trd.SubmitOrderRequest(
+            submission=vega.OrderSubmission(
+                marketID=market,
+                peggedOrder=vega.PeggedOrder(
+                    reference=conftest.peggOrdRef.get(pegRef),
+                    offset=int(pegOffset))))
+        if ordType:
+            request.submission.type = conftest.orderTypeDict.get(ordType)
+        if tforce:
+            request.submission.timeInForce = conftest.tifDict.get(tforce)
+        if side:
+            request.submission.side = conftest.sideDict.get(side)
+        if size:
+            request.submission.size = size
+        # request.submission.price = price
+        if trader:
+            request.submission.partyID = conftest.walletsPubKeys[trader]
+        # print(walletsPubKeys[trader])
+        if expireInSecs:
+            if isinstance(expireInSecs, int):
+                request.submission.expiresAt = int(
+                    grpc_stub_trd_data.GetVegaTime(
+                        Empty()).timestamp) + int(expireInSecs) \
+                                               * 1000000000
+                # 120000000000
+            else:
+                request.submission.expiresAt = int(expireInSecs)
+        with pytest.raises(ValueError) as e_info:
+            try:
+                grpc_stub_trd.PrepareSubmitOrder(request)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.INTERNAL or \
+                        e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                    exceptionHandler.get_status_metadata(e)
+                else:
+                    raise e
+            except Exception as e:
+                raise e
+        assert errMsg in str(e_info.value)
+
+    return _Exception_Pegged_Order_Submit
+
+
+@pytest.fixture(scope='module')
 def Cancel_Order(grpc_stub_trd, wallet_sign_submit_tnx):
     def _Cancel_Order(market=None,
                       trader=None,
@@ -161,7 +267,8 @@ def Exception_Order_Cancellation(grpc_stub_trd):
             try:
                 grpc_stub_trd.PrepareCancelOrder(request)
             except grpc.RpcError as e:
-                if e.code() == grpc.StatusCode.INTERNAL:
+                if e.code() == grpc.StatusCode.INTERNAL or \
+                        e.code() == grpc.StatusCode.INVALID_ARGUMENT:
                     exceptionHandler.get_status_metadata(e)
                 else:
                     raise e
@@ -440,7 +547,9 @@ def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
                             size=None, side=None,
                             remaining=None, reason=None,
                             expiresAt=None,
-                            amendVer=None):
+                            amendVer=None,
+                            pegOrdRef=None,
+                            pegOrdOff=None):
         if not ordRef:
             return None
         # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ORDER]
@@ -510,6 +619,13 @@ def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
                             assert \
                                 ordStream.orders[i].version == int(amendVer), \
                                 "Order version not set"
+                        if pegOrdRef:
+                            assert ordStream.orders[i].peggedOrder.reference \
+                                   == conftest.peggOrdRef.get(
+                                pegOrdRef)
+                        if pegOrdOff:
+                            assert ordStream.orders[i].peggedOrder. \
+                                       offset == pegOrdOff
                         return ordStream.orders[i].id
                 # break
                 # assert False,\
