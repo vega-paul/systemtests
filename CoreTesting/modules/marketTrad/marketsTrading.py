@@ -846,7 +846,8 @@ def GetTxfrBalListFromEBus():
                         # if txfrEvtsList[i].transferResponses.responses[j]. \
                         #         transfers[m].reference == \
                         #         conftest.txferTypeStrD.get(reference):
-                        # print(toAcct)
+                        # print(txfrEvtsList[i].transferResponses. \
+                        #        responses[j].transfers[m])
                         if fromAcct in txfrEvtsList[i].transferResponses. \
                                 responses[j].transfers[m]. \
                                 fromAccount or toAcct in \

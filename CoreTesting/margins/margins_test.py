@@ -890,3 +890,88 @@ async def test_ReleaseMarginPeggedOrder(
     #     "Margin acc bal not set to 0"
     # assert GetPartyAccountBal(traders[7], 'Margin',
     #                           pytest.AssetID_Enacted) == '0'
+
+
+@pytest.mark.marg
+def test_PartiallyFilledGFNOrder(rp_logger, CheckOrderOnStream,
+                                 Limit_Order_Submit,
+                                 AssertMarkPrice, GetMarkPrice):
+    """
+    User submits a GFN order.
+    Order is PartiallyFilled with another order.
+    """
+    rp_logger.info("Step1. Submit Limit Order of type GFN")
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=5,
+                       price=11500,
+                       side='Buy',
+                       trader=traders[3],
+                       tforce='GFN')
+    rp_logger.info("Step2. Check order received on stream")
+    # assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+    #                           trader=traders[1],
+    #                           size=5,
+    #                           price=11500,
+    #                           status='Active',
+    #                           ordRef=ord_ref,
+    #                           tforce='GFN',
+    #                           ordtype='Limit') is not None
+
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=25,
+                       price=12000,
+                       side='Sell',
+                       trader=traders[4],
+                       tforce='GFN')
+    time.sleep(2)
+
+
+@pytest.mark.skip("WIP")
+@pytest.mark.parametrize(
+    'order_param',
+    ([[200000, 'Buy', traders[1], 'GTC', 'midPrice'],
+      [200000, 'Buy', traders[2], 'GTC', 'bestBidPrice'],
+      [200000, 'Sell', traders[1], 'GTC', 'bestOfferPrice']
+      ]),
+    indirect=True
+)
+@pytest.mark.asyncio
+async def test_NoMarginOnLargePeggedOrder(
+        Limit_Order_Submit, Pegged_Order_Submit,
+        CheckOrderOnStream,
+        GetMarketData,
+        Get_Order_ByRef,
+        grpc_stub_trd_data,
+        CheckSubMarginLevels, order_param,
+        GetSubStreamAcc, Cancel_Order,
+        Verify_Order):
+    """
+    Trader submits both Buy and Sell Pegged orders.
+    Orders are Parked, but not Rejected despite
+    the fact that order would fail margin check.
+    """
+
+    ref = int(GetMarketData(pytest.MrktID_Enacted,
+                            marketData=order_param[4]))
+    if order_param[4] == 'midPrice' or order_param[4] == 'bestBidPrice':
+        pegOff = ref * -100000
+    elif order_param[4] == 'bestOfferPrice':
+        pegOff = (ref * 100000)
+
+    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=order_param[0],
+                               side=order_param[1],
+                               trader=order_param[2],
+                               tforce=order_param[3],
+                               pegRef=order_param[4],
+                               pegOffset=pegOff,
+                               )
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=order_param[2],
+                              size=order_param[0],
+                              status='Active',
+                              ordRef=oref,
+                              tforce=order_param[3],
+                              ordtype='Limit',
+                              pegOrdRef=order_param[4],
+                              pegOrdOff=pegOff) is None

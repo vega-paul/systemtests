@@ -69,9 +69,10 @@ async def ScenarioSetup(NewAsset, wallet_create_auth,
 
 
 @pytest.mark.asyncio
-async def test_Margin_Transfers_Scenario_1(ReadTestCSVFile, grpc_stub_trd_data,
-                                           OrderPlacement,
-                                           ValidateAccsTxfersViaEbus):
+async def test_Margin_Transfers_NoFees_Scenario_1(ReadTestCSVFile,
+                                                  grpc_stub_trd_data,
+                                                  OrderPlacement,
+                                                  ValidateAccsTxfersViaEbus):
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
                       events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
                       events.BusEventType.BUS_EVENT_TYPE_TRADE,

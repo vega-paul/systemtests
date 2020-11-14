@@ -124,54 +124,66 @@ async def createWallets_topUpAccounts(
 #                               tforce='GTT',
 #                               ordtype='Limit') is not None
 
-
-def test_SubmitInvalidGTCOrder(Limit_Order_Submit_Exception):
+@pytest.mark.po
+@pytest.mark.parametrize("param_req", ([['Buy', 'GTC'],
+                                        ['Sell', 'GTC'],
+                                        ['Buy', 'GFN'],
+                                        ['Sell', 'GFN']
+                                        ]),
+                         indirect=True)
+def test_SubmitInvalidGTCOrder(Limit_Order_Submit_Exception,
+                               param_req):
     """
     Order fails to submit when
-    expiresAt is specified for GTC order.
+    expiresAt is specified for GTC/GFN order.
     """
     Limit_Order_Submit_Exception(market=pytest.MrktID_Enacted, size=21,
-                                 price=22, side='Buy',
+                                 price=22, side=param_req[0],
                                  trader=traders[0],
-                                 tforce='GTC',
+                                 tforce=param_req[1],
                                  expireInSecs=120,
                                  errMsg="non GTT order with expiry")
 
 
-@pytest.mark.parametrize("param_req", ['Buy',
-                                       'Sell'
-                                       ],
+@pytest.mark.po
+@pytest.mark.parametrize("param_req", ([['Buy', 'GTC'],
+                                        ['Sell', 'GTC'],
+                                        ['Buy', 'GFN'],
+                                        ['Sell', 'GFN']
+                                        ]),
                          indirect=True)
 def test_SubmitZeroPriceGTCOrder(Limit_Order_Submit_Exception,
                                  param_req):
     """
     Order fails to submit when
-    price is 0 for GTC orders
+    price is 0 for GTC/GFN orders
     """
     Limit_Order_Submit_Exception(
         market=pytest.MrktID_Enacted,
         size=21,
-        price=0, side=param_req,
+        price=0, side=param_req[0],
         trader=traders[0],
-        tforce='GTC',
+        tforce=param_req[1],
         errMsg="invalid limit order (missing required price")
 
 
-@pytest.mark.parametrize("param_req", ['Buy',
-                                       'Sell',
-                                       'Unspecified'
-                                       ],
+@pytest.mark.parametrize("param_req",
+                         ([['Buy', 'GTC'],
+                           ['Sell', 'GTC'],
+                           ['Buy', 'GFN'],
+                           ['Sell', 'GFN']
+                           ]),
                          indirect=True)
 def test_SubmitZeroSizeGTCOrder(Limit_Order_Submit_Exception,
                                 param_req):
     """
     Order fails to submit when
-    size is 0 for GTC orders
+    size is 0 for GTC/GFN orders
     """
     Limit_Order_Submit_Exception(market=pytest.MrktID_Enacted, size=0,
-                                 price=100, side=param_req,
+                                 price=100, side=param_req[0],
                                  trader=traders[0],
-                                 tforce='GTC',
+                                 tforce=param_req[1],
                                  errMsg="order validation failed")
 
 
@@ -1074,10 +1086,10 @@ async def test_OpenAuction_InvalidGTTOrders(
      ),
     indirect=True
 )
-@pytest.mark.po
-def test_SubmitInvalidPeggedOrders(Exception_Pegged_Order_Submit,
-                                   CheckOrderOnStream,
-                                   order_param, GetMarketData):
+def test_SubmitInvalidPreparePeggedOrders(
+        Exception_Pegged_Order_Submit,
+        CheckOrderOnStream,
+        order_param, GetMarketData):
     """
     Submits different types of Pegged orders that
     cannot be accepted.
@@ -1111,7 +1123,8 @@ def test_SubmitPeggedInsuffAssets(
         Pegged_Order_Submit, CheckOrderOnStream,
         order_param, GetMarketData):
     """
-    Submits different types of Pegged orders
+    Submits Pegged orders where user doesn't have
+    enough assets to place the order.
     """
     expireAt = None
     if order_param[3] == 'GTT':
@@ -1203,3 +1216,88 @@ def test_SubmitMarketInsuffAssets(CheckOrderOnStream,
                               ordtype='Market',
                               reason='InsufficientAssets'
                               ) is not None
+
+
+def test_PartiallyFilledGFNOrder(rp_logger, CheckOrderOnStream,
+                                 Limit_Order_Submit,
+                                 AssertMarkPrice, GetMarkPrice):
+    """
+    User submits a GFN order.
+    Order is PartiallyFilled with another order.
+    """
+    rp_logger.info("Step1. Submit Limit Order of type GFN")
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=5,
+                       price=11500,
+                       side='Buy',
+                       trader=traders[1],
+                       tforce='GFN')
+    rp_logger.info("Step2. Check order received on stream")
+    # assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+    #                           trader=traders[1],
+    #                           size=5,
+    #                           price=11500,
+    #                           status='Active',
+    #                           ordRef=ord_ref,
+    #                           tforce='GFN',
+    #                           ordtype='Limit') is not None
+
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=25,
+                       price=12000,
+                       side='Sell',
+                       trader=traders[2],
+                       tforce='GFN')
+    time.sleep(5)
+    rp_logger.info("Step3. Check order received on stream")
+    # assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+    #                           trader=traders[1],
+    #                           size=25,
+    #                           price=11500,
+    #                           status='PartiallyFilled',
+    #                           ordRef=ord_ref,
+    #                           tforce='GFN',
+    #                           ordtype='Limit') is not None
+
+
+@pytest.mark.parametrize(
+    'order_param',
+    ([[2, 'Buy', traders[1], 'GTC', 'midPrice'],
+      [2, 'Buy', traders[1], 'GTC', 'bestBidPrice'],
+      ]),
+    indirect=True
+)
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2578")
+def test_SubmitPeggedZeroPrices(
+        Pegged_Order_Submit, CheckOrderOnStream,
+        order_param, GetMarketData):
+    """
+    Submits Pegged orders where offset brings the price to zero.
+    """
+    expireAt = None
+    if order_param[3] == 'GTT':
+        expireAt = 60
+    ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[4]))
+    if order_param[4] == 'midPrice':
+        pegPrice = -ref
+    elif order_param[4] == 'bestBidPrice':
+        pegPrice = ref * -1
+    Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                        size=order_param[0],
+                        side=order_param[1],
+                        trader=order_param[2],
+                        tforce=order_param[3],
+                        pegRef=order_param[4],
+                        pegOffset=pegPrice,
+                        expireInSecs=expireAt)
+    # assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+    #                           trader=order_param[2],
+    #                           size=order_param[0],
+    #                           price=0,
+    #                           status='Rejected',
+    #                           ordRef=oref,
+    #                           tforce=order_param[3],
+    #                           ordtype='Limit',
+    #                           reason='InsufficientAssets',
+    #                           pegOrdRef=order_param[4],
+    #                           pegOrdOff=order_param[5]) is not None

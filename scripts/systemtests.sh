@@ -259,11 +259,9 @@ init_vegatendermint() {
 
 	# Write default vega app_state to tendermint genesis file
 	genesis_json="$tendermint_dir/config/genesis.json"
-	"$vega" genesis \
-		--in-place \
-		--tm-root="$tendermint_dir" \
-		--vega-wallet-path="$vegaimport_dir/$chainwallet_vega_name" \
-		--vega-wallet-passphrase="$chainwallet_vega_passphrase_file"
+	"$vega" genesis --in-place --tm-root="$tendermint_dir" -p="$nodewallet_passphrase_file"
+		# --vega-wallet-path="$vegaimport_dir/$chainwallet_vega_name" \
+		# --vega-wallet-passphrase="$chainwallet_vega_passphrase_file"
 
 
 	# Write system-tests-specific custom app_state tendermint genesis file

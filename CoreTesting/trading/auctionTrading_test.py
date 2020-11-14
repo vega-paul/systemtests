@@ -37,15 +37,6 @@ def get_test_asset_id(state):
     return None
 
 
-def pytest_namespace():
-    return {'AssetID_Enacted': None,
-            'MarketID_Enacted': None,
-            'ProposalID_Enacted': None,
-            'AuctionMarket_NoOrders': None,
-            'AuctionMarket_WashedTrades': None,
-            }
-
-
 def trades_subscribe_req(marketId, pubKey, grpc_stub_trd_data):
     trd_sub_req = trd.TradesSubscribeRequest(
         marketID=marketId, partyID=pubKey)
@@ -937,28 +928,28 @@ async def test_OpenAuction_SelfTrade(
         grpc_stub_trd_data, evtBusTypeList)
     assert CheckMrktDataStream(ebus, marketId=newMarketId,
                                mrktStatus='OpenAuction') is True
-    mprice = GetMarkPrice(marketId=newMarketId)
+    mprice = int(GetMarkPrice(marketId=newMarketId))
     Limit_Order_Submit(market=newMarketId,
                        size=5,
-                       price=int(mprice) * 2000,
+                       price=mprice * 2000,
                        side='Buy',
                        trader=traders[0],
                        tforce='GFA')
     Limit_Order_Submit(market=newMarketId,
                        size=5,
-                       price=int(mprice) * 2000,
+                       price=mprice * 2000,
                        side='Sell',
                        trader=traders[0],
                        tforce='GFA')
     assert CheckMrktDataStream(ebus, marketId=newMarketId,
                                mrktStatus='Continuous') is True
     # time.sleep(12)
-    CheckMarketData(marketId=newMarketId, state='Continuous')
+    # CheckMarketData(marketId=newMarketId, state='Continuous')
     mprice = GetMarkPrice(marketId=newMarketId)
     infrabal = GetInfraAccountBal(pytest.AssetID_Enacted)
     ord_ref = Limit_Order_Submit(market=newMarketId,
                                  size=5,
-                                 price=int(mprice) * 2,
+                                 price=mprice * 2,
                                  side='Buy',
                                  trader=traders[0],
                                  tforce='GTC')

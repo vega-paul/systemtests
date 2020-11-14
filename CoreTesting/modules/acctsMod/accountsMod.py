@@ -43,7 +43,7 @@ def CheckBalTransfers(transfers_subscribe_req):
             # print(type(tsub))
             txfers = tsub.transfers
             for txfer in txfers:
-                # print(txfer)
+                print(txfer)
                 if txfer.reference == conftest.txferTypeStrD.get(txfrRef):
                     # print(txfer)
                     balances = tsub.balances

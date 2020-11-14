@@ -39,42 +39,28 @@ def get_test_asset_id(state):
     return None
 
 
-# def pytest_namespace():
-#     return {'AssetID_Enacted': None,
-#             'AssetID_Declined': None,
-#             'AssetID_Open': None,
-#             'AssetID_Passed': None,
-#             'AssetID_Rejected': None,
-#             'MarketID_Enacted': None,
-#             'ProposalID_Enacted': None,
-#             'Mfee': None,
-#             'Lfee': None,
-#             'Ifee': None
-#             }
-
-
 global infraFeeAccBal
 global liqFeeAccBal
 global transferStrm
 
 
-def party_proposals_sub(pubKey, grpc_stub_trd_data):
-    pprop_sub_req = trd.ObservePartyProposalsRequest(
-        partyID=pubKey)
-    return grpc_stub_trd_data.ObservePartyProposals(
-        pprop_sub_req, timeout=50)
-
-
-def party_votes_sub(pubKey, grpc_stub_trd_data):
-    votes_sub_req = trd.ObservePartyVotesRequest(
-        partyID=pubKey)
-    return grpc_stub_trd_data.ObservePartyVotes(
-        votes_sub_req, timeout=10)
-
-
-def transfers_subscribe_req(grpc_stub_trd_data):
-    return grpc_stub_trd_data.TransferResponsesSubscribe(
-        Empty(), timeout=120)
+# def party_proposals_sub(pubKey, grpc_stub_trd_data):
+#     pprop_sub_req = trd.ObservePartyProposalsRequest(
+#         partyID=pubKey)
+#     return grpc_stub_trd_data.ObservePartyProposals(
+#         pprop_sub_req, timeout=50)
+#
+#
+# def party_votes_sub(pubKey, grpc_stub_trd_data):
+#     votes_sub_req = trd.ObservePartyVotesRequest(
+#         partyID=pubKey)
+#     return grpc_stub_trd_data.ObservePartyVotes(
+#         votes_sub_req, timeout=10)
+#
+#
+# def transfers_subscribe_req(grpc_stub_trd_data):
+#     return grpc_stub_trd_data.TransferResponsesSubscribe(
+#         Empty(), timeout=120)
 
 
 @pytest.fixture(scope='module')
@@ -130,7 +116,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         pytest.MarketID_Enacted)
     transferStrm = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
-                        transfers_subscribe_req,
+                        conftest.transfers_subscribe_req,
                         grpc_stub_trd_data)
     yield
     assert GetActiveNetworkOrder() is None
@@ -169,9 +155,6 @@ def test_Markets(rp_logger, grpc_stub_trd_data):
                     jsons['markets'][i]['tradableInstrument']['instrument'])
             assert ('name' in
                     jsons['markets'][i]['tradableInstrument']['instrument'])
-            # commented due to PR 2453
-            # assert ('baseName' in
-            #         jsons['markets'][i]['tradableInstrument']['instrument'])
             assert ('quoteName' in
                     jsons['markets'][i]['tradableInstrument']['instrument'])
             assert ('metadata' in
@@ -241,7 +224,7 @@ def test_Markets(rp_logger, grpc_stub_trd_data):
                     jsons['markets'][i]['continuous'])
 
     else:
-        assert False
+        assert False, "No response for Markets()"
 
 
 def test_Deposit_BuiltIn_Asset(rp_logger,
@@ -303,8 +286,9 @@ async def test_Withdraw_Enacted_BuiltIn_Asset(
 async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
                                        CheckOrderOnStream,
                                        Limit_Order_Submit,
-                                       CheckTrade,
-                                       CheckMarketAcctBal,
+                                       GetTxfrBalListFromEBus,
+                                       CheckTrade, EBusGetAllEvents,
+                                       CheckMarketAcctBal, FindTradeInEventBus,
                                        CheckMarketData, GetInfraAccountBal,
                                        CheckBalTransfers):
     """
@@ -317,12 +301,11 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
     smkrFee = math.ceil(float(pytest.Mfee * 100000 * 5))
     sinfraFee = math.ceil(float(pytest.Ifee * 100000 * 5))
     sliqFee = math.ceil(float(pytest.Lfee * 100000 * 5))
-    tstrm = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.trades_subscribe_req,
-                        pytest.MarketID_Enacted,
-                        conftest.walletsPubKeys[traders[0]],
-                        grpc_stub_trd_data)
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
+                      events.BusEventType.BUS_EVENT_TYPE_TRADE,
+                      events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=15)
     rp_logger.info("Step1. Place Limit Buy order 5@100000 on the "
                    "newly Enacted market")
     Limit_Order_Submit(market=pytest.MarketID_Enacted,
@@ -348,22 +331,27 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
                                 tforce='GTC',
                                 ordtype='Limit')
     assert ord_id is not None
+    allEvents = EBusGetAllEvents(ebus)
     rp_logger.info("Step4. Check MakerFee amt paid into account via stream")
-    assert CheckBalTransfers(transferStrm, txfrRef='PayMakerFee',
-                             asset=pytest.AssetID_Enacted,
-                             accType='Maker', bal=smkrFee)
+    txfrList = GetTxfrBalListFromEBus(
+        allEvents,
+        fromAcct=conftest.walletsPubKeys[traders[1]],
+        toAcct=conftest.walletsPubKeys[traders[1]])
+    assert ((conftest.txferTypeStrD.get('PayMakerFee'), smkrFee) in txfrList)
     rp_logger.info("Step5. Check MakerFee amt received into "
                    "account via stream")
-    assert CheckBalTransfers(transferStrm, txfrRef='RecMakerFee',
-                             asset=pytest.AssetID_Enacted,
-                             accType='General', bal=smkrFee)
+    txfrList = GetTxfrBalListFromEBus(
+        allEvents,
+        fromAcct=conftest.walletsPubKeys[traders[0]],
+        toAcct=conftest.walletsPubKeys[traders[0]])
+    assert ((conftest.txferTypeStrD.get('RecMakerFee'), smkrFee) in txfrList)
     rp_logger.info("Step6. Check trade/fees are for the Aggressive Sell order")
-    assert CheckTrade(
-        tstrm, sOrdId=ord_id, buyer=traders[0],
+    assert FindTradeInEventBus(
+        allEvents, sOrdId=ord_id, buyer=traders[0],
         seller=traders[1],
         price=100000, size=5, smkrFee=smkrFee,
         sinfraFee=sinfraFee,
-        sliqFee=sliqFee) is True
+        sliqFee=sliqFee)
     infraFeeAccBal += sinfraFee
     liqFeeAccBal += sliqFee
     rp_logger.info("Step7. Check Infrastructure acc bal updated")
@@ -385,8 +373,9 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
 async def test_CheckFeesAggressiveBuy(rp_logger, grpc_stub_trd_data,
                                       CheckBalTransfers, CheckOrderOnStream,
                                       Limit_Order_Submit,
-                                      CheckTrade,
-                                      GetInfraAccountBal,
+                                      GetTxfrBalListFromEBus,
+                                      CheckTrade, EBusGetAllEvents,
+                                      GetInfraAccountBal, FindTradeInEventBus,
                                       CheckMarketAcctBal, CheckMarketData,
                                       ):
     """
@@ -398,12 +387,12 @@ async def test_CheckFeesAggressiveBuy(rp_logger, grpc_stub_trd_data,
     bmkrFee = math.ceil(float(pytest.Mfee * 75000 * 6))
     binfraFee = math.ceil(float(pytest.Ifee * 75000 * 6))
     bliqFee = math.ceil(float(pytest.Lfee * 75000 * 6))
-    tstrm = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.trades_subscribe_req,
-                        pytest.MarketID_Enacted,
-                        conftest.walletsPubKeys[traders[1]],
-                        grpc_stub_trd_data)
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
+                      events.BusEventType.BUS_EVENT_TYPE_TRADE,
+                      events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=15)
+
     rp_logger.info("Step1. Place Limit Sell order 6@75000 on the "
                    "newly Enacted market")
     ord_ref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
@@ -428,22 +417,27 @@ async def test_CheckFeesAggressiveBuy(rp_logger, grpc_stub_trd_data,
                        side='Buy',
                        trader=traders[2],
                        tforce='GTC')
+    allEvents = EBusGetAllEvents(ebus)
     rp_logger.info("Step3. Check MakerFee amt paid into account via stream")
-    assert CheckBalTransfers(transferStrm, txfrRef='PayMakerFee',
-                             asset=pytest.AssetID_Enacted,
-                             accType='Maker', bal=bmkrFee)
+    txfrList = GetTxfrBalListFromEBus(
+        allEvents,
+        fromAcct=conftest.walletsPubKeys[traders[2]],
+        toAcct=conftest.walletsPubKeys[traders[2]])
+    assert ((conftest.txferTypeStrD.get('PayMakerFee'), bmkrFee) in txfrList)
     rp_logger.info("Step4. Check MakerFee amt received into "
                    "account via stream")
-    assert CheckBalTransfers(transferStrm, txfrRef='RecMakerFee',
-                             asset=pytest.AssetID_Enacted,
-                             accType='General', bal=bmkrFee)
+    txfrList = GetTxfrBalListFromEBus(
+        allEvents,
+        fromAcct=conftest.walletsPubKeys[traders[1]],
+        toAcct=conftest.walletsPubKeys[traders[1]])
+    assert ((conftest.txferTypeStrD.get('RecMakerFee'), bmkrFee) in txfrList)
     rp_logger.info("Step5. Check trade/fees are for the Aggressive Buy order")
-    assert CheckTrade(
-        tstrm, sOrdId=ord_id, buyer=traders[2],
+    assert FindTradeInEventBus(
+        allEvents, sOrdId=ord_id, buyer=traders[2],
         seller=traders[1],
         price=75000, size=6, bmkrFee=bmkrFee,
         binfraFee=binfraFee,
-        bliqFee=bliqFee) is True
+        bliqFee=bliqFee)
     infraFeeAccBal += binfraFee
     liqFeeAccBal += bliqFee
     rp_logger.info("Step6. Check Infrastructure acc bal updated")
@@ -468,8 +462,8 @@ async def test_MultiCloseOutTradersBuy(rp_logger, Limit_Order_Submit,
                                        CheckTradesForParty,
                                        CheckPositionsForParty,
                                        CheckTraderAcctBal,
-                                       AssertMarkPrice,
-                                       AssertLastTrade,
+                                       AssertMarkPrice, EBusGetAllEvents,
+                                       AssertLastTrade, grpc_stub_trd_data,
                                        wallet_create_auth, CheckMarketAcctBal,
                                        CheckNetworkOrder):
     """
@@ -550,6 +544,13 @@ async def test_MultiCloseOutTradersBuy(rp_logger, Limit_Order_Submit,
     # CheckMarketData(marketId=MarketID,
     #                 markPrice=100,
     #                 openInterest=154)
+    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_LOSS_SOCIALIZATION,
+    #                   events.BusEventType.BUS_EVENT_TYPE_POSITION_RESOLUTION,
+    #                   events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
+    #                   events.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED]
+    # events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
+    # ebus = await conftest.events_bus_sub(
+    #     grpc_stub_trd_data, evtBusTypeList, tmout=20)
     rp_logger.info("Step1. Trade orders at markPrice 150")
     for i in range(0, 2):
         Limit_Order_Submit(market=pytest.MarketID_Enacted,
@@ -598,7 +599,9 @@ async def test_MultiCloseOutTradersBuy(rp_logger, Limit_Order_Submit,
                         side='Sell',
                         trader=ruser_11,
                         tforce='FOK')
-    time.sleep(10)
+    # allEvents = EBusGetAllEvents(ebus)
+    # print(allEvents)
+    # time.sleep(10)
     rp_logger.info("Step3. Check trade for a Liquidity sourcing trader")
     assert CheckTradesForParty(partyId=ruser_10,
                                direction='seller',
@@ -648,14 +651,84 @@ async def test_MultiCloseOutTradersBuy(rp_logger, Limit_Order_Submit,
                     size='4')
 
 
-def test_PartiallyFilledGTC(
-        CheckOrderOnStream, Limit_Order_Submit,
-        AssertMarkPrice):
+def test_RejectedGTT_InsufficientFees(CheckOrderOnStream,
+                                      DepositAsset,
+                                      GetPartyAccountBal,
+                                      wallet_create_auth,
+                                      Limit_Order_Submit):
+    """
+    User submits a GTT order but doesn't have
+    sufficient funds for the fees.
+    Order status is set to Rejected.
+    """
+
+    ruser_a = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_a,
+                                conftest.good_pass)
+    print(pubKey)
+    DepositAsset(partyId=ruser_a,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=1000)
+    bal = GetPartyAccountBal(
+        ruser_a, 'General',
+        pytest.AssetID_Enacted)
+    print(bal)
+    time.sleep(10)
+    ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                                   size=20,
+                                   price=100, side='Buy',
+                                   trader=ruser_a,
+                                   tforce='GTT',
+                                   expireInSecs=120)
+    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                              trader=ruser_a,
+                              size=20,
+                              price=100,
+                              status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GTT',
+                              ordtype='Limit'
+                              ) is not None
+
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser,
+                                conftest.good_pass)
+    print(pubKey)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=578)
+    bal = GetPartyAccountBal(
+        ruser, 'General', pytest.AssetID_Enacted)
+    print(bal)
+    ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                                   size=19,
+                                   price=100, side='Sell',
+                                   trader=ruser,
+                                   tforce='GTT',
+                                   expireInSecs=120)
+    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                              trader=ruser,
+                              size=19,
+                              price=100,
+                              status='Rejected',
+                              ordRef=ord_ref_1,
+                              tforce='GTT',
+                              ordtype='Limit',
+                              reason='InsufficientFeeFunds'
+                              ) is not None
+
+
+def test_PartiallyFilledGTC(rp_logger,
+                            CheckOrderOnStream,
+                            Limit_Order_Submit,
+                            AssertMarkPrice):
     """
     Submits a GTC order which get PartiallyFilled(Active).
     markPrice is being updated.
     """
-
+    rp_logger.info("Step1. Submit order: Buy 3@3000")
     ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted, size=3,
                                    price=3000,
                                    side='Buy',
@@ -669,6 +742,7 @@ def test_PartiallyFilledGTC(
                               ordRef=ord_ref_1,
                               tforce='GTC',
                               ordtype='Limit') is not None
+    rp_logger.info("Step2. Submit order: Sell 2@3000")
     Limit_Order_Submit(market=pytest.MarketID_Enacted, size=2, price=3000,
                        side='Sell',
                        trader=traders[1],
@@ -682,6 +756,7 @@ def test_PartiallyFilledGTC(
                               tforce='GTC',
                               ordtype='Limit') is not None
     time.sleep(4)
+    rp_logger.info("Step3. Check markPrice = 3000")
     AssertMarkPrice(pytest.MarketID_Enacted, '3000')
 
 
@@ -689,11 +764,11 @@ def test_ExpiredGTTOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
                          AssertMarkPrice, Get_Order_ById, Verify_Order):
     """
     Submit GTT order which Expires without
-    being Filled. markPrice is not updated.
+    being fully Filled. markPrice is not updated.
     """
-
+    rp_logger.info("Step1. Submit GTT 5 sec order: Sell 30@3500")
     ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                                   size=30, price=1500,
+                                   size=30, price=3500,
                                    side='Sell',
                                    trader=traders[2],
                                    tforce='GTT',
@@ -701,12 +776,14 @@ def test_ExpiredGTTOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
     ord_id = CheckOrderOnStream(market=pytest.MarketID_Enacted,
                                 trader=traders[2],
                                 size=30,
-                                price=1500,
+                                price=3500,
                                 status='Active',
                                 ordRef=ord_ref_1,
                                 tforce='GTT',
                                 ordtype='Limit')
     time.sleep(5)
+    rp_logger.info("Step2. After 5 secs "
+                   " order expires check markPrice remains 3000")
     # assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
     #                           trader=traders[2],
     #                           size=30,
@@ -716,14 +793,16 @@ def test_ExpiredGTTOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
     #                           tforce='GTT',
     #                           ordtype='Limit') is not None
     AssertMarkPrice(pytest.MarketID_Enacted, '3000')
+    rp_logger.info("Step3. Check the state of the Expired order"
+                   "and that it hasn't traded any volume")
     order = Get_Order_ById(ord_id)
     print(order)
     Verify_Order(order, id=ord_id,
                  marketId=pytest.MarketID_Enacted,
                  partyId=traders[2],
                  size='30',
-                 price='1500',
-                 remaining='29',
+                 price='3500',
+                 remaining='30',
                  tif='GTT',
                  status='Expired',
                  side='Sell',
@@ -744,7 +823,8 @@ def test_RejectedGTT_MarginCheckFail(rp_logger, CheckOrderOnStream,
                                    trader=traders[2],
                                    tforce='GTT',
                                    expireInSecs=120)
-    rp_logger.info("Step2. Check Order is Rejected with Margin Check Failire")
+    rp_logger.info("Step2. Check Order is Rejected"
+                   " with Margin Check Failire")
     assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
                               trader=traders[2],
                               size=500000000000,
@@ -819,6 +899,7 @@ def test_OrdersByMarket(rp_logger,
                                      including_default_value_fields=True))
     rp_logger.info(
         "Step2. Go through the list of all orders, check all fields present")
+    assert len(jsons['orders']) > 0
     for i in range(0, len(jsons['orders'])):
         OrderListHasAllFields(jsons['orders'][i])
 
@@ -853,47 +934,9 @@ def test_OrdersByPartyId(rp_logger, Limit_Order_Submit,
         MessageToJson(
             response, including_default_value_fields=True))
     rp_logger.info("Step3. Check data structure of the orders")
+    assert len(jsons['orders']) > 0
     for i in range(0, len(jsons['orders'])):
         OrderListHasAllFields(jsons['orders'][i])
-
-
-@pytest.mark.parametrize(
-    'order_param',
-    ([2, 15, 'Sell', traders[0], 'IOC'],
-     [6, 13, 'Buy', traders[1], 'GTC'],
-     [2, 10, 'Buy', traders[2], 'FOK']),
-    indirect=True
-)
-def test_OrderByReference(rp_logger, grpc_stub_trd_data,
-                          Limit_Order_Submit,
-                          order_param, OrderHasAllFields):
-    """
-    Check that orders can be retrieved
-    with OrdersByReference.
-    """
-    ord_ref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                                 size=order_param[0],
-                                 price=order_param[1],
-                                 side=order_param[2],
-                                 trader=order_param[3],
-                                 tforce=order_param[4])
-    time.sleep(7)
-    try:
-        request = trd.OrderByReferenceRequest(
-            reference=str(ord_ref))
-        response = grpc_stub_trd_data.OrderByReference(request)
-    except grpc.RpcError as e:
-        if e.code() == grpc.StatusCode.INTERNAL or \
-                e.code() == grpc.StatusCode.INVALID_ARGUMENT:
-            exceptionHandler.get_status_metadata(e)
-        else:
-            raise e
-    except Exception as e:
-        raise e
-    jsons = json.loads(
-        MessageToJson(
-            response, including_default_value_fields=True))
-    OrderHasAllFields(jsons)
 
 
 def test_StoppedFOK_NonMatch(
@@ -953,18 +996,18 @@ def test_FilledIOCOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
                         CheckTradeByOrderId, AssertMarkPrice):
     """
     User submits IOC Market order which is matched
-    immediately. Order is immediately Filled.
+    immediately with 2 other orders. Order is immediately Filled.
     """
-    rp_logger.info("Step1. Submit Limit Buy GTC order")
-    Limit_Order_Submit(market=pytest.MarketID_Enacted, size=5,
-                       price=180,
-                       side='Buy',
-                       trader=traders[1],
-                       tforce='GTC')
+    # rp_logger.info("Step1. Submit Limit Buy GTC order")
+    # Limit_Order_Submit(market=pytest.MarketID_Enacted, size=5,
+    #                    price=180,
+    #                    side='Buy',
+    #                    trader=traders[1],
+    #                    tforce='GTC')
     rp_logger.info("Step2. Submit Market Sell IOC order")
     ord_ref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                                 size=5,
-                                 price=180, side='Sell',
+                                 size=1,
+                                 price=3000, side='Sell',
                                  trader=traders[2],
                                  tforce='IOC')
     rp_logger.info("Step3. Check IOC order is Filled")
@@ -973,19 +1016,27 @@ def test_FilledIOCOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
                                status='Filled',
                                tforce='IOC',
                                ordtype='Limit',
-                               ordRef=ord_ref, size=5)
+                               ordRef=ord_ref, size=1)
     rp_logger.info("Step4. Check IOC order has traded")
     time.sleep(2)
     assert CheckTradeByOrderId(
         direction='sell',
         orderId=ordId,
-        buyer=traders[1],
+        buyer=traders[0],
         seller=traders[2],
-        price='180',
-        size='5'
+        price='3000',
+        size='1'
     ) is not None
+    # assert CheckTradeByOrderId(
+    #     direction='sell',
+    #     orderId=ordId,
+    #     buyer=traders[0],
+    #     seller=traders[2],
+    #     price='180',
+    #     size='4'
+    # ) is not None
     rp_logger.info("Step4. Check markPrice is updated")
-    AssertMarkPrice(pytest.MarketID_Enacted, '180')
+    AssertMarkPrice(pytest.MarketID_Enacted, '3000')
 
 
 def test_CancelGTCOrder(rp_logger, Limit_Order_Submit, CheckOrderOnStream,
@@ -1296,7 +1347,7 @@ def test_SubmitGFNGTTOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
                                  tforce='GFN')
     rp_logger.info("Step2. Check order received on stream")
     assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
-                              trader=traders[1],
+                              trader=traders[0],
                               size=5,
                               price=12500,
                               status='Active',
@@ -1333,7 +1384,8 @@ def test_SubmitPeggedOrders(rp_logger,
                             Pegged_Order_Submit, CheckOrderOnStream,
                             order_param, GetMarketData):
     """
-    Submits different types of Pegged orders
+    Submits different types of Pegged orders and check that
+    they are Active.
     """
     expireAt = None
     if order_param[3] == 'GTT':
