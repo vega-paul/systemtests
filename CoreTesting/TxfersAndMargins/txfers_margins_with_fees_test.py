@@ -1,6 +1,7 @@
 import asyncio
 import pytest
 import sys
+import os
 from CoreTesting import conftest
 from CoreTesting import conftest as coreConftest
 from proto import events_pb2 as events
@@ -20,7 +21,7 @@ def event_loop():
 
 global traders
 
-scenario_csv = 'CoreTesting/TxfersAndMargins/margins_txfers_with_fees.csv'
+scenario_csv = 'margins_txfers_with_fees.csv'
 
 
 @pytest.mark.asyncio
@@ -32,7 +33,8 @@ async def ScenarioSetup(NewAsset, wallet_create_auth,
                         Vote_Proposal_Chain_Submission):
     global traders
     traders = []
-    testScenList = ReadTestCSVFile(scenario_csv)
+    dir_path = os.path.dirname(os.path.realpath(__file__))
+    testScenList = ReadTestCSVFile(dir_path + '/' + scenario_csv)
     traders = [x for x in testScenList[0] if 'Trader' in x]
     if not traders:
         print("Scenario must have traders...Exiting")
@@ -78,7 +80,8 @@ async def test_Margin_Transfers_Fees_Scenario_1(ReadTestCSVFile,
                       events.BusEventType.BUS_EVENT_TYPE_TRADE,
                       events.BusEventType.BUS_EVENT_TYPE_ACCOUNT,
                       events.BusEventType.BUS_EVENT_TYPE_MARGIN_LEVELS]
-    testScenList = ReadTestCSVFile(scenario_csv)
+    dir_path = os.path.dirname(os.path.realpath(__file__))
+    testScenList = ReadTestCSVFile(dir_path + '/' + scenario_csv)
     tlist = [x for x in testScenList[0] if 'Trader' in x]
     tradOrdDict = dict()
     for trader in tlist:

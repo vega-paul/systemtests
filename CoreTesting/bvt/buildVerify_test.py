@@ -601,7 +601,7 @@ async def test_MultiCloseOutTradersBuy(rp_logger, Limit_Order_Submit,
                         tforce='FOK')
     # allEvents = EBusGetAllEvents(ebus)
     # print(allEvents)
-    # time.sleep(10)
+    time.sleep(5)
     rp_logger.info("Step3. Check trade for a Liquidity sourcing trader")
     assert CheckTradesForParty(partyId=ruser_10,
                                direction='seller',

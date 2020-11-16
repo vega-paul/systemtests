@@ -945,7 +945,7 @@ async def test_OpenAuction_SelfTrade(
                                mrktStatus='Continuous') is True
     # time.sleep(12)
     # CheckMarketData(marketId=newMarketId, state='Continuous')
-    mprice = GetMarkPrice(marketId=newMarketId)
+    mprice = int(GetMarkPrice(marketId=newMarketId))
     infrabal = GetInfraAccountBal(pytest.AssetID_Enacted)
     ord_ref = Limit_Order_Submit(market=newMarketId,
                                  size=5,
@@ -965,7 +965,7 @@ async def test_OpenAuction_SelfTrade(
         ordtype='Limit')
     oref = Limit_Order_Submit(market=newMarketId,
                               size=5,
-                              price=int(mprice) * 2,
+                              price=mprice * 2,
                               side='Sell',
                               trader=traders[0],
                               tforce='GTC')
@@ -1057,13 +1057,13 @@ async def test_WithdrawAllFundsDuringAuction(
     mprice = int(GetMarkPrice(marketId=newMarketId))
     Limit_Order_Submit(market=newMarketId,
                        size=5,
-                       price=int(mprice) * 10000,
+                       price=mprice * 10000,
                        side='Buy',
                        trader=traders[0],
                        tforce='GFA')
     ord_ref = Limit_Order_Submit(
         market=newMarketId, size=5, side='Sell',
-        price=int(mprice) * 10000,
+        price=mprice * 10000,
         trader=traders[1],
         tforce='GFA')
     ord_id = CheckOrderOnStream(
@@ -1078,17 +1078,17 @@ async def test_WithdrawAllFundsDuringAuction(
 
     Limit_Order_Submit(market=newMarketId,
                        size=5,
-                       price=int(mprice) * 10000,
+                       price=mprice * 10000,
                        side='Buy',
                        trader=traders[0],
                        tforce='GFA')
     Limit_Order_Submit(
         market=newMarketId, size=5, side='Sell',
-        price=int(mprice) + 10000,
+        price=mprice + 10000,
         trader=traders[1],
         tforce='GFA')
     ord_ref_1 = Limit_Order_Submit(market=newMarketId,
-                                   size=4, price=int(mprice) * 3000,
+                                   size=4, price=mprice * 3000,
                                    side='Buy',
                                    trader=traders[2],
                                    tforce='GFA',
@@ -1110,7 +1110,7 @@ async def test_WithdrawAllFundsDuringAuction(
     assert CheckOrderOnStream(market=newMarketId,
                               trader=traders[3],
                               size=3,
-                              price=int(mprice) * 3000,
+                              price=mprice * 3000,
                               status='Active',
                               remaining=3,
                               ordRef=oref,
