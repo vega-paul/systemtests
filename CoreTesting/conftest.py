@@ -542,6 +542,22 @@ def mdata_sub(marketId, grpc_stub_trd_data):
         mdata_sub_req, timeout=300)
 
 
+def acct_sub(market, pubKey, asset, accttype, grpc_stub_trd_data):
+    accounts_sub_req = trd.AccountsSubscribeRequest(
+        marketID=market, partyID=pubKey, asset=asset)
+    accounts_sub_req.type = accTypeDict.get(accttype)
+    return grpc_stub_trd_data.AccountsSubscribe(
+        accounts_sub_req, timeout=20)
+
+
+def marginlevs_sub(market, pubKey, grpc_stub_trd_data):
+    margins_sub_req = trd.MarginLevelsSubscribeRequest(
+        marketID=market, partyID=pubKey)
+
+    return grpc_stub_trd_data.MarginLevelsSubscribe(
+        margins_sub_req, timeout=15)
+
+
 def acc_sub(market, pubKey, asset, accttype, grpc_stub_trd_data):
     accounts_sub_req = trd.AccountsSubscribeRequest(
         marketID=market, partyID=pubKey, asset=asset)
@@ -562,6 +578,13 @@ def party_votes_sub(pubKey, grpc_stub_trd_data):
         partyID=pubKey)
     return grpc_stub_trd_data.ObservePartyVotes(
         votes_sub_req, timeout=10)
+
+
+def party_positions_sub(pubKey, grpc_stub_trd_data):
+    ppos_req = trd.PositionsSubscribeRequest(
+        partyID=pubKey)
+    return grpc_stub_trd_data.PositionsSubscribe(
+        ppos_req, timeout=10)
 
 
 @pytest.mark.asyncio
