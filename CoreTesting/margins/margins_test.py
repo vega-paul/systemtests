@@ -983,4 +983,5 @@ def test_NoMarginOnParkedPeggedOrder(
                        pegOrdRef=order_param[4],
                        pegOrdOff=order_param[5])
     time.sleep(3)
-    assert GetPartyAccountBal(order_param[2], 'Margin', pytest.AssetID_Enacted) == '0'
+    assert GetPartyAccountBal(order_param[2], 'Margin',
+                              pytest.AssetID_Enacted) == '0'

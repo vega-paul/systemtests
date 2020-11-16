@@ -992,17 +992,17 @@ def test_CancelPartiallyFilledGFNOrder(rp_logger, CheckOrderOnStream,
     rp_logger.info("Step4. Check markPrice has changed")
     AssertMarkPrice(pytest.MrktID_Enacted, '11500')
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                                 size=5,
-                                 price=11000,
-                                 side='Buy',
-                                 trader=traders[1],
-                                 tforce='GFN')
+                       size=5,
+                       price=11000,
+                       side='Buy',
+                       trader=traders[1],
+                       tforce='GFN')
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                                 size=5,
-                                 price=11001,
-                                 side='Sell',
-                                 trader=traders[2],
-                                 tforce='GFN')
+                       size=5,
+                       price=11001,
+                       side='Sell',
+                       trader=traders[2],
+                       tforce='GFN')
 
 
 @pytest.mark.parametrize(
@@ -1032,8 +1032,9 @@ def test_CancelActivePeggedOrder(
     expireAt = None
     if order_param[3] == 'GTT':
         expireAt = 60
-    ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[4]))
-    expectedPrice = ref + order_param[5]
+    # ref = int(GetMarketData(pytest.MrktID_Enacted,
+    # marketData=order_param[4]))
+    # expectedPrice = ref + order_param[5]
 
     oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
                                size=order_param[0],
