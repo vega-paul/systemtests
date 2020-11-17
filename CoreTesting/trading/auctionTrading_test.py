@@ -943,7 +943,7 @@ async def test_OpenAuction_SelfTrade(
                        tforce='GFA')
     assert CheckMrktDataStream(ebus, marketId=newMarketId,
                                mrktStatus='Continuous') is True
-    # time.sleep(12)
+    time.sleep(3)
     # CheckMarketData(marketId=newMarketId, state='Continuous')
     mprice = int(GetMarkPrice(marketId=newMarketId))
     infrabal = GetInfraAccountBal(pytest.AssetID_Enacted)
@@ -1649,14 +1649,14 @@ async def test_OpenAuction_CancelAllOrders(
             'Cancelled')
 
 
-@pytest.mark.skip(reason='freezes Core')
+@pytest.mark.po
 @pytest.mark.asyncio
 async def test_OpenAuction_PeggedOrders(
         grpc_stub_trd_data, DepositAsset,
         CheckOrderOnStream, wallet_create_auth,
         Limit_Order_Submit, EBusCheckAuctionEnd,
         GetMarkPrice, NewMarket,
-        Pegged_Order_Submit,
+        Pegged_Order_Submit, GetMarketData,
         GetOrdersByParty
 ):
     """
@@ -1683,40 +1683,7 @@ async def test_OpenAuction_PeggedOrders(
     auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=22)
-    oref = Pegged_Order_Submit(market=marketId,
-                               size=10,
-                               side='Sell',
-                               trader=ruser,
-                               tforce='GTC',
-                               pegRef='bestOfferPrice',
-                               pegOffset=10,
-                               )
-    CheckOrderOnStream(market=marketId,
-                       trader=ruser,
-                       size=10,
-                       status='Parked',
-                       ordRef=oref,
-                       tforce='GTC',
-                       ordtype='Limit',
-                       pegOrdRef='bestOfferPrice',
-                       pegOrdOff=10)
-    oref = Pegged_Order_Submit(market=marketId,
-                               size=10,
-                               side='Buy',
-                               trader=ruser_1,
-                               tforce='GTC',
-                               pegRef='bestBidPrice',
-                               pegOffset=-1,
-                               )
-    CheckOrderOnStream(market=marketId,
-                       trader=ruser_1,
-                       size=10,
-                       status='Parked',
-                       ordRef=oref,
-                       tforce='GTC',
-                       ordtype='Limit',
-                       pegOrdRef='bestBidPrice',
-                       pegOrdOff=-1)
+
     mprice = int(GetMarkPrice(marketId=marketId))
     oref = Limit_Order_Submit(market=marketId,
                               size=5,
@@ -1787,6 +1754,15 @@ async def test_OpenAuction_PeggedOrders(
         ordRef=oref,
         tforce='GFA',
         ordtype='Limit')
+    GetMarketData(marketId)
+    Pegged_Order_Submit(market=marketId,
+                        size=20,
+                        side='Sell',
+                        trader=ruser_1,
+                        tforce='GTC',
+                        pegRef='bestOfferPrice',
+                        pegOffset=1000,
+                        )
     Limit_Order_Submit(
         market=marketId, size=5, side='Sell',
         price=mprice + 10000,
@@ -1797,22 +1773,59 @@ async def test_OpenAuction_PeggedOrders(
         price=mprice + 15000,
         trader=ruser,
         tforce='GFA')
+    GetMarketData(marketId)
+    Pegged_Order_Submit(market=marketId,
+                        size=11,
+                        side='Buy',
+                        trader=ruser_1,
+                        tforce='GTC',
+                        pegRef='bestBidPrice',
+                        pegOffset=-10000,
+                        )
+    Pegged_Order_Submit(market=marketId,
+                        size=21,
+                        side='Buy',
+                        trader=ruser,
+                        tforce='GTC',
+                        pegRef='midPrice',
+                        pegOffset=-2000,
+                        )
+    # CheckOrderOnStream(market=marketId,
+    #                    trader=ruser,
+    #                    size=10,
+    #                    status='Parked',
+    #                    ordRef=oref,
+    #                    tforce='GTC',
+    #                    ordtype='Limit',
+    #                    pegOrdRef='bestOfferPrice',
+    #                    pegOrdOff=10)
+    # oref =
+    # CheckOrderOnStream(market=marketId,
+    #                    trader=ruser_1,
+    #                    size=10,
+    #                    status='Parked',
+    #                    ordRef=oref,
+    #                    tforce='GTC',
+    #                    ordtype='Limit',
+    #                    pegOrdRef='bestBidPrice',
+    #                    pegOrdOff=-1)
+    GetMarketData(marketId)
     assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId)
     Limit_Order_Submit(
         market=marketId, size=5, side='Sell',
-        price=10010,
+        price=10011,
         trader=ruser,
         tforce='GTC')
     Limit_Order_Submit(
         market=marketId, size=10, side='Buy',
-        price=10011,
+        price=10010,
         trader=ruser_1,
         tforce='GTC')
-    Limit_Order_Submit(
-        market=marketId, size=10, side='Buy',
-        price=10511,
-        trader=ruser,
-        tforce='GTC')
+    # Limit_Order_Submit(
+    #     market=marketId, size=10, side='Buy',
+    #     price=10511,
+    #     trader=ruser,
+    #     tforce='GTC')
     # oref = Pegged_Order_Submit(market=marketId,
     #                            size=10,
     #                            side='Sell',
@@ -1821,10 +1834,10 @@ async def test_OpenAuction_PeggedOrders(
     #                            pegRef='midPrice',
     #                            pegOffset=10,
     #                            )
-    # ordId = CheckOrderOnStream(market=marketId,
+    # CheckOrderOnStream(market=marketId,
     #                            trader=ruser,
     #                            size=10,
-    #                            status='Active',
+    #                            status='Parked',
     #                            ordRef=oref,
     #                            tforce='GTC',
     #                            ordtype='Limit',

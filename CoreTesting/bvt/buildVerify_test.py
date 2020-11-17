@@ -1375,9 +1375,11 @@ def test_SubmitGFNGTTOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
 
 @pytest.mark.parametrize(
     'order_param',
-    ([2, 'Buy', traders[0], 'GTC', 'midPrice', -5],
-     [6, 'Buy', traders[1], 'GTC', 'bestBidPrice', -2],
-     [2, 'Sell', traders[2], 'GTT', 'bestOfferPrice', 3]),
+    ([2, 'Buy', traders[0], 'GTC', 'midPrice', -5, 'midPrice'],
+     [6, 'Buy', traders[1], 'GTC', 'bestBidPrice', -2,
+      'bestStaticBidPrice'],
+     [2, 'Sell', traders[2], 'GTT', 'bestOfferPrice',
+      3, 'bestStaticOfferPrice']),
     indirect=True
 )
 def test_SubmitPeggedOrders(rp_logger,
@@ -1391,7 +1393,7 @@ def test_SubmitPeggedOrders(rp_logger,
     if order_param[3] == 'GTT':
         expireAt = 60
     ref = int(GetMarketData(pytest.MarketID_Enacted,
-                            marketData=order_param[4]))
+                            marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
     rp_logger.info("Step1. Submit {} Pegged Order ".format(order_param[3]))
     oref = Pegged_Order_Submit(market=pytest.MarketID_Enacted,

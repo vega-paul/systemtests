@@ -1123,7 +1123,7 @@ def test_EstimateMarginsOnOrders(Limit_Order_Submit, CheckOrderOnStream,
 
 @pytest.mark.po
 def test_PartiallyFilledGFNOrder(rp_logger, CheckOrderOnStream,
-                                 Limit_Order_Submit,
+                                 Limit_Order_Submit, Market_Order_Submit,
                                  AssertMarkPrice, GetMarkPrice):
     """
     User submits a GFN order.
@@ -1165,26 +1165,48 @@ def test_PartiallyFilledGFNOrder(rp_logger, CheckOrderOnStream,
     time.sleep(4)
     rp_logger.info("Step4. Check markPrice remains the same")
     AssertMarkPrice(pytest.MrktID_Enacted, '11500')
+    ord_ref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                                 size=10,
+                                 price=10500,
+                                 side='Buy',
+                                 trader=traders[1],
+                                 tforce='GFN')
+    Market_Order_Submit(market=pytest.MrktID_Enacted,
+                        size=5,
+                        side='Sell',
+                        trader=traders[3],
+                        tforce='IOC')
+    rp_logger.info("Step5. Check order received on stream")
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=traders[1],
+                              size=10,
+                              price=10500,
+                              status='Active',
+                              ordRef=ord_ref,
+                              tforce='GFN',
+                              ordtype='Limit') is not None
 
 
 @pytest.mark.po
 @pytest.mark.parametrize(
     'order_param',
-    ([2, 'Buy', traders[3], 'GTC', 'midPrice', -500],
-     [6, 'Buy', traders[4], 'GTC', 'bestBidPrice', -2000],
-     [2, 'Sell', traders[5], 'GTT', 'bestOfferPrice', 3000],
+    ([35, 'Buy', traders[3], 'GTC', 'midPrice', -500, 'midPrice'],  # 10250
+     [16, 'Buy', traders[4], 'GTC', 'bestBidPrice', -2000,
+      'bestStaticBidPrice'],  # 8500
+     [19, 'Sell', traders[5], 'GTT', 'bestOfferPrice', 3000,
+      'bestStaticOfferPrice'],  # 14000
      ),
     indirect=True
 )
 def test_SubmitPeggedOrders(Pegged_Order_Submit, CheckOrderOnStream,
-                            order_param, GetMarketData):
+                            order_param, GetMarketData, Limit_Order_Submit):
     """
     Submits different types of Pegged orders
     """
     expireAt = None
     if order_param[3] == 'GTT':
         expireAt = 60
-    ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[4]))
+    ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
 
     oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
@@ -1205,15 +1227,14 @@ def test_SubmitPeggedOrders(Pegged_Order_Submit, CheckOrderOnStream,
                               ordtype='Limit',
                               pegOrdRef=order_param[4],
                               pegOrdOff=order_param[5]) is not None
-    print(oref)
 
 
-@pytest.mark.po
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2599")
 @pytest.mark.parametrize(
     'order_param',
     (
-            [6, 'Buy', traders[6], 'GTC', 'bestBidPrice', -1000],
-            [2, 'Sell', traders[7], 'GTT', 'bestOfferPrice', 1000],
+            [25, 10250, 'Sell', traders[6], 'GTC', 'Buy', 10000],
+            [45, 8500, 'Sell', traders[7], 'GTC', 'Buy', 14000]
     ),
     indirect=True
 )
@@ -1222,41 +1243,46 @@ def test_PartiallyFilledPeggedOrder(rp_logger, CheckOrderOnStream,
                                     AssertMarkPrice, GetMarketData,
                                     order_param):
     """
-    User submits a Pegged order.
-    Order is PartiallyFilled with another order.
+    Pegged Orders are PartiallyFilled with normal orders.
     """
-    rp_logger.info("Step1. Submit Pegged order that PartiallyFills")
+    rp_logger.info("Step1. Submit Limit order that PartiallyFills with Pegged")
     expireAt = None
-    if order_param[3] == 'GTT':
+    if order_param[4] == 'GTT':
         expireAt = 60
-    ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[4]))
-    expectedPrice = ref + order_param[5]
 
-    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
-                               size=order_param[0],
-                               side=order_param[1],
-                               trader=order_param[2],
-                               tforce=order_param[3],
-                               pegRef=order_param[4],
-                               pegOffset=order_param[5],
-                               expireInSecs=expireAt)
-    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                              trader=order_param[2],
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=order_param[0],
+                       price=order_param[6],
+                       side=order_param[5],
+                       trader=order_param[3],
+                       tforce=order_param[4],
+                       expireInSecs=expireAt)
+
+    oref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                               size=order_param[0],
-                              price=expectedPrice,
-                              status='Active',
+                              price=order_param[1],
+                              side=order_param[2],
+                              trader=order_param[3],
+                              tforce=order_param[4],
+                              expireInSecs=expireAt)
+    time.sleep(2)
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=order_param[3],
+                              size=order_param[0],
+                              price=order_param[1],
+                              status='Filled',
                               ordRef=oref,
-                              tforce=order_param[3],
+                              tforce=order_param[4],
                               ordtype='Limit',
-                              pegOrdRef=order_param[4],
-                              pegOrdOff=order_param[5]) is not None
+                              ) is not None
 
 
 @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2577")
 @pytest.mark.parametrize(
     'order_param',
     (
-            [2, 'Sell', traders[2], 'GTT', 'bestOfferPrice', 3000],
+            [2, 'Sell', traders[2], 'GTT',
+             'bestOfferPrice', 3000, 'bestStaticOfferPrice'],
     ),
     indirect=True
 )
@@ -1268,7 +1294,7 @@ def test_TimeExpirePeggedOrder(Pegged_Order_Submit, CheckOrderOnStream,
     expireAt = None
     if order_param[3] == 'GTT':
         expireAt = 5
-    ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[4]))
+    ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
 
     oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,

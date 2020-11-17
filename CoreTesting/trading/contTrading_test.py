@@ -712,7 +712,6 @@ async def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
     print(allEvents)
 
 
-@pytest.mark.dis
 @pytest.mark.asyncio
 async def test_CloseOutTraderSellOrders(Limit_Order_Submit,
                                         CheckTradesForParty,
@@ -1843,7 +1842,7 @@ async def test_Fill_GFN_To_IOC_FOK(
     sliqFee = math.ceil(float(pytest.Lfee * mprice * 10))
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRADE]
     ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList)
+        grpc_stub_trd_data, evtBusTypeList, tmout=10)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=10,
                        side='Buy',
@@ -1868,3 +1867,104 @@ async def test_Fill_GFN_To_IOC_FOK(
                       price=mprice, size=10, smkrFee=smkrFee,
                       sinfraFee=sinfraFee,
                       sliqFee=sliqFee) is True
+
+
+# @pytest.mark.trd
+# def test_Fill_GFN_To_GFN(
+#         grpc_stub_trd_data,
+#         CheckTrade, CheckOrderOnStream,
+#         Limit_Order_Submit,
+#         GetMarkPrice
+# ):
+#     """
+#     GFN order is submitted and it trades
+#     with another GFN order.
+#     Correct Fees are generated on the trade.
+#     """
+#     Limit_Order_Submit(market=pytest.MrktID_Enacted,
+#                        size=15,
+#                        price=20,
+#                        side='Buy',
+#                        trader=traders[1],
+#                        tforce='GFN')
+#     Limit_Order_Submit(market=pytest.MrktID_Enacted,
+#                        size=15,
+#                        price=12000,
+#                        side='Sell',
+#                        trader=traders[2],
+#                        tforce='GFN')
+#     time.sleep(3)
+
+
+@pytest.mark.parametrize(
+    'order_param',
+    (
+            [[25, 10, 'Sell', traders[2], 'GFN',
+              10, 'Buy', traders[6], 'GTC', 'bestBidPrice', -10,
+              'bestStaticBidPrice']]
+    ),
+    indirect=True
+)
+@pytest.mark.asyncio
+async def test_PeggedPassiveBuy(
+        grpc_stub_trd_data, Pegged_Order_Submit,
+        EBusTrades, CheckOrderOnStream, order_param,
+        Limit_Order_Submit, EBusGetAllEvents,
+        GetMarkPrice, GetMarketData, FindTradeInEventBus
+):
+    """
+    Pegged orders are automatically Filled
+    as Passive Buys.
+    Correct Fees are generated on the trade.
+    """
+    ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[11]))
+    expectedPrice = ref + order_param[10]
+    smkrFee = math.ceil(float(pytest.Mfee * expectedPrice * 10))
+    sinfraFee = math.ceil(float(pytest.Ifee * expectedPrice * 10))
+    sliqFee = math.ceil(float(pytest.Lfee * expectedPrice * 10))
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRADE]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=15)
+    expireAt = None
+    if order_param[8] == 'GTT':
+        expireAt = 60
+
+    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=order_param[5],
+                               side=order_param[6],
+                               trader=order_param[7],
+                               tforce=order_param[8],
+                               pegRef=order_param[9],
+                               pegOffset=order_param[10],
+                               expireInSecs=expireAt)
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=order_param[7],
+                              size=order_param[5],
+                              ordRef=oref,
+                              tforce=order_param[8],
+                              ordtype='Limit',
+                              pegOrdRef=order_param[9],
+                              pegOrdOff=order_param[10]) is not None
+    oref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                              size=order_param[0],
+                              price=order_param[1],
+                              side=order_param[2],
+                              trader=order_param[3],
+                              tforce=order_param[4])
+    ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                                trader=order_param[3],
+                                size=order_param[0],
+                                price=expectedPrice,
+                                status='Filled',
+                                ordRef=oref,
+                                tforce=order_param[4],
+                                ordtype='Limit'
+                                )
+    trades = EBusGetAllEvents(ebus)
+    assert FindTradeInEventBus(
+        trades, sOrdId=ord_id, buyer=order_param[7],
+        seller=order_param[3],
+        price=expectedPrice, size=order_param[5], smkrFee=smkrFee,
+        sinfraFee=sinfraFee,
+        sliqFee=sliqFee)
+    # print(trades)

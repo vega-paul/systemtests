@@ -124,7 +124,7 @@ async def createWallets_topUpAccounts(
 #                               tforce='GTT',
 #                               ordtype='Limit') is not None
 
-@pytest.mark.po
+
 @pytest.mark.parametrize("param_req", ([['Buy', 'GTC'],
                                         ['Sell', 'GTC'],
                                         ['Buy', 'GFN'],
@@ -145,7 +145,6 @@ def test_SubmitInvalidGTCOrder(Limit_Order_Submit_Exception,
                                  errMsg="non GTT order with expiry")
 
 
-@pytest.mark.po
 @pytest.mark.parametrize("param_req", ([['Buy', 'GTC'],
                                         ['Sell', 'GTC'],
                                         ['Buy', 'GFN'],
@@ -1267,12 +1266,13 @@ def test_PartiallyFilledGFNOrder(rp_logger, CheckOrderOnStream,
       ]),
     indirect=True
 )
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2578")
+@pytest.mark.po
 def test_SubmitPeggedZeroPrices(
         Pegged_Order_Submit, CheckOrderOnStream,
         order_param, GetMarketData):
     """
     Submits Pegged orders where offset brings the price to zero.
+    Orders are Parked.
     """
     expireAt = None
     if order_param[3] == 'GTT':
@@ -1282,22 +1282,21 @@ def test_SubmitPeggedZeroPrices(
         pegPrice = -ref
     elif order_param[4] == 'bestBidPrice':
         pegPrice = ref * -1
-    Pegged_Order_Submit(market=pytest.MrktID_Enacted,
-                        size=order_param[0],
-                        side=order_param[1],
-                        trader=order_param[2],
-                        tforce=order_param[3],
-                        pegRef=order_param[4],
-                        pegOffset=pegPrice,
-                        expireInSecs=expireAt)
-    # assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
-    #                           trader=order_param[2],
-    #                           size=order_param[0],
-    #                           price=0,
-    #                           status='Rejected',
-    #                           ordRef=oref,
-    #                           tforce=order_param[3],
-    #                           ordtype='Limit',
-    #                           reason='InsufficientAssets',
-    #                           pegOrdRef=order_param[4],
-    #                           pegOrdOff=order_param[5]) is not None
+    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=order_param[0],
+                               side=order_param[1],
+                               trader=order_param[2],
+                               tforce=order_param[3],
+                               pegRef=order_param[4],
+                               pegOffset=pegPrice,
+                               expireInSecs=expireAt)
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=order_param[2],
+                              size=order_param[0],
+                              price=0,
+                              status='Parked',
+                              ordRef=oref,
+                              tforce=order_param[3],
+                              ordtype='Limit',
+                              pegOrdRef=order_param[4],
+                              pegOrdOff=pegPrice) is not None

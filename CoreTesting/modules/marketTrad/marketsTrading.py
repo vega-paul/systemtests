@@ -594,13 +594,18 @@ def GetMarketData(grpc_stub_trd_data):
                 return int(jsons['marketData']['bestBidPrice'])
             elif marketData == 'bestOfferPrice':
                 return int(jsons['marketData']['bestOfferPrice'])
+            elif marketData == 'bestStaticBidPrice':
+                return int(jsons['marketData']['bestStaticBidPrice'])
+            elif marketData == 'bestStaticOfferPrice':
+                return int(jsons['marketData']['bestStaticOfferPrice'])
             elif marketData == 'midPrice':
                 return int(jsons['marketData']['midPrice'])
             elif marketData == 'openInterest':
                 return int(jsons['marketData']['openInterest'])
             else:
-                assert False, 'Market data: {} does not exist in: {}'.format(
-                    marketData, jsons)
+                return jsons
+                # assert False, 'Market data: {} does not exist in: {}'.format(
+                #     marketData, jsons)
         else:
             assert False, 'No response for MarketDataByID'
 
@@ -990,21 +995,25 @@ def FindTradeInEventBus(TradeStreamCheck):
         for i in range(0, len(tradesList)):
             if bOrdId:
                 if tradesList[i].trade.buyOrder == bOrdId:
-                    if TradeStreamCheck(
-                            tradesList[i].trade, buyer, seller,
-                            price, size, bmkrFee, binfraFee,
-                            bliqFee, smkrFee, sinfraFee,
-                            sliqFee):
-                        return True
+                    if conftest.walletsPubKeys[seller] == \
+                            tradesList[i].trade.seller:
+                        if TradeStreamCheck(
+                                tradesList[i].trade, buyer, seller,
+                                price, size, bmkrFee, binfraFee,
+                                bliqFee, smkrFee, sinfraFee,
+                                sliqFee):
+                            return True
             elif sOrdId:
 
                 if tradesList[i].trade.sellOrder == sOrdId:
-                    if TradeStreamCheck(
-                            tradesList[i].trade, buyer, seller,
-                            price, size, bmkrFee, binfraFee,
-                            bliqFee, smkrFee, sinfraFee,
-                            sliqFee):
-                        return True
+                    if conftest.walletsPubKeys[buyer] == \
+                            tradesList[i].trade.buyer:
+                        if TradeStreamCheck(
+                                tradesList[i].trade, buyer, seller,
+                                price, size, bmkrFee, binfraFee,
+                                bliqFee, smkrFee, sinfraFee,
+                                sliqFee):
+                            return True
         return False
 
     return _FindTradeInEventBus
