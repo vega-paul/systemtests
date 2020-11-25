@@ -342,9 +342,9 @@ init_vegafaucet() {
 	rm -f "$output"
 	# Vega config file: Add the faucet pubkey
 	if test -r "$veganode_dir/config.toml" ; then
-		sed --in-place -e 's#BlockchainQueueWhitelist = .*$#BlockchainQueueWhitelist = ["'"$pubkey"'"]#' "$veganode_dir/config.toml"
+		sed --in-place -e 's#BlockchainQueueAllowlist = .*$#BlockchainQueueAllowlist = ["'"$pubkey"'"]#' "$veganode_dir/config.toml"
 	else
-		echo "Unable to add pubkey $pubkey to BlockchainQueueWhitelist in $veganode_dir/config.toml"
+		echo "Unable to add pubkey $pubkey to BlockchainQueueAllowlist in $veganode_dir/config.toml"
 		exit 1
 	fi
 
