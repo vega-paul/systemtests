@@ -162,7 +162,7 @@ def test_UpdateMetaNonOwner():
                                conftest.good_pass,
                                Wallet.random_metadata())
     assert r.status_code == 403
-    assert r.text == '{"error":"public key does not exist"}'
+    assert r.text == '{"error":"public key does not exist","details":null}'
 
 
 def test_UpdateMetaInvalidPubKey():
@@ -174,7 +174,7 @@ def test_UpdateMetaInvalidPubKey():
         conftest.good_pass,
         Wallet.random_metadata())
     assert r.status_code == 403
-    assert r.text == '{"error":"public key does not exist"}'
+    assert r.text == '{"error":"public key does not exist","details":null}'
 
 
 def test_UpdateMetaNoPubKey():
@@ -185,7 +185,7 @@ def test_UpdateMetaNoPubKey():
                                conftest.good_pass,
                                Wallet.random_metadata())
     assert r.status_code == 400
-    assert r.text == '{"error":"missing keyID"}'
+    assert r.text == '{"error":"missing keyID","details":null}'
 
 
 def test_UpdateMetaWrongPass():
@@ -196,7 +196,8 @@ def test_UpdateMetaWrongPass():
                                conftest.bad_pass,
                                Wallet.random_metadata())
     assert r.status_code == 403
-    assert r.text == '{"error":"cipher: message authentication failed"}'
+    err = '{"error":"cipher: message authentication failed","details":null}'
+    assert r.text == err
 
 
 def test_UpdateMetaNoData():
@@ -363,7 +364,7 @@ def test_SignTnxNotLoggedIn(PrepSub_Market_Order):
     r = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
                     conftest.walletsPubKeys['wt_2'])
     assert r.status_code == 403
-    assert r.text == '{"error":"public key does not exist"}'
+    assert r.text == '{"error":"public key does not exist","details":null}'
 
 
 def test_TaintKey_SignTnx(PrepSub_Market_Order):
@@ -376,7 +377,7 @@ def test_TaintKey_SignTnx(PrepSub_Market_Order):
     r = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
                     conftest.walletsPubKeys['wt_1'])
     assert r.status_code == 403
-    assert r.text == '{"error":"public key is tainted"}'
+    assert r.text == '{"error":"public key is tainted","details":null}'
     # wcli.generatekey(conftest.good_pass, "[]")
 
 
@@ -398,7 +399,7 @@ def test_MetaUpdtTaintKey_SignTnx(grpc_stub_trd,
     r = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
                     conftest.walletsPubKeys['wt_1'])
     assert r.status_code == 403
-    assert r.text == '{"error":"public key is tainted"}'
+    assert r.text == '{"error":"public key is tainted","details":null}'
 
 #
 # @pytest.mark.parametrize("param_req", [binascii.b2a_hex(os.urandom(88)),
@@ -506,7 +507,7 @@ def test_SignTnxInvalidPass(wallet_sign_tx, PrepSub_Market_Order,
                        base64.b64encode(response.blob).decode("ascii"),
                        conftest.walletsPubKeys['wt_1'])
     # assert r.status_code == 403
-    assert r == '{"error":"wallet does not exist"}'
+    assert r == '{"error":"wallet does not exist","details":null}'
 
 
 # @pytest.mark.parametrize("param_req", [binascii.b2a_hex(os.urandom(40)),
@@ -520,7 +521,7 @@ def test_SignNoTnx(wallet_sign_tx, PrepSub_Market_Order,
                        '',
                        conftest.walletsPubKeys['wt_1'])
     # assert r.status_code == 403
-    assert r == '{"error":"missing tx field"}'
+    assert r == '{"error":"missing tx field","details":null}'
 
 
 def test_SignNoPubKey(wallet_sign_tx, PrepSub_Market_Order,
@@ -531,7 +532,7 @@ def test_SignNoPubKey(wallet_sign_tx, PrepSub_Market_Order,
     r = wallet_sign_tx('wt_1', conftest.good_pass,
                        base64.b64encode(response.blob).decode("ascii"),
                        '')
-    assert r == '{"error":"missing pubKey field"}'
+    assert r == '{"error":"missing pubKey field","details":null}'
 
 
 def test_SignTnxDifferentMarket(wallet_sign_tx, PrepSub_Market_Order,
@@ -647,7 +648,7 @@ def test_CancelOrderTaintedKey(grpc_stub_trd,
     r = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
                     conftest.walletsPubKeys['wt_1'])
     assert r.status_code == 403
-    assert r.text == '{"error":"public key is tainted"}'
+    assert r.text == '{"error":"public key is tainted","details":null}'
 
 
 def test_SignTnxTrimTnxLength(wallet_sign_tx, PrepSub_Market_Order,
