@@ -196,7 +196,8 @@ def test_UpdateMetaWrongPass():
                                conftest.bad_pass,
                                Wallet.random_metadata())
     assert r.status_code == 403
-    assert r.text == '{"error":"cipher: message authentication failed","details":null}'
+    err = '{"error":"cipher: message authentication failed","details":null}'
+    assert r.text == err
 
 
 def test_UpdateMetaNoData():
