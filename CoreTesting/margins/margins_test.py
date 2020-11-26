@@ -448,7 +448,7 @@ async def test_ReleaseMarginWashGTC(Limit_Order_Submit,
                               trader=traders[7],
                               size=10,
                               price=38,
-                              status='Rejected',
+                              status='Stopped',
                               ordRef=ord_ref_2,
                               tforce='GTT',
                               ordtype='Limit') is not None
@@ -461,7 +461,7 @@ async def test_ReleaseMarginWashGTC(Limit_Order_Submit,
                  price='38',
                  remaining='10',
                  tif='GTT',
-                 status='Rejected',
+                 status='Stopped',
                  side='Sell',
                  reason='SelfTrading',
                  kind='Limit')
@@ -704,6 +704,7 @@ def test_StoppedIOC_PartialMatch(CheckOrderOnStream, Market_Order_Submit,
     # AssertMarkPrice(pytest.MrktID_Enacted, '100')
 
 
+@pytest.mark.skip("to be checked, invalid mark price")
 def test_RejectedIOC_MarginCheckFail(CheckOrderOnStream,
                                      Market_Order_Submit,
                                      AssertMarkPrice):
