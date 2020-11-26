@@ -260,7 +260,7 @@ def test_WashGTTOrder(Limit_Order_Submit, CheckMarketAcctBal,
                               trader=traders[0],
                               size=5,
                               price=10000,
-                              status='Rejected',
+                              status='Stopped',
                               ordRef=ord_ref_2,
                               tforce='GTT',
                               ordtype='Limit') is not None
