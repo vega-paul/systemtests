@@ -976,7 +976,7 @@ async def test_OpenAuction_SelfTrade(
         size=5,
         price=4000,
         side='Sell',
-        status='Rejected',
+        status='Stopped',
         reason='SelfTrading',
         tforce='GTC',
         ordtype='Limit') is not None
