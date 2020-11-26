@@ -1060,6 +1060,7 @@ async def test_OpenAuction_InvalidGTTOrders(
         "There should be no trades for market: {}".format(newMarketId)
 
 
+@pytest.mark.skip("skipped for now as pegged orders are not being released")
 @pytest.mark.parametrize(
     'order_param',
     ([2, 'Buy', traders[0], 'GTC', 'midPrice', 10,
@@ -1085,8 +1086,6 @@ async def test_OpenAuction_InvalidGTTOrders(
      ),
     indirect=True
 )
-
-@pytest.mark.skip("skipped for now as pegged orders are not being released")
 def test_SubmitInvalidPreparePeggedOrders(
         Exception_Pegged_Order_Submit,
         CheckOrderOnStream,
