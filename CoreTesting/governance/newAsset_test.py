@@ -112,7 +112,8 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         sgm=0.09, mu=0.1, openAuctDur=1)
 
 
-@pytest.mark.asyncio
+# @pytest.mark.asyncio
+@pytest.mark.skip("party with no balance cannot submit transaction")
 async def test_NewAssetRejectNoGovTokens(
         wallet_create_auth, grpc_stub_trd_data,
         DepositAsset, GetIdAssertProposal,
