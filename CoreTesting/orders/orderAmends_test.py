@@ -703,7 +703,7 @@ def test_AmendPriceTaintedKey(CheckOrderOnStream,
     r = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
                     conftest.walletsPubKeys[traders[0]])
     assert r.status_code == 403
-    assert r.text == '{"error":"public key is tainted"}'
+    assert r.text == '{"error":"public key is tainted","details":null}'
     # response = Get_Order_ById(ord_id)
     # print(response)
 

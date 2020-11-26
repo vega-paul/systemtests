@@ -251,16 +251,16 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         assetId=pytest.AssetID_Enacted, openAuctDur=1)
     pytest.ProposalID_Passed = pytest.MarketID_Passed
     # REJECTED
-    pytest.MarketID_Rejected = await NewMarket(
-        proposer='nfg_1', voter='nfg_1', state='Rejected',
-        assetId=pytest.AssetID_Enacted, openAuctDur=1)
-    pytest.ProposalID_Rejected = pytest.MarketID_Rejected
+    #  pytest.MarketID_Rejected = await NewMarket(
+    #      proposer='nfg_1', voter='nfg_1', state='Rejected',
+    #      assetId=pytest.AssetID_Enacted, openAuctDur=1)
+    #  pytest.ProposalID_Rejected = pytest.MarketID_Rejected
     global testpropMarkets
     testpropMarkets = {
         'Declined': pytest.MarketID_Declined,
         'Open': pytest.MarketID_Open,
-        'Passed': pytest.MarketID_Passed,
-        'Rejected': pytest.MarketID_Rejected}
+        'Passed': pytest.MarketID_Passed}
+    #  'Rejected': pytest.MarketID_Rejected}
 
 
 @pytest.mark.asyncio
@@ -550,7 +550,8 @@ async def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
                             partyId='pt_1')
 
 
-@pytest.mark.asyncio
+# @pytest.mark.asyncio
+@pytest.mark.skip("party with no balance cannot submit transaction")
 async def test_NewMarketRejectNoGovTokens(
         CheckFinalProposalState,
         NewMarket_Proposal_Chain_Submission):
@@ -712,6 +713,7 @@ def test_GetProposalsByParty(grpc_stub_trd_data):
     assert len(jsons['data']) > 0
 
 
+@pytest.mark.skip("party with no balance cannot submit transaction")
 def test_GetRejectedProposalsByParty(grpc_stub_trd_data):
     """
         Gets all of the Rejected Proposals for specific PartyId.
@@ -1652,7 +1654,8 @@ async def test_Vote_No_Stake_AddFunds(CheckVoteForProposalId,
                                   'yes')
 
 
-@pytest.mark.asyncio
+# @pytest.mark.asyncio
+@pytest.mark.skip("party with no balance cannot submit transaction")
 async def test_VoteRejectProposal(
         CheckVoteForProposalId,
         Vote_Proposal_Chain_Submission
