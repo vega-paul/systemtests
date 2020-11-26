@@ -1085,6 +1085,8 @@ async def test_OpenAuction_InvalidGTTOrders(
      ),
     indirect=True
 )
+
+@pytest.mark.skip("skipped for now as pegged orders are not being released")
 def test_SubmitInvalidPreparePeggedOrders(
         Exception_Pegged_Order_Submit,
         CheckOrderOnStream,
