@@ -269,7 +269,7 @@ init_vegatendermint() {
 	cat >"$vega_genesis_override_json" <<EOF
 {
   "app_state": {
-     "network_parameters": {
+    "network_parameters": {
       "governance.proposal.asset.maxClose": "8760h0m0s",
       "governance.proposal.asset.maxEnact": "8760h0m0s",
       "governance.proposal.asset.minClose": "5s",
@@ -310,7 +310,8 @@ init_vegatendermint() {
       "market.initialMarkPrice": "1",
       "market.margin.scalingFactor.collateralRelease": "1.4",
       "market.margin.scalingFactor.initialMargin": "1.2",
-      "market.margin.scalingFactor.searchLevel": "1.1"
+      "market.margin.scalingFactor.searchLevel": "1.1",
+      "market.monitor.price.updateFrequency": "1s"
     }
   }
 }
