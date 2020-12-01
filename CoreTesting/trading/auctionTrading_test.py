@@ -2,6 +2,7 @@ import pytest
 import asyncio
 import time
 import math
+import pdb
 from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest
 from proto.api import trading as trd
@@ -93,15 +94,6 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
                      pubKey=pubKey,
                      assetId=pytest.AssetID_Enacted,
                      amount=100000000)
-    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ALL]
-    # mdstream = await conftest.events_bus_sub(grpc_stub_trd_data,
-    # evtBusTypeList)
-    # mdstream = await asyncio.get_event_loop(). \
-    #     run_in_executor(_executor,
-    #                     conftest.events_bus_sub,
-    #                     grpc_stub_trd_data,
-    #                     evtBusTypeList
-    #                     )
     pytest.MarketID_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, openAuctDur=150)
@@ -1649,7 +1641,7 @@ async def test_OpenAuction_CancelAllOrders(
             'Cancelled')
 
 
-@pytest.mark.po
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2651")
 @pytest.mark.asyncio
 async def test_OpenAuction_PeggedOrders(
         grpc_stub_trd_data, DepositAsset,
@@ -1775,12 +1767,12 @@ async def test_OpenAuction_PeggedOrders(
         tforce='GFA')
     GetMarketData(marketId)
     Pegged_Order_Submit(market=marketId,
-                        size=11,
+                        size=12,
                         side='Buy',
                         trader=ruser_1,
                         tforce='GTC',
                         pegRef='bestBidPrice',
-                        pegOffset=-10000,
+                        pegOffset=-1000,
                         )
     Pegged_Order_Submit(market=marketId,
                         size=21,
@@ -1812,20 +1804,26 @@ async def test_OpenAuction_PeggedOrders(
     GetMarketData(marketId)
     assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId)
     Limit_Order_Submit(
-        market=marketId, size=5, side='Sell',
-        price=10011,
+        market=marketId, size=22, side='Sell',
+        price=9023,
         trader=ruser,
         tforce='GTC')
     Limit_Order_Submit(
-        market=marketId, size=10, side='Buy',
-        price=10010,
-        trader=ruser_1,
+        market=marketId, size=23, side='Buy',
+        price=11119,
+        trader=traders[1],
         tforce='GTC')
-    # Limit_Order_Submit(
-    #     market=marketId, size=10, side='Buy',
-    #     price=10511,
-    #     trader=ruser,
-    #     tforce='GTC')
+    pdb.set_trace()
+    Limit_Order_Submit(
+        market=marketId, size=34, side='Buy',
+        price=11513,
+        trader=traders[0],
+        tforce='GTC')
+    Limit_Order_Submit(
+        market=marketId, size=11, side='Sell',
+        price=10122,
+        trader=ruser,
+        tforce='GTC')
     # oref = Pegged_Order_Submit(market=marketId,
     #                            size=10,
     #                            side='Sell',

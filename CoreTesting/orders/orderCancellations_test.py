@@ -876,6 +876,7 @@ def test_CancelAllForPartyMarket(
 
 
 # Crashes Core when Pegged orders added
+@pytest.mark.canc
 @pytest.mark.parametrize(
     'order_param',
     ([[20, 10, 'Buy', traders[-3], 'GFN',
@@ -917,14 +918,14 @@ def test_CancelAllPartyMultiMarkets(
                        side=order_param[17],
                        trader=order_param[18],
                        tforce=order_param[19])
-    # Pegged_Order_Submit(market=pytest.MrktID_Enacted,
-    #                     size=order_param[20],
-    #                     side=order_param[21],
-    #                     trader=order_param[22],
-    #                     tforce=order_param[23],
-    #                     pegRef=order_param[24],
-    #                     pegOffset=order_param[25],
-    #                     )
+    Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                        size=order_param[20],
+                        side=order_param[21],
+                        trader=order_param[22],
+                        tforce=order_param[23],
+                        pegRef=order_param[24],
+                        pegOffset=order_param[25],
+                        )
     Cancel_Order(trader=traders[-3])
     time.sleep(6)
     jsons = GetOrdersByParty(traders[-3])
@@ -1026,15 +1027,9 @@ def test_CancelActivePeggedOrder(
     Trader cancels all the orders.
     """
 
-    # ref = int(GetMarketData(pytest.MrktID_Enacted,
-    #                         marketData='bestBidPrice'))
-
     expireAt = None
     if order_param[3] == 'GTT':
         expireAt = 60
-    # ref = int(GetMarketData(pytest.MrktID_Enacted,
-    # marketData=order_param[4]))
-    # expectedPrice = ref + order_param[5]
 
     oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
                                size=order_param[0],
@@ -1047,7 +1042,6 @@ def test_CancelActivePeggedOrder(
     ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
                                trader=order_param[2],
                                size=order_param[0],
-                               # price=expectedPrice,
                                status='Active',
                                ordRef=oref,
                                tforce=order_param[3],

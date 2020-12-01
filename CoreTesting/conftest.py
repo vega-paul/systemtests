@@ -587,6 +587,13 @@ def party_positions_sub(pubKey, grpc_stub_trd_data):
         ppos_req, timeout=10)
 
 
+def mdepth_sub(marketId, grpc_stub_trd_data):
+    mdepth_sub_req = trd.MarketDepthSubscribeRequest(
+        marketID=marketId)
+    return grpc_stub_trd_data.MarketDepthSubscribe(
+        mdepth_sub_req, timeout=20)
+
+
 @pytest.mark.asyncio
 async def events_bus_sub(grpc_stub_trd_data, evts,
                          marketId=None, trader=None,

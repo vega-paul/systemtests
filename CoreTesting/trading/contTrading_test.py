@@ -1900,7 +1900,7 @@ async def test_Fill_GFN_To_IOC_FOK(
 @pytest.mark.parametrize(
     'order_param',
     (
-            [[25, 10, 'Sell', traders[2], 'GFN',
+            [[59, 10, 'Sell', traders[2], 'GFN',
               10, 'Buy', traders[6], 'GTC', 'bestBidPrice', -10,
               'bestStaticBidPrice']]
     ),
@@ -1910,7 +1910,7 @@ async def test_Fill_GFN_To_IOC_FOK(
 async def test_PeggedPassiveBuy(
         grpc_stub_trd_data, Pegged_Order_Submit,
         EBusTrades, CheckOrderOnStream, order_param,
-        Limit_Order_Submit, EBusGetAllEvents,
+        Limit_Order_Submit, EBusGetAllEvents, MarketDepthStream,
         GetMarkPrice, GetMarketData, FindTradeInEventBus
 ):
     """
@@ -1929,7 +1929,6 @@ async def test_PeggedPassiveBuy(
     expireAt = None
     if order_param[8] == 'GTT':
         expireAt = 60
-
     oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
                                size=order_param[5],
                                side=order_param[6],
@@ -1969,3 +1968,44 @@ async def test_PeggedPassiveBuy(
         sinfraFee=sinfraFee,
         sliqFee=sliqFee)
     # print(trades)
+
+
+@pytest.mark.skip("WIP")
+@pytest.mark.parametrize(
+    'order_param',
+    (
+            [[30, 13000, 'Buy', traders[2], 'GFN',
+              10, 'Buy', traders[6], 'GTC', 'bestBidPrice', -10,
+              'bestStaticBidPrice']]
+    ),
+    indirect=True)
+@pytest.mark.asyncio
+async def test_PeggedAggressiveSell(
+        grpc_stub_trd_data, Pegged_Order_Submit,
+        EBusTrades, CheckOrderOnStream, order_param,
+        Limit_Order_Submit, EBusGetAllEvents, MarketDepthStream,
+        GetMarkPrice, GetMarketData, FindTradeInEventBus
+):
+    """
+    Pegged orders are automatically Filled
+    as Passive Buys.
+    Correct Fees are generated on the trade.
+    """
+    # ref = int(GetMarketData(pytest.MrktID_Enacted,
+    # marketData=order_param[11]))
+    # expectedPrice = ref + order_param[10]
+    # smkrFee = math.ceil(float(pytest.Mfee * expectedPrice * 10))
+    # sinfraFee = math.ceil(float(pytest.Ifee * expectedPrice * 10))
+    # sliqFee = math.ceil(float(pytest.Lfee * expectedPrice * 10))
+    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRADE]
+    # ebus = await conftest.events_bus_sub(
+    #     grpc_stub_trd_data, evtBusTypeList, tmout=15)
+    # expireAt = None
+    # if order_param[8] == 'GTT':
+    #     expireAt = 60
+    # oref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
+    #                           size=order_param[0],
+    #                           price=order_param[1],
+    #                           side=order_param[2],
+    #                           trader=order_param[3],
+    #                           tforce=order_param[4])

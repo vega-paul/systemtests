@@ -26,14 +26,14 @@ proto:
 	@pipenv --bare install 1>/dev/null 2>&1 && \
 	find proto \
 		-name '*.proto' | \
-		xargs pipenv run python3 pyproto.py \
+		xargs pipenv run python3 -m grpc_tools.protoc \
 		-I. \
 		-Iexternal \
 		--python_out="$(PYTHON_GENERATED_DIR)" \
 		--grpc_python_out="$(PYTHON_GENERATED_DIR)" && \
 	find external/github.com/mwitkow \
 		-name '*.proto' | \
-		xargs pipenv run python3 pyproto.py \
+		xargs pipenv run python3 -m grpc_tools.protoc \
 		-Iexternal \
 		--python_out="$(PYTHON_GENERATED_DIR)" \
 		--grpc_python_out="$(PYTHON_GENERATED_DIR)"

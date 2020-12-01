@@ -725,7 +725,7 @@ def test_RejectedIOC_MarginCheckFail(CheckOrderOnStream,
                               ordtype='Market',
                               reason='MarginCheckFailed'
                               ) is not None
-    AssertMarkPrice(pytest.MrktID_Enacted, '11')
+    # AssertMarkPrice(pytest.MrktID_Enacted, '11')
 
 
 def test_FilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,

@@ -1230,6 +1230,7 @@ def test_SubmitPeggedOrders(Pegged_Order_Submit, CheckOrderOnStream,
 
 
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2599")
+@pytest.mark.po
 @pytest.mark.parametrize(
     'order_param',
     (
@@ -1277,7 +1278,6 @@ def test_PartiallyFilledPeggedOrder(rp_logger, CheckOrderOnStream,
                               ) is not None
 
 
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2577")
 @pytest.mark.parametrize(
     'order_param',
     (
@@ -1286,7 +1286,8 @@ def test_PartiallyFilledPeggedOrder(rp_logger, CheckOrderOnStream,
     ),
     indirect=True
 )
-def test_TimeExpirePeggedOrder(Pegged_Order_Submit, CheckOrderOnStream,
+def test_TimeExpirePeggedOrder(Pegged_Order_Submit, Verify_Order,
+                               Get_Order_ById, CheckOrderOnStream,
                                order_param, GetMarketData):
     """
     Check Pegged orders Expires due to expiresAt timestamp.
@@ -1305,14 +1306,80 @@ def test_TimeExpirePeggedOrder(Pegged_Order_Submit, CheckOrderOnStream,
                                pegRef=order_param[4],
                                pegOffset=order_param[5],
                                expireInSecs=expireAt)
+    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                               trader=order_param[2],
+                               size=order_param[0],
+                               side=order_param[1],
+                               price=expectedPrice,
+                               status='Active',
+                               ordRef=oref,
+                               tforce=order_param[3],
+                               ordtype='Limit',
+                               )
     time.sleep(expireAt + 1)
+    order = Get_Order_ById(ordId)
+    Verify_Order(order, marketId=pytest.MrktID_Enacted,
+                 partyId=order_param[2],
+                 size=order_param[0],
+                 side=order_param[1],
+                 price=expectedPrice,
+                 status='Expired',
+                 tif=order_param[3],
+                 kind='Limit',
+                 )
+
+
+@pytest.mark.po
+@pytest.mark.parametrize(
+    'order_param',
+    (
+            [2, 'Sell', traders[2], 'GTT',
+             'bestOfferPrice', 3000, 'bestStaticOfferPrice'],
+    ),
+    indirect=True
+)
+def test_SizeCancelPeggedOrder(Pegged_Order_Submit, Verify_Order,
+                               Get_Order_ById, CheckOrderOnStream,
+                               order_param, Amend_Order, GetMarketData):
+    """
+    Check Pegged orders Expires due to size going to 0.
+    """
+    expireAt = None
+    if order_param[3] == 'GTT':
+        expireAt = 5
+    ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[6]))
+    expectedPrice = ref + order_param[5]
+
+    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=order_param[0],
+                               side=order_param[1],
+                               trader=order_param[2],
+                               tforce=order_param[3],
+                               pegRef=order_param[4],
+                               pegOffset=order_param[5],
+                               expireInSecs=expireAt)
+    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                               trader=order_param[2],
+                               size=order_param[0],
+                               side=order_param[1],
+                               price=expectedPrice,
+                               status='Active',
+                               ordRef=oref,
+                               tforce=order_param[3],
+                               ordtype='Limit',
+                               )
+    Amend_Order(market=pytest.MrktID_Enacted,
+                trader=order_param[2],
+                orderId=ordId,
+                sizeDelta=-(order_param[0]),
+                )
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=order_param[2],
                               size=order_param[0],
+                              side=order_param[1],
                               price=expectedPrice,
-                              status='Expired',
+                              status='Cancelled',
                               ordRef=oref,
                               tforce=order_param[3],
                               ordtype='Limit',
-                              pegOrdRef=order_param[4],
-                              pegOrdOff=order_param[5]) is not None
+                              ) is not None

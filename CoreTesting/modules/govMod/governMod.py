@@ -35,7 +35,8 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
                          closeTimeOffset=10,
                          enactTimeOffset=12, ravp=0.001,
                          r=0.016, sgm=1.5, mu=0,
-                         voteVal='Y', state='Enacted'
+                         voteVal='Y', state='Enacted', horizon=None,
+                         probability=None, auctExt=None
                          ):
         evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
                           events.BusEventType.BUS_EVENT_TYPE_VOTE]
@@ -68,7 +69,10 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
             rmodp_r=r,
             rmodp_sgm=sgm,
             rmodp_mu=mu, dec=5,
-            openAuctDur=openAuctDur
+            openAuctDur=openAuctDur,
+            horizon=horizon,
+            probability=probability,
+            auctExt=auctExt
         )
         if state == 'Rejected':
             prop_id = GetNewMarketIdFromPropStream(
@@ -188,13 +192,24 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                                              dec,
                                              product='Future',
                                              tmode='Continuous',
-                                             openAuctDur=1
+                                             openAuctDur=3,
+                                             horizon=None,
+                                             probability=None,
+                                             auctExt=None
                                              ):
         tags = []
-        # pmparams = []
-        # pmparams.extend([mrkt.PriceMonitoringParameters(horizon=90,
-        #                                                 probability=0.02,
-        #                                                 auctionExtension=30)])
+        pmTrigs = []
+        pmParams = None
+        if horizon and probability and auctExt:
+            assert len(horizon) == len(probability) == len(auctExt)
+            for i, _ in enumerate(horizon):
+                pmTrigs.extend([mrkt.PriceMonitoringTrigger(
+                    horizon=horizon[i],
+                    probability=probability[i],
+                    auctionExtension=auctExt[i])])
+            pmParams = mrkt.PriceMonitoringParameters(
+                triggers=pmTrigs
+            )
         tags.extend(['asset_class:fx/crypto', 'product:futures'])
         if trader not in conftest.walletsPubKeys:
             pubKey = binascii.b2a_hex(os.urandom(64))
@@ -241,14 +256,10 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                                 mu=rmodp_mu)),  # 0.1
                         decimalPlaces=dec,  # 5,
                         metadata=tags,
-                        # gov.NewMarketConfiguration.metadata(
-                        # tags),
                         openingAuctionDuration=openAuctDur,
                         continuous=trdm,
-                        # priceMonitoringSettings=mrkt.PriceMonitoringSettings(
-                        #     priceMonitoringParameters=pmparams,
-                        #     updateFrequency=300
-                        # )
+                        priceMonitoringParameters=pmParams
+                        # priceMonitoringSettings=pmParams
                     )
 
                 )))
@@ -803,4 +814,5 @@ def GetNetworkParams(grpc_stub_trd_data):
         jsons = json.loads(
             MessageToJson(resp, including_default_value_fields=True))
         return jsons
+
     return _GetNetworkParams

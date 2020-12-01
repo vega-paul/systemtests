@@ -708,13 +708,13 @@ def Verify_Order(grpc_stub_trd, grpc_stub_trd_data):
                 assert order['partyID'] == partyId, \
                     'PartyId mismatch: %s' % order['id']
         if size:
-            assert order['size'] == size, \
+            assert order['size'] == str(size), \
                 'Size mismatch: %s' % order['id']
         if price:
-            assert order['price'] == price, \
+            assert order['price'] == str(price), \
                 'Price mismatch: %s' % order['id']
         if remaining:
-            assert order['remaining'] == remaining, \
+            assert order['remaining'] == str(remaining), \
                 'Remaining mismatch: %s' % order['id']
         if status:
             assert order['status'] == conftest.statusStrD.get(status), \
@@ -732,7 +732,7 @@ def Verify_Order(grpc_stub_trd, grpc_stub_trd_data):
             assert order['type'] == conftest.orderTypeStrD.get(kind), \
                 'Type mismatch: %s' % order['id']
         if version:
-            assert order['version'] == version, \
+            assert order['version'] == str(version), \
                 'Version mismatch'
             assert order['updatedAt'] != '', \
                 'updatedAt not set for order: %s' % order['id']

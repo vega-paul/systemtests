@@ -72,7 +72,6 @@ async def createWallets_topUpAccounts(
         grpc_stub_trd_data, Vote_Registered_Proposal, DepositAsset,
         CheckFinalProposalState, NewMarket_Proposal_Chain_Submission):
     global mdstrm
-    # pytest.VUSD_ID = FindAssetId('VUSD')
     for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader,
