@@ -308,9 +308,7 @@ init_vegatendermint() {
       "market.fee.factors.liquidityFee": "0.3",
       "market.fee.factors.makerFee": "0.004",
       "market.initialMarkPrice": "1",
-      "market.margin.scalingFactor.collateralRelease": "1.4",
-      "market.margin.scalingFactor.initialMargin": "1.2",
-      "market.margin.scalingFactor.searchLevel": "1.1",
+      "market.margin.scalingFactors": "{\"searchLevel\": 1.1, \"initialMargin\": 1.2, \"collateralRelease\": 1.4}",
       "market.monitor.price.updateFrequency": "1s"
     }
   }
