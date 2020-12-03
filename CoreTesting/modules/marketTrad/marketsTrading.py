@@ -153,6 +153,30 @@ def GetMarkPrice(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
+def WaitMarkPriceUpdate(grpc_stub_trd_data):
+    def _GetMarkPrice(marketId, markPriceupdt):
+        start = time.time()
+        while time.time() - start < conftest.max_wait:
+            request = trd.MarketsDataResponse()
+            response = grpc_stub_trd_data.MarketsData(request)
+            if response:
+                jsons = json.loads(
+                    MessageToJson(
+                        response, including_default_value_fields=True))
+                # print(jsons)
+                for i in range(0, len(jsons['marketsData'])):
+                    if jsons['marketsData'][i]['market'] == marketId:
+                        if int(jsons['marketsData'][i]['markPrice']) == \
+                                markPriceupdt:
+                            return True
+            time.sleep(1)
+
+        return None
+
+    return _GetMarkPrice
+
+
+@pytest.fixture(scope='module')
 def CheckTradeByOrderId(grpc_stub_trd_data):
     def _CheckTradeByOrderId(direction=None,
                              orderId=None,
@@ -203,7 +227,7 @@ def TradeStreamCheck():
                           smkrFee=None,
                           sinfraFee=None,
                           sliqFee=None):
-        print(trade)
+        # print(trade)
         if buyer:
             assert conftest.walletsPubKeys[buyer] == trade.buyer
         if seller:
@@ -584,7 +608,7 @@ def GetMarketData(grpc_stub_trd_data):
         time.sleep(2)
         request = trd.MarketDataByIDRequest(marketID=marketId)
         response = grpc_stub_trd_data.MarketDataByID(request)
-        print(response)
+        # print(response)
         if response:
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True))
@@ -655,6 +679,7 @@ def CheckMarketData(grpc_stub_trd_data):
         if openInterest:
             assert jsons['marketData']['openInterest'] == str(openInterest)
         if state:
+            print(jsons['marketData']['marketState'])
             assert jsons['marketData']['marketState'] == \
                    conftest.marketStateStrD.get(
                        state)
@@ -882,11 +907,13 @@ def EBusCheckAuctionEnd(grpc_stub_trd_data):
             for evts in evtstrm:
                 subEvents = evts.events
                 for event in subEvents:
-                    # print(event)
+                    print(event)
                     if hasattr(event.auction, 'leave') and \
                             event.auction.marketID == marketId:
                         if event.auction.leave:
+                            print("auction ended")
                             return True
+            assert False, "no auction leave event"
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
                 return "Not received auction end for market: {}".format(

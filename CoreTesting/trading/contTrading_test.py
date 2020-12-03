@@ -1896,7 +1896,6 @@ async def test_Fill_GFN_To_IOC_FOK(
 #     time.sleep(3)
 
 
-@pytest.mark.skip("needs more work")
 @pytest.mark.parametrize(
     'order_param',
     (

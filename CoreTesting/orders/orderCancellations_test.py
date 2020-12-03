@@ -875,8 +875,6 @@ def test_CancelAllForPartyMarket(
         )
 
 
-# Crashes Core when Pegged orders added
-@pytest.mark.canc
 @pytest.mark.parametrize(
     'order_param',
     ([[20, 10, 'Buy', traders[-3], 'GFN',

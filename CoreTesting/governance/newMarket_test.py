@@ -329,12 +329,50 @@ async def test_Vote_N_Decline(rp_logger,
 @pytest.mark.asyncio
 async def test_Future_Expired_Reject(grpc_stub_trd_data,
                                      NewMarket_Proposal_Chain_Submission,
-                                     GetNewMarketIdFromPropStream
+                                     CheckFinalProposalState
                                      ):
     """
     New Market Proposal Future settlement date
     for the market is in the past.
     The proposal should be in Rejected state.
+    """
+    ref = conftest.stringRand(15)
+    print(ref)
+
+    NewMarket_Proposal_Chain_Submission(
+        trader='pt_1',
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=5,
+        enactTimeOffSec=5,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='USD',
+        f_maturity='2019-10-30T22:59:59Z',
+        f_asset=pytest.AssetID_Enacted,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5
+    )
+    assert CheckFinalProposalState(
+        ref=ref,
+        state='Rejected',
+        rejectReason='MaturityPassed') is not None
+
+
+@pytest.mark.skip("WIP")
+@pytest.mark.asyncio
+async def test_InvalidERC20Asset(grpc_stub_trd_data,
+                                 NewMarket_Proposal_Chain_Submission,
+                                 GetNewMarketIdFromPropStream
+                                 ):
+    """
+    New Market Proposal is Rejected as the ERC20 asset is
+    and invalid asset.
     """
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
                       events.BusEventType.BUS_EVENT_TYPE_VOTE]
@@ -354,7 +392,6 @@ async def test_Future_Expired_Reject(grpc_stub_trd_data,
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-
         f_maturity='2019-10-30T22:59:59Z',
         f_asset=pytest.AssetID_Enacted,
         rmod_ravp=0.01,
@@ -366,7 +403,8 @@ async def test_Future_Expired_Reject(grpc_stub_trd_data,
     assert GetNewMarketIdFromPropStream(
         stream=ebus,
         ref=ref,
-        state='Rejected') is not None
+        state='Rejected',
+        rejReason='MaturityPassed') is not None
 
 
 @pytest.mark.skip("WIP")
@@ -1142,14 +1180,12 @@ async def test_Vote_YN_NoFunds_Proposal(
 
 
 def test_NewMarketInvalidParty(NewMarket_Proposal_Chain_Submission,
-                               grpc_stub_trd_data):
+                               grpc_stub_trd_data, NoProposalByRef):
     """
     Submits New Market Proposal with Invalid Party.
     Proposal is Rejected.
     """
     ref = conftest.stringRand(15)
-    print(ref)
-
     NewMarket_Proposal_Chain_Submission(
         trader='non_exist',
         ref=ref,
@@ -1169,19 +1205,7 @@ def test_NewMarketInvalidParty(NewMarket_Proposal_Chain_Submission,
         rmodp_sgm=0.09,
         rmodp_mu=0.1, dec=5
     )
-    time.sleep(4)
-    req = trd.GetProposalByReferenceRequest(Reference=ref)
-    with pytest.raises(ValueError) as e_info:
-        try:
-            grpc_stub_trd_data.GetProposalByReference(req)
-        except grpc.RpcError as e:
-            if e.code() == grpc.StatusCode.INTERNAL:
-                exceptionHandler.get_status_metadata(e)
-            else:
-                raise e
-        except Exception as e:
-            raise e
-    assert 'proposal not found' in str(e_info.value)
+    NoProposalByRef(ref)
 
 
 def test_InvalidEnactTime(Exception_NewMarket_Proposal):
@@ -1420,7 +1444,8 @@ def test_IdenticalTimestamps_Reject(
 @pytest.mark.asyncio
 async def test_InvalidAuctionDuration(Exception_NewMarket_Proposal):
     """
-    Fails to create a market where Auction duration is not set
+    Fails to create a market where Auction duration is
+    greater than the maximum allowed
     """
     ref = conftest.stringRand(15)
     print(ref)
@@ -1949,7 +1974,7 @@ async def test_NewMarketClosedProposal(grpc_stub_trd_data,
         ins_name='NOV 2020 GBP vs USD future',
         ins_base='GBP',
         ins_quote='USD',
-        f_maturity='2020-11-30T22:59:59Z',
+        f_maturity='2022-12-30T22:59:59Z',
         f_asset=pytest.AssetID_Enacted,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
@@ -1961,6 +1986,47 @@ async def test_NewMarketClosedProposal(grpc_stub_trd_data,
         stream=ebus,
         ref=ref,
         state='Declined') is not None
+
+
+@pytest.mark.asyncio
+async def test_RejectProposalMarketExpired(
+        grpc_stub_trd_data,
+        GetProposalByRef,
+        GetNewMarketIdFromPropStream,
+        NewMarket_Proposal_Chain_Submission):
+    """
+    New Market Proposal is Rejected as
+    the Market Expiry date is in the past.
+    """
+    ref = conftest.stringRand(15)
+    print(ref)
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
+                      events.BusEventType.BUS_EVENT_TYPE_VOTE]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList)
+    NewMarket_Proposal_Chain_Submission(
+        trader='pt_1',
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=7,
+        enactTimeOffSec=86400,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/NOV20',
+        ins_name='NOV 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='USD',
+        f_maturity='2019-12-30T22:59:59Z',
+        f_asset=pytest.AssetID_Enacted,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5
+    )
+    assert GetNewMarketIdFromPropStream(
+        stream=ebus,
+        ref=ref,
+        state='Rejected') is not None
 
 
 def test_SubmitEnactedGTCOrder(CheckOrderOnStream,
@@ -2219,7 +2285,7 @@ async def test_RejectNoMajorityStake(
         state='Declined') is not None
     allEvts = EBusGetAllEvents(ebus_1)
     assert len(allEvts) > 0
-    print(allEvts)
+    # print(allEvts)
 
 
 @pytest.mark.asyncio

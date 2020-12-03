@@ -112,15 +112,14 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         sgm=0.09, mu=0.1, openAuctDur=1)
 
 
-# @pytest.mark.asyncio
-@pytest.mark.skip("party with no balance cannot submit transaction")
-async def test_NewAssetRejectNoGovTokens(
+def test_NewAssetProposalNoGovTokens(
         wallet_create_auth, grpc_stub_trd_data,
         DepositAsset, GetIdAssertProposal,
-        NewBuiltInAsset_Proposal_Chain_Submission):
+        NewBuiltInAsset_Proposal_Chain_Submission,
+        NoProposalByRef):
     """
     New Asset Proposal has been submitted by the party
-    that has 0 Gov Tokens. Proposal should be Rejected.
+    that has 0 Gov Tokens. Proposal is not created.
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
@@ -131,11 +130,7 @@ async def test_NewAssetRejectNoGovTokens(
                  amount=0)
     ref = conftest.stringRand(15)
     print(ref)
-    pprops = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        party_proposals_sub,
-                        conftest.walletsPubKeys[ruser],
-                        grpc_stub_trd_data)
+
     NewBuiltInAsset_Proposal_Chain_Submission(
         trader=ruser,
         ref=ref,
@@ -148,11 +143,7 @@ async def test_NewAssetRejectNoGovTokens(
         decimals=5,
         maxDeposit=100000000
     )
-    assert GetIdAssertProposal(pprops,
-                               ref=ref,
-                               state='Rejected',
-                               partyId=ruser,
-                               reason='InsufficientTokens') is not None
+    NoProposalByRef(ref)
 
 
 def test_Deposit_BuiltIn_Asset(rp_logger,
@@ -780,7 +771,6 @@ async def test_ProposeMarket_InvalidAsset(
             rmodp_sgm=0.09,
             rmodp_mu=0.1, dec=5
         )
-        print(assetid)
         assert CheckFinalProposalState(ref=ref,
                                        state='Rejected',
                                        partyId=traders[0],

@@ -4,10 +4,10 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest
 from proto.api import trading as trd
+from proto import (
+    events_pb2 as events
+)
 
-global evtsBusStrm
-global mdstream
-global mdstream_auct_no
 _executor = ThreadPoolExecutor(2)
 traders = []
 for n in range(5):
@@ -122,10 +122,10 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
 async def test_TriggerBreachNonPersistentOrder(
         grpc_stub_trd_data,
         CheckOrderOnStream,
-        Limit_Order_Submit,
-        NewMarket, GetMarkPrice,
-        CheckMarketData, EBusMarketAccounts,
-        GetFeeFactorForMarket,
+        Limit_Order_Submit, Cancel_Order,
+        NewMarket, GetMarkPrice, EBusCheckAuctionEnd,
+        CheckMarketData, EBusMarketAccounts, EBusGetAllEvents,
+        WaitMarkPriceUpdate
 ):
     """
     Auction is extended as the trigger has been hit.
@@ -149,3 +149,213 @@ async def test_TriggerBreachNonPersistentOrder(
         price=99844,
         trader=traders[0],
         tforce='FOK')
+    Cancel_Order(market=pytest.MarketID_Enacted,
+                 trader=traders[1], orderId=ordId)
+    auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=2)
+    allevts = EBusGetAllEvents(auct_ebus)
+    a = [x for x in allevts if hasattr(x, 'auction') and
+         x.auction.marketID == pytest.MarketID_Enacted
+         and x.auction.trigger == conftest.auctionTriggerDict.get('Price')]
+    assert len(a) > 0
+    time.sleep(4)
+    Limit_Order_Submit(
+        market=pytest.MarketID_Enacted, size=1, side='Sell',
+        price=100291,
+        trader=traders[1],
+        tforce='GTC')
+    Limit_Order_Submit(
+        market=pytest.MarketID_Enacted, size=1, side='Buy',
+        price=100291,
+        trader=traders[0],
+        tforce='GTC')
+    assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 100000) is True
+
+
+@pytest.mark.asyncio
+async def test_TriggerBreachPersistentOrder(
+        grpc_stub_trd_data,
+        CheckOrderOnStream, EBusCheckAuctionEnd,
+        Limit_Order_Submit, Cancel_Order,
+        NewMarket, GetMarkPrice, EBusGetAllEvents,
+        CheckMarketData,
+        WaitMarkPriceUpdate,
+):
+    """
+    Auction is extended as the new trigger has been hit.
+    """
+
+    auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION,
+                           events.BusEventType.BUS_EVENT_TYPE_MARKET_DATA]
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList,
+        marketId=pytest.MarketID_Enacted,
+    )
+    assert EBusCheckAuctionEnd(auct_ebus,
+                               marketId=pytest.MarketID_Enacted) is True
+    assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 100291) is True
+
+    Limit_Order_Submit(
+        market=pytest.MarketID_Enacted, size=1, side='Sell',
+        price=100447,
+        trader=traders[1],
+        tforce='GTC')
+    Limit_Order_Submit(
+        market=pytest.MarketID_Enacted, size=1, side='Buy',
+        price=100447,
+        trader=traders[0],
+        tforce='GTC')
+    assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 100447) is True
+    CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
+
+
+# @pytest.mark.skip
+@pytest.mark.asyncio
+async def test_TriggerWithMarketOrder(
+        grpc_stub_trd_data,
+        CheckOrderOnStream, EBusCheckAuctionEnd,
+        Limit_Order_Submit, Cancel_Order,
+        NewMarket, GetMarkPrice, EBusGetAllEvents,
+        CheckMarketData, EBusMarketAccounts,
+        GetFeeFactorForMarket, Market_Order_Submit
+):
+    """
+    Auction is extended as the new trigger has been hit
+    using Market Order.
+    """
+    CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
+    Limit_Order_Submit(
+        market=pytest.MarketID_Enacted, size=1, side='Sell',
+        price=100448,
+        trader=traders[1],
+        tforce='GTC')
+    Limit_Order_Submit(
+        market=pytest.MarketID_Enacted, size=1, side='Buy',
+        price=100448,
+        trader=traders[0],
+        tforce='GTC')
+    CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
+    Limit_Order_Submit(
+        market=pytest.MarketID_Enacted, size=2, side='Buy',
+        price=100213,
+        trader=traders[0],
+        tforce='GTC')
+    Limit_Order_Submit(
+        market=pytest.MarketID_Enacted, size=1, side='Buy',
+        price=100050,
+        trader=traders[0],
+        tforce='GTC')
+
+    time.sleep(2)
+    Market_Order_Submit(market=pytest.MarketID_Enacted,
+                        size=3,
+                        side='Sell',
+                        trader=traders[1],
+                        tforce='FOK')
+    auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList)
+    assert EBusCheckAuctionEnd(auct_ebus,
+                               marketId=pytest.MarketID_Enacted) is True
+    time.sleep(2)
+
+
+@pytest.mark.asyncio
+async def test_TriggerWithLowerBounds(
+        grpc_stub_trd_data,
+        CheckOrderOnStream, EBusCheckAuctionEnd,
+        Limit_Order_Submit, Cancel_Order, WaitMarkPriceUpdate,
+        NewMarket, GetMarkPrice, EBusGetAllEvents,
+        CheckMarketData, EBusMarketAccounts,
+        GetFeeFactorForMarket, Market_Order_Submit
+):
+    """
+    Auction is extended as the new trigger has been hit
+    using Market Order.
+    """
+    CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
+    Limit_Order_Submit(
+        market=pytest.MarketID_Enacted, size=1, side='Sell',
+        price=100292,
+        trader=traders[1],
+        tforce='GTC')
+    Limit_Order_Submit(
+        market=pytest.MarketID_Enacted, size=1, side='Buy',
+        price=100292,
+        trader=traders[0],
+        tforce='GTC')
+    CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
+    assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 100292) is True
+    Limit_Order_Submit(
+        market=pytest.MarketID_Enacted, size=1, side='Sell',
+        price=100213,
+        trader=traders[1],
+        tforce='GTC')
+    Limit_Order_Submit(
+        market=pytest.MarketID_Enacted, size=1, side='Buy',
+        price=100213,
+        trader=traders[0],
+        tforce='GTC')
+    auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList)
+    assert EBusCheckAuctionEnd(auct_ebus,
+                               marketId=pytest.MarketID_Enacted) is True
+    assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 100213) is True
+    CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
+
+
+@pytest.mark.asyncio
+async def test_TriggerWithGFN(
+        grpc_stub_trd_data, Pegged_Order_Submit,
+        CheckOrderOnStream, EBusCheckAuctionEnd,
+        Limit_Order_Submit, WaitMarkPriceUpdate,
+        GetMarkPrice, EBusGetAllEvents,
+        CheckMarketData,
+):
+    """
+    Auction is extended as the new trigger has been hit
+    using Market Order.
+    """
+    # CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
+    # Pegged_Order_Submit(market=pytest.MarketID_Enacted,
+    #                     size=1,
+    #                     side='Buy',
+    #                     trader=traders[1],
+    #                     tforce='GTC',
+    #                     pegRef='bestBidPrice',
+    #                     pegOffset=-50,
+    #                     )
+    Limit_Order_Submit(
+        market=pytest.MarketID_Enacted, size=1, side='Sell',
+        price=100507,
+        trader=traders[1],
+        tforce='GFN')
+    Limit_Order_Submit(
+        market=pytest.MarketID_Enacted, size=1, side='Buy',
+        price=100507,
+        trader=traders[0],
+        tforce='GTC')
+    auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=4)
+    allevts = EBusGetAllEvents(auct_ebus)
+    print(allevts)
+    a = [x for x in allevts if hasattr(x, 'auction') and
+         x.auction.marketID == pytest.MarketID_Enacted
+         and x.auction.trigger == conftest.auctionTriggerDict.get('Price')]
+    assert len(a) > 0
+    # time.sleep(4)
+    Limit_Order_Submit(
+        market=pytest.MarketID_Enacted, size=1, side='Sell',
+        price=99555,
+        trader=traders[1],
+        tforce='GFA')
+    Limit_Order_Submit(
+        market=pytest.MarketID_Enacted, size=1, side='Buy',
+        price=99555,
+        trader=traders[0],
+        tforce='GFA')
+    assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 100031) is True
+    CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')

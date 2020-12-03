@@ -2,7 +2,6 @@ import pytest
 import asyncio
 import time
 import math
-import pdb
 from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest
 from proto.api import trading as trd
@@ -212,10 +211,10 @@ async def test_Amend_GFA_SizePrice(Amend_Order,
     Amends size and price of the GFA order.
     """
 
-    mprice = GetMarkPrice(marketId=pytest.MarketID_Enacted)
+    mprice = int(GetMarkPrice(marketId=pytest.MarketID_Enacted))
     oref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                               size=6,
-                              price=int(mprice) * 12000,
+                              price=mprice * 12000,
                               side='Buy',
                               trader=traders[0],
                               tforce='GFA')
@@ -1016,14 +1015,14 @@ async def test_OpenAuction_MarginCheckFail(
         "There should be no trades for market: {}".format(newMarketId)
 
 
-@pytest.mark.skip("WIP")
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2671")
 @pytest.mark.asyncio
 async def test_WithdrawAllFundsDuringAuction(
         grpc_stub_trd_data, CheckTrade,
         CheckOrderOnStream, wallet_create_auth,
         Limit_Order_Submit, DepositAsset,
         NewMarket, CheckMarketData,
-        GetMarkPrice, NewAsset,
+        GetMarkPrice, NewAsset, EBusCheckAuctionEnd,
         CheckMarketAcctBal, WithdrawAsset,
         GetInfraAccountBal, GetPartyAccountBal,
         CheckOrdersAfterAuctionEnd):
@@ -1031,8 +1030,6 @@ async def test_WithdrawAllFundsDuringAuction(
     Orders during the Opening Auctions have been placed.
     Before the auction ends, user withdraw all the funds.
     """
-    global mdstream
-    global evtsBusStrm
 
     newAssetId = await NewAsset(traders[0], traders[1])
     for trader in traders[:4]:
@@ -1042,6 +1039,9 @@ async def test_WithdrawAllFundsDuringAuction(
                      assetId=newAssetId,
                      amount=100000)
         print(pubKey)
+    auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=80)
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
                                   assetId=newAssetId,
                                   openAuctDur=45)
@@ -1115,7 +1115,7 @@ async def test_WithdrawAllFundsDuringAuction(
             WithdrawAsset(trader=trader,
                           assetId=newAssetId,
                           amount=accbal)
-
+    assert EBusCheckAuctionEnd(auct_ebus, marketId=newMarketId) is True
     tstrm = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         trades_subscribe_req,
@@ -1127,10 +1127,10 @@ async def test_WithdrawAllFundsDuringAuction(
         seller=traders[1],
         price=10000, size=2) is True
     CheckOrdersAfterAuctionEnd(pytest.MarketID_Enacted)
-    CheckMarketAcctBal(marketId=pytest.MarketID_Enacted,
-                       acctype='Insurance',
-                       asset=pytest.AssetID_Enacted,
-                       balance='1493')
+    # CheckMarketAcctBal(marketId=pytest.MarketID_Enacted,
+    #                    acctype='Insurance',
+    #                    asset=pytest.AssetID_Enacted,
+    #                    balance='1493')
     assert GetInfraAccountBal(pytest.AssetID_Enacted) == '0'
     CheckMarketAcctBal(marketId=pytest.MarketID_Enacted,
                        acctype='Liquidity',
@@ -1304,6 +1304,8 @@ async def test_MultipleOpenAuction(grpc_stub_trd_data, EBusGetAllEvents,
     marketId_1 = await NewMarket(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, openAuctDur=50)
+    auct_ebus_1 = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=60)
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=75)
     mprice = int(GetMarkPrice(marketId=marketId))
@@ -1460,9 +1462,9 @@ async def test_MultipleOpenAuction(grpc_stub_trd_data, EBusGetAllEvents,
         price=int(mprice) + 15000,
         trader=traders[0],
         tforce='GFA')
-    assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId)
+    assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId) is True
     # print(auctEvts)
-    assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId_1)
+    assert EBusCheckAuctionEnd(auct_ebus_1, marketId=marketId_1) is True
     # print(auctEvts)
     tradeEvents = EBusGetAllEvents(ebus)
     assert FindTradeInEventBus(
@@ -1626,7 +1628,7 @@ async def test_OpenAuction_CancelAllOrders(
         tforce='GFA')
     Cancel_Order(market=marketId, trader=ruser)
     Cancel_Order(market=marketId, trader=ruser_1)
-    assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId)
+    assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId) is True
     jsons = GetOrdersByParty(ruser)
     if not jsons['orders']:
         assert False, "Expected orders but got none"
@@ -1641,7 +1643,8 @@ async def test_OpenAuction_CancelAllOrders(
             'Cancelled')
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2651")
+# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2651")
+@pytest.mark.oa
 @pytest.mark.asyncio
 async def test_OpenAuction_PeggedOrders(
         grpc_stub_trd_data, DepositAsset,
@@ -1802,7 +1805,7 @@ async def test_OpenAuction_PeggedOrders(
     #                    pegOrdRef='bestBidPrice',
     #                    pegOrdOff=-1)
     GetMarketData(marketId)
-    assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId)
+    assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId) is True
     Limit_Order_Submit(
         market=marketId, size=22, side='Sell',
         price=9023,
@@ -1813,7 +1816,7 @@ async def test_OpenAuction_PeggedOrders(
         price=11119,
         trader=traders[1],
         tforce='GTC')
-    pdb.set_trace()
+    # pdb.set_trace()
     Limit_Order_Submit(
         market=marketId, size=34, side='Buy',
         price=11513,

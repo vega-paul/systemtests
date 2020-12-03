@@ -562,8 +562,8 @@ def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
             for ordStream in ords_sub:
                 # print(dir(ordStream))
                 for i in range(0, len(ordStream.orders)):
-                    print("Order is: ", ordStream.orders[i])
-                    print("Ref is:", ordRef)
+                    # print("Order is: ", ordStream.orders[i])
+                    # print("Ref is:", ordRef)
                     if ordStream.orders[i].reference == ordRef:
                         if status:
                             assert \
@@ -649,7 +649,7 @@ def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
                                      kind=ordtype)
                         return order['id']
                     assert False, "Order {} not as expected".format(
-                        order['id'])
+                        order)
                 assert False, \
                     "Order ref.: {} not found on the stream".format(ordRef)
         return None

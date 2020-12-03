@@ -40,15 +40,8 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
                          ):
         evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
                           events.BusEventType.BUS_EVENT_TYPE_VOTE]
-        # ebus = await asyncio.get_event_loop(). \
-        #     run_in_executor(_executor,
-        #                     conftest.events_bus_sub,
-        #                     grpc_stub_trd_data,
-        #                     evtBusTypeList
-        #                     )
         ebus = await conftest.events_bus_sub(
             grpc_stub_trd_data, evtBusTypeList)
-        print("stream established")
         ref = conftest.stringRand(15)
         print("New Market Proposal - Reference: {}".format(ref))
         NewMarket_Proposal_Chain_Submission(
@@ -259,7 +252,6 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                         openingAuctionDuration=openAuctDur,
                         continuous=trdm,
                         priceMonitoringParameters=pmParams
-                        # priceMonitoringSettings=pmParams
                     )
 
                 )))
@@ -362,11 +354,7 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                         decimalPlaces=dec,  # 5,
                         metadata=tags,
                         continuous=mode,
-                        openingAuctionDuration=openAuctDur,
-                        # priceMonitoringSettings=mrkt.PriceMonitoringSettings(
-                        #     priceMonitoringParameters=[],
-                        #     updateFrequency=60
-                        # )
+                        openingAuctionDuration=openAuctDur
                     )))
         )
         if ref:
@@ -443,9 +431,9 @@ def Vote_Registered_Proposal(grpc_stub_trd,
         try:
             for vote in vstrm:
                 evts = vote.events
-                print('Vote Events are: ', evts)
+                # print('Vote Events are: ', evts)
                 for event in evts:
-                    print("Found vote: ", event)
+                    # print("Found vote: ", event)
                     if event.vote.partyID == conftest.walletsPubKeys[trader]:
                         if event.vote.proposalID == propID and \
                                 event.vote.value == voteVal:
@@ -533,10 +521,10 @@ def GetVoteCountForProposalId(grpc_stub_trd_data):
         resp = grpc_stub_trd_data.GetProposalByID(req)
         jsons = json.loads(
             MessageToJson(resp, including_default_value_fields=True))
-        print("json is: ", jsons)
+        # print("json is: ", jsons)
         voteCount = 0
         vl = jsons['data'][vote]
-        print(vl)
+        # print(vl)
         if vl:
             for j in range(0, len(jsons['data'][vote])):
                 if partyId:
@@ -599,11 +587,12 @@ def GetIdAssertProposal(grpc_stub_trd_data):
 def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
     def _GetNewMarketIdFromPropStream(stream=None,
                                       ref=None,
-                                      state=None):
+                                      state=None,
+                                      rejReason=None):
         for pprop in stream:
             # print('New Market prop Event is: ', pprop)
             evts = pprop.events
-            print('New Market prop Event is: ', evts)
+            # print('New Market prop Event is: ', evts)
             for event in evts:
                 if event.proposal.reference == ref and \
                         event.proposal.state \
@@ -620,7 +609,7 @@ def GetProposalByRef(grpc_stub_trd_data):
             ref=None,
             state=None,
             partyId=None):
-        req = trd.GetProposalByReferenceRequest(Reference=ref)
+        req = trd.GetProposalByReferenceRequest(reference=ref)
         try:
             resp = grpc_stub_trd_data.GetProposalByReference(req)
             jsons = json.loads(
@@ -653,7 +642,7 @@ def CheckFinalProposalState(grpc_stub_trd_data):
         start = time.time()
         while time.time() - start < conftest.max_wait:
             try:
-                req = trd.GetProposalByReferenceRequest(Reference=ref)
+                req = trd.GetProposalByReferenceRequest(reference=ref)
                 resp = grpc_stub_trd_data.GetProposalByReference(req)
                 jsons = json.loads(
                     MessageToJson(resp, including_default_value_fields=True))
@@ -816,3 +805,27 @@ def GetNetworkParams(grpc_stub_trd_data):
         return jsons
 
     return _GetNetworkParams
+
+
+@pytest.fixture(scope='module')
+def NoProposalByRef(grpc_stub_trd_data):
+    """
+    Checks that there is no proposal created for the
+    reference
+    """
+    def _GetProposalByRef(ref):
+        time.sleep(4)
+        req = trd.GetProposalByReferenceRequest(reference=ref)
+        with pytest.raises(ValueError) as e_info:
+            try:
+                grpc_stub_trd_data.GetProposalByReference(req)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.INTERNAL:
+                    exceptionHandler.get_status_metadata(e)
+                else:
+                    raise e
+            except Exception as e:
+                raise e
+        assert 'proposal not found' in str(e_info.value)
+
+    return _GetProposalByRef

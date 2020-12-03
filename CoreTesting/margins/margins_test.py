@@ -297,6 +297,87 @@ async def test_ReleaseMarginOnZeroPosAmend(
 
 
 @pytest.mark.asyncio
+async def test_MarginCheckFailOnExistingPos(
+        wallet_create_auth, grpc_stub_trd_data,
+        DepositAsset, CheckOrderOnStream,
+        GetPartyPosition, Limit_Order_Submit,
+        GetPartyAccountBal,
+        GetSubStreamAcc):
+    """
+    Trader has position of +20.
+    Trader Submits an order which fails due to
+    margin check failure.
+    Margin acc balance remain the same.
+    """
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    print(pubKey)
+    conftest.walletsPubKeys[ruser] = pubKey
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=10000000)
+    ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=1,
+                                   price=1410000, side='Buy',
+                                   trader=ruser,
+                                   tforce='GTC')
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=ruser, size=1,
+                              price=1410000,
+                              status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GTC',
+                              ordtype='Limit')
+    oref = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=1,
+                              price=1410000, side='Sell',
+                              trader=traders[1],
+                              tforce='GTC')
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=traders[1],
+                              size=1,
+                              price=1410000,
+                              status='Filled',
+                              ordRef=oref,
+                              tforce='GTC',
+                              ordtype='Limit')
+    maccbal = int(GetPartyAccountBal(ruser, 'Margin', pytest.AssetID_Enacted))
+    gaccbal = int(GetPartyAccountBal(ruser, 'General', pytest.AssetID_Enacted))
+    # accs = await asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     conftest.acct_sub,
+    #                     pytest.MrktID_Enacted,
+    #                     conftest.walletsPubKeys[ruser],
+    #                     pytest.AssetID_Enacted,
+    #                     'Margin',
+    #                     grpc_stub_trd_data)
+
+    oref = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=10000000,
+                              side='Sell',
+                              trader=ruser,
+                              price=141000000,
+                              tforce='GTC')
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=ruser,
+                              ordRef=oref,
+                              size=10000000,
+                              status='Rejected',
+                              tforce='GTC',
+                              ordtype='Limit',
+                              reason='MarginCheckFailed'
+                              ) is not None
+    # assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'Margin', 0), \
+    #     "Margin acc bal not set to 0"
+    # time.sleep(2)
+    # ov = GetPartyPosition(trader=ruser, posFld='openVolume')
+    # print(ov)
+    time.sleep(3)
+    assert int(GetPartyAccountBal(ruser, 'Margin',
+                                  pytest.AssetID_Enacted)) == maccbal
+    assert int(GetPartyAccountBal(
+        ruser, 'General', pytest.AssetID_Enacted)) == gaccbal
+
+
+@pytest.mark.asyncio
 async def test_MarginLev_PartFillGTC(grpc_stub_trd_data,
                                      CheckOrderOnStream,
                                      Limit_Order_Submit,
@@ -704,7 +785,6 @@ def test_StoppedIOC_PartialMatch(CheckOrderOnStream, Market_Order_Submit,
     # AssertMarkPrice(pytest.MrktID_Enacted, '100')
 
 
-@pytest.mark.skip("to be checked, invalid mark price")
 def test_RejectedIOC_MarginCheckFail(CheckOrderOnStream,
                                      Market_Order_Submit,
                                      AssertMarkPrice):
@@ -725,7 +805,7 @@ def test_RejectedIOC_MarginCheckFail(CheckOrderOnStream,
                               ordtype='Market',
                               reason='MarginCheckFailed'
                               ) is not None
-    # AssertMarkPrice(pytest.MrktID_Enacted, '11')
+    AssertMarkPrice(pytest.MrktID_Enacted, '11')
 
 
 def test_FilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,

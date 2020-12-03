@@ -1239,10 +1239,12 @@ def test_SubmitPeggedOrders(Pegged_Order_Submit, CheckOrderOnStream,
     ),
     indirect=True
 )
-def test_PartiallyFilledPeggedOrder(rp_logger, CheckOrderOnStream,
-                                    Limit_Order_Submit, Pegged_Order_Submit,
-                                    AssertMarkPrice, GetMarketData,
-                                    order_param):
+@pytest.mark.asyncio
+async def test_PartiallyFilledPeggedOrder(
+        rp_logger, grpc_stub_trd_data, CheckOrderOnStream,
+        Limit_Order_Submit, Pegged_Order_Submit,
+        AssertMarkPrice, EBusGetAllEvents, GetMarketData,
+        order_param):
     """
     Pegged Orders are PartiallyFilled with normal orders.
     """
@@ -1251,6 +1253,9 @@ def test_PartiallyFilledPeggedOrder(rp_logger, CheckOrderOnStream,
     if order_param[4] == 'GTT':
         expireAt = 60
 
+    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ORDER]
+    # ebus = await conftest.events_bus_sub(
+    #     grpc_stub_trd_data, evtBusTypeList)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=order_param[0],
                        price=order_param[6],
@@ -1266,6 +1271,8 @@ def test_PartiallyFilledPeggedOrder(rp_logger, CheckOrderOnStream,
                               trader=order_param[3],
                               tforce=order_param[4],
                               expireInSecs=expireAt)
+    # tradeEvents = EBusGetAllEvents(ebus)
+    # print(tradeEvents)
     time.sleep(2)
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=order_param[3],
@@ -1329,12 +1336,13 @@ def test_TimeExpirePeggedOrder(Pegged_Order_Submit, Verify_Order,
                  )
 
 
-@pytest.mark.po
 @pytest.mark.parametrize(
     'order_param',
     (
             [2, 'Sell', traders[2], 'GTT',
-             'bestOfferPrice', 3000, 'bestStaticOfferPrice'],
+             'bestOfferPrice', 3000, 'bestStaticOfferPrice', -2],
+            [5, 'Buy', traders[3], 'GTC',
+             'midPrice', -500, 'midPrice', -6]
     ),
     indirect=True
 )
@@ -1342,7 +1350,7 @@ def test_SizeCancelPeggedOrder(Pegged_Order_Submit, Verify_Order,
                                Get_Order_ById, CheckOrderOnStream,
                                order_param, Amend_Order, GetMarketData):
     """
-    Check Pegged orders Expires due to size going to 0.
+    Check Pegged orders Expires due to size going to <= 0.
     """
     expireAt = None
     if order_param[3] == 'GTT':
@@ -1371,7 +1379,7 @@ def test_SizeCancelPeggedOrder(Pegged_Order_Submit, Verify_Order,
     Amend_Order(market=pytest.MrktID_Enacted,
                 trader=order_param[2],
                 orderId=ordId,
-                sizeDelta=-(order_param[0]),
+                sizeDelta=order_param[7],
                 )
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=order_param[2],
