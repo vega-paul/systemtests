@@ -27,6 +27,7 @@ RUN wget -q -O - https://gethstore.blob.core.windows.net/builds/geth-linux-amd64
 	chmod 0755 /usr/local/bin/geth && \
 	rm -rf /geth-linux-amd64-${GETH_VERSION}
 
+COPY --from=cipipeline /go/bin/dlv /usr/local/bin/
 COPY --from=cipipeline /usr/local/bin/override /usr/local/bin/
 COPY --from=tendermint /usr/local/bin/tendermint /usr/local/bin/
 

@@ -67,7 +67,7 @@ kill_proc() {
 }
 
 run_test() {
-	local code codefile testdir
+	local code codefile dlv_opts pid testdir vega_opts
 
 	testdir="${1:?}"
 	echo -e "\n\n=== Begin $testdir ==="
@@ -79,8 +79,34 @@ run_test() {
 	cp -a "$vegaimport_dir.backup" "$vegaimport_dir"
 
 	# run vega node
-	"$vega" node --root-path "$veganode_dir" --nodewallet-passphrase "$nodewallet_passphrase_file" 1>"$veganode_logfile" 2>&1 &
-	echo "$!" >"$veganode_pidfile"
+	vega_opts=(
+		node
+		--root-path "$veganode_dir"
+		--nodewallet-passphrase "$nodewallet_passphrase_file"
+	)
+	if [[ "$DEBUGVEGA" == yes ]] ; then
+		if ! command -v dlv 1>/dev/null ; then
+			echo "No dlv"
+			exit 1
+		fi
+		dlv_opts=(
+			exec
+			"$vega"
+			--headless
+			--listen=0.0.0.0:2345
+			--log
+			--api-version=2
+			--accept-multiclient
+			--continue
+		)
+		echo "Running vega node with dlv options: ${dlv_opts[*]}"
+		dlv "${dlv_opts[@]}" -- "${vega_opts[@]}" 1>"$veganode_logfile" 2>&1 &
+		pid="$!"
+	else
+		"$vega" "${vega_opts[@]}" 1>"$veganode_logfile" 2>&1 &
+		pid="$!"
+	fi
+	echo "$pid" >"$veganode_pidfile"
 
 	# reinit vega wallet
 	rm -rf "$vegawallet_dir"
@@ -158,7 +184,7 @@ run_test() {
 		code=1
 	fi
 
-	if test "$sleep_after_fail" == yes ; then
+	if test "$code" -gt 0 -a "$sleep_after_fail" == yes ; then
 		echo -e "\n\n\n"
 		echo "A test failed and -z was specified. Sleeping for a day."
 		echo
