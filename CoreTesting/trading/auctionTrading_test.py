@@ -1017,7 +1017,6 @@ async def test_OpenAuction_MarginCheckFail(
 
 # @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2671")
 # needs checking event bus data once Elias provides permanent fix
-@pytest.mark.el
 @pytest.mark.asyncio
 async def test_WithdrawAllFundsDuringAuction(
         grpc_stub_trd_data, CheckTrade,
@@ -1128,8 +1127,8 @@ async def test_WithdrawAllFundsDuringAuction(
     #                     grpc_stub_trd_data)
     assert EBusCheckAuctionEnd(auct_ebus, marketId=newMarketId) is True
 
-    tradeEvents = EBusGetAllEvents(ebus)
-    print(tradeEvents)
+    EBusGetAllEvents(ebus)
+    # print(tradeEvents)
     # assert FindTradeInEventBus(
     #     tradeEvents, sOrdId=ord_id, buyer=traders[0],
     #     seller=traders[1],
@@ -1288,8 +1287,8 @@ async def test_NoCloseOutInOpenAuction(rp_logger, Limit_Order_Submit,
     #                     side='Sell',
     #                     trader=ruser_11,
     #                     tforce='FOK')
-    allEvents = EBusGetAllEvents(ebus)
-    print(allEvents)
+    EBusGetAllEvents(ebus)
+    # print(allEvents)
 
 
 @pytest.mark.asyncio

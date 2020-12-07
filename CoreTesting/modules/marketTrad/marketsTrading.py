@@ -624,6 +624,8 @@ def GetMarketData(grpc_stub_trd_data):
                 return int(jsons['marketData']['bestStaticOfferPrice'])
             elif marketData == 'midPrice':
                 return int(jsons['marketData']['midPrice'])
+            elif marketData == 'staticMidPrice':
+                return int(jsons['marketData']['staticMidPrice'])
             elif marketData == 'openInterest':
                 return int(jsons['marketData']['openInterest'])
             else:
@@ -907,11 +909,10 @@ def EBusCheckAuctionEnd(grpc_stub_trd_data):
             for evts in evtstrm:
                 subEvents = evts.events
                 for event in subEvents:
-                    print(event)
+                    # print(event)
                     if hasattr(event.auction, 'leave') and \
                             event.auction.marketID == marketId:
                         if event.auction.leave:
-                            print("auction ended")
                             return True
             assert False, "no auction leave event"
         except grpc.RpcError as e:

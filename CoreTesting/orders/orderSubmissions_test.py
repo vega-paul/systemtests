@@ -1345,14 +1345,13 @@ def test_TimeExpirePeggedOrder(Pegged_Order_Submit, Verify_Order,
                  )
 
 
-@pytest.mark.skip
 @pytest.mark.parametrize(
     'order_param',
     (
             [2, 'Sell', traders[2], 'GTT',
              'bestOfferPrice', 3000, 'bestStaticOfferPrice', -2],
             [5, 'Buy', traders[3], 'GTC',
-             'midPrice', -500, 'midPrice', -6]
+             'midPrice', -500, 'staticMidPrice', -6]
     ),
     indirect=True
 )
@@ -1365,9 +1364,9 @@ def test_SizeCancelPeggedOrder(Pegged_Order_Submit, Verify_Order,
     expireAt = None
     if order_param[3] == 'GTT':
         expireAt = 5
-    ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[6]))
-    print(ref)
-    expectedPrice = ref + order_param[5]
+    ref = GetMarketData(pytest.MrktID_Enacted, marketData=order_param[6])
+    print("Ref is: ", ref)
+    expectedPrice = int(ref) + order_param[5]
 
     oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
                                size=order_param[0],
@@ -1392,6 +1391,7 @@ def test_SizeCancelPeggedOrder(Pegged_Order_Submit, Verify_Order,
                 orderId=ordId,
                 sizeDelta=order_param[7],
                 )
+    time.sleep(2)
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=order_param[2],
                               size=order_param[0],
