@@ -540,7 +540,7 @@ def PrepSub_Args_Order(grpc_stub_trd):
 
 @pytest.fixture(scope='module')
 def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
-                       Get_Order_ByRef):
+                       Get_Order_ByRef, Verify_Order):
     def _CheckOrderOnStream(market, trader, status=None,
                             tforce=None, ordtype=None,
                             ordRef=None, price=None,
