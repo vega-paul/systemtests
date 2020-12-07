@@ -1267,7 +1267,6 @@ def test_PartiallyFilledGFNOrder(rp_logger, CheckOrderOnStream,
       ]),
     indirect=True
 )
-@pytest.mark.po
 def test_SubmitPeggedZeroPrices(
         Pegged_Order_Submit, CheckOrderOnStream,
         order_param, GetMarketData):

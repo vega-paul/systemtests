@@ -597,6 +597,7 @@ def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
                 if event.proposal.reference == ref and \
                         event.proposal.state \
                         == conftest.proposalStateDict.get(state):
+                    # print('New Market prop Event is: ', event)
                     return event.proposal.ID
         return None
 

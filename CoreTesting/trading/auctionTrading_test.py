@@ -1015,7 +1015,8 @@ async def test_OpenAuction_MarginCheckFail(
         "There should be no trades for market: {}".format(newMarketId)
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2671")
+# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2671")
+@pytest.mark.el
 @pytest.mark.asyncio
 async def test_WithdrawAllFundsDuringAuction(
         grpc_stub_trd_data, CheckTrade,

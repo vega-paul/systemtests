@@ -4,6 +4,9 @@ import asyncio
 import math
 from CoreTesting import conftest
 from concurrent.futures import ThreadPoolExecutor
+from proto import (
+    events_pb2 as events
+)
 
 _executor = ThreadPoolExecutor(2)
 
@@ -1121,14 +1124,20 @@ def test_EstimateMarginsOnOrders(Limit_Order_Submit, CheckOrderOnStream,
            str(param_req[8])
 
 
-@pytest.mark.po
-def test_PartiallyFilledGFNOrder(rp_logger, CheckOrderOnStream,
-                                 Limit_Order_Submit, Market_Order_Submit,
-                                 AssertMarkPrice, GetMarkPrice):
+@pytest.mark.asyncio
+async def test_PartiallyFilledGFNOrder(
+        rp_logger,
+        grpc_stub_trd_data, CheckOrderOnStream,
+        Limit_Order_Submit, Market_Order_Submit,
+        AssertMarkPrice, GetMarkPrice):
     """
     User submits a GFN order.
     Order is PartiallyFilled with another order.
     """
+    global ebus
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ORDER]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList)
     rp_logger.info("Step1. Submit Limit Order of type GFN")
     ord_ref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                  size=5,
@@ -1187,14 +1196,13 @@ def test_PartiallyFilledGFNOrder(rp_logger, CheckOrderOnStream,
                               ordtype='Limit') is not None
 
 
-@pytest.mark.po
 @pytest.mark.parametrize(
     'order_param',
     ([35, 'Buy', traders[3], 'GTC', 'midPrice', -500, 'midPrice'],  # 10250
      [16, 'Buy', traders[4], 'GTC', 'bestBidPrice', -2000,
       'bestStaticBidPrice'],  # 8500
      [19, 'Sell', traders[5], 'GTT', 'bestOfferPrice', 3000,
-      'bestStaticOfferPrice'],  # 14000
+      'bestStaticOfferPrice'],  # 14000 -> originally GTT
      ),
     indirect=True
 )
@@ -1229,33 +1237,28 @@ def test_SubmitPeggedOrders(Pegged_Order_Submit, CheckOrderOnStream,
                               pegOrdOff=order_param[5]) is not None
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2599")
-@pytest.mark.po
 @pytest.mark.parametrize(
     'order_param',
     (
-            [25, 10250, 'Sell', traders[6], 'GTC', 'Buy', 10000],
-            [45, 8500, 'Sell', traders[7], 'GTC', 'Buy', 14000]
+            [25, 10250, 'Sell', traders[6], 'GTC', 'Buy', 10000, traders[6]],
+            [45, 8500, 'Sell', traders[8], 'GTC', 'Buy', 14000, traders[7]]
     ),
     indirect=True
 )
 @pytest.mark.asyncio
-async def test_PartiallyFilledPeggedOrder(
+async def test_FullyFilledPeggedOrder(
         rp_logger, grpc_stub_trd_data, CheckOrderOnStream,
         Limit_Order_Submit, Pegged_Order_Submit,
         AssertMarkPrice, EBusGetAllEvents, GetMarketData,
         order_param):
     """
-    Pegged Orders are PartiallyFilled with normal orders.
+    Pegged Orders are FullyFilled with normal orders.
     """
     rp_logger.info("Step1. Submit Limit order that PartiallyFills with Pegged")
     expireAt = None
     if order_param[4] == 'GTT':
         expireAt = 60
 
-    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ORDER]
-    # ebus = await conftest.events_bus_sub(
-    #     grpc_stub_trd_data, evtBusTypeList)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=order_param[0],
                        price=order_param[6],
@@ -1268,14 +1271,12 @@ async def test_PartiallyFilledPeggedOrder(
                               size=order_param[0],
                               price=order_param[1],
                               side=order_param[2],
-                              trader=order_param[3],
+                              trader=order_param[7],
                               tforce=order_param[4],
                               expireInSecs=expireAt)
-    # tradeEvents = EBusGetAllEvents(ebus)
-    # print(tradeEvents)
     time.sleep(2)
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                              trader=order_param[3],
+                              trader=order_param[7],
                               size=order_param[0],
                               price=order_param[1],
                               status='Filled',
