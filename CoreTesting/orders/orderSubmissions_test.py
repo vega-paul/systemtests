@@ -1237,6 +1237,7 @@ def test_SubmitPeggedOrders(Pegged_Order_Submit, CheckOrderOnStream,
                               pegOrdOff=order_param[5]) is not None
 
 
+@pytest.mark.skip(reason="fails on parallel run")
 @pytest.mark.parametrize(
     'order_param',
     (
@@ -1286,6 +1287,7 @@ async def test_FullyFilledPeggedOrder(
                               ) is not None
 
 
+@pytest.mark.skip(reason="fails on parallel run")
 @pytest.mark.parametrize(
     'order_param',
     (
@@ -1345,6 +1347,7 @@ def test_TimeExpirePeggedOrder(Pegged_Order_Submit, Verify_Order,
                  )
 
 
+@pytest.mark.skip(reason="fails on parallel run")
 @pytest.mark.parametrize(
     'order_param',
     (

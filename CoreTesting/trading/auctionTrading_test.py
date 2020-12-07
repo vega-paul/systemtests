@@ -1143,7 +1143,7 @@ async def test_WithdrawAllFundsDuringAuction(
     #                    acctype='Insurance',
     #                    asset=pytest.AssetID_Enacted,
     #                    balance='1493')
-    assert GetInfraAccountBal(pytest.AssetID_Enacted) == '0'
+    assert GetInfraAccountBal(pytest.AssetID_Enacted) == '20'
     CheckMarketAcctBal(marketId=pytest.MarketID_Enacted,
                        acctype='Liquidity',
                        asset=pytest.AssetID_Enacted,
