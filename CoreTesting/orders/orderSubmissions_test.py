@@ -1237,7 +1237,6 @@ def test_SubmitPeggedOrders(Pegged_Order_Submit, CheckOrderOnStream,
                               pegOrdOff=order_param[5]) is not None
 
 
-@pytest.mark.skip(reason="fails on parallel run")
 @pytest.mark.parametrize(
     'order_param',
     (
@@ -1279,6 +1278,7 @@ async def test_FullyFilledPeggedOrder(
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=order_param[7],
                               size=order_param[0],
+                              side=order_param[2],
                               price=order_param[1],
                               status='Filled',
                               ordRef=oref,
@@ -1287,7 +1287,6 @@ async def test_FullyFilledPeggedOrder(
                               ) is not None
 
 
-@pytest.mark.skip(reason="fails on parallel run")
 @pytest.mark.parametrize(
     'order_param',
     (
@@ -1347,7 +1346,6 @@ def test_TimeExpirePeggedOrder(Pegged_Order_Submit, Verify_Order,
                  )
 
 
-@pytest.mark.skip(reason="fails on parallel run")
 @pytest.mark.parametrize(
     'order_param',
     (
