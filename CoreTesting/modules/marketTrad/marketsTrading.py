@@ -116,7 +116,7 @@ def AssertMarkPrice(grpc_stub_trd_data):
         if response:
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True))
-            print(jsons)
+            # print(jsons)
             checked = False
             for i in range(0, len(jsons['marketsData'])):
                 if jsons['marketsData'][i]['market'] == marketId:
@@ -192,7 +192,7 @@ def CheckTradeByOrderId(grpc_stub_trd_data):
             assert False, str(e)
         jsons = json.loads(MessageToJson(response,
                                          including_default_value_fields=True))
-        print(jsons)
+        # print(jsons)
         if not jsons['trades']:
             return None
         if direction:
@@ -325,7 +325,7 @@ def CheckFeesForTrade(grpc_stub_trd_data):
             assert False, str(e)
         jsons = json.loads(MessageToJson(response,
                                          including_default_value_fields=True))
-        print(jsons)
+        # print(jsons)
         if not jsons['trades']:
             return None, "No trades for order"
         if direction:
@@ -360,7 +360,7 @@ def AssertLastTrade(grpc_stub_trd_data):
         response = grpc_stub_trd_data.LastTrade(request)
         jsons = json.loads(MessageToJson(response,
                                          including_default_value_fields=True))
-        print(jsons)
+        # print(jsons)
         if marketId:
             assert (jsons['trade']['marketID'] ==
                     marketId)
@@ -394,7 +394,7 @@ def CheckTradesForParty(grpc_stub_trd_data):
         response = grpc_stub_trd_data.TradesByParty(request)
         jsons = json.loads(MessageToJson(response,
                                          including_default_value_fields=True))
-        print(jsons)
+        # print(jsons)
         net_ords_cnt = 0
         for i in range(0, len(jsons['trades'])):
             if jsons['trades'][i][direction] == 'network':
@@ -449,7 +449,7 @@ def GetPartyPosition(grpc_stub_trd_data):
         response = grpc_stub_trd_data.PositionsByParty(request)
         jsons = json.loads(MessageToJson(response,
                                          including_default_value_fields=True))
-        print(jsons)
+        # print(jsons)
         if len(jsons['positions']) > 0:
             if posFld in jsons['positions'][0]:
                 return jsons['positions'][0][posFld]
@@ -475,7 +475,7 @@ def CheckNetworkOrder(grpc_stub_trd, grpc_stub_trd_data):
             MessageToJson(
                 response, including_default_value_fields=True))
         net_ords_cnt = 0
-        print(jsons)
+        # print(jsons)
         for i in range(0, len(jsons['orders'])):
             if jsons['orders'][i]['type'] == \
                     conftest.orderTypeStrD.get('Network'):
@@ -509,7 +509,7 @@ def GetActiveNetworkOrder(grpc_stub_trd, grpc_stub_trd_data):
             MessageToJson(
                 response, including_default_value_fields=True))
 
-        print(jsons)
+        # print(jsons)
         for i in range(0, len(jsons['orders'])):
             if jsons['orders'][i]['type'] == \
                     conftest.orderTypeStrD.get('Network'):
@@ -681,7 +681,6 @@ def CheckMarketData(grpc_stub_trd_data):
         if openInterest:
             assert jsons['marketData']['openInterest'] == str(openInterest)
         if state:
-            print(jsons['marketData']['marketState'])
             assert jsons['marketData']['marketState'] == \
                    conftest.marketStateStrD.get(
                        state)
@@ -812,7 +811,7 @@ def GetFeeFactorForMarket(grpc_stub_trd_data):
     def _GetFeeFactorForMarket(marketId=None):
         response = grpc_stub_trd_data.Markets(Empty())
         if response:
-            print(response)
+            # print(response)
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True))
             for i in range(0, len(jsons['markets'])):
@@ -880,10 +879,11 @@ def GetTxfrBalListFromEBus():
                         #         conftest.txferTypeStrD.get(reference):
                         # print(txfrEvtsList[i].transferResponses. \
                         #        responses[j].transfers[m])
-                        if fromAcct in txfrEvtsList[i].transferResponses. \
+                        if fromAcct is not None and fromAcct \
+                                in txfrEvtsList[i].transferResponses. \
                                 responses[j].transfers[m]. \
-                                fromAccount or toAcct in \
-                                txfrEvtsList[i].transferResponses. \
+                                fromAccount or toAcct is not None and \
+                                toAcct in txfrEvtsList[i].transferResponses. \
                                 responses[j].transfers[m].toAccount:
                             balList.append(
                                 (txfrEvtsList[i].transferResponses.
@@ -909,7 +909,7 @@ def EBusCheckAuctionEnd(grpc_stub_trd_data):
             for evts in evtstrm:
                 subEvents = evts.events
                 for event in subEvents:
-                    # print(event)
+                    print(event)
                     if hasattr(event.auction, 'leave') and \
                             event.auction.marketID == marketId:
                         if event.auction.leave:

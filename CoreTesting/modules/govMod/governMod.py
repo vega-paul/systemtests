@@ -78,7 +78,7 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
             ref=ref,
             state='Open')
         if state == 'Open':
-            ebus.cancel()
+            # ebus.cancel()
             return prop_id
         assert Vote_Proposal_Chain_Submission(None,
                                               trader=voter,
@@ -94,7 +94,7 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
             state=state) is not None
 
         print("{} Market with Id: {}".format(state, prop_id))
-        ebus.cancel()
+        # ebus.cancel()
         return prop_id
 
     return _NewMarket

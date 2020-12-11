@@ -1655,14 +1655,13 @@ async def test_OpenAuction_CancelAllOrders(
             'Cancelled')
 
 
-# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2651")
-
+@pytest.mark.skip
 @pytest.mark.asyncio
 async def test_OpenAuction_PeggedOrders(
         grpc_stub_trd_data, DepositAsset,
         CheckOrderOnStream, wallet_create_auth,
         Limit_Order_Submit, EBusCheckAuctionEnd,
-        GetMarkPrice, NewMarket,
+        GetMarkPrice, NewMarket, WaitMarkPriceUpdate,
         Pegged_Order_Submit, GetMarketData,
         GetOrdersByParty
 ):
@@ -1691,112 +1690,114 @@ async def test_OpenAuction_PeggedOrders(
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=22)
 
-    mprice = int(GetMarkPrice(marketId=marketId))
-    oref = Limit_Order_Submit(market=marketId,
-                              size=5,
-                              price=mprice * 9000,
-                              side='Buy',
-                              trader=ruser,
-                              tforce='GFA')
-    CheckOrderOnStream(market=marketId,
-                       trader=ruser,
-                       size=5,
-                       price=mprice * 9000,
-                       status='Active',
-                       ordRef=oref,
-                       tforce='GFA',
-                       ordtype='Limit')
-    Limit_Order_Submit(
-        market=marketId, size=5, side='Sell',
-        price=mprice * 9000,
-        trader=ruser_1,
-        tforce='GFA')
+    # mprice = int(GetMarkPrice(marketId=marketId))
+    # oref = Limit_Order_Submit(market=marketId,
+    #                           size=5,
+    #                           price=mprice * 9000,
+    #                           side='Buy',
+    #                           trader=ruser,
+    #                           tforce='GFA')
+    # CheckOrderOnStream(market=marketId,
+    #                    trader=ruser,
+    #                    size=5,
+    #                    price=mprice * 9000,
+    #                    status='Active',
+    #                    ordRef=oref,
+    #                    tforce='GFA',
+    #                    ordtype='Limit')
+    # Limit_Order_Submit(
+    #     market=marketId, size=5, side='Sell',
+    #     price=mprice * 9000,
+    #     trader=ruser_1,
+    #     tforce='GFA')
+    #
+    # oref = Limit_Order_Submit(market=marketId,
+    #                           size=4,
+    #                           price=mprice * 8000,
+    #                           side='Buy',
+    #                           trader=ruser,
+    #                           tforce='GFA')
+    # CheckOrderOnStream(market=marketId,
+    #                    trader=ruser,
+    #                    size=4,
+    #                    price=mprice * 8000,
+    #                    status='Active',
+    #                    ordRef=oref,
+    #                    tforce='GFA',
+    #                    ordtype='Limit')
+    # oref_1 = Limit_Order_Submit(
+    #     market=marketId, size=4, side='Sell',
+    #     price=mprice * 8000,
+    #     trader=ruser_1,
+    #     tforce='GFA')
+    # CheckOrderOnStream(market=marketId,
+    #                    trader=ruser_1,
+    #                    size=4,
+    #                    price=mprice * 8000,
+    #                    status='Active',
+    #                    ordRef=oref_1,
+    #                    tforce='GFA',
+    #                    ordtype='Limit')
+    # Limit_Order_Submit(market=marketId,
+    #                    size=4, price=int(mprice) * 3000,
+    #                    side='Buy',
+    #                    trader=ruser,
+    #                    tforce='GFA',
+    #                    )
+    #
+    # oref = Limit_Order_Submit(market=marketId,
+    #                           size=3,
+    #                           price=mprice * 3000,
+    #                           side='Sell',
+    #                           trader=ruser_1,
+    #                           tforce='GFA')
+    # CheckOrderOnStream(
+    #     market=marketId,
+    #     trader=ruser_1,
+    #     size=3,
+    #     price=mprice * 3000,
+    #     status='Active',
+    #     ordRef=oref,
+    #     tforce='GFA',
+    #     ordtype='Limit')
+    # GetMarketData(marketId)
 
-    oref = Limit_Order_Submit(market=marketId,
-                              size=4,
-                              price=mprice * 8000,
-                              side='Buy',
-                              trader=ruser,
-                              tforce='GFA')
-    CheckOrderOnStream(market=marketId,
-                       trader=ruser,
-                       size=4,
-                       price=mprice * 8000,
-                       status='Active',
-                       ordRef=oref,
-                       tforce='GFA',
-                       ordtype='Limit')
-    oref_1 = Limit_Order_Submit(
-        market=marketId, size=4, side='Sell',
-        price=mprice * 8000,
-        trader=ruser_1,
-        tforce='GFA')
-    CheckOrderOnStream(market=marketId,
-                       trader=ruser_1,
-                       size=4,
-                       price=mprice * 8000,
-                       status='Active',
-                       ordRef=oref_1,
-                       tforce='GFA',
-                       ordtype='Limit')
-    Limit_Order_Submit(market=marketId,
-                       size=4, price=int(mprice) * 3000,
-                       side='Buy',
-                       trader=ruser,
-                       tforce='GFA',
-                       )
-
-    oref = Limit_Order_Submit(market=marketId,
-                              size=3,
-                              price=mprice * 3000,
-                              side='Sell',
-                              trader=ruser_1,
-                              tforce='GFA')
-    CheckOrderOnStream(
-        market=marketId,
-        trader=ruser_1,
-        size=3,
-        price=mprice * 3000,
-        status='Active',
-        ordRef=oref,
-        tforce='GFA',
-        ordtype='Limit')
-    GetMarketData(marketId)
-    Pegged_Order_Submit(market=marketId,
-                        size=20,
-                        side='Sell',
-                        trader=ruser_1,
-                        tforce='GTC',
-                        pegRef='bestOfferPrice',
-                        pegOffset=1000,
-                        )
-    Limit_Order_Submit(
-        market=marketId, size=5, side='Sell',
-        price=mprice + 10000,
-        trader=ruser,
-        tforce='GFA')
-    Limit_Order_Submit(
-        market=marketId, size=5, side='Buy',
-        price=mprice + 15000,
-        trader=ruser,
-        tforce='GFA')
-    GetMarketData(marketId)
-    Pegged_Order_Submit(market=marketId,
-                        size=12,
-                        side='Buy',
-                        trader=ruser_1,
-                        tforce='GTC',
-                        pegRef='bestBidPrice',
-                        pegOffset=-1000,
-                        )
-    Pegged_Order_Submit(market=marketId,
-                        size=21,
-                        side='Buy',
-                        trader=ruser,
-                        tforce='GTC',
-                        pegRef='midPrice',
-                        pegOffset=-2000,
-                        )
+    # Limit_Order_Submit(
+    #     market=marketId, size=5, side='Sell',
+    #     price=mprice + 10000,
+    #     trader=ruser,
+    #     tforce='GFA')
+    # Limit_Order_Submit(
+    #     market=marketId, size=5, side='Buy',
+    #     price=mprice + 15000,
+    #     trader=ruser,
+    #     tforce='GFA')
+    # GetMarketData(marketId)
+    for i in range(1, 10):
+        Pegged_Order_Submit(market=marketId,
+                            size=i,
+                            side='Buy',
+                            trader=ruser_1,
+                            tforce='GTC',
+                            pegRef='bestBidPrice',
+                            pegOffset=-(15*i),
+                            )
+        Pegged_Order_Submit(market=marketId,
+                            size=i,
+                            side='Sell',
+                            trader=ruser_1,
+                            tforce='GTC',
+                            pegRef='bestOfferPrice',
+                            pegOffset=10*i,
+                            )
+        Pegged_Order_Submit(market=marketId,
+                            size=i,
+                            side='Buy',
+                            trader=ruser_1,
+                            tforce='GTC',
+                            pegRef='midPrice',
+                            pegOffset=-(5 * i),
+                            )
     # CheckOrderOnStream(market=marketId,
     #                    trader=ruser,
     #                    size=10,
@@ -1818,27 +1819,39 @@ async def test_OpenAuction_PeggedOrders(
     #                    pegOrdOff=-1)
     GetMarketData(marketId)
     assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId) is True
-    Limit_Order_Submit(
-        market=marketId, size=22, side='Sell',
-        price=9023,
-        trader=ruser,
-        tforce='GTC')
-    Limit_Order_Submit(
-        market=marketId, size=23, side='Buy',
-        price=11119,
-        trader=traders[1],
-        tforce='GTC')
-    # pdb.set_trace()
-    Limit_Order_Submit(
-        market=marketId, size=34, side='Buy',
-        price=11513,
-        trader=traders[0],
-        tforce='GTC')
-    Limit_Order_Submit(
-        market=marketId, size=11, side='Sell',
-        price=10122,
-        trader=ruser,
-        tforce='GTC')
+    assert WaitMarkPriceUpdate(marketId, 1) is True
+    for i in range(1, 10):
+        Limit_Order_Submit(
+            market=marketId, size=i, side='Sell',
+            price=150*i,
+            trader=ruser,
+            tforce='GTC')
+    for i in range(1, 20):
+        Limit_Order_Submit(
+            market=marketId, size=i, side='Buy',
+            price=100*i,
+            trader=traders[1],
+            tforce='GTC')
+    # Limit_Order_Submit(
+    #     market=marketId, size=22, side='Sell',
+    #     price=9023,
+    #     trader=ruser,
+    #     tforce='GTC')
+    # Limit_Order_Submit(
+    #     market=marketId, size=23, side='Buy',
+    #     price=11119,
+    #     trader=traders[1],
+    #     tforce='GTC')
+    # Limit_Order_Submit(
+    #     market=marketId, size=34, side='Buy',
+    #     price=11513,
+    #     trader=traders[0],
+    #     tforce='GTC')
+    # Limit_Order_Submit(
+    #     market=marketId, size=11, side='Sell',
+    #     price=10122,
+    #     trader=ruser,
+    #     tforce='GTC')
     # oref = Pegged_Order_Submit(market=marketId,
     #                            size=10,
     #                            side='Sell',

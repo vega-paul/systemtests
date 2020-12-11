@@ -121,7 +121,6 @@ async def setup_AccountsMarketAsset(rp_logger, grpc_stub_trd_data,
     time.sleep(5)
     (pytest.Mfee, pytest.Lfee, pytest.Ifee) = \
         GetFeeFactorForMarket(pytest.MrktID_Enacted)
-    # print(pytest.Mfee, pytest.Lfee, pytest.Ifee)
     # Enacted Market 1
     pytest.MrktID_1_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
@@ -800,13 +799,11 @@ async def test_CloseOutTraderSellOrders(Limit_Order_Submit,
                     seller='network',
                     size='4')
     allEvents = EBusGetAllEvents(ebus)
-    print(allEvents)
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
         fromAcct=conftest.walletsPubKeys[users[4]],
         toAcct=conftest.walletsPubKeys[users[4]])
     assert (conftest.txferTypeStrD.get('Confiscated'), 38) in txfrList
-    print(txfrList)
 
 
 def test_TradesByMarket(grpc_stub_trd_data):
@@ -1472,12 +1469,12 @@ async def test_MultiWashTrades(
     'order_param',
     ([[10, 10000, 'Buy', traders[20], 'GTC',
        10, 'Sell', traders[21], 'IOC',
-       15, 11000, 'Buy', traders[21], 'GTC',
-       20, 11000, 'Sell', traders[20], 'GTC',
+       15, 11000, 'Buy', traders[20], 'GTC',
+       20, 11000, 'Sell', traders[21], 'GTC',
        10, 12000, 'Buy', traders[22], 'GTC',
        10, 12000, 'Sell', traders[21], 'GTC',
-       15, 12000, 'Sell', traders[20], 'GTC',
-       10, 12000, 'Buy', traders[21], 'GTC'
+       15, 12000, 'Sell', traders[21], 'GTC',
+       10, 12000, 'Buy', traders[22], 'GTC'
        ]]),
     indirect=True
 )
@@ -1497,7 +1494,7 @@ async def test_CheckMakeRecFees(grpc_stub_trd_data,
     global transferStrm
     transferStrm = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
-                        transfers_subscribe_req,
+                        conftest.transfers_subscribe_req,
                         grpc_stub_trd_data)
     evtBusTypeList = [
         events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
@@ -1723,7 +1720,7 @@ async def test_MultiMarketTrades(wallet_create_auth, grpc_stub_trd_data,
                        balance=bliqFee_1)
     CheckMarketData(marketId=pytest.MrktID_Enacted,
                     markPrice=10000,
-                    openInterest=415)
+                    openInterest=440)
     CheckMarketData(marketId=pytest.MrktID_1_Enacted,
                     markPrice=5000,
                     openInterest=10)
@@ -1969,42 +1966,146 @@ async def test_PeggedPassiveBuy(
     # print(trades)
 
 
-@pytest.mark.skip("WIP")
 @pytest.mark.parametrize(
     'order_param',
     (
-            [[30, 13000, 'Buy', traders[2], 'GFN',
-              10, 'Buy', traders[6], 'GTC', 'bestBidPrice', -10,
-              'bestStaticBidPrice']]
+            [[5, 'Sell', traders[6], 'GTC', 'bestOfferPrice', 1000,
+              'bestStaticOfferPrice',
+              5, 13000, 'Sell', traders[2], 'GFN',
+              30, 14000, 'Buy', traders[3], 'GTC',
+              ]]
     ),
     indirect=True)
 @pytest.mark.asyncio
-async def test_PeggedAggressiveSell(
-        grpc_stub_trd_data, Pegged_Order_Submit,
+async def test_PeggedPassiveSell(
+        grpc_stub_trd_data, Pegged_Order_Submit, Market_Order_Submit,
         EBusTrades, CheckOrderOnStream, order_param,
         Limit_Order_Submit, EBusGetAllEvents, MarketDepthStream,
         GetMarkPrice, GetMarketData, FindTradeInEventBus
 ):
     """
     Pegged orders are automatically Filled
-    as Passive Buys.
+    as Passive Sells.
     Correct Fees are generated on the trade.
     """
+    ref = int(GetMarketData(pytest.MrktID_Enacted,
+                            marketData=order_param[6]))
+    print(ref)
+    expectedPrice = ref + order_param[5]
+    bmkrFee = math.ceil(float(pytest.Mfee * expectedPrice * order_param[0]))
+    binfraFee = math.ceil(float(pytest.Ifee * expectedPrice * order_param[0]))
+    bliqFee = math.ceil(float(pytest.Lfee * expectedPrice * order_param[0]))
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRADE]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=15)
+    Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                        size=order_param[0],
+                        side=order_param[1],
+                        trader=order_param[2],
+                        tforce=order_param[3],
+                        pegRef=order_param[4],
+                        pegOffset=order_param[5])
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=order_param[7],
+                       price=order_param[8],
+                       side=order_param[9],
+                       trader=order_param[10],
+                       tforce=order_param[11])
+    oref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                              size=order_param[12],
+                              price=order_param[13],
+                              side=order_param[14],
+                              trader=order_param[15],
+                              tforce=order_param[16])
+    ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                                trader=order_param[15],
+                                size=order_param[12],
+                                side=order_param[14],
+                                price=order_param[13],
+                                status='Filled',
+                                ordRef=oref,
+                                tforce=order_param[16],
+                                ordtype='Limit'
+                                )
+    trades = EBusGetAllEvents(ebus)
+    # print(trades)
+    assert FindTradeInEventBus(
+        trades, bOrdId=ord_id, buyer=order_param[15],
+        seller=order_param[2],
+        price=order_param[8], size=order_param[0], bmkrFee=bmkrFee,
+        binfraFee=binfraFee,
+        bliqFee=bliqFee)
+
+
+@pytest.mark.parametrize(
+    'order_param',
+    (
+            [[5, 'Sell', traders[6], 'GTC', 'bestOfferPrice', 1000,
+              'bestStaticOfferPrice',
+              5, 14000, 'Sell', traders[5], 'GFN',
+              10, 15000, 'Buy', traders[6], 'GFN',
+              6, 14000, 'Sell', traders[5], 'GFN',
+              10, 15000, 'Buy', traders[6], 'GTC'
+              ]]
+    ),
+    indirect=True)
+@pytest.mark.asyncio
+async def test_NoFillPeggedWashedTrade(
+        grpc_stub_trd_data, Pegged_Order_Submit, Market_Order_Submit,
+        EBusTrades, CheckOrderOnStream, order_param,
+        Limit_Order_Submit, EBusGetAllEvents, MarketDepthStream,
+        GetMarkPrice, GetMarketData, FindTradeInEventBus
+):
+    """
+    Pegged order does not get Filled as Washed Trade would be
+    be generated.
+    """
     # ref = int(GetMarketData(pytest.MrktID_Enacted,
-    # marketData=order_param[11]))
-    # expectedPrice = ref + order_param[10]
-    # smkrFee = math.ceil(float(pytest.Mfee * expectedPrice * 10))
-    # sinfraFee = math.ceil(float(pytest.Ifee * expectedPrice * 10))
-    # sliqFee = math.ceil(float(pytest.Lfee * expectedPrice * 10))
+    #                         marketData=order_param[6]))
+    # print(ref)
+    # expectedPrice = ref + order_param[5]
     # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRADE]
     # ebus = await conftest.events_bus_sub(
     #     grpc_stub_trd_data, evtBusTypeList, tmout=15)
-    # expireAt = None
-    # if order_param[8] == 'GTT':
-    #     expireAt = 60
-    # oref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                           size=order_param[0],
-    #                           price=order_param[1],
-    #                           side=order_param[2],
-    #                           trader=order_param[3],
-    #                           tforce=order_param[4])
+    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=order_param[0],
+                               side=order_param[1],
+                               trader=order_param[2],
+                               tforce=order_param[3],
+                               pegRef=order_param[4],
+                               pegOffset=order_param[5])
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=order_param[7],
+                       price=order_param[8],
+                       side=order_param[9],
+                       trader=order_param[10],
+                       tforce=order_param[11])
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=order_param[12],
+                       price=order_param[13],
+                       side=order_param[14],
+                       trader=order_param[15],
+                       tforce=order_param[16])
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=order_param[17],
+                       price=order_param[18],
+                       side=order_param[19],
+                       trader=order_param[20],
+                       tforce=order_param[21])
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=order_param[22],
+                       price=order_param[23],
+                       side=order_param[24],
+                       trader=order_param[25],
+                       tforce=order_param[26])
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=order_param[2],
+                              size=order_param[0],
+                              side=order_param[1],
+                              price=0,
+                              ordRef=oref,
+                              status='Parked',
+                              tforce=order_param[3],
+                              ordtype='Limit',
+                              pegOrdRef=order_param[4],
+                              pegOrdOff=order_param[5]) is not None

@@ -625,27 +625,6 @@ async def events_bus_sub(grpc_stub_trd_data, evts,
     return stream
 
 
-@pytest.mark.asyncio
-async def events_bus_sub_old(grpc_stub_trd_data, evts,
-                             marketId=None, trader=None,
-                             bsize=0):
-    if trader is not None and marketId is not None:
-        # print(trader, " - ", walletsPubKeys[trader])
-        req = trd.ObserveEventsRequest(type=evts,
-                                       marketID=marketId,
-                                       partyID=walletsPubKeys[trader],
-                                       batchSize=bsize)
-    elif marketId is not None:
-        req = trd.ObserveEventsRequest(type=evts,
-                                       marketID=marketId,
-                                       batchSize=bsize)
-    else:
-        req = trd.ObserveEventsRequest(type=evts,
-                                       batchSize=bsize)
-    return grpc_stub_trd_data.ObserveEventBus(
-        req, timeout=300)
-
-
 def transfers_subscribe_req(grpc_stub_trd_data):
     return grpc_stub_trd_data.TransferResponsesSubscribe(
-        Empty(), timeout=300)
+        Empty(), timeout=90)
