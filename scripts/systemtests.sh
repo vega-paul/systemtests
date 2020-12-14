@@ -154,8 +154,7 @@ run_test() {
 		(
 			pytest_opts=()
 			pytest_opts+=("${pytest_mark_opts[@]}")
-			# pytest_opts+=("-v" "-n" "auto" "--instafail" "--dist" "loadfile" "--junitxml" "$test_reports_dir/system-test-results.xml")
-			pytest_opts+=("-v" "--junitxml" "$test_reports_dir/system-test-results.xml")
+			pytest_opts+=("-v" "-n" "auto" "--instafail" "--dist" "loadfile" "--junitxml" "$test_reports_dir/system-test-results.xml")
 			echo "Running: pytest ${pytest_opts[*]} $testdir"
 			set +e
 			pytest "${pytest_opts[@]}" "${testdir}"
