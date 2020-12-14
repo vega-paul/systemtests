@@ -816,12 +816,16 @@ def GetFeeFactorForMarket(grpc_stub_trd_data):
                 MessageToJson(response, including_default_value_fields=True))
             for i in range(0, len(jsons['markets'])):
                 if marketId == jsons['markets'][i]['id']:
+                    print(jsons['markets'][i])
                     mfee = jsons['markets'][i]['fees']['factors']['makerFee']
                     lfee = \
                         jsons['markets'][i]['fees']['factors']['liquidityFee']
                     ifee = \
                         jsons['markets'][i]['fees']['factors']['infrastructureFee']  # noqa E501
-                    return float(mfee), float(lfee), float(ifee)
+                    try:
+                        return float(mfee), float(lfee), float(ifee)
+                    except ValueError:
+                        assert False, (mfee, lfee, ifee)
         return None
 
     return _GetFeeFactorForMarket

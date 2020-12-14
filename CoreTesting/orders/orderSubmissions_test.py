@@ -56,7 +56,7 @@ async def createWallets_topUpAccounts(
         assetId=pytest.AssetID_Enacted, ravp=0.01,
         sgm=0.09, mu=0.1, openAuctDur=1)
 
-    for trader in traders[:3]:
+    for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader,
                      pubKey=pubKey,
