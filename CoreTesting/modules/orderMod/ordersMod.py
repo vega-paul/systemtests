@@ -642,25 +642,27 @@ def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
                 order = Get_Order_ByRef(ordRef)
-                if 'id' in order:
-                    if size and price and tforce and status \
-                            and side and ordtype:
-                        Verify_Order(order, id=order['id'],
-                                     marketId=market,
-                                     partyId=trader,
-                                     size=str(size),
-                                     price=str(price),
-                                     remaining=remaining,
-                                     version=amendVer,
-                                     tif=tforce,
-                                     status=status,
-                                     side=side,
-                                     kind=ordtype)
-                        return order['id']
-                    assert False, "Order {} not as expected".format(
-                        order)
-                assert False, \
-                    "Order ref.: {} not found by reference".format(ordRef)
+                if order:
+                    if 'id' in order:
+                        if size and price and tforce and status \
+                                and side and ordtype:
+                            Verify_Order(order, id=order['id'],
+                                         marketId=market,
+                                         partyId=trader,
+                                         size=str(size),
+                                         price=str(price),
+                                         remaining=remaining,
+                                         version=amendVer,
+                                         tif=tforce,
+                                         status=status,
+                                         side=side,
+                                         kind=ordtype)
+                            return order['id']
+                        assert False, "Order {} not as expected".format(
+                            order)
+                else:
+                    assert False, \
+                        "Order ref.: {} not found by reference".format(ordRef)
         return None
 
     return _CheckOrderOnStream

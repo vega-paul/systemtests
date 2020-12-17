@@ -306,7 +306,6 @@ async def test_AmendPriceSize_Pegged_Parked(
                               amendVer='2') is not None
 
 
-@pytest.mark.am
 @pytest.mark.parametrize("order_param", [
     (100, 'Buy', traders[1], 'GTT', 'bestBidPrice', -10,
      'bestStaticBidPrice', 'GTC'),
@@ -376,6 +375,99 @@ async def test_Amend_Pegged_TForce_Parked(
                  tif=order_param[7],
                  kind='Limit',
                  )
+
+
+def test_AmendPricePartiallyFilledGTCOrder(CheckOrderOnStream,
+                                           Limit_Order_Submit,
+                                           Market_Order_Submit,
+                                           Get_Order_ById,
+                                           Amend_Order,
+                                           Verify_Order,
+                                           GetMarkPrice,
+                                           grpc_stub_trd_data):
+    """
+    Limit GTC order has been submitted.
+    Order is PartiallyFilled by a Limit Order.
+    User amends the price of the PartiallyFilled
+    order. Order is successfully amended.
+    """
+    request = trd.MarketDepthRequest(marketID=pytest.MrktID_Enacted,
+                                     )
+    response = grpc_stub_trd_data.MarketDepth(request)
+    jsons = json.loads(
+        MessageToJson(response, including_default_value_fields=True))
+    print(jsons)
+    ord_ref = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=15,
+                                 price=20,
+                                 side='Buy',
+                                 trader=traders[4],
+                                 tforce='GTC')
+    ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                                trader=traders[4],
+                                size=15,
+                                price=20,
+                                status='Active',
+                                ordRef=ord_ref,
+                                tforce='GTC',
+                                ordtype='Limit')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=10,
+                       price=20,
+                       side='Sell',
+                       trader=traders[5],
+                       tforce='GTC')
+    # time.sleep(3)
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=traders[4],
+                              size=15,
+                              price=20,
+                              status='Active',
+                              remaining=5,
+                              ordRef=ord_ref,
+                              tforce='GTC',
+                              ordtype='Limit') is not None
+    Amend_Order(market=pytest.MrktID_Enacted,
+                trader=traders[4],
+                orderId=ord_id,
+                price=21
+                )
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=traders[4],
+                              size=15,
+                              price=21,
+                              status='Active',
+                              remaining=5,
+                              ordRef=ord_ref,
+                              tforce='GTC',
+                              ordtype='Limit')
+    order = Get_Order_ById(ord_id)
+    print(order)
+    Verify_Order(order, id=ord_id,
+                 marketId=pytest.MrktID_Enacted,
+                 partyId=traders[4],
+                 size='15',
+                 price=21,
+                 remaining='5',
+                 tif='GTC',
+                 status='Active',
+                 side='Buy',
+                 kind='Limit')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=5,
+                       price=21,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC',
+                       )
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=traders[4],
+                              size=15,
+                              price=21,
+                              status='Filled',
+                              remaining=0,
+                              ordRef=ord_ref,
+                              tforce='GTC',
+                              ordtype='Limit')
 
 
 # @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2734")
@@ -1382,7 +1474,7 @@ def test_AmendGTTOrderToZero(CheckOrderOnStream,
     """
     ord_ref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                  size=10,
-                                 price=55,
+                                 price=5500,
                                  side='Sell',
                                  trader=traders[1],
                                  expireInSecs=600,
@@ -1390,7 +1482,7 @@ def test_AmendGTTOrderToZero(CheckOrderOnStream,
     ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
                                 trader=traders[1],
                                 size=10,
-                                price=55,
+                                price=5500,
                                 status='Active',
                                 ordRef=ord_ref,
                                 tforce='GTT',
@@ -1403,7 +1495,7 @@ def test_AmendGTTOrderToZero(CheckOrderOnStream,
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=traders[1],
                               size=10,
-                              price=55,
+                              price=5500,
                               status='Cancelled',
                               ordRef=ord_ref,
                               tforce='GTT',
@@ -1415,7 +1507,7 @@ def test_AmendGTTOrderToZero(CheckOrderOnStream,
                  marketId=pytest.MrktID_Enacted,
                  partyId=traders[1],
                  size='10',
-                 price='55',
+                 price='5500',
                  remaining='10',
                  tif='GTT',
                  status='Cancelled',
@@ -1834,98 +1926,6 @@ def test_AmendGTT_GTC_PriceSize(CheckOrderOnStream,
                        expireInSecs=120)
 
 
-def test_AmendPricePartiallyFilledGTCOrder(CheckOrderOnStream,
-                                           Limit_Order_Submit,
-                                           Market_Order_Submit,
-                                           Get_Order_ById,
-                                           Amend_Order,
-                                           Verify_Order,
-                                           GetMarkPrice,
-                                           grpc_stub_trd_data):
-    """
-    Limit GTC order has been submitted.
-    Order is PartiallyFilled by a Limit Order.
-    User amends the price of the PartiallyFilled
-    order. Order is successfully amended.
-    """
-    request = trd.MarketDepthRequest(marketID=pytest.MrktID_Enacted,
-                                     )
-    response = grpc_stub_trd_data.MarketDepth(request)
-    jsons = json.loads(
-        MessageToJson(response, including_default_value_fields=True))
-    print(jsons)
-    ord_ref = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=15,
-                                 price=2100,
-                                 side='Buy',
-                                 trader=traders[4],
-                                 tforce='GTC')
-    ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                                trader=traders[4],
-                                size=15,
-                                price=2100,
-                                status='Active',
-                                ordRef=ord_ref,
-                                tforce='GTC',
-                                ordtype='Limit')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=10,
-                       price=2100,
-                       side='Sell',
-                       trader=traders[5],
-                       tforce='GTC')
-    # time.sleep(3)
-    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                              trader=traders[4],
-                              size=15,
-                              price=2100,
-                              status='Active',
-                              remaining=5,
-                              ordRef=ord_ref,
-                              tforce='GTC',
-                              ordtype='Limit') is not None
-    Amend_Order(market=pytest.MrktID_Enacted,
-                trader=traders[4],
-                orderId=ord_id,
-                price=3100
-                )
-    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                              trader=traders[4],
-                              size=15,
-                              price=3100,
-                              status='Active',
-                              remaining=5,
-                              ordRef=ord_ref,
-                              tforce='GTC',
-                              ordtype='Limit')
-    order = Get_Order_ById(ord_id)
-    print(order)
-    Verify_Order(order, id=ord_id,
-                 marketId=pytest.MrktID_Enacted,
-                 partyId=traders[4],
-                 size='15',
-                 price=3100,
-                 remaining='5',
-                 tif='GTC',
-                 status='Active',
-                 side='Buy',
-                 kind='Limit')
-    Market_Order_Submit(market=pytest.MrktID_Enacted,
-                        size=5,
-                        side='Sell',
-                        trader=traders[1],
-                        tforce='IOC',
-                        )
-    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                              trader=traders[4],
-                              size=15,
-                              price=3100,
-                              status='Filled',
-                              remaining=0,
-                              ordRef=ord_ref,
-                              tforce='GTC',
-                              ordtype='Limit')
-
-
 @pytest.mark.asyncio
 async def test_AmendGTTMarginCheckFail(grpc_stub_trd_data,
                                        CheckOrderOnStream,
@@ -2293,7 +2293,7 @@ def test_NoAmendGTC_to_GFN(CheckOrderOnStream,
                        tforce='GTC')
 
 
-@pytest.mark.skip(rason="https://github.com/vegaprotocol/vega/issues/2736")
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2736")
 @pytest.mark.parametrize("param_req", [('GTC', 40, 4, 5000, 16)
                                        ],
                          indirect=True)
@@ -2348,6 +2348,7 @@ async def test_Amend_GTC_CheckFees(
                               size=10,
                               price=param_req[3],
                               status='Filled',
+                              remaining=0,
                               ordRef=ord_ref_1,
                               tforce=param_req[0],
                               ordtype='Limit',
@@ -2945,7 +2946,7 @@ async def test_Amend_Pegged_OffsetZero_Active(
     Pegged orders is Active.
     User Amends the reference price offset so that
     order price is Zero.
-    Order is Parked.
+    Order is Parked and price is 0.
     """
     if order_param[3] == 'GTT':
         expireAt = 60
@@ -3064,7 +3065,7 @@ async def test_AmendMarginCheckFail_Pegged_Active(
 
 
 # @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2740")
-@pytest.mark.am
+
 @pytest.mark.parametrize("order_param", [
     (100, 'Buy', traders[1], 'GTT', 'bestBidPrice', -10,
      'bestStaticBidPrice', 'GTC'),

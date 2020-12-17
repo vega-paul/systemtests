@@ -66,6 +66,114 @@ async def createWallets_topUpAccounts(
         print(trader, " - ", pubKey)
 
 
+@pytest.mark.parametrize(
+    'order_param',
+    (
+            [2, 'Sell', traders[2], 'GTC',
+             'bestOfferPrice', 3000, 'bestStaticOfferPrice'],
+    ),
+    indirect=True
+)
+def test_ParkActiveRefExpirePegged(Pegged_Order_Submit, Verify_Order,
+                                   Get_Order_ById, CheckOrderOnStream,
+                                   order_param, GetMarketData,
+                                   Limit_Order_Submit):
+    """
+    Check Active Pegged orders gets Parked when reference
+    order expires.
+    """
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=10,
+                       price=25000,
+                       side='Sell',
+                       trader=traders[2],
+                       tforce='GTT',
+                       expireInSecs=6)
+    expectedPrice = 25000 + order_param[5]
+
+    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=order_param[0],
+                               side=order_param[1],
+                               trader=order_param[2],
+                               tforce=order_param[3],
+                               pegRef=order_param[4],
+                               pegOffset=order_param[5]
+                               )
+    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                               trader=order_param[2],
+                               size=order_param[0],
+                               side=order_param[1],
+                               price=expectedPrice,
+                               status='Active',
+                               ordRef=oref,
+                               tforce=order_param[3],
+                               ordtype='Limit',
+                               )
+    time.sleep(7)
+    order = Get_Order_ById(ordId)
+    Verify_Order(order, marketId=pytest.MrktID_Enacted,
+                 partyId=order_param[2],
+                 size=order_param[0],
+                 side=order_param[1],
+                 price=0,
+                 status='Parked',
+                 tif=order_param[3],
+                 kind='Limit',
+                 )
+
+
+@pytest.mark.parametrize(
+    'order_param',
+    (
+            [2, 'Sell', traders[1], 'GTT',
+             'bestOfferPrice', 3000, 'bestStaticOfferPrice'],
+            [5, 'Buy', traders[1], 'GTT',
+             'midPrice', -500, 'staticMidPrice', -6]
+    ),
+    indirect=True
+)
+def test_TimeExpireParkedPeggedOrder(Pegged_Order_Submit, Verify_Order,
+                                     Get_Order_ById, CheckOrderOnStream,
+                                     order_param, GetMarketData,
+                                     Limit_Order_Submit):
+    """
+    Check Parked Pegged orders expires as per expiresAt timestamp.
+    """
+    expireAt = None
+    if order_param[3] == 'GTT':
+        expireAt = 5
+
+    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=order_param[0],
+                               side=order_param[1],
+                               trader=order_param[2],
+                               tforce=order_param[3],
+                               pegRef=order_param[4],
+                               pegOffset=order_param[5],
+                               expireInSecs=expireAt)
+    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                               trader=order_param[2],
+                               size=order_param[0],
+                               side=order_param[1],
+                               price=0,
+                               status='Parked',
+                               ordRef=oref,
+                               tforce=order_param[3],
+                               ordtype='Limit',
+                               )
+    time.sleep(expireAt + 1)
+    order = Get_Order_ById(ordId)
+    Verify_Order(order, marketId=pytest.MrktID_Enacted,
+                 partyId=order_param[2],
+                 size=order_param[0],
+                 side=order_param[1],
+                 price=0,
+                 status='Expired',
+                 tif=order_param[3],
+                 kind='Limit',
+                 )
+
+
 def test_ActiveGTCOrder(rp_logger, CheckOrderOnStream,
                         Limit_Order_Submit,
                         AssertMarkPrice,
@@ -238,7 +346,7 @@ def test_ExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                    side='Sell',
                                    trader=traders[5],
                                    tforce='GTT',
-                                   expireInSecs=5)
+                                   expireInSecs=6)
     ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
                                 trader=traders[5],
                                 size=300,
@@ -247,7 +355,7 @@ def test_ExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                 ordRef=ord_ref_1,
                                 tforce='GTT',
                                 ordtype='Limit')
-    time.sleep(5)
+    time.sleep(7)
     AssertMarkPrice(pytest.MrktID_Enacted, '38')
     order = Get_Order_ById(ord_id)
     print(order)
@@ -1408,62 +1516,6 @@ def test_SizeCancelPeggedOrder(Pegged_Order_Submit, Verify_Order,
                               ) is not None
 
 
-@pytest.mark.parametrize(
-    'order_param',
-    (
-            [2, 'Sell', traders[2], 'GTC',
-             'bestOfferPrice', 3000, 'bestStaticOfferPrice'],
-    ),
-    indirect=True
-)
-def test_ParkActiveRefExpirePegged(Pegged_Order_Submit, Verify_Order,
-                                   Get_Order_ById, CheckOrderOnStream,
-                                   order_param, GetMarketData,
-                                   Limit_Order_Submit):
-    """
-    Check Active Pegged orders gets Parked when reference
-    order expires.
-    """
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=10,
-                       price=25000,
-                       side='Sell',
-                       trader=traders[2],
-                       tforce='GTT',
-                       expireInSecs=6)
-    expectedPrice = 25000 + order_param[5]
-
-    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
-                               size=order_param[0],
-                               side=order_param[1],
-                               trader=order_param[2],
-                               tforce=order_param[3],
-                               pegRef=order_param[4],
-                               pegOffset=order_param[5]
-                               )
-    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                               trader=order_param[2],
-                               size=order_param[0],
-                               side=order_param[1],
-                               price=expectedPrice,
-                               status='Active',
-                               ordRef=oref,
-                               tforce=order_param[3],
-                               ordtype='Limit',
-                               )
-    time.sleep(7)
-    order = Get_Order_ById(ordId)
-    Verify_Order(order, marketId=pytest.MrktID_Enacted,
-                 partyId=order_param[2],
-                 size=order_param[0],
-                 side=order_param[1],
-                 price=0,
-                 status='Parked',
-                 tif=order_param[3],
-                 kind='Limit',
-                 )
-
-
 @pytest.mark.asyncio
 async def test_CloseOutPeggedOrders(Limit_Order_Submit,
                                     Market_Order_Submit,
@@ -1625,14 +1677,14 @@ async def test_CloseOutPeggedOrders(Limit_Order_Submit,
     assert CheckTradesForParty(partyId=ruser_10,
                                direction='seller',
                                nettradeType='CloseOutGood'
-                               ) == 1, "No network good closeout trade" \
+                               ) == 1, "Network good closeout trade" \
                                        " for Seller: {}".format(
         conftest.walletsPubKeys[ruser_10]
     )
     assert CheckTradesForParty(partyId=ruser_5,
                                direction='buyer',
                                nettradeType='CloseOutBad'
-                               ) == 1, "No network bad closeout trade" \
+                               ) == 1, "Network bad closeout trade" \
                                        " for Buyer: {}".format(
         conftest.walletsPubKeys[ruser_10]
     )
@@ -1660,58 +1712,6 @@ async def test_CloseOutPeggedOrders(Limit_Order_Submit,
     #                 buyer='network',
     #                 seller=ruser_x,
     #                 size='4')
-
-
-@pytest.mark.parametrize(
-    'order_param',
-    (
-            [2, 'Sell', traders[1], 'GTT',
-             'bestOfferPrice', 3000, 'bestStaticOfferPrice'],
-            [5, 'Buy', traders[1], 'GTT',
-             'midPrice', -500, 'staticMidPrice', -6]
-    ),
-    indirect=True
-)
-def test_TimeExpireParkedPeggedOrder(Pegged_Order_Submit, Verify_Order,
-                                     Get_Order_ById, CheckOrderOnStream,
-                                     order_param, GetMarketData,
-                                     Limit_Order_Submit):
-    """
-    Check Parked Pegged orders expires as per expiresAt timestamp.
-    """
-    expireAt = None
-    if order_param[3] == 'GTT':
-        expireAt = 5
-
-    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
-                               size=order_param[0],
-                               side=order_param[1],
-                               trader=order_param[2],
-                               tforce=order_param[3],
-                               pegRef=order_param[4],
-                               pegOffset=order_param[5],
-                               expireInSecs=expireAt)
-    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                               trader=order_param[2],
-                               size=order_param[0],
-                               side=order_param[1],
-                               price=0,
-                               status='Parked',
-                               ordRef=oref,
-                               tforce=order_param[3],
-                               ordtype='Limit',
-                               )
-    time.sleep(expireAt + 1)
-    order = Get_Order_ById(ordId)
-    Verify_Order(order, marketId=pytest.MrktID_Enacted,
-                 partyId=order_param[2],
-                 size=order_param[0],
-                 side=order_param[1],
-                 price=0,
-                 status='Expired',
-                 tif=order_param[3],
-                 kind='Limit',
-                 )
 
 
 @pytest.mark.reprice

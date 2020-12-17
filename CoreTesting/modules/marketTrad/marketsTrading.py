@@ -831,6 +831,12 @@ def GetFeeFactorForMarket(grpc_stub_trd_data):
                         jsons['markets'][i]['fees']['factors']['liquidityFee']
                     ifee = \
                         jsons['markets'][i]['fees']['factors']['infrastructureFee']  # noqa E501
+                    if mfee == '':
+                        mfee = 0
+                    if lfee == '':
+                        lfee = 0
+                    if ifee == 0:
+                        ifee = 0
                     try:
                         return float(mfee), float(lfee), float(ifee)
                     except ValueError:
