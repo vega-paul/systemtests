@@ -1408,7 +1408,6 @@ def test_SizeCancelPeggedOrder(Pegged_Order_Submit, Verify_Order,
                               ) is not None
 
 
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2731")
 @pytest.mark.parametrize(
     'order_param',
     (
@@ -1458,7 +1457,7 @@ def test_ParkActiveRefExpirePegged(Pegged_Order_Submit, Verify_Order,
                  partyId=order_param[2],
                  size=order_param[0],
                  side=order_param[1],
-                 price=expectedPrice,
+                 price=0,
                  status='Parked',
                  tif=order_param[3],
                  kind='Limit',
@@ -1615,6 +1614,12 @@ async def test_CloseOutPeggedOrders(Limit_Order_Submit,
                         side='Sell',
                         trader=ruser_11,
                         tforce='FOK')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=75,
+                       price=1000,
+                       side='Buy',
+                       trader=ruser_10,
+                       tforce='GTC')
     time.sleep(5)
 
     assert CheckTradesForParty(partyId=ruser_10,

@@ -3,7 +3,7 @@ import json
 import pytest
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
-from CoreTesting import conftest
+from CoreTesting import conftest, exceptionHandler
 import time
 from proto import events_pb2 as events
 from proto.api import (
@@ -606,8 +606,17 @@ def GetMarketData(grpc_stub_trd_data):
                        marketData=None
                        ):
         time.sleep(2)
-        request = trd.MarketDataByIDRequest(marketID=marketId)
-        response = grpc_stub_trd_data.MarketDataByID(request)
+        try:
+            request = trd.MarketDataByIDRequest(marketID=marketId)
+            response = grpc_stub_trd_data.MarketDataByID(request)
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL or \
+                    e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
         # print(response)
         if response:
             jsons = json.loads(

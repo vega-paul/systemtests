@@ -1060,7 +1060,6 @@ async def test_OpenAuction_InvalidGTTOrders(
         "There should be no trades for market: {}".format(newMarketId)
 
 
-@pytest.mark.skip("skipped for now as pegged orders are not being released")
 @pytest.mark.parametrize(
     'order_param',
     ([2, 'Buy', traders[0], 'GTC', 'midPrice', 10,
@@ -1070,7 +1069,7 @@ async def test_OpenAuction_InvalidGTTOrders(
      [2, 'Sell', traders[2], 'GTT', 'bestOfferPrice', -50,
       'pegged order offset must be >= 0'],
      [20, 'Buy', traders[2], 'GTT', 'bestOfferPrice', 50,
-      'pegged buy order cannot refernce best ask'],
+      'pegged buy order cannot reference best ask'],
      [10, 'Sell', traders[2], 'FOK', 'bestOfferPrice', 50,
       'pegged orders must be limit orders', 'Market'],
      [5, 'Sell', traders[2], 'IOC', 'bestOfferPrice', 1005,
@@ -1218,6 +1217,7 @@ def test_SubmitMarketInsuffAssets(CheckOrderOnStream,
                               ) is not None
 
 
+@pytest.mark.exc
 def test_PartiallyFilledGFNOrder(rp_logger, CheckOrderOnStream,
                                  Limit_Order_Submit,
                                  AssertMarkPrice, GetMarkPrice):
@@ -1260,10 +1260,111 @@ def test_PartiallyFilledGFNOrder(rp_logger, CheckOrderOnStream,
     #                           ordtype='Limit') is not None
 
 
+@pytest.mark.parametrize("order_param", [
+    (100, 'Buy', traders[3], 'GTT', 'bestBidPrice', -10,
+     'bestStaticBidPrice'),
+    (100, 'Sell', traders[3], 'GTT', 'bestOfferPrice',
+     10, 'bestStaticOfferPrice'),
+    (100, 'Buy', traders[3], 'GTT', 'midPrice', -15, 'staticMidPrice'),
+],
+                         indirect=True)
+@pytest.mark.asyncio
+async def test_Submit_Pegged_InsuffBal_Active(
+        grpc_stub_trd_data,
+        Amend_Order, order_param, Get_Order_ById,
+        EBusGetAllEvents, Pegged_Order_Submit, CheckOrderOnStream,
+        Limit_Order_Submit, Verify_Order,
+        GetAccBalListFromEBus, AddSubVegaTime, GetMarketData,
+        CheckMarketData):
+    """
+    User submits Pegged order.
+    As user has no funds the order will be Rejected.
+    """
+    if order_param[3] == 'GTT':
+        expireAt = 60
+    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=order_param[0],
+                               side=order_param[1],
+                               trader=order_param[2],
+                               tforce=order_param[3],
+                               pegRef=order_param[4],
+                               pegOffset=order_param[5],
+                               expireInSecs=expireAt)
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=order_param[2],
+                              size=order_param[0],
+                              side=order_param[1],
+                              price=0, status='Rejected',
+                              reason='InsufficientAssets',
+                              ordRef=oref,
+                              tforce=order_param[3],
+                              ordtype='Limit') is not None
+
+
+# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2752")
+@pytest.mark.exc
+@pytest.mark.parametrize("order_param", [
+    (100, 'Sell', traders[1], 'GTT', 'bestOfferPrice',
+     10, 'bestStaticOfferPrice', 'IOC'),
+    (100, 'Buy', traders[2], 'GTT', 'midPrice', -15,
+     'staticMidPrice', 'FOK'),
+],
+                         indirect=True)
+@pytest.mark.asyncio
+async def test_Amend_Pegged_InvalidTForce_Active(
+        grpc_stub_trd_data,
+        Amend_Order, order_param, Get_Order_ById,
+        EBusGetAllEvents, Pegged_Order_Submit, CheckOrderOnStream,
+        Limit_Order_Submit, Verify_Order,
+        GetAccBalListFromEBus, AddSubVegaTime, GetMarketData,
+        CheckMarketData):
+    """
+    Pegged orders is Active.
+    User Amends the timeInForce from GTT to an invalid TiF.
+    """
+    if order_param[3] == 'GTT':
+        expireAt = 60
+    ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[6]))
+    expectedPrice = ref + order_param[5]
+    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=order_param[0],
+                               side=order_param[1],
+                               trader=order_param[2],
+                               tforce=order_param[3],
+                               pegRef=order_param[4],
+                               pegOffset=order_param[5],
+                               expireInSecs=expireAt)
+    ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                                trader=order_param[2],
+                                size=order_param[0],
+                                side=order_param[1],
+                                price=expectedPrice, status='Active',
+                                ordRef=oref,
+                                tforce=order_param[3],
+                                ordtype='Limit')
+    time.sleep(3)
+    Amend_Order(market=pytest.MrktID_Enacted,
+                trader=order_param[2],
+                orderId=ord_id,
+                timeInForce=order_param[7]
+                )
+    time.sleep(3)
+    order = Get_Order_ById(ord_id)
+    Verify_Order(order, marketId=pytest.MrktID_Enacted,
+                 partyId=order_param[2],
+                 size=order_param[0],
+                 side=order_param[1],
+                 price=expectedPrice,
+                 status='Active',
+                 tif=order_param[3],
+                 kind='Limit',
+                 )
+
+
 @pytest.mark.parametrize(
     'order_param',
-    ([[2, 'Buy', traders[1], 'GTC', 'midPrice'],
-      [2, 'Buy', traders[1], 'GTC', 'bestBidPrice'],
+    ([[2, 'Buy', traders[1], 'GTC', 'midPrice', 'staticMidPrice'],
+      [2, 'Buy', traders[1], 'GTC', 'bestBidPrice', 'bestStaticBidPrice'],
       ]),
     indirect=True
 )
@@ -1277,10 +1378,10 @@ def test_SubmitPeggedZeroPrices(
     expireAt = None
     if order_param[3] == 'GTT':
         expireAt = 60
-    ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[4]))
-    if order_param[4] == 'midPrice':
+    ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[5]))
+    if order_param[5] == 'staticMidPrice':
         pegPrice = -ref
-    elif order_param[4] == 'bestBidPrice':
+    elif order_param[5] == 'bestStaticBidPrice':
         pegPrice = ref * -1
     oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
                                size=order_param[0],

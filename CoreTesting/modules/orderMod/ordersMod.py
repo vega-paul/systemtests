@@ -371,14 +371,17 @@ def Amend_Order(grpc_stub_trd, Amend_Order_Request,
                 wallet_sign_submit_tnx):
     def _Amend_Order(market, trader, orderId, price=None,
                      sizeDelta=None, expireInSecs=None,
-                     timeInForce=None):
+                     timeInForce=None, pegOff=None,
+                     pegRef=None):
         request = Amend_Order_Request(market=market,
                                       trader=trader,
                                       orderId=orderId,
                                       price=price,
                                       sizeDelta=sizeDelta,
                                       expireInSecs=expireInSecs,
-                                      timeInForce=timeInForce)
+                                      timeInForce=timeInForce,
+                                      pOff=pegOff,
+                                      pRef=pegRef)
         print(orderId)
         try:
             response = grpc_stub_trd.PrepareAmendOrder(request)
@@ -404,7 +407,7 @@ def Amend_Order_Request(grpc_stub_trd,
                              orderId,
                              price=None,
                              sizeDelta=None, expireInSecs=None,
-                             timeInForce=None):
+                             timeInForce=None, pOff=None, pRef=None):
         if not orderId:
             assert False, 'Order id must be specified'
         request = trd.AmendOrderRequest(
@@ -428,6 +431,10 @@ def Amend_Order_Request(grpc_stub_trd,
             #     newexpirytime = AddSubVegaTime(expireInSecs)
             #     print(newexpirytime)
             request.amendment.expiresAt.value = int(expireInSecs)
+        if pOff:
+            request.amendment.peggedOffset.value = pOff
+        if pRef:
+            request.amendment.peggedReference = conftest.peggOrdRef.get(pRef)
         return request
 
     return _Amend_Order_Request
@@ -565,6 +572,13 @@ def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
                     print("Order is: ", ordStream.orders[i])
                     # print("Ref is:", ordRef)
                     if ordStream.orders[i].reference == ordRef:
+                        if amendVer:
+                            if ordStream.orders[i].version != int(amendVer):
+                                print("Order version not matching")
+                                continue
+                            assert \
+                                ordStream.orders[i].updatedAt != '', \
+                                "Order updatedAt not set"
                         if status:
                             assert \
                                 ordStream.orders[i].status == \
@@ -613,13 +627,6 @@ def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
                                 ordStream.orders[i].expiresAt == expiresAt, \
                                 "Order expiresAt mismatch: %s" \
                                 % ordStream.orders[i].id
-                        if amendVer:
-                            assert \
-                                ordStream.orders[i].updatedAt != '', \
-                                "Order updatedAt not set"
-                            assert \
-                                ordStream.orders[i].version == int(amendVer), \
-                                "Order version not set"
                         if pegOrdRef:
                             assert ordStream.orders[i].peggedOrder.reference \
                                    == conftest.peggOrdRef.get(
@@ -643,6 +650,8 @@ def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
                                      partyId=trader,
                                      size=str(size),
                                      price=str(price),
+                                     remaining=remaining,
+                                     version=amendVer,
                                      tif=tforce,
                                      status=status,
                                      side=side,
@@ -651,7 +660,7 @@ def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
                     assert False, "Order {} not as expected".format(
                         order)
                 assert False, \
-                    "Order ref.: {} not found on the stream".format(ordRef)
+                    "Order ref.: {} not found by reference".format(ordRef)
         return None
 
     return _CheckOrderOnStream
