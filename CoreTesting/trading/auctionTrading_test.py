@@ -1870,7 +1870,7 @@ async def test_OpenAuction_PeggedOrders(
     #                            pegOrdOff=10)
 
 
-@pytest.mark.skip(reason="WIP")
+@pytest.mark.amend
 @pytest.mark.asyncio
 async def test_OpenAuction_AmendAllOrders(
         grpc_stub_trd_data, DepositAsset,
@@ -1882,7 +1882,8 @@ async def test_OpenAuction_AmendAllOrders(
 ):
     """
     Orders during the Opening Auctions have been
-    amended before the uncrossing.
+    amended before the uncrossing, so that margin
+    check fails during an uncrossing.
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
@@ -1911,26 +1912,39 @@ async def test_OpenAuction_AmendAllOrders(
                               side='Buy',
                               trader=ruser,
                               tforce='GTC')
-    CheckOrderOnStream(market=marketId,
-                       trader=ruser,
-                       size=5,
-                       price=mprice * 9000,
-                       status='Active',
-                       ordRef=oref,
-                       tforce='GTC',
-                       ordtype='Limit')
+    ordId = CheckOrderOnStream(market=marketId,
+                               trader=ruser,
+                               size=5,
+                               price=mprice * 9000,
+                               status='Active',
+                               ordRef=oref,
+                               tforce='GTC',
+                               ordtype='Limit')
     time.sleep(3)
-    # Amend_Order(market=pytest.MrktID_Enacted,
-    #             trader=order_param[2],
-    #             orderId=ord_id,
-    #             sizeDelta=1000000,
-    #             timeInForce='GTC'
-    #             )
-    Limit_Order_Submit(
+    Amend_Order(market=marketId,
+                trader=ruser,
+                orderId=ordId,
+                sizeDelta=1000,
+                timeInForce='GTC'
+                )
+    oref = Limit_Order_Submit(
         market=marketId, size=5, side='Sell',
         price=mprice * 9000,
         trader=ruser_1,
         tforce='GFA')
+    ordId = CheckOrderOnStream(market=marketId,
+                               trader=ruser_1,
+                               size=5,
+                               price=mprice * 9000,
+                               status='Active',
+                               ordRef=oref,
+                               tforce='GFA',
+                               ordtype='Limit')
+    Amend_Order(market=marketId,
+                trader=ruser_1,
+                orderId=ordId,
+                sizeDelta=2000
+                )
 
     oref = Limit_Order_Submit(market=marketId,
                               size=4,
@@ -1938,27 +1952,37 @@ async def test_OpenAuction_AmendAllOrders(
                               side='Buy',
                               trader=ruser,
                               tforce='GFA')
-    CheckOrderOnStream(market=marketId,
-                       trader=ruser,
-                       size=4,
-                       price=mprice * 8000,
-                       status='Active',
-                       ordRef=oref,
-                       tforce='GFA',
-                       ordtype='Limit')
+    ordId = CheckOrderOnStream(market=marketId,
+                               trader=ruser,
+                               size=4,
+                               price=mprice * 8000,
+                               status='Active',
+                               ordRef=oref,
+                               tforce='GFA',
+                               ordtype='Limit')
+    Amend_Order(market=marketId,
+                trader=ruser,
+                orderId=ordId,
+                sizeDelta=1000
+                )
     oref_1 = Limit_Order_Submit(
         market=marketId, size=4, side='Sell',
         price=mprice * 8000,
         trader=ruser_1,
         tforce='GFA')
-    CheckOrderOnStream(market=marketId,
-                       trader=ruser_1,
-                       size=4,
-                       price=mprice * 8000,
-                       status='Active',
-                       ordRef=oref_1,
-                       tforce='GFA',
-                       ordtype='Limit')
+    ordId = CheckOrderOnStream(market=marketId,
+                               trader=ruser_1,
+                               size=4,
+                               price=mprice * 8000,
+                               status='Active',
+                               ordRef=oref_1,
+                               tforce='GFA',
+                               ordtype='Limit')
+    Amend_Order(market=marketId,
+                trader=ruser_1,
+                orderId=ordId,
+                sizeDelta=2000
+                )
     Limit_Order_Submit(market=marketId,
                        size=4, price=int(mprice) * 3000,
                        side='Buy',

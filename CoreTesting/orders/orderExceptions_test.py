@@ -1217,7 +1217,6 @@ def test_SubmitMarketInsuffAssets(CheckOrderOnStream,
                               ) is not None
 
 
-@pytest.mark.exc
 def test_PartiallyFilledGFNOrder(rp_logger, CheckOrderOnStream,
                                  Limit_Order_Submit,
                                  AssertMarkPrice, GetMarkPrice):
@@ -1302,12 +1301,11 @@ async def test_Submit_Pegged_InsuffBal_Active(
 
 
 # @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2752")
-@pytest.mark.exc
 @pytest.mark.parametrize("order_param", [
-    (100, 'Sell', traders[1], 'GTT', 'bestOfferPrice',
-     10, 'bestStaticOfferPrice', 'IOC'),
     (100, 'Buy', traders[2], 'GTT', 'midPrice', -15,
      'staticMidPrice', 'FOK'),
+    (100, 'Sell', traders[1], 'GTT', 'bestOfferPrice',
+     10, 'bestStaticOfferPrice', 'IOC'),
 ],
                          indirect=True)
 @pytest.mark.asyncio
@@ -1325,6 +1323,26 @@ async def test_Amend_Pegged_InvalidTForce_Active(
     if order_param[3] == 'GTT':
         expireAt = 60
     ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[6]))
+    print(ref)
+    if ref < 20:
+        if order_param[4] == 'midPrice' or order_param[4] == 'bestBidPrice':
+            Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=20,
+                               price=1000 + order_param[5],
+                               side=order_param[1],
+                               trader=traders[1],
+                               tforce='GTC',
+                               )
+            Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=20,
+                               price=1000 - order_param[5],
+                               side='Sell',
+                               trader=traders[2],
+                               tforce='GTC',
+                               )
+        time.sleep(2)
+        ref = int(GetMarketData(pytest.MrktID_Enacted,
+                                marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
     oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
                                size=order_param[0],
@@ -1401,3 +1419,61 @@ def test_SubmitPeggedZeroPrices(
                               ordtype='Limit',
                               pegOrdRef=order_param[4],
                               pegOrdOff=pegPrice) is not None
+
+
+@pytest.mark.parametrize("order_param", [
+    (100, 'Sell', traders[1], 'GFN', 'bestOfferPrice',
+     1000),
+    (100, 'Buy', traders[2], 'GTT', 'midPrice', -1500,
+     ),
+    (100, 'Buy', traders[2], 'GTC', 'bestBidPrice', -1500,
+     ),
+],
+                         indirect=True)
+@pytest.mark.asyncio
+async def test_Amend_To_Pegged(
+        grpc_stub_trd_data,
+        Amend_Order, order_param, Get_Order_ById,
+        EBusGetAllEvents, Pegged_Order_Submit, CheckOrderOnStream,
+        Limit_Order_Submit, Verify_Order,
+        GetAccBalListFromEBus, AddSubVegaTime, GetMarketData,
+        CheckMarketData):
+    """
+    Active Persistent order fail to amend to Pegged.
+    """
+    expireAt = None
+    if order_param[3] == 'GTT':
+        expireAt = 60
+    ord_ref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                                 size=order_param[0],
+                                 price=8500 + order_param[5],
+                                 side=order_param[1],
+                                 trader=order_param[2],
+                                 tforce=order_param[3],
+                                 expireInSecs=expireAt)
+    ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                                trader=order_param[2],
+                                size=order_param[0],
+                                price=8500 + order_param[5],
+                                status='Active',
+                                ordRef=ord_ref,
+                                tforce=order_param[3],
+                                ordtype='Limit')
+    time.sleep(3)
+    Amend_Order(market=pytest.MrktID_Enacted,
+                trader=order_param[2],
+                orderId=ord_id,
+                pegRef=order_param[4],
+                pegOff=order_param[5]
+                )
+    time.sleep(3)
+    order = Get_Order_ById(ord_id)
+    Verify_Order(order, marketId=pytest.MrktID_Enacted,
+                 partyId=order_param[2],
+                 size=order_param[0],
+                 side=order_param[1],
+                 price=8500 + order_param[5],
+                 status='Active',
+                 tif=order_param[3],
+                 kind='Limit',
+                 )

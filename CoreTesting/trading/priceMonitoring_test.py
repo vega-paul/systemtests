@@ -493,7 +493,7 @@ async def test_TriggerBestBid(
         CheckMarketData,
 ):
     """
-    Auction is triggerd as bestBid Pegged order
+    Auction is triggered as bestBid Pegged order
     is traded.
     """
     # 100000

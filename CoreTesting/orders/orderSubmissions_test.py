@@ -1468,11 +1468,11 @@ def test_TimeExpireActivePeggedOrder(Pegged_Order_Submit, Verify_Order,
     ),
     indirect=True
 )
-def test_SizeCancelPeggedOrder(Pegged_Order_Submit, Verify_Order,
-                               Get_Order_ById, CheckOrderOnStream,
-                               order_param, Amend_Order, GetMarketData):
+def test_SizeAmendCancelPeggedOrder(Pegged_Order_Submit,
+                                    CheckOrderOnStream,
+                                    order_param, Amend_Order, GetMarketData):
     """
-    Check Pegged orders Expires due to size going to <= 0.
+    Check Active Pegged orders Expires due to size amended to <= 0.
     """
     expireAt = None
     if order_param[3] == 'GTT':
