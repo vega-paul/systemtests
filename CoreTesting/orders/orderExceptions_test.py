@@ -1422,11 +1422,11 @@ def test_SubmitPeggedZeroPrices(
 
 
 @pytest.mark.parametrize("order_param", [
-    (100, 'Sell', traders[1], 'GFN', 'bestOfferPrice',
+    (300, 'Sell', traders[0], 'GFN', 'bestOfferPrice',
      1000),
     (100, 'Buy', traders[2], 'GTT', 'midPrice', -1500,
      ),
-    (100, 'Buy', traders[2], 'GTC', 'bestBidPrice', -1500,
+    (100, 'Buy', traders[1], 'GTC', 'bestBidPrice', -1500,
      ),
 ],
                          indirect=True)
