@@ -477,16 +477,122 @@ async def test_Amend_GFA_to_FOK_IOC(Amend_Order,
                  kind='Limit')
 
 
+@pytest.mark.parametrize(
+    'order_param',
+    ([2, 'Buy', traders[0], 'GTC', 'midPrice', -500],
+     [6, 'Buy', traders[1], 'GTC', 'bestBidPrice', -20],
+     [2, 'Sell', traders[2], 'GTT', 'bestOfferPrice', 3000]
+     ),
+    indirect=True
+)
+@pytest.mark.asyncio
+async def test_Amend_Pegged_to_GFA(Exception_Amend_Order,
+                                   CheckOrderOnStream, order_param,
+                                   Verify_Order, Limit_Order_Submit,
+                                   Get_Order_ById, Pegged_Order_Submit):
+    """
+    User attempts to amends Pegged order to GFA order.
+    Order cannot be amended.
+    """
+
+    expireAt = None
+    if order_param[3] == 'GTT':
+        expireAt = 60
+
+    oref = Pegged_Order_Submit(market=pytest.MarketID_Enacted,
+                               size=order_param[0],
+                               side=order_param[1],
+                               trader=order_param[2],
+                               tforce=order_param[3],
+                               pegRef=order_param[4],
+                               pegOffset=order_param[5],
+                               expireInSecs=expireAt)
+    ordId = CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                               trader=order_param[2],
+                               side=order_param[1],
+                               size=order_param[0],
+                               status='Parked',
+                               ordRef=oref,
+                               tforce=order_param[3],
+                               ordtype='Limit',
+                               pegOrdRef=order_param[4],
+                               pegOrdOff=order_param[5])
+    time.sleep(2)
+    Exception_Amend_Order(market=pytest.MarketID_Enacted,
+                          trader=order_param[2],
+                          orderId=ordId,
+                          timeInForce='GFA',
+                          errMsg="amend order failure"
+                          )
+    time.sleep(2)
+    order = Get_Order_ById(ordId)
+    Verify_Order(order, id=ordId,
+                 marketId=pytest.MarketID_Enacted,
+                 partyId=order_param[2],
+                 side=order_param[1],
+                 size=order_param[0],
+                 price=0,
+                 remaining=str(order_param[0]),
+                 tif=order_param[3],
+                 status='Parked',
+                 kind='Limit')
+
+
+@pytest.mark.asyncio
+async def test_Amend_GFA_Pegged(Amend_Order,
+                                CheckOrderOnStream, Verify_Order,
+                                Limit_Order_Submit,
+                                GetMarkPrice, Get_Order_ById):
+    """
+    Fails to amend GFA order to Pegged.
+    """
+
+    mprice = int(GetMarkPrice(marketId=pytest.MarketID_Enacted))
+    oref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                              size=6,
+                              price=mprice * 12000,
+                              side='Buy',
+                              trader=traders[0],
+                              tforce='GFA')
+    ord_id = CheckOrderOnStream(
+        market=pytest.MarketID_Enacted,
+        trader=traders[0],
+        ordRef=oref,
+        size=6,
+        side='Buy',
+        status='Active',
+        tforce='GFA',
+        ordtype='Limit')
+    time.sleep(2)
+    Amend_Order(market=pytest.MarketID_Enacted,
+                trader=traders[0],
+                orderId=ord_id,
+                pegRef='bestBidPrice',
+                pegOff=500
+                )
+    time.sleep(2)
+    order = Get_Order_ById(ord_id)
+    Verify_Order(order, id=ord_id,
+                 marketId=pytest.MarketID_Enacted,
+                 partyId=traders[0],
+                 side='Buy',
+                 size=6,
+                 price=mprice * 12000,
+                 tif='GFA',
+                 status='Active',
+                 kind='Limit')
+
+
 @pytest.mark.parametrize("param_req", ['GFA',
                                        'GTC',
                                        'GTT'])
-def test_Cancel_AuctionOrder(CheckOrderOnStream,
-                             Limit_Order_Submit,
-                             param_req,
-                             Cancel_Order):
+def test_Cancel_LimitInAuction(CheckOrderOnStream,
+                               Limit_Order_Submit,
+                               param_req,
+                               Cancel_Order):
     """
-    User Submits a valid order during an Auction.
-    Order is Active before being Cancelled.
+    User Submits a valid Limit order during an Auction.
+    Order is Active before being Cancelled by the user.
     Order status is set to Cancelled.
     """
     if param_req != 'GTT':
@@ -518,6 +624,58 @@ def test_Cancel_AuctionOrder(CheckOrderOnStream,
                               ordRef=ord_ref_1,
                               tforce=param_req,
                               ordtype='Limit') == ordId
+
+
+@pytest.mark.parametrize(
+    'order_param',
+    ([2, 'Buy', traders[0], 'GTC', 'midPrice', -500],
+     [6, 'Buy', traders[1], 'GTC', 'bestBidPrice', -20],
+     [2, 'Sell', traders[2], 'GTT', 'bestOfferPrice', 3000]
+     ),
+    indirect=True
+)
+def test_Cancel_PeggedInAuction(Limit_Order_Submit, Pegged_Order_Submit,
+                                CheckOrderOnStream,
+                                GetMarketData,
+                                Cancel_Order, order_param,
+                                ):
+    """
+    User Submits Pegged order during an Auction.
+    Order is Parked before being Cancelled by the user.
+    Order status is set to Cancelled.
+    """
+    expireAt = None
+    if order_param[3] == 'GTT':
+        expireAt = 60
+
+    oref = Pegged_Order_Submit(market=pytest.MarketID_Enacted,
+                               size=order_param[0],
+                               side=order_param[1],
+                               trader=order_param[2],
+                               tforce=order_param[3],
+                               pegRef=order_param[4],
+                               pegOffset=order_param[5],
+                               expireInSecs=expireAt)
+    ordId = CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                               trader=order_param[2],
+                               size=order_param[0],
+                               status='Parked',
+                               ordRef=oref,
+                               tforce=order_param[3],
+                               ordtype='Limit',
+                               pegOrdRef=order_param[4],
+                               pegOrdOff=order_param[5])
+    Cancel_Order(market=pytest.MarketID_Enacted, trader=order_param[2],
+                 orderId=ordId)
+    CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                       trader=order_param[2],
+                       size=order_param[0],
+                       status='Cancelled',
+                       remaining=order_param[0],
+                       ordRef=oref,
+                       tforce=order_param[3],
+                       ordtype='Limit',
+                       )
 
 
 # def test_MarginCheck(CheckOrderOnStream, Limit_Order_Submit,
@@ -1870,20 +2028,20 @@ async def test_OpenAuction_PeggedOrders(
     #                            pegOrdOff=10)
 
 
-@pytest.mark.amend
 @pytest.mark.asyncio
 async def test_OpenAuction_AmendAllOrders(
         grpc_stub_trd_data, DepositAsset,
         CheckOrderOnStream, wallet_create_auth,
         Limit_Order_Submit, EBusCheckAuctionEnd,
         GetMarkPrice, NewMarket, GetMarketData,
-        Amend_Order,
+        Amend_Order, Pegged_Order_Submit,
         GetOrdersByParty
 ):
     """
     Orders during the Opening Auctions have been
-    amended before the uncrossing, so that margin
-    check fails during an uncrossing.
+    amended before the uncrossing.
+    Trader with the insufficient margin will be
+    closed out.
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
@@ -1989,7 +2147,28 @@ async def test_OpenAuction_AmendAllOrders(
                        trader=ruser,
                        tforce='GFA',
                        )
-
+    oref = Pegged_Order_Submit(market=marketId,
+                               size=20,
+                               side='Buy',
+                               trader=ruser_1,
+                               tforce='GTC',
+                               pegRef='midPrice',
+                               pegOffset=-200,
+                               )
+    ord_id = CheckOrderOnStream(market=marketId,
+                                trader=ruser_1,
+                                size=20,
+                                price=0, status='Parked',
+                                ordRef=oref,
+                                tforce='GTC',
+                                ordtype='Limit')
+    Amend_Order(market=marketId,
+                trader=ruser_1,
+                orderId=ord_id,
+                sizeDelta=5,
+                pegRef='Unspecified',
+                pegOff=-300
+                )
     oref = Limit_Order_Submit(market=marketId,
                               size=3,
                               price=mprice * 3000,

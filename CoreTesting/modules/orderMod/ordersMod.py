@@ -382,7 +382,6 @@ def Amend_Order(grpc_stub_trd, Amend_Order_Request,
                                       timeInForce=timeInForce,
                                       pOff=pegOff,
                                       pRef=pegRef)
-        print(orderId)
         try:
             response = grpc_stub_trd.PrepareAmendOrder(request)
             json.loads(
@@ -448,14 +447,17 @@ def Exception_Amend_Order(grpc_stub_trd, Amend_Order_Request,
                                errMsg=None,
                                price=None,
                                sizeDelta=None, expireInSecs=None,
-                               timeInForce=None):
+                               timeInForce=None, pegOff=None,
+                               pegRef=None):
         request = Amend_Order_Request(market=market,
                                       trader=trader,
                                       orderId=orderId,
                                       price=price,
                                       sizeDelta=sizeDelta,
                                       expireInSecs=expireInSecs,
-                                      timeInForce=timeInForce)
+                                      timeInForce=timeInForce,
+                                      pOff=pegOff,
+                                      pRef=pegRef)
         if isinstance(request, str):
             assert errMsg in request
             return

@@ -394,7 +394,7 @@ def CheckTradesForParty(grpc_stub_trd_data):
         response = grpc_stub_trd_data.TradesByParty(request)
         jsons = json.loads(MessageToJson(response,
                                          including_default_value_fields=True))
-        # print(jsons)
+        print(jsons)
         net_ords_cnt = 0
         for i in range(0, len(jsons['trades'])):
             if jsons['trades'][i][direction] == 'network':

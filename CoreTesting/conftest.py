@@ -114,14 +114,14 @@ orderTypeStrD = {
 }
 
 peggOrdRef = {
-    'Unspecifed': vega_pb2.PEGGED_REFERENCE_UNSPECIFIED,
+    'Unspecified': vega_pb2.PEGGED_REFERENCE_UNSPECIFIED,
     'midPrice': vega_pb2.PEGGED_REFERENCE_MID,
     'bestBidPrice': vega_pb2.PEGGED_REFERENCE_BEST_BID,
     'bestOfferPrice': vega_pb2.PEGGED_REFERENCE_BEST_ASK
 }
 
 peggOrdRefStr = {
-    'Unspecifed': vega_pb2.PeggedReference.Name(0),
+    'Unspecified': vega_pb2.PeggedReference.Name(0),
     'midPrice': vega_pb2.PeggedReference.Name(1),
     'bestBidPrice': vega_pb2.PeggedReference.Name(2),
     'bestOfferPrice': vega_pb2.PeggedReference.Name(3)
