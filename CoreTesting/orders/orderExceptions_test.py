@@ -686,11 +686,7 @@ def test_PrepSubOrder_NoTiF(
                        errMsg="no value has been set for the time in force")
 
 
-@pytest.mark.parametrize("param_req", ['GTC',
-                                       'GTT',
-                                       'GFN',
-                                       'GFA'
-                                       ],
+@pytest.mark.parametrize("param_req", ['GTC', 'GTT', 'GFN', 'GFA'],
                          indirect=True)
 def test_PrepSubMrktOrder_InvalidTiF(
         PrepSub_Args_Order, param_req):
@@ -711,7 +707,7 @@ def test_PrepSubMrktOrder_InvalidTiF(
                                        'Limit'
                                        ],
                          indirect=True)
-def test_PrepSubMrktOrder_UnspecifiedTiF(
+def test_PrepSubOrder_UnspecifiedTiF(
         PrepSub_Args_Order, param_req):
     """
     Submitting an order where TimeInForce
@@ -1070,6 +1066,8 @@ async def test_OpenAuction_InvalidGTTOrders(
       'pegged order offset must be >= 0'],
      [20, 'Buy', traders[2], 'GTT', 'bestOfferPrice', 50,
       'pegged buy order cannot reference best ask'],
+     [20, 'Sell', traders[2], 'GTT', 'bestBidPrice', -50,
+      'pegged sell order cannot reference best bid'],
      [10, 'Sell', traders[2], 'FOK', 'bestOfferPrice', 50,
       'pegged orders must be limit orders', 'Market'],
      [5, 'Sell', traders[2], 'IOC', 'bestOfferPrice', 1005,
@@ -1480,7 +1478,6 @@ async def test_Amend_To_Pegged(
                  )
 
 
-@pytest.mark.invexp
 @pytest.mark.parametrize("order_param", [
     (100, 'Buy', traders[2], 'GTT', 'midPrice', -15,
      'staticMidPrice'),

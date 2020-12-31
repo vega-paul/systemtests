@@ -510,6 +510,8 @@ def PrepSub_Args_Order(grpc_stub_trd):
                                side=None,
                                size=None,
                                tif=None,
+                               pegOrdRef=None,
+                               pegOrdOff=None,
                                errMsg=None):
         req = trd.SubmitOrderRequest(
             submission=vega.OrderSubmission())
@@ -531,6 +533,11 @@ def PrepSub_Args_Order(grpc_stub_trd):
             except ValueError as e:
                 assert errMsg in str(e)
                 return
+        if pegOrdRef and pegOrdOff:
+            peggedOrder = vega.PeggedOrder(
+                reference=conftest.peggOrdRef.get(pegOrdRef),
+                offset=int(pegOrdOff))
+            req.submission.peggedOrder = peggedOrder
         with pytest.raises(ValueError) as e_info:
             try:
                 grpc_stub_trd.PrepareSubmitOrder(req)
@@ -680,7 +687,7 @@ def Get_Order_ByRef(grpc_stub_trd_data):
             jsons = json.loads(
                 MessageToJson(
                     response, including_default_value_fields=True))
-            print(jsons)
+            # print(jsons)
             return jsons.get('order')
         except grpc.RpcError as e:
             with pytest.raises(ValueError) as e_info:

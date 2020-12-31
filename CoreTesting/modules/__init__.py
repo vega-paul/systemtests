@@ -4,8 +4,10 @@ from . import (
     govMod,
     marketTrad,
     acctsMod,
-    assetsMod
+    assetsMod,
+    gQLRestMod
 )
 
 __all__ = ["orderMod", "walletMod", "govMod",
-           "marketTrad", "acctsMod", "assetsMod"]
+           "marketTrad", "acctsMod", "assetsMod",
+           "gQLRestMod"]

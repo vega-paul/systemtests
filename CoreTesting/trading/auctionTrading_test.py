@@ -114,7 +114,6 @@ def test_RejectLimitOrdersInAuction(param_req,
     the Auction.
     """
     mprice = GetMarkPrice(marketId=pytest.MarketID_Enacted)
-    print(mprice)
     oref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                               size=5,
                               price=int(mprice) * 10000,
@@ -678,6 +677,64 @@ def test_Cancel_PeggedInAuction(Limit_Order_Submit, Pegged_Order_Submit,
                        )
 
 
+@pytest.mark.amend
+@pytest.mark.parametrize("order_param", [
+    (100, 'Buy', traders[1], 'GTT', 'bestBidPrice', -10,
+     'bestStaticBidPrice')
+],
+                         indirect=True)
+@pytest.mark.asyncio
+async def test_Amend_Pegged_InAuction(
+        grpc_stub_trd_data,
+        Amend_Order, order_param,
+        EBusGetAllEvents, Pegged_Order_Submit, CheckOrderOnStream,
+        Limit_Order_Submit, FindTradeInEventBus,
+        GetAccBalListFromEBus, AddSubVegaTime, GetMarketData,
+        CheckMarketData):
+    """
+    Pegged orders are Parked during the auction.
+    User Amends the size and the price of the orders.
+    Only the size is amended.
+    """
+    if order_param[3] == 'GTT':
+        expireAt = 60
+    oref = Pegged_Order_Submit(market=pytest.MarketID_Enacted,
+                               size=order_param[0],
+                               side=order_param[1],
+                               trader=order_param[2],
+                               tforce=order_param[3],
+                               pegRef=order_param[4],
+                               pegOffset=order_param[5],
+                               expireInSecs=expireAt)
+    ord_id = CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                                trader=order_param[2],
+                                size=order_param[0],
+                                price=0, status='Parked',
+                                ordRef=oref,
+                                tforce=order_param[3],
+                                ordtype='Limit')
+    time.sleep(3)
+    expiresAt = AddSubVegaTime(120)
+    Amend_Order(market=pytest.MarketID_Enacted,
+                trader=order_param[2],
+                orderId=ord_id,
+                sizeDelta=15,
+                price=10000,
+                timeInForce=order_param[3],
+                expireInSecs=expiresAt
+                )
+    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                              trader=order_param[2],
+                              side=order_param[1],
+                              price=0,
+                              size=int(order_param[0]) + 15,
+                              status='Parked',
+                              ordRef=oref,
+                              tforce=order_param[3],
+                              ordtype='Limit',
+                              amendVer='2') is not None
+
+
 # def test_MarginCheck(CheckOrderOnStream, Limit_Order_Submit,
 #                          Cancel_Order):
 #     """
@@ -1197,7 +1254,6 @@ async def test_WithdrawAllFundsDuringAuction(
                      pubKey=pubKey,
                      assetId=newAssetId,
                      amount=100000)
-        print(pubKey)
     auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=80)
@@ -2196,3 +2252,257 @@ async def test_OpenAuction_AmendAllOrders(
         tforce='GFA')
     GetMarketData(marketId)
     assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId) is True
+
+
+@pytest.mark.asyncio
+async def test_NoFundsPeggedOrdersAuction(
+        grpc_stub_trd_data, CheckTrade,
+        CheckOrderOnStream, wallet_create_auth,
+        Pegged_Order_Submit, DepositAsset, FindTradeInEventBus,
+        NewMarket, CheckMarketData, EBusGetAllEvents,
+        GetMarkPrice, NewAsset, EBusCheckAuctionEnd,
+        CheckMarketAcctBal, WithdrawAsset,
+        GetInfraAccountBal, Limit_Order_Submit, GetPartyAccountBal,
+        CheckOrdersAfterAuctionEnd):
+    """
+    Pegged Orders during the Opening Auctions have been placed.
+    with the user who have no funds in General account.
+    """
+
+    newAssetId = await NewAsset(traders[0], traders[1])
+    for trader in traders[:3]:
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId=newAssetId,
+                     amount=100000000)
+    users = []
+    for j in range(2):
+        users.append(conftest.stringRand(10))
+    for trader in users:
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId=newAssetId,
+                     amount=1)
+    auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=45)
+    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ALL]
+    newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
+                                  assetId=newAssetId,
+                                  openAuctDur=25)
+    CheckMarketData(marketId=newMarketId, state='OpenAuction')
+    # ebus = await conftest.events_bus_sub(
+    #     grpc_stub_trd_data, evtBusTypeList, tmout=30)
+    for i in range(1, 5):
+        Pegged_Order_Submit(market=newMarketId,
+                            size=i * 10,
+                            side='Buy',
+                            trader=users[0],
+                            tforce='GTC',
+                            pegRef='bestBidPrice',
+                            pegOffset=-(15 * i),
+                            )
+        Pegged_Order_Submit(market=newMarketId,
+                            size=i * 10,
+                            side='Sell',
+                            trader=users[1],
+                            tforce='GTC',
+                            pegRef='bestOfferPrice',
+                            pegOffset=10 * i,
+                            )
+        # Pegged_Order_Submit(market=newMarketId,
+        #                     size=i,
+        #                     side='Buy',
+        #                     trader=users[0],
+        #                     tforce='GTC',
+        #                     pegRef='midPrice',
+        #                     pegOffset=-(5 * i),
+        #                     )
+    assert EBusCheckAuctionEnd(auct_ebus, marketId=newMarketId) is True
+    # Pegged_Order_Submit(market=newMarketId,
+    #                     size=10,
+    #                     side='Buy',
+    #                     trader=traders[2],
+    #                     tforce='GTC',
+    #                     pegRef='bestBidPrice',
+    #                     pegOffset=-150,
+    #                     )
+    Limit_Order_Submit(market=newMarketId,
+                       size=10,
+                       price=20000,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=20,
+                       price=21000,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=10,
+                       price=19500,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=20,
+                       price=19000,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC',
+                       )
+
+    # EBusGetAllEvents(ebus)
+
+
+@pytest.mark.asyncio
+async def test_OpenAuction_MatchAll(grpc_stub_trd_data, EBusGetAllEvents,
+                                    CheckOrderOnStream,
+                                    Limit_Order_Submit, FindTradeInEventBus,
+                                    GetMarkPrice, NewMarket,
+                                    CheckMarketAcctBal,
+                                    CheckOrdersAfterAuctionEnd,
+                                    GetInfraAccountBal):
+    """
+    All of the Orders during the Opening Auctions have
+    uncrossed generating the trades. There are no
+    orders to cancel.
+    """
+
+    infrabal = GetInfraAccountBal(pytest.AssetID_Enacted)
+    marketId = await NewMarket(
+        proposer=traders[1], voter=traders[2],
+        assetId=pytest.AssetID_Enacted, openAuctDur=30)
+    mprice = int(GetMarkPrice(marketId=marketId))
+    for i in range(5):
+        oref = Limit_Order_Submit(market=marketId,
+                                  size=3 + i,
+                                  price=(i + 1) * mprice * 5000,
+                                  side='Buy',
+                                  trader=traders[i],
+                                  tforce='GFA')
+        assert CheckOrderOnStream(market=marketId,
+                                  trader=traders[i],
+                                  size=3 + i,
+                                  price=(i + 1) * mprice * 5000,
+                                  status='Active',
+                                  ordRef=oref,
+                                  tforce='GFA',
+                                  ordtype='Limit') is not None
+    for i in range(4, -1, -1):
+        oref = Limit_Order_Submit(market=marketId,
+                                  size=3 + i,
+                                  price=(i + 1) * mprice * 1000,
+                                  side='Sell',
+                                  trader=traders[i],
+                                  tforce='GFA')
+        assert CheckOrderOnStream(market=marketId,
+                                  trader=traders[i],
+                                  size=3 + i,
+                                  price=(i + 1) * mprice * 1000,
+                                  status='Active',
+                                  ordRef=oref,
+                                  tforce='GFA',
+                                  ordtype='Limit') is not None
+    CheckOrdersAfterAuctionEnd(marketId)
+    assert GetInfraAccountBal(pytest.AssetID_Enacted) == infrabal
+    CheckMarketAcctBal(marketId=marketId,
+                       acctype='Liquidity',
+                       asset=pytest.AssetID_Enacted,
+                       balance='0')
+    CheckMarketAcctBal(marketId=marketId,
+                       acctype='Insurance',
+                       asset=pytest.AssetID_Enacted,
+                       balance='0')
+
+
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2772")
+@pytest.mark.asyncio
+async def test_OpenAuct_WithdrawAllPeggedOrders(
+        grpc_stub_trd_data, DepositAsset,
+        CheckOrderOnStream, wallet_create_auth,
+        Limit_Order_Submit, EBusCheckAuctionEnd,
+        GetMarkPrice, NewMarket, WaitMarkPriceUpdate,
+        Pegged_Order_Submit, GetMarketData,
+        GetOrdersByParty, WithdrawAsset, GetPartyAccountBal
+):
+    """
+    All of the Orders during the Opening Auctions
+    are Pegged orders. At the end of the auction
+    traders with Pegged orders withdraw all of the funds.
+    """
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    conftest.walletsPubKeys[ruser] = pubKey
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=1000000)
+    ruser_1 = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
+    print(pubKey)
+    conftest.walletsPubKeys[ruser_1] = pubKey
+    DepositAsset(partyId=ruser_1,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=1000000)
+    marketId = await NewMarket(
+        proposer=traders[1], voter=traders[2],
+        assetId=pytest.AssetID_Enacted, openAuctDur=30)
+    auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=32)
+
+    for i in range(1, 2):
+        Pegged_Order_Submit(market=marketId,
+                            size=i,
+                            side='Buy',
+                            trader=ruser_1,
+                            tforce='GTC',
+                            pegRef='bestBidPrice',
+                            pegOffset=-(15 * i),
+                            )
+        Pegged_Order_Submit(market=marketId,
+                            size=i,
+                            side='Sell',
+                            trader=ruser_1,
+                            tforce='GTC',
+                            pegRef='bestOfferPrice',
+                            pegOffset=10 * i,
+                            )
+        Limit_Order_Submit(market=marketId,
+                           size=3 + i,
+                           price=(i + 1) * 1000,
+                           side='Sell',
+                           trader=ruser,
+                           tforce='GTC')
+    time.sleep(3)
+    accbal = int(GetPartyAccountBal(trader=ruser_1, accType='General',
+                                    asset=pytest.AssetID_Enacted))
+    if accbal:
+        WithdrawAsset(trader=ruser_1,
+                      assetId=pytest.AssetID_Enacted,
+                      amount=accbal)
+    GetMarketData(marketId)
+    assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId) is True
+    assert WaitMarkPriceUpdate(marketId, 1) is True
+    Limit_Order_Submit(market=marketId,
+                       size=100,
+                       price=6500,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=marketId,
+                       size=20,
+                       price=7000,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC',
+                       )

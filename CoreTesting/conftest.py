@@ -26,7 +26,8 @@ pytest_plugins = 'CoreTesting.modules.orderMod.ordersMod', \
                  'CoreTesting.modules.govMod.governMod', \
                  'CoreTesting.modules.marketTrad.marketsTrading', \
                  'CoreTesting.modules.acctsMod.accountsMod', \
-                 'CoreTesting.modules.assetsMod.astsMod'
+                 'CoreTesting.modules.assetsMod.astsMod', \
+                 'CoreTesting.modules.gQLRestMod.gqlRestFixtures'
 
 _executor = ThreadPoolExecutor(2)
 vt_req = trd.VegaTimeResponse()
@@ -61,6 +62,7 @@ ENVS = {
     },
     "local": {
         "grpc_node": "127.0.0.1:3002",
+        "rest_url": "http://127.0.0.1:3003",
         "gql_node": "http://127.0.0.1:3004/query",
         "walletserver": "http://127.0.0.1:1789",
         "faucetserver": "http://127.0.0.1:1790",

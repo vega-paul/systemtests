@@ -1,0 +1,162 @@
+import datetime
+import pytest
+import requests
+from CoreTesting import conftest
+
+
+class RestClient(object):
+
+    def __init__(
+            self,
+            url: str
+    ):
+        self.token = ""
+        self.url = url
+
+        self._httpsession = requests.Session()
+
+    def submit_tnx(self, tx, signature) -> requests.Response:
+        """
+        Sign a transaction.
+        """
+        req = {
+            "tx": {
+                "tx": tx,
+                "sig": signature
+            }
+        }
+
+        url = "{}/transaction".format(self.url)
+        return self._httpsession.post(url, json=req)
+
+
+@pytest.fixture(scope='module')
+def rest_sign_submit_tnx(wallet_sign_tx):
+    def _rest_sign_submit_tnx(trader, blob):
+        # Sign the tx
+        resp = wallet_sign_tx(trader, conftest.good_pass,
+                              blob,
+                              conftest.walletsPubKeys[trader])
+        rc = RestClient(conftest.ENVS[conftest.ENV]["rest_url"])
+        response = rc.submit_tnx(resp["tx"],
+                                 resp["sig"])
+        assert response.json().get('success')
+
+    return _rest_sign_submit_tnx
+
+
+@pytest.fixture(scope='module')
+def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
+    def _prepare_sub_new_market_prop(ref, pubKey, assetId):
+        closingTs = (datetime.datetime.now() +
+                     datetime.timedelta(0, 8)).strftime(
+            "%Y-%m-%dT%H:%M:%SZ")
+        enactTs = (datetime.datetime.now() +
+                   datetime.timedelta(0, 8)).strftime(
+            "%Y-%m-%dT%H:%M:%SZ")
+        mutation = '''
+        mutation {
+              prepareProposal(
+              partyId: "%s",
+              reference: "%s",
+              proposalTerms: {
+                closingDatetime: "%s",
+                enactmentDatetime: "%s",
+                newMarket: {
+                           openingAuctionDurationSecs: 1,
+                           instrument:{
+                                        name: "Futures System-test Market",
+                                        code: "CRYPTO:Forever",
+                                        quoteName: "QNAME",
+                                        futureProduct:{
+                                           maturity:"2020-12-31T23:59:59Z",
+                                           asset: "%s"
+                                          }
+                           }
+                           decimalPlaces: 5,
+                           priceMonitoringParameters: {},
+                           riskParameters:
+                              {
+                                logNormal:
+                                   {
+                                    riskAversionParameter:0.001,
+                                    tau: 0.00011407711613050422,
+                                    params: {  mu: 0.1,
+                                              r: 0.016,
+                                              sigma: 0.09
+                                            }
+                                    }
+                              },
+                         metadata: ["asset_class:fx/crypto",
+                          "product:futures"],
+                         continuousTrading: {
+                                tickSize: "2592000000000000"
+                                }
+                        }
+             }
+           )
+           { blob }
+        }
+        '''
+        send_mut = mutation % (pubKey, ref, closingTs, enactTs, assetId)
+        r = requests.post(
+            conftest.ENVS[conftest.ENV]['gql_node'], json={'query': send_mut})
+        rest_sign_submit_tnx(ref, r.json()["data"].get(
+            'prepareProposal').get('blob'))
+    return _prepare_sub_new_market_prop
+
+
+@pytest.fixture(scope='module')
+def get_proposal_by_ref():
+    def _get_proposal_by_ref(ref):
+        query = '''
+           query {
+                 proposal (reference: "%s")
+                 {
+                   yesVotes {
+                     party{
+                       id
+                     }
+                     datetime
+                   }
+                   noVotes {
+                     party{
+                       id
+                     }
+                     datetime
+                   }
+                   datetime
+                   state
+                   id
+                   rejectionReason
+                 }
+               }
+           '''
+        send_qry = query % ref
+        r = requests.post(
+            conftest.ENVS[conftest.ENV]['gql_node'],
+            json={'query': send_qry})
+        return r
+
+    return _get_proposal_by_ref
+
+
+@pytest.fixture(scope='module')
+def prepare_vote(rest_sign_submit_tnx):
+    def _prepare_vote(trader, voteval, pubKey, prop_id):
+        mutation = '''
+            mutation {
+              prepareVote (value: %s,
+                           partyID: "%s",
+                           propopsalID: "%s"
+              )
+              { blob }
+        }
+            '''
+        send_mut = mutation % (voteval, pubKey, prop_id)
+        r = requests.post(
+            conftest.ENVS[conftest.ENV]['gql_node'], json={'query': send_mut})
+        rest_sign_submit_tnx(trader, r.json()["data"].get(
+            'prepareVote').get('blob'))
+
+    return _prepare_vote

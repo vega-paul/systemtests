@@ -55,7 +55,7 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
             ins_name='Futures System-Tests Market',
             ins_base='GBP',
             ins_quote='USD',
-            f_maturity='2020-12-30T22:59:59Z',
+            f_maturity='2021-12-30T22:59:59Z',
             f_asset=assetId,
             rmod_ravp=ravp,
             rmod_tau=0.00011407711613050422,
@@ -727,6 +727,56 @@ def NewBuiltInAsset_Proposal_Chain_Submission(grpc_stub_trd,
 
 
 @pytest.fixture(scope='module')
+def NewERC20Asset_Proposal_Chain_Submission(grpc_stub_trd,
+                                            grpc_stub_trd_data,
+                                            wallet_sign_submit_tnx,
+                                            ):
+    def _NewAsset_Proposal_Chain_Submission(trader,
+                                            ref,
+                                            closeTimeOffSec,
+                                            enactTimeOffSec,
+                                            validTimeOffSec,
+                                            name,
+                                            sym,
+                                            totalSupply,
+                                            decimals,
+                                            maxDeposit,
+                                            ):
+        if trader not in conftest.walletsPubKeys:
+            pubKey = binascii.b2a_hex(os.urandom(64))
+        else:
+            pubKey = conftest.walletsPubKeys[trader]
+
+        request = trd.PrepareProposalRequest(
+            partyID=pubKey,
+            proposal=gov.ProposalTerms(
+                closingTimestamp=calendar.timegm(
+                    time.gmtime()) + closeTimeOffSec,
+                enactmentTimestamp=calendar.timegm(
+                    time.gmtime()) + enactTimeOffSec,
+                validationTimestamp=calendar.timegm(
+                    time.gmtime()) + validTimeOffSec,
+                newAsset=gov.NewAsset(
+                    changes=assets.AssetSource(
+                        erc20=assets.ERC20(
+                            contract=""))
+
+                )))
+        if ref:
+            request.reference = ref
+        response = grpc_stub_trd.PrepareProposal(request)
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
+        assert jsons['blob'] != ''
+        if trader not in conftest.walletsPubKeys:
+            trader = random.choice(list(conftest.walletsPubKeys.keys()))
+        wallet_sign_submit_tnx(trader, response)
+        print("New asset proposal signed and submitted")
+
+    return _NewAsset_Proposal_Chain_Submission
+
+
+@pytest.fixture(scope='module')
 def Exception_NewBuiltInAsset_Proposal(grpc_stub_trd,
                                        grpc_stub_trd_data,
                                        wallet_sign_submit_tnx,
@@ -814,6 +864,7 @@ def NoProposalByRef(grpc_stub_trd_data):
     Checks that there is no proposal created for the
     reference
     """
+
     def _GetProposalByRef(ref):
         time.sleep(4)
         req = trd.GetProposalByReferenceRequest(reference=ref)

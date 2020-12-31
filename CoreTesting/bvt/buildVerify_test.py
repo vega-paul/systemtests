@@ -44,25 +44,6 @@ global liqFeeAccBal
 global transferStrm
 
 
-# def party_proposals_sub(pubKey, grpc_stub_trd_data):
-#     pprop_sub_req = trd.ObservePartyProposalsRequest(
-#         partyID=pubKey)
-#     return grpc_stub_trd_data.ObservePartyProposals(
-#         pprop_sub_req, timeout=50)
-#
-#
-# def party_votes_sub(pubKey, grpc_stub_trd_data):
-#     votes_sub_req = trd.ObservePartyVotesRequest(
-#         partyID=pubKey)
-#     return grpc_stub_trd_data.ObservePartyVotes(
-#         votes_sub_req, timeout=10)
-#
-#
-# def transfers_subscribe_req(grpc_stub_trd_data):
-#     return grpc_stub_trd_data.TransferResponsesSubscribe(
-#         Empty(), timeout=120)
-
-
 @pytest.fixture(scope='module')
 def event_loop():
     loop = asyncio.new_event_loop()

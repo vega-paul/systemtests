@@ -1,5 +1,6 @@
 import json
 import requests
+import time
 from CoreTesting import conftest
 
 
@@ -79,7 +80,6 @@ def test_Markets_Accounts():
     r = requests.post(
         conftest.ENVS[conftest.ENV]['gql_node'], json={'query': query})
     json_data = json.loads(r.text)
-    print(json_data)
     for market in json_data['data'].get('markets'):
         if market:
             assert 'id' in market
@@ -94,3 +94,29 @@ def test_Markets_Accounts():
                        'Insurance' in account['type']
         else:
             assert False, 'No assets from GraphQL query'
+
+
+def test_NewMarketProposal(
+        wallet_create_auth, GetRandomBuiltInAssetId,
+        DepositAsset, prepare_submit_new_market_proposal,
+        rest_sign_submit_tnx, prepare_vote, get_proposal_by_ref):
+    """
+    Submits, votes and enacts new market proposal via Rest/GraphQL
+    """
+    assetId = GetRandomBuiltInAssetId()
+    ref = conftest.stringRand(15)
+    pubKey = wallet_create_auth(ref, conftest.good_pass)
+    conftest.walletsPubKeys[ref] = pubKey
+    DepositAsset(partyId=ref,
+                 pubKey=conftest.walletsPubKeys[ref],
+                 assetId='VOTE',
+                 amount=200)
+    prepare_submit_new_market_proposal(ref, pubKey, assetId)
+    time.sleep(3)
+    r = get_proposal_by_ref(ref)
+    assert r.json()['data']['proposal']['state'] == 'Open'
+    pid = r.json()['data']['proposal']['id']
+    prepare_vote(ref, "YES", pubKey, pid)
+    time.sleep(9)
+    r = get_proposal_by_ref(ref)
+    assert r.json()['data']['proposal']['state'] == 'Enacted'

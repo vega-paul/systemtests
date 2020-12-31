@@ -286,34 +286,6 @@ def wallet_sign_submit_tnx(grpc_stub_trd,
 
 
 @pytest.fixture(scope='module')
-def wallet_new_token():
-    def _wallet_new_token(wname, wpass):
-        wallet = WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
-
-        # attempt login
-        r = wallet.login(wname, wpass)
-        if r.status_code != 200:
-            # failed. try creating a wallet
-            r = wallet.create(wname, wpass)
-            if r.status_code != 200:
-                sys.exit("Failed to login or create a wallet")
-
-        # get list of keypairs
-        r = wallet.listkeys()
-        if r.status_code != 200:
-            sys.exit("Failed to list wallet keypairs")
-
-        r = wallet.generatekey(wpass, [])
-        if r.status_code != 200:
-            sys.exit("Failed to generate keypair")
-        print("json wallet is: ", r.json())
-        pubKey = r.json()["key"].get('pub')
-        return pubKey
-
-    return _wallet_new_token
-
-
-@pytest.fixture(scope='module')
 def GenNewWalletKey(grpc_stub_trd):
     def _GenNewWalletKey(trader):
         wcli = WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
@@ -328,15 +300,8 @@ def GenNewWalletKey(grpc_stub_trd):
 
 @pytest.fixture(scope='module')
 def AddWalletFunds(grpc_stub_trd, wallet_create_auth):
-    def _AddWalletFunds(trader, amount):
+    def _AddWalletFunds(trader):
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        # req = trd.NotifyTraderAccountRequest(
-        #     notif=vega_pb2.NotifyTraderAccount(
-        #         traderID=pubKey,
-        #         amount=amount)
-        # )
-        # response = grpc_stub_trd.NotifyTraderAccount(req)
-        # assert str(response).rstrip('\n') == "submitted: true"
         conftest.walletsPubKeys[trader] = pubKey
 
     return _AddWalletFunds

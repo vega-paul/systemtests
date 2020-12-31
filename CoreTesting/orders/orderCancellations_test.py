@@ -1082,8 +1082,6 @@ def test_CancelParkedPeggedOrder(
     expireAt = None
     if order_param[3] == 'GTT':
         expireAt = 60
-    int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[4]))
-    # expectedPrice = ref + order_param[5]
 
     oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
                                size=order_param[0],
@@ -1117,3 +1115,253 @@ def test_CancelParkedPeggedOrder(
                        tforce='GTC',
                        ordtype='Limit',
                        )
+
+
+@pytest.mark.parametrize(
+    'order_param', [['IOC'], ['FOK']],
+    indirect=True)
+def test_CancelRejectMarketOrd_InsufficientFees(
+        CheckOrderOnStream, DepositAsset,
+        GetPartyAccountBal, Get_Order_ById,
+        Limit_Order_Submit, Cancel_Order,
+        wallet_create_auth, order_param,
+        GetMarkPrice, Verify_Order, Market_Order_Submit):
+    """
+    User submits a Market order but doesn't have
+    sufficient funds for the fees.
+    Order status is set to Rejected.
+    User tries to cancel the Rejected order and fails.
+    """
+
+    ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                                   size=300,
+                                   price=100, side='Buy',
+                                   trader=traders[0],
+                                   tforce='GTT',
+                                   expireInSecs=120)
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=traders[0],
+                              size=300,
+                              price=100,
+                              status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GTT',
+                              ordtype='Limit'
+                              ) is not None
+
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser,
+                                conftest.good_pass)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=578)
+    ord_ref_1 = Market_Order_Submit(market=pytest.MrktID_Enacted,
+                                    size=19,
+                                    side='Sell',
+                                    trader=ruser,
+                                    tforce=order_param[0])
+    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                               trader=ruser,
+                               size=19,
+                               price=0,
+                               side='Sell',
+                               status='Rejected',
+                               ordRef=ord_ref_1,
+                               tforce=order_param[0],
+                               ordtype='Market',
+                               reason='InsufficientFeeFunds'
+                               )
+    time.sleep(3)
+    Cancel_Order(market=pytest.MrktID_Enacted, trader=ruser,
+                 orderId=ordId)
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=300,
+                       price=100, side='Sell',
+                       trader=traders[2],
+                       tforce='GTT',
+                       expireInSecs=120)
+    order = Get_Order_ById(ordId)
+    Verify_Order(order, id=ordId,
+                 marketId=pytest.MrktID_Enacted,
+                 partyId=pubKey,
+                 size='19',
+                 price='0',
+                 remaining='19',
+                 tif=order_param[0],
+                 status='Rejected',
+                 side='Sell',
+                 kind='Market')
+
+
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2771")
+@pytest.mark.parametrize("order_param", [
+    (1, 'Buy', traders[-3], 'GTC', 'bestBidPrice',
+     -20, 'bestStaticBidPrice',
+     1, 'Sell', traders[-3], 'GTC', 'bestOfferPrice',
+     10, 'bestStaticOfferPrice'),
+],
+                         indirect=True)
+def test_CancelMultiParkedPeggedForTrader(
+        Pegged_Order_Submit, Verify_Order,
+        Get_Order_ById, CheckOrderOnStream,
+        order_param, Limit_Order_Submit,
+        GetMarketData, Cancel_Order, GetOrdersByParty):
+    """
+    Cancel large number of Pegged Parked orders
+    for a specific trader.
+    """
+    for i in range(0, 2):
+        # oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+        #                            size=order_param[0],
+        #                            side=order_param[1],
+        #                            trader=order_param[2],
+        #                            tforce=order_param[3],
+        #                            pegRef=order_param[4],
+        #                            pegOffset=order_param[5]
+        #                            )
+        # CheckOrderOnStream(market=pytest.MrktID_Enacted,
+        #                    trader=order_param[2],
+        #                    size=order_param[0],
+        #                    side=order_param[1],
+        #                    ordRef=oref,
+        #                    tforce=order_param[3],
+        #                    ordtype='Limit',
+        #                    )
+        # Limit_Order_Submit(market=pytest.MrktID_Enacted,
+        #                    size=order_param[0],
+        #                    price=1250 + (i * 10),
+        #                    side=order_param[1],
+        #                    trader=order_param[2],
+        #                    tforce=order_param[3]
+        #                    )
+        oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                                   size=order_param[7],
+                                   side=order_param[8],
+                                   trader=order_param[9],
+                                   tforce=order_param[10],
+                                   pegRef=order_param[11],
+                                   pegOffset=order_param[12]
+                                   )
+        CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                           trader=order_param[9],
+                           size=order_param[7],
+                           side=order_param[8],
+                           ordRef=oref,
+                           tforce=order_param[10],
+                           ordtype='Limit',
+                           )
+        # Limit_Order_Submit(market=pytest.MrktID_Enacted,
+        #                    size=order_param[7],
+        #                    price=950 + (i * 10),
+        #                    side=order_param[8],
+        #                    trader=order_param[9],
+        #                    tforce=order_param[10]
+        #                    )
+    # for i in range(0, 2):
+    #     Limit_Order_Submit(market=pytest.MrktID_Enacted,
+    #                        size=order_param[0],
+    #                        price=550 + (i * 10),
+    #                        side=order_param[1],
+    #                        trader=order_param[2],
+    #                        tforce=order_param[3]
+    #                        )
+    # for i in range(0, 2):
+    #     Limit_Order_Submit(market=pytest.MrktID_Enacted,
+    #                        size=order_param[7],
+    #                        price=450 + (i * 10),
+    #                        side=order_param[8],
+    #                        trader=order_param[9],
+    #                        tforce=order_param[10]
+    #                        )
+    Cancel_Order(trader=traders[-3])
+    time.sleep(6)
+    jsons = GetOrdersByParty(traders[-3])
+    if not jsons['orders']:
+        assert False, "Expected orders but got none"
+    for i in range(0, len(jsons['orders'])):
+        assert jsons['orders'][i]['status'] == conftest.statusStrD.get(
+            'Cancelled') or jsons['orders'][i]['status'] \
+               == conftest.statusStrD.get('Stopped')
+
+
+@pytest.mark.parametrize("order_param", [
+    (1, 'Buy', traders[-3], 'GTC', 'bestBidPrice',
+     -20, 'bestStaticBidPrice',
+     1, 'Sell', traders[-3], 'GTC', 'bestOfferPrice',
+     10, 'bestStaticOfferPrice'),
+],
+                         indirect=True)
+def test_CancelMultiActivePeggedForTrader(
+        Pegged_Order_Submit, Verify_Order,
+        Get_Order_ById, CheckOrderOnStream,
+        order_param, Limit_Order_Submit,
+        GetMarketData, Cancel_Order, GetOrdersByParty):
+    """
+    Cancel large number of Active Pegged orders for a
+    specific trader.
+    """
+    ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[6]))
+    print(ref)
+    if ref < 20:
+        if order_param[4] == 'midPrice' or order_param[4] == 'bestBidPrice':
+            Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=20,
+                               price=1000 + order_param[5],
+                               side=order_param[1],
+                               trader=traders[1],
+                               tforce='GTC',
+                               )
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                           size=20,
+                           price=1000 - order_param[5],
+                           side='Sell',
+                           trader=traders[2],
+                           tforce='GTC',
+                           )
+        time.sleep(2)
+    for i in range(0, 2):
+        oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                                   size=order_param[0],
+                                   side=order_param[1],
+                                   trader=order_param[2],
+                                   tforce=order_param[3],
+                                   pegRef=order_param[4],
+                                   pegOffset=order_param[5]
+                                   )
+        CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                           trader=order_param[2],
+                           size=order_param[0],
+                           side=order_param[1],
+                           status='Active',
+                           ordRef=oref,
+                           tforce=order_param[3],
+                           ordtype='Limit',
+                           )
+        oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                                   size=order_param[7],
+                                   side=order_param[8],
+                                   trader=order_param[9],
+                                   tforce=order_param[10],
+                                   pegRef=order_param[11],
+                                   pegOffset=order_param[12]
+                                   )
+        CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                           trader=order_param[9],
+                           size=order_param[7],
+                           side=order_param[8],
+                           status='Active',
+                           ordRef=oref,
+                           tforce=order_param[10],
+                           ordtype='Limit',
+                           )
+
+    Cancel_Order(trader=traders[-3])
+    time.sleep(6)
+    jsons = GetOrdersByParty(traders[-3])
+    if not jsons['orders']:
+        assert False, "Expected orders but got none"
+    for i in range(0, len(jsons['orders'])):
+        assert jsons['orders'][i]['status'] == conftest.statusStrD.get(
+            'Cancelled') or jsons['orders'][i]['status'] == \
+               conftest.statusStrD.get('Stopped')
