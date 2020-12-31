@@ -69,7 +69,7 @@ def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
                                         code: "CRYPTO:Forever",
                                         quoteName: "QNAME",
                                         futureProduct:{
-                                           maturity:"2020-12-31T23:59:59Z",
+                                           maturity:"2021-12-31T23:59:59Z",
                                            asset: "%s"
                                           }
                            }

@@ -735,7 +735,7 @@ async def test_ProposeMarket_InvalidAsset(
             ins_name='Aug 2020 GBP vs USD future',
             ins_base='GBP',
             ins_quote='USD',
-            f_maturity='2020-12-30T22:59:59Z',
+            f_maturity='2021-12-30T22:59:59Z',
             f_asset=assetid,
             rmod_ravp=0.01,
             rmod_tau=0.00011407711613050422,
