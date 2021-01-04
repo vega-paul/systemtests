@@ -1133,6 +1133,18 @@ def test_CancelRejectMarketOrd_InsufficientFees(
     User tries to cancel the Rejected order and fails.
     """
 
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=5,
+                       price=10,
+                       side='Buy',
+                       trader=traders[1],
+                       tforce='GFN')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=200,
+                       price=10,
+                       side='Sell',
+                       trader=traders[2],
+                       tforce='GFN')
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                    size=300,
                                    price=100, side='Buy',
@@ -1176,7 +1188,7 @@ def test_CancelRejectMarketOrd_InsufficientFees(
     Cancel_Order(market=pytest.MrktID_Enacted, trader=ruser,
                  orderId=ordId)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=300,
+                       size=20,
                        price=100, side='Sell',
                        trader=traders[2],
                        tforce='GTT',
@@ -1303,7 +1315,7 @@ def test_CancelMultiActivePeggedForTrader(
     """
     ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[6]))
     print(ref)
-    if ref < 20:
+    if ref < 200:
         if order_param[4] == 'midPrice' or order_param[4] == 'bestBidPrice':
             Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                size=20,

@@ -227,7 +227,7 @@ async def test_AmendSize_Pegged_Parked(
         CheckMarketData):
     """
     Pegged orders are Parked.
-    User Amends the size of the orders.
+    User Amends the size of the order.
     Order is successfully amended.
     """
     if order_param[3] == 'GTT':
@@ -394,7 +394,7 @@ async def test_AmendPrice_Pegged_Parked(
 ],
                          indirect=True)
 @pytest.mark.asyncio
-async def test_AmendPriceSize_Pegged_Parked(
+async def test_AmendPriceSize_Reject_Pegged_Parked(
         grpc_stub_trd_data,
         Amend_Order, order_param,
         EBusGetAllEvents, Pegged_Order_Submit, CheckOrderOnStream,
@@ -403,8 +403,8 @@ async def test_AmendPriceSize_Pegged_Parked(
         CheckMarketData):
     """
     Pegged orders are Parked.
-    User Amends the size and the price of the orders.
-    Only the size is amended.
+    User Amends the size and the price of the order.
+    The order is not amended.
     """
     if order_param[3] == 'GTT':
         expireAt = 60
@@ -429,19 +429,20 @@ async def test_AmendPriceSize_Pegged_Parked(
                 trader=order_param[2],
                 orderId=ord_id,
                 sizeDelta=15,
+                price=10000,
                 timeInForce=order_param[3],
                 expireInSecs=expiresAt
                 )
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=order_param[2],
                               side=order_param[1],
-                              price=0,
-                              size=int(order_param[0]) + 15,
+                              price='0',
+                              size=int(order_param[0]),
                               status='Parked',
                               ordRef=oref,
                               tforce=order_param[3],
                               ordtype='Limit',
-                              amendVer='2') is not None
+                              ) is not None
 
 
 @pytest.mark.parametrize("order_param", [
@@ -639,7 +640,7 @@ def test_AmendInsuffFees(CheckOrderOnStream,
     """
     User places an Active order.
     User Amends the order which if traded will
-    fails due to Insufficient fees.
+    fail due to Insufficient fees.
     """
     oref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                               size=10,

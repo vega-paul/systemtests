@@ -677,14 +677,13 @@ def test_Cancel_PeggedInAuction(Limit_Order_Submit, Pegged_Order_Submit,
                        )
 
 
-@pytest.mark.amend
 @pytest.mark.parametrize("order_param", [
     (100, 'Buy', traders[1], 'GTT', 'bestBidPrice', -10,
      'bestStaticBidPrice')
 ],
                          indirect=True)
 @pytest.mark.asyncio
-async def test_Amend_Pegged_InAuction(
+async def test_Amend_Size_Pegged_InAuction(
         grpc_stub_trd_data,
         Amend_Order, order_param,
         EBusGetAllEvents, Pegged_Order_Submit, CheckOrderOnStream,
@@ -693,8 +692,8 @@ async def test_Amend_Pegged_InAuction(
         CheckMarketData):
     """
     Pegged orders are Parked during the auction.
-    User Amends the size and the price of the orders.
-    Only the size is amended.
+    User Amends the size of the order.
+    Order is successfully amended.
     """
     if order_param[3] == 'GTT':
         expireAt = 60
@@ -719,7 +718,6 @@ async def test_Amend_Pegged_InAuction(
                 trader=order_param[2],
                 orderId=ord_id,
                 sizeDelta=15,
-                price=10000,
                 timeInForce=order_param[3],
                 expireInSecs=expiresAt
                 )
@@ -732,7 +730,8 @@ async def test_Amend_Pegged_InAuction(
                               ordRef=oref,
                               tforce=order_param[3],
                               ordtype='Limit',
-                              amendVer='2') is not None
+                              amendVer='2'
+                              ) is not None
 
 
 # def test_MarginCheck(CheckOrderOnStream, Limit_Order_Submit,
