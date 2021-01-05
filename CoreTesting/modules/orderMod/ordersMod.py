@@ -857,8 +857,15 @@ def VegaOrder():
     def _VegaOrder(marketId=None,
                    price=None, size=None,
                    side=None, ordType=None,
-                   tif=None):
-        vo = vega.Order()
+                   tif=None,
+                   pegRef=None,
+                   pegOff=None):
+        if pegRef and pegOff:
+            vo = vega.Order(peggedOrder=vega.PeggedOrder(
+                reference=conftest.peggOrdRef.get(pegRef),
+                offset=int(pegOff)))
+        else:
+            vo = vega.Order()
         if ordType:
             vo.type = conftest.orderTypeDict.get('Limit')
         if tif:
@@ -882,7 +889,7 @@ def EstimateOrderFees(grpc_stub_trd_data):
             jsons = json.loads(
                 MessageToJson(
                     response, including_default_value_fields=True))
-            print(jsons)
+            # print(jsons)
             return jsons
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.INTERNAL or \
@@ -941,3 +948,72 @@ def CheckOrdersAfterAuctionEnd(GetOrdersByMarket):
                             )
 
     return _CheckOrdersAfterAuctionEnd
+
+
+@pytest.fixture(scope='module')
+def LiqProvisionSubmission(grpc_stub_trd, wallet_sign_submit_tnx):
+    def _LiqProvisionSub(marketId=None,
+                         trader=None,
+                         commitAmt=None, fee=None,
+                         sells=None, buys=None
+                         ):
+        req = trd.PrepareLiquidityProvisionRequest(
+            submission=vega.LiquidityProvisionSubmission(
+                marketID=marketId,
+                commitmentAmount=commitAmt,
+                fee=fee,
+                Sells=sells,
+                Buys=buys
+            ))
+        try:
+            response = grpc_stub_trd.PrepareLiquidityProvision(req)
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True))
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL or \
+                    e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
+        assert (jsons['blob'] != '')
+        print(jsons)
+        # assert jsons['submitID'] != '', \
+        #    'No submitID for order: %s' % jsons
+        # ord_ref = jsons['submitID']
+        wallet_sign_submit_tnx(trader, response)
+
+    return _LiqProvisionSub
+
+
+@pytest.fixture(scope='module')
+def LiqProOrderShapes(grpc_stub_trd):
+    def _LiqProOrder(shapeL):
+        ordList = []
+        for i in range(len(shapeL)):
+            lpord = vega.LiquidityOrder(
+                reference=conftest.peggOrdRef.get(shapeL[i][1]),
+                proportion=int(shapeL[i][0]),
+                offset=int(shapeL[i][2]))
+            ordList.append(lpord)
+        return ordList
+
+    return _LiqProOrder
+
+
+@pytest.fixture(scope='module')
+def ProvideLiquidity(grpc_stub_trd,
+                     LiqProOrderShapes,
+                     LiqProvisionSubmission):
+    def _ProvideLiquidity(marketId=None, trader=None,
+                          commitment=None, fee=None,
+                          buyshape=None, sellshape=None):
+        bshp = LiqProOrderShapes(buyshape)
+        sshp = LiqProOrderShapes(sellshape)
+        LiqProvisionSubmission(marketId=marketId, trader=trader,
+                               commitAmt=commitment,
+                               fee=fee, sells=sshp,
+                               buys=bshp)
+
+    return _ProvideLiquidity

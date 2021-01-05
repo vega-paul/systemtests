@@ -1,6 +1,7 @@
 import json
 import requests
 import time
+import pytest
 from CoreTesting import conftest
 
 
@@ -96,10 +97,12 @@ def test_Markets_Accounts():
             assert False, 'No assets from GraphQL query'
 
 
+@pytest.mark.gql
 def test_NewMarketProposal(
         wallet_create_auth, GetRandomBuiltInAssetId,
         DepositAsset, prepare_submit_new_market_proposal,
-        rest_sign_submit_tnx, prepare_vote, get_proposal_by_ref):
+        rest_sign_submit_tnx, subscribe_proposals,
+        prepare_submit_vote, get_proposal_by_ref):
     """
     Submits, votes and enacts new market proposal via Rest/GraphQL
     """
@@ -116,7 +119,8 @@ def test_NewMarketProposal(
     r = get_proposal_by_ref(ref)
     assert r.json()['data']['proposal']['state'] == 'Open'
     pid = r.json()['data']['proposal']['id']
-    prepare_vote(ref, "YES", pubKey, pid)
-    time.sleep(9)
+    prepare_submit_vote(ref, "YES", pubKey, pid)
+    subscribe_proposals()
+    time.sleep(2)
     r = get_proposal_by_ref(ref)
     assert r.json()['data']['proposal']['state'] == 'Enacted'

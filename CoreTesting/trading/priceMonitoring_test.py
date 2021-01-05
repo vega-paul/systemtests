@@ -119,8 +119,7 @@ async def test_TriggerBreachNonPersistentOrder(
     """
     Both triggers have been hit and auction is extended.
     """
-    mdata = GetMarketData(pytest.MarketID_Enacted)
-    # print(mdata)
+
     oref = Limit_Order_Submit(
         market=pytest.MarketID_Enacted, size=1, side='Sell',
         price=99844,
@@ -182,8 +181,8 @@ async def test_TriggerBreachNonPersistentOrder(
     assert ((conftest.txferTypeStrD.get('LiqPayFee'), 15044) in txfrList)
     # allevts = EBusGetAllEvents(auct_ebus)
     # print(allevts)
-    mdata = GetMarketData(pytest.MarketID_Enacted)
-    print(mdata)
+    # mdata = GetMarketData(pytest.MarketID_Enacted)
+    # print(mdata)
 
 
 @pytest.mark.asyncio

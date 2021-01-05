@@ -1,7 +1,9 @@
 import datetime
 import pytest
 import requests
+import time
 from CoreTesting import conftest
+from graphql_client import GraphQLClient
 
 
 class RestClient(object):
@@ -101,8 +103,13 @@ def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
         send_mut = mutation % (pubKey, ref, closingTs, enactTs, assetId)
         r = requests.post(
             conftest.ENVS[conftest.ENV]['gql_node'], json={'query': send_mut})
-        rest_sign_submit_tnx(ref, r.json()["data"].get(
-            'prepareProposal').get('blob'))
+        if r.json()["data"].get('prepareProposal').get('blob'):
+            print("submit tnx")
+            rest_sign_submit_tnx(ref, r.json()["data"].get(
+                'prepareProposal').get('blob'))
+        else:
+            return r.json()
+
     return _prepare_sub_new_market_prop
 
 
@@ -142,7 +149,7 @@ def get_proposal_by_ref():
 
 
 @pytest.fixture(scope='module')
-def prepare_vote(rest_sign_submit_tnx):
+def prepare_submit_vote(rest_sign_submit_tnx):
     def _prepare_vote(trader, voteval, pubKey, prop_id):
         mutation = '''
             mutation {
@@ -160,3 +167,42 @@ def prepare_vote(rest_sign_submit_tnx):
             'prepareVote').get('blob'))
 
     return _prepare_vote
+
+
+@pytest.fixture(scope='module')
+def subscribe_proposals(rest_sign_submit_tnx):
+    def _subscribe_proposals():
+        url = 'ws://' + \
+              conftest.ENVS[conftest.ENV]['gql_node'].replace('http://', '')
+        ws = GraphQLClient(url)
+
+        def callback(_id, data):
+            # print(f"data: {data}")
+            if data['payload']['data']['proposals'] is not None:
+                assert data['payload']['data']['proposals']['id'] is not None
+                assert data['payload']['data']['proposals']['reference'] \
+                       is not None
+
+        sub = '''
+        subscription {
+            proposals {
+                id
+                reference
+                party {
+                    id
+                }
+                yesVotes {
+                     value
+                }
+                noVotes {
+                    value
+                }
+            }
+        }
+            '''
+        sub_id = ws.subscribe(sub, callback=callback)
+        time.sleep(8)
+        ws.stop_subscribe(sub_id)
+        ws.close()
+
+    return _subscribe_proposals

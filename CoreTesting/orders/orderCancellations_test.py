@@ -1206,7 +1206,6 @@ def test_CancelRejectMarketOrd_InsufficientFees(
                  kind='Market')
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2771")
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-3], 'GTC', 'bestBidPrice',
      -20, 'bestStaticBidPrice',

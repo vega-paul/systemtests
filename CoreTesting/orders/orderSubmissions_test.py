@@ -174,6 +174,142 @@ def test_TimeExpireParkedPeggedOrder(Pegged_Order_Submit, Verify_Order,
                  )
 
 
+@pytest.mark.parametrize(
+    'order_param',
+    (
+            [5, 'Sell', traders[1], 'GTC',
+             'midPrice', 500, 'staticMidPrice', -6],
+    ),
+    indirect=True
+)
+def test_ParkUnParkFillPeggedOrder(Pegged_Order_Submit, Verify_Order,
+                                   Get_Order_ById, CheckOrderOnStream,
+                                   order_param, GetMarketData,
+                                   Limit_Order_Submit):
+    """
+    Check that Pegged orders are getting Parked and Unparked
+    and Filledas the reference price changes.
+    """
+    expireAt = None
+    if order_param[3] == 'GTT':
+        expireAt = 60
+
+    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=order_param[0],
+                               side=order_param[1],
+                               trader=order_param[2],
+                               tforce=order_param[3],
+                               pegRef=order_param[4],
+                               pegOffset=order_param[5],
+                               expireInSecs=expireAt)
+    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                               trader=order_param[2],
+                               size=order_param[0],
+                               side=order_param[1],
+                               price=0,
+                               status='Parked',
+                               ordRef=oref,
+                               tforce=order_param[3],
+                               ordtype='Limit',
+                               )
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=20,
+                       price=1250 + order_param[5],
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=20,
+                       price=1100 - order_param[5],
+                       side='Buy',
+                       trader=traders[2],
+                       tforce='GTC',
+                       )
+    time.sleep(4)
+    order = Get_Order_ById(ordId)
+    Verify_Order(order, marketId=pytest.MrktID_Enacted,
+                 partyId=order_param[2],
+                 size=order_param[0],
+                 side=order_param[1],
+                 price=1675,
+                 status='Active',
+                 tif=order_param[3],
+                 kind='Limit',
+                 )
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=20,
+                       price=1150 + order_param[5],
+                       side='Buy',
+                       trader=traders[2],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=40,
+                       price=1100 - order_param[5],
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC',
+                       )
+    time.sleep(4)
+    order = Get_Order_ById(ordId)
+    Verify_Order(order, marketId=pytest.MrktID_Enacted,
+                 partyId=order_param[2],
+                 size=order_param[0],
+                 side=order_param[1],
+                 price=0,
+                 status='Parked',
+                 tif=order_param[3],
+                 kind='Limit',
+                 )
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=40,
+                       price=1250 + order_param[5],
+                       side='Buy',
+                       trader=traders[2],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=25,
+                       price=1300 + order_param[5],
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=20,
+                       price=2000 + order_param[5],
+                       side='Buy',
+                       trader=traders[2],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=25,
+                       price=2275,
+                       side='Buy',
+                       trader=traders[2],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=35,
+                       price=1750,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC',
+                       )
+    time.sleep(3)
+    order = Get_Order_ById(ordId)
+    Verify_Order(order, marketId=pytest.MrktID_Enacted,
+                 partyId=order_param[2],
+                 size=order_param[0],
+                 side=order_param[1],
+                 price=2275,
+                 status='Filled',
+                 tif=order_param[3],
+                 kind='Limit',
+                 )
+
+
 def test_ActiveGTCOrder(rp_logger, CheckOrderOnStream,
                         Limit_Order_Submit,
                         AssertMarkPrice,
@@ -1740,12 +1876,12 @@ async def test_CloseOutPeggedOrders(Limit_Order_Submit,
                                        (190000, 2000)],
                          indirect=True)
 @pytest.mark.asyncio
-def test_EstimateFeesOnOrders(
+def test_EstimateFeesPersistentOrders(
         GetInfraAccountBal, GetFeeFactorForMarket,
         EstimateOrderFees, VegaOrder, param_req):
     """
-    User wants to find out the fees before submitting
-    an order. Calling EstimateFee method calculates the
+    User wants to find out the fees on Persistent orders.
+    Calling EstimateFee method should calculate the
     correct fees.
     """
     infrBalStart = GetInfraAccountBal(pytest.AssetID_Enacted)
@@ -1770,6 +1906,41 @@ def test_EstimateFeesOnOrders(
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infrBalStart, infrBal)
     # assert infrBal == str(1457), \
     #     "InfrafeeAcc Bal. expected: {} Got: {}".format(1457, infrBal)
+
+
+@pytest.mark.skip
+@pytest.mark.parametrize('param_req',
+                         [(65000, 7, 'Buy', 'bestBidPrice', -500),
+                          (5000, 12, 'Sell', 'bestOfferPrice', 500),
+                          ],
+                         indirect=True)
+@pytest.mark.asyncio
+def test_EstimateFeesPeggedOrders(
+        GetInfraAccountBal, GetFeeFactorForMarket,
+        EstimateOrderFees, VegaOrder, param_req):
+    """
+    User wants to find out the fees on Pegged orders.
+    Calling EstimateFee method should calculate the
+    correct fees.
+    """
+
+    (Mfee, Lfee, Ifee) = GetFeeFactorForMarket(
+        pytest.MrktID_Enacted)
+    if not Mfee and not Lfee and not Ifee:
+        assert False, "Couldn't get fees for the market: {}".format(
+            pytest.MrktID_Enacted
+        )
+    # mkrFee = str(math.ceil((float(Mfee * param_req[0] * param_req[1]))))
+    # infraFee = str(math.ceil(float(Ifee * param_req[0] * param_req[1])))
+    # liqFee = str(math.ceil(float(Lfee * param_req[0] * param_req[1])))
+    vo = VegaOrder(marketId=pytest.MrktID_Enacted,
+                   price=param_req[0],
+                   size=param_req[1],
+                   side=param_req[2],
+                   pegRef=param_req[3],
+                   pegOff=param_req[4])
+    fees = EstimateOrderFees(vo)
+    print(fees)
 
 
 @pytest.mark.parametrize('param_req', [(65000, 7, 'GTC', 'Buy', 'Limit',
@@ -2284,18 +2455,19 @@ async def test_PartiallyFilledPeggedOrder(
 
 
 @pytest.mark.parametrize("order_param", [
-    (1, 'Buy', traders[1], 'GTC', 'bestBidPrice',
+    (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
      -20, 'bestStaticBidPrice',
-     1, 'Sell', traders[2], 'GTC', 'bestOfferPrice',
+     1, 'Sell', traders[-1], 'GTC', 'bestOfferPrice',
      10, 'bestStaticOfferPrice'),
 ],
                          indirect=True)
 def test_RepriceParkedPeggedOrder(Pegged_Order_Submit, Verify_Order,
                                   Get_Order_ById, CheckOrderOnStream,
                                   order_param, Limit_Order_Submit,
-                                  GetMarketData):
+                                  GetMarketData, GetOrdersByParty):
     """
     Reprice large number of Pegged orders.
+    Check that the version number is not updated.
     """
     for i in range(0, 50):
         oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
@@ -2360,3 +2532,9 @@ def test_RepriceParkedPeggedOrder(Pegged_Order_Submit, Verify_Order,
                            trader=order_param[9],
                            tforce=order_param[10]
                            )
+    time.sleep(3)
+    jsons = GetOrdersByParty(traders[-1])
+    if not jsons['orders']:
+        assert False, "Expected orders but got none"
+    for i in range(0, len(jsons['orders'])):
+        assert jsons['orders'][i]['version'] == '1'
