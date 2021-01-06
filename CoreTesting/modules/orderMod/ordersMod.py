@@ -799,7 +799,7 @@ def OrderVersions_ById(grpc_stub_trd_data):
 @pytest.fixture(scope='module')
 def OrderHasAllFields():
     def _OrderHasAllFields(order):
-        print(order)
+        # print(order)
         assert order['order'].get('id'), 'No Order ID'
         assert order['order'].get('marketID'), 'No MarketId in Order'
         assert order['order'].get('partyID'), 'No PartyId in order'
@@ -912,7 +912,7 @@ def EstimateOrderMargins(grpc_stub_trd_data):
             jsons = json.loads(
                 MessageToJson(
                     response, including_default_value_fields=True))
-            print(jsons)
+            # print(jsons)
             return jsons
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.INTERNAL or \

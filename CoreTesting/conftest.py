@@ -593,7 +593,7 @@ def mdepth_sub(marketId, grpc_stub_trd_data):
     mdepth_sub_req = trd.MarketDepthSubscribeRequest(
         marketID=marketId)
     return grpc_stub_trd_data.MarketDepthSubscribe(
-        mdepth_sub_req, timeout=20)
+        mdepth_sub_req, timeout=5)
 
 
 @pytest.mark.asyncio

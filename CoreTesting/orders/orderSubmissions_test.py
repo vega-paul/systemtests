@@ -174,6 +174,7 @@ def test_TimeExpireParkedPeggedOrder(Pegged_Order_Submit, Verify_Order,
                  )
 
 
+@pytest.mark.asyncio
 @pytest.mark.parametrize(
     'order_param',
     (
@@ -182,18 +183,22 @@ def test_TimeExpireParkedPeggedOrder(Pegged_Order_Submit, Verify_Order,
     ),
     indirect=True
 )
-def test_ParkUnParkFillPeggedOrder(Pegged_Order_Submit, Verify_Order,
-                                   Get_Order_ById, CheckOrderOnStream,
-                                   order_param, GetMarketData,
-                                   Limit_Order_Submit):
+async def test_ParkUnParkFillPeggedOrder(
+        grpc_stub_trd_data, GetOrderslListFromEBus,
+        Pegged_Order_Submit, Verify_Order,
+        Get_Order_ById, CheckOrderOnStream,
+        order_param, EBusGetAllEvents, GetMarketData,
+        Limit_Order_Submit, MarketDepthStream):
     """
-    Check that Pegged orders are getting Parked and Unparked
-    and Filledas the reference price changes.
+    Check that Pegged orders are getting Parked, Unparked
+    and Filled as the reference price changes.
     """
     expireAt = None
     if order_param[3] == 'GTT':
         expireAt = 60
-
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ORDER]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=25)
     oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
                                size=order_param[0],
                                side=order_param[1],
@@ -298,6 +303,190 @@ def test_ParkUnParkFillPeggedOrder(Pegged_Order_Submit, Verify_Order,
                        tforce='GTC',
                        )
     time.sleep(3)
+    order = Get_Order_ById(ordId)
+    Verify_Order(order, marketId=pytest.MrktID_Enacted,
+                 partyId=order_param[2],
+                 size=order_param[0],
+                 side=order_param[1],
+                 price=2275,
+                 status='Filled',
+                 tif=order_param[3],
+                 kind='Limit',
+                 )
+    evts = EBusGetAllEvents(ebus)
+    peggedOrdList = GetOrderslListFromEBus(eventsList=evts,
+                                           orderId=ordId)
+    assert len([x for x in peggedOrdList if (
+            x[0]['status'] == 'STATUS_PARKED')]) == 2
+    assert len([x for x in peggedOrdList if (
+            x[0]['status'] == 'STATUS_ACTIVE')]) == 3
+    assert len([x for x in peggedOrdList if (
+            x[0]['status'] == 'STATUS_FILLED')]) == 1
+
+
+@pytest.mark.park
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    'order_param',
+    (
+            [5, 'Sell', traders[1], 'GTC',
+             'midPrice', 500, 'staticMidPrice', -6],
+    ),
+    indirect=True
+)
+async def test_MDepthParkUnParkFillPeggedOrder(
+        grpc_stub_trd_data, GetOrderslListFromEBus,
+        Pegged_Order_Submit, Verify_Order,
+        Get_Order_ById, CheckOrderOnStream,
+        order_param, EBusGetAllEvents, GetMarketData,
+        Limit_Order_Submit, MarketDepthStream):
+    """
+    Check that Pegged orders are getting Parked, Unparked
+    and Filled as the reference price changes and that
+    market depth is getting updated.
+    """
+    expireAt = None
+    if order_param[3] == 'GTT':
+        expireAt = 60
+
+    mdstrm = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        conftest.mdepth_sub,
+                        pytest.MrktID_Enacted,
+                        grpc_stub_trd_data)
+    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=order_param[0],
+                               side=order_param[1],
+                               trader=order_param[2],
+                               tforce=order_param[3],
+                               pegRef=order_param[4],
+                               pegOffset=order_param[5],
+                               expireInSecs=expireAt)
+    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                               trader=order_param[2],
+                               size=order_param[0],
+                               side=order_param[1],
+                               price=0,
+                               status='Parked',
+                               ordRef=oref,
+                               tforce=order_param[3],
+                               ordtype='Limit',
+                               )
+    MarketDepthStream(mdstrm)
+    mdstrm = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        conftest.mdepth_sub,
+                        pytest.MrktID_Enacted,
+                        grpc_stub_trd_data)
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=20,
+                       price=1250 + order_param[5],
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=20,
+                       price=1100 - order_param[5],
+                       side='Buy',
+                       trader=traders[2],
+                       tforce='GTC',
+                       )
+    selldepth = {'price': 1675, 'numberOfOrders': 1,
+                 'volume': 5}
+    MarketDepthStream(mdstrm, sdepth=selldepth)
+    time.sleep(4)
+    order = Get_Order_ById(ordId)
+    Verify_Order(order, marketId=pytest.MrktID_Enacted,
+                 partyId=order_param[2],
+                 size=order_param[0],
+                 side=order_param[1],
+                 price=1675,
+                 status='Active',
+                 tif=order_param[3],
+                 kind='Limit',
+                 )
+    mdstrm = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        conftest.mdepth_sub,
+                        pytest.MrktID_Enacted,
+                        grpc_stub_trd_data)
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=20,
+                       price=1150 + order_param[5],
+                       side='Buy',
+                       trader=traders[2],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=40,
+                       price=1100 - order_param[5],
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC',
+                       )
+    MarketDepthStream(mdstrm)
+    time.sleep(4)
+    order = Get_Order_ById(ordId)
+    Verify_Order(order, marketId=pytest.MrktID_Enacted,
+                 partyId=order_param[2],
+                 size=order_param[0],
+                 side=order_param[1],
+                 price=0,
+                 status='Parked',
+                 tif=order_param[3],
+                 kind='Limit',
+                 )
+    mdstrm = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        conftest.mdepth_sub,
+                        pytest.MrktID_Enacted,
+                        grpc_stub_trd_data)
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=40,
+                       price=1250 + order_param[5],
+                       side='Buy',
+                       trader=traders[2],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=25,
+                       price=1300 + order_param[5],
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC',
+                       )
+    selldepth = {'price': 2275, 'numberOfOrders': 1,
+                 'volume': 5}
+    MarketDepthStream(mdstrm, sdepth=selldepth)
+    mdstrm = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        conftest.mdepth_sub,
+                        pytest.MrktID_Enacted,
+                        grpc_stub_trd_data)
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=20,
+                       price=2000 + order_param[5],
+                       side='Buy',
+                       trader=traders[2],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=25,
+                       price=2275,
+                       side='Buy',
+                       trader=traders[2],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=35,
+                       price=1750,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC',
+                       )
+    # MarketDepthStream(mdstrm)
+    time.sleep(4)
     order = Get_Order_ById(ordId)
     Verify_Order(order, marketId=pytest.MrktID_Enacted,
                  partyId=order_param[2],

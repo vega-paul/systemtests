@@ -5,7 +5,7 @@ from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
 from CoreTesting import conftest, exceptionHandler
 import time
-from proto import events_pb2 as events
+from proto import events_pb2 as events, vega_pb2
 from proto.api import (
     trading as trd
 )
@@ -782,33 +782,43 @@ def CheckMrktDataStream(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
-def MarketDepthStream(grpc_stub_trd_data):
-    def _MarketDepth(md_strm
+def MarketDepthStreamCheck():
+    def _MarketDepthLoop(actdepth, expdepth):
+        if actdepth.price \
+                == expdepth['price'] and \
+                actdepth.numberOfOrders \
+                == expdepth['numberOfOrders'] and \
+                actdepth.volume \
+                == expdepth['volume']:
+            return True
+        return False
+
+    return _MarketDepthLoop
+
+
+@pytest.fixture(scope='module')
+def MarketDepthStream(grpc_stub_trd_data, MarketDepthStreamCheck):
+    def _MarketDepth(md_strm, bdepth=None,
+                     sdepth=None
                      ):
+        slist = []
+        blist = []
         try:
             for md in md_strm:
-                # trades = t.trades
-                # for trade in trades:
-                #     if bmkrFee:
-                #         assert bmkrFee == trade.buyerFee.makerFee
-                #     if binfraFee:
-                #         assert binfraFee == \
-                #                trade.buyerFee.infrastructureFee
-                #     if bliqFee:
-                #         assert bliqFee == \
-                #                trade.buyerFee.liquidityFee
-                #     if smkrFee:
-                #         assert smkrFee == trade.sellerFee.makerFee
-                #     if sinfraFee:
-                #         assert sinfraFee == \
-                #                trade.sellerFee.infrastructureFee
-                #     if sliqFee:
-                #         assert sliqFee == \
-                #                trade.sellerFee.liquidityFee
-                print(md)
-                assert False
+                if md.sell and sdepth:
+                    for i in range(len(md.sell)):
+                        slist.append(MarketDepthStreamCheck(
+                            md.sell[i], sdepth))
+                if md.buy and bdepth:
+                    for i in range(len(md.buy)):
+                        blist.append(MarketDepthStreamCheck(
+                            md.buy[i], bdepth))
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                if sdepth:
+                    assert any(slist) is True
+                if bdepth:
+                    assert any(bdepth) is True
                 return None
         return None
 
@@ -918,6 +928,25 @@ def GetTxfrBalListFromEBus():
                    "BUS_EVENT_TYPE_TRANSFER_RESPONSES found"
 
     return _FindTxfrBalInEBus
+
+
+@pytest.fixture(scope='module')
+def GetOrderslListFromEBus():
+    def _FindOrdersInEBus(eventsList=None, orderId=None,
+                          ):
+        ordList = []
+        ordEvtsList = [x for x in eventsList if x.type ==
+                       events.BusEventType.BUS_EVENT_TYPE_ORDER]
+        if ordEvtsList:
+            for i in range(len(ordEvtsList)):
+                if ordEvtsList[i].order.id == orderId:
+                    ordList.append(({'status': vega_pb2.Order.Status.Name(
+                            ordEvtsList[i].order.status)},
+                                    {'version': ordEvtsList[i].order.version}
+                    ))
+        return ordList
+
+    return _FindOrdersInEBus
 
 
 @pytest.fixture(scope='module')
