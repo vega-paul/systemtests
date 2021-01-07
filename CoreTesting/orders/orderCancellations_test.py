@@ -1375,3 +1375,59 @@ def test_CancelMultiActivePeggedForTrader(
         assert jsons['orders'][i]['status'] == conftest.statusStrD.get(
             'Cancelled') or jsons['orders'][i]['status'] == \
                conftest.statusStrD.get('Stopped')
+
+
+@pytest.mark.parametrize(
+    'order_param',
+    (
+            [2, 'Sell', traders[2], 'GTC',
+             'bestOfferPrice', 3000, 'bestStaticOfferPrice'],
+    ),
+    indirect=True
+)
+def test_ParkActiveRefExpirePegged(Pegged_Order_Submit, Verify_Order,
+                                   Get_Order_ById, CheckOrderOnStream,
+                                   order_param, GetMarketData,
+                                   Limit_Order_Submit):
+    """
+    Check Active Pegged orders gets Parked when reference
+    order expires.
+    """
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=10,
+                       price=25000,
+                       side='Sell',
+                       trader=traders[2],
+                       tforce='GTT',
+                       expireInSecs=6)
+    expectedPrice = 25000 + order_param[5]
+
+    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=order_param[0],
+                               side=order_param[1],
+                               trader=order_param[2],
+                               tforce=order_param[3],
+                               pegRef=order_param[4],
+                               pegOffset=order_param[5]
+                               )
+    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                               trader=order_param[2],
+                               size=order_param[0],
+                               side=order_param[1],
+                               price=expectedPrice,
+                               status='Active',
+                               ordRef=oref,
+                               tforce=order_param[3],
+                               ordtype='Limit',
+                               )
+    time.sleep(7)
+    order = Get_Order_ById(ordId)
+    Verify_Order(order, marketId=pytest.MrktID_Enacted,
+                 partyId=order_param[2],
+                 size=order_param[0],
+                 side=order_param[1],
+                 price=0,
+                 status='Parked',
+                 tif=order_param[3],
+                 kind='Limit',
+                 )

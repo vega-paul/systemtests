@@ -124,7 +124,7 @@ def test_Markets(rp_logger, grpc_stub_trd_data):
         rp_logger.info("Step2. Iterate through the Markets and validate"
                        "data structure")
         for i in range(0, len(jsons['markets'])):
-            print(jsons['markets'][i])
+            # print(jsons['markets'][i])
             assert ('id' in jsons['markets'][i])
             assert ('tradableInstrument' in
                     jsons['markets'][i])
@@ -136,8 +136,8 @@ def test_Markets(rp_logger, grpc_stub_trd_data):
                     jsons['markets'][i]['tradableInstrument']['instrument'])
             assert ('name' in
                     jsons['markets'][i]['tradableInstrument']['instrument'])
-            assert ('quoteName' in
-                    jsons['markets'][i]['tradableInstrument']['instrument'])
+            # assert ('quoteName' in
+            #         jsons['markets'][i]['tradableInstrument']['instrument'])
             assert ('metadata' in
                     jsons['markets'][i]['tradableInstrument']['instrument'])
             assert (int(jsons['markets'][i]['tradableInstrument']
@@ -147,7 +147,7 @@ def test_Markets(rp_logger, grpc_stub_trd_data):
             assert ('maturity' in
                     jsons['markets'][i]['tradableInstrument']
                     ['instrument']['future'])
-            assert ('asset' in
+            assert ('settlementAsset' in
                     jsons['markets'][i]['tradableInstrument']
                     ['instrument']['future'])
             assert ('ethereumEvent'
