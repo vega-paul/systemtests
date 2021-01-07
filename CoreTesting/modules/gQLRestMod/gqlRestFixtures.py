@@ -68,11 +68,11 @@ def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
                            openingAuctionDurationSecs: 1,
                            instrument:{
                                         name: "Futures System-test Market",
-                                        code: "CRYPTO:Forever",                                        
+                                        code: "CRYPTO:Forever",
                                         futureProduct:{
                                            maturity:"2021-12-31T23:59:59Z",
                                            settlementAsset: "%s",
-                                           quoteName: "QNAME",
+                                           quoteName: "QNAME"
                                           }
                            }
                            decimalPlaces: 5,

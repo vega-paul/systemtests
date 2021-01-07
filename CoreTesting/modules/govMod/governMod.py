@@ -312,7 +312,7 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                 maturity=f_maturity,
                 # '2020-08-30T22:59:59Z',
                 asset=f_asset,
-                quoteName=ins_quote # 'VUSD',
+                quoteName=ins_quote
             )
         else:
             fut = None
@@ -341,8 +341,6 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                         instrument=gov.InstrumentConfiguration(
                             code=ins_code,  # 'CRYPTO:GBPUSD/AUG20',
                             name=ins_name,  # 'Aug 2020 GBP vs USD future',
-                            # baseName=ins_base,  # 'GBP',
-                              # 'USD',
                             future=fut),
                         logNormal=mrkt.LogNormalRiskModel(
                             riskAversionParameter=rmod_ravp,
