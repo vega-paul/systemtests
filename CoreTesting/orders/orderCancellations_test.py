@@ -1377,6 +1377,7 @@ def test_CancelMultiActivePeggedForTrader(
                conftest.statusStrD.get('Stopped')
 
 
+@pytest.mark.skip("WIP")
 @pytest.mark.parametrize(
     'order_param',
     (
@@ -1385,13 +1386,13 @@ def test_CancelMultiActivePeggedForTrader(
     ),
     indirect=True
 )
-def test_ParkActiveRefExpirePegged(Pegged_Order_Submit, Verify_Order,
-                                   Get_Order_ById, CheckOrderOnStream,
-                                   order_param, GetMarketData,
-                                   Limit_Order_Submit):
+def test_ParkActivePeggedRefCancelled(Pegged_Order_Submit, Verify_Order,
+                                      Get_Order_ById, CheckOrderOnStream,
+                                      order_param, GetMarketData,
+                                      Limit_Order_Submit, Cancel_Order):
     """
     Check Active Pegged orders gets Parked when reference
-    order expires.
+    order is Cancelled.
     """
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=10,
