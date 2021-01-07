@@ -2237,7 +2237,7 @@ async def test_RejectNoMajorityStake(
     ref = conftest.stringRand(15)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
     conftest.walletsPubKeys[ref] = pubKey
-    print("Pubkey is: ", pubKey)
+    # print("Pubkey is: ", pubKey)
     DepositAsset(partyId=ref,
                  pubKey=pubKey,
                  assetId='VOTE',

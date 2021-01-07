@@ -212,7 +212,8 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
             fut = gov.FutureProduct(
                 maturity=f_maturity,
                 # '2020-08-30T22:59:59Z',
-                asset=f_asset)
+                settlementAsset=f_asset,
+                quoteName=ins_quote)
         else:
             fut = None
         if tmode == 'Continuous':
@@ -236,7 +237,7 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                             name=ins_name,
                             # ins_name,  # 'Aug 2020 GBP vs USD future',
                             # baseName=ins_base,  # 'GBP',
-                            quoteName=ins_quote,  # 'USD',
+                            # 'USD',
                             future=fut),  # 'VUSD',
                         logNormal=mrkt.LogNormalRiskModel(
                             riskAversionParameter=rmod_ravp,

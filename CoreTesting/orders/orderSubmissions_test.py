@@ -2447,7 +2447,7 @@ def test_TimeExpireActivePeggedOrder(Pegged_Order_Submit, Verify_Order,
                                tforce=order_param[3],
                                ordtype='Limit',
                                )
-    time.sleep(expireAt + 1)
+    time.sleep(expireAt + 3)
     order = Get_Order_ById(ordId)
     Verify_Order(order, marketId=pytest.MrktID_Enacted,
                  partyId=order_param[2],

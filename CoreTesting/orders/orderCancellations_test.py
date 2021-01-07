@@ -1366,7 +1366,6 @@ def test_CancelMultiActivePeggedForTrader(
                            tforce=order_param[10],
                            ordtype='Limit',
                            )
-
     Cancel_Order(trader=traders[-3])
     time.sleep(6)
     jsons = GetOrdersByParty(traders[-3])
