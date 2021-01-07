@@ -1377,7 +1377,6 @@ def test_CancelMultiActivePeggedForTrader(
                conftest.statusStrD.get('Stopped')
 
 
-@pytest.mark.skip("WIP")
 @pytest.mark.parametrize(
     'order_param',
     (
@@ -1394,13 +1393,22 @@ def test_ParkActivePeggedRefCancelled(Pegged_Order_Submit, Verify_Order,
     Check Active Pegged orders gets Parked when reference
     order is Cancelled.
     """
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=10,
-                       price=25000,
-                       side='Sell',
-                       trader=traders[2],
-                       tforce='GTT',
-                       expireInSecs=6)
+    oref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                              size=10,
+                              price=25000,
+                              side='Sell',
+                              trader=traders[2],
+                              tforce='GTT',
+                              expireInSecs=60)
+    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                               trader=traders[2],
+                               size=10,
+                               side='Sell',
+                               status='Active',
+                               ordRef=oref,
+                               tforce='GTT',
+                               ordtype='Limit',
+                               )
     expectedPrice = 25000 + order_param[5]
 
     oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
@@ -1411,18 +1419,22 @@ def test_ParkActivePeggedRefCancelled(Pegged_Order_Submit, Verify_Order,
                                pegRef=order_param[4],
                                pegOffset=order_param[5]
                                )
-    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                               trader=order_param[2],
-                               size=order_param[0],
-                               side=order_param[1],
-                               price=expectedPrice,
-                               status='Active',
-                               ordRef=oref,
-                               tforce=order_param[3],
-                               ordtype='Limit',
-                               )
-    time.sleep(7)
-    order = Get_Order_ById(ordId)
+    ordId_1 = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                                 trader=order_param[2],
+                                 size=order_param[0],
+                                 side=order_param[1],
+                                 price=expectedPrice,
+                                 status='Active',
+                                 ordRef=oref,
+                                 tforce=order_param[3],
+                                 ordtype='Limit',
+                                 )
+
+    time.sleep(3)
+    Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[2],
+                 orderId=ordId)
+    time.sleep(3)
+    order = Get_Order_ById(ordId_1)
     Verify_Order(order, marketId=pytest.MrktID_Enacted,
                  partyId=order_param[2],
                  size=order_param[0],

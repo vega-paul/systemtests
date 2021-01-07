@@ -311,7 +311,7 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
             fut = gov.FutureProduct(
                 maturity=f_maturity,
                 # '2020-08-30T22:59:59Z',
-                asset=f_asset,
+                settlementAsset=f_asset,
                 quoteName=ins_quote
             )
         else:

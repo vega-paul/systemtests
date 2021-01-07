@@ -748,12 +748,7 @@ def test_AmendPricePartiallyFilledGTCOrder(CheckOrderOnStream,
     User amends the price of the PartiallyFilled
     order. Order is successfully amended.
     """
-    # request = trd.MarketDepthRequest(marketID=pytest.MrktID_Enacted,
-    #                                  )
-    # response = grpc_stub_trd_data.MarketDepth(request)
-    # jsons = json.loads(
-    #     MessageToJson(response, including_default_value_fields=True))
-    # print(jsons)
+
     ord_ref = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=15,
                                  price=20,
                                  side='Buy',
