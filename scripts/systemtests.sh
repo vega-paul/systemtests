@@ -335,8 +335,7 @@ init_vegatendermint() {
       "market.fee.factors.makerFee": "0.004",
       "market.initialMarkPrice": "1",
       "market.margin.scalingFactors": "{\"searchLevel\": 1.1, \"initialMargin\": 1.2, \"collateralRelease\": 1.4}",
-      "market.monitor.price.updateFrequency": "1s",
-      # "blockchains.ethereumConfig": "{\"networkId\": \"3\", \"bridgeAddress\": \"0x7EC8e6C3b49C201059B1b4437a6Cf30DB6a99F9C\", \"confirmations\": 2}"
+      "market.monitor.price.updateFrequency": "1s"
     }
   }
 }
