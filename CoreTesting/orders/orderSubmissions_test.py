@@ -1622,7 +1622,8 @@ async def test_OrderStoppedCloseoutLargePriceChange(
     #                           ordtype='Limit') is not None
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2769")
+# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2769")
+@pytest.mark.cls
 @pytest.mark.asyncio
 async def test_CloseOutPeggedOrders(Limit_Order_Submit,
                                     Market_Order_Submit, GetPartyAccountBal,

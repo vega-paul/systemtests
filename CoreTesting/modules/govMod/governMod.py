@@ -12,7 +12,7 @@ from proto import (
 from proto import (
     governance as gov,
     markets as mrkt,
-    assets
+    vega, assets
 )
 from google.protobuf.json_format import MessageToJson
 from proto.api import (
@@ -158,6 +158,65 @@ def NewAsset(grpc_stub_trd_data,
         return prop_id
 
     return _NewAsset
+
+
+@pytest.fixture(scope='module')
+def UpdateNetworkParam(UpdateNetworkParam_Chain_Submission,
+                       GetNewMarketIdFromPropStream, grpc_stub_trd_data,
+                       Vote_Proposal_Chain_Submission,
+                       Vote_Registered_Proposal,
+                       CheckFinalProposalState):
+    @pytest.mark.asyncio
+    async def _UpdateNetworkParam(proposer, voter,
+                                  closeTimeOffset=10,
+                                  enactTimeOffset=12,
+                                  voteVal='Y', state='Enacted',
+                                  keyChange=None, valChange=None
+                                  ):
+        evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
+                          events.BusEventType.BUS_EVENT_TYPE_VOTE]
+        ebus = await conftest.events_bus_sub(
+            grpc_stub_trd_data, evtBusTypeList)
+        ref = conftest.stringRand(15)
+        print("Update Network Param Proposal - Reference: {}".format(ref))
+        UpdateNetworkParam_Chain_Submission(
+            trader=proposer,
+            ref=ref,
+            closeTimeOffSec=closeTimeOffset,
+            enactTimeOffSec=enactTimeOffset,
+            validTimeOffSec=8,
+            key=keyChange, val=valChange
+        )
+        if state == 'Rejected':
+            prop_id = GetNewMarketIdFromPropStream(
+                stream=ebus,
+                ref=ref,
+                state='Rejected')
+            return prop_id
+        prop_id = GetNewMarketIdFromPropStream(
+            stream=ebus,
+            ref=ref,
+            state='Open')
+        if state == 'Open':
+            return prop_id
+        assert Vote_Proposal_Chain_Submission(None,
+                                              trader=voter,
+                                              propID=prop_id,
+                                              voteYN=voteVal)
+        assert Vote_Registered_Proposal(ebus,
+                                        trader=voter,
+                                        propID=prop_id,
+                                        voteYN=voteVal)
+        assert GetNewMarketIdFromPropStream(
+            stream=ebus,
+            ref=ref,
+            state=state) is not None
+
+        print("{} Proposal with Id: {}".format(state, prop_id))
+        # ebus.cancel()
+        return prop_id
+
+    return _UpdateNetworkParam
 
 
 @pytest.fixture(scope='module')
@@ -321,11 +380,6 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                 tickSize=str(tickSize))
         else:
             mode = None
-        # if tmode == 'Continuous':
-        #     trdm = mrkt.ContinuousTrading(
-        #         tickSize=str(tickSize))
-        # else:
-        #     trdm = None
         request = trd.PrepareProposalRequest(
             partyID=conftest.walletsPubKeys[trader],
             # reference=stringRand(15),
@@ -373,6 +427,58 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
         assert errMsg in str(e_info.value)
 
     return _Exception_NewMarket_Proposal
+
+
+@pytest.fixture(scope='module')
+def UpdateNetworkParam_Chain_Submission(grpc_stub_trd,
+                                        grpc_stub_trd_data,
+                                        wallet_sign_submit_tnx,
+                                        ):
+    def _NetworkParameter_Chain_Submission(trader,
+                                           ref,
+                                           closeTimeOffSec,
+                                           enactTimeOffSec,
+                                           validTimeOffSec,
+                                           key,
+                                           val
+                                           ):
+
+        if trader not in conftest.walletsPubKeys:
+            pubKey = binascii.b2a_hex(os.urandom(64))
+        else:
+            pubKey = conftest.walletsPubKeys[trader]
+        request = trd.PrepareProposalRequest(
+            partyID=pubKey,
+            proposal=gov.ProposalTerms(
+                closingTimestamp=calendar.timegm(
+                    time.gmtime()) + closeTimeOffSec,
+                enactmentTimestamp=calendar.timegm(
+                    time.gmtime()) + enactTimeOffSec,
+                validationTimestamp=calendar.timegm(
+                    time.gmtime()) + validTimeOffSec,
+                updateNetworkParameter=gov.UpdateNetworkParameter(
+                    changes=vega.NetworkParameter(Key=key, Value=val)
+                )))
+        if ref:
+            request.reference = ref
+        try:
+            response = grpc_stub_trd.PrepareProposal(request)
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True))
+            assert jsons['blob'] != ''
+            if trader not in conftest.walletsPubKeys:
+                trader = random.choice(list(conftest.walletsPubKeys.keys()))
+            wallet_sign_submit_tnx(trader, response)
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL or \
+                    e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
+
+    return _NetworkParameter_Chain_Submission
 
 
 @pytest.fixture(scope='module')
@@ -856,6 +962,17 @@ def GetNetworkParams(grpc_stub_trd_data):
         return jsons
 
     return _GetNetworkParams
+
+
+@pytest.fixture(scope='module')
+def CheckNetworkParam(GetNetworkParams):
+    def _CheckNetworkParam(key, val):
+        resp = GetNetworkParams()
+        paramVal = [x['Value'] for x in resp['networkParameters']
+                    if x['Key'] == key]
+        assert len(paramVal) > 0, f"Network param not found: {key}"
+        assert val == paramVal[0]
+    return _CheckNetworkParam
 
 
 @pytest.fixture(scope='module')

@@ -15,7 +15,10 @@ preproto:
 	@mkdir -p proto && find "$(VEGACORE)"/proto -maxdepth 1 -name '*.proto' -exec cp '{}' proto/ ';'
 	@mkdir -p proto/api && find "$(VEGACORE)"/proto/api -maxdepth 1 -name '*.proto' -exec cp '{}' proto/api/ ';'
 	@mkdir -p proto/tm && find "$(VEGACORE)"/proto/tm -maxdepth 1 -name '*.proto' -exec cp '{}' proto/tm/ ';'
+	@mkdir -p external/github.com/mwitkow/go-proto-validators && find "$(VEGACORE)"/vendor/github.com/mwitkow/go-proto-validators \
+	 -maxdepth 1 -name '*.proto' -exec cp '{}' external/github.com/mwitkow/go-proto-validators ';'
 	@find proto -name '*.proto' -print0 | xargs -0 sed --in-place -re 's#[ \t]+$$##'
+	@find proto -name '*.proto' -print0 | xargs -0 sed --in-place -e 's#^import "\(\w\+.proto\)"#import "proto/\1"#'
 	@(cd "$(VEGACORE)" && git describe --tags) >proto/from.txt
 
 PYTHON_GENERATED_DIR := .
@@ -24,7 +27,7 @@ PYTHON_GENERATED_DIR := .
 proto:
 	@mkdir -p "$(PYTHON_GENERATED_DIR)"
 	@pipenv --bare install 1>/dev/null 2>&1 && \
-	find proto \
+    find proto \
 		-name '*.proto' | \
 		xargs pipenv run python3 -m grpc_tools.protoc \
 		-I. \

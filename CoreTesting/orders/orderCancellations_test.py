@@ -1380,7 +1380,7 @@ def test_CancelMultiActivePeggedForTrader(
 @pytest.mark.parametrize(
     'order_param',
     (
-            [2, 'Sell', traders[2], 'GTC',
+            [2, 'Sell', traders[0], 'GTC',
              'bestOfferPrice', 3000, 'bestStaticOfferPrice'],
     ),
     indirect=True
@@ -1393,8 +1393,15 @@ def test_ParkActivePeggedRefCancelled(Pegged_Order_Submit, Verify_Order,
     Check Active Pegged orders gets Parked when reference
     order is Cancelled.
     """
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=25,
+                       price=11000 + order_param[5],
+                       side='Buy',
+                       trader=traders[1],
+                       tforce='GTC',
+                       )
     oref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                              size=10,
+                              size=30,
                               price=25000,
                               side='Sell',
                               trader=traders[2],
@@ -1402,7 +1409,7 @@ def test_ParkActivePeggedRefCancelled(Pegged_Order_Submit, Verify_Order,
                               expireInSecs=60)
     ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
                                trader=traders[2],
-                               size=10,
+                               size=30,
                                side='Sell',
                                status='Active',
                                ordRef=oref,
