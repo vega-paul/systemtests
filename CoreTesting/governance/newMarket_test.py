@@ -364,12 +364,12 @@ async def test_Future_Expired_Reject(grpc_stub_trd_data,
         rejectReason='MaturityPassed') is not None
 
 
-@pytest.mark.skip("WIP")
+@pytest.mark.erc
 @pytest.mark.asyncio
 async def test_NewMarketERC20Asset(
-        grpc_stub_trd_data,
-        NewMarket_Proposal_Chain_Submission,
-        GetNewMarketIdFromPropStream
+        grpc_stub_trd_data, GetRandomERC20AssetId,
+        Vote_Registered_Proposal, NewMarket_Proposal_Chain_Submission,
+        Vote_Proposal_Chain_Submission, GetNewMarketIdFromPropStream
 ):
     """
     New Market Proposal is Enacted with the ERC20 asset.
@@ -380,7 +380,7 @@ async def test_NewMarketERC20Asset(
         grpc_stub_trd_data, evtBusTypeList)
     ref = conftest.stringRand(15)
     print(ref)
-
+    assetId = GetRandomERC20AssetId()
     NewMarket_Proposal_Chain_Submission(
         trader='pt_1',
         ref=ref,
@@ -393,18 +393,29 @@ async def test_NewMarketERC20Asset(
         ins_base='GBP',
         ins_quote='USD',
         f_maturity='2021-10-30T22:59:59Z',
-        f_asset=pytest.AssetID_Enacted,
+        f_asset=assetId,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1, dec=5
     )
+    prop_id = GetNewMarketIdFromPropStream(
+        stream=ebus,
+        ref=ref,
+        state='Open')
+    assert Vote_Proposal_Chain_Submission(None,
+                                          trader='pt_2',
+                                          propID=prop_id,
+                                          voteYN='Y')
+    assert Vote_Registered_Proposal(ebus,
+                                    trader='pt_2',
+                                    propID=prop_id,
+                                    voteYN='Y')
     assert GetNewMarketIdFromPropStream(
         stream=ebus,
         ref=ref,
-        state='Rejected',
-        rejReason='MaturityPassed') is not None
+        state='Enacted') is not None
 
 
 @pytest.mark.skip("WIP")

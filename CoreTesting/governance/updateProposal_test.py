@@ -103,6 +103,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
                      amount=100000000)
 
 
+@pytest.mark.skip("unstable")
 @pytest.mark.asyncio
 async def test_UpdateNetParam_InfraFee(rp_logger,
                                        CheckNetworkParam,
@@ -178,6 +179,7 @@ async def test_UpdateNetParam_InfraFee(rp_logger,
                              valChange="0.001")
 
 
+@pytest.mark.skip("unstable")
 @pytest.mark.asyncio
 async def test_UpdateNetParam_ScalingFactor(rp_logger,
                                             CheckNetworkParam,

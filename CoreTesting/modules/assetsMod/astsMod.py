@@ -82,6 +82,7 @@ def GetDepositsForParty(grpc_stub_trd_data):
             return jsons
         else:
             assert False, "Unable to submit Deposits request for the party"
+
     return _GetDepositsForParty
 
 
@@ -98,6 +99,7 @@ def GetWithdrawalsForParty(grpc_stub_trd_data):
             return jsons
         else:
             assert False, "Unable to submit Withdrawals request for the party"
+
     return _GetWithdrawalsForParty
 
 
@@ -220,3 +222,22 @@ def GetRandomBuiltInAssetId(grpc_stub_trd_data):
         return None
 
     return _GetRandomBuiltInAssetId
+
+
+@pytest.fixture(scope='module')
+def GetRandomERC20AssetId(grpc_stub_trd_data):
+    def _GetRandomERC20AssetId():
+        request = trd.AssetsRequest()
+        response = grpc_stub_trd_data.Assets(request)
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
+        erc20Assets = \
+            [x for x in jsons.get('assets') if 'erc20' in x['source']]
+        if len(erc20Assets) < 0:
+            assert False, "No ERC20 assets"
+        ri = random.randint(0, len(erc20Assets))
+        if ri == 1 and len(erc20Assets) == 1:
+            ri = 0
+        return erc20Assets[ri]['ID']
+
+    return _GetRandomERC20AssetId
