@@ -14,7 +14,8 @@ from pytest_reportportal import RPLogger, RPLogHandler
 from proto import (
     governance as gov,
     vega as vega_pb2,
-    events_pb2 as events
+    events_pb2 as events,
+    markets_pb2 as markets
 )
 from proto.api import (
     trading as trd,
@@ -175,20 +176,47 @@ tradeTypeStrD = {
     'CloseOutBad': vega_pb2.Trade.Type.Name(3)
 }
 
+tradingModeDict = {
+    'Unspecified': markets.Market.TradingMode.TRADING_MODE_UNSPECIFIED,
+    'Continuous': markets.Market.TradingMode.TRADING_MODE_CONTINUOUS,
+    'BatchAuction': markets.Market.TradingMode.TRADING_MODE_BATCH_AUCTION,
+    'OpenAuction': markets.Market.TradingMode.TRADING_MODE_OPENING_AUCTION,
+    'MonitorAuction':
+        markets.Market.TradingMode.TRADING_MODE_MONITORING_AUCTION
+}
+
+tradingModeStrD = {
+    'Unspecified': markets.Market.TradingMode.Name(0),
+    'Continuous': markets.Market.TradingMode.Name(1),
+    'BatchAuction': markets.Market.TradingMode.Name(2),
+    'OpenAuction': markets.Market.TradingMode.Name(3),
+    'MonitorAuction': markets.Market.TradingMode.Name(4)
+}
+
 marketStateDict = {
-    'Unspecified': vega_pb2.MarketState.MARKET_STATE_UNSPECIFIED,
-    'Continuous': vega_pb2.MarketState.MARKET_STATE_CONTINUOUS,
-    'BatchAuction': vega_pb2.MarketState.MARKET_STATE_BATCH_AUCTION,
-    'OpenAuction': vega_pb2.MarketState.MARKET_STATE_OPENING_AUCTION,
-    'MonitorAuction': vega_pb2.MarketState.MARKET_STATE_MONITORING_AUCTION
+    'Unspecified': markets.Market.State.STATE_UNSPECIFIED,
+    'Proposed': markets.Market.State.STATE_PROPOSED,
+    'Rejected': markets.Market.State.STATE_REJECTED,
+    'Pending': markets.Market.State.STATE_PENDING,
+    'Cancelled': markets.Market.State.STATE_CANCELLED,
+    'Active': markets.Market.State.STATE_ACTIVE,
+    'Suspended': markets.Market.State.STATE_SUSPENDED,
+    'Closed': markets.Market.State.STATE_CLOSED,
+    'Terminated': markets.Market.State.STATE_TRADING_TERMINATED,
+    'Settled': markets.Market.State.STATE_SETTLED
 }
 
 marketStateStrD = {
-    'Unspecified': vega_pb2.MarketState.Name(0),
-    'Continuous': vega_pb2.MarketState.Name(1),
-    'BatchAuction': vega_pb2.MarketState.Name(2),
-    'OpenAuction': vega_pb2.MarketState.Name(3),
-    'MonitorAuction': vega_pb2.MarketState.Name(4)
+    'Unspecified': markets.Market.State.Name(0),
+    'Proposed': markets.Market.State.Name(1),
+    'Rejected': markets.Market.State.Name(2),
+    'Pending': markets.Market.State.Name(3),
+    'Cancelled': markets.Market.State.Name(4),
+    'Active': markets.Market.State.Name(5),
+    'Suspended': markets.Market.State.Name(6),
+    'Closed': markets.Market.State.Name(7),
+    'Terminated':  markets.Market.State.Name(8),
+    'Settled': markets.Market.State.Name(9)
 }
 
 auctionTriggerDict = {

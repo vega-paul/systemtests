@@ -1622,21 +1622,24 @@ async def test_OrderStoppedCloseoutLargePriceChange(
     #                           ordtype='Limit') is not None
 
 
-# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2769")
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2769")
 @pytest.mark.cls
 @pytest.mark.asyncio
-async def test_CloseOutPeggedOrders(Limit_Order_Submit,
-                                    Market_Order_Submit, GetPartyAccountBal,
-                                    DepositAsset, Pegged_Order_Submit,
-                                    CheckTradesForParty, grpc_stub_trd_data,
-                                    CheckPositionsForParty,
-                                    CheckTraderAcctBal,
-                                    AssertMarkPrice, CheckOrderOnStream,
-                                    AssertLastTrade, WithdrawAsset,
-                                    wallet_create_auth, GetSubStreamAcc,
-                                    CheckMarketAcctBal,
-                                    CheckNetworkOrder):
+async def test_WithdrawAllCloseOutPeggedOrders(
+        Limit_Order_Submit,
+        Market_Order_Submit, GetPartyAccountBal,
+        DepositAsset, Pegged_Order_Submit,
+        CheckTradesForParty, grpc_stub_trd_data,
+        CheckPositionsForParty,
+        CheckTraderAcctBal,
+        AssertMarkPrice, CheckOrderOnStream,
+        AssertLastTrade, WithdrawAsset,
+        wallet_create_auth, GetSubStreamAcc,
+        CheckMarketAcctBal,
+        CheckNetworkOrder):
     """
+    Two traders place orders and withdraw the funds before orders
+    are matched.
     Two traders has a Long orders position via Pegged orders.
     Other traders trade and the mark price goes below
     traders orders price. Traders must be closed out.
@@ -1658,6 +1661,7 @@ async def test_CloseOutPeggedOrders(Limit_Order_Submit,
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=traders[3],
                               size=10,
+                              side='Buy',
                               price=10000,
                               status='Active',
                               ordRef=ord_ref_1,
@@ -1681,6 +1685,7 @@ async def test_CloseOutPeggedOrders(Limit_Order_Submit,
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted, trader=traders[3],
                               size=10,
                               price=10000,
+                              side='Buy',
                               status='Filled',
                               ordRef=ord_ref_1,
                               tforce='GTT',
@@ -1711,6 +1716,7 @@ async def test_CloseOutPeggedOrders(Limit_Order_Submit,
     ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
                                 trader=ruser,
                                 size=5,
+                                side='Buy',
                                 price=20,
                                 status='Active',
                                 ordRef=ord_ref_1,
