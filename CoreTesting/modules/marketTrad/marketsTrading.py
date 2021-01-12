@@ -690,7 +690,7 @@ def CheckMarketData(grpc_stub_trd_data):
         if openInterest:
             assert jsons['marketData']['openInterest'] == str(openInterest)
         if state:
-            assert jsons['marketData']['marketState'] == \
+            assert jsons['marketData']['marketTradingMode'] == \
                    conftest.tradingModeStrD.get(
                        state)
 
@@ -721,7 +721,7 @@ def CheckMrktDataStream(grpc_stub_trd_data):
                 for event in events:
                     numchecks = checks = 0
                     if event.marketData.market == marketId and \
-                            event.marketData.marketState == \
+                            event.marketData.marketTradingMode == \
                             conftest.tradingModeDict.get(
                                 mrktStatus):
                         if markPrice:

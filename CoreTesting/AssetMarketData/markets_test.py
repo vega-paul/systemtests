@@ -237,7 +237,7 @@ def test_MarketsData(grpc_stub_trd_data):
                     jsons['marketsData'][i])
             assert ('market' in
                     jsons['marketsData'][i])
-            assert ('marketState' in
+            assert ('marketTradingMode' in
                     jsons['marketsData'][i])
             assert ('timestamp' in
                     jsons['marketsData'][i])
