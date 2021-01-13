@@ -170,6 +170,7 @@ def UpdateNetworkParam(UpdateNetworkParam_Chain_Submission,
     async def _UpdateNetworkParam(proposer, voter,
                                   closeTimeOffset=10,
                                   enactTimeOffset=12,
+                                  valTimeOffset=8,
                                   voteVal='Y', state='Enacted',
                                   keyChange=None, valChange=None
                                   ):
@@ -184,7 +185,7 @@ def UpdateNetworkParam(UpdateNetworkParam_Chain_Submission,
             ref=ref,
             closeTimeOffSec=closeTimeOffset,
             enactTimeOffSec=enactTimeOffset,
-            validTimeOffSec=8,
+            validTimeOffSec=valTimeOffset,
             key=keyChange, val=valChange
         )
         if state == 'Rejected':
@@ -968,6 +969,7 @@ def GetNetworkParams(grpc_stub_trd_data):
 def CheckNetworkParam(GetNetworkParams):
     def _CheckNetworkParam(key, val):
         resp = GetNetworkParams()
+        print("After update: ", resp)
         paramVal = [x['Value'] for x in resp['networkParameters']
                     if x['Key'] == key]
         assert len(paramVal) > 0, f"Network param not found: {key}"

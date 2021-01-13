@@ -364,7 +364,6 @@ async def test_Future_Expired_Reject(grpc_stub_trd_data,
         rejectReason='MaturityPassed') is not None
 
 
-@pytest.mark.erc
 @pytest.mark.asyncio
 async def test_NewMarketERC20Asset(
         grpc_stub_trd_data, GetRandomERC20AssetId,

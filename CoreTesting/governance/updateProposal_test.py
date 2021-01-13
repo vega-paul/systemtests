@@ -103,7 +103,6 @@ async def create_Test_Proposals(grpc_stub_trd_data,
                      amount=100000000)
 
 
-@pytest.mark.skip("unstable")
 @pytest.mark.asyncio
 async def test_UpdateNetParam_InfraFee(rp_logger,
                                        CheckNetworkParam,
@@ -122,17 +121,18 @@ async def test_UpdateNetParam_InfraFee(rp_logger,
     rp_logger.info("Step1. Submit proposal for the "
                    "update of the Network Parameter")
     await UpdateNetworkParam(proposer=traders[0], voter=traders[1],
+                             enactTimeOffset=7, closeTimeOffset=7,
+                             valTimeOffset=6,
                              keyChange="market.fee.factors.infrastructureFee",
                              valChange="0.002")
     time.sleep(3)
     rp_logger.info("Step2. Check that network param has been updated")
     CheckNetworkParam('market.fee.factors.infrastructureFee', '0.002')
-    time.sleep(5)
     (pytest.Mfee, pytest.Lfee, pytest.Ifee) = \
         GetFeeFactorForMarket(pytest.MrktID_Enacted)
-    # print(pytest.Mfee, pytest.Lfee, pytest.Ifee)
+    print(pytest.Mfee, pytest.Lfee, pytest.Ifee)
     smkrFee = math.ceil(float(pytest.Mfee * 5000 * 15))
-    sinfraFee = math.ceil(float(pytest.Ifee * 5000 * 15))
+    sinfraFee = math.ceil(float(0.002 * 5000 * 15))
     sliqFee = math.ceil(float(pytest.Lfee * 5000 * 15))
     tstrm = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
@@ -179,7 +179,6 @@ async def test_UpdateNetParam_InfraFee(rp_logger,
                              valChange="0.001")
 
 
-@pytest.mark.skip("unstable")
 @pytest.mark.asyncio
 async def test_UpdateNetParam_ScalingFactor(rp_logger,
                                             CheckNetworkParam,
@@ -206,6 +205,9 @@ async def test_UpdateNetParam_ScalingFactor(rp_logger,
         keyChange="market.margin.scalingFactors",
         valChange="{\"searchLevel\": 1.1, \"initialMargin\": 1.2, "
                   "\"collateralRelease\": 1.4}")
+    CheckNetworkParam('market.margin.scalingFactors',
+                      '{\"searchLevel\": 1.1, \"initialMargin\": 1.2, '
+                      '\"collateralRelease\": 1.4}')
 
 
 @pytest.mark.asyncio
@@ -227,3 +229,61 @@ async def test_UpdateNetParam_TimeBasedParam(rp_logger,
         proposer=traders[0], voter=traders[1],
         keyChange="governance.proposal.updateMarket.maxEnact",
         valChange="8760h0m0s")
+    CheckNetworkParam("governance.proposal.updateMarket.maxEnact",
+                      "8760h0m0s")
+
+
+@pytest.mark.asyncio
+async def test_UpdateNetParam_NoVote(rp_logger,
+                                     CheckNetworkParam,
+                                     UpdateNetworkParam
+                                     ):
+    rp_logger.info("Step1. Submit proposal for the "
+                   "update of the Network Parameter")
+    await UpdateNetworkParam(
+        proposer=traders[0], voter=traders[1],
+        voteVal='N', state='Declined',
+        keyChange="governance.proposal.updateMarket.maxEnact",
+        valChange="100s")
+    time.sleep(3)
+    rp_logger.info("Step2. Check that network param has not been updated")
+    CheckNetworkParam("governance.proposal.updateMarket.maxEnact",
+                      "8760h0m0s")
+
+
+@pytest.mark.asyncio
+async def test_UpdateNetParam_2Simultaneous(
+        rp_logger,
+        CheckNetworkParam,
+        UpdateNetworkParam,
+        Vote_Proposal_Chain_Submission):
+    """
+    Opens multiple proposals to update the same network param.
+    Both proposals have been voted with the Yes vote.
+    """
+    rp_logger.info("Step1. Submit proposal for the "
+                   "update of the Network Parameter")
+    prop_id = await UpdateNetworkParam(
+        proposer=traders[0], voter=traders[1],
+        state='Open',
+        keyChange="governance.proposal.updateNetParam.requiredMajority",
+        valChange="0.55")
+    assert Vote_Proposal_Chain_Submission(None,
+                                          trader=traders[1],
+                                          propID=prop_id,
+                                          voteYN='Y')
+    print(prop_id)
+    p_id = await UpdateNetworkParam(
+        proposer=traders[0], voter=traders[1],
+        state='Open',
+        keyChange="governance.proposal.updateNetParam.requiredMajority",
+        valChange="0.66")
+    print(p_id)
+    assert Vote_Proposal_Chain_Submission(None,
+                                          trader=traders[1],
+                                          propID=p_id,
+                                          voteYN='Y')
+    time.sleep(15)
+    rp_logger.info("Step2. Check that network param has not been updated")
+    CheckNetworkParam("governance.proposal.updateNetParam.requiredMajority",
+                      "0.66")

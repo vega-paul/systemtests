@@ -56,6 +56,7 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
     time.sleep(1)
 
 
+@pytest.mark.target
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
      -20, 'bestStaticBidPrice',
@@ -64,7 +65,7 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
 ],
                          indirect=True)
 @pytest.mark.asyncio
-async def test_TriggerLiquidityMonAuction(
+async def test_TargetStake(
         grpc_stub_trd_data, order_param,
         CheckOrderOnStream, GetTxfrBalListFromEBus,
         Limit_Order_Submit, Pegged_Order_Submit,
@@ -73,7 +74,8 @@ async def test_TriggerLiquidityMonAuction(
         WaitMarkPriceUpdate, ProvideLiquidity
 ):
     """
-    Triggers Liquidity Monitoring Auction.
+    Checks that the correct target stake is shown in the
+    market data.
     """
     # bshape=[[2, 'bestBidPrice', -500]]
     # sshape=[[13, 'bestOfferPrice', 500]]
@@ -149,3 +151,4 @@ async def test_TriggerLiquidityMonAuction(
     time.sleep(4)
     mdata = GetMarketData(marketId=pytest.MarketID_Enacted)
     print(mdata)
+    assert mdata['marketData']['targetStake'] == '4089.085612947789'

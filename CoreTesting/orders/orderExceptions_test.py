@@ -889,7 +889,6 @@ def test_NoWash_DifferentMarkets(Limit_Order_Submit,
                               tforce='GTT',
                               ordtype='Limit') is not None
     order = Get_Order_ByRef(ord_ref_1)
-    print(order)
     Verify_Order(order,
                  marketId=pytest.MrktID_Enacted,
                  partyId=traders[0],
@@ -901,7 +900,6 @@ def test_NoWash_DifferentMarkets(Limit_Order_Submit,
                  side='Buy',
                  kind='Limit')
     order = Get_Order_ByRef(ord_ref_2)
-    print(order)
     Verify_Order(order,
                  marketId=pytest.MrktID_1_Enacted,
                  partyId=traders[0],
@@ -1569,3 +1567,36 @@ async def test_Amend_Pegged_InvalidExpiry_Active(
     #              tif=order_param[3],
     #              kind='Limit',
     #              )
+
+
+def test_GetNonExistOrderVersion(CheckOrderOnStream,
+                                 Limit_Order_Submit,
+                                 Market_Order_Submit,
+                                 Get_Order_ById,
+                                 Amend_Order,
+                                 Verify_Order):
+    """
+    Trader submits Limit order.
+    Trader requests order by version id which does not exist.
+    """
+    oref = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=5, price=15,
+                              side='Buy',
+                              trader=traders[0],
+                              tforce='GTC')
+    ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                                trader=traders[0],
+                                size=5,
+                                side='Buy',
+                                price=15, status='Active',
+                                ordRef=oref,
+                                tforce='GTC',
+                                ordtype='Limit')
+    time.sleep(2)
+    Amend_Order(market=pytest.MrktID_Enacted,
+                trader=traders[0],
+                orderId=ord_id,
+                price=10
+                )
+    time.sleep(2)
+    order = Get_Order_ById(orderId=ord_id, ver=5)
+    assert 'order not found' in order
