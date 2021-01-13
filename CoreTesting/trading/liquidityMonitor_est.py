@@ -51,7 +51,8 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
                      amount=100000000)
     pytest.MarketID_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, sgm=2.0, openAuctDur=10)
+        assetId=pytest.AssetID_Enacted, sgm=2.0,
+        enactTimeOffset=20, state='Open')
     # horizon=[5, 10], probability=[0.95, 0.99], auctExt=[6, 8])
     time.sleep(1)
 

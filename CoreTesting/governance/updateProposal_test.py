@@ -94,7 +94,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
     # Enacted Market
     pytest.MrktID_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, openAuctDur=1)
+        assetId=pytest.AssetID_Enacted)
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader,

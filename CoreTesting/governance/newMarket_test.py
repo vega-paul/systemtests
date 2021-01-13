@@ -231,29 +231,29 @@ async def create_Test_Proposals(grpc_stub_trd_data,
     pytest.MarketID_Open = await NewMarket(
         proposer=traders[0], voter=traders[1], closeTimeOffset=500000,
         enactTimeOffset=860000,
-        assetId=pytest.AssetID_Enacted, state='Open', openAuctDur=1)
+        assetId=pytest.AssetID_Enacted, state='Open')
     pytest.ProposalID_Open = pytest.MarketID_Open
     # ENACTED
     pytest.MarketID_Enacted = await NewMarket(
         proposer=traders[0], voter=traders[1],
-        assetId=pytest.AssetID_Enacted, openAuctDur=1)
+        assetId=pytest.AssetID_Enacted)
     pytest.ProposalID_Enacted = pytest.MarketID_Enacted
 
     # DECLINED
     pytest.MarketID_Declined = await NewMarket(
         proposer=traders[0], voter=traders[1], voteVal='N',
-        assetId=pytest.AssetID_Enacted, state='Declined', openAuctDur=1)
+        assetId=pytest.AssetID_Enacted, state='Declined')
     pytest.ProposalID_Declined = pytest.MarketID_Declined
     # PASSED
     pytest.MarketID_Passed = await NewMarket(
         proposer=traders[0], voter=traders[1],
         enactTimeOffset=50000, state='Passed',
-        assetId=pytest.AssetID_Enacted, openAuctDur=1)
+        assetId=pytest.AssetID_Enacted)
     pytest.ProposalID_Passed = pytest.MarketID_Passed
     # REJECTED
     #  pytest.MarketID_Rejected = await NewMarket(
     #      proposer='nfg_1', voter='nfg_1', state='Rejected',
-    #      assetId=pytest.AssetID_Enacted, openAuctDur=1)
+    #      assetId=pytest.AssetID_Enacted)
     #  pytest.ProposalID_Rejected = pytest.MarketID_Rejected
     global testpropMarkets
     testpropMarkets = {
@@ -1466,7 +1466,7 @@ async def test_InvalidAuctionDuration(Exception_NewMarket_Proposal):
         ref=ref,
         tickSize=1,
         closeTimeOffSec=500000,
-        enactTimeOffSec=860000,
+        enactTimeOffSec=1860000,
         validTimeOffSec=1,
         ins_code='CRYPTO:GBPUSD/AUG20',
         ins_name='Aug 2020 GBP vs USD future',
@@ -1478,8 +1478,7 @@ async def test_InvalidAuctionDuration(Exception_NewMarket_Proposal):
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5,
-        openAuctDur=605000
+        rmodp_mu=0.1, dec=5
     )
 
 
@@ -1498,10 +1497,10 @@ async def test_MarketExpiryLessThanCloseTime(
     now = datetime.datetime.now()
     t = now + datetime.timedelta(seconds=100)
     maturity = datetime.datetime.strftime(t, fmt)
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
-                      events.BusEventType.BUS_EVENT_TYPE_VOTE]
-    ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList)
+    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
+    #                   events.BusEventType.BUS_EVENT_TYPE_VOTE]
+    # ebus = await conftest.events_bus_sub(
+    #     grpc_stub_trd_data, evtBusTypeList)
     Exception_NewMarket_Proposal(
         trader='pt_1',
         errMsg='failed to prepare a proposal',
@@ -1521,10 +1520,9 @@ async def test_MarketExpiryLessThanCloseTime(
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1, dec=5,
-        openAuctDur=1
     )
-    allEvents = EBusGetAllEvents(ebus)
-    print(allEvents)
+    # allEvents = EBusGetAllEvents(ebus)
+    # print(allEvents)
 
 
 @pytest.mark.asyncio

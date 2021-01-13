@@ -168,7 +168,7 @@ async def setup_SlippageTraders(
     pytest.MrktID_Enacted = await NewMarket(
         proposer=traders[0], voter=traders[1],
         assetId=pytest.AssetID_Enacted, ravp=0.001,
-        sgm=2.5, mu=0, openAuctDur=1)
+        sgm=2.5, mu=0)
     # NewMarket_Proposal_Chain_Submission(
     #     trader=traders[0],
     #     ref=ref,
