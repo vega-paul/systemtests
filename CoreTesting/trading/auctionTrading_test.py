@@ -2421,7 +2421,7 @@ async def test_OpenAuction_MatchAll(grpc_stub_trd_data, EBusGetAllEvents,
                        balance='0')
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2772")
+# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2772")
 @pytest.mark.asyncio
 async def test_OpenAuct_WithdrawAllPeggedOrders(
         grpc_stub_trd_data, DepositAsset,
