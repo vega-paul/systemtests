@@ -2078,13 +2078,6 @@ async def test_NoFillPeggedWashedTrade(
     Pegged order does not get Filled as Washed Trade would be
     be generated.
     """
-    # ref = int(GetMarketData(pytest.MrktID_Enacted,
-    #                         marketData=order_param[6]))
-    # print(ref)
-    # expectedPrice = ref + order_param[5]
-    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRADE]
-    # ebus = await conftest.events_bus_sub(
-    #     grpc_stub_trd_data, evtBusTypeList, tmout=15)
     oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
                                size=order_param[0],
                                side=order_param[1],
