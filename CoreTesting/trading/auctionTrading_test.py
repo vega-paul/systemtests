@@ -1318,13 +1318,7 @@ async def test_NoCloseOutInOpenAuction(rp_logger, Limit_Order_Submit,
                        side='Buy',
                        trader=ruser_10,
                        tforce='GTC')
-    # Market_Order_Submit(market=newMarketId,
-    #                     size=25,
-    #                     side='Sell',
-    #                     trader=ruser_11,
-    #                     tforce='FOK')
     EBusGetAllEvents(ebus)
-    # print(allEvents)
 
 
 @pytest.mark.asyncio
@@ -1976,8 +1970,6 @@ async def test_NoFundsPeggedOrdersAuction(
                                   assetId=newAssetId,
                                   openAuctDur=25)
     CheckMarketData(marketId=newMarketId, state='OpenAuction')
-    # ebus = await conftest.events_bus_sub(
-    #     grpc_stub_trd_data, evtBusTypeList, tmout=30)
     for i in range(1, 5):
         Pegged_Order_Submit(market=newMarketId,
                             size=i * 10,
@@ -1995,23 +1987,7 @@ async def test_NoFundsPeggedOrdersAuction(
                             pegRef='bestOfferPrice',
                             pegOffset=10 * i,
                             )
-        # Pegged_Order_Submit(market=newMarketId,
-        #                     size=i,
-        #                     side='Buy',
-        #                     trader=users[0],
-        #                     tforce='GTC',
-        #                     pegRef='midPrice',
-        #                     pegOffset=-(5 * i),
-        #                     )
     assert EBusCheckAuctionEnd(auct_ebus, marketId=newMarketId) is True
-    # Pegged_Order_Submit(market=newMarketId,
-    #                     size=10,
-    #                     side='Buy',
-    #                     trader=traders[2],
-    #                     tforce='GTC',
-    #                     pegRef='bestBidPrice',
-    #                     pegOffset=-150,
-    #                     )
     Limit_Order_Submit(market=newMarketId,
                        size=10,
                        price=20000,
@@ -2040,8 +2016,6 @@ async def test_NoFundsPeggedOrdersAuction(
                        trader=traders[1],
                        tforce='GTC',
                        )
-
-    # EBusGetAllEvents(ebus)
 
 
 @pytest.mark.asyncio

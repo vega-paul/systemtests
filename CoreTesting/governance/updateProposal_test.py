@@ -4,8 +4,10 @@ import time
 import math
 from CoreTesting.modules.walletMod import walletsMod as Wallet
 from concurrent.futures import ThreadPoolExecutor
-
 from CoreTesting import conftest
+from proto import (
+    events_pb2 as events
+)
 
 
 def pytest_configure():
@@ -272,13 +274,11 @@ async def test_UpdateNetParam_2Simultaneous(
                                           trader=traders[1],
                                           propID=prop_id,
                                           voteYN='Y')
-    print(prop_id)
     p_id = await UpdateNetworkParam(
         proposer=traders[0], voter=traders[1],
         state='Open',
         keyChange="governance.proposal.updateNetParam.requiredMajority",
         valChange="0.66")
-    print(p_id)
     assert Vote_Proposal_Chain_Submission(None,
                                           trader=traders[1],
                                           propID=p_id,
@@ -287,3 +287,89 @@ async def test_UpdateNetParam_2Simultaneous(
     rp_logger.info("Step2. Check that network param has not been updated")
     CheckNetworkParam("governance.proposal.updateNetParam.requiredMajority",
                       "0.66")
+
+
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2823")
+@pytest.mark.asyncio
+async def test_UpdateMaxAuctionDuration(
+        UpdateNetworkParam, EBusGetAllEvents,
+        Limit_Order_Submit, Exception_NewMarket_Proposal,
+        NewMarket, GetMarkPrice, EBusCheckAuctionEnd,
+        CheckMarketData, CheckNetworkParam, grpc_stub_trd_data
+):
+    """
+    Max Opening Auction duration network param is updated
+    during an Opening Auction
+    """
+    newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
+                                  assetId=pytest.AssetID_Enacted,
+                                  openAuctDur=30)
+    CheckMarketData(marketId=newMarketId, state='OpenAuction')
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=30)
+    mprice = GetMarkPrice(marketId=newMarketId)
+    for i in range(5):
+        Limit_Order_Submit(market=newMarketId,
+                           size=5,
+                           price=int(mprice) * 2000,
+                           side='Buy',
+                           trader=traders[0],
+                           tforce='GFA')
+        Limit_Order_Submit(market=newMarketId,
+                           size=5,
+                           price=int(mprice) * 2000,
+                           side='Sell',
+                           trader=traders[1],
+                           tforce='GFA')
+    await UpdateNetworkParam(
+        proposer=traders[0], voter=traders[1],
+        keyChange="market.auction.maximumDuration",
+        valChange="20s")
+    time.sleep(3)
+    CheckNetworkParam("market.auction.maximumDuration",
+                      "20s")
+
+    Exception_NewMarket_Proposal(
+        trader=traders[0],
+        errMsg='failed to prepare a proposal',
+        ref=conftest.stringRand(15),
+        tickSize=1,
+        closeTimeOffSec=500000,
+        enactTimeOffSec=860000,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='BTC',
+        f_maturity='2021-12-30T22:59:59Z',
+        f_asset=pytest.AssetID_Enacted,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5,
+        openAuctDur=30
+    )
+    # assert EBusCheckAuctionEnd(ebus, marketId=newMarketId) is True
+    auct_evts = EBusGetAllEvents(ebus)
+    print(auct_evts)
+    await UpdateNetworkParam(
+        proposer=traders[0], voter=traders[1],
+        keyChange="market.auction.maximumDuration",
+        valChange="168h0m0s")
+    time.sleep(3)
+    CheckNetworkParam("market.auction.maximumDuration",
+                      "168h0m0s")
+    auctList = [(x.auction.start, x.auction. end) for x in auct_evts
+                if hasattr(x, 'auction') and
+                x.auction.marketID == newMarketId
+                and x.auction.trigger ==
+                conftest.auctionTriggerDict.get('Opening')
+                ]
+    assert int(
+        (auctList[0][1] -
+         auctList[0][0])
+        / 1000000000) \
+        < 25
+    CheckMarketData(marketId=newMarketId, state='Continuous')

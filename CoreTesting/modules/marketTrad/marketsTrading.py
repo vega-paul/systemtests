@@ -550,7 +550,7 @@ def CheckMarketDepth(grpc_stub_trd_data,
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
         if jsons:
-            print(jsons)
+            # print(jsons)
             assert (jsons['marketID'] == marketId)
             if buydepth:
                 MarketDepthLoop(jsons, buydepth, 'buy')
