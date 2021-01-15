@@ -1264,7 +1264,7 @@ async def test_WithdrawAllFundsDuringAuction(
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ALL]
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
                                   assetId=newAssetId,
-                                  enactTimeOffset=55, state='Open'
+                                  enactTimeOffset=55, state='Passed'
                                   )
     CheckMarketData(marketId=newMarketId, state='OpenAuction')
     ebus = await conftest.events_bus_sub(
@@ -1529,13 +1529,13 @@ async def test_MultipleOpenAuction(grpc_stub_trd_data, EBusGetAllEvents,
     auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, state='Open',
+        assetId=pytest.AssetID_Enacted, state='Passed',
         enactTimeOffset=80)
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=90)
     marketId_1 = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, state='Open',
+        assetId=pytest.AssetID_Enacted, state='Passed',
         enactTimeOffset=60)
     auct_ebus_1 = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=70)
@@ -1775,7 +1775,7 @@ async def test_OpenAuction_CancelAllOrders(
                  amount=1000000)
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, state='Open',
+        assetId=pytest.AssetID_Enacted, state='Passed',
         enactTimeOffset=40)
     auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
     auct_ebus = await conftest.events_bus_sub(
@@ -1906,7 +1906,7 @@ async def test_OpenAuction_PeggedOrders(
                  amount=1000000)
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, state='Open',
+        assetId=pytest.AssetID_Enacted, state='Passed',
         enactTimeOffset=30)
     auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
     auct_ebus = await conftest.events_bus_sub(
@@ -2124,7 +2124,7 @@ async def test_OpenAuction_AmendAllOrders(
                  amount=1000000)
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, state='Open',
+        assetId=pytest.AssetID_Enacted, state='Passed',
         enactTimeOffset=40)
     auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
     auct_ebus = await conftest.events_bus_sub(
@@ -2300,7 +2300,7 @@ async def test_NoFundsPeggedOrdersAuction(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=45)
     # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ALL]
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
-                                  assetId=newAssetId, state='Open',
+                                  assetId=newAssetId, state='Passed',
                                   enactTimeOffset=35)
     CheckMarketData(marketId=newMarketId, state='OpenAuction')
     # ebus = await conftest.events_bus_sub(
@@ -2465,7 +2465,7 @@ async def test_OpenAuct_WithdrawAllPeggedOrders(
                  amount=1000000)
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, state='Open',
+        assetId=pytest.AssetID_Enacted, state='Passed',
         enactTimeOffset=40)
     auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
     auct_ebus = await conftest.events_bus_sub(

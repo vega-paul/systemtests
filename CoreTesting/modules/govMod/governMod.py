@@ -78,7 +78,6 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
             ref=ref,
             state='Open')
         if state == 'Open':
-            # ebus.cancel()
             return prop_id
         assert Vote_Proposal_Chain_Submission(None,
                                               trader=voter,
@@ -698,7 +697,6 @@ def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
                 if event.proposal.reference == ref and \
                         event.proposal.state \
                         == conftest.proposalStateDict.get(state):
-                    # print('New Market prop Event is: ', event)
                     return event.proposal.ID
         return None
 

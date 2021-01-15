@@ -1194,6 +1194,7 @@ def test_AmendSizeIncreaseGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                  kind='Limit')
 
 
+@pytest.mark.open
 @pytest.mark.asyncio
 async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllEvents,
                                  CheckOrderOnStream, rp_logger,
@@ -1211,14 +1212,13 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllEvents,
     rp_logger.info("Step2. Create new market")
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        enactTimeOffset=30, state='Open',
+        enactTimeOffset=30, state='Passed',
         assetId=pytest.AssetID_Enacted)
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRADE]
     ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=30)
+        grpc_stub_trd_data, evtBusTypeList, tmout=32)
     rp_logger.info("Step3. Get markPrice")
     mprice = int(GetMarkPrice(marketId=marketId))
-    rp_logger.info("Step3. Get markPrice")
     oref = Limit_Order_Submit(market=marketId,
                               size=5,
                               price=mprice * 9000,
