@@ -243,11 +243,11 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         assetId=pytest.AssetID_Enacted, state='Declined')
     pytest.ProposalID_Declined = pytest.MarketID_Declined
     # PASSED
-    # pytest.MarketID_Passed = await NewMarket(
-    #     proposer=traders[0], voter=traders[1],
-    #     enactTimeOffset=50000, state='Passed',
-    #     assetId=pytest.AssetID_Enacted)
-    # pytest.ProposalID_Passed = pytest.MarketID_Passed
+    pytest.MarketID_Passed = await NewMarket(
+        proposer=traders[0], voter=traders[1],
+        enactTimeOffset=50000, state='Passed',
+        assetId=pytest.AssetID_Enacted)
+    pytest.ProposalID_Passed = pytest.MarketID_Passed
     # REJECTED
     #  pytest.MarketID_Rejected = await NewMarket(
     #      proposer='nfg_1', voter='nfg_1', state='Rejected',
@@ -742,7 +742,6 @@ def test_GetNewMarketProposals(grpc_stub_trd_data, param_req):
     resp = grpc_stub_trd_data.GetNewMarketProposals(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
-    print(jsons)
     assert len(jsons['data']) > 0
 
 
