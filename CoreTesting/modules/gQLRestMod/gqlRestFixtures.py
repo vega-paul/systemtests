@@ -65,7 +65,6 @@ def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
                 closingDatetime: "%s",
                 enactmentDatetime: "%s",
                 newMarket: {
-                           openingAuctionDurationSecs: 1,
                            instrument:{
                                         name: "Futures System-test Market",
                                         code: "CRYPTO:Forever",

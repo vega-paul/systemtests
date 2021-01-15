@@ -96,7 +96,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
     # Enacted Market
     pytest.MrktID_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, openAuctDur=1)
+        assetId=pytest.AssetID_Enacted)
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader,
@@ -267,7 +267,7 @@ async def test_UpdateNetParam_2Simultaneous(
                    "update of the Network Parameter")
     prop_id = await UpdateNetworkParam(
         proposer=traders[0], voter=traders[1],
-        state='Open',
+        state='Passed',
         keyChange="governance.proposal.updateNetParam.requiredMajority",
         valChange="0.55")
     assert Vote_Proposal_Chain_Submission(None,
@@ -276,7 +276,7 @@ async def test_UpdateNetParam_2Simultaneous(
                                           voteYN='Y')
     p_id = await UpdateNetworkParam(
         proposer=traders[0], voter=traders[1],
-        state='Open',
+        state='Passed',
         keyChange="governance.proposal.updateNetParam.requiredMajority",
         valChange="0.66")
     assert Vote_Proposal_Chain_Submission(None,

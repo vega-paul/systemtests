@@ -95,10 +95,10 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
                      amount=100000000)
     pytest.MarketID_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, openAuctDur=150)
-    print(pytest.MarketID_Enacted)
+        enactTimeOffset=160, state='Passed',
+        assetId=pytest.AssetID_Enacted)
 
-    # CheckMarketData(marketId=pytest.MarketID_Enacted, state='OpenAuction')
+    CheckMarketData(marketId=pytest.MarketID_Enacted, state='OpenAuction')
 
 
 @pytest.mark.parametrize("param_req", ['IOC',
@@ -751,7 +751,8 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllEvents,
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRADE]
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, openAuctDur=30)
+        enactTimeOffset=40, state='Passed',
+        assetId=pytest.AssetID_Enacted)
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=35)
     mprice = int(GetMarkPrice(marketId=marketId))
@@ -871,8 +872,9 @@ async def test_OpenAuction_ContTrade(grpc_stub_trd_data, CheckTrade,
     Orders during Cont. trading period are then matched.
     """
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
+                                  enactTimeOffset=20, state='Passed',
                                   assetId=pytest.AssetID_Enacted,
-                                  openAuctDur=10)
+                                  )
     CheckMarketData(marketId=newMarketId, state='OpenAuction')
 
     (Mfee, Lfee, Ifee) = GetFeeFactorForMarket(
@@ -970,7 +972,8 @@ async def test_OpenAuction_SelfTrade(
     """
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
                                   assetId=pytest.AssetID_Enacted,
-                                  openAuctDur=10)
+                                  enactTimeOffset=20, state='Passed'
+                                  )
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_MARKET_DATA,
                       events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
     ebus = await conftest.events_bus_sub(
@@ -1049,7 +1052,8 @@ async def test_OpenAuction_MarginCheckFail(
     """
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
                                   assetId=pytest.AssetID_Enacted,
-                                  openAuctDur=20)
+                                  enactTimeOffset=30, state='Passed'
+                                  )
     CheckMarketData(marketId=newMarketId, state='OpenAuction')
 
     mprice = GetMarkPrice(marketId=newMarketId)
@@ -1103,7 +1107,8 @@ async def test_WithdrawAllFundsDuringAuction(
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ALL]
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
                                   assetId=newAssetId,
-                                  openAuctDur=45)
+                                  enactTimeOffset=55, state='Passed'
+                                  )
     CheckMarketData(marketId=newMarketId, state='OpenAuction')
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=50)
@@ -1254,7 +1259,7 @@ async def test_NoCloseOutInOpenAuction(rp_logger, Limit_Order_Submit,
                  amount=10000000)
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
                                   assetId=pytest.AssetID_Enacted,
-                                  openAuctDur=60)
+                                  enactTimeOffset=70, state='Passed')
     CheckMarketData(marketId=newMarketId, state='OpenAuction')
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
                       events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
@@ -1340,14 +1345,16 @@ async def test_MultipleOpenAuction(grpc_stub_trd_data, EBusGetAllEvents,
     auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, openAuctDur=70)
+        assetId=pytest.AssetID_Enacted, state='Passed',
+        enactTimeOffset=80)
     auct_ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, auct_evtBusTypeList, tmout=80)
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=90)
     marketId_1 = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, openAuctDur=50)
+        assetId=pytest.AssetID_Enacted, state='Passed',
+        enactTimeOffset=60)
     auct_ebus_1 = await conftest.events_bus_sub(
-        grpc_stub_trd_data, auct_evtBusTypeList, tmout=60)
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=70)
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=75)
     mprice = int(GetMarkPrice(marketId=marketId))
@@ -1584,7 +1591,8 @@ async def test_OpenAuction_CancelAllOrders(
                  amount=1000000)
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, openAuctDur=30)
+        assetId=pytest.AssetID_Enacted, state='Passed',
+        enactTimeOffset=40)
     auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=32)
@@ -1714,7 +1722,8 @@ async def test_OpenAuction_PeggedOrders(
                  amount=1000000)
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, openAuctDur=20)
+        assetId=pytest.AssetID_Enacted, state='Passed',
+        enactTimeOffset=30)
     auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=22)
@@ -1792,7 +1801,8 @@ async def test_OpenAuction_AmendAllOrders(
                  amount=1000000)
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, openAuctDur=30)
+        assetId=pytest.AssetID_Enacted, state='Passed',
+        enactTimeOffset=40)
     auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=32)
@@ -1967,8 +1977,8 @@ async def test_NoFundsPeggedOrdersAuction(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=45)
     # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ALL]
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
-                                  assetId=newAssetId,
-                                  openAuctDur=25)
+                                  assetId=newAssetId, state='Passed',
+                                  enactTimeOffset=35)
     CheckMarketData(marketId=newMarketId, state='OpenAuction')
     for i in range(1, 5):
         Pegged_Order_Submit(market=newMarketId,
@@ -2035,7 +2045,8 @@ async def test_OpenAuction_MatchAll(grpc_stub_trd_data, EBusGetAllEvents,
     infrabal = GetInfraAccountBal(pytest.AssetID_Enacted)
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, openAuctDur=30)
+        assetId=pytest.AssetID_Enacted, state='Passed',
+        enactTimeOffset=40)
     mprice = int(GetMarkPrice(marketId=marketId))
     for i in range(5):
         oref = Limit_Order_Submit(market=marketId,
@@ -2110,10 +2121,11 @@ async def test_OpenAuct_WithdrawAllPeggedOrders(
                  amount=1000000)
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, openAuctDur=30)
+        assetId=pytest.AssetID_Enacted, state='Passed',
+        enactTimeOffset=40)
     auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
     auct_ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, auct_evtBusTypeList, tmout=32)
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=42)
 
     for i in range(1, 2):
         Pegged_Order_Submit(market=marketId,

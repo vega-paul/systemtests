@@ -117,14 +117,14 @@ async def setup_AccountsMarketAsset(rp_logger, grpc_stub_trd_data,
     # Enacted Market
     pytest.MrktID_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, openAuctDur=1)
+        assetId=pytest.AssetID_Enacted)
     time.sleep(5)
     (pytest.Mfee, pytest.Lfee, pytest.Ifee) = \
         GetFeeFactorForMarket(pytest.MrktID_Enacted)
     # Enacted Market 1
     pytest.MrktID_1_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, openAuctDur=1)
+        assetId=pytest.AssetID_Enacted)
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         conftest.walletsPubKeys[trader] = pubKey

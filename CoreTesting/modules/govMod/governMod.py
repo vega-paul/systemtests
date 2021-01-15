@@ -31,9 +31,10 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
               Vote_Registered_Proposal,
               CheckFinalProposalState):
     @pytest.mark.asyncio
-    async def _NewMarket(proposer, voter, assetId=None, openAuctDur=1,
+    async def _NewMarket(proposer, voter, assetId=None,
                          closeTimeOffset=10,
-                         enactTimeOffset=12, ravp=0.001,
+                         enactTimeOffset=12, validTimeOffset=8,
+                         ravp=0.001,
                          r=0.016, sgm=1.5, mu=0,
                          voteVal='Y', state='Enacted', horizon=None,
                          probability=None, auctExt=None
@@ -50,7 +51,7 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
             tickSize=1,
             closeTimeOffSec=closeTimeOffset,
             enactTimeOffSec=enactTimeOffset,
-            validTimeOffSec=8,
+            validTimeOffSec=validTimeOffset,
             ins_code='CRYPTO:VEGA CORE',
             ins_name='Futures System-Tests Market',
             ins_base='GBP',
@@ -62,7 +63,6 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
             rmodp_r=r,
             rmodp_sgm=sgm,
             rmodp_mu=mu, dec=5,
-            openAuctDur=openAuctDur,
             horizon=horizon,
             probability=probability,
             auctExt=auctExt
@@ -78,7 +78,6 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
             ref=ref,
             state='Open')
         if state == 'Open':
-            # ebus.cancel()
             return prop_id
         assert Vote_Proposal_Chain_Submission(None,
                                               trader=voter,
@@ -245,7 +244,6 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                                              dec,
                                              product='Future',
                                              tmode='Continuous',
-                                             openAuctDur=3,
                                              horizon=None,
                                              probability=None,
                                              auctExt=None
@@ -310,7 +308,6 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                                 mu=rmodp_mu)),  # 0.1
                         decimalPlaces=dec,  # 5,
                         metadata=tags,
-                        openingAuctionDuration=openAuctDur,
                         continuous=trdm,
                         priceMonitoringParameters=pmParams
                     )
@@ -360,10 +357,7 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                                       rmodp_r,
                                       rmodp_sgm,
                                       rmodp_mu,
-                                      dec,
-                                      product='Future',
-                                      tmode='Continuous',
-                                      openAuctDur=1
+                                      dec
                                       ):
         tags = []
         tags.extend(['asset_class:fx/crypto', 'product:futures'])
@@ -408,8 +402,7 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                                 mu=rmodp_mu)),  # 0.1
                         decimalPlaces=dec,  # 5,
                         metadata=tags,
-                        continuous=mode,
-                        openingAuctionDuration=openAuctDur
+                        continuous=mode
                     )))
         )
         if ref:
@@ -704,7 +697,6 @@ def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
                 if event.proposal.reference == ref and \
                         event.proposal.state \
                         == conftest.proposalStateDict.get(state):
-                    # print('New Market prop Event is: ', event)
                     return event.proposal.ID
         return None
 

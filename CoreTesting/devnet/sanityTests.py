@@ -78,7 +78,8 @@ async def createWallets_topUpAccounts(grpc_stub_trd,
 
     pytest.MarketID_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, openAuctDur=600)
+        enactTimeOffset=610, state='Passed',
+        assetId=pytest.AssetID_Enacted)
 
 
 '''
