@@ -25,8 +25,6 @@ def pytest_configure():
     pytest.ProposalID_Enacted = None,
     pytest.ProposalID_Declined = None,
     pytest.ProposalID_Open = None,
-    pytest.MarketID_Passed = None,
-    pytest.ProposalID_Passed = None,
     pytest.MarketID_Rejected = None,
     pytest.ProposalID_Rejected = None,
     pytest.AssetID_Enacted = None
@@ -245,11 +243,11 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         assetId=pytest.AssetID_Enacted, state='Declined')
     pytest.ProposalID_Declined = pytest.MarketID_Declined
     # PASSED
-    pytest.MarketID_Passed = await NewMarket(
-        proposer=traders[0], voter=traders[1],
-        enactTimeOffset=50000, state='Passed',
-        assetId=pytest.AssetID_Enacted)
-    pytest.ProposalID_Passed = pytest.MarketID_Passed
+    # pytest.MarketID_Passed = await NewMarket(
+    #     proposer=traders[0], voter=traders[1],
+    #     enactTimeOffset=50000, state='Passed',
+    #     assetId=pytest.AssetID_Enacted)
+    # pytest.ProposalID_Passed = pytest.MarketID_Passed
     # REJECTED
     #  pytest.MarketID_Rejected = await NewMarket(
     #      proposer='nfg_1', voter='nfg_1', state='Rejected',
@@ -258,8 +256,9 @@ async def create_Test_Proposals(grpc_stub_trd_data,
     global testpropMarkets
     testpropMarkets = {
         'Declined': pytest.MarketID_Declined,
-        'Open': pytest.MarketID_Open,
-        'Passed': pytest.MarketID_Passed}
+        'Open': pytest.MarketID_Open
+    }
+    # 'Passed': pytest.MarketID_Passed}
     #  'Rejected': pytest.MarketID_Rejected}
 
 
@@ -2120,7 +2119,7 @@ async def test_HundredYesVoteProposal(grpc_stub_trd_data,
         ref=ref,
         tickSize=1,
         closeTimeOffSec=230,
-        enactTimeOffSec=860000,
+        enactTimeOffSec=86000,
         validTimeOffSec=1,
         ins_code='CRYPTO:GBPUSD/AUG20',
         ins_name='Aug 2020 GBP vs USD future',

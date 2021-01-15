@@ -95,11 +95,10 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
                      amount=100000000)
     pytest.MarketID_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        enactTimeOffset=160, state='Open',
+        enactTimeOffset=160, state='Passed',
         assetId=pytest.AssetID_Enacted)
-    print(pytest.MarketID_Enacted)
 
-    # CheckMarketData(marketId=pytest.MarketID_Enacted, state='OpenAuction')
+    CheckMarketData(marketId=pytest.MarketID_Enacted, state='OpenAuction')
 
 
 @pytest.mark.parametrize("param_req", ['IOC',
@@ -773,7 +772,7 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllEvents,
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRADE]
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        enactTimeOffset=40, state='Open',
+        enactTimeOffset=40, state='Passed',
         assetId=pytest.AssetID_Enacted)
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=35)
@@ -1029,7 +1028,7 @@ async def test_OpenAuction_ContTrade(grpc_stub_trd_data, CheckTrade,
     Orders during Cont. trading period are then matched.
     """
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
-                                  enactTimeOffset=20, state='Open',
+                                  enactTimeOffset=20, state='Passed',
                                   assetId=pytest.AssetID_Enacted,
                                   )
     CheckMarketData(marketId=newMarketId, state='OpenAuction')
@@ -1129,7 +1128,7 @@ async def test_OpenAuction_SelfTrade(
     """
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
                                   assetId=pytest.AssetID_Enacted,
-                                  enactTimeOffset=20, state='Open'
+                                  enactTimeOffset=20, state='Passed'
                                   )
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_MARKET_DATA,
                       events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
@@ -1209,7 +1208,7 @@ async def test_OpenAuction_MarginCheckFail(
     """
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
                                   assetId=pytest.AssetID_Enacted,
-                                  enactTimeOffset=30, state='Open'
+                                  enactTimeOffset=30, state='Passed'
                                   )
     CheckMarketData(marketId=newMarketId, state='OpenAuction')
 
@@ -1437,7 +1436,7 @@ async def test_NoCloseOutInOpenAuction(rp_logger, Limit_Order_Submit,
                  amount=10000000)
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
                                   assetId=pytest.AssetID_Enacted,
-                                  enactTimeOffset=70, state='Open')
+                                  enactTimeOffset=70, state='Passed')
     CheckMarketData(marketId=newMarketId, state='OpenAuction')
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
                       events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
@@ -2388,7 +2387,7 @@ async def test_OpenAuction_MatchAll(grpc_stub_trd_data, EBusGetAllEvents,
     infrabal = GetInfraAccountBal(pytest.AssetID_Enacted)
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, state='Open',
+        assetId=pytest.AssetID_Enacted, state='Passed',
         enactTimeOffset=40)
     mprice = int(GetMarkPrice(marketId=marketId))
     for i in range(5):

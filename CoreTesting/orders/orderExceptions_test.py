@@ -1016,7 +1016,7 @@ async def test_OpenAuction_InvalidGTTOrders(
     """
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
                                   assetId=pytest.AssetID_Enacted,
-                                  enactTimeOffset=20, state='Open'
+                                  enactTimeOffset=20, state='Passed'
                                   )
     CheckMarketData(marketId=newMarketId, state='OpenAuction')
 

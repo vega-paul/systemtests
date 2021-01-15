@@ -265,7 +265,7 @@ async def test_UpdateNetParam_2Simultaneous(
                    "update of the Network Parameter")
     prop_id = await UpdateNetworkParam(
         proposer=traders[0], voter=traders[1],
-        state='Open',
+        state='Passed',
         keyChange="governance.proposal.updateNetParam.requiredMajority",
         valChange="0.55")
     assert Vote_Proposal_Chain_Submission(None,
@@ -275,7 +275,7 @@ async def test_UpdateNetParam_2Simultaneous(
     print(prop_id)
     p_id = await UpdateNetworkParam(
         proposer=traders[0], voter=traders[1],
-        state='Open',
+        state='Passed',
         keyChange="governance.proposal.updateNetParam.requiredMajority",
         valChange="0.66")
     print(p_id)
