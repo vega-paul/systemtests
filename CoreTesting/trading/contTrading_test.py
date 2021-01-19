@@ -1909,7 +1909,7 @@ async def test_Fill_GFN_To_IOC_FOK(
 #                        tforce='GFN')
 #     time.sleep(3)
 
-
+@pytest.mark.ov
 @pytest.mark.parametrize(
     'order_param',
     (
@@ -1924,7 +1924,7 @@ async def test_PeggedPassiveBuy(
         grpc_stub_trd_data, Pegged_Order_Submit,
         EBusTrades, CheckOrderOnStream, order_param,
         Limit_Order_Submit, EBusGetAllEvents, MarketDepthStream,
-        GetMarkPrice, GetMarketData, FindTradeInEventBus
+        GetPartyPosition, GetMarketData, FindTradeInEventBus
 ):
     """
     Pegged orders are automatically Filled
@@ -1943,6 +1943,7 @@ async def test_PeggedPassiveBuy(
     expireAt = None
     if order_param[8] == 'GTT':
         expireAt = 60
+    ovbef = GetPartyPosition(trader=order_param[7], posFld='openVolume')
     oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
                                size=order_param[5],
                                side=order_param[6],
@@ -1981,6 +1982,8 @@ async def test_PeggedPassiveBuy(
         price=expectedPrice, size=order_param[5], smkrFee=smkrFee,
         sinfraFee=sinfraFee,
         sliqFee=sliqFee)
+    ovaft = GetPartyPosition(trader=order_param[7], posFld='openVolume')
+    assert (int(ovbef) + order_param[5]) == int(ovaft), "OpenVolume mismatch"
     # print(trades)
 
 

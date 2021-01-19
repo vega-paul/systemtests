@@ -875,6 +875,7 @@ def VegaOrder():
         vo.marketID = marketId
         vo.size = size
         vo.price = price
+        print(vo)
         return vo
 
     return _VegaOrder
@@ -889,7 +890,7 @@ def EstimateOrderFees(grpc_stub_trd_data):
             jsons = json.loads(
                 MessageToJson(
                     response, including_default_value_fields=True))
-            # print(jsons)
+            print(jsons)
             return jsons
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.INTERNAL or \
@@ -978,7 +979,7 @@ def LiqProvisionSubmission(grpc_stub_trd, wallet_sign_submit_tnx):
         except Exception as e:
             raise e
         assert (jsons['blob'] != '')
-        print(jsons)
+        # print(jsons)
         # assert jsons['submitID'] != '', \
         #    'No submitID for order: %s' % jsons
         # ord_ref = jsons['submitID']

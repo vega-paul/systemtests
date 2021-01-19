@@ -643,15 +643,13 @@ def test_RejectedGTT_InsufficientFees(CheckOrderOnStream,
     ruser_a = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_a,
                                 conftest.good_pass)
-    print(pubKey)
     DepositAsset(partyId=ruser_a,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=1000)
-    bal = GetPartyAccountBal(
-        ruser_a, 'General',
-        pytest.AssetID_Enacted)
-    print(bal)
+    # bal = GetPartyAccountBal(
+    #     ruser_a, 'General',
+    #     pytest.AssetID_Enacted)
     time.sleep(10)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                                    size=20,
@@ -672,14 +670,12 @@ def test_RejectedGTT_InsufficientFees(CheckOrderOnStream,
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser,
                                 conftest.good_pass)
-    print(pubKey)
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=578)
-    bal = GetPartyAccountBal(
-        ruser, 'General', pytest.AssetID_Enacted)
-    print(bal)
+    # bal = GetPartyAccountBal(
+    #     ruser, 'General', pytest.AssetID_Enacted)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                                    size=19,
                                    price=100, side='Sell',
@@ -762,19 +758,10 @@ def test_ExpiredGTTOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
     time.sleep(5)
     rp_logger.info("Step2. After 5 secs "
                    " order expires check markPrice remains 3000")
-    # assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
-    #                           trader=traders[2],
-    #                           size=30,
-    #                           price=1500,
-    #                           status='Expired',
-    #                           ordRef=ord_ref_1,
-    #                           tforce='GTT',
-    #                           ordtype='Limit') is not None
     AssertMarkPrice(pytest.MarketID_Enacted, '3000')
     rp_logger.info("Step3. Check the state of the Expired order"
                    "and that it hasn't traded any volume")
     order = Get_Order_ById(ord_id)
-    print(order)
     Verify_Order(order, id=ord_id,
                  marketId=pytest.MarketID_Enacted,
                  partyId=traders[2],
@@ -1005,14 +992,6 @@ def test_FilledIOCOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
         price='3000',
         size='1'
     ) is not None
-    # assert CheckTradeByOrderId(
-    #     direction='sell',
-    #     orderId=ordId,
-    #     buyer=traders[0],
-    #     seller=traders[2],
-    #     price='180',
-    #     size='4'
-    # ) is not None
     rp_logger.info("Step4. Check markPrice is updated")
     AssertMarkPrice(pytest.MarketID_Enacted, '3000')
 
@@ -1194,7 +1173,6 @@ def test_AmendSizeIncreaseGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                  kind='Limit')
 
 
-@pytest.mark.open
 @pytest.mark.asyncio
 async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllEvents,
                                  CheckOrderOnStream, rp_logger,

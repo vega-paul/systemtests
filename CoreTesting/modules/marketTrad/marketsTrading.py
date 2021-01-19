@@ -826,6 +826,34 @@ def MarketDepthStream(grpc_stub_trd_data, MarketDepthStreamCheck):
 
 
 @pytest.fixture(scope='module')
+def GetLiqProvOrders(grpc_stub_trd_data):
+    def _GetLiqProvOrders(partyId=None, marketId=None):
+        try:
+            request = trd.LiquidityProvisionsRequest(
+                market=marketId,
+                party=partyId)
+        except Exception as e:
+            print(str(e))
+            return str(e)
+        try:
+            response = grpc_stub_trd_data.LiquidityProvisions(request)
+            jsons = json.loads(MessageToJson(
+                response,
+                including_default_value_fields=True))
+            return jsons
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL or \
+                    e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
+
+    return _GetLiqProvOrders
+
+
+@pytest.fixture(scope='module')
 def GetFeeFactorForMarket(grpc_stub_trd_data):
     def _GetFeeFactorForMarket(marketId=None):
         response = grpc_stub_trd_data.Markets(Empty())
@@ -941,7 +969,7 @@ def GetOrderslListFromEBus():
             for i in range(len(ordEvtsList)):
                 if ordEvtsList[i].order.id == orderId:
                     ordList.append(({'status': vega_pb2.Order.Status.Name(
-                            ordEvtsList[i].order.status)},
+                        ordEvtsList[i].order.status)},
                                     {'version': ordEvtsList[i].order.version}
                     ))
         return ordList

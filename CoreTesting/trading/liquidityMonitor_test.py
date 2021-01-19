@@ -3,6 +3,9 @@ import asyncio
 import time
 from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest
+from proto import (
+    events_pb2 as events
+)
 
 _executor = ThreadPoolExecutor(2)
 traders = []
@@ -57,12 +60,11 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
     time.sleep(1)
 
 
-@pytest.mark.target
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
-     -20, 'bestStaticBidPrice',
+     -2000, 'bestStaticBidPrice',
      1, 'Sell', traders[-2], 'GTC', 'bestOfferPrice',
-     10, 'bestStaticOfferPrice'),
+     1000, 'bestStaticOfferPrice'),
 ],
                          indirect=True)
 @pytest.mark.asyncio
@@ -72,17 +74,13 @@ async def test_TargetStake(
         Limit_Order_Submit, Pegged_Order_Submit,
         NewMarket, GetMarkPrice, EBusCheckAuctionEnd, GetMarketData,
         CheckMarketData, EBusMarketAccounts, EBusGetAllEvents,
-        WaitMarkPriceUpdate, ProvideLiquidity
+        WaitMarkPriceUpdate, ProvideLiquidity, GetLiqProvOrders
 ):
     """
-    Checks that the correct target stake is shown in the
-    market data.
-    """
-    # bshape=[[2, 'bestBidPrice', -500]]
-    # sshape=[[13, 'bestOfferPrice', 500]]
-    # ProvideLiquidity(marketId=pytest.MarketID_Enacted, trader=traders[1],
-    #                  commitment=100000, fee='0.01', buyshape=bshape,
-    #                  sellshape=sshape)
+        Checks that the correct target stake is shown in the
+        market data.
+        """
+
     for i in range(0, 10):
         oref = Pegged_Order_Submit(market=pytest.MarketID_Enacted,
                                    size=order_param[0],
@@ -151,5 +149,56 @@ async def test_TargetStake(
                            )
     time.sleep(4)
     mdata = GetMarketData(marketId=pytest.MarketID_Enacted)
-    print(mdata)
+    # print(mdata)
     assert mdata['marketData']['targetStake'] == '4089.085612947789'
+
+
+# WIP
+@pytest.mark.parametrize("order_param", [
+    (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
+     -2000, 'bestStaticBidPrice',
+     1, 'Sell', traders[-2], 'GTC', 'bestOfferPrice',
+     1000, 'bestStaticOfferPrice'),
+],
+                         indirect=True)
+@pytest.mark.asyncio
+async def test_BasicProvideLiquidity(
+        grpc_stub_trd_data, order_param,
+        CheckOrderOnStream, GetTxfrBalListFromEBus,
+        Limit_Order_Submit, Pegged_Order_Submit,
+        NewMarket, GetMarkPrice, EBusCheckAuctionEnd, GetMarketData,
+        CheckMarketData, EBusMarketAccounts, EBusGetAllEvents,
+        WaitMarkPriceUpdate, ProvideLiquidity, GetLiqProvOrders
+):
+    """
+    Basic test for Liquidity Provision.
+    """
+    newMarketId = await NewMarket(
+        proposer=traders[1], voter=traders[2],
+        assetId=pytest.AssetID_Enacted, sgm=2.0,
+        enactTimeOffset=20, state='Passed')
+    auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=22)
+    Limit_Order_Submit(market=newMarketId,
+                       size=20,
+                       price=5500 + order_param[5],
+                       side=order_param[1],
+                       trader=traders[0],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=20,
+                       price=5000 - order_param[12],
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC',
+                       )
+    bshape = [[2, 'bestBidPrice', -500]]
+    sshape = [[13, 'bestOfferPrice', 500]]
+    ProvideLiquidity(marketId=newMarketId, trader=traders[2],
+                     commitment=100000, fee='0.01', buyshape=bshape,
+                     sellshape=sshape)
+    assert EBusCheckAuctionEnd(auct_ebus, marketId=newMarketId) is True
+    lp = GetLiqProvOrders(partyId=traders[2], marketId=newMarketId)
+    print(lp)
