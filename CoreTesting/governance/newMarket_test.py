@@ -2226,6 +2226,7 @@ async def test_Vote_WithdrawAllDuringVote(
         partyId='pt_16') is not None
 
 
+@pytest.mark.skip
 @pytest.mark.asyncio
 async def test_RejectNoMajorityStake(
         grpc_stub_trd_data,
