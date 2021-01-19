@@ -2308,7 +2308,7 @@ async def test_StopActivePeggedOnCloseOut(
                               ordRef=oref,
                               tforce='GTT',
                               ordtype='Limit') is not None
-    time.sleep(6)
+    time.sleep(12)
     order = Get_Order_ById(ord_id)
     Verify_Order(order, marketId=pytest.MrktID_Enacted,
                  partyId=ruser,

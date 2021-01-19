@@ -640,10 +640,10 @@ def test_CancelOrderTaintedKey(grpc_stub_trd,
             marketID=pytest.MrktID_Enacted,
             orderID=ordId))
     response = grpc_stub_trd.PrepareCancelOrder(request)
-    json_resp = json.loads(
-        MessageToJson(response,
-                      including_default_value_fields=True))
-    print(json_resp)
+    # json_resp = json.loads(
+    #     MessageToJson(response,
+    #                   including_default_value_fields=True))
+    # print(json_resp)
     # assert (json_resp['pendingOrder']['status'] == 'Cancelled')
     r = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),
                     conftest.walletsPubKeys['wt_1'])
