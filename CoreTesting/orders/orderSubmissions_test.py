@@ -2295,6 +2295,12 @@ async def test_StopActivePeggedOnCloseOut(
     assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 0), \
         "General acc bal for asset: {} not set to 0".format(
             pytest.AssetID_Enacted)
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=30,
+                       price=3000, side='Buy',
+                       trader=traders[3],
+                       tforce='GTT',
+                       expireInSecs=120)
     oref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                               size=30,
                               price=1000, side='Sell',
