@@ -2199,7 +2199,6 @@ async def test_PartiallyFilledPeggedOrder(
                        expireInSecs=expireAt)
 
 
-@pytest.mark.skip
 @pytest.mark.parametrize(
     'order_param',
     ([45, 'Buy', 'GTC', 'midPrice', -500, 'staticMidPrice'],),
@@ -2214,9 +2213,9 @@ async def test_StopActivePeggedOnCloseOut(
         wallet_create_auth, AssertMarkPrice,
         Verify_Order, Get_Order_ById, Limit_Order_Submit):
     """
-    Submits Active Pegged order.
-    Trader is closed out due to mark price change.
-    Pegged order is Stopped.
+    Trader submits Active Pegged order.
+    Trader needs to be closed out due to mark price change.
+    Partially Filled Pegged order is Stopped.
     """
     expireAt = None
     if order_param[2] == 'GTT':
@@ -2277,6 +2276,7 @@ async def test_StopActivePeggedOnCloseOut(
     ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
                                 trader=ruser,
                                 size=order_param[0],
+                                side=order_param[1],
                                 price=expectedPrice,
                                 status='Active',
                                 ordRef=oref_peg,
@@ -2309,16 +2309,27 @@ async def test_StopActivePeggedOnCloseOut(
                               ordRef=oref,
                               tforce='GTT',
                               ordtype='Limit') is not None
-    time.sleep(12)
-    order = Get_Order_ById(ord_id)
-    Verify_Order(order, marketId=pytest.MrktID_Enacted,
-                 partyId=ruser,
-                 size=order_param[0],
-                 price=expectedPrice,
-                 tif=order_param[2],
-                 side=order_param[1],
-                 status='Stopped',
-                 )
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=ruser,
+                              size=order_param[0],
+                              side=order_param[1],
+                              price=expectedPrice,
+                              status='Stopped',
+                              ordRef=oref_peg,
+                              tforce=order_param[2],
+                              ordtype='Limit',
+                              pegOrdRef=order_param[3],
+                              pegOrdOff=order_param[4]) is not None
+    # time.sleep(20)
+    # order = Get_Order_ById(ord_id)
+    # Verify_Order(order, marketId=pytest.MrktID_Enacted,
+    #              partyId=ruser,
+    #              size=order_param[0],
+    #              price=expectedPrice,
+    #              tif=order_param[2],
+    #              side=order_param[1],
+    #              status='Stopped',
+    #              )
 
 
 @pytest.mark.parametrize("order_param", [
