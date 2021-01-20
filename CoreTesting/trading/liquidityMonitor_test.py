@@ -59,6 +59,7 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
     # horizon=[5, 10], probability=[0.95, 0.99], auctExt=[6, 8])
     time.sleep(1)
 
+
 @pytest.mark.cls
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
