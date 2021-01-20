@@ -2422,8 +2422,6 @@ def test_RepriceParkedPeggedOrder(Pegged_Order_Submit, Verify_Order,
         assert jsons['orders'][i]['version'] == '1'
 
 
-# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2769")
-@pytest.mark.skip(reason="need to finish scripting after crash fixed")
 @pytest.mark.asyncio
 async def test_WithdrawAllCloseOutPeggedOrders(
         Limit_Order_Submit,
@@ -2444,22 +2442,29 @@ async def test_WithdrawAllCloseOutPeggedOrders(
     Other traders trade and the mark price goes below
     traders orders price. Traders must be closed out.
     """
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser,
+                                conftest.good_pass)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=100000)
     accs = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         conftest.acc_sub,
                         '!',
-                        conftest.walletsPubKeys[traders[3]],
+                        pubKey,
                         pytest.AssetID_Enacted,
                         'General',
                         grpc_stub_trd_data)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                    size=10, price=4000,
                                    side='Buy',
-                                   trader=traders[3],
+                                   trader=ruser,
                                    tforce='GTT',
                                    expireInSecs=120)
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                              trader=traders[3],
+                              trader=ruser,
                               size=10,
                               side='Buy',
                               price=4000,
@@ -2468,21 +2473,27 @@ async def test_WithdrawAllCloseOutPeggedOrders(
                               tforce='GTT',
                               ordtype='Limit') is not None
     time.sleep(1)
-    bal = GetPartyAccountBal(trader=traders[3],
+    bal = GetPartyAccountBal(trader=ruser,
                              accType='General',
                              asset=pytest.AssetID_Enacted)
-    WithdrawAsset(trader=traders[3],
+    WithdrawAsset(trader=ruser,
                   assetId=pytest.AssetID_Enacted,
                   amount=int(bal))
     assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 0), \
         "General acc bal for asset: {} not set to 0".format(
             pytest.AssetID_Enacted)
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=10, price=4000,
+                       side='Buy',
+                       trader=traders[3],
+                       tforce='GTT',
+                       expireInSecs=120)
     Limit_Order_Submit(market=pytest.MrktID_Enacted, size=10,
                        price=4000, side='Sell',
                        trader=traders[4],
                        tforce='GTT',
                        expireInSecs=120)
-    assert CheckOrderOnStream(market=pytest.MrktID_Enacted, trader=traders[3],
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted, trader=ruser,
                               size=10,
                               price=4000,
                               side='Buy',
@@ -2491,7 +2502,6 @@ async def test_WithdrawAllCloseOutPeggedOrders(
                               tforce='GTT',
                               ordtype='Limit') is not None
     time.sleep(3)
-    # AssertMarkPrice(pytest.MrktID_Enacted, '10000')
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser,
                                 conftest.good_pass)
@@ -2503,7 +2513,7 @@ async def test_WithdrawAllCloseOutPeggedOrders(
         run_in_executor(_executor,
                         conftest.acc_sub,
                         '!',
-                        conftest.walletsPubKeys[ruser],
+                        pubKey,
                         pytest.AssetID_Enacted,
                         'General',
                         grpc_stub_trd_data)
@@ -2692,11 +2702,11 @@ async def test_WithdrawAllCloseOutPeggedOrders(
                                ) == 1
     assert CheckNetworkOrder(partyId=ruser_x, side='Sell') == 1
     CheckPositionsForParty(ruser_5, openVolume=0, unrealisedPNL=0,
-                           realisedPNL=-1056, averageEntryPrice=0)
+                           realisedPNL=1455, averageEntryPrice=0)
     CheckTraderAcctBal(ruser_5, pytest.AssetID_Enacted,
                        'General', 0)
     CheckPositionsForParty(ruser_x, openVolume=0, unrealisedPNL=0,
-                           realisedPNL=-1032, averageEntryPrice=0)
+                           realisedPNL=-1000, averageEntryPrice=0)
     CheckTraderAcctBal(ruser_x, pytest.AssetID_Enacted,
                        'General', 0)
     CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,

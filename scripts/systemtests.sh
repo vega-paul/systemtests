@@ -339,6 +339,9 @@ init_vegatendermint() {
       "market.liquidity.maximumLiquidityFeeFactorLevel": "0.1",
       "market.liquidity.stakeToCcySiskas": "0.1",
       "market.monitor.price.updateFrequency": "4s",
+      "market.stake.target.scalingFactor": "5",
+      "market.stake.target.timeWindow": "10s",
+      "market.value.windowLength": "60s",
       "blockchains.ethereumConfig": "{\"networkId\": \"3\", \"chainId\": \"3\", \"bridgeAddress\": \"0x7EC8e6C3b49C201059B1b4437a6Cf30DB6a99F9C\", \"confirmations\": 2}"
     }
   }
