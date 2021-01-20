@@ -2345,6 +2345,7 @@ async def test_StopActivePeggedOnCloseOut(
     #              status='Stopped',
     #              )
 
+
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
      -20, 'bestStaticBidPrice',
