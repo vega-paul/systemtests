@@ -2323,27 +2323,17 @@ async def test_StopActivePeggedOnCloseOut(
                               ordRef=oref,
                               tforce='GTT',
                               ordtype='Limit') is not None
-    # assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
-    #                           trader=ruser,
-    #                           size=order_param[0],
-    #                           side=order_param[1],
-    #                           price=expectedPrice,
-    #                           status='Stopped',
-    #                           ordRef=oref_peg,
-    #                           tforce=order_param[2],
-    #                           ordtype='Limit',
-    #                           pegOrdRef=order_param[3],
-    #                           pegOrdOff=order_param[4]) is not None
-    # time.sleep(20)
-    # order = Get_Order_ById(ord_id)
-    # Verify_Order(order, marketId=pytest.MrktID_Enacted,
-    #              partyId=ruser,
-    #              size=order_param[0],
-    #              price=expectedPrice,
-    #              tif=order_param[2],
-    #              side=order_param[1],
-    #              status='Stopped',
-    #              )
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=ruser,
+                              size=order_param[0],
+                              side=order_param[1],
+                              price=expectedPrice,
+                              status='Stopped',
+                              ordRef=oref_peg,
+                              tforce=order_param[2],
+                              ordtype='Limit',
+                              pegOrdRef=order_param[3],
+                              pegOrdOff=order_param[4]) is not None
 
 
 @pytest.mark.parametrize("order_param", [

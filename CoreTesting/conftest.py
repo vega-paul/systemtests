@@ -264,6 +264,8 @@ txferTypeDict = {
     'PayMakerFee': vega_pb2.TransferType.TRANSFER_TYPE_MAKER_FEE_PAY,
     'RecMakerFee': vega_pb2.TransferType.TRANSFER_TYPE_MAKER_FEE_RECEIVE,
     'InfraPayFee': vega_pb2.TransferType.TRANSFER_TYPE_INFRASTRUCTURE_FEE_PAY,
+    'InfraDistFee':
+        vega_pb2.TransferType.TRANSFER_TYPE_INFRASTRUCTURE_FEE_DISTRIBUTE,
     'LiqPayFee': vega_pb2.TransferType.TRANSFER_TYPE_LIQUIDITY_FEE_PAY,
     'MtMLoss': vega_pb2.TransferType.TRANSFER_TYPE_MTM_LOSS,
     'MtMWin': vega_pb2.TransferType.TRANSFER_TYPE_MTM_WIN,
@@ -279,7 +281,8 @@ txferTypeStrD = {
     'PayMakerFee': vega_pb2.TransferType.Name(9),
     'RecMakerFee': vega_pb2.TransferType.Name(10),
     'InfraPayFee': vega_pb2.TransferType.Name(11),
-    'LiqPayFee': vega_pb2.TransferType.Name(12),
+    'InfraDistFee': vega_pb2.TransferType.Name(12),
+    'LiqPayFee': vega_pb2.TransferType.Name(13),
     'MtMLoss': vega_pb2.TransferType.Name(4),
     'MtMWin': vega_pb2.TransferType.Name(5),
     'Confiscated': vega_pb2.TransferType.Name(8),

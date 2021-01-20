@@ -379,6 +379,7 @@ async def test_NewMarketERC20Asset(
     ref = conftest.stringRand(15)
     print(ref)
     assetId = GetRandomERC20AssetId()
+    print(assetId)
     NewMarket_Proposal_Chain_Submission(
         trader='pt_1',
         ref=ref,
