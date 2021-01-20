@@ -94,7 +94,7 @@ def ValidateAccsTxfersViaEbus(grpc_stub_trd_data, GetTxfrBalListFromEBus,
     def _EventBusMonitor(ebus, trader='MonitoredTrader',
                          marketId=None, assetId=None, expected=None):
         allEvents = EBusGetAllEvents(ebus)
-        print(allEvents)
+        # print(allEvents)
 
         # General
         gbalList = GetAccBalListFromEBus(

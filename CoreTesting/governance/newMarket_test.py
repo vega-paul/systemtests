@@ -249,17 +249,17 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         assetId=pytest.AssetID_Enacted)
     pytest.ProposalID_Passed = pytest.MarketID_Passed
     # REJECTED
-    #  pytest.MarketID_Rejected = await NewMarket(
-    #      proposer='nfg_1', voter='nfg_1', state='Rejected',
+    # pytest.MarketID_Rejected = await NewMarket(
+    #      proposer=traders[0], voter=traders[0],
+    #      state='Rejected',
     #      assetId=pytest.AssetID_Enacted)
-    #  pytest.ProposalID_Rejected = pytest.MarketID_Rejected
+    # pytest.ProposalID_Rejected = pytest.MarketID_Rejected
+    # print(pytest.MarketID_Rejected)
     global testpropMarkets
     testpropMarkets = {
         'Declined': pytest.MarketID_Declined,
-        'Open': pytest.MarketID_Open
-    }
-    # 'Passed': pytest.MarketID_Passed}
-    #  'Rejected': pytest.MarketID_Rejected}
+        'Open': pytest.MarketID_Open}
+    # 'Rejected': pytest.MarketID_Rejected}
 
 
 @pytest.mark.asyncio
@@ -326,6 +326,48 @@ async def test_Vote_N_Decline(rp_logger,
 
 
 @pytest.mark.asyncio
+async def test_MarketExpiryLessThanCloseTime(
+        grpc_stub_trd_data, EBusGetAllEvents,
+        Exception_NewMarket_Proposal):
+    """
+    Fails to create a market where maturity date for
+    the market is less than closingTime duration.
+    """
+    ref = conftest.stringRand(15)
+    print(ref)
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    now = datetime.datetime.now()
+    t = now + datetime.timedelta(seconds=100)
+    maturity = datetime.datetime.strftime(t, fmt)
+    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
+    #                   events.BusEventType.BUS_EVENT_TYPE_VOTE]
+    # ebus = await conftest.events_bus_sub(
+    #     grpc_stub_trd_data, evtBusTypeList)
+    Exception_NewMarket_Proposal(
+        trader='pt_1',
+        errMsg='failed to prepare a proposal',
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=90,
+        enactTimeOffSec=860000,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='BTC',
+        f_maturity=maturity,
+        f_asset=pytest.AssetID_Enacted,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5,
+    )
+    # allEvents = EBusGetAllEvents(ebus)
+    # print(allEvents)
+
+
+@pytest.mark.asyncio
 async def test_Future_Expired_Reject(grpc_stub_trd_data,
                                      NewMarket_Proposal_Chain_Submission,
                                      CheckFinalProposalState
@@ -384,8 +426,8 @@ async def test_NewMarketERC20Asset(
         trader='pt_1',
         ref=ref,
         tickSize=1,
-        closeTimeOffSec=5,
-        enactTimeOffSec=5,
+        closeTimeOffSec=10,
+        enactTimeOffSec=12,
         validTimeOffSec=1,
         ins_code='CRYPTO:GBPUSD/AUG20',
         ins_name='Aug 2020 GBP vs USD future',
@@ -415,49 +457,6 @@ async def test_NewMarketERC20Asset(
         stream=ebus,
         ref=ref,
         state='Enacted') is not None
-
-
-@pytest.mark.skip("WIP")
-@pytest.mark.asyncio
-async def test_Future_ExpireBeforeClosing_Reject(
-        grpc_stub_trd_data,
-        NewMarket_Proposal_Chain_Submission,
-        GetNewMarketIdFromPropStream
-):
-    """
-    New Market Proposal Future settlement date
-    for the market expires before Closing.
-    The proposal should be in Rejected state.
-    """
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
-                      events.BusEventType.BUS_EVENT_TYPE_VOTE]
-    ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList)
-    ref = conftest.stringRand(15)
-    print(ref)
-    NewMarket_Proposal_Chain_Submission(
-        trader='pt_1',
-        ref=ref,
-        tickSize=1,
-        closeTimeOffSec=60,
-        enactTimeOffSec=60,
-        validTimeOffSec=1,
-        ins_code='CRYPTO:GBPUSD/AUG20',
-        ins_name='Aug 2020 GBP vs USD future',
-        ins_base='GBP',
-        ins_quote='USD',
-        f_maturity='2020-09-17T09:47:59Z',
-        f_asset=pytest.AssetID_Enacted,
-        rmod_ravp=0.01,
-        rmod_tau=0.00011407711613050422,
-        rmodp_r=0.016,
-        rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
-    )
-    assert GetNewMarketIdFromPropStream(
-        stream=ebus,
-        ref=ref,
-        state='Rejected') is not None
 
 
 @pytest.mark.asyncio
@@ -598,40 +597,6 @@ async def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
                             partyId='pt_1')
 
 
-# @pytest.mark.asyncio
-@pytest.mark.skip("party with no balance cannot submit transaction")
-async def test_NewMarketRejectNoGovTokens(
-        CheckFinalProposalState,
-        NewMarket_Proposal_Chain_Submission):
-    """
-    New Market Proposal has been submitted by the party
-    that has 0 governance tokens. Proposal should be Rejected.
-    """
-    ref = conftest.stringRand(15)
-    NewMarket_Proposal_Chain_Submission(
-        trader='nfg_1',
-        ref=ref,
-        tickSize=1,
-        closeTimeOffSec=5,
-        enactTimeOffSec=300,
-        validTimeOffSec=1,
-        ins_code='CRYPTO:GBPUSD/AUG20',
-        ins_name='Aug 2020 GBP vs USD future',
-        ins_base='GBP',
-        ins_quote='USD',
-        f_maturity='2021-12-30T22:59:59Z',
-        f_asset=pytest.AssetID_Enacted,
-        rmod_ravp=0.01,
-        rmod_tau=0.00011407711613050422,
-        rmodp_r=0.016,
-        rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
-    )
-    assert CheckFinalProposalState(ref=ref,
-                                   state='Rejected',
-                                   partyId='nfg_1') is not None
-
-
 @pytest.mark.asyncio
 async def test_NewMarketVOTEAssetProposal(
         grpc_stub_trd_data,
@@ -685,10 +650,6 @@ async def test_NewMarketVOTEAssetProposal(
         stream=ebus,
         ref=ref,
         state='Enacted') is not None
-    # time.sleep(7)
-    # assert CheckFinalProposalState(ref=ref,
-    #                                state='Enacted',
-    #                                partyId='pt_1') is not None
 
 
 def test_GetAllProposals(grpc_stub_trd_data):
@@ -760,22 +721,6 @@ def test_GetProposalsByParty(grpc_stub_trd_data):
     assert len(jsons['data']) > 0
 
 
-@pytest.mark.skip("party with no balance cannot submit transaction")
-def test_GetRejectedProposalsByParty(grpc_stub_trd_data):
-    """
-        Gets all of the Rejected Proposals for specific PartyId.
-        """
-    req = trd.GetProposalsByPartyRequest(
-        partyID=conftest.walletsPubKeys['nfg_1']
-    )
-    req.selectInState.value = conftest.proposalStateDict.get('Rejected')
-    resp = grpc_stub_trd_data.GetProposalsByParty(req)
-    jsons = json.loads(
-        MessageToJson(resp, including_default_value_fields=True))
-    print(jsons)
-    assert len(jsons['data']) > 0
-
-
 def test_GetOpenProposalsByParty(grpc_stub_trd_data):
     """
             Gets all of the Open Proposals for specific PartyId.
@@ -801,7 +746,6 @@ def test_GetVotesByParty(grpc_stub_trd_data):
     resp = grpc_stub_trd_data.GetVotesByParty(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
-    print(jsons)
     assert len(jsons['votes']) > 0
 
 
@@ -959,10 +903,6 @@ async def test_Vote_Y_SmallHolder(grpc_stub_trd_data,
         stream=ebus,
         ref=ref,
         state='Open')
-    # prop_id = GetIdAssertProposal(pprops,
-    #                               ref=ref,
-    #                               state='Open',
-    #                               partyId='pt_1')
     votersList = [('pt_7', 'Y'), ('pt_8', 'Y'), ('pt_9', 'Y'),
                   ('pt_10', 'Y'), ('pt_11', 'Y'), ('pt_12', 'Y')]
     for vote in votersList:
@@ -989,7 +929,7 @@ async def test_Vote_Y_Medium_N_SmallHolder(
         Vote_Registered_Proposal
 ):
     """
-    New Market Proposal has 3 No Vote from small token
+    New Market Proposal has 2 No Vote from small token
     funds holders and 3 Yes Votes from medium size holders.
     Market should be Enacted.
     """
@@ -1192,7 +1132,7 @@ def test_NewMarketInvalidParty(NewMarket_Proposal_Chain_Submission,
                                grpc_stub_trd_data, NoProposalByRef):
     """
     Submits New Market Proposal with Invalid Party.
-    Proposal is Rejected.
+    Proposal is not created.
     """
     ref = conftest.stringRand(15)
     NewMarket_Proposal_Chain_Submission(
@@ -1217,11 +1157,12 @@ def test_NewMarketInvalidParty(NewMarket_Proposal_Chain_Submission,
     NoProposalByRef(ref)
 
 
-def test_InvalidEnactTime(Exception_NewMarket_Proposal):
+def test_InvalidEnactTime(Exception_NewMarket_Proposal,
+                          NoProposalByRef):
     """
     Submits New Market Proposal where closingTime is
     greater than enactmentTime.
-    Proposal is Rejected.
+    Proposal is not created.
     """
     ref = conftest.stringRand(15)
     print(ref)
@@ -1245,6 +1186,7 @@ def test_InvalidEnactTime(Exception_NewMarket_Proposal):
         rmodp_sgm=0.09,
         rmodp_mu=0.1, dec=5
     )
+    NoProposalByRef(ref)
 
 
 def test_NoReferenceProvided(grpc_stub_trd_data,
@@ -1290,7 +1232,6 @@ def test_NoReferenceProvided(grpc_stub_trd_data,
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
-    print(jsons)
     assert int(befCnt) + 1 == len(jsons['data'])
 
 
@@ -1394,8 +1335,6 @@ def test_NoTradingMode_Reject(Exception_NewMarket_Proposal):
        """
 
     ref = conftest.stringRand(15)
-    print(ref)
-
     Exception_NewMarket_Proposal(
         errMsg='failed to prepare a proposal',
         trader='pt_1',
@@ -1425,13 +1364,11 @@ def test_IdenticalTimestamps_Reject(
     timestamps are valid, but all the same.
     Proposal is Rejected.
     """
-    ref = conftest.stringRand(15)
-    print(ref)
 
     Exception_NewMarket_Proposal(
         trader='pt_1',
         errMsg='failed to prepare a proposal',
-        ref=ref,
+        ref=conftest.stringRand(15),
         tickSize=1,
         closeTimeOffSec=45,
         enactTimeOffSec=45,
@@ -1456,13 +1393,11 @@ async def test_InvalidAuctionDuration(Exception_NewMarket_Proposal):
     Fails to create a market where Auction duration is
     greater than the maximum allowed
     """
-    ref = conftest.stringRand(15)
-    print(ref)
 
     Exception_NewMarket_Proposal(
         trader='pt_1',
         errMsg='failed to prepare a proposal',
-        ref=ref,
+        ref=conftest.stringRand(15),
         tickSize=1,
         closeTimeOffSec=500000,
         enactTimeOffSec=1860000,
@@ -1479,49 +1414,6 @@ async def test_InvalidAuctionDuration(Exception_NewMarket_Proposal):
         rmodp_sgm=0.09,
         rmodp_mu=0.1, dec=5
     )
-
-
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2511")
-@pytest.mark.asyncio
-async def test_MarketExpiryLessThanCloseTime(
-        grpc_stub_trd_data, EBusGetAllEvents,
-        Exception_NewMarket_Proposal):
-    """
-    Fails to create a market where maturity date for
-    the market is less than closingTime duration.
-    """
-    ref = conftest.stringRand(15)
-    print(ref)
-    fmt = "%Y-%m-%dT%H:%M:%SZ"
-    now = datetime.datetime.now()
-    t = now + datetime.timedelta(seconds=100)
-    maturity = datetime.datetime.strftime(t, fmt)
-    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
-    #                   events.BusEventType.BUS_EVENT_TYPE_VOTE]
-    # ebus = await conftest.events_bus_sub(
-    #     grpc_stub_trd_data, evtBusTypeList)
-    Exception_NewMarket_Proposal(
-        trader='pt_1',
-        errMsg='failed to prepare a proposal',
-        ref=ref,
-        tickSize=1,
-        closeTimeOffSec=90,
-        enactTimeOffSec=860000,
-        validTimeOffSec=1,
-        ins_code='CRYPTO:GBPUSD/AUG20',
-        ins_name='Aug 2020 GBP vs USD future',
-        ins_base='GBP',
-        ins_quote='BTC',
-        f_maturity=maturity,
-        f_asset=pytest.AssetID_Enacted,
-        rmod_ravp=0.01,
-        rmod_tau=0.00011407711613050422,
-        rmodp_r=0.016,
-        rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5,
-    )
-    # allEvents = EBusGetAllEvents(ebus)
-    # print(allEvents)
 
 
 @pytest.mark.asyncio
@@ -1606,7 +1498,8 @@ async def test_Vote_N_OpenProposal(
 
 @pytest.mark.asyncio
 async def test_Vote_No_Stake_OpenProposal(
-        CheckVoteForProposalId, wallet_create_auth,
+        CheckVoteForProposalId, grpc_stub_trd_data,
+        wallet_create_auth, EBusGetAllEvents,
         Vote_Proposal_Chain_Submission, DepositAsset):
     """
     PartyId with no stake votes No and Yes on an Open New Market Proposal.
@@ -1620,6 +1513,10 @@ async def test_Vote_No_Stake_OpenProposal(
                  pubKey=pubKey,
                  assetId='VOTE',
                  amount=0)
+    # ebus_1 = await conftest.events_bus_sub(
+    #     grpc_stub_trd_data,
+    #     [events.BusEventType.BUS_EVENT_TYPE_TX_ERROR],
+    #     trader=ref)
     Vote_Proposal_Chain_Submission(None,
                                    trader=ref,
                                    propID=pytest.ProposalID_Open,
@@ -1636,6 +1533,9 @@ async def test_Vote_No_Stake_OpenProposal(
     assert not CheckVoteForProposalId(ref,
                                       pytest.ProposalID_Open,
                                       'yes')
+    # allEvts = EBusGetAllEvents(ebus_1)
+    # print(allEvts)
+    # assert len(allEvts) > 0
 
 
 @pytest.mark.asyncio
@@ -1668,7 +1568,6 @@ async def test_Vote_No_Stake_AddFunds(CheckVoteForProposalId,
                  pubKey=pubKey,
                  assetId='VOTE',
                  amount=1000)
-    # AddWalletFunds('nfg_1', 1000)
     time.sleep(2)
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList)
@@ -1686,25 +1585,71 @@ async def test_Vote_No_Stake_AddFunds(CheckVoteForProposalId,
                                   'yes')
 
 
-# @pytest.mark.asyncio
-@pytest.mark.skip("party with no balance cannot submit transaction")
-async def test_VoteRejectProposal(
-        CheckVoteForProposalId,
-        Vote_Proposal_Chain_Submission
+@pytest.mark.asyncio
+@pytest.mark.erc
+async def test_ProposeMarketWithdrawTokens(
+        NewMarket, wallet_create_auth, Vote_Registered_Proposal,
+        Vote_Proposal_Chain_Submission, DepositAsset,
+        grpc_stub_trd_data, GetPartyAccountBal, WithdrawAsset,
+        GetSubStreamAcc, CheckFinalProposalState
 ):
     """
-    Vote is submitted on Rejected Proposal.
-    Vote is not included in total count.
+    Proposer makes a proposal and then withdraws
+    full tokens balance before closing time ends.
+    Proposal is still Enacted with Yes votes.
     """
-
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
+                      events.BusEventType.BUS_EVENT_TYPE_VOTE]
+    ref = conftest.stringRand(15)
+    print(ref)
+    pubKey = wallet_create_auth(ref, conftest.good_pass)
+    conftest.walletsPubKeys[ref] = pubKey
+    DepositAsset(partyId=ref,
+                 pubKey=pubKey,
+                 assetId='VOTE',
+                 amount=10)
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=20)
+    prop_id = await NewMarket(
+        proposer=ref, voter=traders[1],
+        enactTimeOffset=22,
+        assetId=pytest.AssetID_Enacted, state='Open')
     assert Vote_Proposal_Chain_Submission(None,
-                                          trader='pt_4',
-                                          propID=pytest.ProposalID_Rejected,
-                                          voteYN='N')
-    time.sleep(2)
-    assert not CheckVoteForProposalId('pt_4',
-                                      pytest.ProposalID_Rejected,
-                                      'no')
+                                          trader=traders[1],
+                                          propID=prop_id,
+                                          voteYN='Y')
+    assert Vote_Registered_Proposal(ebus,
+                                    trader=traders[1],
+                                    propID=prop_id,
+                                    voteYN='Y')
+    accs = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        conftest.acc_sub,
+                        '!',
+                        pubKey,
+                        'VOTE',
+                        'General',
+                        grpc_stub_trd_data)
+    time.sleep(3)
+    bal = GetPartyAccountBal(trader=ref,
+                             accType='General',
+                             asset='VOTE')
+    WithdrawAsset(trader=ref,
+                  assetId='VOTE',
+                  amount=int(bal))
+    assert GetSubStreamAcc(accs, 'VOTE', 'General', 0), \
+        "General acc bal for asset: {} not set to 0".format(
+            pytest.AssetID_Enacted)
+    req = trd.GetProposalsByPartyRequest(
+        partyID=pubKey
+    )
+    resp = grpc_stub_trd_data.GetProposalsByParty(req)
+    jsons = json.loads(
+        MessageToJson(resp, including_default_value_fields=True))
+    assert CheckFinalProposalState(
+        ref=jsons['data'][0]['proposal']['reference'],
+        state='Enacted',
+        partyId=ref) is not None
 
 
 @pytest.mark.asyncio
@@ -2227,9 +2172,8 @@ async def test_Vote_WithdrawAllDuringVote(
         partyId='pt_16') is not None
 
 
-@pytest.mark.skip
 @pytest.mark.asyncio
-async def test_RejectNoMajorityStake(
+async def test_DeclineNoMajorityStake(
         grpc_stub_trd_data,
         NewMarket_Proposal_Chain_Submission,
         GetNewMarketIdFromPropStream, EBusGetAllEvents,
@@ -2245,7 +2189,6 @@ async def test_RejectNoMajorityStake(
     ref = conftest.stringRand(15)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
     conftest.walletsPubKeys[ref] = pubKey
-    # print("Pubkey is: ", pubKey)
     DepositAsset(partyId=ref,
                  pubKey=pubKey,
                  assetId='VOTE',
@@ -2278,10 +2221,10 @@ async def test_RejectNoMajorityStake(
         ref=ref,
         state='Open')
     votersList = [(ref, 'Y')]
-    ebus_1 = await conftest.events_bus_sub(
-        grpc_stub_trd_data,
-        [events.BusEventType.BUS_EVENT_TYPE_TX_ERROR],
-        trader=ref)
+    # ebus_1 = await conftest.events_bus_sub(
+    #     grpc_stub_trd_data,
+    #     [events.BusEventType.BUS_EVENT_TYPE_TX_ERROR],
+    #     trader=ref)
     for vote in votersList:
         assert Vote_Proposal_Chain_Submission(None,
                                               trader=vote[0],
@@ -2291,9 +2234,9 @@ async def test_RejectNoMajorityStake(
         stream=ebus,
         ref=ref,
         state='Declined') is not None
-    allEvts = EBusGetAllEvents(ebus_1)
-    assert len(allEvts) > 0
-    # print(allEvts)
+    # allEvts = EBusGetAllEvents(ebus_1)
+    # assert len(allEvts) > 0
+    # # print(allEvts)
 
 
 @pytest.mark.asyncio
