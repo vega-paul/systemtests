@@ -60,7 +60,7 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
     time.sleep(1)
 
 
-@pytest.mark.cls
+@pytest.mark.skip
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
      -2000, 'bestStaticBidPrice',
