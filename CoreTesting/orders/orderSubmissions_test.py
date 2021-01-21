@@ -2736,6 +2736,9 @@ def test_PeggedOrdersFeesEstimate(
     User wants to find out the fees on Pegged orders.
     Calling EstimateFee method should calculate the
     correct fees.
+    *** As Pegged orders are currently only Passive, they cannot
+    incur fees while trading, so will return 0. This might
+    change in the future***
     """
     ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[5]))
     if ref < 1000:
@@ -2756,7 +2759,7 @@ def test_PeggedOrdersFeesEstimate(
                            )
         time.sleep(2)
     ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[5]))
-    offset = order_param[4] * -1
+    # offset = order_param[4] * -1
     if ref < 1000:
         assert False, f"For {order_param[5]} the value is: {ref}"
     (Mfee, Lfee, Ifee) = GetFeeFactorForMarket(
@@ -2765,9 +2768,9 @@ def test_PeggedOrdersFeesEstimate(
         assert False, "Couldn't get fees for the market: {}".format(
             pytest.MrktID_Enacted
         )
-    mkrFee = str(math.ceil((float(Mfee * (ref - offset) * order_param[1]))))
-    infraFee = str(math.ceil(float(Ifee * (ref - offset) * order_param[1])))
-    liqFee = str(math.ceil(float(Lfee * (ref - offset) * order_param[1])))
+    # mkrFee = str(math.ceil((float(Mfee * (ref - offset) * order_param[1]))))
+    # infraFee = str(math.ceil(float(Ifee * (ref - offset) * order_param[1])))
+    # liqFee = str(math.ceil(float(Lfee * (ref - offset) * order_param[1])))
     vo = VegaOrder(marketId=pytest.MrktID_Enacted,
                    price=0,
                    size=order_param[1],
@@ -2775,6 +2778,6 @@ def test_PeggedOrdersFeesEstimate(
                    pegRef=order_param[3],
                    pegOff=order_param[4])
     fees = EstimateOrderFees(vo)
-    assert fees['fee']['infrastructureFee'] == infraFee
-    assert fees['fee']['liquidityFee'] == liqFee
-    assert fees['fee']['makerFee'] == mkrFee
+    assert fees['fee']['infrastructureFee'] == 0
+    assert fees['fee']['liquidityFee'] == 0
+    assert fees['fee']['makerFee'] == 0
