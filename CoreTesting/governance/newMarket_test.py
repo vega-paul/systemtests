@@ -368,6 +368,78 @@ async def test_MarketExpiryLessThanCloseTime(
 
 
 @pytest.mark.asyncio
+async def test_NoInstrumentName(
+        grpc_stub_trd_data, EBusGetAllEvents,
+        Exception_NewMarket_Proposal):
+    """
+    Fails to create a proposal for a market where
+    instrument name is not specified.
+    """
+    ref = conftest.stringRand(15)
+    print(ref)
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    now = datetime.datetime.now()
+    t = now + datetime.timedelta(seconds=10000)
+    maturity = datetime.datetime.strftime(t, fmt)
+    Exception_NewMarket_Proposal(
+        trader='pt_1',
+        errMsg='must not be an empty string',
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=10,
+        enactTimeOffSec=12,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name=None,
+        ins_base='GBP',
+        ins_quote='BTC',
+        f_maturity=maturity,
+        f_asset=pytest.AssetID_Enacted,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=1,
+    )
+
+
+@pytest.mark.asyncio
+async def test_NoInstrumentCode(
+        grpc_stub_trd_data, EBusGetAllEvents,
+        Exception_NewMarket_Proposal):
+    """
+    Fails to create a proposal for a market where
+    instrument name is not specified.
+    """
+    ref = conftest.stringRand(15)
+    print(ref)
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    now = datetime.datetime.now()
+    t = now + datetime.timedelta(seconds=10000)
+    maturity = datetime.datetime.strftime(t, fmt)
+    Exception_NewMarket_Proposal(
+        trader='pt_1',
+        errMsg='must not be an empty string',
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=10,
+        enactTimeOffSec=12,
+        validTimeOffSec=1,
+        ins_code=None,
+        ins_name='None',
+        ins_base='GBP',
+        ins_quote='BTC',
+        f_maturity=maturity,
+        f_asset=pytest.AssetID_Enacted,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=1,
+    )
+
+
+@pytest.mark.asyncio
 async def test_Future_Expired_Reject(grpc_stub_trd_data,
                                      NewMarket_Proposal_Chain_Submission,
                                      CheckFinalProposalState
@@ -419,9 +491,7 @@ async def test_NewMarketERC20Asset(
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList)
     ref = conftest.stringRand(15)
-    print(ref)
     assetId = GetRandomERC20AssetId()
-    print(assetId)
     NewMarket_Proposal_Chain_Submission(
         trader='pt_1',
         ref=ref,

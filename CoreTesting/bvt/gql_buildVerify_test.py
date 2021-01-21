@@ -1,7 +1,6 @@
 import json
 import requests
 import time
-import pytest
 from CoreTesting import conftest
 
 
@@ -97,7 +96,6 @@ def test_Markets_Accounts():
             assert False, 'No assets from GraphQL query'
 
 
-@pytest.mark.gql
 def test_NewMarketProposal(
         wallet_create_auth, GetRandomBuiltInAssetId,
         DepositAsset, prepare_submit_new_market_proposal,

@@ -9,15 +9,10 @@ import random
 vt_req = trd.VegaTimeResponse()
 _executor = ThreadPoolExecutor(200)
 
-# traders = ['test_trader_1',
-#            'test_trader_2',
-#            'test_trader_3', 'test_trader_4',
-#            'test_trader_5', 'test_trader_6',
-#            'test_trader_7']
-traders = ['tamlyn1', 'tamlyn2', 'tamlyn3', 'tamlyn4', 'tamlyn5',
-           'tamlyn6', 'tamlyn7', 'tamlyn8', 'tamlyn9']
+traders = ['tamlyn1', 'djordje', 'tamlyn2', 'tamlyn3', 'tamlyn4'
+           ]
 
-conftest.ENV = 'stagnet'
+conftest.ENV = 'devnet'
 conftest.good_pass = conftest.ENVS[conftest.ENV]['walletpass']
 
 
@@ -60,32 +55,56 @@ def party_votes_sub(pubKey, grpc_stub_trd_data):
 async def createWallets_topUpAccounts(grpc_stub_trd,
                                       wallet_create_auth,
                                       NewAsset, NewMarket,
-                                      DepositAsset):
+                                      DepositAsset, GetERC20AssetId):
     for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId='VOTE',
-                     amount=100)
+        conftest.walletsPubKeys[trader] = pubKey
+        # DepositAsset(partyId=trader,
+        #              pubKey=pubKey,
+        #              assetId='VOTE',
+        #              amount=100)
         print(trader, "- ", pubKey)
-    pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
-    for trader in traders:
-        pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId=pytest.AssetID_Enacted,
-                     amount=10000000)
+    pytest.AssetID_Enacted = GetERC20AssetId('tBTC')
+
+    # await NewAsset(traders[0], traders[1])
+    # for trader in traders:
+    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
+    #     DepositAsset(partyId=trader,
+    #                  pubKey=pubKey,
+    #                  assetId=pytest.AssetID_Enacted,
+    #                  amount=10000000)
 
     pytest.MarketID_Enacted = await NewMarket(
-        proposer=traders[1], voter=traders[2],
-        enactTimeOffset=610, state='Passed',
+        proposer=traders[0], voter=traders[0],
+        closeTimeOffset=1800,
+        enactTimeOffset=2400, state='Passed',
         assetId=pytest.AssetID_Enacted)
 
 
-'''
-Trader submits Limit GTC order above the mark Price.
-Order is received on the stream.
-'''
+@pytest.mark.skip
+def test_NewMarketProposal(
+        wallet_create_auth, GetRandomBuiltInAssetId,
+        DepositAsset, prepare_submit_new_market_proposal,
+        rest_sign_submit_tnx, subscribe_proposals,
+        prepare_submit_vote, GetERC20AssetId,
+        get_proposal_by_ref):
+    """
+    Submits, votes and enacts new market proposal via Rest/GraphQL
+    """
+    assetId = GetERC20AssetId('tBTC')
+    ref = conftest.stringRand(15)
+    pubKey = wallet_create_auth('djordje', '123')
+    conftest.walletsPubKeys[ref] = pubKey
+    prepare_submit_new_market_proposal(ref, pubKey, assetId)
+    time.sleep(3)
+    r = get_proposal_by_ref(ref)
+    assert r.json()['data']['proposal']['state'] == 'Open'
+    pid = r.json()['data']['proposal']['id']
+    prepare_submit_vote(ref, "YES", pubKey, pid)
+    subscribe_proposals()
+    time.sleep(2)
+    r = get_proposal_by_ref(ref)
+    assert r.json()['data']['proposal']['state'] == 'Enacted'
 
 
 @pytest.mark.skip
@@ -146,7 +165,7 @@ User submits IOC and FOK Market order.
 @pytest.mark.skip
 @pytest.mark.parametrize(
     'order_param',
-    ([2, 'Buy', traders[4], 'FOK'], [1, 'Sell', traders[5], 'FOK']),
+    ([2, 'Buy', traders[4], 'FOK'], [1, 'Sell', traders[3], 'FOK']),
     indirect=True
 )
 def test_MarketOrderSubmissions(Market_Order_Submit,
@@ -254,6 +273,7 @@ def test_OrderCancellation(CheckOrderOnStream, Limit_Order_Submit,
                               ordtype='Limit')
 
 
+@pytest.mark.open
 @pytest.mark.asyncio
 async def test_OpenAuction_Orders(
         Limit_Order_Submit
@@ -314,24 +334,24 @@ async def test_OpenAuction_Orders(
                            side='Sell',
                            trader=traders[3],
                            tforce='GFA')
-        Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                           size=random.randint(1, 6),
-                           price=random.randint(4000, 8000),
-                           side='Sell',
-                           trader=traders[6],
-                           tforce='GFA')
-        Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                           size=random.randint(1, 6),
-                           price=random.randint(2000, 11000),
-                           side='Buy',
-                           trader=traders[7],
-                           tforce='GFA')
-        Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                           size=random.randint(1, 6),
-                           price=random.randint(5000, 10000),
-                           side='Buy',
-                           trader=traders[8],
-                           tforce='GFA')
+        # Limit_Order_Submit(market=pytest.MarketID_Enacted,
+        #                    size=random.randint(1, 6),
+        #                    price=random.randint(4000, 8000),
+        #                    side='Sell',
+        #                    trader=traders[6],
+        #                    tforce='GFA')
+        # Limit_Order_Submit(market=pytest.MarketID_Enacted,
+        #                    size=random.randint(1, 6),
+        #                    price=random.randint(2000, 11000),
+        #                    side='Buy',
+        #                    trader=traders[7],
+        #                    tforce='GFA')
+        # Limit_Order_Submit(market=pytest.MarketID_Enacted,
+        #                    size=random.randint(1, 6),
+        #                    price=random.randint(5000, 10000),
+        #                    side='Buy',
+        #                    trader=traders[8],
+        #                    tforce='GFA')
         time.sleep(0.5)
 
 #

@@ -2334,92 +2334,12 @@ async def test_StopActivePeggedOnCloseOut(
                               ordtype='Limit',
                               pegOrdRef=order_param[3],
                               pegOrdOff=order_param[4]) is not None
-
-
-@pytest.mark.parametrize("order_param", [
-    (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
-     -20, 'bestStaticBidPrice',
-     1, 'Sell', traders[-1], 'GTC', 'bestOfferPrice',
-     10, 'bestStaticOfferPrice'),
-],
-                         indirect=True)
-def test_RepriceParkedPeggedOrder(Pegged_Order_Submit, Verify_Order,
-                                  Get_Order_ById, CheckOrderOnStream,
-                                  order_param, Limit_Order_Submit,
-                                  GetMarketData, GetOrdersByParty):
-    """
-    Reprice large number of Pegged orders.
-    Check that the version number is not updated.
-    """
-    for i in range(0, 50):
-        oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
-                                   size=order_param[0],
-                                   side=order_param[1],
-                                   trader=order_param[2],
-                                   tforce=order_param[3],
-                                   pegRef=order_param[4],
-                                   pegOffset=order_param[5]
-                                   )
-        CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                           trader=order_param[2],
-                           size=order_param[0],
-                           side=order_param[1],
-                           ordRef=oref,
-                           tforce=order_param[3],
-                           ordtype='Limit',
-                           )
-        Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                           size=order_param[0],
-                           price=1250 + (i * 10),
-                           side=order_param[1],
-                           trader=order_param[2],
-                           tforce=order_param[3]
-                           )
-        oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
-                                   size=order_param[7],
-                                   side=order_param[8],
-                                   trader=order_param[9],
-                                   tforce=order_param[10],
-                                   pegRef=order_param[11],
-                                   pegOffset=order_param[12]
-                                   )
-        CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                           trader=order_param[9],
-                           size=order_param[7],
-                           side=order_param[8],
-                           ordRef=oref,
-                           tforce=order_param[10],
-                           ordtype='Limit',
-                           )
-        Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                           size=order_param[7],
-                           price=950 + (i * 10),
-                           side=order_param[8],
-                           trader=order_param[9],
-                           tforce=order_param[10]
-                           )
-    for i in range(0, 10):
-        Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                           size=order_param[0],
-                           price=550 + (i * 10),
-                           side=order_param[1],
-                           trader=order_param[2],
-                           tforce=order_param[3]
-                           )
-    for i in range(0, 20):
-        Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                           size=order_param[7],
-                           price=450 + (i * 10),
-                           side=order_param[8],
-                           trader=order_param[9],
-                           tforce=order_param[10]
-                           )
-    time.sleep(3)
-    jsons = GetOrdersByParty(traders[-1])
-    if not jsons['orders']:
-        assert False, "Expected orders but got none"
-    for i in range(0, len(jsons['orders'])):
-        assert jsons['orders'][i]['version'] == '1'
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=35,
+                       price=900, side='Sell',
+                       trader=traders[1],
+                       tforce='GTC'
+                       )
 
 
 @pytest.mark.asyncio
@@ -2517,17 +2437,17 @@ async def test_WithdrawAllCloseOutPeggedOrders(
                         pytest.AssetID_Enacted,
                         'General',
                         grpc_stub_trd_data)
-    ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=5,
-                                   price=20,
+    ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=3,
+                                   price=300,
                                    side='Buy',
                                    trader=ruser,
                                    tforce='GTC',
                                    )
     ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
                                 trader=ruser,
-                                size=5,
+                                size=3,
                                 side='Buy',
-                                price=20,
+                                price=300,
                                 status='Active',
                                 ordRef=ord_ref_1,
                                 tforce='GTC',
@@ -2713,6 +2633,92 @@ async def test_WithdrawAllCloseOutPeggedOrders(
                        acctype='Insurance',
                        asset=pytest.AssetID_Enacted,
                        balance='0')
+
+
+@pytest.mark.parametrize("order_param", [
+    (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
+     -20, 'bestStaticBidPrice',
+     1, 'Sell', traders[-1], 'GTC', 'bestOfferPrice',
+     10, 'bestStaticOfferPrice'),
+],
+                         indirect=True)
+def test_RepriceParkedPeggedOrder(Pegged_Order_Submit, Verify_Order,
+                                  Get_Order_ById, CheckOrderOnStream,
+                                  order_param, Limit_Order_Submit,
+                                  GetMarketData, GetOrdersByParty):
+    """
+    Reprice large number of Pegged orders.
+    Check that the version number is not updated.
+    """
+    for i in range(0, 50):
+        oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                                   size=order_param[0],
+                                   side=order_param[1],
+                                   trader=order_param[2],
+                                   tforce=order_param[3],
+                                   pegRef=order_param[4],
+                                   pegOffset=order_param[5]
+                                   )
+        CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                           trader=order_param[2],
+                           size=order_param[0],
+                           side=order_param[1],
+                           ordRef=oref,
+                           tforce=order_param[3],
+                           ordtype='Limit',
+                           )
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                           size=order_param[0],
+                           price=1250 + (i * 10),
+                           side=order_param[1],
+                           trader=order_param[2],
+                           tforce=order_param[3]
+                           )
+        oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                                   size=order_param[7],
+                                   side=order_param[8],
+                                   trader=order_param[9],
+                                   tforce=order_param[10],
+                                   pegRef=order_param[11],
+                                   pegOffset=order_param[12]
+                                   )
+        CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                           trader=order_param[9],
+                           size=order_param[7],
+                           side=order_param[8],
+                           ordRef=oref,
+                           tforce=order_param[10],
+                           ordtype='Limit',
+                           )
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                           size=order_param[7],
+                           price=950 + (i * 10),
+                           side=order_param[8],
+                           trader=order_param[9],
+                           tforce=order_param[10]
+                           )
+    for i in range(0, 10):
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                           size=order_param[0],
+                           price=550 + (i * 10),
+                           side=order_param[1],
+                           trader=order_param[2],
+                           tforce=order_param[3]
+                           )
+    for i in range(0, 20):
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                           size=order_param[7],
+                           price=450 + (i * 10),
+                           side=order_param[8],
+                           trader=order_param[9],
+                           tforce=order_param[10]
+                           )
+    time.sleep(3)
+    jsons = GetOrdersByParty(traders[-1])
+    if not jsons['orders']:
+        assert False, "Expected orders but got none"
+    for i in range(0, len(jsons['orders'])):
+        assert jsons['orders'][i]['version'] == '1'
 
 
 @pytest.mark.parametrize(

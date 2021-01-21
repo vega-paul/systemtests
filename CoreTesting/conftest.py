@@ -52,14 +52,14 @@ ENVS = {
         "gql_node": "https://n04.d.vega.xyz:3004/query",
         "walletserver": "https://wallet.d.vega.xyz",
         "faucetserver": "https://faucet.d.vega.xyz",
-        "walletpass": "DCBAabcd1357#*%^"
+        "walletpass": "123"
     },
     "stagnet": {
         "grpc_node": "n03.s.vega.xyz:3002",
         "gql_node": "https://n04.s.vega.xyz:3004/query",
         "walletserver": "https://wallet.s.vega.xyz",
         "faucetserver": "https://faucet.s.vega.xyz",
-        "walletpass": "DCBAabcd1357#*%^"
+        "walletpass": "123"
     },
     "local": {
         "grpc_node": "127.0.0.1:3002",

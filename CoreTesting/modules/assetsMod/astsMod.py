@@ -241,3 +241,20 @@ def GetRandomERC20AssetId(grpc_stub_trd_data):
         return erc20Assets[ri]['ID']
 
     return _GetRandomERC20AssetId
+
+
+@pytest.fixture(scope='module')
+def GetERC20AssetId(grpc_stub_trd_data):
+    def _GetERC20AssetId(symbol=None):
+        request = trd.AssetsRequest()
+        response = grpc_stub_trd_data.Assets(request)
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True))
+        erc20Asset = \
+            [x for x in jsons.get('assets') if 'erc20' in x['source']
+             and x['symbol'] == symbol]
+        if len(erc20Asset) < 0:
+            assert False, f"No ERC20 asset with symbol: {symbol}"
+        return erc20Asset[0]['ID']
+
+    return _GetERC20AssetId
