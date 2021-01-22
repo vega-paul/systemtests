@@ -75,7 +75,7 @@ async def test_Margin_Transfers_NoFees_Scenario_1(ReadTestCSVFile,
                                                   ValidateAccsTxfersViaEbus):
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
                       events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
-                      events.BusEventType.BUS_EVENT_TYPE_TRADE,
+                      conftest.busEventTypeDict.get('Trade')['Val'],
                       events.BusEventType.BUS_EVENT_TYPE_ACCOUNT,
                       events.BusEventType.BUS_EVENT_TYPE_MARGIN_LEVELS]
     testScenList = ReadTestCSVFile(scenario_csv)

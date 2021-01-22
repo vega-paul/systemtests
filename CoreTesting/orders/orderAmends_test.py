@@ -196,7 +196,7 @@ async def test_Amend_Persistent_CheckFees(
     bmkrFee = math.ceil(float(pytest.Mfee * param_req[1] * param_req[2]))
     binfraFee = math.ceil(float(pytest.Ifee * param_req[1] * param_req[2]))
     bliqFee = math.ceil(float(pytest.Lfee * param_req[1] * param_req[2]))
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRADE,
+    evtBusTypeList = [conftest.busEventTypeDict.get('Trade')['Val'],
                       events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=20)

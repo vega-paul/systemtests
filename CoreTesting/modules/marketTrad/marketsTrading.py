@@ -401,7 +401,7 @@ def CheckTradesForParty(grpc_stub_trd_data):
                 net_ords_cnt += 1
                 assert \
                     jsons['trades'][i]['type'] \
-                    == conftest.tradeTypeStrD.get(nettradeType)
+                    == conftest.tradeTypeDict.get(nettradeType)['Name']
         return net_ords_cnt
 
     return _CheckNetworkTradesForParty
@@ -478,21 +478,21 @@ def CheckNetworkOrder(grpc_stub_trd, grpc_stub_trd_data):
         # print(jsons)
         for i in range(0, len(jsons['orders'])):
             if jsons['orders'][i]['type'] == \
-                    conftest.orderTypeStrD.get('Network'):
+                    conftest.orderTypeDict.get('Network')['Name']:
                 net_ords_cnt += 1
                 assert \
                     jsons['orders'][i]['side'] \
-                    == conftest.sideStrD.get(side)
+                    == conftest.sideDict.get(side)['Name']
                 assert \
                     jsons['orders'][i]['status'] \
-                    == conftest.statusStrD.get('Filled'), \
+                    == conftest.statusDict.get('Filled')['Name'], \
                     "Network order not Filled"
                 assert jsons['orders'][i]['reference'] \
                     .startswith('distressed')
                 assert \
                     jsons['orders'][i]['timeInForce'] \
-                    == conftest.tifStrD.get('FOK'), "Network order" \
-                                                    "not set to FOK"
+                    == conftest.tifDict.get('FOK')['Name'], "Network order" \
+                    "not set to FOK"
                 assert jsons['orders'][i]['remaining'] == '0'
         return net_ords_cnt
 
@@ -512,9 +512,9 @@ def GetActiveNetworkOrder(grpc_stub_trd, grpc_stub_trd_data):
         # print(jsons)
         for i in range(0, len(jsons['orders'])):
             if jsons['orders'][i]['type'] == \
-                    conftest.orderTypeStrD.get('Network'):
+                    conftest.orderTypeDict.get('Network')['Name']:
                 if jsons['orders'][i]['status'] \
-                        == conftest.statusStrD.get('Active'):
+                        == conftest.statusDict.get('Active')['Name']:
                     return jsons['orders'][i]['id']
         return None
 
@@ -691,8 +691,8 @@ def CheckMarketData(grpc_stub_trd_data):
             assert jsons['marketData']['openInterest'] == str(openInterest)
         if state:
             assert jsons['marketData']['marketTradingMode'] == \
-                   conftest.tradingModeStrD.get(
-                       state)
+                   conftest.tradingModeDict.get(
+                       state)['Name']
 
     return _CheckMarketData
 
@@ -723,7 +723,7 @@ def CheckMrktDataStream(grpc_stub_trd_data):
                     if event.marketData.market == marketId and \
                             event.marketData.marketTradingMode == \
                             conftest.tradingModeDict.get(
-                                mrktStatus):
+                                mrktStatus)['Val']:
                         if markPrice:
                             checks += 1
                             if event.marketData.markPrice == markPrice:
@@ -901,11 +901,11 @@ def GetAccBalListFromEBus():
                         if accEvtsList[i].account.owner != owner:
                             continue
                         # print(asset)
-                        # print(conftest.accTypeStrD.get(accType))
+                        # print(conftest.accTypeDict.get(accType))
                         # print(accEvtsList[i].account.type)
                     if accEvtsList[i].account.asset == asset and \
                             accEvtsList[i].account.type == \
-                            conftest.accTypeDict.get(accType):
+                            conftest.accTypeDict.get(accType)['Val']:
                         balList.append(accEvtsList[i].account.balance)
             if balList:
                 return balList
@@ -933,7 +933,7 @@ def GetTxfrBalListFromEBus():
                             transfers)):
                         # if txfrEvtsList[i].transferResponses.responses[j]. \
                         #         transfers[m].reference == \
-                        #         conftest.txferTypeStrD.get(reference):
+                        #         conftest.txferTypeDict.get(reference):
                         # print(txfrEvtsList[i].transferResponses. \
                         #        responses[j].transfers[m])
                         if fromAcct is not None and fromAcct \
@@ -1013,7 +1013,7 @@ def EBusMarketAccounts(grpc_stub_trd_data):
                     if event.account.asset == asset and \
                             event.account.marketID == marketId and \
                             event.account.type == \
-                            conftest.accTypeStrD.get(accType):
+                            conftest.accTypeDict.get(accType)['Name']:
                         assert event.account.balance == balance
                         return True
         except grpc.RpcError as e:

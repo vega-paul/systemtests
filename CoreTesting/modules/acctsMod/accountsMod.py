@@ -16,7 +16,7 @@ def accounts_subscribe_req(grpc_stub_trd_data):
     def _accounts_subscribe_req(market, pubKey, asset):
         accounts_sub_req = trd.AccountsSubscribeRequest(
             marketID=market, partyID=pubKey, asset=asset)
-        accounts_sub_req.type = conftest.accTypeDict.get('General')
+        accounts_sub_req.type = conftest.accTypeDict.get('General')['Val']
         return grpc_stub_trd_data.AccountsSubscribe(
             accounts_sub_req, timeout=12)
 
@@ -44,7 +44,8 @@ def CheckBalTransfers(transfers_subscribe_req):
             txfers = tsub.transfers
             for txfer in txfers:
                 print(txfer)
-                if txfer.reference == conftest.txferTypeStrD.get(txfrRef):
+                if txfer.reference == conftest.txferTypeDict.get(
+                        txfrRef)['Name']:
                     # print(txfer)
                     balances = tsub.balances
                     for balance in balances:
@@ -54,7 +55,7 @@ def CheckBalTransfers(transfers_subscribe_req):
                         # print(balance.balance)
                         if balance.account.asset == asset:
                             if balance.account.type == \
-                                    conftest.accTypeDict.get(accType):
+                                    conftest.accTypeDict.get(accType)['Val']:
                                 assert balance.balance == \
                                        bal
                                 return True
@@ -72,7 +73,7 @@ def GetAccBalance(accounts_subscribe_req):
             for acc in accs:
                 print(acc)
                 if acc.asset == asset and \
-                        acc.type == conftest.accTypeDict.get('General'):
+                        acc.type == conftest.accTypeDict.get('General')['Val']:
                     return acc.balance
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
@@ -87,7 +88,7 @@ def GetSubStreamAcc():
         try:
             for acc in stream:
                 if acc.asset == asset and \
-                        acc.type == conftest.accTypeDict.get(acctype):
+                        acc.type == conftest.accTypeDict.get(acctype)['Val']:
                     if acc.balance == bal:
                         print("Balance matches for acc: ", acc)
                         return True
@@ -106,7 +107,7 @@ def AccSubStream():
             for acc in stream:
                 print("account is: ", acc)
                 if acc.asset == asset and \
-                        acc.type == conftest.accTypeDict.get(acctype):
+                        acc.type == conftest.accTypeDict.get(acctype)['Val']:
                     return acc.balance
             return False
         except grpc.RpcError as e:
@@ -135,7 +136,7 @@ def CheckMarketAcctBal(grpc_stub_trd_data):
             # print("MarketAccounts: ", jsons)
             for i in range(0, len(jsons['accounts'])):
                 if jsons['accounts'][i]['type'] == \
-                        conftest.accTypeStrD.get(acctype) and \
+                        conftest.accTypeDict.get(acctype)['Name'] and \
                         jsons['accounts'][i]['asset'] == asset:
                     assert jsons['accounts'][i]['balance'] == str(int(balance))
                     return
@@ -160,7 +161,7 @@ def GetMarketAcctBal(grpc_stub_trd_data):
             MessageToJson(response, including_default_value_fields=True))
         for i in range(0, len(jsons['accounts'])):
             if jsons['accounts'][i]['type'] == \
-                    conftest.accTypeStrD.get(acctype) and \
+                    conftest.accTypeDict.get(acctype)['Name'] and \
                     jsons['accounts'][i]['asset'] == asset:
                 return int(jsons['accounts'][i]['balance'])
         assert False, \
@@ -188,7 +189,7 @@ def GetPartyAccountBal(grpc_stub_trd_data):
                     assert jsons['accounts'][i]['owner'] == \
                            conftest.walletsPubKeys[trader]
                     if jsons['accounts'][i]['type'] == \
-                            conftest.accTypeStrD.get(accType):
+                            conftest.accTypeDict.get(accType)['Name']:
                         if jsons['accounts'][i].get('asset') == str(asset):
                             return jsons['accounts'][i]['balance']
             time.sleep(1)
@@ -218,7 +219,7 @@ def CheckTraderAcctBal(grpc_stub_trd_data):
                         conftest.walletsPubKeys[trader])
                 if jsons['accounts'][i]['asset'] == asset and \
                         jsons['accounts'][i]['type'] \
-                        == conftest.accTypeStrD.get(kind):
+                        == conftest.accTypeDict.get(kind)['Name']:
                     assert jsons['accounts'][i]['balance'] == str(balance), \
                         "Expected Balance for: %s : %s, Got: %s" % \
                         (jsons['accounts'][i]['asset'], balance,
@@ -247,7 +248,7 @@ def GetInfraAccountBal(grpc_stub_trd_data):
                 for i in range(0, len(jsons['accounts'])):
                     if jsons['accounts'][i]['asset'] == assetId and \
                             jsons['accounts'][i]['type'] \
-                            == conftest.accTypeStrD.get('Infra'):
+                            == conftest.accTypeDict.get('Infra')['Name']:
                         return jsons['accounts'][i]['balance']
             time.sleep(1)
         assert False, "Failure - No Infrastructure acc for Asset: {}".format(

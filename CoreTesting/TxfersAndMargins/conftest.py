@@ -6,21 +6,115 @@ from proto import (
     vega as vega_pb2,
 )
 
-txferTypeStrDict = {
-    'Unspecified': vega_pb2.TransferType.Name(0),
-    'Low_Margin_Txfer': vega_pb2.TransferType.Name(6),
-    'High_Margin_Txfer': vega_pb2.TransferType.Name(7),
-    'PayMakerFee_Txfer': vega_pb2.TransferType.Name(9),
-    'RecMakerFee_Txfer': vega_pb2.TransferType.Name(10),
-    'InfraFee_Txfer': vega_pb2.TransferType.Name(11),
-    'InfraDistribute_Txfer': vega_pb2.TransferType.Name(12),
-    'LiqFee_Txfer': vega_pb2.TransferType.Name(13),
-    'MTM_Loss_Txfer': vega_pb2.TransferType.Name(4),
-    'MTM_Win_Txfer': vega_pb2.TransferType.Name(5),
-    'Confiscated': vega_pb2.TransferType.Name(8),
-    'Win': vega_pb2.TransferType.Name(2),
-    'Loss': vega_pb2.TransferType.Name(1)
+txferTypeDict = {
+    'Unspecified': {
+        'Val': vega_pb2.TransferType.TRANSFER_TYPE_UNSPECIFIED,
+        'Name': vega_pb2.TransferType.Name(
+            vega_pb2.TRANSFER_TYPE_UNSPECIFIED)},
+    'Low_Margin_Txfer': {
+        'Val': vega_pb2.TransferType.TRANSFER_TYPE_MARGIN_LOW,
+        'Name': vega_pb2.TransferType.Name(
+            vega_pb2.TRANSFER_TYPE_MARGIN_LOW)},
+    'High_Margin_Txfer': {
+        'Val': vega_pb2.TransferType.TRANSFER_TYPE_MARGIN_HIGH,
+        'Name': vega_pb2.TransferType.Name(
+            vega_pb2.TRANSFER_TYPE_MARGIN_HIGH)},
+    'PayMakerFee_Txfer': {
+        'Val': vega_pb2.TransferType.TRANSFER_TYPE_MAKER_FEE_PAY,
+        'Name': vega_pb2.TransferType.Name(
+            vega_pb2.TRANSFER_TYPE_MAKER_FEE_PAY)},
+    'RecMakerFee_Txfer': {
+        'Val': vega_pb2.TransferType.TRANSFER_TYPE_MAKER_FEE_RECEIVE,
+        'Name': vega_pb2.TransferType.Name(
+            vega_pb2.TRANSFER_TYPE_MAKER_FEE_RECEIVE)},
+    'InfraFee_Txfer': {
+        'Val': vega_pb2.TransferType.TRANSFER_TYPE_INFRASTRUCTURE_FEE_PAY,
+        'Name': vega_pb2.TransferType.Name(
+            vega_pb2.TRANSFER_TYPE_INFRASTRUCTURE_FEE_PAY)},
+    'InfraDistribute_Txfer': {
+        'Val':
+            vega_pb2.TransferType.TRANSFER_TYPE_INFRASTRUCTURE_FEE_DISTRIBUTE,
+        'Name': vega_pb2.TransferType.Name(
+            vega_pb2.TRANSFER_TYPE_INFRASTRUCTURE_FEE_DISTRIBUTE)},
+    'LiqFee_Txfer': {
+        'Val': vega_pb2.TransferType.TRANSFER_TYPE_LIQUIDITY_FEE_PAY,
+        'Name': vega_pb2.TransferType.Name(
+            vega_pb2.TRANSFER_TYPE_LIQUIDITY_FEE_PAY)},
+    'MTM_Loss_Txfer': {
+        'Val': vega_pb2.TransferType.TRANSFER_TYPE_MTM_LOSS,
+        'Name': vega_pb2.TransferType.Name(
+            vega_pb2.TRANSFER_TYPE_MTM_LOSS)},
+    'MTM_Win_Txfer': {
+        'Val': vega_pb2.TransferType.TRANSFER_TYPE_MTM_WIN,
+        'Name': vega_pb2.TransferType.Name(
+            vega_pb2.TRANSFER_TYPE_MTM_WIN)},
+    'Confiscated': {
+        'Val':
+            vega_pb2.TransferType.TRANSFER_TYPE_MARGIN_CONFISCATED,
+        'Name': vega_pb2.TransferType.Name(
+            vega_pb2.TRANSFER_TYPE_MARGIN_CONFISCATED)},
+    'Win': {'Val': vega_pb2.TransferType.TRANSFER_TYPE_WIN,
+            'Name': vega_pb2.TransferType.Name(
+                vega_pb2.TRANSFER_TYPE_WIN)},
+    'Loss': {'Val': vega_pb2.TransferType.TRANSFER_TYPE_LOSS,
+             'Name': vega_pb2.TransferType.Name(
+                 vega_pb2.TRANSFER_TYPE_LOSS)},
+    'BondLow': {
+        'Val': vega_pb2.TRANSFER_TYPE_BOND_LOW,
+        'Name': vega_pb2.TransferType.Name(
+            vega_pb2.TRANSFER_TYPE_BOND_LOW)},
+    'BondHigh': {
+        'Val': vega_pb2.TRANSFER_TYPE_BOND_HIGH,
+        'Name': vega_pb2.TransferType.Name(
+            vega_pb2.TRANSFER_TYPE_BOND_HIGH)},
+    'BondSlashing': {
+        'Val': vega_pb2.TRANSFER_TYPE_BOND_SLASHING,
+        'Name': vega_pb2.TransferType.Name(
+            vega_pb2.TRANSFER_TYPE_BOND_SLASHING)},
 }
+
+
+# txferTypeDictict = {
+#     'Unspecified': vega_pb2.TransferType.Name(
+#         vega_pb2.TransferType.Value('TRANSFER_TYPE_UNSPECIFIED')),
+#     'Low_Margin_Txfer': vega_pb2.TransferType.Name(
+#         vega_pb2.TransferType.Value('TRANSFER_TYPE_MARGIN_LOW')
+#     ),
+#     'High_Margin_Txfer': vega_pb2.TransferType.Name(
+#         vega_pb2.TransferType.Value('TRANSFER_TYPE_MARGIN_HIGH')
+#     ),
+#     'PayMakerFee_Txfer': vega_pb2.TransferType.Name(
+#         vega_pb2.TransferType.Value('TRANSFER_TYPE_MAKER_FEE_PAY')
+#     ),
+#     'PayMakerFee_Txfer': vega_pb2.TransferType.Name(
+#         vega_pb2.TransferType.Value('TRANSFER_TYPE_MAKER_FEE_RECEIVE')
+#     ),
+#     'InfraFee_Txfer': vega_pb2.TransferType.Name(
+#         vega_pb2.TransferType.Value('TRANSFER_TYPE_INFRASTRUCTURE_FEE_PAY')
+#     ),
+#     'InfraDistribute_Txfer': vega_pb2.TransferType.Name(
+#         vega_pb2.TransferType.Value(
+#             'TRANSFER_TYPE_INFRASTRUCTURE_FEE_DISTRIBUTE')
+#     ),
+#     'LiqFee_Txfer': vega_pb2.TransferType.Name(
+#         vega_pb2.TransferType.Value('TRANSFER_TYPE_LIQUIDITY_FEE_PAY')
+#     ),
+#     'MTM_Loss_Txfer': vega_pb2.TransferType.Name(
+#         vega_pb2.TransferType.Value('TRANSFER_TYPE_MTM_LOSS')
+#     ),
+#     'MTM_Win_Txfer': vega_pb2.TransferType.Name(
+#         vega_pb2.TransferType.Value('TRANSFER_TYPE_MTM_WIN')
+#     ),
+#     'Confiscated': vega_pb2.TransferType.Name(
+#         vega_pb2.TransferType.Value('TRANSFER_TYPE_MARGIN_CONFISCATED')
+#     ),
+#     'Win': vega_pb2.TransferType.Name(
+#         vega_pb2.TransferType.Value('TRANSFER_TYPE_WIN')
+#     ),
+#     'Loss': vega_pb2.TransferType.Name(
+#         vega_pb2.TransferType.Value('TRANSFER_TYPE_LOSS')
+#     )
+# }
 
 
 @pytest.fixture(scope='module')
@@ -78,7 +172,7 @@ def StartEventBusMonitor(grpc_stub_trd_data, GetTxfrBalListFromEBus,
         evtBusTypeList = \
             [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
              events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
-             events.BusEventType.BUS_EVENT_TYPE_TRADE,
+             coreConftest.busEventTypeDict.get('Trade')['Val'],
              events.BusEventType.BUS_EVENT_TYPE_ACCOUNT,
              events.BusEventType.BUS_EVENT_TYPE_MARGIN_LEVELS]
         ebus = await coreConftest.events_bus_sub(
@@ -147,7 +241,7 @@ def ValidateAccsTxfersViaEbus(grpc_stub_trd_data, GetTxfrBalListFromEBus,
             for i in range(len(txfrsToCheck)):
                 for hdr, val in txfrsToCheck[i].items():
                     assert (
-                               txferTypeStrDict.get(hdr), int(val)) in \
+                               txferTypeDict.get(hdr)['Name'], int(val)) in \
                            txfrList, "Txfer: {} for {} not found".format(
                         hdr, val
                     )

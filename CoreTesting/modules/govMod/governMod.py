@@ -37,12 +37,16 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
                          ravp=0.001,
                          r=0.016, sgm=1.5, mu=0,
                          voteVal='Y', state='Enacted', horizon=None,
-                         probability=None, auctExt=None
+                         probability=None, auctExt=None, ebustmout=None
                          ):
         evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
                           events.BusEventType.BUS_EVENT_TYPE_VOTE]
-        ebus = await conftest.events_bus_sub(
-            grpc_stub_trd_data, evtBusTypeList)
+        if ebustmout:
+            ebus = await conftest.events_bus_sub(
+                grpc_stub_trd_data, evtBusTypeList, tmout=ebustmout)
+        else:
+            ebus = await conftest.events_bus_sub(
+                grpc_stub_trd_data, evtBusTypeList)
         ref = conftest.stringRand(15)
         print("New Market Proposal - Reference: {}".format(ref))
         NewMarket_Proposal_Chain_Submission(
@@ -487,11 +491,11 @@ def Vote_Proposal_Chain_Submission(grpc_stub_trd,
                                         propID,
                                         voteYN):
         if voteYN.lower() == 'y':
-            voteVal = conftest.proposalVoteDict.get('Yes')
+            voteVal = conftest.proposalVoteDict.get('Yes')['Val']
         elif voteYN.lower() == 'n':
-            voteVal = conftest.proposalVoteDict.get('No')
+            voteVal = conftest.proposalVoteDict.get('No')['Val']
         else:
-            voteVal = conftest.proposalVoteDict.get('Unspecified')
+            voteVal = conftest.proposalVoteDict.get('Unspecified')['Val']
         request = trd.PrepareVoteRequest(vote=gov.Vote(
             value=voteVal,
             partyID=conftest.walletsPubKeys[trader],
@@ -521,11 +525,11 @@ def Vote_Registered_Proposal(grpc_stub_trd,
                                   propID,
                                   voteYN):
         if voteYN.lower() == 'y':
-            voteVal = conftest.proposalVoteDict.get('Yes')
+            voteVal = conftest.proposalVoteDict.get('Yes')['Val']
         elif voteYN.lower() == 'n':
-            voteVal = conftest.proposalVoteDict.get('No')
+            voteVal = conftest.proposalVoteDict.get('No')['Val']
         else:
-            voteVal = conftest.proposalVoteDict.get('Unspecified')
+            voteVal = conftest.proposalVoteDict.get('Unspecified')['Val']
         # start = time.time()
         # while time.time() - start < conftest.max_wait:
         try:
@@ -565,11 +569,11 @@ def Exception_Vote_Proposal(grpc_stub_trd
                                  voteYN):
         # voteVal = None
         if voteYN.lower() == 'y':
-            voteVal = conftest.proposalVoteDict.get('Yes')
+            voteVal = conftest.proposalVoteDict.get('Yes')['Val']
         elif voteYN.lower() == 'n':
-            voteVal = conftest.proposalVoteDict.get('No')
+            voteVal = conftest.proposalVoteDict.get('No')['Val']
         else:
-            voteVal = conftest.proposalVoteDict.get('Unspecified')
+            voteVal = conftest.proposalVoteDict.get('Unspecified')['Val']
         request = trd.PrepareVoteRequest(vote=gov.Vote(
             value=voteVal,
             partyID=conftest.walletsPubKeys[trader],
@@ -607,7 +611,7 @@ def CheckVoteForProposalId(grpc_stub_trd_data):
                         conftest.walletsPubKeys[trader] and \
                         jsons['data'][vote][j]['proposalID'] == propId and \
                         jsons['data'][vote][j]['value'] \
-                        == conftest.proposalVoteStrD.get(vote.upper()):
+                        == conftest.proposalVoteDict.get(vote.upper())['Name']:
                     voteCheck = True
         return voteCheck
 
@@ -631,7 +635,8 @@ def GetVoteCountForProposalId(grpc_stub_trd_data):
                     if jsons['data'][vote][j]['partyID'] == \
                             conftest.walletsPubKeys[partyId] and \
                             jsons['data'][vote][j]['value'] == \
-                            conftest.proposalVoteStrD.get(vote.upper()):
+                            conftest.proposalVoteDict.get(
+                                vote.upper())['Name']:
                         voteCount += 1
                 else:
                     voteCount += 1
@@ -677,7 +682,7 @@ def GetIdAssertProposal(grpc_stub_trd_data):
                            == conftest.walletsPubKeys[partyId]
                     if reason:
                         assert pprop.proposal.reason \
-                               == conftest.proposalErrDict.get(reason)
+                               == conftest.proposalErrDict.get(reason)['Val']
                     return pprop.proposal.ID
 
     return _GetIdAssertProposal
@@ -696,7 +701,7 @@ def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
             for event in evts:
                 if event.proposal.reference == ref and \
                         event.proposal.state \
-                        == conftest.proposalStateDict.get(state):
+                        == conftest.proposalStateDict.get(state)['Val']:
                     return event.proposal.ID
         return None
 
@@ -723,7 +728,7 @@ def GetProposalByRef(grpc_stub_trd_data):
             assert jsons['data']['proposal']['reference'] == ref
         if state:
             assert jsons['data']['proposal']['state'] == \
-                   conftest.proposalStateStrD.get(state)
+                   conftest.proposalStateDict.get(state)['Name']
         assert jsons['data']['proposal']['ID'] != ''
         if partyId and partyId in conftest.walletsPubKeys:
             assert jsons['data']['proposal']['partyID'] == \
@@ -756,10 +761,11 @@ def CheckFinalProposalState(grpc_stub_trd_data):
                            conftest.walletsPubKeys[partyId]
                 if rejectReason:
                     assert jsons['data']['proposal']['reason'] == \
-                           conftest.proposalErrDictStr.get(rejectReason)
+                           conftest.proposalErrDict.get(
+                               rejectReason)['Name']
 
                 if jsons['data']['proposal']['state'] \
-                        == conftest.proposalStateStrD.get(state):
+                        == conftest.proposalStateDict.get(state)['Name']:
                     return jsons['data']['proposal']['ID']
             except grpc.RpcError as e:
                 if e.code() == grpc.StatusCode.INTERNAL:
@@ -966,6 +972,7 @@ def CheckNetworkParam(GetNetworkParams):
                     if x['Key'] == key]
         assert len(paramVal) > 0, f"Network param not found: {key}"
         assert val == paramVal[0]
+
     return _CheckNetworkParam
 
 

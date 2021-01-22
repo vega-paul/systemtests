@@ -363,8 +363,6 @@ def test_Cancellations(Limit_Order_Submit,
         time.sleep(2)
         Cancel_Order(market=MarketID, trader=order_batch[i][3], orderId=ordId)
         time.sleep(3)
-        response = Get_Order_ById(ordId)
-        assert response.get('status') == conftest.statusStrD['Cancelled']
 
 
 @pytest.mark.asyncio

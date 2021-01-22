@@ -190,7 +190,7 @@ async def setup_SlippageTraders(
     # )
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
                       events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
-                      events.BusEventType.BUS_EVENT_TYPE_TRADE,
+                      conftest.busEventTypeDict.get('Trade')['Val'],
                       events.BusEventType.BUS_EVENT_TYPE_ACCOUNT,
                       events.BusEventType.BUS_EVENT_TYPE_MARGIN_LEVELS]
     for trader in traders:
@@ -369,13 +369,13 @@ async def test_Scenario2(EBusGetAllEvents, Amend_Order, GetTxfrBalListFromEBus,
         toAcct=conftest.walletsPubKeys[traders[2]])
     print(txfrList)
     m_low_txfrs = [x[1] for x in txfrList if x[0] ==
-                   conftest.txferTypeStrD.get('MarginLow')]
+                   conftest.txferTypeDict.get('MarginLow')['Name']]
     assert txfers_2.get('margin low') in m_low_txfrs, \
         "Low Margin transfer of: {} not found" \
         "in the event bus".format(
             txfers_2.get('margin low'))
     mtm_loss_txfrs = [x[1] for x in txfrList if x[0] ==
-                      conftest.txferTypeStrD.get('MtMLoss')]
+                      conftest.txferTypeDict.get('MtMLoss')['Name']]
     assert txfers_2.get('mtm loss') in mtm_loss_txfrs, \
         "MTM Loss transfer of: {} not found " \
         "in the event bus".format(
@@ -452,13 +452,13 @@ async def test_Scenario3(EBusGetAllEvents, Amend_Order, GetTxfrBalListFromEBus,
         fromAcct=conftest.walletsPubKeys[traders[2]],
         toAcct=conftest.walletsPubKeys[traders[2]])
     m_low_txfrs = [x[1] for x in txfrList if x[0] ==
-                   conftest.txferTypeStrD.get('MarginLow')]
+                   conftest.txferTypeDict.get('MarginLow')['Name']]
     assert txfers_3.get('margin low') in m_low_txfrs, \
         "Low Margin transfer of: {} not found" \
         "in the event bus".format(
             txfers_3.get('margin low'))
     mtm_loss_txfrs = [x[1] for x in txfrList if x[0] ==
-                      conftest.txferTypeStrD.get('MtMLoss')]
+                      conftest.txferTypeDict.get('MtMLoss')['Name']]
     assert txfers_3.get('mtm loss') in mtm_loss_txfrs, \
         "MTM Loss transfer of: {} not found" \
         "in the event bus".format(
@@ -534,13 +534,13 @@ async def test_Scenario4(EBusGetAllEvents, Amend_Order, GetTxfrBalListFromEBus,
         fromAcct=conftest.walletsPubKeys[traders[2]],
         toAcct=conftest.walletsPubKeys[traders[2]])
     m_low_txfrs = [x[1] for x in txfrList if x[0] ==
-                   conftest.txferTypeStrD.get('MarginLow')]
+                   conftest.txferTypeDict.get('MarginLow')['Name']]
     assert txfers_4.get('margin low') in m_low_txfrs, \
         "Low Margin transfer of: {} not found" \
         "in the event bus".format(
             txfers_4.get('margin low'))
     mtm_loss_txfrs = [x[1] for x in txfrList if x[0] ==
-                      conftest.txferTypeStrD.get('MtMLoss')]
+                      conftest.txferTypeDict.get('MtMLoss')['Name']]
     assert txfers_4.get('mtm loss') in mtm_loss_txfrs, \
         "MTM Loss transfer of: {} not found" \
         "in the event bus".format(
@@ -616,13 +616,13 @@ async def test_Scenario5(EBusGetAllEvents, Amend_Order, GetTxfrBalListFromEBus,
         fromAcct=conftest.walletsPubKeys[traders[2]],
         toAcct=conftest.walletsPubKeys[traders[2]])
     m_low_txfrs = [x[1] for x in txfrList if x[0] ==
-                   conftest.txferTypeStrD.get('MarginLow')]
+                   conftest.txferTypeDict.get('MarginLow')['Name']]
     assert txfers_5.get('margin low') in m_low_txfrs, \
         "Low Margin transfer of: {} not found" \
         "in the event bus".format(
             txfers_5.get('margin low'))
     mtm_loss_txfrs = [x[1] for x in txfrList if x[0] ==
-                      conftest.txferTypeStrD.get('MtMLoss')]
+                      conftest.txferTypeDict.get('MtMLoss')['Name']]
     assert txfers_5.get('mtm loss') in mtm_loss_txfrs, \
         "MTM Loss transfer of: {} not found" \
         "in the event bus".format(
@@ -753,13 +753,13 @@ async def test_Scenario7(EBusGetAllEvents, Amend_Order, GetTxfrBalListFromEBus,
         fromAcct=conftest.walletsPubKeys[traders[2]],
         toAcct=conftest.walletsPubKeys[traders[2]])
     m_low_txfrs = [x[1] for x in txfrList if x[0] ==
-                   conftest.txferTypeStrD.get('MarginHigh')]
+                   conftest.txferTypeDict.get('MarginHigh')['Name']]
     assert txfers_7.get('margin high') in m_low_txfrs, \
         "High Margin transfer of: {} not found" \
         "in the event bus".format(
             txfers_7.get('margin high'))
     mtm_win_txfrs = [x[1] for x in txfrList if x[0] ==
-                     conftest.txferTypeStrD.get('MtMWin')]
+                     conftest.txferTypeDict.get('MtMWin')['Name']]
     assert txfers_7.get('mtm win') in mtm_win_txfrs, \
         "MTM Win transfer of: {} not found" \
         "in the event bus".format(
@@ -836,13 +836,13 @@ async def test_Scenario8(EBusGetAllEvents, Amend_Order, GetTxfrBalListFromEBus,
         fromAcct=conftest.walletsPubKeys[traders[2]],
         toAcct=conftest.walletsPubKeys[traders[2]])
     m_low_txfrs = [x[1] for x in txfrList if x[0] ==
-                   conftest.txferTypeStrD.get('MarginHigh')]
+                   conftest.txferTypeDict.get('MarginHigh')['Name']]
     assert txfers_8.get('margin high') in m_low_txfrs, \
         "High Margin transfer of: {} not found" \
         "in the event bus".format(
             txfers_8.get('margin high'))
     mtm_win_txfrs = [x[1] for x in txfrList if x[0] ==
-                     conftest.txferTypeStrD.get('MtMWin')]
+                     conftest.txferTypeDict.get('MtMWin')['Name']]
     assert txfers_8.get('mtm win') in mtm_win_txfrs, \
         "MTM Win transfer of: {} not found" \
         "in the event bus".format(
@@ -911,7 +911,7 @@ async def test_Scenario9(EBusGetAllEvents, Amend_Order, GetTxfrBalListFromEBus,
         fromAcct=conftest.walletsPubKeys[traders[2]],
         toAcct=conftest.walletsPubKeys[traders[2]])
     mtm_win_txfrs = [x[1] for x in txfrList if x[0] ==
-                     conftest.txferTypeStrD.get('MtMWin')]
+                     conftest.txferTypeDict.get('MtMWin')['Name']]
     assert txfers_9.get('mtm win') in mtm_win_txfrs, \
         "MTM Win transfer of: {} not found" \
         "in the event bus".format(
@@ -973,7 +973,7 @@ async def test_Scenario10(EBusGetAllEvents, Amend_Order,
         fromAcct=conftest.walletsPubKeys[traders[2]],
         toAcct=conftest.walletsPubKeys[traders[2]])
     mtm_win_txfrs = [x[1] for x in txfrList if x[0] ==
-                     conftest.txferTypeStrD.get('MtMWin')]
+                     conftest.txferTypeDict.get('MtMWin')['Name']]
     assert txfers_10.get('mtm win') in mtm_win_txfrs, \
         "MTM Win transfer of: {} not found" \
         "in the event bus".format(

@@ -735,11 +735,11 @@ def test_GetAllProposals(grpc_stub_trd_data):
 
 
 @pytest.mark.parametrize("param_req",
-                         [conftest.proposalStateDict.get('Enacted'),
-                          conftest.proposalStateDict.get('Open'),
-                          conftest.proposalStateDict.get('Declined'),
-                          conftest.proposalStateDict.get('Rejected'),
-                          conftest.proposalStateDict.get('Passed')],
+                         [conftest.proposalStateDict.get('Enacted')['Val'],
+                          conftest.proposalStateDict.get('Open')['Val'],
+                          conftest.proposalStateDict.get('Declined')['Val'],
+                          conftest.proposalStateDict.get('Rejected')['Val'],
+                          conftest.proposalStateDict.get('Passed')['Val']],
                          # gov.Proposal.State.FAILED],
                          indirect=True)
 def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
@@ -757,11 +757,11 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 
 
 @pytest.mark.parametrize("param_req",
-                         [conftest.proposalStateDict.get('Enacted'),
-                          conftest.proposalStateDict.get('Open'),
-                          conftest.proposalStateDict.get('Declined'),
-                          conftest.proposalStateDict.get('Rejected'),
-                          conftest.proposalStateDict.get('Passed')],
+                         [conftest.proposalStateDict.get('Enacted')['Val'],
+                          conftest.proposalStateDict.get('Open')['Val'],
+                          conftest.proposalStateDict.get('Declined')['Val'],
+                          conftest.proposalStateDict.get('Rejected')['Val'],
+                          conftest.proposalStateDict.get('Passed')['Val']],
                          # gov.Proposal.State.FAILED],
                          indirect=True)
 def test_GetNewMarketProposals(grpc_stub_trd_data, param_req):
@@ -798,7 +798,7 @@ def test_GetOpenProposalsByParty(grpc_stub_trd_data):
     req = trd.GetProposalsByPartyRequest(
         partyID=conftest.walletsPubKeys['pt_1']
     )
-    req.selectInState.value = conftest.proposalStateDict.get('Open')
+    req.selectInState.value = conftest.proposalStateDict.get('Open')['Val']
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
@@ -1269,7 +1269,7 @@ def test_NoReferenceProvided(grpc_stub_trd_data,
     req = trd.GetProposalsByPartyRequest(
         partyID=conftest.walletsPubKeys['pt_1']
     )
-    req.selectInState.value = conftest.proposalStateDict.get('Open')
+    req.selectInState.value = conftest.proposalStateDict.get('Open')['Val']
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
@@ -1298,7 +1298,7 @@ def test_NoReferenceProvided(grpc_stub_trd_data,
     req = trd.GetProposalsByPartyRequest(
         partyID=conftest.walletsPubKeys['pt_1']
     )
-    req.selectInState.value = conftest.proposalStateDict.get('Open')
+    req.selectInState.value = conftest.proposalStateDict.get('Open')['Val']
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))

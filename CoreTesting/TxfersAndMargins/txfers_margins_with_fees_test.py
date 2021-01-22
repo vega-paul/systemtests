@@ -63,7 +63,6 @@ async def ScenarioSetup(NewAsset, wallet_create_auth,
                     d == '.', act)))
                 pubKey = wallet_create_auth(trader, conftest.good_pass)
                 conftest.walletsPubKeys[trader] = pubKey
-                print(trader, ' - ', pubKey)
                 DepositAsset(partyId=trader,
                              pubKey=pubKey,
                              assetId=pytest.AssetID_Enacted,
@@ -77,7 +76,7 @@ async def test_Margin_Transfers_Fees_Scenario_1(ReadTestCSVFile,
                                                 ValidateAccsTxfersViaEbus):
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
                       events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
-                      events.BusEventType.BUS_EVENT_TYPE_TRADE,
+                      coreConftest.busEventTypeDict.get('Trade')['Val'],
                       events.BusEventType.BUS_EVENT_TYPE_ACCOUNT,
                       events.BusEventType.BUS_EVENT_TYPE_MARGIN_LEVELS]
     dir_path = os.path.dirname(os.path.realpath(__file__))

@@ -5,9 +5,6 @@ import math
 from CoreTesting.modules.walletMod import walletsMod as Wallet
 from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest
-from proto import (
-    events_pb2 as events
-)
 
 
 def pytest_configure():
@@ -305,7 +302,7 @@ async def test_UpdateMaxAuctionDuration(
                                   assetId=pytest.AssetID_Enacted,
                                   openAuctDur=30)
     CheckMarketData(marketId=newMarketId, state='OpenAuction')
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
+    evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=30)
     mprice = GetMarkPrice(marketId=newMarketId)
@@ -365,7 +362,7 @@ async def test_UpdateMaxAuctionDuration(
                 if hasattr(x, 'auction') and
                 x.auction.marketID == newMarketId
                 and x.auction.trigger ==
-                conftest.auctionTriggerDict.get('Opening')
+                conftest.auctionTriggerDict.get('Opening')['Val']
                 ]
     assert int(
         (auctList[0][1] -

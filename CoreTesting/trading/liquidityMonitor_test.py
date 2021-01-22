@@ -3,9 +3,7 @@ import asyncio
 import time
 from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest
-from proto import (
-    events_pb2 as events
-)
+
 
 _executor = ThreadPoolExecutor(2)
 traders = []
@@ -177,7 +175,7 @@ async def test_BasicProvideLiquidity(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, sgm=2.0,
         enactTimeOffset=20, state='Passed')
-    auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
+    auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=22)
     Limit_Order_Submit(market=newMarketId,

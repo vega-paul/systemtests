@@ -2778,6 +2778,6 @@ def test_PeggedOrdersFeesEstimate(
                    pegRef=order_param[3],
                    pegOff=order_param[4])
     fees = EstimateOrderFees(vo)
-    assert fees['fee']['infrastructureFee'] == 0
-    assert fees['fee']['liquidityFee'] == 0
-    assert fees['fee']['makerFee'] == 0
+    assert fees['fee']['infrastructureFee'] == '0'
+    assert fees['fee']['liquidityFee'] == '0'
+    assert fees['fee']['makerFee'] == '0'

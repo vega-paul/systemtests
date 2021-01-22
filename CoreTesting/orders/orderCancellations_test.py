@@ -185,7 +185,7 @@ def test_CancelCancelledOrder(CheckOrderOnStream, Limit_Order_Submit,
                  trader=traders[5], orderId=ordId)
     time.sleep(3)
     response = Get_Order_ById(ordId)
-    assert response.get('status') == conftest.statusStrD['Cancelled']
+    assert response.get('status') == conftest.statusDict['Cancelled']['Name']
 
 
 def test_CancelPartiallyFilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
@@ -213,7 +213,8 @@ def test_CancelPartiallyFilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
                  trader=traders[3], orderId=ordId)
     time.sleep(1)
     response = Get_Order_ById(ordId)
-    assert response.get('status') == conftest.statusStrD['PartiallyFilled']
+    assert response.get('status') == \
+           conftest.statusDict['PartiallyFilled']['Name']
 
 
 def test_CancelPartiallyFilledGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
@@ -252,7 +253,7 @@ def test_CancelPartiallyFilledGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
                               ) == ordId
     # time.sleep(2)
     # response = Get_Order_ById(ordId)
-    # assert response.get('status') == conftest.statusStrD['Cancelled']
+    # assert response.get('status') == conftest.statusDict['Cancelled']
 
 
 def test_CancelFilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
@@ -291,7 +292,7 @@ def test_CancelFilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                  trader=traders[3], orderId=ordId)
     time.sleep(2)
     response = Get_Order_ById(ordId)
-    assert response.get('status') == conftest.statusStrD['Filled']
+    assert response.get('status') == conftest.statusDict['Filled']['Name']
 
 
 def test_CancelFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
@@ -331,7 +332,7 @@ def test_CancelFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                  trader=traders[3], orderId=ordId)
     time.sleep(2)
     response = Get_Order_ById(ordId)
-    assert response.get('status') == conftest.statusStrD['Filled']
+    assert response.get('status') == conftest.statusDict['Filled']['Name']
 
 
 def test_CancelFilledIOC(CheckOrderOnStream, Limit_Order_Submit,
@@ -365,7 +366,7 @@ def test_CancelFilledIOC(CheckOrderOnStream, Limit_Order_Submit,
                  trader=traders[3], orderId=ordId)
     time.sleep(2)
     response = Get_Order_ById(ordId)
-    assert response.get('status') == conftest.statusStrD['Filled']
+    assert response.get('status') == conftest.statusDict['Filled']['Name']
 
 
 def test_CancelFilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
@@ -395,7 +396,7 @@ def test_CancelFilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
                  trader=traders[4], orderId=ordId)
     time.sleep(2)
     response = Get_Order_ById(ordId)
-    assert response.get('status') == conftest.statusStrD['Filled']
+    assert response.get('status') == conftest.statusDict['Filled']['Name']
 
 
 def test_CancelStoppedIOC(CheckOrderOnStream, Market_Order_Submit,
@@ -419,7 +420,7 @@ def test_CancelStoppedIOC(CheckOrderOnStream, Market_Order_Submit,
     Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[0],
                  orderId=ordId)
     response = Get_Order_ById(ordId)
-    assert response.get('status') == conftest.statusStrD['Stopped']
+    assert response.get('status') == conftest.statusDict['Stopped']['Name']
 
 
 def test_CancelExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
@@ -455,7 +456,7 @@ def test_CancelExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                  trader=traders[0], orderId=ordId)
     time.sleep(3)
     response = Get_Order_ById(ordId)
-    assert response.get('status') == conftest.statusStrD['Expired']
+    assert response.get('status') == conftest.statusDict['Expired']['Name']
 
 
 def test_CancelInvalidOrderId(Cancel_Order,
@@ -508,7 +509,7 @@ def test_CancelIncorrectMarketId(Limit_Order_Submit,
         market=pytest.MrktID_1_Enacted, trader=traders[0], orderId=ordId)
     time.sleep(3)
     response = Get_Order_ById(ordId)
-    assert response.get('status') == conftest.statusStrD['Active']
+    assert response.get('status') == conftest.statusDict['Active']['Name']
 
 
 def test_CancelIncorrectPartyId(Limit_Order_Submit,
@@ -535,7 +536,7 @@ def test_CancelIncorrectPartyId(Limit_Order_Submit,
                  trader=traders[1], orderId=ordId)
     time.sleep(3)
     response = Get_Order_ById(ordId)
-    assert response.get('status') == conftest.statusStrD['Active']
+    assert response.get('status') == conftest.statusDict['Active']['Name']
 
 
 def test_CheckPositionsAccountsForCancelledOrders(grpc_stub_trd_data):
@@ -869,8 +870,8 @@ def test_CancelAllForPartyMarket(
     if not jsons['orders']:
         assert False, "Expected orders but got none"
     for i in range(0, len(jsons['orders'])):
-        assert jsons['orders'][i]['status'] == conftest.statusStrD.get(
-            'Cancelled'), "Order Id not Cancelled: {}".format(
+        assert jsons['orders'][i]['status'] == conftest.statusDict.get(
+            'Cancelled')['Name'], "Order Id not Cancelled: {}".format(
             jsons['orders'][i]['id']
         )
 
@@ -930,8 +931,8 @@ def test_CancelAllPartyMultiMarkets(
     if not jsons['orders']:
         assert False, "Expected orders but got none"
     for i in range(0, len(jsons['orders'])):
-        assert jsons['orders'][i]['status'] == conftest.statusStrD.get(
-            'Cancelled')
+        assert jsons['orders'][i]['status'] == conftest.statusDict.get(
+            'Cancelled')['Name']
 
 
 def test_CancelPartiallyFilledGFNOrder(rp_logger, CheckOrderOnStream,
@@ -1291,9 +1292,9 @@ def test_CancelMultiParkedPeggedForTrader(
     if not jsons['orders']:
         assert False, "Expected orders but got none"
     for i in range(0, len(jsons['orders'])):
-        assert jsons['orders'][i]['status'] == conftest.statusStrD.get(
+        assert jsons['orders'][i]['status'] == conftest.statusDict.get(
             'Cancelled') or jsons['orders'][i]['status'] \
-               == conftest.statusStrD.get('Stopped')
+               == conftest.statusDict.get('Stopped')['Name']
 
 
 @pytest.mark.parametrize("order_param", [
@@ -1372,9 +1373,9 @@ def test_CancelMultiActivePeggedForTrader(
     if not jsons['orders']:
         assert False, "Expected orders but got none"
     for i in range(0, len(jsons['orders'])):
-        assert jsons['orders'][i]['status'] == conftest.statusStrD.get(
+        assert jsons['orders'][i]['status'] == conftest.statusDict.get(
             'Cancelled') or jsons['orders'][i]['status'] == \
-               conftest.statusStrD.get('Stopped')
+               conftest.statusDict.get('Stopped')['Name']
 
 
 @pytest.mark.parametrize(

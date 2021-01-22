@@ -31,8 +31,8 @@ def Generic_Market_Order(grpc_stub_trd, wallet_sign_submit_tnx):
                               tforce, kind):
         req = trd.SubmitOrderRequest(
             submission=vega.OrderSubmission(marketID=market))
-        req.submission.type = conftest.orderTypeDict.get(kind)
-        req.submission.timeInForce = conftest.tifDict.get(tforce)
+        req.submission.type = conftest.orderTypeDict.get(kind)['Val']
+        req.submission.timeInForce = conftest.tifDict.get(tforce)['Val']
         req.submission.side = conftest.sideDict.get(side)
         req.submission.partyID = conftest.walletsPubKeys[trader]
         req.submission.size = size
@@ -59,9 +59,9 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
         request = trd.SubmitOrderRequest(
             submission=vega.OrderSubmission(
                 marketID=market))
-        request.submission.type = conftest.orderTypeDict.get('Limit')
-        request.submission.timeInForce = conftest.tifDict.get(tforce)
-        request.submission.side = conftest.sideDict.get(side)
+        request.submission.type = conftest.orderTypeDict.get('Limit')['Val']
+        request.submission.timeInForce = conftest.tifDict.get(tforce)['Val']
+        request.submission.side = conftest.sideDict.get(side)['Val']
         request.submission.size = size
         request.submission.price = price
         request.submission.partyID = conftest.walletsPubKeys[trader]
@@ -97,9 +97,9 @@ def Market_Order_Submit(grpc_stub_trd, wallet_sign_submit_tnx):
                              tforce):
         req = trd.SubmitOrderRequest(
             submission=vega.OrderSubmission(marketID=market))
-        req.submission.type = conftest.orderTypeDict.get('Market')
-        req.submission.timeInForce = conftest.tifDict.get(tforce)
-        req.submission.side = conftest.sideDict.get(side)
+        req.submission.type = conftest.orderTypeDict.get('Market')['Val']
+        req.submission.timeInForce = conftest.tifDict.get(tforce)['Val']
+        req.submission.side = conftest.sideDict.get(side)['Val']
         req.submission.partyID = conftest.walletsPubKeys[trader]
         req.submission.size = size
         response = grpc_stub_trd.PrepareSubmitOrder(req)
@@ -126,11 +126,11 @@ def Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
             submission=vega.OrderSubmission(
                 marketID=market,
                 peggedOrder=vega.PeggedOrder(
-                    reference=conftest.peggOrdRef.get(pegRef),
+                    reference=conftest.peggOrdRef.get(pegRef)['Val'],
                     offset=int(pegOffset))))
-        request.submission.type = conftest.orderTypeDict.get('Limit')
-        request.submission.timeInForce = conftest.tifDict.get(tforce)
-        request.submission.side = conftest.sideDict.get(side)
+        request.submission.type = conftest.orderTypeDict.get('Limit')['Val']
+        request.submission.timeInForce = conftest.tifDict.get(tforce)['Val']
+        request.submission.side = conftest.sideDict.get(side)['Val']
         request.submission.size = size
         # request.submission.price = price
         request.submission.partyID = conftest.walletsPubKeys[trader]
@@ -182,14 +182,17 @@ def Exception_Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data):
             submission=vega.OrderSubmission(
                 marketID=market,
                 peggedOrder=vega.PeggedOrder(
-                    reference=conftest.peggOrdRef.get(pegRef),
+                    reference=conftest.peggOrdRef.get(pegRef)['Val]'],
                     offset=int(pegOffset))))
         if ordType:
-            request.submission.type = conftest.orderTypeDict.get(ordType)
+            request.submission.type = conftest.orderTypeDict.get(
+                ordType)['Val']
         if tforce:
-            request.submission.timeInForce = conftest.tifDict.get(tforce)
+            request.submission.timeInForce = conftest.tifDict.get(
+                tforce)['Val']
         if side:
-            request.submission.side = conftest.sideDict.get(side)
+            request.submission.side = conftest.sideDict.get(
+                side)['Val']
         if size:
             request.submission.size = size
         # request.submission.price = price
@@ -290,9 +293,9 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
             pubKey = conftest.walletsPubKeys[trader]
         request = trd.SubmitOrderRequest(
             submission=vega.OrderSubmission(marketID=market))
-        request.submission.type = conftest.orderTypeDict.get('Limit')
-        request.submission.timeInForce = conftest.tifDict.get(tforce)
-        request.submission.side = conftest.sideDict.get(side)
+        request.submission.type = conftest.orderTypeDict.get('Limit')['Val']
+        request.submission.timeInForce = conftest.tifDict.get(tforce)['Val']
+        request.submission.side = conftest.sideDict.get(side)['Val']
         request.submission.size = size
         try:
             request.submission.price = price
@@ -338,9 +341,9 @@ def Market_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
             pubKey = conftest.walletsPubKeys[trader]
         request = trd.SubmitOrderRequest(
             submission=vega.OrderSubmission(marketID=market))
-        request.submission.type = conftest.orderTypeDict.get('Market')
-        request.submission.timeInForce = conftest.tifDict.get(tforce)
-        request.submission.side = conftest.sideDict.get(side)
+        request.submission.type = conftest.orderTypeDict.get('Market')['Val']
+        request.submission.timeInForce = conftest.tifDict.get(tforce)['Val']
+        request.submission.side = conftest.sideDict.get(side)['Val']
         request.submission.size = size
         request.submission.partyID = pubKey
         if trader not in conftest.walletsPubKeys:
@@ -422,7 +425,8 @@ def Amend_Order_Request(grpc_stub_trd,
         if sizeDelta:
             request.amendment.sizeDelta = sizeDelta
         if timeInForce:
-            request.amendment.timeInForce = conftest.tifDict.get(timeInForce)
+            request.amendment.timeInForce = conftest.tifDict.get(
+                timeInForce)['Val']
         if expireInSecs:
             # if expireInSecs == 0:
             #     request.amendment.expiresAt.value = 0
@@ -433,7 +437,8 @@ def Amend_Order_Request(grpc_stub_trd,
         if pOff:
             request.amendment.peggedOffset.value = pOff
         if pRef:
-            request.amendment.peggedReference = conftest.peggOrdRef.get(pRef)
+            request.amendment.peggedReference = \
+                conftest.peggOrdRef.get(pRef)['Val']
         return request
 
     return _Amend_Order_Request
@@ -488,9 +493,9 @@ def PrepSub_Market_Order(grpc_stub_trd):
     def _PrepSub_Market_Order(marketId, trader):
         req = trd.SubmitOrderRequest(
             submission=vega.OrderSubmission(marketID=marketId))
-        req.submission.type = conftest.orderTypeDict.get('Market')
-        req.submission.side = conftest.sideDict.get('Buy')
-        req.submission.timeInForce = conftest.tifDict.get('FOK')
+        req.submission.type = conftest.orderTypeDict.get('Market')['Val']
+        req.submission.side = conftest.sideDict.get('Buy')['Val']
+        req.submission.timeInForce = conftest.tifDict.get('FOK')['Val']
         req.submission.partyID = conftest.walletsPubKeys[trader]
         req.submission.size = 10
         response = grpc_stub_trd.PrepareSubmitOrder(req)
@@ -518,12 +523,12 @@ def PrepSub_Args_Order(grpc_stub_trd):
         if marketId:
             req.submission.marketID = marketId
         if ordType:
-            req.submission.type = conftest.orderTypeDict.get(ordType)
+            req.submission.type = conftest.orderTypeDict.get(ordType)['Val']
         if side:
-            req.submission.side = conftest.sideDict.get(side)
+            req.submission.side = conftest.sideDict.get(side)['Val']
             # vega_pb2.Side.Buy
         if tif:
-            req.submission.timeInForce = conftest.tifDict.get(tif)
+            req.submission.timeInForce = conftest.tifDict.get(tif)['Val']
             # vega_pb2.Order.TimeInForce.FOK
         if trader:
             req.submission.partyID = conftest.walletsPubKeys[trader]
@@ -535,7 +540,7 @@ def PrepSub_Args_Order(grpc_stub_trd):
                 return
         if pegOrdRef and pegOrdOff:
             peggedOrder = vega.PeggedOrder(
-                reference=conftest.peggOrdRef.get(pegOrdRef),
+                reference=conftest.peggOrdRef.get(pegOrdRef)['Val'],
                 offset=int(pegOrdOff))
             req.submission.peggedOrder = peggedOrder
         with pytest.raises(ValueError) as e_info:
@@ -578,7 +583,7 @@ def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
             for ordStream in ords_sub:
                 # print(dir(ordStream))
                 for i in range(0, len(ordStream.orders)):
-                    print("Order is: ", ordStream.orders[i])
+                    # print("Order is: ", ordStream.orders[i])
                     # print("Ref is:", ordRef)
                     if ordStream.orders[i].reference == ordRef:
                         if amendVer:
@@ -591,33 +596,38 @@ def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
                         if status:
                             assert \
                                 ordStream.orders[i].status == \
-                                conftest.statusDict.get(status), \
-                                "Order status mismatch. Expected: {}".format(
-                                    conftest.statusStrD.get(status),
+                                conftest.statusDict.get(status)['Val'], \
+                                "Order status: Expected: {}," \
+                                " Received: {}".format(
+                                    conftest.statusDict.get(status)['Name'],
+                                    vega.Order.Status.Name(
+                                        ordStream.orders[i].status)
                                 )
                         if ordtype:
                             assert \
                                 ordStream.orders[i].type \
-                                == conftest.orderTypeDict.get(ordtype), \
-                                "Order type mismatch: %s" \
+                                == conftest.orderTypeDict.get(
+                                    ordtype)['Val'], \
+                                "Order type mismatch for order: %s" \
                                 % ordStream.orders[i].id
                         if tforce:
                             assert \
                                 ordStream.orders[i].timeInForce \
-                                == conftest.tifDict.get(tforce), \
-                                "Order TiF mismatch: %s" \
+                                == conftest.tifDict.get(tforce)['Val'], \
+                                "Order TiF mismatch for order: %s" \
                                 % ordStream.orders[i].id
                         if price:
                             assert ordStream.orders[i].price == price, \
-                                "Order Price mismatch: %s" \
+                                "Order Price mismatch for order: %s" \
                                 % ordStream.orders[i].id
                         if size:
                             assert ordStream.orders[i].size == size, \
-                                "Order Size mismatch: %s" \
+                                "Order Size mismatch for order: %s" \
                                 % ordStream.orders[i].id
                         if side:
                             assert ordStream.orders[i].side == \
-                                   conftest.sideDict.get(side), "Order Side mismatch \
+                                   conftest.sideDict.get(side)['Val'], \
+                                   "Order Side mismatch \
                             : %s" % ordStream.orders[i].id
                         if remaining:
                             assert \
@@ -628,7 +638,7 @@ def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
                             # print(ordStream.orders[i].reason)
                             assert \
                                 ordStream.orders[i].reason == \
-                                conftest.orderErrorDict.get(reason), \
+                                conftest.orderErrorDict.get(reason)['Val'], \
                                 "Order Reason mismatch: %s" \
                                 % ordStream.orders[i].id
                         if expiresAt:
@@ -639,7 +649,7 @@ def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
                         if pegOrdRef:
                             assert ordStream.orders[i].peggedOrder.reference \
                                    == conftest.peggOrdRef.get(
-                                pegOrdRef)
+                                pegOrdRef)['Val']
                         if pegOrdOff:
                             assert ordStream.orders[i].peggedOrder. \
                                        offset == pegOrdOff
@@ -737,19 +747,25 @@ def Verify_Order(grpc_stub_trd, grpc_stub_trd_data):
             assert order['remaining'] == str(remaining), \
                 'Remaining mismatch: %s' % order['id']
         if status:
-            assert order['status'] == conftest.statusStrD.get(status), \
+            assert order['status'] == conftest.statusDict.get(
+                status)['Name'], \
                 'Status mismatch: %s' % order['id']
         if reason:
-            assert order['reason'] == conftest.orderErrorStrD.get(reason), \
-                'Reason mismatch: %s' % order['id']
+            assert order['reason'] == conftest.orderErrorDict.get(
+                reason)['Name'], \
+                f"Order: {order['id']} - " \
+                f"Reason mismatch: Exp. " \
+                f"{conftest.orderErrorDict.get(reason)['Name']}," \
+                f"Rec: {conftest.orderErrorDict.get(order['reason'])['Name']}"
         if tif:
-            assert order['timeInForce'] == conftest.tifStrD.get(tif), \
+            assert order['timeInForce'] == conftest.tifDict.get(
+                tif)['Name'], \
                 'TiF mismatch: %s' % order['id']
         if side:
-            assert order['side'] == conftest.sideStrD.get(side), \
+            assert order['side'] == conftest.sideDict.get(side)['Name'], \
                 'Side mismatch: %s' % order['id']
         if kind:
-            assert order['type'] == conftest.orderTypeStrD.get(kind), \
+            assert order['type'] == conftest.orderTypeDict.get(kind)['Name'], \
                 'Type mismatch: %s' % order['id']
         if version:
             assert order['version'] == str(version), \
@@ -862,16 +878,16 @@ def VegaOrder():
                    pegOff=None):
         if pegRef and pegOff:
             vo = vega.Order(peggedOrder=vega.PeggedOrder(
-                reference=conftest.peggOrdRef.get(pegRef),
+                reference=conftest.peggOrdRef.get(pegRef)['Val'],
                 offset=int(pegOff)))
         else:
             vo = vega.Order()
         if ordType:
-            vo.type = conftest.orderTypeDict.get('Limit')
+            vo.type = conftest.orderTypeDict.get('Limit')['Val']
         if tif:
-            vo.timeInForce = conftest.tifDict.get(tif)
+            vo.timeInForce = conftest.tifDict.get(tif)['Val']
         if side:
-            vo.side = conftest.sideDict.get(side)
+            vo.side = conftest.sideDict.get(side)['Val']
         vo.marketID = marketId
         vo.size = size
         vo.price = price
@@ -937,12 +953,12 @@ def CheckOrdersAfterAuctionEnd(GetOrdersByMarket):
         for i in range(0, len(m_orders['orders'])):
             if 'timeInForce' in m_orders['orders'][i]:
                 if m_orders['orders'][i]['timeInForce'] == \
-                        conftest.statusDict.get('GFA'):
+                        conftest.tifDict.get('GFA')['Val']:
                     if m_orders['orders'][i]['status'] != \
                             conftest.statusDict.get(
-                                'Cancelled') or \
+                                'Cancelled')['Val'] or \
                             m_orders['orders'][i]['status'] != \
-                            conftest.statusDict.get('Filled'):
+                            conftest.statusDict.get('Filled')['Val']:
                         assert False, \
                             "GFA order not Cancelled/Filled: {}".format(
                                 m_orders['orders'][i]
@@ -994,7 +1010,7 @@ def LiqProOrderShapes(grpc_stub_trd):
         ordList = []
         for i in range(len(shapeL)):
             lpord = vega.LiquidityOrder(
-                reference=conftest.peggOrdRef.get(shapeL[i][1]),
+                reference=conftest.peggOrdRef.get(shapeL[i][1])['Val'],
                 proportion=int(shapeL[i][0]),
                 offset=int(shapeL[i][2]))
             ordList.append(lpord)

@@ -729,7 +729,7 @@ async def test_CloseOutTraderSellOrders(
     """
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
                       events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
-                      events.BusEventType.BUS_EVENT_TYPE_TRADE,
+                      conftest.busEventTypeDict.get('Trade')['Val'],
                       events.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList)
@@ -805,7 +805,7 @@ async def test_CloseOutTraderSellOrders(
         allEvents,
         fromAcct=conftest.walletsPubKeys[users[4]],
         toAcct=conftest.walletsPubKeys[users[4]])
-    assert (conftest.txferTypeStrD.get('Confiscated'), 38) in txfrList
+    assert (conftest.txferTypeDict.get('Confiscated')['Name'], 38) in txfrList
     # TO DO
     # assert FindTradeInEventBus(
     #     allEvents, sOrdId=ord_id, buyer='network',
@@ -1333,7 +1333,7 @@ async def test_PartialFills(grpc_stub_trd_data,
                         grpc_stub_trd_data)
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_MARKET_DATA,
                       events.BusEventType.BUS_EVENT_TYPE_ACCOUNT,
-                      events.BusEventType.BUS_EVENT_TYPE_TRADE]
+                      conftest.busEventTypeDict.get('Trade')['Val']]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
@@ -1854,7 +1854,7 @@ async def test_Fill_GFN_To_IOC_FOK(
     smkrFee = math.ceil(float(pytest.Mfee * mprice * 10))
     sinfraFee = math.ceil(float(pytest.Ifee * mprice * 10))
     sliqFee = math.ceil(float(pytest.Lfee * mprice * 10))
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRADE]
+    evtBusTypeList = [conftest.busEventTypeDict.get('Trade')['Val']]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=10)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
@@ -1937,7 +1937,7 @@ async def test_PeggedPassiveBuy(
     smkrFee = math.ceil(float(pytest.Mfee * expectedPrice * 10))
     sinfraFee = math.ceil(float(pytest.Ifee * expectedPrice * 10))
     sliqFee = math.ceil(float(pytest.Lfee * expectedPrice * 10))
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRADE]
+    evtBusTypeList = [conftest.busEventTypeDict.get('Trade')['Val']]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=15)
     expireAt = None
@@ -2016,7 +2016,7 @@ async def test_PeggedPassiveSell(
     bmkrFee = math.ceil(float(pytest.Mfee * expectedPrice * order_param[0]))
     binfraFee = math.ceil(float(pytest.Ifee * expectedPrice * order_param[0]))
     bliqFee = math.ceil(float(pytest.Lfee * expectedPrice * order_param[0]))
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRADE]
+    evtBusTypeList = [conftest.busEventTypeDict.get('Trade')['Val']]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=15)
     Pegged_Order_Submit(market=pytest.MrktID_Enacted,
@@ -2177,7 +2177,7 @@ async def test_MultiMarketCloseOutTradersBuy(
                  amount=10000000)
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
                       events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
-                      events.BusEventType.BUS_EVENT_TYPE_TRADE,
+                      conftest.busEventTypeDict.get('Trade')['Val'],
                       events.BusEventType.BUS_EVENT_TYPE_ACCOUNT,
                       events.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED]
     ebus = await conftest.events_bus_sub(
@@ -2280,7 +2280,8 @@ async def test_MultiMarketCloseOutTradersBuy(
         allEvents,
         fromAcct=conftest.walletsPubKeys[ruser_5],
         toAcct=conftest.walletsPubKeys[ruser_5])
-    assert (conftest.txferTypeStrD.get('Confiscated'), 2148) in txfrList
+    assert (conftest.txferTypeDict.get('Confiscated')['Name'],
+            2148) in txfrList
     #  time.sleep(3)
 
     # assert CheckNetworkOrder(partyId=ruser_5, side='Sell') == 1

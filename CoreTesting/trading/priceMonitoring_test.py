@@ -142,7 +142,7 @@ async def test_TriggerBreachNonPersistentOrder(
     Cancel_Order(market=pytest.MarketID_Enacted,
                  trader=traders[1], orderId=ordId)
     time.sleep(4)
-    auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION,
+    auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val'],
                            events.BUS_EVENT_TYPE_TRANSFER_RESPONSES]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=15)
@@ -161,25 +161,31 @@ async def test_TriggerBreachNonPersistentOrder(
     # print(allevts)
     a = [x for x in allevts if hasattr(x, 'auction') and
          x.auction.marketID == pytest.MarketID_Enacted
-         and x.auction.trigger == conftest.auctionTriggerDict.get('Price')]
+         and x.auction.trigger == conftest.auctionTriggerDict.get(
+        'Price')['Val']]
     assert len(a) > 0
-    assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 100291) is True
+    assert WaitMarkPriceUpdate(pytest.MarketID_Enacted,
+                               100291) is True
     txfrList = GetTxfrBalListFromEBus(
         allevts,
         fromAcct=conftest.walletsPubKeys[traders[0]])
-    assert ((conftest.txferTypeStrD.get('InfraPayFee'), 51) in txfrList)
+    assert ((conftest.txferTypeDict.get('InfraPayFee')['Name'],
+             51) in txfrList)
     txfrList = GetTxfrBalListFromEBus(
         allevts,
         fromAcct=conftest.walletsPubKeys[traders[1]])
-    assert ((conftest.txferTypeStrD.get('InfraPayFee'), 51) in txfrList)
+    assert ((conftest.txferTypeDict.get('InfraPayFee')['Name'],
+             51) in txfrList)
     txfrList = GetTxfrBalListFromEBus(
         allevts,
         fromAcct=conftest.walletsPubKeys[traders[0]])
-    assert ((conftest.txferTypeStrD.get('LiqPayFee'), 15044) in txfrList)
+    assert ((conftest.txferTypeDict.get('LiqPayFee')['Name'],
+             15044) in txfrList)
     txfrList = GetTxfrBalListFromEBus(
         allevts,
         fromAcct=conftest.walletsPubKeys[traders[1]])
-    assert ((conftest.txferTypeStrD.get('LiqPayFee'), 15044) in txfrList)
+    assert ((conftest.txferTypeDict.get('LiqPayFee')['Name'],
+             15044) in txfrList)
     # allevts = EBusGetAllEvents(auct_ebus)
     # print(allevts)
     # mdata = GetMarketData(pytest.MarketID_Enacted)
@@ -259,7 +265,7 @@ async def test_TriggerWithMarketOrder(
                         side='Sell',
                         trader=traders[1],
                         tforce='FOK')
-    auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION,
+    auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val'],
                            events.BUS_EVENT_TYPE_TRANSFER_RESPONSES]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList)
@@ -306,7 +312,7 @@ async def test_TriggerWithLowerBounds(
         price=100650,
         trader=traders[0],
         tforce='GTC')
-    auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION,
+    auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val'],
                            events.BUS_EVENT_TYPE_TRANSFER_RESPONSES]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList)
@@ -342,7 +348,7 @@ async def test_TriggerWithGFN(
         price=100808,
         trader=traders[0],
         tforce='GTC')
-    auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION,
+    auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val'],
                            events.BUS_EVENT_TYPE_TRANSFER_RESPONSES]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList)
@@ -397,7 +403,7 @@ async def test_TriggerWithGTT(
         trader=traders[2],
         expireInSecs=6,
         tforce='GTT')
-    auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION,
+    auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val'],
                            events.BUS_EVENT_TYPE_TRANSFER_RESPONSES]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=4)
@@ -405,7 +411,8 @@ async def test_TriggerWithGTT(
     # print(allevts)
     a = [x for x in allevts if hasattr(x, 'auction') and
          x.auction.marketID == pytest.MarketID_Enacted
-         and x.auction.trigger == conftest.auctionTriggerDict.get('Price')]
+         and x.auction.trigger == conftest.auctionTriggerDict.get(
+        'Price')['Val']]
     assert len(a) > 0
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=4)
@@ -475,7 +482,7 @@ async def test_TriggerWithAmendOrder(
                               tforce='GTC',
                               ordtype='Limit',
                               ) is not None
-    auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION,
+    auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val'],
                            events.BUS_EVENT_TYPE_TRANSFER_RESPONSES]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList)
@@ -514,14 +521,15 @@ async def test_TriggerBestBid(
         price=99000,
         trader=traders[1],
         tforce='GTC')
-    auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
+    auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=4)
     allevts = EBusGetAllEvents(auct_ebus)
     print(allevts)
     a = [x for x in allevts if hasattr(x, 'auction') and
          x.auction.marketID == pytest.MarketID_Enacted
-         and x.auction.trigger == conftest.auctionTriggerDict.get('Price')]
+         and x.auction.trigger == conftest.auctionTriggerDict.get(
+        'Price')['Val']]
     assert len(a) > 0
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted, size=4, side='Buy',
@@ -542,7 +550,7 @@ async def test_TriggerBestBid(
     #                     pegRef='bestOfferPrice',
     #                     pegOffset=30000,
     #                     )
-    # auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
+    # auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
     # auct_ebus = await conftest.events_bus_sub(
     #     grpc_stub_trd_data, auct_evtBusTypeList, tmout=4)
     # # Limit_Order_Submit(
@@ -626,7 +634,7 @@ async def test_TriggerBestBid(
 #         price=6640000,
 #         trader=traders[1],
 #         tforce='FOK')
-#     auct_evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_AUCTION]
+#     auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
 #     auct_ebus = await conftest.events_bus_sub(
 #         grpc_stub_trd_data, auct_evtBusTypeList, tmout=4)
 #     allevts = EBusGetAllEvents(auct_ebus)

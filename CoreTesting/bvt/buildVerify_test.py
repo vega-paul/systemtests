@@ -280,7 +280,7 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
     sinfraFee = math.ceil(float(pytest.Ifee * 100000 * 5))
     sliqFee = math.ceil(float(pytest.Lfee * 100000 * 5))
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
-                      events.BusEventType.BUS_EVENT_TYPE_TRADE,
+                      conftest.busEventTypeDict.get('Trade')['Val'],
                       events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=15)
@@ -315,14 +315,16 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
         allEvents,
         fromAcct=conftest.walletsPubKeys[traders[1]],
         toAcct=conftest.walletsPubKeys[traders[1]])
-    assert ((conftest.txferTypeStrD.get('PayMakerFee'), smkrFee) in txfrList)
+    assert ((conftest.txferTypeDict.get('PayMakerFee')['Name'],
+             smkrFee) in txfrList)
     rp_logger.info("Step5. Check MakerFee amt received into "
                    "account via stream")
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
         fromAcct=conftest.walletsPubKeys[traders[0]],
         toAcct=conftest.walletsPubKeys[traders[0]])
-    assert ((conftest.txferTypeStrD.get('RecMakerFee'), smkrFee) in txfrList)
+    assert ((conftest.txferTypeDict.get('RecMakerFee')['Name'],
+             smkrFee) in txfrList)
     rp_logger.info("Step6. Check trade/fees are for the Aggressive Sell order")
     assert FindTradeInEventBus(
         allEvents, sOrdId=ord_id, buyer=traders[0],
@@ -366,7 +368,7 @@ async def test_CheckFeesAggressiveBuy(rp_logger, grpc_stub_trd_data,
     binfraFee = math.ceil(float(pytest.Ifee * 75000 * 6))
     bliqFee = math.ceil(float(pytest.Lfee * 75000 * 6))
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
-                      events.BusEventType.BUS_EVENT_TYPE_TRADE,
+                      conftest.busEventTypeDict.get('Trade')['Val'],
                       events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=15)
@@ -401,14 +403,16 @@ async def test_CheckFeesAggressiveBuy(rp_logger, grpc_stub_trd_data,
         allEvents,
         fromAcct=conftest.walletsPubKeys[traders[2]],
         toAcct=conftest.walletsPubKeys[traders[2]])
-    assert ((conftest.txferTypeStrD.get('PayMakerFee'), bmkrFee) in txfrList)
+    assert ((conftest.txferTypeDict.get('PayMakerFee')['Name'],
+             bmkrFee) in txfrList)
     rp_logger.info("Step4. Check MakerFee amt received into "
                    "account via stream")
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
         fromAcct=conftest.walletsPubKeys[traders[1]],
         toAcct=conftest.walletsPubKeys[traders[1]])
-    assert ((conftest.txferTypeStrD.get('RecMakerFee'), bmkrFee) in txfrList)
+    assert ((conftest.txferTypeDict.get('RecMakerFee')['Name'],
+             bmkrFee) in txfrList)
     rp_logger.info("Step5. Check trade/fees are for the Aggressive Buy order")
     assert FindTradeInEventBus(
         allEvents, sOrdId=ord_id, buyer=traders[2],
@@ -421,7 +425,8 @@ async def test_CheckFeesAggressiveBuy(rp_logger, grpc_stub_trd_data,
     rp_logger.info("Step6. Check Infrastructure acc bal updated")
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
     assert infrBal == str(int(infraFeeAccBal)), \
-        "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
+        "InfrafeeAcc Bal. expected: {} Got: {}".format(
+            infraFeeAccBal, infrBal)
     rp_logger.info("Step7. Check Liquidity acc bal updated")
     CheckMarketAcctBal(marketId=pytest.MarketID_Enacted,
                        acctype='Liquidity',
@@ -1192,7 +1197,7 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllEvents,
         proposer=traders[1], voter=traders[2],
         enactTimeOffset=30, state='Passed',
         assetId=pytest.AssetID_Enacted)
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRADE]
+    evtBusTypeList = [conftest.busEventTypeDict.get('Trade')['Val']]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=32)
     rp_logger.info("Step3. Get markPrice")

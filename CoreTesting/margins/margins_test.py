@@ -110,7 +110,7 @@ def test_NoMarginAcctsIfNoOrders(grpc_stub_trd_data):
                 assert ('type' in jsons['accounts'][i])
                 assert \
                     jsons['accounts'][i]['type'] != \
-                    conftest.accTypeStrD.get('Margin'), \
+                    conftest.accTypeDict.get('Margin')['Name'], \
                     "There should be no Margin account if no orders placed"
         else:
             assert False
