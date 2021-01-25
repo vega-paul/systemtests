@@ -182,7 +182,7 @@ def Exception_Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data):
             submission=vega.OrderSubmission(
                 marketID=market,
                 peggedOrder=vega.PeggedOrder(
-                    reference=conftest.peggOrdRef.get(pegRef)['Val]'],
+                    reference=conftest.peggOrdRef.get(pegRef)['Val'],
                     offset=int(pegOffset))))
         if ordType:
             request.submission.type = conftest.orderTypeDict.get(

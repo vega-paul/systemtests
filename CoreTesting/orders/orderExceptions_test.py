@@ -176,8 +176,8 @@ def test_SubmitInvalidMarketIdOrder(Limit_Order_Submit,
                                  tforce='GTT',
                                  expireInSecs=60)
     Get_Order_ByRef(ord_ref, errMsg='order does not exist for reference')
-    assert GetPartyAccountBal(traders[0], pytest.AssetID_Enacted,
-                              'Margin') is None
+    assert GetPartyAccountBal(traders[0], 'Margin',
+                              pytest.AssetID_Enacted) is None
 
 
 def test_WashGTTOrder(Limit_Order_Submit, CheckMarketAcctBal,

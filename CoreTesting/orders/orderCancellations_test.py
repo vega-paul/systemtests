@@ -1374,7 +1374,7 @@ def test_CancelMultiActivePeggedForTrader(
         assert False, "Expected orders but got none"
     for i in range(0, len(jsons['orders'])):
         assert jsons['orders'][i]['status'] == conftest.statusDict.get(
-            'Cancelled') or jsons['orders'][i]['status'] == \
+            'Cancelled')['Name'] or jsons['orders'][i]['status'] == \
                conftest.statusDict.get('Stopped')['Name']
 
 
