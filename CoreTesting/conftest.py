@@ -109,37 +109,6 @@ statusDict = {
                    vega_pb2.Order.Status.STATUS_PARKED)},
 }
 
-# statusDict = {
-#     'Invalid': vega_pb2.Order.Status.Name(
-#         vega_pb2.Order.Status.Value('STATUS_INVALID')
-#     ),
-#     'Active': vega_pb2.Order.Status.Name(
-#         vega_pb2.Order.Status.Value('STATUS_ACTIVE')
-#     ),
-#     'Expired': vega_pb2.Order.Status.Name(
-#         vega_pb2.Order.Status.Value('STATUS_EXPIRED')
-#     ),
-#     'Cancelled': vega_pb2.Order.Status.Name(
-#         vega_pb2.Order.Status.Value('STATUS_CANCELLED')
-#     ),
-#     'Stopped': vega_pb2.Order.Status.Name(
-#         vega_pb2.Order.Status.Value('STATUS_STOPPED')
-#     ),
-#     'Filled': vega_pb2.Order.Status.Name(
-#         vega_pb2.Order.Status.Value('STATUS_FILLED')
-#     ),
-#     'Rejected': vega_pb2.Order.Status.Name(
-#         vega_pb2.Order.Status.Value('STATUS_REJECTED')
-#     ),
-#     'PartiallyFilled': vega_pb2.Order.Status.Name(
-#         vega_pb2.Order.Status.Value(
-#             'STATUS_PARTIALLY_FILLED')
-#     ),
-#     'Parked': vega_pb2.Order.Status.Name(
-#         vega_pb2.Order.Status.Value('STATUS_PARKED')
-#     )
-# }
-
 orderTypeDict = {
     'Unspecified': {'Val': vega_pb2.Order.Type.TYPE_UNSPECIFIED,
                     'Name': vega_pb2.Order.Type.Name(
@@ -158,21 +127,6 @@ orderTypeDict = {
                     vega_pb2.Order.Type.TYPE_NETWORK
                 )},
 }
-
-# orderTypeDict = {
-#     'Unspecified': vega_pb2.Order.Type.Name(
-#         vega_pb2.Order.Status.Value('TYPE_UNSPECIFIED')
-#     ),
-#     'Limit': vega_pb2.Order.Type.Name(
-#         vega_pb2.Order.Status.Value('TYPE_LIMIT')
-#     ),
-#     'Market': vega_pb2.Order.Type.Name(
-#         vega_pb2.Order.Status.Value('TYPE_MARKET')
-#     ),
-#     'Network': vega_pb2.Order.Type.Name(
-#         vega_pb2.Order.Status.Value('TYPE_NETWORK')
-#     )
-# }
 
 peggOrdRef = {
     'Unspecified': {'Val': vega_pb2.PEGGED_REFERENCE_UNSPECIFIED,
@@ -213,16 +167,6 @@ tifDict = {
                 vega_pb2.Order.TimeInForce.TIF_GFN)},
 }
 
-# tifStrD = {
-#     'Unspecified': vega_pb2.Order.TimeInForce.Name(0),
-#     'GTC': vega_pb2.Order.TimeInForce.Name(1),
-#     'GTT': vega_pb2.Order.TimeInForce.Name(2),
-#     'IOC': vega_pb2.Order.TimeInForce.Name(3),
-#     'FOK': vega_pb2.Order.TimeInForce.Name(4),
-#     'GFA': vega_pb2.Order.TimeInForce.Name(5),
-#     'GFN': vega_pb2.Order.TimeInForce.Name(6)
-# }
-
 sideDict = {
     'Unspecified': {'Val': vega_pb2.Side.SIDE_UNSPECIFIED,
                     'Name': vega_pb2.Side.Name(
@@ -234,12 +178,6 @@ sideDict = {
              'Name': vega_pb2.Side.Name(
                  vega_pb2.Side.SIDE_SELL)},
 }
-
-# sideStrD = {
-#     'Unspecified': vega_pb2.Side.Name(0),
-#     'Buy': vega_pb2.Side.Name(1),
-#     'Sell': vega_pb2.Side.Name(2)
-# }
 
 tradeTypeDict = {
     'Unspecified': {'Val': vega_pb2.Trade.Type.TYPE_UNSPECIFIED,
@@ -257,13 +195,6 @@ tradeTypeDict = {
         'Name': vega_pb2.Trade.Type.Name(
             vega_pb2.Trade.Type.TYPE_NETWORK_CLOSE_OUT_BAD)}
 }
-
-# tradeTypeStrD = {
-#     'Unspecified': vega_pb2.Trade.Type.Name(0),
-#     'Default': vega_pb2.Trade.Type.Name(1),
-#     'CloseOutGood': vega_pb2.Trade.Type.Name(2),
-#     'CloseOutBad': vega_pb2.Trade.Type.Name(3)
-# }
 
 tradingModeDict = {
     'Unspecified': {
@@ -290,14 +221,6 @@ tradingModeDict = {
             'Name': markets.Market.TradingMode.Name(
                 markets.Market.TradingMode.TRADING_MODE_MONITORING_AUCTION)}
 }
-
-# tradingModeStrD = {
-#     'Unspecified': markets.Market.TradingMode.Name(0),
-#     'Continuous': markets.Market.TradingMode.Name(1),
-#     'BatchAuction': markets.Market.TradingMode.Name(2),
-#     'OpenAuction': markets.Market.TradingMode.Name(3),
-#     'MonitorAuction': markets.Market.TradingMode.Name(4)
-# }
 
 marketStateDict = {
     'Unspecified': {'Val': markets.Market.State.STATE_UNSPECIFIED,
@@ -332,19 +255,6 @@ marketStateDict = {
                     markets.Market.State.STATE_SETTLED)},
 }
 
-# marketStateStrD = {
-#     'Unspecified': markets.Market.State.Name(0),
-#     'Proposed': markets.Market.State.Name(1),
-#     'Rejected': markets.Market.State.Name(2),
-#     'Pending': markets.Market.State.Name(3),
-#     'Cancelled': markets.Market.State.Name(4),
-#     'Active': markets.Market.State.Name(5),
-#     'Suspended': markets.Market.State.Name(6),
-#     'Closed': markets.Market.State.Name(7),
-#     'Terminated': markets.Market.State.Name(8),
-#     'Settled': markets.Market.State.Name(9)
-# }
-
 auctionTriggerDict = {
     'Unspecified': {
         'Val':
@@ -368,14 +278,6 @@ auctionTriggerDict = {
         'Name': vega_pb2.AuctionTrigger.Name(
             vega_pb2.AUCTION_TRIGGER_LIQUIDITY)},
 }
-
-# auctionTriggerStrD = {
-#     'Unspecified': vega_pb2.AuctionTrigger.Name(0),
-#     'Batch': vega_pb2.AuctionTrigger.Name(1),
-#     'Opening': vega_pb2.AuctionTrigger.Name(2),
-#     'Price': vega_pb2.AuctionTrigger.Name(3),
-#     'Liquidity': vega_pb2.AuctionTrigger.Name(4)
-# }
 
 accTypeDict = {
     'Unspecified': {'Val': vega_pb2.AccountType.ACCOUNT_TYPE_UNSPECIFIED,
@@ -403,17 +305,6 @@ accTypeDict = {
               'Name': vega_pb2.AccountType.Name(
                   vega_pb2.ACCOUNT_TYPE_FEES_MAKER)},
 }
-
-# accTypeDict = {
-#     'Unspecified': vega_pb2.AccountType.Name(0),
-#     'Insurance': vega_pb2.AccountType.Name(1),
-#     'Settlement': vega_pb2.AccountType.Name(2),
-#     'Margin': vega_pb2.AccountType.Name(3),
-#     'General': vega_pb2.AccountType.Name(4),
-#     'Infra': vega_pb2.AccountType.Name(5),
-#     'Liquidity': vega_pb2.AccountType.Name(6),
-#     'Maker': vega_pb2.AccountType.Name(7)
-# }
 
 txferTypeDict = {
     'Unspecified': {'Val': vega_pb2.TransferType.TRANSFER_TYPE_UNSPECIFIED,
@@ -478,22 +369,6 @@ txferTypeDict = {
             vega_pb2.TRANSFER_TYPE_BOND_SLASHING)},
 }
 
-# txferTypeDict = {
-#     'Unspecified': vega_pb2.TransferType.Name(0),
-#     'MarginLow': vega_pb2.TransferType.Name(6),
-#     'MarginHigh': vega_pb2.TransferType.Name(7),
-#     'PayMakerFee': vega_pb2.TransferType.Name(9),
-#     'RecMakerFee': vega_pb2.TransferType.Name(10),
-#     'InfraPayFee': vega_pb2.TransferType.Name(11),
-#     'InfraDistFee': vega_pb2.TransferType.Name(12),
-#     'LiqPayFee': vega_pb2.TransferType.Name(13),
-#     'MtMLoss': vega_pb2.TransferType.Name(4),
-#     'MtMWin': vega_pb2.TransferType.Name(5),
-#     'Confiscated': vega_pb2.TransferType.Name(8),
-#     'Win': vega_pb2.TransferType.Name(2),
-#     'Loss': vega_pb2.TransferType.Name(1)
-# }
-
 proposalStateDict = {
     'Unspecified': {
         'Val': gov.Proposal.STATE_UNSPECIFIED,
@@ -520,16 +395,6 @@ proposalStateDict = {
                     gov.Proposal.State.Name(gov.Proposal.STATE_ENACTED)},
 }
 
-# proposalStateStrD = {
-#     'Unspecified': gov.Proposal.State.Name(0),
-#     'Failed': gov.Proposal.State.Name(1),
-#     'Open': gov.Proposal.State.Name(2),
-#     'Passed': gov.Proposal.State.Name(3),
-#     'Rejected': gov.Proposal.State.Name(4),
-#     'Declined': gov.Proposal.State.Name(5),
-#     'Enacted': gov.Proposal.State.Name(6)
-# }
-
 proposalVoteDict = {
     'Unspecified': {'Val': gov.Vote.Value.VALUE_UNSPECIFIED,
                     'Name': gov.Vote.Value.Name(
@@ -547,12 +412,6 @@ proposalVoteDict = {
             'Name': gov.Vote.Value.Name(
                 gov.Vote.Value.VALUE_YES)},
 }
-
-# proposalVoteStrD = {
-#     'UNSPECIFIED': gov.Vote.Value.Name(0),
-#     'NO': gov.Vote.Value.Name(1),
-#     'YES': gov.Vote.Value.Name(2)
-# }
 
 orderErrorDict = {
     'MarginCheckFailed':
@@ -613,35 +472,6 @@ orderErrorDict = {
              vega_pb2.ORDER_ERROR_INSUFFICIENT_ASSET_BALANCE)},
 
 }
-
-# orderErrorStrD = {
-#     'MarginCheckFailed':
-#         vega_pb2.OrderError.Name(14),
-#     'InvalidMarketId':
-#         vega_pb2.OrderError.Name(1),
-#     'InvalidExpiryDateTime':
-#         vega_pb2.OrderError.Name(7),
-#     'SelfTrading':
-#         vega_pb2.OrderError.Name(20),
-#     'InsufficientFeeFunds':
-#         vega_pb2.OrderError.Name(21),
-#     'IncorrectMarketType':
-#         vega_pb2.OrderError.Name(22),
-#     'InvalidTimeInForce':
-#         vega_pb2.OrderError.Name(23),
-#     'GFNDuringAuction':
-#         vega_pb2.OrderError.Name(24),
-#     'GFADuringContinuous':
-#         vega_pb2.OrderError.Name(25),
-#     'NoAmendGFAorGFN':
-#         vega_pb2.OrderError.Name(30),
-#     'IOCDuringAuction':
-#         vega_pb2.OrderError.Name(32),
-#     'FOKDuringAuction':
-#         vega_pb2.OrderError.Name(33),
-#     'InsufficientAssets':
-#         vega_pb2.OrderError.Name(43)
-# }
 
 proposalErrDict = {
     'CloseTimeTooSoon':
@@ -717,36 +547,6 @@ proposalErrDict = {
          'Name': gov.ProposalError.Name(
              gov.PROPOSAL_ERROR_COULD_NOT_INSTANTIATE_MARKET)},
 }
-
-# proposalErrDictStr = {
-#     'CloseTimeTooSoon':
-#         gov.ProposalError.Name(1),
-#     'CloseTimeTooLate':
-#         gov.ProposalError.Name(2),
-#     'EnactTimeTooSoon':
-#         gov.ProposalError.Name(3),
-#     'EnactTimeTooLate':
-#         gov.ProposalError.Name(5),
-#     'InsufficientTokens':
-#         gov.ProposalError.Name(5),
-#     'InvalidInstrumentSecurity':
-#         gov.ProposalError.Name(6),
-#     'NoProduct': gov.ProposalError.Name(7),
-#     'UnsupportedProduct':
-#         gov.ProposalError.Name(8),
-#     'InvalidFutureTimestamp':
-#         gov.ProposalError.Name(9),
-#     'MaturityPassed':
-#         gov.ProposalError.Name(10),
-#     'NoTradingMode': gov.ProposalError.Name(11),
-#     'NonSupportedTradingMode': gov.ProposalError.Name(12),
-#     'NodeValidationFail': gov.ProposalError.Name(13),
-#     'MissingBuiltinAsset': gov.ProposalError.Name(14),
-#     'MissingERC20Address': gov.ProposalError.Name(15),
-#     'InvalidAsset':
-#         gov.ProposalError.Name(16),
-#     'IncompatibleTimestamps': gov.ProposalError.Name(17)
-# }
 
 busEventTypeDict = {
     'Unspecified': {

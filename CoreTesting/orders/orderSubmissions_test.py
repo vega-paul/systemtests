@@ -2199,7 +2199,6 @@ async def test_PartiallyFilledPeggedOrder(
                        expireInSecs=expireAt)
 
 
-@pytest.mark.cls
 @pytest.mark.parametrize(
     'order_param',
     ([45, 'Buy', 'GTC', 'midPrice', -500, 'staticMidPrice'],),

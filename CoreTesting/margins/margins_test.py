@@ -838,7 +838,6 @@ def test_RejectedIOC_MarginCheckFail(CheckOrderOnStream,
     # AssertMarkPrice(pytest.MrktID_Enacted, '11000')
 
 
-@pytest.mark.marg
 def test_FilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
                         Market_Order_Submit, AssertMarkPrice):
     """
@@ -1123,7 +1122,6 @@ def test_ActivePeggedMargin(CheckOrderOnStream, DepositAsset,
 #     time.sleep(2)
 
 
-@pytest.mark.marg
 @pytest.mark.parametrize(
     'order_param',
     ([[2000000, 'Buy', traders[9], 'GTC',

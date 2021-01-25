@@ -1293,7 +1293,7 @@ def test_CancelMultiParkedPeggedForTrader(
         assert False, "Expected orders but got none"
     for i in range(0, len(jsons['orders'])):
         assert jsons['orders'][i]['status'] == conftest.statusDict.get(
-            'Cancelled') or jsons['orders'][i]['status'] \
+            'Cancelled')['Name'] or jsons['orders'][i]['status'] \
                == conftest.statusDict.get('Stopped')['Name']
 
 
@@ -1452,3 +1452,77 @@ def test_ParkActivePeggedRefCancelled(Pegged_Order_Submit, Verify_Order,
                  tif=order_param[3],
                  kind='Limit',
                  )
+
+
+@pytest.mark.parametrize(
+    'order_param',
+    (
+            [20, 'Sell', traders[0], 'GTC',
+             'bestOfferPrice', 3000, 'bestStaticOfferPrice', 'Active'],
+            [20, 'Buy', traders[1], 'GTC',
+             'bestBidPrice', -980, 'bestStaticBidPrice', 'Parked'],
+    ),
+    indirect=True
+)
+def test_CancelCancelledPegged(CheckOrderOnStream, Pegged_Order_Submit,
+                               Cancel_Order, Get_Order_ById, order_param,
+                               GetMarketData, Limit_Order_Submit):
+    """
+    Cancelled Active/Parked Pegged order is cancelled for the second time.
+    """
+    ref = GetMarketData(pytest.MrktID_Enacted, marketData=order_param[6])
+    if ref < 20:
+        if order_param[4] == 'midPrice' or order_param[4] == 'bestBidPrice':
+            Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=20,
+                               price=1000 + order_param[5],
+                               side=order_param[1],
+                               trader=traders[1],
+                               tforce='GTC',
+                               )
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                           size=20,
+                           price=6000 - order_param[5],
+                           side='Sell',
+                           trader=traders[2],
+                           tforce='GTC',
+                           )
+        time.sleep(2)
+        ref = int(GetMarketData(pytest.MrktID_Enacted,
+                                marketData=order_param[6]))
+    # expectedPrice = int(ref) + order_param[5]
+    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=order_param[0],
+                               side=order_param[1],
+                               trader=order_param[2],
+                               tforce=order_param[3],
+                               pegRef=order_param[4],
+                               pegOffset=order_param[5]
+                               )
+    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                               trader=order_param[2],
+                               size=order_param[0],
+                               side=order_param[1],
+                               # price=expectedPrice,
+                               status=order_param[7],
+                               ordRef=oref,
+                               tforce=order_param[3],
+                               ordtype='Limit',
+                               )
+    time.sleep(2)
+    Cancel_Order(market=pytest.MrktID_Enacted,
+                 trader=order_param[2], orderId=ordId)
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=order_param[2],
+                              size=order_param[0],
+                              status='Cancelled',
+                              remaining=order_param[0],
+                              ordRef=oref,
+                              tforce=order_param[3],
+                              ordtype='Limit',
+                              )
+    Cancel_Order(market=pytest.MrktID_Enacted,
+                 trader=order_param[2], orderId=ordId)
+    time.sleep(3)
+    response = Get_Order_ById(ordId)
+    assert response.get('status') == conftest.statusDict['Cancelled']['Name']

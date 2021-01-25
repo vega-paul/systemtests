@@ -1656,7 +1656,6 @@ async def test_Vote_No_Stake_AddFunds(CheckVoteForProposalId,
 
 
 @pytest.mark.asyncio
-@pytest.mark.erc
 async def test_ProposeMarketWithdrawTokens(
         NewMarket, wallet_create_auth, Vote_Registered_Proposal,
         Vote_Proposal_Chain_Submission, DepositAsset,
