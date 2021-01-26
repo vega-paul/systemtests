@@ -61,6 +61,13 @@ ENVS = {
         "faucetserver": "https://faucet.s.vega.xyz",
         "walletpass": "123"
     },
+    "testnet": {
+        "grpc_node": "n01.testnet.vega.xyz:3002",
+        "gql_node": "https://n01.testnet.vega.xyz:3004/query",
+        "walletserver": "https://wallet.testnet.vega.xyz",
+        "faucetserver": "https://faucet.testnet.vega.xyz",
+        "walletpass": "pZYwgGfCyH6sfsrYh77GBW4TWMpJfG"
+    },
     "local": {
         "grpc_node": "127.0.0.1:3002",
         "rest_url": "http://127.0.0.1:3003",

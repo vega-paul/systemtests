@@ -6,6 +6,7 @@ import asyncio
 import time
 import random
 
+
 vt_req = trd.VegaTimeResponse()
 _executor = ThreadPoolExecutor(200)
 
@@ -55,7 +56,7 @@ def party_votes_sub(pubKey, grpc_stub_trd_data):
 @pytest.mark.asyncio
 async def createWallets_topUpAccounts(grpc_stub_trd,
                                       wallet_create_auth,
-                                      NewAsset, NewMarket,
+                                      NewAsset, NewMarket, GetNetworkParams,
                                       DepositAsset, GetERC20AssetId):
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -66,6 +67,8 @@ async def createWallets_topUpAccounts(grpc_stub_trd,
         #              amount=100)
         print(trader, "- ", pubKey)
     pytest.AssetID_Enacted = GetERC20AssetId('tBTC')
+    resp = GetNetworkParams()
+    print(resp)
 
     # await NewAsset(traders[0], traders[1])
     # for trader in traders:
@@ -76,8 +79,8 @@ async def createWallets_topUpAccounts(grpc_stub_trd,
     #                  amount=10000000)
 
     pytest.MarketID_Enacted = await NewMarket(
-        proposer=traders[0], voter=traders[0],
-        enactTimeOffset=610, state='Passed',
+        proposer=traders[0], voter=traders[0], closeTimeOffset=601,
+        enactTimeOffset=1201, state='Passed',
         assetId=pytest.AssetID_Enacted, ebustmout=615)
 
 
@@ -283,7 +286,7 @@ async def test_OpenAuction_Orders(
     uncrossed generate the trades
     """
     start = time.time()
-    while time.time() - start < 600:
+    while time.time() - start < 360:
         Limit_Order_Submit(market=pytest.MarketID_Enacted,
                            size=random.randint(1, 6),
                            price=random.randint(4000, 13000),
@@ -298,76 +301,135 @@ async def test_OpenAuction_Orders(
             tforce='GFA')
 
         Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                           size=random.randint(1, 6),
-                           price=random.randint(1000, 15000),
+                           size=random.randint(10, 50),
+                           price=random.randint(1000, 1500),
                            side='Buy',
                            trader=traders[0],
                            tforce='GFA')
         Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                           size=random.randint(1, 6),
-                           price=random.randint(4000, 10000),
+                           size=random.randint(10, 50),
+                           price=random.randint(4000, 5000),
                            side='Buy',
                            trader=traders[3],
                            tforce='GFA')
         Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                           size=random.randint(1, 6),
-                           price=random.randint(2000, 6000),
+                           size=random.randint(10, 50),
+                           price=random.randint(2000, 3000),
                            side='Sell',
                            trader=traders[2],
                            tforce='GFA')
         Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                           size=random.randint(1, 6),
-                           price=random.randint(7000, 11000),
+                           size=random.randint(100, 500),
+                           price=random.randint(1500, 2000),
                            side='Sell',
                            trader=traders[4],
                            tforce='GFA')
         Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                           size=random.randint(1, 6),
-                           price=random.randint(6000, 12000),
+                           size=random.randint(10, 50),
+                           price=random.randint(2000, 3000),
                            side='Buy',
                            trader=traders[2],
                            tforce='GFA',
                            )
         Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                           size=random.randint(1, 6),
-                           price=random.randint(1000, 15000),
+                           size=random.randint(10, 50),
+                           price=random.randint(1000, 1500),
                            side='Sell',
                            trader=traders[3],
                            tforce='GFA')
         Pegged_Order_Submit(market=pytest.MarketID_Enacted,
-                            size=random.randint(1, 6),
+                            size=random.randint(10, 50),
                             side='Buy',
                             trader=traders[0],
                             tforce='GTC',
                             pegRef='bestBidPrice',
                             pegOffset=random.randint(1000, 1500) * -1)
         Pegged_Order_Submit(market=pytest.MarketID_Enacted,
-                            size=random.randint(1, 6),
+                            size=random.randint(10, 50),
                             side='Sell',
                             trader=traders[1],
                             tforce='GTC',
                             pegRef='bestOfferPrice',
                             pegOffset=random.randint(1000, 1500))
         Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                           size=random.randint(1, 6),
+                           size=random.randint(10, 50),
                            price=random.randint(4000, 8000),
                            side='Sell',
                            trader=traders[6],
                            tforce='GFA')
         Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                           size=random.randint(1, 6),
+                           size=random.randint(10, 50),
                            price=random.randint(2000, 11000),
                            side='Buy',
                            trader=traders[7],
                            tforce='GFA')
         Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                           size=random.randint(1, 6),
+                           size=random.randint(10, 50),
                            price=random.randint(5000, 10000),
                            side='Buy',
                            trader=traders[8],
                            tforce='GFA')
         time.sleep(0.5)
+    Limit_Order_Submit(
+        market=pytest.MarketID_Enacted,
+        size=random.randint(1000, 5000), side='Buy',
+        price=random.randint(1000, 15000),
+        trader=traders[0],
+        tforce='GFN')
+    Limit_Order_Submit(
+        market=pytest.MarketID_Enacted,
+        size=random.randint(1000, 5000), side='Sell',
+        price=random.randint(1000, 15000),
+        trader=traders[1],
+        tforce='GFN')
 
+
+@pytest.mark.stag
+def test_PeggedSubmit(grpc_stub_trd_data, Limit_Order_Submit,
+                      Pegged_Order_Submit):
+    # try:
+    #     response = grpc_stub_trd_data.Markets(Empty())
+    # except grpc.RpcError as e:
+    #     if e.code() == grpc.StatusCode.INTERNAL:
+    #         exceptionHandler.get_status_metadata(e)
+    #     else:
+    #         raise e
+    # except Exception as e:
+    #     raise e
+    # if response:
+    #     jsons = json.loads(
+    #         MessageToJson(response, including_default_value_fields=True))
+    #     print(jsons)
+    # testnet
+    # conftest.walletsPubKeys['0xBEcA1fe6e5be313BA72551f6f1F4715061a672A9'] = \
+    # '71f48f85ad44fa088842565636d35b632dceac85db7c0d0c4f77b761210003ab'
+    # stagnet
+    # 1F0BB6EB5703B099
+    # djordje
+    # d9ede99f10f21cf4b438391c8410aedd034839fd040bba049da6e74ef5d33acf
+    conftest.walletsPubKeys['djordje'] = \
+        'd9ede99f10f21cf4b438391c8410aedd034839fd040bba049da6e74ef5d33acf'
+    for i in range(25):
+        # Pegged_Order_Submit(market='1F0BB6EB5703B099',
+        #                     size=random.randint(100, 300),
+        #                     side='Sell',
+        #                     trader='djordje',
+        #                     tforce='GTC',
+        #                     pegRef='midPrice',
+        #                     pegOffset='1',
+        #                     )
+        Limit_Order_Submit(market='1F0BB6EB5703B099',
+                           size=random.randint(500, 1050),
+                           price=random.randint(4100, 4200),
+                           side='Buy',
+                           trader='djordje',
+                           tforce='GFN')
+    # Limit_Order_Submit(market='1F0BB6EB5703B099',
+    #                    size=1150,
+    #                    price=random.randint(4300, 4400),
+    #                    side='Buy',
+    #                    trader='0xBEcA1fe6e5be313BA72551f6f1F4715061a672A9',
+    #                    tforce='GFA')
 #
 # @pytest.mark.asyncio
 # async def test_OpenVoteNewMarketProposal(grpc_stub_trd_data,

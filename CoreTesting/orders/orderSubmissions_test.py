@@ -1953,12 +1953,6 @@ def test_TimeExpireActivePeggedOrder(Pegged_Order_Submit, Verify_Order,
     """
     Check Active Pegged orders expires as per expiresAt timestamp.
     """
-    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                    size=10,
-    #                    price=25000,
-    #                    side='Sell',
-    #                    trader=traders[2],
-    #                    tforce='GTC')
     expireAt = None
     if order_param[3] == 'GTT':
         expireAt = 5

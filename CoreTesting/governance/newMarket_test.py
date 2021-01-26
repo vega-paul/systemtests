@@ -2192,7 +2192,6 @@ async def test_Vote_WithdrawAllDuringVote(
                      assetId='VOTE',
                      amount=100)
     ref = conftest.stringRand(15)
-    print(ref)
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
                       events.BusEventType.BUS_EVENT_TYPE_VOTE]
     ebus = await conftest.events_bus_sub(

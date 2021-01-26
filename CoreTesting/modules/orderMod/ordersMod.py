@@ -85,6 +85,7 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
             'No submitID for order: %s' % jsons
         ord_ref = jsons['submitID']
         wallet_sign_submit_tnx(trader, response)
+        f"Submitted order with ref: {ord_ref}"
         return ord_ref
 
     return _Limit_Order_Submit
