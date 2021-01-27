@@ -124,7 +124,8 @@ class tradingServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def PrepareLiquidityProvision(self, request, context):
-        """Missing associated documentation comment in .proto file."""
+        """Prepare a liquidity provision request
+        """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
@@ -677,7 +678,7 @@ class trading_dataServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def FeeInfrastructureAccounts(self, request, context):
-        """Get the list of infrastructure fees accounts filter eventually by assets
+        """Get a list of infrastructure fees accounts filter eventually by assets
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -695,7 +696,7 @@ class trading_dataServicer(object):
     def MarketDataByID(self, request, context):
         """-- Market Data --
 
-        Get Market Data by MarketID
+        Get Market Data by Market ID
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -734,7 +735,7 @@ class trading_dataServicer(object):
     def OrderByMarketAndID(self, request, context):
         """-- Orders --
 
-        Get an Order by Market and OrderID
+        Get an Order by Market and Order ID
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -762,7 +763,7 @@ class trading_dataServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def OrderByID(self, request, context):
-        """Get a specific order by orderID
+        """Get a specific order by order ID
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -778,7 +779,7 @@ class trading_dataServicer(object):
     def MarginLevels(self, request, context):
         """-- Parties --
 
-        Get Margin Levels by PartyID
+        Get Margin Levels by Party ID
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -940,7 +941,7 @@ class trading_dataServicer(object):
     def Statistics(self, request, context):
         """-- Misc --
 
-        Get Statistics
+        Get Statistics on Vega
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -982,7 +983,7 @@ class trading_dataServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def MarketDepthUpdatesSubscribe(self, request, context):
-        """Subscribe to a stream of Market Depth PriceLevel Updates
+        """Subscribe to a stream of Market Depth Price Level Updates
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -1024,21 +1025,21 @@ class trading_dataServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def GetNodeSignaturesAggregate(self, request, context):
-        """Get an aggregate of signatures from all the nodes of the network.
+        """Get an aggregate of signatures from all the nodes of the network
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def AssetByID(self, request, context):
-        """Get an asset by its identifier.
+        """Get an asset by its identifier
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def Assets(self, request, context):
-        """Get a list of all assets on Vega.
+        """Get a list of all assets on Vega
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -1059,7 +1060,7 @@ class trading_dataServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def ERC20WithdrawalApproval(self, request, context):
-        """Get the bundle approval for an ERC20 withdrawal
+        """Get the bundle approval for an ERC20 withdrawal,
         these data are being used to bundle the call to the smart contract on the ethereum bridge
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
@@ -1067,7 +1068,7 @@ class trading_dataServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def Withdrawal(self, request, context):
-        """Get a withdrawal by its ID
+        """Get a withdrawal by its identifier
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -1081,14 +1082,14 @@ class trading_dataServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def Deposit(self, request, context):
-        """Get a deposit by its ID
+        """Get a deposit by its identifier
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
     def Deposits(self, request, context):
-        """Get withdrawals for a party
+        """Get deposits for a party
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')

@@ -370,6 +370,7 @@ async def test_TriggerWithGFN(
     assert EBusCheckAuctionEnd(auct_ebus,
                                marketId=pytest.MarketID_Enacted) is True
     assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 100650) is True
+    time.sleep(2)
     CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
 
 
@@ -490,6 +491,7 @@ async def test_TriggerWithAmendOrder(
                                marketId=pytest.MarketID_Enacted) is True
 
 
+@pytest.mark.stag
 @pytest.mark.parametrize(
     'order_param',
     ([35, 'Buy', traders[3], 'GTC', 'bestBidPrice', -1000,
@@ -513,32 +515,41 @@ async def test_TriggerCloseOut(
     # 100000
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    print(pubKey)
     conftest.walletsPubKeys[ruser] = pubKey
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=750000)
-
-    # Limit_Order_Submit(
-    #     market=pytest.MarketID_Enacted, size=50, side='Sell',
-    #     price=110000,
-    #     trader=ruser,
-    #     tforce='GTC')
-    # Pegged_Order_Submit(market=pytest.MarketID_Enacted,
-    #                     size=3,
-    #                     side='Buy',
-    #                     trader=traders[3],
-    #                     tforce='GTC',
-    #                     pegRef='bestBidPrice',
-    #                     pegOffset=-900,
-    #                     )
+    CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
+    Limit_Order_Submit(
+        market=pytest.MarketID_Enacted, size=10, side='Buy',
+        price=1100,
+        trader=traders[0],
+        tforce='GFN')
+    Limit_Order_Submit(
+        market=pytest.MarketID_Enacted, size=10, side='Sell',
+        price=1200,
+        trader=traders[0],
+        tforce='GFN')
+    Pegged_Order_Submit(market=pytest.MarketID_Enacted,
+                        size=3,
+                        side='Buy',
+                        trader=traders[3],
+                        tforce='GTC',
+                        pegRef='bestBidPrice',
+                        pegOffset=-900,
+                        )
     expireAt = None
     if order_param[3] == 'GTT':
         expireAt = 60
+    time.sleep(3)
     ref = int(GetMarketData(pytest.MarketID_Enacted,
                             marketData=order_param[6]))
-    if ref < 20:
+    print(ref)
+    auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=6)
+    if ref < 1200:
         if order_param[4] == 'midPrice' or order_param[4] == 'bestBidPrice':
             Limit_Order_Submit(market=pytest.MarketID_Enacted,
                                size=20,
@@ -559,6 +570,14 @@ async def test_TriggerCloseOut(
                                 marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
     print(expectedPrice)
+
+    allevts = EBusGetAllEvents(auct_ebus)
+    print(allevts)
+    a = [x for x in allevts if hasattr(x, 'auction') and
+         x.auction.marketID == pytest.MarketID_Enacted
+         and x.auction.trigger == conftest.auctionTriggerDict.get(
+        'Price')['Val']]
+    assert len(a) > 0
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted, size=50, side='Buy',
         price=105500,
@@ -586,16 +605,6 @@ async def test_TriggerCloseOut(
                             pegRef=order_param[11],
                             pegOffset=order_param[12],
                             expireInSecs=expireAt)
-    # assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
-    #                           trader=order_param[2],
-    #                           size=order_param[0],
-    #                           price=expectedPrice,
-    #                           status='Active',
-    #                           ordRef=oref,
-    #                           tforce=order_param[3],
-    #                           ordtype='Limit',
-    #                           pegOrdRef=order_param[4],
-    #                           pegOrdOff=order_param[5]) is not None
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted, size=30, side='Sell',
         price=85000,
@@ -626,16 +635,6 @@ async def test_TriggerCloseOut(
         price=105000,
         trader=traders[3],
         tforce='GTC')
-    auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
-    auct_ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, auct_evtBusTypeList, tmout=10)
-    allevts = EBusGetAllEvents(auct_ebus)
-    print(allevts)
-    a = [x for x in allevts if hasattr(x, 'auction') and
-         x.auction.marketID == pytest.MarketID_Enacted
-         and x.auction.trigger == conftest.auctionTriggerDict.get(
-        'Price')['Val']]
-    assert len(a) > 0
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted, size=4, side='Buy',
         price=98000,
@@ -694,7 +693,7 @@ async def test_TriggerCloseOut(
     #      x.auction.marketID == pytest.MarketID_Enacted
     #      and x.auction.trigger == conftest.auctionTriggerDict.get('Price')]
     # assert len(a) > 0
-    time.sleep(15)
+    time.sleep(14)
     CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
 
 # @pytest.mark.skip
