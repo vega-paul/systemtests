@@ -176,7 +176,7 @@ def subscribe_proposals(rest_sign_submit_tnx):
         ws = GraphQLClient(url)
 
         def callback(_id, data):
-            # print(f"data: {data}")
+            print(f"data: {data}")
             if data['payload']['data']['proposals'] is not None:
                 assert data['payload']['data']['proposals']['id'] is not None
                 assert data['payload']['data']['proposals']['reference'] \

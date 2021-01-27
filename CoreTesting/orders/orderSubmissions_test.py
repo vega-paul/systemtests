@@ -1859,7 +1859,7 @@ def test_SubmitActivePeggedOrders(Pegged_Order_Submit, CheckOrderOnStream,
                            trader=traders[2],
                            tforce='GTC',
                            )
-        time.sleep(2)
+        time.sleep(3)
         ref = int(GetMarketData(pytest.MrktID_Enacted,
                                 marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
