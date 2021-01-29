@@ -1390,10 +1390,12 @@ async def test_PartialFills(grpc_stub_trd_data,
         allEvents, asset=pytest.AssetID_Enacted,
         accType='Liquidity',
         owner='*')
-    liqaccbalList = GetAccBalListFromEBus(
+    print(liqaccbalList)
+    infraaccbalList = GetAccBalListFromEBus(
         allEvents, asset=pytest.AssetID_Enacted,
         accType='Infra',
         owner='*')
+    print(infraaccbalList)
     # assert CheckMrktDataStream(ebus, marketId=pytest.MrktID_Enacted,
     #                            markPrice=25,
     #                            openInt=398,
