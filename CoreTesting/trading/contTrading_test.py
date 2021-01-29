@@ -103,7 +103,6 @@ async def setup_AccountsMarketAsset(rp_logger, grpc_stub_trd_data,
     global transferStrm
     infraFeeAccBal = 0
     liqFeeAccBal = 0
-    # pytest.AssetID_Enacted = FindAssetId('VUSD')
     for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader,
@@ -1230,7 +1229,7 @@ async def test_FullyFillPosFees(grpc_stub_trd_data,
     #                     grpc_stub_trd_data)
     pos_sub_2 = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
-                        party_positions_sub,
+                        conftest.party_positions_sub,
                         conftest.walletsPubKeys[order_param[8]],
                         grpc_stub_trd_data)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
@@ -1312,7 +1311,7 @@ async def test_FullyFillPosFees(grpc_stub_trd_data,
 )
 @pytest.mark.asyncio
 async def test_PartialFills(grpc_stub_trd_data,
-                            Limit_Order_Submit,
+                            Limit_Order_Submit, GetMDatalListFromEBus,
                             order_param, CheckMrktDataStream,
                             Market_Order_Submit, GetAccBalListFromEBus,
                             EBusMarketAccounts, CheckMarketAcctBal,
@@ -1323,15 +1322,15 @@ async def test_PartialFills(grpc_stub_trd_data,
         """
     # pos_sub_1 = await asyncio.get_event_loop(). \
     #     run_in_executor(_executor,
-    #                     party_positions_sub,
+    #                     conftest.party_positions_sub,
     #                     conftest.walletsPubKeys[order_param[3]],
     #                     grpc_stub_trd_data)
     # pos_sub_2 = await asyncio.get_event_loop(). \
     #     run_in_executor(_executor,
-    #                     party_positions_sub,
+    #                     conftest.party_positions_sub,
     #                     conftest.walletsPubKeys[order_param[12]],
     #                     grpc_stub_trd_data)
-    evtBusTypeList = [#conftest.busEventTypeDict.get('MarketData')['Val'],
+    evtBusTypeList = [conftest.busEventTypeDict.get('MarketData')['Val'],
                       conftest.busEventTypeDict.get('Account')['Val'],
                       conftest.busEventTypeDict.get('Trade')['Val'],
                       conftest.busEventTypeDict.get('PositionSettle')['Val']]
@@ -1384,19 +1383,7 @@ async def test_PartialFills(grpc_stub_trd_data,
     #                 avgEntryPrc=order_param[34],
     #                 realisedPnL=order_param[35],
     #                 unrealisedPnL=order_param[36])
-    allEvents = EBusGetAllEvents(ebus)
-    print(allEvents)
-    liqaccbalList = GetAccBalListFromEBus(
-        allEvents, asset=pytest.AssetID_Enacted,
-        marketId=pytest.MrktID_Enacted,
-        accType='Liquidity',
-        owner='*')
-    print(liqaccbalList)
-    infraaccbalList = GetAccBalListFromEBus(
-        allEvents, asset=pytest.AssetID_Enacted,
-        accType='Infra',
-        owner='*')
-    print(infraaccbalList)
+
     # assert CheckMrktDataStream(ebus, marketId=pytest.MrktID_Enacted,
     #                            markPrice=25,
     #                            openInt=398,
@@ -1415,6 +1402,23 @@ async def test_PartialFills(grpc_stub_trd_data,
                         side=order_param[38],
                         trader=order_param[39],
                         tforce=order_param[40])
+    allEvents = EBusGetAllEvents(ebus)
+    print(allEvents)
+    liqaccbalList = GetAccBalListFromEBus(
+        allEvents, asset=pytest.AssetID_Enacted,
+        marketId=pytest.MrktID_Enacted,
+        accType='Liquidity',
+        owner='*')
+    print(liqaccbalList)
+    infraaccbalList = GetAccBalListFromEBus(
+        allEvents, asset=pytest.AssetID_Enacted,
+        accType='Infra',
+        owner='*')
+    print(infraaccbalList)
+    mdList = ['markPrice', 'openInterest', 'marketTradingMode']
+    GetMDatalListFromEBus(eventsList=allEvents, mdList=mdList,
+                          marketId=pytest.MrktID_Enacted,
+                          )
     # assert CheckMrktDataStream(ebus, marketId=pytest.MrktID_Enacted,
     #                            markPrice=20,
     #                            openInt=393,

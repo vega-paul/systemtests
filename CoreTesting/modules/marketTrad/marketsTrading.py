@@ -492,7 +492,7 @@ def CheckNetworkOrder(grpc_stub_trd, grpc_stub_trd_data):
                 assert \
                     jsons['orders'][i]['timeInForce'] \
                     == conftest.tifDict.get('FOK')['Name'], "Network order" \
-                    "not set to FOK"
+                                                            "not set to FOK"
                 assert jsons['orders'][i]['remaining'] == '0'
         return net_ords_cnt
 
@@ -930,7 +930,7 @@ def GetTxfrBalListFromEBus():
                         len(txfrEvtsList[i].transferResponses.responses)):
                     for m in range(0, len(
                             txfrEvtsList[i].transferResponses.responses[j].
-                            transfers)):
+                                    transfers)):
                         # if txfrEvtsList[i].transferResponses.responses[j]. \
                         #         transfers[m].reference == \
                         #         conftest.txferTypeDict.get(reference):
@@ -975,6 +975,27 @@ def GetOrderslListFromEBus():
         return ordList
 
     return _FindOrdersInEBus
+
+
+@pytest.fixture(scope='module')
+def GetMDatalListFromEBus():
+    def _FindMDataInEBus(eventsList=None, marketId=None,
+                         mdList=None,
+                         ):
+        mdL = []
+        mdEvtsList = [x for x in eventsList if x.type ==
+                      events.BusEventType.BUS_EVENT_TYPE_MARKET_DATA]
+        if mdEvtsList:
+            for i in range(len(mdEvtsList)):
+                if mdEvtsList[i].marketData.market == marketId:
+                    for j in mdList:
+                        mdL.append(({mdList[j]: getattr(
+                            mdEvtsList[i].marketData,
+                            'markPrice')}
+                        ))
+        return mdL
+
+    return _FindMDataInEBus
 
 
 @pytest.fixture(scope='module')

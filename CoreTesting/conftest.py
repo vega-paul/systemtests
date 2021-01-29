@@ -788,7 +788,7 @@ def party_positions_sub(pubKey, grpc_stub_trd_data):
     ppos_req = trd.PositionsSubscribeRequest(
         partyID=pubKey)
     return grpc_stub_trd_data.PositionsSubscribe(
-        ppos_req, timeout=10)
+        ppos_req, timeout=20)
 
 
 def mdepth_sub(marketId, grpc_stub_trd_data):
