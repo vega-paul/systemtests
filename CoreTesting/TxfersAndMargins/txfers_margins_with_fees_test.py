@@ -4,7 +4,6 @@ import sys
 import os
 from CoreTesting import conftest
 from CoreTesting import conftest as coreConftest
-from proto import events_pb2 as events
 
 
 def pytest_configure():
@@ -74,11 +73,12 @@ async def test_Margin_Transfers_Fees_Scenario_1(ReadTestCSVFile,
                                                 grpc_stub_trd_data,
                                                 OrderPlacement,
                                                 ValidateAccsTxfersViaEbus):
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
-                      events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
-                      coreConftest.busEventTypeDict.get('Trade')['Val'],
-                      events.BusEventType.BUS_EVENT_TYPE_ACCOUNT,
-                      events.BusEventType.BUS_EVENT_TYPE_MARGIN_LEVELS]
+    evtBusTypeList = \
+        [coreConftest.busEventTypeDict.get('Txfer')['Val'],
+         coreConftest.busEventTypeDict.get('PositionSettle')['Val'],
+         coreConftest.busEventTypeDict.get('Trade')['Val'],
+         coreConftest.busEventTypeDict.get('Account')['Val'],
+         coreConftest.busEventTypeDict.get('MarginLevs')['Val']]
     dir_path = os.path.dirname(os.path.realpath(__file__))
     testScenList = ReadTestCSVFile(dir_path + '/' + scenario_csv)
     tlist = [x for x in testScenList[0] if 'Trader' in x]

@@ -540,10 +540,10 @@ proposalErrDict = {
              gov.PROPOSAL_ERROR_MISSING_BUILTIN_ASSET_FIELD)},
     'MissingERC20Address':
         {
-        'Val':
-        gov.ProposalError.PROPOSAL_ERROR_MISSING_ERC20_CONTRACT_ADDRESS,
-        'Name':
-        gov.ProposalError.Name(
+            'Val':
+                gov.ProposalError.PROPOSAL_ERROR_MISSING_ERC20_CONTRACT_ADDRESS,
+            'Name':
+                gov.ProposalError.Name(
                     gov.PROPOSAL_ERROR_MISSING_ERC20_CONTRACT_ADDRESS)},
     'InvalidAsset':
         {'Val': gov.ProposalError.PROPOSAL_ERROR_INVALID_ASSET,
@@ -569,6 +569,10 @@ busEventTypeDict = {
                 'Name': events.BusEventType.Name(
                     events.BUS_EVENT_TYPE_AUCTION
                 )},
+    'Account': {'Val': events.BusEventType.BUS_EVENT_TYPE_ACCOUNT,
+                'Name': events.BusEventType.Name(
+                    events.BUS_EVENT_TYPE_ACCOUNT
+                )},
     'MarketCreated': {
         'Val': events.BusEventType.BUS_EVENT_TYPE_MARKET_CREATED,
         'Name': events.BusEventType.Name(
@@ -583,10 +587,45 @@ busEventTypeDict = {
                    'Name': events.BusEventType.Name(
                        events.BUS_EVENT_TYPE_MARKET_DATA
                    )},
+    'MarginLevs': {'Val': events.BusEventType.BUS_EVENT_TYPE_MARGIN_LEVELS,
+                   'Name': events.BusEventType.Name(
+                       events.BUS_EVENT_TYPE_MARGIN_LEVELS
+                   )},
+    'PositionRes': {
+        'Val':
+            events.BusEventType.BUS_EVENT_TYPE_POSITION_RESOLUTION,
+        'Name': events.BusEventType.Name(
+            events.BUS_EVENT_TYPE_POSITION_RESOLUTION
+        )},
+    'PositionSettle': {'Val':
+                           events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
+                       'Name': events.BusEventType.Name(
+                           events.BUS_EVENT_TYPE_SETTLE_POSITION
+                       )},
     'Trade': {'Val': events.BusEventType.BUS_EVENT_TYPE_TRADE,
               'Name': events.BusEventType.Name(
                   events.BUS_EVENT_TYPE_TRADE
               )},
+    'Txfer': {'Val': events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
+              'Name': events.BusEventType.Name(
+                  events.BUS_EVENT_TYPE_TRANSFER_RESPONSES
+              )},
+    'Order': {'Val': events.BusEventType.BUS_EVENT_TYPE_ORDER,
+              'Name': events.BusEventType.Name(
+                  events.BUS_EVENT_TYPE_ORDER
+              )},
+    'LiqProvision': {'Val': events.BusEventType.BUS_EVENT_TYPE_LIQUIDITY_PROVISION,
+                     'Name': events.BusEventType.Name(
+                         events.BUS_EVENT_TYPE_LIQUIDITY_PROVISION
+                     )},
+    'Deposit': {'Val': events.BusEventType.BUS_EVENT_TYPE_DEPOSIT,
+                'Name': events.BusEventType.Name(
+                    events.BUS_EVENT_TYPE_DEPOSIT
+                )},
+    'Withdrawal': {'Val': events.BusEventType.BUS_EVENT_TYPE_WITHDRAWAL,
+                   'Name': events.BusEventType.Name(
+                       events.BUS_EVENT_TYPE_WITHDRAWAL
+                   )},
 }
 
 

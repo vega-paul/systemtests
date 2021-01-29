@@ -47,7 +47,7 @@ async def createWallets_topUpAccounts(
         rp_logger, grpc_stub_trd_data,
         NewAsset, NewMarket,
         grpc_stub_trd, wallet_create_auth,
-        DepositAsset, GetIdAssertProposal,
+        DepositAsset,
         Vote_Proposal_Chain_Submission,
         Vote_Registered_Proposal,
         NewMarket_Proposal_Chain_Submission,

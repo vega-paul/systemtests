@@ -434,8 +434,7 @@ def test_PeggedSubmit(grpc_stub_trd_data, Limit_Order_Submit,
 # @pytest.mark.asyncio
 # async def test_OpenVoteNewMarketProposal(grpc_stub_trd_data,
 #                                          NewMarket_Proposal_Chain_Submission,
-#                                          Vote_Proposal_Chain_Submission,
-#                                          GetIdAssertProposal,
+#                                          Vote_Proposal_Chain_Submission,#
 #                                          Vote_Registered_Proposal
 #                                          ):
 #     pass

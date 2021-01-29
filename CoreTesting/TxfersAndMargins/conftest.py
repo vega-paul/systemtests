@@ -74,49 +74,6 @@ txferTypeDict = {
 }
 
 
-# txferTypeDictict = {
-#     'Unspecified': vega_pb2.TransferType.Name(
-#         vega_pb2.TransferType.Value('TRANSFER_TYPE_UNSPECIFIED')),
-#     'Low_Margin_Txfer': vega_pb2.TransferType.Name(
-#         vega_pb2.TransferType.Value('TRANSFER_TYPE_MARGIN_LOW')
-#     ),
-#     'High_Margin_Txfer': vega_pb2.TransferType.Name(
-#         vega_pb2.TransferType.Value('TRANSFER_TYPE_MARGIN_HIGH')
-#     ),
-#     'PayMakerFee_Txfer': vega_pb2.TransferType.Name(
-#         vega_pb2.TransferType.Value('TRANSFER_TYPE_MAKER_FEE_PAY')
-#     ),
-#     'PayMakerFee_Txfer': vega_pb2.TransferType.Name(
-#         vega_pb2.TransferType.Value('TRANSFER_TYPE_MAKER_FEE_RECEIVE')
-#     ),
-#     'InfraFee_Txfer': vega_pb2.TransferType.Name(
-#         vega_pb2.TransferType.Value('TRANSFER_TYPE_INFRASTRUCTURE_FEE_PAY')
-#     ),
-#     'InfraDistribute_Txfer': vega_pb2.TransferType.Name(
-#         vega_pb2.TransferType.Value(
-#             'TRANSFER_TYPE_INFRASTRUCTURE_FEE_DISTRIBUTE')
-#     ),
-#     'LiqFee_Txfer': vega_pb2.TransferType.Name(
-#         vega_pb2.TransferType.Value('TRANSFER_TYPE_LIQUIDITY_FEE_PAY')
-#     ),
-#     'MTM_Loss_Txfer': vega_pb2.TransferType.Name(
-#         vega_pb2.TransferType.Value('TRANSFER_TYPE_MTM_LOSS')
-#     ),
-#     'MTM_Win_Txfer': vega_pb2.TransferType.Name(
-#         vega_pb2.TransferType.Value('TRANSFER_TYPE_MTM_WIN')
-#     ),
-#     'Confiscated': vega_pb2.TransferType.Name(
-#         vega_pb2.TransferType.Value('TRANSFER_TYPE_MARGIN_CONFISCATED')
-#     ),
-#     'Win': vega_pb2.TransferType.Name(
-#         vega_pb2.TransferType.Value('TRANSFER_TYPE_WIN')
-#     ),
-#     'Loss': vega_pb2.TransferType.Name(
-#         vega_pb2.TransferType.Value('TRANSFER_TYPE_LOSS')
-#     )
-# }
-
-
 @pytest.fixture(scope='module')
 def ReadTestCSVFile():
     def _ReadCSV(csvf):
@@ -170,11 +127,11 @@ def StartEventBusMonitor(grpc_stub_trd_data, GetTxfrBalListFromEBus,
     @pytest.mark.asyncio
     async def _EventBusMonitor():
         evtBusTypeList = \
-            [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
-             events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
+            [coreConftest.busEventTypeDict.get('Txfer')['Val'],
+             coreConftest.busEventTypeDict.get('PositionSettle')['Val'],
              coreConftest.busEventTypeDict.get('Trade')['Val'],
-             events.BusEventType.BUS_EVENT_TYPE_ACCOUNT,
-             events.BusEventType.BUS_EVENT_TYPE_MARGIN_LEVELS]
+             coreConftest.busEventTypeDict.get('Account')['Val'],
+             coreConftest.busEventTypeDict.get('MarginLevs')['Val']]
         ebus = await coreConftest.events_bus_sub(
             grpc_stub_trd_data, evtBusTypeList, tmout=15)
         return ebus

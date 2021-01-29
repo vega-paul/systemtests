@@ -216,7 +216,6 @@ async def create_Test_Proposals(grpc_stub_trd_data,
                                 NewAsset, NewMarket,
                                 NewMarket_Proposal_Chain_Submission,
                                 Vote_Proposal_Chain_Submission,
-                                GetIdAssertProposal,
                                 CheckFinalProposalState,
                                 Vote_Registered_Proposal
                                 ):
@@ -824,7 +823,6 @@ def test_GetVotesByParty(grpc_stub_trd_data):
 async def test_NewMarketCustomTickSizeOrder(
         grpc_stub_trd_data,
         NewMarket_Proposal_Chain_Submission,
-        GetIdAssertProposal,
         Vote_Proposal_Chain_Submission,
         Limit_Order_Submit,
         CheckOrderOnStream):
@@ -860,10 +858,7 @@ async def test_NewMarketCustomTickSizeOrder(
         rmodp_sgm=0.09,
         rmodp_mu=0.1, dec=5
     )
-    prop_id = GetIdAssertProposal(pprops,
-                                  ref=ref,
-                                  state='Open',
-                                  partyId='pt_1')
+    prop_id = None
     vstrm = await loop.run_in_executor(
         _executor,
         party_votes_sub,
@@ -873,10 +868,6 @@ async def test_NewMarketCustomTickSizeOrder(
                                           trader='pt_2',
                                           propID=prop_id,
                                           voteYN='Y')
-    prop_id = GetIdAssertProposal(pprops,
-                                  ref=ref,
-                                  state='Enacted',
-                                  partyId='pt_1')
     ord_ref_1 = Limit_Order_Submit(market=prop_id,
                                    size=21,
                                    price=22,

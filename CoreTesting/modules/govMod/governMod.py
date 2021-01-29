@@ -178,7 +178,9 @@ def UpdateNetworkParam(UpdateNetworkParam_Chain_Submission,
                                   keyChange=None, valChange=None
                                   ):
         evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
-                          events.BusEventType.BUS_EVENT_TYPE_VOTE]
+                          events.BusEventType.BUS_EVENT_TYPE_VOTE,
+                          events.BusEventType.
+                              BUS_EVENT_TYPE_NETWORK_PARAMETER]
         ebus = await conftest.events_bus_sub(
             grpc_stub_trd_data, evtBusTypeList)
         ref = conftest.stringRand(15)
@@ -662,30 +664,6 @@ def GetVoteCountForParty(grpc_stub_trd_data):
         return voteCount
 
     return _GetVoteCountForParty
-
-
-@pytest.fixture(scope='module')
-def GetIdAssertProposal(grpc_stub_trd_data):
-    def _GetIdAssertProposal(stream=None,
-                             ref=None,
-                             state=None,
-                             partyId=None,
-                             reason=None):
-        start = time.time()
-        while time.time() - start < conftest.max_wait:
-            for pprop in stream:
-                print('Pprop is: ', pprop)
-                if pprop.proposal.reference == ref and \
-                        pprop.proposal.state \
-                        == conftest.proposalStateDict.get(state):
-                    assert pprop.proposal.partyID \
-                           == conftest.walletsPubKeys[partyId]
-                    if reason:
-                        assert pprop.proposal.reason \
-                               == conftest.proposalErrDict.get(reason)['Val']
-                    return pprop.proposal.ID
-
-    return _GetIdAssertProposal
 
 
 @pytest.fixture(scope='module')

@@ -114,7 +114,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
 
 def test_NewAssetProposalNoGovTokens(
         wallet_create_auth, grpc_stub_trd_data,
-        DepositAsset, GetIdAssertProposal,
+        DepositAsset,
         NewBuiltInAsset_Proposal_Chain_Submission,
         NoProposalByRef):
     """
@@ -630,7 +630,7 @@ def test_ProposeBuiltIn_MaxFaucetAmtZero(
 @pytest.mark.skip("WIP")
 @pytest.mark.asyncio
 async def test_ProposeBuiltInAssetAlreadyEnacted(
-        Vote_Registered_Proposal, grpc_stub_trd_data, GetIdAssertProposal,
+        Vote_Registered_Proposal, grpc_stub_trd_data,
         Vote_Proposal_Chain_Submission,
         NewBuiltInAsset_Proposal_Chain_Submission):
     """
@@ -658,11 +658,7 @@ async def test_ProposeBuiltInAssetAlreadyEnacted(
         maxDeposit=100000000
     )
 
-    prop_id = GetIdAssertProposal(
-        stream=pprops,
-        ref=ref,
-        state='Open',
-        partyId=traders[0])
+    prop_id = None
     vstrm = await asyncio.get_event_loop() \
         .run_in_executor(_executor,
                          party_votes_sub,
@@ -676,10 +672,6 @@ async def test_ProposeBuiltInAssetAlreadyEnacted(
                                     trader=traders[1],
                                     propID=prop_id,
                                     voteYN='Y')
-    GetIdAssertProposal(stream=pprops,
-                        ref=ref,
-                        state='Enacted',
-                        partyId=traders[0])
 
 
 @pytest.mark.asyncio

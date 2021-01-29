@@ -80,7 +80,6 @@ async def create_Test_Proposals(grpc_stub_trd_data,
                                 NewMarket_Proposal_Chain_Submission,
                                 Vote_Proposal_Chain_Submission,
                                 DepositAsset,
-                                GetIdAssertProposal,
                                 CheckFinalProposalState,
                                 wallet_create_auth,
                                 Vote_Registered_Proposal

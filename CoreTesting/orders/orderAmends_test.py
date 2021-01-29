@@ -65,7 +65,7 @@ async def createWallets_topUpAccounts(
         wallet_create_auth, NewAsset,
         NewMarket, GetFeeFactorForMarket,
         Vote_Registered_Proposal, GenNewWalletKey,
-        GetIdAssertProposal, DepositAsset,
+        DepositAsset,
         NewBuiltInAsset_Proposal_Chain_Submission,
         CheckFinalProposalState
 ):

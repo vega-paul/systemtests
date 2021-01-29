@@ -41,7 +41,7 @@ global mdstream
 @pytest.fixture(scope='module', autouse=True)
 async def createWallets_topUpAccounts(
         rp_logger, grpc_stub_trd,
-        GetIdAssertProposal, wallet_create_auth,
+        wallet_create_auth,
         NewAsset, NewMarket,
         grpc_stub_trd_data, DepositAsset,
         Vote_Proposal_Chain_Submission,
@@ -481,7 +481,7 @@ async def test_ReleaseMarginWashGTC(Limit_Order_Submit,
                                     Verify_Order):
     """
     Trader submits both Buy and Sell order
-    trying to create a Wash Trade.
+    which create a Wash Trade.
     Second Sell order is Stopped.
     Trader cancels Buy order and margin is released.
     """
@@ -862,7 +862,7 @@ def test_FilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
                               tforce='IOC',
                               ordtype='Market',
                               ordRef=ord_ref, size=5) is not None
-    time.sleep(2)
+    time.sleep(3)
     AssertMarkPrice(pytest.MrktID_Enacted, '15000')
 
 
@@ -981,6 +981,7 @@ async def test_InsuffMarginUnParkedPegged(
     #                           pytest.AssetID_Enacted) == '0'
 
 
+@pytest.mark.skip
 def test_ActivePeggedMargin(CheckOrderOnStream, DepositAsset,
                             Amend_Order, GetPartyAccountBal,
                             Pegged_Order_Submit,
@@ -1128,7 +1129,7 @@ def test_ActivePeggedMargin(CheckOrderOnStream, DepositAsset,
        'bestBidPrice', 'bestStaticBidPrice'],
       [4000000000, 'Sell', traders[9], 'GTC',
        'bestOfferPrice', 'bestStaticOfferPrice'],
-      [2000000, 'Buy', traders[9], 'GTC',
+      [20000000, 'Buy', traders[9], 'GTC',
        'midPrice', 'staticMidPrice']
       ]),
     indirect=True
@@ -1171,7 +1172,7 @@ async def test_MarginCheckFailOnActivePeggedOrder(
                                tforce='GTC',
                                )
 
-        time.sleep(2)
+        time.sleep(3)
         ref = int(GetMarketData(pytest.MrktID_Enacted,
                                 marketData=order_param[5]))
         print(ref)
@@ -1246,3 +1247,71 @@ def test_NoMarginOnParkedPeggedOrder(
     time.sleep(3)
     assert GetPartyAccountBal(order_param[2], 'Margin',
                               pytest.AssetID_Enacted) == '0'
+
+
+@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2878")
+@pytest.mark.asyncio
+async def test_PosCloseNoCollateral(
+        wallet_create_auth, grpc_stub_trd_data,
+        DepositAsset, CheckOrderOnStream,
+        GetPartyPosition, Limit_Order_Submit,
+        GetPartyAccountBal, Market_Order_Submit,
+        GetSubStreamAcc,
+):
+    """
+    Trader has position that he wants to close.
+    Trader does not have sufficient funds in the margin
+    or general account.
+    Trader should be able to close the position.
+    """
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    conftest.walletsPubKeys[ruser] = pubKey
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=17000)
+    ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                                   size=10,
+                                   price=2500, side='Buy',
+                                   trader=ruser,
+                                   tforce='GTC')
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=ruser, size=10,
+                              price=2500,
+                              status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GTC',
+                              ordtype='Limit') is not None
+    oref = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=10,
+                              price=2500, side='Sell',
+                              trader=traders[1],
+                              tforce='GTC')
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=traders[1],
+                              size=10,
+                              price=2500,
+                              status='Filled',
+                              ordRef=oref,
+                              tforce='GTC',
+                              ordtype='Limit') is not None
+    ov = int(GetPartyPosition(trader=ruser, posFld='openVolume'))
+    assert ov == 10, f"Expected Open Vol: {ov}"
+    print(ov)
+    time.sleep(3)
+    ord_ref_1 = Market_Order_Submit(market=pytest.MrktID_Enacted,
+                                    size=ov,
+                                    side='Sell',
+                                    trader=ruser,
+                                    tforce='IOC')
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=ruser,
+                              size=ov,
+                              status='Filled',
+                              ordRef=ord_ref_1,
+                              tforce='IOC',
+                              ordtype='Market',
+                              ) is not None
+    time.sleep(2)
+    ov = int(GetPartyPosition(trader=ruser, posFld='openVolume'))
+    assert ov == 0, f"Expected Open Vol: {ov}"

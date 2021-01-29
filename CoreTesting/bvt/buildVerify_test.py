@@ -59,7 +59,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         grpc_stub_trd_data, DepositAsset,
         NewAsset, NewMarket,
         Vote_Proposal_Chain_Submission,
-        wallet_create_auth, GetIdAssertProposal,
+        wallet_create_auth,
         FindAssetId, NewMarket_Proposal_Chain_Submission,
         GetFeeFactorForMarket, CheckFinalProposalState,
         Vote_Registered_Proposal

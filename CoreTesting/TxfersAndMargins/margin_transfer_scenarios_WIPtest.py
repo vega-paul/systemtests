@@ -140,7 +140,7 @@ class Trader(object):
 @pytest.fixture(scope='module', autouse=True)
 async def setup_SlippageTraders(
         rp_logger, grpc_stub_trd, NewAsset,
-        GetIdAssertProposal, NewMarket, wallet_create_auth,
+        NewMarket, wallet_create_auth,
         NewBuiltInAsset_Proposal_Chain_Submission,
         grpc_stub_trd_data, DepositAsset,
         Vote_Proposal_Chain_Submission, CheckOrderOnStream,

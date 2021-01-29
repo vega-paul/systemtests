@@ -1296,7 +1296,7 @@ async def test_FullyFillPosFees(grpc_stub_trd_data,
                        asset=pytest.AssetID_Enacted,
                        balance='313155')
 
-
+@pytest.mark.pos
 @pytest.mark.parametrize(
     'order_param',
     ([[10, 15, 'Buy', traders[15], 'GTC',
@@ -1314,26 +1314,27 @@ async def test_FullyFillPosFees(grpc_stub_trd_data,
 async def test_PartialFills(grpc_stub_trd_data,
                             Limit_Order_Submit,
                             order_param, CheckMrktDataStream,
-                            Market_Order_Submit,
+                            Market_Order_Submit, GetAccBalListFromEBus,
                             EBusMarketAccounts, CheckMarketAcctBal,
-                            GetInfraAccountBal, AssertPositions):
+                            GetInfraAccountBal, EBusGetAllEvents):
     """
         Check Positions, Infra, Liquidity, OpenInterest when orders are
         partially matched.
         """
-    pos_sub_1 = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        party_positions_sub,
-                        conftest.walletsPubKeys[order_param[3]],
-                        grpc_stub_trd_data)
-    pos_sub_2 = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        party_positions_sub,
-                        conftest.walletsPubKeys[order_param[12]],
-                        grpc_stub_trd_data)
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_MARKET_DATA,
-                      events.BusEventType.BUS_EVENT_TYPE_ACCOUNT,
-                      conftest.busEventTypeDict.get('Trade')['Val']]
+    # pos_sub_1 = await asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     party_positions_sub,
+    #                     conftest.walletsPubKeys[order_param[3]],
+    #                     grpc_stub_trd_data)
+    # pos_sub_2 = await asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     party_positions_sub,
+    #                     conftest.walletsPubKeys[order_param[12]],
+    #                     grpc_stub_trd_data)
+    evtBusTypeList = [conftest.busEventTypeDict.get('MarketData')['Val'],
+                      conftest.busEventTypeDict.get('Account')['Val'],
+                      conftest.busEventTypeDict.get('Trade')['Val'],
+                      conftest.busEventTypeDict.get('PositionSettle')['Val']]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
@@ -1371,32 +1372,41 @@ async def test_PartialFills(grpc_stub_trd_data,
                        side=order_param[26],
                        trader=order_param[27],
                        tforce=order_param[28])
-    AssertPositions(pos_sub_1,
-                    partyId=order_param[3],
-                    openVol=order_param[29],
-                    avgEntryPrc=order_param[30],
-                    realisedPnL=order_param[31],
-                    unrealisedPnL=order_param[32])
-    AssertPositions(pos_sub_2,
-                    partyId=order_param[12],
-                    openVol=order_param[33],
-                    avgEntryPrc=order_param[34],
-                    realisedPnL=order_param[35],
-                    unrealisedPnL=order_param[36])
-
-    assert CheckMrktDataStream(ebus, marketId=pytest.MrktID_Enacted,
-                               markPrice=25,
-                               openInt=398,
-                               mrktStatus='Continuous') is True
-    EBusMarketAccounts(ebus, marketId='!',
-                       asset=pytest.AssetID_Enacted,
-                       accType='Infra',
-                       balance=1065)
-    EBusMarketAccounts(ebus,
-                       marketId=pytest.MrktID_Enacted,
-                       accType='Liquidity',
-                       asset=pytest.AssetID_Enacted,
-                       balance='313358')
+    # AssertPositions(pos_sub_1,
+    #                 partyId=order_param[3],
+    #                 openVol=order_param[29],
+    #                 avgEntryPrc=order_param[30],
+    #                 realisedPnL=order_param[31],
+    #                 unrealisedPnL=order_param[32])
+    # AssertPositions(pos_sub_2,
+    #                 partyId=order_param[12],
+    #                 openVol=order_param[33],
+    #                 avgEntryPrc=order_param[34],
+    #                 realisedPnL=order_param[35],
+    #                 unrealisedPnL=order_param[36])
+    allEvents = EBusGetAllEvents(ebus)
+    print(allEvents)
+    liqaccbalList = GetAccBalListFromEBus(
+        allEvents, asset=pytest.AssetID_Enacted,
+        accType='Liquidity',
+        owner='*')
+    liqaccbalList = GetAccBalListFromEBus(
+        allEvents, asset=pytest.AssetID_Enacted,
+        accType='Infra',
+        owner='*')
+    # assert CheckMrktDataStream(ebus, marketId=pytest.MrktID_Enacted,
+    #                            markPrice=25,
+    #                            openInt=398,
+    #                            mrktStatus='Continuous') is True
+    # EBusMarketAccounts(ebus, marketId='!',
+    #                    asset=pytest.AssetID_Enacted,
+    #                    accType='Infra',
+    #                    balance=1065)
+    # EBusMarketAccounts(ebus,
+    #                    marketId=pytest.MrktID_Enacted,
+    #                    accType='Liquidity',
+    #                    asset=pytest.AssetID_Enacted,
+    #                    balance='313358')
     Market_Order_Submit(market=pytest.MrktID_Enacted,
                         size=order_param[37],
                         side=order_param[38],

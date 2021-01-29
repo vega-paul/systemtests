@@ -449,7 +449,7 @@ def GetPartyPosition(grpc_stub_trd_data):
         response = grpc_stub_trd_data.PositionsByParty(request)
         jsons = json.loads(MessageToJson(response,
                                          including_default_value_fields=True))
-        # print(jsons)
+        print(jsons)
         if len(jsons['positions']) > 0:
             if posFld in jsons['positions'][0]:
                 return jsons['positions'][0][posFld]

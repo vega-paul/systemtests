@@ -370,7 +370,7 @@ async def test_EnactBuiltInAsset(
         wallet_create_auth, grpc_stub_trd_data,
         NewBuiltInAsset_Proposal_Chain_Submission,
         Vote_Proposal_Chain_Submission,
-        DepositAsset, GetIdAssertProposal,
+        DepositAsset,
         NewMarket_Proposal_Chain_Submission,
         CheckFinalProposalState,
         Vote_Registered_Proposal
@@ -403,11 +403,7 @@ async def test_EnactBuiltInAsset(
         maxDeposit=100000000
     )
 
-    prop_id = GetIdAssertProposal(
-        stream=pprops,
-        ref=ref,
-        state='Open',
-        partyId=ruser)
+    prop_id = None
 
     vstrm = await asyncio.get_event_loop() \
         .run_in_executor(_executor,
@@ -422,15 +418,12 @@ async def test_EnactBuiltInAsset(
                                     trader=ruser,
                                     propID=prop_id,
                                     voteYN='Y')
-    GetIdAssertProposal(stream=pprops,
-                        ref=ref,
-                        state='Enacted',
-                        partyId=ruser)
+
 
 
 @pytest.mark.asyncio
 async def test_NewMarketProposal_Enacted(
-        wallet_create_auth, GetIdAssertProposal, CheckVoteForProposalId,
+        wallet_create_auth, CheckVoteForProposalId,
         CheckFinalProposalState, DepositAsset, Vote_Proposal_Chain_Submission,
         NewMarket_Proposal_Chain_Submission, Vote_Registered_Proposal,
         grpc_stub_trd_data):
@@ -472,10 +465,7 @@ async def test_NewMarketProposal_Enacted(
         rmodp_sgm=0.09,
         rmodp_mu=0.1, dec=5
     )
-    prop_id = GetIdAssertProposal(stream=pprops,
-                                  ref=ref,
-                                  state='Open',
-                                  partyId=ruser)
+    prop_id = None
     vstrm = await asyncio.get_event_loop().run_in_executor(
         _executor,
         party_votes_sub,

@@ -55,7 +55,7 @@ async def createWallets_topUpAccounts(
         NewAsset, grpc_stub_trd_data,
         NewMarket, wallet_create_auth,
         Vote_Proposal_Chain_Submission, DepositAsset,
-        GetIdAssertProposal, GenNewWalletKey,
+        GenNewWalletKey,
         NewBuiltInAsset_Proposal_Chain_Submission,
         CheckFinalProposalState,
         traders=['wt_1', 'wt_2', 'wt_3']):
