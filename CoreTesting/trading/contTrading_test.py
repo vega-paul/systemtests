@@ -1331,7 +1331,7 @@ async def test_PartialFills(grpc_stub_trd_data,
     #                     party_positions_sub,
     #                     conftest.walletsPubKeys[order_param[12]],
     #                     grpc_stub_trd_data)
-    evtBusTypeList = [conftest.busEventTypeDict.get('MarketData')['Val'],
+    evtBusTypeList = [#conftest.busEventTypeDict.get('MarketData')['Val'],
                       conftest.busEventTypeDict.get('Account')['Val'],
                       conftest.busEventTypeDict.get('Trade')['Val'],
                       conftest.busEventTypeDict.get('PositionSettle')['Val']]
@@ -1388,6 +1388,7 @@ async def test_PartialFills(grpc_stub_trd_data,
     print(allEvents)
     liqaccbalList = GetAccBalListFromEBus(
         allEvents, asset=pytest.AssetID_Enacted,
+        marketId=pytest.MrktID_Enacted,
         accType='Liquidity',
         owner='*')
     print(liqaccbalList)
