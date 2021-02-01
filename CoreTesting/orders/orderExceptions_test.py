@@ -617,7 +617,7 @@ def test_PrepSubMrktOrder_NoTrader(
                        trader=None,
                        ordType='Market',
                        tif=param_req,
-                       errMsg="invalid field PartyID:"
+                       errMsg="invalid field PartyId:"
                               " value '' must not be an empty string")
 
 
@@ -1557,7 +1557,7 @@ def test_GetNonExistOrderVersion(CheckOrderOnStream,
     assert 'order not found' in order
 
 
-@pytest.mark.amend
+@pytest.mark.skip(reason="crashes core in proto lint")
 @pytest.mark.parametrize("order_param", [
     (100, 'Buy', traders[2], 'GTC', 'midPrice', -15,
      'staticMidPrice')

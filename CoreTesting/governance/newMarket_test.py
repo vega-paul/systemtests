@@ -43,7 +43,6 @@ traders = ['pt_1', 'pt_2', 'pt_3', 'pt_4', 'pt_5', 'pt_6']
 def createWallets_topUpAccounts(grpc_stub_trd,
                                 wallet_create_auth,
                                 GetAccBalance,
-                                FindAssetId,
                                 GenNewWalletKey,
                                 DepositAsset):
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
@@ -274,7 +273,6 @@ async def test_Vote_N_Decline(rp_logger,
     sets the state to Declined
     """
     ref = conftest.stringRand(15)
-    print(ref)
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
                       events.BusEventType.BUS_EVENT_TYPE_VOTE]
     ebus = await conftest.events_bus_sub(
@@ -333,7 +331,6 @@ async def test_MarketExpiryLessThanCloseTime(
     the market is less than closingTime duration.
     """
     ref = conftest.stringRand(15)
-    print(ref)
     fmt = "%Y-%m-%dT%H:%M:%SZ"
     now = datetime.datetime.now()
     t = now + datetime.timedelta(seconds=100)
@@ -375,7 +372,6 @@ async def test_NoInstrumentName(
     instrument name is not specified.
     """
     ref = conftest.stringRand(15)
-    print(ref)
     fmt = "%Y-%m-%dT%H:%M:%SZ"
     now = datetime.datetime.now()
     t = now + datetime.timedelta(seconds=10000)
@@ -411,7 +407,6 @@ async def test_NoInstrumentCode(
     instrument name is not specified.
     """
     ref = conftest.stringRand(15)
-    print(ref)
     fmt = "%Y-%m-%dT%H:%M:%SZ"
     now = datetime.datetime.now()
     t = now + datetime.timedelta(seconds=10000)
@@ -449,8 +444,6 @@ async def test_Future_Expired_Reject(grpc_stub_trd_data,
     The proposal should be in Rejected state.
     """
     ref = conftest.stringRand(15)
-    print(ref)
-
     NewMarket_Proposal_Chain_Submission(
         trader='pt_1',
         ref=ref,
@@ -544,7 +537,6 @@ async def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList)
     ref = conftest.stringRand(15)
-    print(ref)
     NewMarket_Proposal_Chain_Submission(
         # errMsg='abc',
         trader='pt_1',
@@ -609,7 +601,6 @@ async def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList)
     ref = conftest.stringRand(15)
-    print(ref)
     NewMarket_Proposal_Chain_Submission(
         trader='pt_1',
         ref=ref,
@@ -683,7 +674,6 @@ async def test_NewMarketVOTEAssetProposal(
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList)
     ref = conftest.stringRand(15)
-    print(ref)
     NewMarket_Proposal_Chain_Submission(
         trader='pt_1',
         ref=ref,
@@ -747,7 +737,7 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
     """
     req = trd.GetProposalsRequest(
     )
-    req.selectInState.value = param_req
+    req.select_in_state.value = param_req
     resp = grpc_stub_trd_data.GetProposals(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
@@ -769,7 +759,7 @@ def test_GetNewMarketProposals(grpc_stub_trd_data, param_req):
     """
     req = trd.GetNewMarketProposalsRequest(
     )
-    req.selectInState.value = param_req
+    req.select_in_state.value = param_req
     resp = grpc_stub_trd_data.GetNewMarketProposals(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
@@ -781,7 +771,7 @@ def test_GetProposalsByParty(grpc_stub_trd_data):
         Gets all of the Proposals for specific PartyId.
         """
     req = trd.GetProposalsByPartyRequest(
-        partyID=conftest.walletsPubKeys['pt_1']
+        party_id=conftest.walletsPubKeys['pt_1']
     )
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(
@@ -795,9 +785,9 @@ def test_GetOpenProposalsByParty(grpc_stub_trd_data):
             Gets all of the Open Proposals for specific PartyId.
             """
     req = trd.GetProposalsByPartyRequest(
-        partyID=conftest.walletsPubKeys['pt_1']
+        party_id=conftest.walletsPubKeys['pt_1']
     )
-    req.selectInState.value = conftest.proposalStateDict.get('Open')['Val']
+    req.select_in_state.value = conftest.proposalStateDict.get('Open')['Val']
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
@@ -810,7 +800,7 @@ def test_GetVotesByParty(grpc_stub_trd_data):
                 Gets all of the Votes for the specific party.
                 """
     req = trd.GetVotesByPartyRequest(
-        partyID=conftest.walletsPubKeys['pt_3']
+        party_id=conftest.walletsPubKeys['pt_3']
     )
     resp = grpc_stub_trd_data.GetVotesByParty(req)
     jsons = json.loads(
@@ -832,7 +822,6 @@ async def test_NewMarketCustomTickSizeOrder(
     the correct tickSize.
     """
     ref = conftest.stringRand(15)
-    print(ref)
     loop = asyncio.get_event_loop()
     NewMarket_Proposal_Chain_Submission(
         trader='pt_1',
@@ -887,7 +876,6 @@ async def test_NewMarketOpenSingleTok(grpc_stub_trd_data,
     that has single token. Proposal is Open vor Voting..
     """
     ref = conftest.stringRand(15)
-    print(ref)
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
                       events.BusEventType.BUS_EVENT_TYPE_VOTE]
     ebus = await conftest.events_bus_sub(
@@ -929,16 +917,13 @@ async def test_Vote_Y_SmallHolder(grpc_stub_trd_data,
     funds holders. Market should be Enacted.
     """
     ref = conftest.stringRand(15)
-    print(ref)
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
                       events.BusEventType.BUS_EVENT_TYPE_VOTE]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList)
-
     NewMarket_Proposal_Chain_Submission(
         trader='pt_1',
         ref=ref,
-
         tickSize=1,
         closeTimeOffSec=20,
         enactTimeOffSec=20,
@@ -990,7 +975,6 @@ async def test_Vote_Y_Medium_N_SmallHolder(
     Market should be Enacted.
     """
     ref = conftest.stringRand(15)
-    print(ref)
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
                       events.BusEventType.BUS_EVENT_TYPE_VOTE]
     ebus = await conftest.events_bus_sub(
@@ -1052,7 +1036,6 @@ async def test_Vote_TopUpSmallDuringVote(
     Market should be Enacted.
     """
     ref = conftest.stringRand(15)
-    print(ref)
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
                       events.BusEventType.BUS_EVENT_TYPE_VOTE]
     ebus = await conftest.events_bus_sub(
@@ -1130,7 +1113,6 @@ async def test_Vote_YN_NoFunds_Proposal(
     Market should be in state Declined, on Enactment.
     """
     ref = conftest.stringRand(15)
-    print(ref)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
     conftest.walletsPubKeys[ref] = pubKey
     DepositAsset(partyId=ref,
@@ -1221,7 +1203,6 @@ def test_InvalidEnactTime(Exception_NewMarket_Proposal,
     Proposal is not created.
     """
     ref = conftest.stringRand(15)
-    print(ref)
     Exception_NewMarket_Proposal(
         errMsg='failed to prepare a proposal',
         trader='pt_1',
@@ -1253,13 +1234,13 @@ def test_NoReferenceProvided(grpc_stub_trd_data,
     Proposal is in Open state.
     """
     req = trd.GetProposalsByPartyRequest(
-        partyID=conftest.walletsPubKeys['pt_1']
+        party_id=conftest.walletsPubKeys['pt_1']
     )
-    req.selectInState.value = conftest.proposalStateDict.get('Open')['Val']
+    req.select_in_state.value = conftest.proposalStateDict.get('Open')['Val']
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
-    print(jsons)
+    # print(jsons)
     befCnt = len(jsons['data'])
     NewMarket_Proposal_Chain_Submission(
         trader='pt_1',
@@ -1284,7 +1265,7 @@ def test_NoReferenceProvided(grpc_stub_trd_data,
     req = trd.GetProposalsByPartyRequest(
         partyID=conftest.walletsPubKeys['pt_1']
     )
-    req.selectInState.value = conftest.proposalStateDict.get('Open')['Val']
+    req.select_in_state.value = conftest.proposalStateDict.get('Open')['Val']
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
@@ -1328,8 +1309,6 @@ def test_InvalidFutureMaturity_Reject(Exception_NewMarket_Proposal):
        Proposal is Rejected.
        """
     ref = conftest.stringRand(15)
-    print(ref)
-
     Exception_NewMarket_Proposal(
         errMsg='failed to prepare a proposal',
         trader='pt_1',
@@ -1360,7 +1339,6 @@ def test_NoProduct_Reject(Exception_NewMarket_Proposal):
        """
 
     ref = conftest.stringRand(15)
-    print(ref)
     Exception_NewMarket_Proposal(
         errMsg='failed to prepare a proposal',
         trader='pt_1',
@@ -1562,7 +1540,6 @@ async def test_Vote_No_Stake_OpenProposal(
     Vote is rejected.
     """
     ref = conftest.stringRand(15)
-    print(ref)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
     conftest.walletsPubKeys[ref] = pubKey
     DepositAsset(partyId=ref,
@@ -1609,7 +1586,6 @@ async def test_Vote_No_Stake_AddFunds(CheckVoteForProposalId,
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
                       events.BusEventType.BUS_EVENT_TYPE_VOTE]
     ref = conftest.stringRand(15)
-    print(ref)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
     conftest.walletsPubKeys[ref] = pubKey
     DepositAsset(partyId=ref,
@@ -1656,7 +1632,6 @@ async def test_ProposeMarketWithdrawTokens(
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
                       events.BusEventType.BUS_EVENT_TYPE_VOTE]
     ref = conftest.stringRand(15)
-    print(ref)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
     conftest.walletsPubKeys[ref] = pubKey
     DepositAsset(partyId=ref,
@@ -1696,7 +1671,7 @@ async def test_ProposeMarketWithdrawTokens(
         "General acc bal for asset: {} not set to 0".format(
             pytest.AssetID_Enacted)
     req = trd.GetProposalsByPartyRequest(
-        partyID=pubKey
+        party_id=pubKey
     )
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(
@@ -1815,7 +1790,7 @@ async def test_VoteInvalidProposalID(grpc_stub_trd_data,
                                           propID=invPropId,
                                           voteYN='Y') is True
     time.sleep(2)
-    req = trd.GetProposalByIDRequest(proposalID=invPropId)
+    req = trd.GetProposalByIDRequest(proposal_id=invPropId)
     with pytest.raises(ValueError) as e_info:
         try:
             grpc_stub_trd_data.GetProposalByID(req)
@@ -1913,7 +1888,6 @@ async def test_SubmitProposalVote_Y_TaintKey(
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList)
     ref = conftest.stringRand(15)
-    print(ref)
     NewMarket_Proposal_Chain_Submission(
         trader=ruser,
         ref=ref,
@@ -1965,7 +1939,6 @@ async def test_NewMarketClosedProposal(grpc_stub_trd_data,
     The Proposal is Declined.
     """
     ref = conftest.stringRand(15)
-    print(ref)
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
                       events.BusEventType.BUS_EVENT_TYPE_VOTE]
     ebus = await conftest.events_bus_sub(
@@ -2006,7 +1979,6 @@ async def test_RejectProposalMarketExpired(
     the Market Expiry date is in the past.
     """
     ref = conftest.stringRand(15)
-    print(ref)
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
                       events.BusEventType.BUS_EVENT_TYPE_VOTE]
     ebus = await conftest.events_bus_sub(
@@ -2108,7 +2080,6 @@ async def test_HundredYesVoteProposal(grpc_stub_trd_data,
                      assetId='VOTE',
                      amount=1000)
     ref = conftest.stringRand(15)
-    print(ref)
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
                       events.BusEventType.BUS_EVENT_TYPE_VOTE]
     ebus = await conftest.events_bus_sub(
@@ -2322,7 +2293,6 @@ async def test_WithdrawYesVoteFundsDuringVote(
                      assetId='VOTE',
                      amount=100)
     ref = conftest.stringRand(15)
-    print(ref)
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
                       events.BusEventType.BUS_EVENT_TYPE_VOTE]
     ebus = await conftest.events_bus_sub(

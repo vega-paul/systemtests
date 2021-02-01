@@ -633,11 +633,11 @@ def test_CancelOrderTaintedKey(grpc_stub_trd,
     assert isinstance(ordId, str)
     wcli.taintkey(conftest.walletsPubKeys['wt_1'],
                   conftest.good_pass)
-    request = trd.CancelOrderRequest(
+    request = trd.PrepareCancelOrderRequest(
         cancellation=vega.OrderCancellation(
-            partyID=conftest.walletsPubKeys['wt_1'],
-            marketID=pytest.MrktID_Enacted,
-            orderID=ordId))
+            party_id=conftest.walletsPubKeys['wt_1'],
+            market_id=pytest.MrktID_Enacted,
+            order_id=ordId))
     response = grpc_stub_trd.PrepareCancelOrder(request)
     # json_resp = json.loads(
     #     MessageToJson(response,

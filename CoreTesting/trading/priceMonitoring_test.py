@@ -160,7 +160,7 @@ async def test_TriggerBreachNonPersistentOrder(
     allevts = EBusGetAllEvents(auct_ebus)
     # print(allevts)
     a = [x for x in allevts if hasattr(x, 'auction') and
-         x.auction.marketID == pytest.MarketID_Enacted
+         x.auction.market_id == pytest.MarketID_Enacted
          and x.auction.trigger == conftest.auctionTriggerDict.get(
         'Price')['Val']]
     assert len(a) > 0
@@ -411,7 +411,7 @@ async def test_TriggerWithGTT(
     allevts = EBusGetAllEvents(auct_ebus)
     # print(allevts)
     a = [x for x in allevts if hasattr(x, 'auction') and
-         x.auction.marketID == pytest.MarketID_Enacted
+         x.auction.market_id == pytest.MarketID_Enacted
          and x.auction.trigger == conftest.auctionTriggerDict.get(
         'Price')['Val']]
     assert len(a) > 0
@@ -574,7 +574,7 @@ async def test_TriggerCloseOut(
     allevts = EBusGetAllEvents(auct_ebus)
     print(allevts)
     a = [x for x in allevts if hasattr(x, 'auction') and
-         x.auction.marketID == pytest.MarketID_Enacted
+         x.auction.market_id == pytest.MarketID_Enacted
          and x.auction.trigger == conftest.auctionTriggerDict.get(
         'Price')['Val']]
     assert len(a) > 0

@@ -59,7 +59,7 @@ def party_votes_sub(pubKey, grpc_stub_trd_data):
 
 def trades_subscribe_req(marketId, pubKey, grpc_stub_trd_data):
     trd_sub_req = trd.TradesSubscribeRequest(
-        marketID=marketId, partyID=pubKey)
+        market_id=marketId, party_id=pubKey)
     return grpc_stub_trd_data.TradesSubscribe(
         trd_sub_req, timeout=15)
 

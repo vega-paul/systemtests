@@ -191,21 +191,21 @@ async def test_UpdateNetParam_ScalingFactor(rp_logger,
     await UpdateNetworkParam(
         proposer=traders[0], voter=traders[1],
         keyChange="market.margin.scalingFactors",
-        valChange="{\"searchLevel\": 1.5, \"initialMargin\": 1.7, "
-                  "\"collateralRelease\": 2}")
+        valChange="{\"search_level\": 1.5, \"initial_margin\": 1.7, "
+                  "\"collateral_release\": 2}")
     time.sleep(3)
     rp_logger.info("Step2. Check that network param has been updated")
     CheckNetworkParam('market.margin.scalingFactors',
-                      '{\"searchLevel\": 1.5, \"initialMargin\": 1.7, '
-                      '\"collateralRelease\": 2}')
+                      '{\"search_level\": 1.5, \"initial_margin\": 1.7, '
+                      '\"collateral_release\": 2}')
     await UpdateNetworkParam(
         proposer=traders[0], voter=traders[1],
         keyChange="market.margin.scalingFactors",
-        valChange="{\"searchLevel\": 1.1, \"initialMargin\": 1.2, "
-                  "\"collateralRelease\": 1.4}")
+        valChange="{\"search_level\": 1.1, \"initial_margin\": 1.2, "
+                  "\"collateral_release\": 1.4}")
     CheckNetworkParam('market.margin.scalingFactors',
-                      '{\"searchLevel\": 1.1, \"initialMargin\": 1.2, '
-                      '\"collateralRelease\": 1.4}')
+                      '{\"search_level\": 1.1, \"initial_margin\": 1.2, '
+                      '\"collateral_release\": 1.4}')
 
 
 @pytest.mark.asyncio
@@ -359,7 +359,7 @@ async def test_UpdateMaxAuctionDuration(
                       "168h0m0s")
     auctList = [(x.auction.start, x.auction. end) for x in auct_evts
                 if hasattr(x, 'auction') and
-                x.auction.marketID == newMarketId
+                x.auction.market_id == newMarketId
                 and x.auction.trigger ==
                 conftest.auctionTriggerDict.get('Opening')['Val']
                 ]

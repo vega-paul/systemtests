@@ -15,7 +15,7 @@ from proto.api import (
 def accounts_subscribe_req(grpc_stub_trd_data):
     def _accounts_subscribe_req(market, pubKey, asset):
         accounts_sub_req = trd.AccountsSubscribeRequest(
-            marketID=market, partyID=pubKey, asset=asset)
+            market_id=market, party_id=pubKey, asset=asset)
         accounts_sub_req.type = conftest.accTypeDict.get('General')['Val']
         return grpc_stub_trd_data.AccountsSubscribe(
             accounts_sub_req, timeout=12)
@@ -38,16 +38,16 @@ def CheckBalTransfers(transfers_subscribe_req):
                            accType=None, bal=None):
 
         for tsub in tstrm:
-            # print(tsub)
+            print(tsub)
             # print(dir(tsub))
             # print(type(tsub))
-            txfers = tsub.transfers
+            txfers = tsub.response.transfers
             for txfer in txfers:
                 print(txfer)
                 if txfer.reference == conftest.txferTypeDict.get(
                         txfrRef)['Name']:
                     # print(txfer)
-                    balances = tsub.balances
+                    balances = tsub.response.balances
                     for balance in balances:
                         # print(balance.account.owner)
                         # print(balance.account.asset)
@@ -71,10 +71,11 @@ def GetAccBalance(accounts_subscribe_req):
             market, conftest.walletsPubKeys[trader], asset)
         try:
             for acc in accs:
-                print(acc)
-                if acc.asset == asset and \
-                        acc.type == conftest.accTypeDict.get('General')['Val']:
-                    return acc.balance
+                # print(acc)
+                if acc.account.asset == asset and \
+                        acc.account.type == \
+                        conftest.accTypeDict.get('General')['Val']:
+                    return acc.account.balance
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
                 return None
@@ -87,7 +88,7 @@ def GetSubStreamAcc():
     def _GetSubStreamAcc(stream, asset, acctype, bal):
         try:
             for acc in stream:
-                print(acc)
+                # print(acc)
                 if acc.account.asset == asset and \
                         acc.account.type ==\
                         conftest.accTypeDict.get(acctype)['Val']:
@@ -130,7 +131,7 @@ def CheckMarketAcctBal(grpc_stub_trd_data):
         checked = False
         start = time.time()
         while time.time() - start < conftest.max_wait:
-            req = trd.MarketAccountsRequest(marketID=marketId,
+            req = trd.MarketAccountsRequest(market_id=marketId,
                                             asset=asset)
             response = grpc_stub_trd_data.MarketAccounts(req)
             jsons = json.loads(
@@ -143,7 +144,7 @@ def CheckMarketAcctBal(grpc_stub_trd_data):
                     assert jsons['accounts'][i]['balance'] == str(int(balance))
                     return
             time.sleep(1)
-        print("MarketAccounts: ", jsons)
+        # print("MarketAccounts: ", jsons)
         assert checked, "{} account not found for market: {}".format(
           acctype, marketId
         )
@@ -156,7 +157,7 @@ def GetMarketAcctBal(grpc_stub_trd_data):
     def _GetMarketAcctBal(marketId,
                           acctype,
                           asset):
-        req = trd.MarketAccountsRequest(marketID=marketId,
+        req = trd.MarketAccountsRequest(market_id=marketId,
                                         asset=asset)
         response = grpc_stub_trd_data.MarketAccounts(req)
         jsons = json.loads(

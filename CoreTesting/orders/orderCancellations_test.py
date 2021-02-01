@@ -541,7 +541,7 @@ def test_CancelIncorrectPartyId(Limit_Order_Submit,
 
 def test_CheckPositionsAccountsForCancelledOrders(grpc_stub_trd_data):
     request = trd.PositionsByPartyRequest(
-        partyID=conftest.walletsPubKeys[traders[5]])
+        party_id=conftest.walletsPubKeys[traders[5]])
     response = grpc_stub_trd_data.PositionsByParty(request)
     jsons = json.loads(MessageToJson(response,
                                      including_default_value_fields=True))

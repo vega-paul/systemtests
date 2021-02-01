@@ -842,9 +842,9 @@ def test_GetOrderByMarketAndId(rp_logger,
                                 tforce=order_param[4],
                                 ordtype='Limit')
     rp_logger.info("Step3. Fetch Order by Market and ID Request")
-    request = trd.OrderByMarketAndIdRequest(
-        marketID=pytest.MarketID_Enacted,
-        orderID=ord_id)
+    request = trd.OrderByMarketAndIDRequest(
+        market_id=pytest.MarketID_Enacted,
+        order_id=ord_id)
     response = grpc_stub_trd_data.OrderByMarketAndID(request)
     order = json.loads(
         MessageToJson(response,
@@ -863,7 +863,7 @@ def test_OrdersByMarket(rp_logger,
     present.
     """
     rp_logger.info("Step1. Call OrdersByMarketRequest for single market")
-    request = trd.OrdersByMarketRequest(marketID=pytest.MarketID_Enacted)
+    request = trd.OrdersByMarketRequest(market_id=pytest.MarketID_Enacted)
     response = grpc_stub_trd_data.OrdersByMarket(request)
     jsons = json.loads(MessageToJson(response,
                                      including_default_value_fields=True))
@@ -898,7 +898,7 @@ def test_OrdersByPartyId(rp_logger, Limit_Order_Submit,
                        tforce=order_param[4])
     rp_logger.info("Step2. Retrieve the order by party")
     request = trd.OrdersByPartyRequest(
-        partyID=conftest.walletsPubKeys[order_param[3]])
+        party_id=conftest.walletsPubKeys[order_param[3]])
     response = grpc_stub_trd_data.OrdersByParty(request)
     jsons = json.loads(
         MessageToJson(

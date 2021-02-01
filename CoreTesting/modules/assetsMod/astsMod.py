@@ -71,12 +71,12 @@ def GetDepositsForParty(grpc_stub_trd_data):
 def GetWithdrawalsForParty(grpc_stub_trd_data):
     def _GetWithdrawalsForParty(partyId=None):
         request = trd.WithdrawalsRequest(
-            partyID=conftest.walletsPubKeys[partyId])
+            party_id=conftest.walletsPubKeys[partyId])
         response = grpc_stub_trd_data.Withdrawals(request)
         if response:
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True))
-            print(jsons)
+            # print(jsons)
             return jsons
         else:
             assert False, "Unable to submit Withdrawals request for the party"
@@ -219,7 +219,7 @@ def GetRandomERC20AssetId(grpc_stub_trd_data):
         ri = random.randint(0, len(erc20Assets))
         if ri == 1 and len(erc20Assets) == 1:
             ri = 0
-        return erc20Assets[ri]['ID']
+        return erc20Assets[ri]['id']
 
     return _GetRandomERC20AssetId
 

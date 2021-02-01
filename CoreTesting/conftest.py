@@ -747,7 +747,7 @@ def acct_sub(market, pubKey, asset, accttype, grpc_stub_trd_data):
 
 def marginlevs_sub(market, pubKey, grpc_stub_trd_data):
     margins_sub_req = trd.MarginLevelsSubscribeRequest(
-        marketID=market, partyID=pubKey)
+        market_id=market, party_id=pubKey)
 
     return grpc_stub_trd_data.MarginLevelsSubscribe(
         margins_sub_req, timeout=15)

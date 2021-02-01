@@ -39,14 +39,14 @@ def get_test_asset_id(state):
 
 def trades_subscribe_req(marketId, pubKey, grpc_stub_trd_data):
     trd_sub_req = trd.TradesSubscribeRequest(
-        marketID=marketId, partyID=pubKey)
+        market_id=marketId, party_id=pubKey)
     return grpc_stub_trd_data.TradesSubscribe(
         trd_sub_req, timeout=120)
 
 
 def party_votes_sub(pubKey, grpc_stub_trd_data):
     votes_sub_req = trd.ObservePartyVotesRequest(
-        partyID=pubKey)
+        party_id=pubKey)
     return grpc_stub_trd_data.ObservePartyVotes(
         votes_sub_req, timeout=10)
 

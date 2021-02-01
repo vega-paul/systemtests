@@ -1647,11 +1647,11 @@ def test_AmendPriceTaintedKey(CheckOrderOnStream,
     assert isinstance(ord_id, str)
     wcli.taintkey(conftest.walletsPubKeys[traders[0]],
                   conftest.good_pass)
-    request = trd.AmendOrderRequest(
+    request = trd.PrepareAmendOrderRequest(
         amendment=vega.OrderAmendment(
-            partyID=conftest.walletsPubKeys[traders[0]],
-            marketID=pytest.MrktID_Enacted,
-            orderID=ord_id))
+            party_id=conftest.walletsPubKeys[traders[0]],
+            market_id=pytest.MrktID_Enacted,
+            order_id=ord_id))
     request.amendment.price.value = 15
     response = grpc_stub_trd.PrepareAmendOrder(request)
     r = wcli.signtx(base64.b64encode(response.blob).decode("ascii"),

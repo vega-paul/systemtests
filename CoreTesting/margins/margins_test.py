@@ -121,7 +121,7 @@ def test_MarginLevels(grpc_stub_trd_data):
     newly created accounts if no orders.
     """
     for pubKey in conftest.walletsPubKeys:
-        request = trd.MarginLevelsRequest(partyID=pubKey)
+        request = trd.MarginLevelsRequest(party_id=pubKey)
         response = grpc_stub_trd_data.MarginLevels(request)
         if response:
             jsons = json.loads(
@@ -704,8 +704,7 @@ async def test_FilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
                     partyId=traders[5],
                     openVol=5,
                     avgEntryPrc=10000,
-                    realisedPnL=0,
-                    unrealisedPnL=0)
+                    )
     # CheckMrktDataStream(mdstream, markPrice=100, openInt=9)
 
 

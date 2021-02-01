@@ -62,7 +62,7 @@ def event_loop():
 
 def trades_subscribe_req(marketId, pubKey, grpc_stub_trd_data):
     trd_sub_req = trd.TradesSubscribeRequest(
-        marketID=marketId, partyID=pubKey)
+        market_id=marketId, party_id=pubKey)
     return grpc_stub_trd_data.TradesSubscribe(
         trd_sub_req, timeout=15)
 
@@ -74,7 +74,7 @@ def transfers_subscribe_req(grpc_stub_trd_data):
 
 def party_positions_sub(pubKey, grpc_stub_trd_data):
     ppos_req = trd.PositionsSubscribeRequest(
-        partyID=pubKey)
+        party_id=pubKey)
     return grpc_stub_trd_data.PositionsSubscribe(
         ppos_req, timeout=25)
 
@@ -550,12 +550,12 @@ def test_TradesByParty(grpc_stub_trd_data):
     tests.
     """
     request = trd.TradesByPartyRequest(
-        partyID=conftest.walletsPubKeys[traders[0]])
+        party_id=conftest.walletsPubKeys[traders[0]])
     response = grpc_stub_trd_data.TradesByParty(request)
     tt_1_jsons = json.loads(MessageToJson(response,
                                           including_default_value_fields=True))
     request = trd.TradesByPartyRequest(
-        partyID=conftest.walletsPubKeys[traders[1]])
+        party_id=conftest.walletsPubKeys[traders[1]])
     response = grpc_stub_trd_data.TradesByParty(request)
     tt_2_jsons = json.loads(MessageToJson(response,
                                           including_default_value_fields=True))
@@ -568,21 +568,22 @@ def test_PositionsByParty(grpc_stub_trd_data):
     traded in previous tests.
     """
     request = trd.PositionsByPartyRequest(
-        partyID=conftest.walletsPubKeys[traders[0]])
+        party_id=conftest.walletsPubKeys[traders[0]])
     response = grpc_stub_trd_data.PositionsByParty(request)
     tt_1_jsons = json.loads(MessageToJson(response,
                                           including_default_value_fields=True))
     request = trd.PositionsByPartyRequest(
-        partyID=conftest.walletsPubKeys[traders[1]])
+        party_id=conftest.walletsPubKeys[traders[1]])
     response = grpc_stub_trd_data.PositionsByParty(request)
     tt_2_jsons = json.loads(MessageToJson(response,
                                           including_default_value_fields=True))
+    print(tt_2_jsons)
     assert (abs(int(tt_1_jsons['positions'][0]['openVolume']))
             == abs(int(tt_2_jsons['positions'][0]['openVolume'])))
-    assert (abs(int(tt_1_jsons['positions'][0]['unrealisedPNL']))
-            == abs(int(tt_2_jsons['positions'][0]['unrealisedPNL'])))
-    assert (abs(int(tt_1_jsons['positions'][0]['realisedPNL']))
-            == abs(int(tt_2_jsons['positions'][0]['realisedPNL'])))
+    assert (abs(int(tt_1_jsons['positions'][0]['unrealisedPnl']))
+            == abs(int(tt_2_jsons['positions'][0]['unrealisedPnl'])))
+    assert (abs(int(tt_1_jsons['positions'][0]['realisedPnl']))
+            == abs(int(tt_2_jsons['positions'][0]['realisedPnl'])))
     assert (int(tt_1_jsons['positions'][0]['averageEntryPrice'])
             == int(tt_2_jsons['positions'][0]['averageEntryPrice']))
 
@@ -817,7 +818,7 @@ def test_TradesByMarket(grpc_stub_trd_data):
     """
     Check trades for the market.
     """
-    request = trd.TradesByMarketRequest(marketID=pytest.MrktID_Enacted)
+    request = trd.TradesByMarketRequest(market_id=pytest.MrktID_Enacted)
     response = grpc_stub_trd_data.TradesByMarket(request)
     jsons = json.loads(MessageToJson(response,
                                      including_default_value_fields=True))
@@ -1414,10 +1415,10 @@ async def test_PartialFills(grpc_stub_trd_data,
         accType='Infra',
         owner='*')
     print(infraaccbalList)
-    mdList = ['markPrice', 'openInterest', 'marketTradingMode']
-    GetMDatalListFromEBus(eventsList=allEvents, mdList=mdList,
-                          marketId=pytest.MrktID_Enacted,
-                          )
+    # mdList = ['markPrice', 'openInterest', 'marketTradingMode']
+    # GetMDatalListFromEBus(eventsList=allEvents, mdList=mdList,
+    #                       marketId=pytest.MrktID_Enacted,
+    #                       )
     # assert CheckMrktDataStream(ebus, marketId=pytest.MrktID_Enacted,
     #                            markPrice=20,
     #                            openInt=393,

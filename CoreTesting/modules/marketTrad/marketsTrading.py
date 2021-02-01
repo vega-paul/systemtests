@@ -56,18 +56,20 @@ def CheckSubMarginLevels():
         for lev in marglevs:
             initm = maintm = srchlev = collev = False
             print(lev)
-            if lev.asset == asset:
+            if lev.margin_levels.asset == asset:
                 if initMargin:
-                    if int(lev.initialMargin) == initMargin:
+                    if int(lev.margin_levels.initial_margin) == initMargin:
                         initm = True
                 if maintMargin:
-                    if int(lev.maintenanceMargin) == maintMargin:
+                    if int(lev.margin_levels.maintenance_margin) \
+                            == maintMargin:
                         maintm = True
                 if searchLev:
-                    if int(lev.searchLevel) == searchLev:
+                    if int(lev.margin_levels.search_level) == searchLev:
                         srchlev = True
                 if collRelLev:
-                    if int(lev.collateralReleaseLevel) == collRelLev:
+                    if int(lev.margin_levels.collateral_release_level) \
+                            == collRelLev:
                         collev = True
                 if initm and maintm and srchlev and collev:
                     return True
@@ -184,7 +186,7 @@ def CheckTradeByOrderId(grpc_stub_trd_data):
                              seller=None,
                              price=None,
                              size=None):
-        request = trd.TradesByOrderRequest(orderID=orderId)
+        request = trd.TradesByOrderRequest(order_id=orderId)
         try:
             response = grpc_stub_trd_data.TradesByOrder(request)
             print(response)
@@ -227,7 +229,7 @@ def TradeStreamCheck():
                           smkrFee=None,
                           sinfraFee=None,
                           sliqFee=None):
-        # print(trade)
+        print(trade)
         if buyer:
             assert conftest.walletsPubKeys[buyer] == trade.buyer
         if seller:
@@ -237,21 +239,21 @@ def TradeStreamCheck():
         if size:
             assert size == trade.size
         if bmkrFee:
-            assert bmkrFee == trade.buyerFee.makerFee
+            assert bmkrFee == trade.buyer_fee.maker_fee
         if binfraFee:
             assert binfraFee == \
-                   trade.buyerFee.infrastructureFee
+                   trade.buyer_fee.infrastructure_fee
         if bliqFee:
             assert bliqFee == \
-                   trade.buyerFee.liquidityFee
+                   trade.buyer_fee.liquidity_fee
         if smkrFee:
-            assert smkrFee == trade.sellerFee.makerFee
+            assert smkrFee == trade.seller_fee.maker_fee
         if sinfraFee:
             assert sinfraFee == \
-                   trade.sellerFee.infrastructureFee
+                   trade.seller_fee.infrastructure_fee
         if sliqFee:
             assert sliqFee == \
-                   trade.sellerFee.liquidityFee
+                   trade.seller_fee.liquidity_fee
         return True
 
     return _TradeStreamCheck
@@ -280,9 +282,9 @@ def CheckTrade(TradeStreamCheck):
             for t in tstrm:
                 trades = t.trades
                 for trade in trades:
-                    print("trade is: ", trade)
+                    # print("trade is: ", trade)
                     if bOrdId:
-                        if trade.buyOrder == bOrdId:
+                        if trade.buy_order == bOrdId:
                             assert TradeStreamCheck(
                                 trade, buyer, seller,
                                 price, size, bmkrFee, binfraFee,
@@ -290,7 +292,7 @@ def CheckTrade(TradeStreamCheck):
                                 sliqFee)
                             return True
                     elif sOrdId:
-                        if trade.sellOrder == sOrdId:
+                        if trade.sell_order == sOrdId:
                             assert TradeStreamCheck(
                                 trade, buyer, seller,
                                 price, size, bmkrFee, binfraFee,
@@ -317,7 +319,7 @@ def CheckFeesForTrade(grpc_stub_trd_data):
         """
         Checks for Fees on the Trade.
         """
-        request = trd.TradesByOrderRequest(orderID=orderId)
+        request = trd.TradesByOrderRequest(order_id=orderId)
         try:
             response = grpc_stub_trd_data.TradesByOrder(request)
             print(response)
@@ -330,9 +332,9 @@ def CheckFeesForTrade(grpc_stub_trd_data):
             return None, "No trades for order"
         if direction:
             if direction.lower() == 'sell':
-                assert (jsons['trades'][0]['sellOrder'] == orderId)
+                assert (jsons['trades'][0]['sell_order'] == orderId)
             elif direction.lower() == 'buy':
-                assert (jsons['trades'][0]['buyOrder'] == orderId)
+                assert (jsons['trades'][0]['buy_order'] == orderId)
         if buyer:
             assert (jsons['trades'][0]['buyer'] ==
                     conftest.walletsPubKeys[buyer])
@@ -356,13 +358,13 @@ def AssertLastTrade(grpc_stub_trd_data):
                          seller,
                          size):
 
-        request = trd.LastTradeRequest(marketID=marketId)
+        request = trd.LastTradeRequest(market_id=marketId)
         response = grpc_stub_trd_data.LastTrade(request)
         jsons = json.loads(MessageToJson(response,
                                          including_default_value_fields=True))
         # print(jsons)
         if marketId:
-            assert (jsons['trade']['marketID'] ==
+            assert (jsons['trade']['marketId'] ==
                     marketId)
         if price:
             assert jsons['trade']['price'] == price
@@ -390,11 +392,11 @@ def CheckTradesForParty(grpc_stub_trd_data):
                                     direction,
                                     nettradeType):
         request = trd.TradesByPartyRequest(
-            partyID=conftest.walletsPubKeys[partyId])
+            party_id=conftest.walletsPubKeys[partyId])
         response = grpc_stub_trd_data.TradesByParty(request)
         jsons = json.loads(MessageToJson(response,
                                          including_default_value_fields=True))
-        print(jsons)
+        # print(jsons)
         net_ords_cnt = 0
         for i in range(0, len(jsons['trades'])):
             if jsons['trades'][i][direction] == 'network':
@@ -415,22 +417,22 @@ def CheckPositionsForParty(grpc_stub_trd_data):
                                 realisedPNL=None,
                                 averageEntryPrice=None):
         request = trd.PositionsByPartyRequest(
-            partyID=conftest.walletsPubKeys[trader])
+            party_id=conftest.walletsPubKeys[trader])
         response = grpc_stub_trd_data.PositionsByParty(request)
         jsons = json.loads(MessageToJson(response,
                                          including_default_value_fields=True))
-        print(jsons)
+        # print(jsons)
         if openVolume:
             assert \
                 abs(int(jsons['positions'][0]['openVolume'])) == openVolume, \
                 'OpenVolume not matching'
         if unrealisedPNL:
             assert \
-                abs(int(jsons['positions'][0]['unrealisedPNL'])) \
+                abs(int(jsons['positions'][0]['unrealisedPnl'])) \
                 == unrealisedPNL, \
                 'Unrealised PNL not matching'
         if realisedPNL:
-            assert int(jsons['positions'][0]['realisedPNL']) == realisedPNL, \
+            assert int(jsons['positions'][0]['realisedPnl']) == realisedPNL, \
                 'Realised PNL not matching'
         if averageEntryPrice:
             assert \
@@ -445,11 +447,11 @@ def GetPartyPosition(grpc_stub_trd_data):
     def _GetPartyPosition(trader,
                           posFld):
         request = trd.PositionsByPartyRequest(
-            partyID=conftest.walletsPubKeys[trader])
+            party_id=conftest.walletsPubKeys[trader])
         response = grpc_stub_trd_data.PositionsByParty(request)
         jsons = json.loads(MessageToJson(response,
                                          including_default_value_fields=True))
-        print(jsons)
+        # print(jsons)
         if len(jsons['positions']) > 0:
             if posFld in jsons['positions'][0]:
                 return jsons['positions'][0][posFld]
@@ -469,13 +471,13 @@ def CheckNetworkOrder(grpc_stub_trd, grpc_stub_trd_data):
             partyId=None,
             side=None):
         request = trd.OrdersByPartyRequest(
-            partyID=conftest.walletsPubKeys[partyId])
+            party_id=conftest.walletsPubKeys[partyId])
         response = grpc_stub_trd_data.OrdersByParty(request)
         jsons = json.loads(
             MessageToJson(
                 response, including_default_value_fields=True))
         net_ords_cnt = 0
-        # print(jsons)
+        #  print(jsons)
         for i in range(0, len(jsons['orders'])):
             if jsons['orders'][i]['type'] == \
                     conftest.orderTypeDict.get('Network')['Name']:
@@ -503,7 +505,7 @@ def CheckNetworkOrder(grpc_stub_trd, grpc_stub_trd_data):
 def GetActiveNetworkOrder(grpc_stub_trd, grpc_stub_trd_data):
     def _GetActiveNetworkOrder():
         request = trd.OrdersByPartyRequest(
-            partyID='network')
+            party_id='network')
         response = grpc_stub_trd_data.OrdersByParty(request)
         jsons = json.loads(
             MessageToJson(
@@ -544,14 +546,14 @@ def CheckMarketDepth(grpc_stub_trd_data,
                           buydepth=None,
                           selldepth=None
                           ):
-        request = trd.MarketDepthRequest(marketID=marketId,
+        request = trd.MarketDepthRequest(market_id=marketId,
                                          )
         response = grpc_stub_trd_data.MarketDepth(request)
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
         if jsons:
             # print(jsons)
-            assert (jsons['marketID'] == marketId)
+            assert (jsons['marketId'] == marketId)
             if buydepth:
                 MarketDepthLoop(jsons, buydepth, 'buy')
             else:
@@ -588,12 +590,18 @@ def AssertPositions(grpc_stub_trd_data):
                          realisedPnL=None,
                          unrealisedPnL=None):
         for pos in stream:
-            # print('Position is: ', pos)
-            assert pos.openVolume == int(openVol)
-            assert pos.averageEntryPrice == int(avgEntryPrc)
-            assert pos.realisedPNL == int(realisedPnL)
-            assert pos.unrealisedPNL == int(unrealisedPnL)
-            assert pos.partyID == conftest.walletsPubKeys[partyId]
+            print('Position is: ', pos)
+            if openVol:
+                assert pos.position.open_volume == int(openVol)
+            if avgEntryPrc:
+                assert pos.position.average_entry_price == int(avgEntryPrc)
+            if realisedPnL:
+                assert pos.position.realised_pnl == int(realisedPnL)
+            if unrealisedPnL:
+                assert pos.position.unrealised_pnl == int(unrealisedPnL)
+            if partyId:
+                assert pos.position.party_id \
+                       == conftest.walletsPubKeys[partyId]
             return True
         return None
 
@@ -607,7 +615,7 @@ def GetMarketData(grpc_stub_trd_data):
                        ):
         time.sleep(2)
         try:
-            request = trd.MarketDataByIDRequest(marketID=marketId)
+            request = trd.MarketDataByIDRequest(market_id=marketId)
             response = grpc_stub_trd_data.MarketDataByID(request)
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.INTERNAL or \
@@ -650,7 +658,7 @@ def GetMarketData(grpc_stub_trd_data):
 @pytest.fixture(scope='module')
 def GetOrdersByMarket(grpc_stub_trd_data):
     def _GetOrdersByMarket(marketId):
-        request = trd.OrdersByMarketRequest(marketID=marketId)
+        request = trd.OrdersByMarketRequest(market_id=marketId)
         response = grpc_stub_trd_data.OrdersByMarket(request)
         jsons = json.loads(MessageToJson(response,
                                          including_default_value_fields=True))
@@ -672,7 +680,7 @@ def CheckMarketData(grpc_stub_trd_data):
                          ):
         time.sleep(2)
         try:
-            request = trd.MarketDataByIDRequest(marketID=marketId)
+            request = trd.MarketDataByIDRequest(market_id=marketId)
             response = grpc_stub_trd_data.MarketDataByID(request)
         except Exception as e:
             print(str(e))
@@ -716,58 +724,58 @@ def CheckMrktDataStream(grpc_stub_trd_data):
                         ):
         try:
             for md in stream:
-                # print('MData is: ', md)
+                print('MData is: ', md)
                 events = md.events
                 for event in events:
                     numchecks = checks = 0
-                    if event.marketData.market == marketId and \
-                            event.marketData.marketTradingMode == \
+                    if event.market_data.market == marketId and \
+                            event.market_data.market_trading_mode == \
                             conftest.tradingModeDict.get(
                                 mrktStatus)['Val']:
                         if markPrice:
                             checks += 1
-                            if event.marketData.markPrice == markPrice:
+                            if event.market_data.mark_price == markPrice:
                                 numchecks += 1
                         if bbPrice:
                             checks += 1
-                            if event.marketData.bestBidPrice == bbPrice:
+                            if event.market_data.best_bid_price == bbPrice:
                                 numchecks += 1
                         if bbVol:
                             checks += 1
-                            if event.marketData.bestBidVolume == bbVol:
+                            if event.market_data.best_bid_volume == bbVol:
                                 numchecks += 1
                         if boPrice:
                             checks += 1
-                            if event.marketData.bestOfferPrice == boPrice:
+                            if event.market_data.best_offer_price == boPrice:
                                 numchecks += 1
                         if boVol:
                             checks += 1
-                            if event.marketData.bestOfferVolume == boVol:
+                            if event.market_data.best_offer_volume == boVol:
                                 numchecks += 1
                         if openInt:
                             checks += 1
-                            if event.marketData.openInterest == openInt:
+                            if event.market_data.open_interest == openInt:
                                 numchecks += 1
                         if auctStart:
                             checks += 1
-                            if event.marketData.auctionStart == auctStart:
+                            if event.market_data.auction_start == auctStart:
                                 numchecks += 1
                         if auctEnd:
                             checks += 1
-                            if event.marketData.auctionEnd == auctEnd:
+                            if event.market_data.auction_end == auctEnd:
                                 numchecks += 1
                         if indPrice:
                             checks += 1
-                            if event.marketData.indicativePrice == indPrice:
+                            if event.market_data.indicative_price == indPrice:
                                 numchecks += 1
                         if indVol:
                             checks += 1
-                            if event.marketData.indicativeVolume == indVol:
+                            if event.market_data.indicative_volume == indVol:
                                 numchecks += 1
                         if auctDur:
                             assert int(
-                                (event.marketData.auctionEnd -
-                                 event.marketData.auctionStart)
+                                (event.market_data.auction_end -
+                                 event.market_data.auction_start)
                                 / 1000000000) \
                                    == auctDur
                         if numchecks == checks:
@@ -895,7 +903,7 @@ def GetAccBalListFromEBus():
         if accEvtsList:
             for i in range(0, len(accEvtsList)):
                 # print(accEvtsList[i])
-                if accEvtsList[i].account.marketID == marketId:
+                if accEvtsList[i].account.market_id == marketId:
                     if owner:
                         # print(owner)
                         if accEvtsList[i].account.owner != owner:
@@ -927,9 +935,9 @@ def GetTxfrBalListFromEBus():
         if txfrEvtsList:
             for i in range(0, len(txfrEvtsList)):
                 for j in range(
-                        len(txfrEvtsList[i].transferResponses.responses)):
+                        len(txfrEvtsList[i].transfer_responses.responses)):
                     for m in range(0, len(
-                            txfrEvtsList[i].transferResponses.responses[j].
+                            txfrEvtsList[i].transfer_responses.responses[j].
                             transfers)):
                         # if txfrEvtsList[i].transferResponses.responses[j]. \
                         #         transfers[m].reference == \
@@ -937,15 +945,15 @@ def GetTxfrBalListFromEBus():
                         # print(txfrEvtsList[i].transferResponses. \
                         #        responses[j].transfers[m])
                         if fromAcct is not None and fromAcct \
-                                in txfrEvtsList[i].transferResponses. \
+                                in txfrEvtsList[i].transfer_responses. \
                                 responses[j].transfers[m]. \
-                                fromAccount or toAcct is not None and \
-                                toAcct in txfrEvtsList[i].transferResponses. \
-                                responses[j].transfers[m].toAccount:
+                                from_account or toAcct is not None and \
+                                toAcct in txfrEvtsList[i].transfer_responses. \
+                                responses[j].transfers[m].to_account:
                             balList.append(
-                                (txfrEvtsList[i].transferResponses.
+                                (txfrEvtsList[i].transfer_responses.
                                  responses[j].transfers[m].reference,
-                                 txfrEvtsList[i].transferResponses.
+                                 txfrEvtsList[i].transfer_responses.
                                  responses[j].transfers[m].amount))
             if balList:
                 return balList
@@ -1008,7 +1016,7 @@ def EBusCheckAuctionEnd(grpc_stub_trd_data):
                 for event in subEvents:
                     # print(event)
                     if hasattr(event.auction, 'leave') and \
-                            event.auction.marketID == marketId:
+                            event.auction.market_id == marketId:
                         if event.auction.leave:
                             return True
             assert False, "no auction leave event"
@@ -1032,7 +1040,7 @@ def EBusMarketAccounts(grpc_stub_trd_data):
                 for event in subEvents:
                     # print(event)
                     if event.account.asset == asset and \
-                            event.account.marketID == marketId and \
+                            event.account.market_id == marketId and \
                             event.account.type == \
                             conftest.accTypeDict.get(accType)['Name']:
                         assert event.account.balance == balance
@@ -1058,7 +1066,7 @@ def EBusTrades(grpc_stub_trd_data, TradeStreamCheck):
                 for event in subEvents:
                     # print(event)
                     if bOrdId:
-                        if event.trade.buyOrder == bOrdId:
+                        if event.trade.buy_order == bOrdId:
                             assert TradeStreamCheck(
                                 event.trade, buyer, seller,
                                 price, size, bmkrFee, binfraFee,
@@ -1066,7 +1074,7 @@ def EBusTrades(grpc_stub_trd_data, TradeStreamCheck):
                                 sliqFee)
                             return True
                     elif sOrdId:
-                        if event.trade.sellOrder == sOrdId:
+                        if event.trade.sell_order == sOrdId:
                             assert TradeStreamCheck(
                                 event.trade, buyer, seller,
                                 price, size, bmkrFee, binfraFee,
@@ -1100,7 +1108,7 @@ def EBusGetAllEvents(grpc_stub_trd_data):
 @pytest.fixture(scope='module')
 def GetTradesForMarket(grpc_stub_trd_data):
     def _GetTradesForMarket(marketId):
-        request = trd.TradesByMarketRequest(marketID=marketId)
+        request = trd.TradesByMarketRequest(market_id=marketId)
         response = grpc_stub_trd_data.TradesByMarket(request)
         jsons = json.loads(MessageToJson(response,
                                          including_default_value_fields=True))
@@ -1119,7 +1127,7 @@ def FindTradeInEventBus(TradeStreamCheck):
                              size=None):
         for i in range(0, len(tradesList)):
             if bOrdId:
-                if tradesList[i].trade.buyOrder == bOrdId:
+                if tradesList[i].trade.buy_order == bOrdId:
                     if conftest.walletsPubKeys[seller] == \
                             tradesList[i].trade.seller:
                         if TradeStreamCheck(
@@ -1130,7 +1138,7 @@ def FindTradeInEventBus(TradeStreamCheck):
                             return True
             elif sOrdId:
 
-                if tradesList[i].trade.sellOrder == sOrdId:
+                if tradesList[i].trade.sell_order == sOrdId:
                     if conftest.walletsPubKeys[buyer] == \
                             tradesList[i].trade.buyer:
                         if TradeStreamCheck(

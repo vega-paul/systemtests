@@ -263,7 +263,7 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                 pmTrigs.extend([mrkt.PriceMonitoringTrigger(
                     horizon=horizon[i],
                     probability=probability[i],
-                    auctionExtension=auctExt[i])])
+                    auction_extension=auctExt[i])])
             pmParams = mrkt.PriceMonitoringParameters(
                 triggers=pmTrigs
             )
@@ -378,7 +378,7 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
             fut = None
         if tickSize:
             mode = mrkt.ContinuousTrading(
-                tickSize=str(tickSize))
+                tick_size=str(tickSize))
         else:
             mode = None
         request = trd.PrepareProposalRequest(
@@ -457,7 +457,7 @@ def UpdateNetworkParam_Chain_Submission(grpc_stub_trd,
                 validation_timestamp=calendar.timegm(
                     time.gmtime()) + validTimeOffSec,
                 update_network_parameter=gov.UpdateNetworkParameter(
-                    changes=vega.NetworkParameter(Key=key, Value=val)
+                    changes=vega.NetworkParameter(key=key, value=val)
                 )))
         if ref:
             request.reference = ref
@@ -606,12 +606,12 @@ def CheckVoteForProposalId(grpc_stub_trd_data):
         voteCheck = False
         # print(vote)
         vl = jsons['data'][vote]
-        # print(vl)
+        print(vl)
         if vl:
             for j in range(0, len(jsons['data'][vote])):
-                if jsons['data'][vote][j]['party_id'] == \
+                if jsons['data'][vote][j]['partyId'] == \
                         conftest.walletsPubKeys[trader] and \
-                        jsons['data'][vote][j]['proposal_id'] == propId and \
+                        jsons['data'][vote][j]['proposalId'] == propId and \
                         jsons['data'][vote][j]['value'] \
                         == conftest.proposalVoteDict.get(vote.upper())['Name']:
                     voteCheck = True
@@ -634,7 +634,7 @@ def GetVoteCountForProposalId(grpc_stub_trd_data):
         if vl:
             for j in range(0, len(jsons['data'][vote])):
                 if partyId:
-                    if jsons['data'][vote][j]['party_id'] == \
+                    if jsons['data'][vote][j]['partyId'] == \
                             conftest.walletsPubKeys[partyId] and \
                             jsons['data'][vote][j]['value'] == \
                             conftest.proposalVoteDict.get(
@@ -735,7 +735,7 @@ def CheckFinalProposalState(grpc_stub_trd_data):
                 assert jsons['data']['proposal']['id'] != ''
                 # if state:
                 if partyId and partyId in conftest.walletsPubKeys:
-                    assert jsons['data']['proposal']['party_id'] == \
+                    assert jsons['data']['proposal']['partyId'] == \
                            conftest.walletsPubKeys[partyId]
                 if rejectReason:
                     assert jsons['data']['proposal']['reason'] == \
@@ -892,7 +892,7 @@ def Exception_NewBuiltInAsset_Proposal(grpc_stub_trd,
                     time.gmtime()) + validTimeOffSec,
                 new_asset=gov.NewAsset(
                     changes=assets.AssetSource(
-                        builtinAsset=assets.BuiltinAsset(
+                        builtin_asset=assets.BuiltinAsset(
                         ))
 
                 )))
@@ -946,8 +946,8 @@ def CheckNetworkParam(GetNetworkParams):
     def _CheckNetworkParam(key, val):
         resp = GetNetworkParams()
         # print("After update: ", resp)
-        paramVal = [x['Value'] for x in resp['networkParameters']
-                    if x['Key'] == key]
+        paramVal = [x['value'] for x in resp['networkParameters']
+                    if x['key'] == key]
         assert len(paramVal) > 0, f"Network param not found: {key}"
         assert val == paramVal[0]
 

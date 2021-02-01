@@ -16,7 +16,7 @@ from CoreTesting import conftest, exceptionHandler
 def orders_subscribe_req(grpc_stub_trd_data):
     def _orders_subscribe_req(market, pubKey):
         orders_sub_req = trd.OrdersSubscribeRequest(
-            marketID=market, partyID=pubKey)
+            market_id=market, party_id=pubKey)
         ord_subs = grpc_stub_trd_data.OrdersSubscribe(
             orders_sub_req, timeout=20)
         return ord_subs
@@ -30,20 +30,19 @@ def Generic_Market_Order(grpc_stub_trd, wallet_sign_submit_tnx):
                               side, trader,
                               tforce, kind):
         req = trd.SubmitOrderRequest(
-            submission=vega.OrderSubmission(marketID=market))
+            submission=vega.OrderSubmission(market_id=market))
         req.submission.type = conftest.orderTypeDict.get(kind)['Val']
-        req.submission.timeInForce = conftest.tifDict.get(tforce)['Val']
+        req.submission.time_in_force = conftest.tifDict.get(tforce)['Val']
         req.submission.side = conftest.sideDict.get(side)
-        req.submission.partyID = conftest.walletsPubKeys[trader]
+        req.submission.party_id = conftest.walletsPubKeys[trader]
         req.submission.size = size
         response = grpc_stub_trd.PrepareSubmitOrder(req)
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
-        print(jsons)
         assert (jsons['blob'] != '')
-        assert jsons['submitID'] != '', \
+        assert jsons['submitId'] != '', \
             'No submitID for order: %s' % jsons
-        ord_ref = jsons['submitID']
+        ord_ref = jsons['submitId']
         wallet_sign_submit_tnx(trader, response)
         return ord_ref
 
@@ -80,7 +79,6 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
         jsons = json.loads(
             MessageToJson(response,
                           including_default_value_fields=True))
-        print(jsons)
         assert (jsons['blob'] != '')
         assert jsons['submitId'] != '', \
             'No submitID for order: %s' % jsons
@@ -199,7 +197,7 @@ def Exception_Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data):
             request.submission.size = size
         # request.submission.price = price
         if trader:
-            request.submission.party_if = conftest.walletsPubKeys[trader]
+            request.submission.party_id = conftest.walletsPubKeys[trader]
         # print(walletsPubKeys[trader])
         if expireInSecs:
             if isinstance(expireInSecs, int):
@@ -303,7 +301,7 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
             request.submission.price = price
         except ValueError as e:
             return str(e)
-        request.submission.partyID = pubKey
+        request.submission.party_id = pubKey
         if expireInSecs:
             request.submission.expires_at = int(
                 grpc_stub_trd_data.GetVegaTime(Empty()).timestamp) \
@@ -313,8 +311,8 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
             response = grpc_stub_trd.PrepareSubmitOrder(request)
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True))
-            assert jsons['submitID'] != ''
-            return jsons['submitID']
+            assert jsons['submitId'] != ''
+            return jsons['submitId']
         else:
             with pytest.raises(ValueError) as e_info:
                 try:
@@ -352,8 +350,8 @@ def Market_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
             response = grpc_stub_trd.PrepareSubmitOrder(request)
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True))
-            assert jsons['submitID'] != ''
-            return jsons['submitID']
+            assert jsons['submitId'] != ''
+            return jsons['submitId']
         else:
             with pytest.raises(ValueError) as e_info:
                 try:
@@ -593,7 +591,7 @@ def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
                                 print("Order version not matching")
                                 continue
                             assert \
-                                ordStream.orders[i].updatedAt != '', \
+                                ordStream.orders[i].updated_at != '', \
                                 "Order updatedAt not set"
                         if status:
                             assert \
@@ -699,7 +697,7 @@ def Get_Order_ByRef(grpc_stub_trd_data):
             jsons = json.loads(
                 MessageToJson(
                     response, including_default_value_fields=True))
-            # print(jsons)
+            print(jsons)
             return jsons.get('order')
         except grpc.RpcError as e:
             with pytest.raises(ValueError) as e_info:
@@ -726,18 +724,21 @@ def Verify_Order(grpc_stub_trd, grpc_stub_trd_data):
                       kind=None,
                       reason=None,
                       version=None):
-        print(order)
+        # order = orderDict['order']
+        if 'order' in order:
+            order = order['order']
+        # print(order)
         if id:
             assert order['id'] == id, 'Order ID mismatch'
         if marketId:
-            assert order['market_id'] == marketId, \
+            assert order['marketId'] == marketId, \
                 'Market ID mismatch: %s' % order['id']
         if partyId:
             if partyId in conftest.walletsPubKeys:
-                assert order['party_id'] == conftest.walletsPubKeys[partyId], \
+                assert order['partyId'] == conftest.walletsPubKeys[partyId], \
                     'PartyId mismatch: %s' % order['id']
             else:
-                assert order['party_id'] == partyId, \
+                assert order['partyId'] == partyId, \
                     'PartyId mismatch: %s' % order['id']
         if size:
             assert order['size'] == str(size), \
@@ -760,7 +761,7 @@ def Verify_Order(grpc_stub_trd, grpc_stub_trd_data):
                 f"{conftest.orderErrorDict.get(reason)['Name']}," \
                 f"Rec: {conftest.orderErrorDict.get(order['reason'])['Name']}"
         if tif:
-            assert order['time_in_force'] == conftest.tifDict.get(
+            assert order['timeInForce'] == conftest.tifDict.get(
                 tif)['Name'], \
                 'TiF mismatch: %s' % order['id']
         if side:
@@ -789,7 +790,8 @@ def Get_Order_ById(grpc_stub_trd_data):
             jsons = json.loads(
                 MessageToJson(
                     response, including_default_value_fields=True))
-            return jsons
+            # print(jsons)
+            return jsons['order']
         except grpc.RpcError as e:
             return str(e)
 
@@ -819,14 +821,14 @@ def OrderHasAllFields():
     def _OrderHasAllFields(order):
         # print(order)
         assert order['order'].get('id'), 'No Order ID'
-        assert order['order'].get('market_id'), 'No MarketId in Order'
-        assert order['order'].get('party_id'), 'No PartyId in order'
+        assert order['order'].get('marketId'), 'No MarketId in Order'
+        assert order['order'].get('partyId'), 'No PartyId in order'
         assert order['order'].get('size'), 'No Size in Order'
         assert order['order'].get('price'), 'No Price in Order'
         assert order['order'].get('remaining'), 'No Remaining in Order'
         assert order['order'].get('status'), 'No Status in Order'
         assert order['order'].get('reason'), 'No Reason in Order'
-        assert order['order'].get('time_in_force'), 'No TimeInForce in Order'
+        assert order['order'].get('timeInForce'), 'No TimeInForce in Order'
         assert order['order'].get('side'), 'No Side in Order'
         assert order['order'].get('type'), 'No Type in Order'
         assert order['order'].get('version'), 'No Version in Order'
@@ -840,14 +842,14 @@ def OrderListHasAllFields():
     def _OrderListHasAllFields(order):
         print(order)
         assert 'id' in order, 'No Order ID'
-        assert 'market_id' in order, 'No MarketId in Order'
-        assert 'party_id' in order, 'No PartyId in order'
+        assert 'marketId' in order, 'No MarketId in Order'
+        assert 'partyId' in order, 'No PartyId in order'
         assert 'size' in order, 'No Size in Order'
         assert 'price' in order, 'No Price in Order'
         assert 'remaining' in order, 'No Remaining in Order'
         assert 'status' in order, 'No Status in Order'
         assert 'reason' in order, 'No Reason in Order'
-        assert 'time_in_force' in order, 'No TimeInForce in Order'
+        assert 'timeInForce' in order, 'No TimeInForce in Order'
         assert 'side' in order, 'No Side in Order'
         assert 'type' in order, 'No Type in Order'
         assert 'version' in order, 'No Version in Order'
@@ -879,7 +881,7 @@ def VegaOrder():
                    pegRef=None,
                    pegOff=None):
         if pegRef and pegOff:
-            vo = vega.Order(peggedOrder=vega.PeggedOrder(
+            vo = vega.Order(pegged_order=vega.PeggedOrder(
                 reference=conftest.peggOrdRef.get(pegRef)['Val'],
                 offset=int(pegOff)))
         else:
@@ -887,7 +889,7 @@ def VegaOrder():
         if ordType:
             vo.type = conftest.orderTypeDict.get('Limit')['Val']
         if tif:
-            vo.timeInForce = conftest.tifDict.get(tif)['Val']
+            vo.time_in_force = conftest.tifDict.get(tif)['Val']
         if side:
             vo.side = conftest.sideDict.get(side)['Val']
         vo.market_id = marketId
