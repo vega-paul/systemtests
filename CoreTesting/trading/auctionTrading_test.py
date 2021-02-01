@@ -688,7 +688,7 @@ async def test_Amend_Size_Pegged_InAuction(
         Amend_Order, order_param,
         EBusGetAllEvents, Pegged_Order_Submit, CheckOrderOnStream,
         Limit_Order_Submit, FindTradeInEventBus,
-        GetAccBalListFromEBus, AddSubVegaTime, GetMarketData,
+        AddSubVegaTime, GetMarketData,
         CheckMarketData):
     """
     Pegged orders are Parked during the auction.
@@ -2174,3 +2174,83 @@ async def test_OpenAuct_WithdrawAllPeggedOrders(
                        trader=traders[1],
                        tforce='GTC',
                        )
+
+@pytest.mark.auct
+@pytest.mark.asyncio
+async def test_AuctPosCloseNoCollateral(
+        wallet_create_auth, grpc_stub_trd_data,
+        DepositAsset, CheckOrderOnStream,
+        GetPartyPosition, Limit_Order_Submit,
+        GetPartyAccountBal, Market_Order_Submit,
+        GetSubStreamAcc, NewMarket, EBusCheckAuctionEnd
+):
+    """
+    During an Opening Auction trader places trades
+    so that his position ends up 0 on Uncrossing.
+    Both General and Margin accounts are as just before
+    the auction.
+    """
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    conftest.walletsPubKeys[ruser] = pubKey
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=17000)
+    marketId = await NewMarket(
+        proposer=traders[1], voter=traders[2],
+        assetId=pytest.AssetID_Enacted, state='Passed',
+        enactTimeOffset=20)
+    auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=22)
+    ord_ref_1 = Limit_Order_Submit(market=marketId,
+                                   size=10,
+                                   price=2500, side='Buy',
+                                   trader=ruser,
+                                   tforce='GTC')
+    assert CheckOrderOnStream(market=marketId,
+                              trader=ruser, size=10,
+                              price=2500,
+                              status='Active',
+                              ordRef=ord_ref_1,
+                              tforce='GTC',
+                              ordtype='Limit') is not None
+    oref = Limit_Order_Submit(market=marketId, size=10,
+                              price=2500, side='Sell',
+                              trader=traders[1],
+                              tforce='GTC')
+    assert CheckOrderOnStream(market=marketId,
+                              trader=traders[1],
+                              size=10,
+                              price=2500,
+                              status='Active',
+                              ordRef=oref,
+                              tforce='GTC',
+                              ordtype='Limit') is not None
+    Limit_Order_Submit(market=marketId,
+                       size=10,
+                       side='Buy',
+                       price=2500,
+                       trader=traders[0],
+                       tforce='GTC')
+    Limit_Order_Submit(market=marketId,
+                                   size=10,
+                                   side='Sell',
+                                   price=2500,
+                                   trader=ruser,
+                                   tforce='GTC')
+    assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId) is True
+    # assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+    #                           trader=ruser,
+    #                           size=ov,
+    #                           status='Filled',
+    #                           ordRef=ord_ref_1,
+    #                           tforce='IOC',
+    #                           ordtype='Market',
+    #                           ) is not None
+    time.sleep(5)
+    ov = int(GetPartyPosition(trader=ruser, posFld='openVolume'))
+    assert ov == 0, f"Expected Open Vol: {ov}"
+    assert GetPartyAccountBal(ruser, 'General', pytest.AssetID_Enacted) == '17000'
+    assert GetPartyAccountBal(ruser, 'Margin', pytest.AssetID_Enacted) == '0'

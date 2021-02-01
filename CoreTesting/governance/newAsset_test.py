@@ -258,8 +258,7 @@ def test_Deposit_InvalidAssetId(wallet_create_auth,
 @pytest.mark.asyncio
 async def test_Withdraw_Enacted_BuiltIn_Asset(grpc_stub_trd_data,
                                               wallet_create_auth,
-                                              WithdrawAsset,
-                                              AccSubStream,
+                                              GetSubStreamAcc, WithdrawAsset,
                                               DepositAsset):
     """
     Withdraw funds of the newly created (Enacted) Asset
@@ -280,13 +279,15 @@ async def test_Withdraw_Enacted_BuiltIn_Asset(grpc_stub_trd_data,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=200)
-    assert AccSubStream(accs, pytest.AssetID_Enacted, 'General') == 200, \
+    assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 200) \
+    is True,  \
         "General acc bal for asset: {} not set to 200".format(
             pytest.AssetID_Enacted)
     WithdrawAsset(trader=ruser,
                   assetId=pytest.AssetID_Enacted,
                   amount=100)
-    assert AccSubStream(accs, pytest.AssetID_Enacted, 'General') == 100, \
+    assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 100) \
+    is True,  \
         "General acc bal for asset: {} not set to 100".format(
             pytest.AssetID_Enacted)
 
@@ -295,7 +296,7 @@ async def test_Withdraw_Enacted_BuiltIn_Asset(grpc_stub_trd_data,
 async def test_Withdraw_VOTE_BuiltIn_Asset(grpc_stub_trd_data,
                                            wallet_create_auth,
                                            DepositAsset,
-                                           AccSubStream,
+                                           GetSubStreamAcc,
                                            WithdrawAsset):
     """
     Withdraw funds of the VOTE Asset
@@ -315,12 +316,13 @@ async def test_Withdraw_VOTE_BuiltIn_Asset(grpc_stub_trd_data,
                  pubKey=pubKey,
                  assetId='VOTE',
                  amount=100)
-    assert AccSubStream(accs, 'VOTE', 'General') == 100, \
+    assert GetSubStreamAcc(accs, 'VOTE', 'General', 100) \
+    is True, \
         "General acc bal for asset VOTE not set to 100"
     WithdrawAsset(trader=ruser,
                   assetId='VOTE',
                   amount=100)
-    assert AccSubStream(accs, 'VOTE', 'General') == 0, \
+    assert GetSubStreamAcc(accs, 'VOTE', 'General', 0) is True,  \
         "General acc bal for asset: VOTE not set to 0"
 
 
@@ -365,7 +367,7 @@ async def test_Withdraw_Max_BuiltInAsset(grpc_stub_trd_data,
                                          wallet_create_auth,
                                          WithdrawAsset,
                                          DepositAsset,
-                                         AccSubStream):
+                                         GetSubStreamAcc):
     """
     Deposit and Withdraw max amounts from the Enacted asset
     """
@@ -384,15 +386,15 @@ async def test_Withdraw_Max_BuiltInAsset(grpc_stub_trd_data,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=100000000)
-    assert AccSubStream(
-        accs, pytest.AssetID_Enacted, 'General') == 100000000, \
+    assert GetSubStreamAcc(
+        accs, pytest.AssetID_Enacted, 'General', 100000000) is True, \
         "General acc bal for asset: {} not set to 100000000".format(
             pytest.AssetID_Enacted)
     WithdrawAsset(trader=ruser,
                   assetId=pytest.AssetID_Enacted,
                   amount=100000000)
-    assert AccSubStream(
-        accs, pytest.AssetID_Enacted, 'General') == 0, \
+    assert GetSubStreamAcc(
+        accs, pytest.AssetID_Enacted, 'General', 0) is True, \
         "General acc bal for asset: {} not set to 0".format(
             pytest.AssetID_Enacted)
 

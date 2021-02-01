@@ -90,7 +90,7 @@ def GetSubStreamAcc():
                 if acc.asset == asset and \
                         acc.type == conftest.accTypeDict.get(acctype)['Val']:
                     if acc.balance == bal:
-                        print("Balance matches for acc: ", acc)
+                        # print("Balance matches for acc: ", acc)
                         return True
             return False
         except grpc.RpcError as e:
@@ -100,23 +100,23 @@ def GetSubStreamAcc():
     return _GetSubStreamAcc
 
 
-@pytest.fixture(scope='module')
-def AccSubStream():
-    def _AccSubStream(stream, asset, acctype):
-        try:
-            for acc in stream:
-                print("account is: ", acc)
-                if acc.asset == asset and \
-                        acc.type == conftest.accTypeDict.get(acctype)['Val']:
-                    return acc.balance
-            return False
-        except grpc.RpcError as e:
-            if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-                assert False, "No account balance for asset: {}".format(
-                    asset
-                )
-
-    return _AccSubStream
+# @pytest.fixture(scope='module')
+# def AccSubStream():
+#     def _AccSubStream(stream, asset, acctype):
+#         try:
+#             for acc in stream:
+#                 # print("account is: ", acc)
+#                 if acc.asset == asset and \
+#                         acc.type == conftest.accTypeDict.get(acctype)['Val']:
+#                     return acc.balance
+#             return False
+#         except grpc.RpcError as e:
+#             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+#                 assert False, "No account balance for asset: {}".format(
+#                     asset
+#                 )
+#
+#     return _AccSubStream
 
 
 @pytest.fixture(scope='module')

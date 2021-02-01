@@ -225,7 +225,7 @@ def test_Deposit_BuiltIn_Asset(rp_logger,
 async def test_Withdraw_Enacted_BuiltIn_Asset(
         grpc_stub_trd_data, rp_logger, wallet_create_auth,
         WithdrawAsset,
-        AccSubStream,
+        GetSubStreamAcc,
         DepositAsset):
     """
     Withdraw funds of the newly created (Enacted) Asset
@@ -247,7 +247,8 @@ async def test_Withdraw_Enacted_BuiltIn_Asset(
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=200)
-    assert AccSubStream(accs, pytest.AssetID_Enacted, 'General') == 200, \
+    assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 200) \
+           is True, \
         "General acc bal for asset: {} not set to 200".format(
             pytest.AssetID_Enacted)
     rp_logger.info("Step2. Withdraw 100 for the Enacted Asset - GTK")
@@ -255,7 +256,7 @@ async def test_Withdraw_Enacted_BuiltIn_Asset(
                   assetId=pytest.AssetID_Enacted,
                   amount=100)
     rp_logger.info("Step2. Check asset balance = 100")
-    assert AccSubStream(accs, pytest.AssetID_Enacted, 'General') == 100, \
+    assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 100) is True,  \
         "General acc bal for asset: {} not set to 100".format(
             pytest.AssetID_Enacted)
 

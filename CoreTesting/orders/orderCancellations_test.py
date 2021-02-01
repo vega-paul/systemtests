@@ -53,7 +53,7 @@ def event_loop():
 @pytest.mark.asyncio
 async def createWallets_topUpAccounts(
         rp_logger, grpc_stub_trd_data,
-        grpc_stub_trd, GetAccBalance,
+        grpc_stub_trd,
         wallet_create_auth, NewAsset,
         NewMarket, DepositAsset,
         NewBuiltInAsset_Proposal_Chain_Submission,
