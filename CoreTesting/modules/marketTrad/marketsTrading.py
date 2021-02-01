@@ -930,7 +930,7 @@ def GetTxfrBalListFromEBus():
                         len(txfrEvtsList[i].transferResponses.responses)):
                     for m in range(0, len(
                             txfrEvtsList[i].transferResponses.responses[j].
-                                    transfers)):
+                            transfers)):
                         # if txfrEvtsList[i].transferResponses.responses[j]. \
                         #         transfers[m].reference == \
                         #         conftest.txferTypeDict.get(reference):

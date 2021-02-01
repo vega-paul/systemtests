@@ -248,16 +248,15 @@ async def test_Withdraw_Enacted_BuiltIn_Asset(
                  assetId=pytest.AssetID_Enacted,
                  amount=200)
     assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 200) \
-           is True, \
-        "General acc bal for asset: {} not set to 200".format(
+           is True, "General acc bal for asset: {} not set to 200".format(
             pytest.AssetID_Enacted)
     rp_logger.info("Step2. Withdraw 100 for the Enacted Asset - GTK")
     WithdrawAsset(trader=ruser,
                   assetId=pytest.AssetID_Enacted,
                   amount=100)
     rp_logger.info("Step2. Check asset balance = 100")
-    assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 100) is True,  \
-        "General acc bal for asset: {} not set to 100".format(
+    assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 100) \
+           is True, "General acc bal for asset: {} not set to 100".format(
             pytest.AssetID_Enacted)
 
 

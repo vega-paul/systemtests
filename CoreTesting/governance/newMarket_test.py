@@ -834,11 +834,6 @@ async def test_NewMarketCustomTickSizeOrder(
     ref = conftest.stringRand(15)
     print(ref)
     loop = asyncio.get_event_loop()
-    pprops = await loop.run_in_executor(
-        _executor,
-        party_proposals_sub,
-        conftest.walletsPubKeys['pt_1'],
-        grpc_stub_trd_data)
     NewMarket_Proposal_Chain_Submission(
         trader='pt_1',
         ref=ref,

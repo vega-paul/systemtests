@@ -2,7 +2,6 @@ import pytest
 import csv
 from CoreTesting import conftest as coreConftest
 from proto import (
-    events_pb2 as events,
     vega as vega_pb2,
 )
 

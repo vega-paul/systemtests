@@ -2175,7 +2175,7 @@ async def test_OpenAuct_WithdrawAllPeggedOrders(
                        tforce='GTC',
                        )
 
-@pytest.mark.auct
+
 @pytest.mark.asyncio
 async def test_AuctPosCloseNoCollateral(
         wallet_create_auth, grpc_stub_trd_data,
@@ -2235,11 +2235,11 @@ async def test_AuctPosCloseNoCollateral(
                        trader=traders[0],
                        tforce='GTC')
     Limit_Order_Submit(market=marketId,
-                                   size=10,
-                                   side='Sell',
-                                   price=2500,
-                                   trader=ruser,
-                                   tforce='GTC')
+                       size=10,
+                       side='Sell',
+                       price=2500,
+                       trader=ruser,
+                       tforce='GTC')
     assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId) is True
     # assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
     #                           trader=ruser,
@@ -2252,5 +2252,6 @@ async def test_AuctPosCloseNoCollateral(
     time.sleep(5)
     ov = int(GetPartyPosition(trader=ruser, posFld='openVolume'))
     assert ov == 0, f"Expected Open Vol: {ov}"
-    assert GetPartyAccountBal(ruser, 'General', pytest.AssetID_Enacted) == '17000'
+    assert GetPartyAccountBal(ruser, 'General', pytest.AssetID_Enacted) \
+           == '17000'
     assert GetPartyAccountBal(ruser, 'Margin', pytest.AssetID_Enacted) == '0'

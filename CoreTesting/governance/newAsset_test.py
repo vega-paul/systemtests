@@ -249,7 +249,7 @@ def test_Deposit_InvalidAssetId(wallet_create_auth,
     response = DepositAsset(partyId=ruser,
                             pubKey=pubKey,
                             assetId=binascii.b2a_hex(
-                               os.urandom(64)).decode('ascii'),
+                                os.urandom(64)).decode('ascii'),
                             invalidDeposit=True,
                             amount=100)
     assert 'asset was not found' in response
@@ -280,16 +280,14 @@ async def test_Withdraw_Enacted_BuiltIn_Asset(grpc_stub_trd_data,
                  assetId=pytest.AssetID_Enacted,
                  amount=200)
     assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 200) \
-    is True,  \
-        "General acc bal for asset: {} not set to 200".format(
-            pytest.AssetID_Enacted)
+           is True, "General acc bal for asset: {} not set to 200".format(
+        pytest.AssetID_Enacted)
     WithdrawAsset(trader=ruser,
                   assetId=pytest.AssetID_Enacted,
                   amount=100)
     assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 100) \
-    is True,  \
-        "General acc bal for asset: {} not set to 100".format(
-            pytest.AssetID_Enacted)
+           is True, "General acc bal for asset: {} not set to 100".format(
+        pytest.AssetID_Enacted)
 
 
 @pytest.mark.asyncio
@@ -317,12 +315,11 @@ async def test_Withdraw_VOTE_BuiltIn_Asset(grpc_stub_trd_data,
                  assetId='VOTE',
                  amount=100)
     assert GetSubStreamAcc(accs, 'VOTE', 'General', 100) \
-    is True, \
-        "General acc bal for asset VOTE not set to 100"
+           is True, "General acc bal for asset VOTE not set to 100"
     WithdrawAsset(trader=ruser,
                   assetId='VOTE',
                   amount=100)
-    assert GetSubStreamAcc(accs, 'VOTE', 'General', 0) is True,  \
+    assert GetSubStreamAcc(accs, 'VOTE', 'General', 0) is True, \
         "General acc bal for asset: VOTE not set to 0"
 
 
@@ -642,11 +639,6 @@ async def test_ProposeBuiltInAssetAlreadyEnacted(
     ref = conftest.stringRand(15)
     print(ref)
     sym = 'GTK'
-    pprops = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        party_proposals_sub,
-                        conftest.walletsPubKeys[traders[0]],
-                        grpc_stub_trd_data)
     NewBuiltInAsset_Proposal_Chain_Submission(
         trader=traders[0],
         ref=ref,

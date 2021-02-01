@@ -385,11 +385,6 @@ async def test_EnactBuiltInAsset(
     ref = conftest.stringRand(15)
     print(ref)
     sym = 'GTK'
-    pprops = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        party_proposals_sub,
-                        conftest.walletsPubKeys[ruser],
-                        grpc_stub_trd_data)
     NewBuiltInAsset_Proposal_Chain_Submission(
         trader=ruser,
         ref=ref,
@@ -420,7 +415,6 @@ async def test_EnactBuiltInAsset(
                                     voteYN='Y')
 
 
-
 @pytest.mark.asyncio
 async def test_NewMarketProposal_Enacted(
         wallet_create_auth, CheckVoteForProposalId,
@@ -439,11 +433,6 @@ async def test_NewMarketProposal_Enacted(
                  pubKey=pubKey,
                  assetId='VOTE',
                  amount=1000)
-    pprops = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        party_proposals_sub,
-                        conftest.walletsPubKeys[ruser],
-                        grpc_stub_trd_data)
     ref = conftest.stringRand(15)
     print(ref)
     NewMarket_Proposal_Chain_Submission(

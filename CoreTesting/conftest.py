@@ -538,13 +538,12 @@ proposalErrDict = {
         {'Val': gov.ProposalError.PROPOSAL_ERROR_MISSING_BUILTIN_ASSET_FIELD,
          'Name': gov.ProposalError.Name(
              gov.PROPOSAL_ERROR_MISSING_BUILTIN_ASSET_FIELD)},
-    'MissingERC20Address':
-        {
-            'Val':
-                gov.ProposalError.PROPOSAL_ERROR_MISSING_ERC20_CONTRACT_ADDRESS,
-            'Name':
-                gov.ProposalError.Name(
-                    gov.PROPOSAL_ERROR_MISSING_ERC20_CONTRACT_ADDRESS)},
+    'MissingERC20Address': {
+        'Val':
+            gov.ProposalError.PROPOSAL_ERROR_MISSING_ERC20_CONTRACT_ADDRESS,
+        'Name':
+            gov.ProposalError.Name(
+                gov.PROPOSAL_ERROR_MISSING_ERC20_CONTRACT_ADDRESS)},
     'InvalidAsset':
         {'Val': gov.ProposalError.PROPOSAL_ERROR_INVALID_ASSET,
          'Name': gov.ProposalError.Name(
@@ -597,11 +596,12 @@ busEventTypeDict = {
         'Name': events.BusEventType.Name(
             events.BUS_EVENT_TYPE_POSITION_RESOLUTION
         )},
-    'PositionSettle': {'Val':
-                           events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
-                       'Name': events.BusEventType.Name(
-                           events.BUS_EVENT_TYPE_SETTLE_POSITION
-                       )},
+    'PositionSettle': {
+        'Val':
+            events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
+        'Name': events.BusEventType.Name(
+            events.BUS_EVENT_TYPE_SETTLE_POSITION
+        )},
     'Trade': {'Val': events.BusEventType.BUS_EVENT_TYPE_TRADE,
               'Name': events.BusEventType.Name(
                   events.BUS_EVENT_TYPE_TRADE
@@ -614,10 +614,11 @@ busEventTypeDict = {
               'Name': events.BusEventType.Name(
                   events.BUS_EVENT_TYPE_ORDER
               )},
-    'LiqProvision': {'Val': events.BusEventType.BUS_EVENT_TYPE_LIQUIDITY_PROVISION,
-                     'Name': events.BusEventType.Name(
-                         events.BUS_EVENT_TYPE_LIQUIDITY_PROVISION
-                     )},
+    'LiqProvision': {
+        'Val': events.BusEventType.BUS_EVENT_TYPE_LIQUIDITY_PROVISION,
+        'Name': events.BusEventType.Name(
+            events.BUS_EVENT_TYPE_LIQUIDITY_PROVISION
+        )},
     'Deposit': {'Val': events.BusEventType.BUS_EVENT_TYPE_DEPOSIT,
                 'Name': events.BusEventType.Name(
                     events.BUS_EVENT_TYPE_DEPOSIT

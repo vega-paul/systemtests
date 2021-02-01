@@ -1295,7 +1295,7 @@ async def test_FullyFillPosFees(grpc_stub_trd_data,
                        asset=pytest.AssetID_Enacted,
                        balance='313155')
 
-@pytest.mark.pos
+
 @pytest.mark.parametrize(
     'order_param',
     ([[10, 15, 'Buy', traders[15], 'GTC',

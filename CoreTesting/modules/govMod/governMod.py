@@ -179,8 +179,8 @@ def UpdateNetworkParam(UpdateNetworkParam_Chain_Submission,
                                   ):
         evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
                           events.BusEventType.BUS_EVENT_TYPE_VOTE,
-                          events.BusEventType.
-                              BUS_EVENT_TYPE_NETWORK_PARAMETER]
+                          events.BusEventType.BUS_EVENT_TYPE_NETWORK_PARAMETER
+                          ]
         ebus = await conftest.events_bus_sub(
             grpc_stub_trd_data, evtBusTypeList)
         ref = conftest.stringRand(15)
