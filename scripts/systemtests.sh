@@ -334,7 +334,7 @@ init_vegatendermint() {
       "market.fee.factors.liquidityFee": "0.3",
       "market.fee.factors.makerFee": "0.004",
       "market.initialMarkPrice": "1",
-      "market.margin.scalingFactors": "{\"searchLevel\": 1.1, \"initialMargin\": 1.2, \"collateralRelease\": 1.4}",
+      "market.margin.scalingFactors": "{\"search_level\": 1.1, \"initial_margin\": 1.2, \"collateral_release\": 1.4}",
       "market.liquidity.bondPenaltyParameter": "0.1",
       "market.liquidity.maximumLiquidityFeeFactorLevel": "0.1",
       "market.liquidity.stakeToCcySiskas": "0.1",
@@ -342,7 +342,7 @@ init_vegatendermint() {
       "market.stake.target.scalingFactor": "5",
       "market.stake.target.timeWindow": "10s",
       "market.value.windowLength": "60s",
-      "blockchains.ethereumConfig": "{\"networkId\": \"3\", \"chainId\": \"3\", \"bridgeAddress\": \"0x7EC8e6C3b49C201059B1b4437a6Cf30DB6a99F9C\", \"confirmations\": 2}"
+      "blockchains.ethereumConfig": "{\"network_id\": \"3\", \"chain_id\": \"3\", \"bridg_address\": \"0x7EC8e6C3b49C201059B1b4437a6Cf30DB6a99F9C\", \"confirmations\": 2}"
     }
   }
 }
