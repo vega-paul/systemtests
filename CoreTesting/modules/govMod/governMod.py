@@ -276,25 +276,25 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
             fut = gov.FutureProduct(
                 maturity=f_maturity,
                 # '2020-08-30T22:59:59Z',
-                settlementAsset=f_asset,
-                quoteName=ins_quote)
+                settlement_asset=f_asset,
+                quote_name=ins_quote)
         else:
             fut = None
         if tmode == 'Continuous':
             trdm = mrkt.ContinuousTrading(
-                tickSize=str(tickSize))
+                tick_size=str(tickSize))
         else:
             trdm = None
         request = trd.PrepareProposalRequest(
-            partyID=pubKey,
+            party_id=pubKey,
             proposal=gov.ProposalTerms(
-                closingTimestamp=calendar.timegm(
+                closing_timestamp=calendar.timegm(
                     time.gmtime()) + closeTimeOffSec,
-                enactmentTimestamp=calendar.timegm(
+                enactment_timestamp=calendar.timegm(
                     time.gmtime()) + enactTimeOffSec,
-                validationTimestamp=calendar.timegm(
+                validation_timestamp=calendar.timegm(
                     time.gmtime()) + validTimeOffSec,
-                newMarket=gov.NewMarket(
+                new_market=gov.NewMarket(
                     changes=gov.NewMarketConfiguration(
                         instrument=gov.InstrumentConfiguration(
                             code=ins_code,  # 'CRYPTO:GBPUSD/AUG20',
@@ -303,8 +303,8 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                             # baseName=ins_base,  # 'GBP',
                             # 'USD',
                             future=fut),  # 'VUSD',
-                        logNormal=mrkt.LogNormalRiskModel(
-                            riskAversionParameter=rmod_ravp,
+                        log_normal=mrkt.LogNormalRiskModel(
+                            risk_aversion_parameter=rmod_ravp,
                             # 0.01,
                             tau=rmod_tau,
                             # 0.00011407711613050422,
@@ -312,10 +312,10 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                                 r=rmodp_r,  # 0.016,
                                 sigma=rmodp_sgm,  # 0.09,
                                 mu=rmodp_mu)),  # 0.1
-                        decimalPlaces=dec,  # 5,
+                        decimal_places=dec,  # 5,
                         metadata=tags,
                         continuous=trdm,
-                        priceMonitoringParameters=pmParams
+                        price_monitoring_parameters=pmParams
                     )
 
                 )))
@@ -371,8 +371,8 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
             fut = gov.FutureProduct(
                 maturity=f_maturity,
                 # '2020-08-30T22:59:59Z',
-                settlementAsset=f_asset,
-                quoteName=ins_quote
+                settlement_asset=f_asset,
+                quote_name=ins_quote
             )
         else:
             fut = None
@@ -382,23 +382,23 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
         else:
             mode = None
         request = trd.PrepareProposalRequest(
-            partyID=conftest.walletsPubKeys[trader],
+            party_id=conftest.walletsPubKeys[trader],
             # reference=stringRand(15),
             proposal=gov.ProposalTerms(
-                closingTimestamp=calendar.timegm(
+                closing_timestamp=calendar.timegm(
                     time.gmtime()) + closeTimeOffSec,
-                enactmentTimestamp=calendar.timegm(
+                enactment_timestamp=calendar.timegm(
                     time.gmtime()) + enactTimeOffSec,
-                validationTimestamp=calendar.timegm(
+                validation_timestamp=calendar.timegm(
                     time.gmtime()) + validTimeOffSec,
-                newMarket=gov.NewMarket(
+                new_market=gov.NewMarket(
                     changes=gov.NewMarketConfiguration(
                         instrument=gov.InstrumentConfiguration(
                             code=ins_code,  # 'CRYPTO:GBPUSD/AUG20',
                             name=ins_name,  # 'Aug 2020 GBP vs USD future',
                             future=fut),
-                        logNormal=mrkt.LogNormalRiskModel(
-                            riskAversionParameter=rmod_ravp,
+                        log_normal=mrkt.LogNormalRiskModel(
+                            risk_aversion_parameter=rmod_ravp,
                             # 0.01,
                             tau=rmod_tau,
                             # 0.00011407711613050422,
@@ -406,7 +406,7 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                                 r=rmodp_r,  # 0.016,
                                 sigma=rmodp_sgm,  # 0.09,
                                 mu=rmodp_mu)),  # 0.1
-                        decimalPlaces=dec,  # 5,
+                        decimal_places=dec,  # 5,
                         metadata=tags,
                         continuous=mode
                     )))
@@ -448,15 +448,15 @@ def UpdateNetworkParam_Chain_Submission(grpc_stub_trd,
         else:
             pubKey = conftest.walletsPubKeys[trader]
         request = trd.PrepareProposalRequest(
-            partyID=pubKey,
+            party_id=pubKey,
             proposal=gov.ProposalTerms(
-                closingTimestamp=calendar.timegm(
+                closing_timestamp=calendar.timegm(
                     time.gmtime()) + closeTimeOffSec,
-                enactmentTimestamp=calendar.timegm(
+                enactment_timestamp=calendar.timegm(
                     time.gmtime()) + enactTimeOffSec,
-                validationTimestamp=calendar.timegm(
+                validation_timestamp=calendar.timegm(
                     time.gmtime()) + validTimeOffSec,
-                updateNetworkParameter=gov.UpdateNetworkParameter(
+                update_network_parameter=gov.UpdateNetworkParameter(
                     changes=vega.NetworkParameter(Key=key, Value=val)
                 )))
         if ref:
@@ -500,8 +500,8 @@ def Vote_Proposal_Chain_Submission(grpc_stub_trd,
             voteVal = conftest.proposalVoteDict.get('Unspecified')['Val']
         request = trd.PrepareVoteRequest(vote=gov.Vote(
             value=voteVal,
-            partyID=conftest.walletsPubKeys[trader],
-            proposalID=propID))
+            party_id=conftest.walletsPubKeys[trader],
+            proposal_id=propID))
         # print(request)
         response = grpc_stub_trd.PrepareVote(request)
         # print(response)
@@ -540,8 +540,8 @@ def Vote_Registered_Proposal(grpc_stub_trd,
                 # print('Vote Events are: ', evts)
                 for event in evts:
                     # print("Found vote: ", event)
-                    if event.vote.partyID == conftest.walletsPubKeys[trader]:
-                        if event.vote.proposalID == propID and \
+                    if event.vote.party_id == conftest.walletsPubKeys[trader]:
+                        if event.vote.proposal_id == propID and \
                                 event.vote.value == voteVal:
                             assert event.vote.timestamp != ''
                             return True
@@ -578,8 +578,8 @@ def Exception_Vote_Proposal(grpc_stub_trd
             voteVal = conftest.proposalVoteDict.get('Unspecified')['Val']
         request = trd.PrepareVoteRequest(vote=gov.Vote(
             value=voteVal,
-            partyID=conftest.walletsPubKeys[trader],
-            proposalID=propID))
+            party_id=conftest.walletsPubKeys[trader],
+            proposal_id=propID))
         with pytest.raises(ValueError) as e_info:
             try:
                 grpc_stub_trd.PrepareVote(request)
@@ -598,7 +598,7 @@ def Exception_Vote_Proposal(grpc_stub_trd
 @pytest.fixture(scope='module')
 def CheckVoteForProposalId(grpc_stub_trd_data):
     def _CheckVoteForProposalId(trader, propId, vote):
-        req = trd.GetProposalByIDRequest(proposalID=propId)
+        req = trd.GetProposalByIDRequest(proposal_id=propId)
         resp = grpc_stub_trd_data.GetProposalByID(req)
         jsons = json.loads(
             MessageToJson(resp, including_default_value_fields=True))
@@ -609,9 +609,9 @@ def CheckVoteForProposalId(grpc_stub_trd_data):
         # print(vl)
         if vl:
             for j in range(0, len(jsons['data'][vote])):
-                if jsons['data'][vote][j]['partyID'] == \
+                if jsons['data'][vote][j]['party_id'] == \
                         conftest.walletsPubKeys[trader] and \
-                        jsons['data'][vote][j]['proposalID'] == propId and \
+                        jsons['data'][vote][j]['proposal_id'] == propId and \
                         jsons['data'][vote][j]['value'] \
                         == conftest.proposalVoteDict.get(vote.upper())['Name']:
                     voteCheck = True
@@ -623,7 +623,7 @@ def CheckVoteForProposalId(grpc_stub_trd_data):
 @pytest.fixture(scope='module')
 def GetVoteCountForProposalId(grpc_stub_trd_data):
     def _GetVoteCountForProposalId(propId, vote, partyId=None):
-        req = trd.GetProposalByIDRequest(proposalID=propId)
+        req = trd.GetProposalByIDRequest(proposal_id=propId)
         resp = grpc_stub_trd_data.GetProposalByID(req)
         jsons = json.loads(
             MessageToJson(resp, including_default_value_fields=True))
@@ -634,7 +634,7 @@ def GetVoteCountForProposalId(grpc_stub_trd_data):
         if vl:
             for j in range(0, len(jsons['data'][vote])):
                 if partyId:
-                    if jsons['data'][vote][j]['partyID'] == \
+                    if jsons['data'][vote][j]['party_id'] == \
                             conftest.walletsPubKeys[partyId] and \
                             jsons['data'][vote][j]['value'] == \
                             conftest.proposalVoteDict.get(
@@ -650,7 +650,7 @@ def GetVoteCountForProposalId(grpc_stub_trd_data):
 @pytest.fixture(scope='module')
 def GetVoteCountForParty(grpc_stub_trd_data):
     def _GetVoteCountForParty(propId, party, vote):
-        req = trd.GetProposalByIDRequest(proposalID=propId)
+        req = trd.GetProposalByIDRequest(proposal_id=propId)
         resp = grpc_stub_trd_data.GetProposalByID(req)
         jsons = json.loads(
             MessageToJson(resp, including_default_value_fields=True))
@@ -680,7 +680,7 @@ def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
                 if event.proposal.reference == ref and \
                         event.proposal.state \
                         == conftest.proposalStateDict.get(state)['Val']:
-                    return event.proposal.ID
+                    return event.proposal.id
         return None
 
     return _GetNewMarketIdFromPropStream
@@ -709,9 +709,9 @@ def GetProposalByRef(grpc_stub_trd_data):
                    conftest.proposalStateDict.get(state)['Name']
         assert jsons['data']['proposal']['ID'] != ''
         if partyId and partyId in conftest.walletsPubKeys:
-            assert jsons['data']['proposal']['partyID'] == \
+            assert jsons['data']['proposal']['party_id'] == \
                    conftest.walletsPubKeys[partyId]
-            return jsons['data']['proposal']['ID']
+            return jsons['data']['proposal']['id']
         return None
 
     return _GetProposalByRef
@@ -732,10 +732,10 @@ def CheckFinalProposalState(grpc_stub_trd_data):
                 # print(jsons)
                 # if ref:
                 assert jsons['data']['proposal']['reference'] == ref
-                assert jsons['data']['proposal']['ID'] != ''
+                assert jsons['data']['proposal']['id'] != ''
                 # if state:
                 if partyId and partyId in conftest.walletsPubKeys:
-                    assert jsons['data']['proposal']['partyID'] == \
+                    assert jsons['data']['proposal']['party_id'] == \
                            conftest.walletsPubKeys[partyId]
                 if rejectReason:
                     assert jsons['data']['proposal']['reason'] == \
@@ -744,7 +744,7 @@ def CheckFinalProposalState(grpc_stub_trd_data):
 
                 if jsons['data']['proposal']['state'] \
                         == conftest.proposalStateDict.get(state)['Name']:
-                    return jsons['data']['proposal']['ID']
+                    return jsons['data']['proposal']['id']
             except grpc.RpcError as e:
                 if e.code() == grpc.StatusCode.INTERNAL:
                     # exceptionHandler.get_status_metadata(e)
@@ -777,22 +777,22 @@ def NewBuiltInAsset_Proposal_Chain_Submission(grpc_stub_trd,
             pubKey = conftest.walletsPubKeys[trader]
 
         request = trd.PrepareProposalRequest(
-            partyID=pubKey,
+            party_id=pubKey,
             proposal=gov.ProposalTerms(
-                closingTimestamp=calendar.timegm(
+                closing_timestamp=calendar.timegm(
                     time.gmtime()) + closeTimeOffSec,
-                enactmentTimestamp=calendar.timegm(
+                enactment_timestamp=calendar.timegm(
                     time.gmtime()) + enactTimeOffSec,
-                validationTimestamp=calendar.timegm(
+                validation_timestamp=calendar.timegm(
                     time.gmtime()) + validTimeOffSec,
-                newAsset=gov.NewAsset(
+                new_asset=gov.NewAsset(
                     changes=assets.AssetSource(
-                        builtinAsset=assets.BuiltinAsset(
+                        builtin_asset=assets.BuiltinAsset(
                             name=name,
                             symbol=sym,
-                            totalSupply=totalSupply,
+                            total_supply=totalSupply,
                             decimals=decimals,
-                            maxFaucetAmountMint=str(maxDeposit)))
+                            max_faucet_amount_mint=str(maxDeposit)))
 
                 )))
         if ref:
@@ -831,15 +831,15 @@ def NewERC20Asset_Proposal_Chain_Submission(grpc_stub_trd,
             pubKey = conftest.walletsPubKeys[trader]
 
         request = trd.PrepareProposalRequest(
-            partyID=pubKey,
+            party_id=pubKey,
             proposal=gov.ProposalTerms(
-                closingTimestamp=calendar.timegm(
+                closing_timestamp=calendar.timegm(
                     time.gmtime()) + closeTimeOffSec,
-                enactmentTimestamp=calendar.timegm(
+                enactment_timestamp=calendar.timegm(
                     time.gmtime()) + enactTimeOffSec,
-                validationTimestamp=calendar.timegm(
+                validation_timestamp=calendar.timegm(
                     time.gmtime()) + validTimeOffSec,
-                newAsset=gov.NewAsset(
+                new_asset=gov.NewAsset(
                     changes=assets.AssetSource(
                         erc20=assets.ERC20(
                             contract=""))
@@ -882,15 +882,15 @@ def Exception_NewBuiltInAsset_Proposal(grpc_stub_trd,
             pubKey = conftest.walletsPubKeys[trader]
 
         request = trd.PrepareProposalRequest(
-            partyID=pubKey,
+            party_id=pubKey,
             proposal=gov.ProposalTerms(
-                closingTimestamp=calendar.timegm(
+                closing_timestamp=calendar.timegm(
                     time.gmtime()) + closeTimeOffSec,
-                enactmentTimestamp=calendar.timegm(
+                enactment_timestamp=calendar.timegm(
                     time.gmtime()) + enactTimeOffSec,
-                validationTimestamp=calendar.timegm(
+                validation_timestamp=calendar.timegm(
                     time.gmtime()) + validTimeOffSec,
-                newAsset=gov.NewAsset(
+                new_asset=gov.NewAsset(
                     changes=assets.AssetSource(
                         builtinAsset=assets.BuiltinAsset(
                         ))
@@ -945,7 +945,7 @@ def GetNetworkParams(grpc_stub_trd_data):
 def CheckNetworkParam(GetNetworkParams):
     def _CheckNetworkParam(key, val):
         resp = GetNetworkParams()
-        print("After update: ", resp)
+        # print("After update: ", resp)
         paramVal = [x['Value'] for x in resp['networkParameters']
                     if x['Key'] == key]
         assert len(paramVal) > 0, f"Network param not found: {key}"

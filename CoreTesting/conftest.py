@@ -31,7 +31,6 @@ pytest_plugins = 'CoreTesting.modules.orderMod.ordersMod', \
                  'CoreTesting.modules.gQLRestMod.gqlRestFixtures'
 
 _executor = ThreadPoolExecutor(2)
-vt_req = trd.VegaTimeResponse()
 max_wait = 40
 
 # def pytest_terminal_summary(terminalreporter, exitstatus, config):
@@ -86,9 +85,10 @@ good_pass = ENVS[ENV]['walletpass']
 bad_pass = "Iambad1$"
 
 statusDict = {
-    'Invalid': {'Val': vega_pb2.Order.Status.STATUS_INVALID,
-                'Name': vega_pb2.Order.Status.Name(
-                    vega_pb2.Order.Status.STATUS_INVALID)},
+    'Unspecified': {'Val': vega_pb2.Order.Status.STATUS_UNSPECIFIED,
+                    'Name': vega_pb2.Order.Status.Name(
+                        vega_pb2.Order.Status.STATUS_UNSPECIFIED
+                    )},
     'Stopped': {'Val': vega_pb2.Order.Status.STATUS_STOPPED,
                 'Name': vega_pb2.Order.Status.Name(
                     vega_pb2.Order.Status.STATUS_STOPPED)},
@@ -151,27 +151,28 @@ peggOrdRef = {
 }
 
 tifDict = {
-    'Unspecified': {'Val': vega_pb2.Order.TimeInForce.TIF_UNSPECIFIED,
-                    'Name': vega_pb2.Order.TimeInForce.Name(
-                        vega_pb2.Order.TimeInForce.TIF_UNSPECIFIED)},
-    'GTC': {'Val': vega_pb2.Order.TimeInForce.TIF_GTC,
+    'Unspecified': {
+        'Val': vega_pb2.Order.TimeInForce.TIME_IN_FORCE_UNSPECIFIED,
+        'Name': vega_pb2.Order.TimeInForce.Name(
+            vega_pb2.Order.TimeInForce.TIME_IN_FORCE_UNSPECIFIED)},
+    'GTC': {'Val': vega_pb2.Order.TimeInForce.TIME_IN_FORCE_GTC,
             'Name': vega_pb2.Order.TimeInForce.Name(
-                vega_pb2.Order.TimeInForce.TIF_GTC)},
-    'GTT': {'Val': vega_pb2.Order.TimeInForce.TIF_GTT,
+                vega_pb2.Order.TimeInForce.TIME_IN_FORCE_GTC)},
+    'GTT': {'Val': vega_pb2.Order.TimeInForce.TIME_IN_FORCE_GTT,
             'Name': vega_pb2.Order.TimeInForce.Name(
-                vega_pb2.Order.TimeInForce.TIF_GTT)},
-    'IOC': {'Val': vega_pb2.Order.TimeInForce.TIF_IOC,
+                vega_pb2.Order.TimeInForce.TIME_IN_FORCE_GTT)},
+    'IOC': {'Val': vega_pb2.Order.TimeInForce.TIME_IN_FORCE_IOC,
             'Name': vega_pb2.Order.TimeInForce.Name(
-                vega_pb2.Order.TimeInForce.TIF_IOC)},
-    'FOK': {'Val': vega_pb2.Order.TimeInForce.TIF_FOK,
+                vega_pb2.Order.TimeInForce.TIME_IN_FORCE_IOC)},
+    'FOK': {'Val': vega_pb2.Order.TimeInForce.TIME_IN_FORCE_FOK,
             'Name': vega_pb2.Order.TimeInForce.Name(
-                vega_pb2.Order.TimeInForce.TIF_FOK)},
-    'GFA': {'Val': vega_pb2.Order.TimeInForce.TIF_GFA,
+                vega_pb2.Order.TimeInForce.TIME_IN_FORCE_FOK)},
+    'GFA': {'Val': vega_pb2.Order.TimeInForce.TIME_IN_FORCE_GFA,
             'Name': vega_pb2.Order.TimeInForce.Name(
-                vega_pb2.Order.TimeInForce.TIF_GFA)},
-    'GFN': {'Val': vega_pb2.Order.TimeInForce.TIF_GFN,
+                vega_pb2.Order.TimeInForce.TIME_IN_FORCE_GFA)},
+    'GFN': {'Val': vega_pb2.Order.TimeInForce.TIME_IN_FORCE_GFN,
             'Name': vega_pb2.Order.TimeInForce.Name(
-                vega_pb2.Order.TimeInForce.TIF_GFN)},
+                vega_pb2.Order.TimeInForce.TIME_IN_FORCE_GFN)},
 }
 
 sideDict = {
@@ -663,12 +664,12 @@ def grpc_channel():
 
 @pytest.fixture(scope='module')
 def grpc_stub_trd_data(grpc_channel):
-    return trading_grpc.trading_dataStub(grpc_channel)
+    return trading_grpc.TradingDataServiceStub(grpc_channel)
 
 
 @pytest.fixture(scope='module')
 def grpc_stub_trd(grpc_channel):
-    return trading_grpc.tradingStub(grpc_channel)
+    return trading_grpc.TradingServiceStub(grpc_channel)
 
 
 @pytest.fixture(scope='module')
@@ -685,17 +686,6 @@ def stringRand(size):
     return ''.join(random.SystemRandom().choice(
         string.ascii_uppercase + string.digits)
                    for _ in range(size))
-
-
-@pytest.fixture(scope='module')
-def AddSecsToVegaTime(grpc_stub_trd_data):
-    def _AddSecsToVegaTime(secs):
-        return int(
-            grpc_stub_trd_data.GetVegaTime(
-                vt_req).timestamp) + int(secs) \
-               * 1000000000
-
-    return _AddSecsToVegaTime
 
 
 @pytest.fixture(scope='module')
@@ -723,7 +713,7 @@ def AddSubVegaTime(grpc_stub_trd_data):
 def Get_Party_OpenVolume(grpc_stub_trd_data):
     def _Get_Party_OpenVolume(trader):
         request = trd.PositionsByPartyRequest(
-            partyID=walletsPubKeys[trader])
+            party_id=walletsPubKeys[trader])
         response = grpc_stub_trd_data.PositionsByParty(request)
         jsons = json.loads(MessageToJson(response,
                                          including_default_value_fields=True))
@@ -735,21 +725,21 @@ def Get_Party_OpenVolume(grpc_stub_trd_data):
 
 def party_proposals_sub(pubKey, grpc_stub_trd_data):
     pprop_sub_req = trd.ObservePartyProposalsRequest(
-        partyID=pubKey)
+        party_id=pubKey)
     return grpc_stub_trd_data.ObservePartyProposals(
         pprop_sub_req, timeout=300)
 
 
 def mdata_sub(marketId, grpc_stub_trd_data):
     mdata_sub_req = trd.MarketsDataSubscribeRequest(
-        marketID=marketId)
+        market_id=marketId)
     return grpc_stub_trd_data.MarketsDataSubscribe(
         mdata_sub_req, timeout=300)
 
 
 def acct_sub(market, pubKey, asset, accttype, grpc_stub_trd_data):
     accounts_sub_req = trd.AccountsSubscribeRequest(
-        marketID=market, partyID=pubKey, asset=asset)
+        market_id=market, party_id=pubKey, asset=asset)
     accounts_sub_req.type = accTypeDict.get(accttype)['Val']
     return grpc_stub_trd_data.AccountsSubscribe(
         accounts_sub_req, timeout=20)
@@ -765,7 +755,7 @@ def marginlevs_sub(market, pubKey, grpc_stub_trd_data):
 
 def acc_sub(market, pubKey, asset, accttype, grpc_stub_trd_data):
     accounts_sub_req = trd.AccountsSubscribeRequest(
-        marketID=market, partyID=pubKey, asset=asset)
+        market_id=market, party_id=pubKey, asset=asset)
     accounts_sub_req.type = accTypeDict.get(accttype)['Val']
     return grpc_stub_trd_data.AccountsSubscribe(
         accounts_sub_req, timeout=40)
@@ -773,28 +763,28 @@ def acc_sub(market, pubKey, asset, accttype, grpc_stub_trd_data):
 
 def trades_subscribe_req(marketId, pubKey, grpc_stub_trd_data):
     trd_sub_req = trd.TradesSubscribeRequest(
-        marketID=marketId, partyID=pubKey)
+        market_id=marketId, party_id=pubKey)
     return grpc_stub_trd_data.TradesSubscribe(
         trd_sub_req, timeout=40)
 
 
 def party_votes_sub(pubKey, grpc_stub_trd_data):
     votes_sub_req = trd.ObservePartyVotesRequest(
-        partyID=pubKey)
+        party_id=pubKey)
     return grpc_stub_trd_data.ObservePartyVotes(
         votes_sub_req, timeout=10)
 
 
 def party_positions_sub(pubKey, grpc_stub_trd_data):
     ppos_req = trd.PositionsSubscribeRequest(
-        partyID=pubKey)
+        party_id=pubKey)
     return grpc_stub_trd_data.PositionsSubscribe(
         ppos_req, timeout=20)
 
 
 def mdepth_sub(marketId, grpc_stub_trd_data):
     mdepth_sub_req = trd.MarketDepthSubscribeRequest(
-        marketID=marketId)
+        market_id=marketId)
     return grpc_stub_trd_data.MarketDepthSubscribe(
         mdepth_sub_req, timeout=5)
 
@@ -811,21 +801,21 @@ async def events_bus_sub(grpc_stub_trd_data, evts,
         print(str(e))
         assert False, "Unable to start event bus stream"
     if trader is not None and marketId is not None:
-        req = trd.ObserveEventsRequest(type=evts,
-                                       marketID=marketId,
-                                       partyID=walletsPubKeys[trader],
-                                       batchSize=bsize)
+        req = trd.ObserveEventBusRequest(type=evts,
+                                         market_id=marketId,
+                                         party_id=walletsPubKeys[trader],
+                                         batch_size=bsize)
     elif marketId is not None and trader is None:
-        req = trd.ObserveEventsRequest(type=evts,
-                                       marketID=marketId,
-                                       batchSize=bsize)
+        req = trd.ObserveEventBusRequest(type=evts,
+                                         market_id=marketId,
+                                         batchSize=bsize)
     elif trader is not None and marketId is None:
-        req = trd.ObserveEventsRequest(type=evts,
-                                       partyID=walletsPubKeys[trader],
-                                       batchSize=bsize)
+        req = trd.ObserveEventBusRequest(type=evts,
+                                         party_id=walletsPubKeys[trader],
+                                         batch_size=bsize)
     else:
-        req = trd.ObserveEventsRequest(type=evts,
-                                       batchSize=bsize)
+        req = trd.ObserveEventBusRequest(type=evts,
+                                         batch_size=bsize)
     send_queue.put_nowait(req)
     return stream
 

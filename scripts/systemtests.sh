@@ -342,7 +342,7 @@ init_vegatendermint() {
       "market.stake.target.scalingFactor": "5",
       "market.stake.target.timeWindow": "10s",
       "market.value.windowLength": "60s",
-      "blockchains.ethereumConfig": "{\"network_id\": \"3\", \"chain_id\": \"3\", \"bridg_address\": \"0x7EC8e6C3b49C201059B1b4437a6Cf30DB6a99F9C\", \"confirmations\": 2}"
+      "blockchains.ethereumConfig": "{\"network_id\": \"3\", \"chain_id\": \"3\", \"bridge_address\": \"0x7EC8e6C3b49C201059B1b4437a6Cf30DB6a99F9C\", \"confirmations\": 2}"
     }
   }
 }

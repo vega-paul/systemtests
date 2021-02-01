@@ -11,7 +11,6 @@ from concurrent.futures import ThreadPoolExecutor
 
 _executor = ThreadPoolExecutor(2)
 
-vt_req = trd.VegaTimeResponse()
 pytest.MrktID_Enacted = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 
 

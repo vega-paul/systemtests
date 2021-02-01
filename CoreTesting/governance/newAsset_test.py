@@ -162,25 +162,6 @@ def test_Deposit_BuiltIn_Asset(rp_logger,
                  amount=200)
 
 
-@pytest.mark.skip("WIP")
-def test_Deposit_ERC20_Asset(rp_logger, FindAssetId,
-                             wallet_create_auth, DepositAsset):
-    """
-    Deposit funds of the ERC20 Asset
-    """
-    ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser,
-                                conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
-    vusd_AssetID = FindAssetId(symbol='VUSD5')
-    rp_logger.info("Step1. Deposit 200 for the VUSD5 Asset")
-    print(pubKey)
-    DepositAsset(partyId=ruser,
-                 pubKey=pubKey,
-                 assetId=vusd_AssetID,
-                 amount=200)
-
-
 def test_Deposit_BuiltIn_Asset_NegAmt(wallet_create_auth, DepositAsset):
     """
     Deposit negative amount funds of the newly created (Enacted) Asset

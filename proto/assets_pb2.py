@@ -19,7 +19,7 @@ DESCRIPTOR = _descriptor.FileDescriptor(
   syntax='proto3',
   serialized_options=b'Z\037code.vegaprotocol.io/vega/proto',
   create_key=_descriptor._internal_create_key,
-  serialized_pb=b'\n\x12proto/assets.proto\x12\x04vega\"{\n\x05\x41sset\x12\n\n\x02ID\x18\x01 \x01(\t\x12\x0c\n\x04name\x18\x02 \x01(\t\x12\x0e\n\x06symbol\x18\x03 \x01(\t\x12\x13\n\x0btotalSupply\x18\x04 \x01(\t\x12\x10\n\x08\x64\x65\x63imals\x18\x05 \x01(\x04\x12!\n\x06source\x18\x07 \x01(\x0b\x32\x11.vega.AssetSource\"a\n\x0b\x41ssetSource\x12*\n\x0c\x62uiltinAsset\x18\x01 \x01(\x0b\x32\x12.vega.BuiltinAssetH\x00\x12\x1c\n\x05\x65rc20\x18\x02 \x01(\x0b\x32\x0b.vega.ERC20H\x00\x42\x08\n\x06source\"p\n\x0c\x42uiltinAsset\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0e\n\x06symbol\x18\x02 \x01(\t\x12\x13\n\x0btotalSupply\x18\x03 \x01(\t\x12\x10\n\x08\x64\x65\x63imals\x18\x04 \x01(\x04\x12\x1b\n\x13maxFaucetAmountMint\x18\x05 \x01(\t\" \n\x05\x45RC20\x12\x17\n\x0f\x63ontractAddress\x18\x01 \x01(\t\"/\n\tDevAssets\x12\"\n\x07sources\x18\x01 \x03(\x0b\x32\x11.vega.AssetSourceB!Z\x1f\x63ode.vegaprotocol.io/vega/protob\x06proto3'
+  serialized_pb=b'\n\x12proto/assets.proto\x12\x04vega\"|\n\x05\x41sset\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0c\n\x04name\x18\x02 \x01(\t\x12\x0e\n\x06symbol\x18\x03 \x01(\t\x12\x14\n\x0ctotal_supply\x18\x04 \x01(\t\x12\x10\n\x08\x64\x65\x63imals\x18\x05 \x01(\x04\x12!\n\x06source\x18\x07 \x01(\x0b\x32\x11.vega.AssetSource\"b\n\x0b\x41ssetSource\x12+\n\rbuiltin_asset\x18\x01 \x01(\x0b\x32\x12.vega.BuiltinAssetH\x00\x12\x1c\n\x05\x65rc20\x18\x02 \x01(\x0b\x32\x0b.vega.ERC20H\x00\x42\x08\n\x06source\"t\n\x0c\x42uiltinAsset\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\x0e\n\x06symbol\x18\x02 \x01(\t\x12\x14\n\x0ctotal_supply\x18\x03 \x01(\t\x12\x10\n\x08\x64\x65\x63imals\x18\x04 \x01(\x04\x12\x1e\n\x16max_faucet_amount_mint\x18\x05 \x01(\t\"!\n\x05\x45RC20\x12\x18\n\x10\x63ontract_address\x18\x01 \x01(\t\"/\n\tDevAssets\x12\"\n\x07sources\x18\x01 \x03(\x0b\x32\x11.vega.AssetSourceB!Z\x1f\x63ode.vegaprotocol.io/vega/protob\x06proto3'
 )
 
 
@@ -34,7 +34,7 @@ _ASSET = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='ID', full_name='vega.Asset.ID', index=0,
+      name='id', full_name='vega.Asset.id', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -55,7 +55,7 @@ _ASSET = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='totalSupply', full_name='vega.Asset.totalSupply', index=3,
+      name='total_supply', full_name='vega.Asset.total_supply', index=3,
       number=4, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -88,7 +88,7 @@ _ASSET = _descriptor.Descriptor(
   oneofs=[
   ],
   serialized_start=28,
-  serialized_end=151,
+  serialized_end=152,
 )
 
 
@@ -101,7 +101,7 @@ _ASSETSOURCE = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='builtinAsset', full_name='vega.AssetSource.builtinAsset', index=0,
+      name='builtin_asset', full_name='vega.AssetSource.builtin_asset', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -131,8 +131,8 @@ _ASSETSOURCE = _descriptor.Descriptor(
       create_key=_descriptor._internal_create_key,
     fields=[]),
   ],
-  serialized_start=153,
-  serialized_end=250,
+  serialized_start=154,
+  serialized_end=252,
 )
 
 
@@ -159,7 +159,7 @@ _BUILTINASSET = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='totalSupply', full_name='vega.BuiltinAsset.totalSupply', index=2,
+      name='total_supply', full_name='vega.BuiltinAsset.total_supply', index=2,
       number=3, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -173,7 +173,7 @@ _BUILTINASSET = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='maxFaucetAmountMint', full_name='vega.BuiltinAsset.maxFaucetAmountMint', index=4,
+      name='max_faucet_amount_mint', full_name='vega.BuiltinAsset.max_faucet_amount_mint', index=4,
       number=5, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -191,8 +191,8 @@ _BUILTINASSET = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=252,
-  serialized_end=364,
+  serialized_start=254,
+  serialized_end=370,
 )
 
 
@@ -205,7 +205,7 @@ _ERC20 = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='contractAddress', full_name='vega.ERC20.contractAddress', index=0,
+      name='contract_address', full_name='vega.ERC20.contract_address', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -223,8 +223,8 @@ _ERC20 = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=366,
-  serialized_end=398,
+  serialized_start=372,
+  serialized_end=405,
 )
 
 
@@ -255,16 +255,16 @@ _DEVASSETS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=400,
-  serialized_end=447,
+  serialized_start=407,
+  serialized_end=454,
 )
 
 _ASSET.fields_by_name['source'].message_type = _ASSETSOURCE
-_ASSETSOURCE.fields_by_name['builtinAsset'].message_type = _BUILTINASSET
+_ASSETSOURCE.fields_by_name['builtin_asset'].message_type = _BUILTINASSET
 _ASSETSOURCE.fields_by_name['erc20'].message_type = _ERC20
 _ASSETSOURCE.oneofs_by_name['source'].fields.append(
-  _ASSETSOURCE.fields_by_name['builtinAsset'])
-_ASSETSOURCE.fields_by_name['builtinAsset'].containing_oneof = _ASSETSOURCE.oneofs_by_name['source']
+  _ASSETSOURCE.fields_by_name['builtin_asset'])
+_ASSETSOURCE.fields_by_name['builtin_asset'].containing_oneof = _ASSETSOURCE.oneofs_by_name['source']
 _ASSETSOURCE.oneofs_by_name['source'].fields.append(
   _ASSETSOURCE.fields_by_name['erc20'])
 _ASSETSOURCE.fields_by_name['erc20'].containing_oneof = _ASSETSOURCE.oneofs_by_name['source']

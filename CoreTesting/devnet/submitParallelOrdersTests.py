@@ -5,7 +5,6 @@ from CoreTesting import conftest
 from proto.api import trading as trd
 from concurrent.futures import ThreadPoolExecutor
 
-vt_req = trd.VegaTimeResponse()
 MarketID = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 
 traders_batch_1 = ['p_tt1', 'p_tt2', 'p_tta', 'p_ttb']
@@ -49,9 +48,8 @@ def party_votes_sub(pubKey, grpc_stub_trd_data):
 def setup_Wallets(grpc_stub_trd,
                   wallet_create_auth,
                   DepositAsset,
-                  CheckMarketData, FindAssetId):
+                  CheckMarketData):
     def _setup_Wallet(traders):
-        pytest.VUSD_ID = FindAssetId('VUSD')
         for trader in traders:
             pubKey = wallet_create_auth(trader, conftest.good_pass)
             conftest.walletsPubKeys[trader] = pubKey

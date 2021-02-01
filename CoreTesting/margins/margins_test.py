@@ -7,7 +7,6 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 from google.protobuf.json_format import MessageToJson
 
-vt_req = trd.VegaTimeResponse()
 
 _executor = ThreadPoolExecutor(20)
 
@@ -96,7 +95,7 @@ def test_NoMarginAcctsIfNoOrders(grpc_stub_trd_data):
     have Margin accounts if no orders.
     """
     for pubKey in conftest.walletsPubKeys:
-        request = trd.PartyAccountsRequest(partyID=pubKey)
+        request = trd.PartyAccountsRequest(party_id=pubKey)
         response = grpc_stub_trd_data.PartyAccounts(request)
         if response:
             jsons = json.loads(

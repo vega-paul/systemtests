@@ -7,7 +7,6 @@ import time
 import random
 
 
-vt_req = trd.VegaTimeResponse()
 _executor = ThreadPoolExecutor(200)
 
 traders = ['djordje', 'tamlyn1', 'tamlyn2', 'tamlyn3', 'tamlyn4',

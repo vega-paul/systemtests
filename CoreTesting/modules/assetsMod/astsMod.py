@@ -51,34 +51,15 @@ class FaucetClient(object):
 
 
 @pytest.fixture(scope='module')
-def FindAssetId(grpc_stub_trd_data):
-    def _FindAssetId(symbol=None):
-        request = trd.AssetsRequest()
-        response = grpc_stub_trd_data.Assets(request)
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True))
-        print(jsons)
-        if 'assets' in jsons:
-            for i in range(0, len(jsons.get('assets'))):
-                if symbol == jsons['assets'][i]['symbol']:
-                    return jsons['assets'][i]['ID']
-            assert False, "No Asset for symbol: {}".format(symbol)
-        else:
-            assert False, 'Unable to get list of Vega Assets'
-
-    return _FindAssetId
-
-
-@pytest.fixture(scope='module')
 def GetDepositsForParty(grpc_stub_trd_data):
     def _GetDepositsForParty(partyId=None):
         request = trd.DepositsRequest(
-            partyID=conftest.walletsPubKeys[partyId])
+            party_id=conftest.walletsPubKeys[partyId])
         response = grpc_stub_trd_data.Deposits(request)
         if response:
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True))
-            print(jsons)
+            # print(jsons)
             return jsons
         else:
             assert False, "Unable to submit Deposits request for the party"
@@ -152,15 +133,15 @@ def WithdrawAsset(grpc_stub_trd, GetPartyAccountBal,
             withdraw=vega.WithdrawSubmission())
         if trader:
             if trader in conftest.walletsPubKeys:
-                request.withdraw.partyID = conftest.walletsPubKeys[trader]
+                request.withdraw.party_id = conftest.walletsPubKeys[trader]
             else:
-                request.withdraw.partyID = \
+                request.withdraw.party_id = \
                     binascii.b2a_hex(os.urandom(64)).decode('ascii')
         if assetId:
             request.withdraw.asset = assetId
         if amount:
             request.withdraw.amount = amount
-        request.withdraw.ext.erc20.receiverAddress = \
+        request.withdraw.ext.erc20.receiver_address = \
             '0xb8e34B54399348ea8bA32016E2882BD1b2356C87'
         response = grpc_stub_trd.PrepareWithdraw(request)
         jsons = json.loads(
@@ -186,7 +167,7 @@ def ExceptionWithdrawAsset(grpc_stub_trd):
             withdraw=vega.WithdrawSubmission())
         if trader:
             if trader in conftest.walletsPubKeys:
-                request.withdraw.partyID = conftest.walletsPubKeys[trader]
+                request.withdraw.party_id = conftest.walletsPubKeys[trader]
         if assetId:
             request.withdraw.asset = assetId
         if amount:
@@ -215,7 +196,7 @@ def GetRandomBuiltInAssetId(grpc_stub_trd_data):
             ri = random.randint(0, len(jsons.get('assets')) - 1)
             if 'assets' in jsons:
                 if 'builtinAsset' in jsons['assets'][ri]['source']:
-                    return jsons['assets'][ri]['ID']
+                    return jsons['assets'][ri]['id']
             else:
                 assert False, 'Unable to get list of Vega Assets'
             i += 1

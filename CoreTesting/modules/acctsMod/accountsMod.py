@@ -87,9 +87,11 @@ def GetSubStreamAcc():
     def _GetSubStreamAcc(stream, asset, acctype, bal):
         try:
             for acc in stream:
-                if acc.asset == asset and \
-                        acc.type == conftest.accTypeDict.get(acctype)['Val']:
-                    if acc.balance == bal:
+                print(acc)
+                if acc.account.asset == asset and \
+                        acc.account.type ==\
+                        conftest.accTypeDict.get(acctype)['Val']:
+                    if acc.account.balance == bal:
                         # print("Balance matches for acc: ", acc)
                         return True
             return False
@@ -172,12 +174,13 @@ def GetMarketAcctBal(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
-def GetPartyAccountBal(grpc_stub_trd_data):
+def GetPartyAccountBal(grpc_stub_trd_data, grpc_channel):
     def _GetPartyAccountBal(trader, accType, asset):
         start = time.time()
         while time.time() - start < conftest.max_wait:
             request = trd.PartyAccountsRequest(
-                partyID=conftest.walletsPubKeys[trader])
+                party_id=conftest.walletsPubKeys[trader])
+            request.type = conftest.accTypeDict.get('Unspecified')['Val']
             response = grpc_stub_trd_data.PartyAccounts(request)
             if response:
                 jsons = json.loads(
@@ -205,7 +208,7 @@ def CheckTraderAcctBal(grpc_stub_trd_data):
                             kind,
                             balance):
         request = trd.PartyAccountsRequest(
-            partyID=conftest.walletsPubKeys[trader])
+            party_id=conftest.walletsPubKeys[trader])
         response = grpc_stub_trd_data.PartyAccounts(request)
         if response:
             jsons = json.loads(

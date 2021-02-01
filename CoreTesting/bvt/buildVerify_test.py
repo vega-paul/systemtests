@@ -60,7 +60,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         NewAsset, NewMarket,
         Vote_Proposal_Chain_Submission,
         wallet_create_auth,
-        FindAssetId, NewMarket_Proposal_Chain_Submission,
+        NewMarket_Proposal_Chain_Submission,
         GetFeeFactorForMarket, CheckFinalProposalState,
         Vote_Registered_Proposal
 ):
@@ -150,7 +150,7 @@ def test_Markets(rp_logger, grpc_stub_trd_data):
             assert ('ethereumEvent'
                     in jsons['markets'][i]['tradableInstrument']
                     ['instrument']['future'])
-            assert ('contractID' in
+            assert ('contractId' in
                     jsons['markets'][i]['tradableInstrument']
                     ['instrument']['future']['ethereumEvent'])
             assert ('event' in

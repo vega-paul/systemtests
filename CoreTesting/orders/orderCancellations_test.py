@@ -550,7 +550,7 @@ def test_CheckPositionsAccountsForCancelledOrders(grpc_stub_trd_data):
     assert (abs(int(jsons['positions'][0]['realisedPNL'])) == 0)
     assert (int(jsons['positions'][0]['averageEntryPrice']) == 0)
     request = trd.PartyAccountsRequest(
-        partyID=conftest.walletsPubKeys[traders[5]])
+        party_id=conftest.walletsPubKeys[traders[5]])
     response = grpc_stub_trd_data.PartyAccounts(request)
     if response:
         jsons = json.loads(

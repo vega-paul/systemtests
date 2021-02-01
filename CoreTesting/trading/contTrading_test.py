@@ -14,7 +14,6 @@ from proto import (
     events_pb2 as events
 )
 
-vt_req = trd.VegaTimeResponse()
 _executor = ThreadPoolExecutor(200)
 
 
