@@ -16,16 +16,16 @@ _sym_db = _symbol_database.Default()
 
 DESCRIPTOR = _descriptor.FileDescriptor(
   name='proto/tm/replay.proto',
-  package='tm',
+  package='vega',
   syntax='proto3',
   serialized_options=b'Z\034code.vegaprotocol.io/vega/tm',
   create_key=_descriptor._internal_create_key,
-  serialized_pb=b'\n\x15proto/tm/replay.proto\x12\x02tm\"\xba\x02\n\x07TmEvent\x12.\n\x0ereq_init_chain\x18\x01 \x01(\x0b\x32\x14.tm.RequestInitChainH\x00\x12/\n\x0eres_init_chain\x18\x02 \x01(\x0b\x32\x15.tm.ResponseInitChainH\x00\x12.\n\x0ereq_deliver_tx\x18\x03 \x01(\x0b\x32\x14.tm.RequestDeliverTxH\x00\x12/\n\x0eres_deliver_tx\x18\x04 \x01(\x0b\x32\x15.tm.ResponseDeliverTxH\x00\x12\x30\n\x0freq_begin_block\x18\x05 \x01(\x0b\x32\x15.tm.RequestBeginBlockH\x00\x12\x31\n\x0fres_begin_block\x18\x06 \x01(\x0b\x32\x16.tm.ResponseBeginBlockH\x00\x42\x08\n\x06\x61\x63tion\"\xbb\x01\n\x10RequestInitChain\x12\x0c\n\x04time\x18\x01 \x01(\x03\x12\x10\n\x08\x63hain_id\x18\x02 \x01(\t\x12-\n\x10\x63onsensus_params\x18\x03 \x01(\x0b\x32\x13.tm.ConsensusParams\x12\'\n\nvalidators\x18\x04 \x03(\x0b\x32\x13.tm.ValidatorUpdate\x12\x17\n\x0f\x61pp_state_bytes\x18\x05 \x01(\x0c\x12\x16\n\x0einitial_height\x18\x06 \x01(\x03\"\x97\x01\n\x11RequestBeginBlock\x12\x0c\n\x04hash\x18\x01 \x01(\x0c\x12\x1a\n\x06header\x18\x02 \x01(\x0b\x32\n.tm.Header\x12,\n\x10last_commit_info\x18\x03 \x01(\x0b\x32\x12.tm.LastCommitInfo\x12*\n\x14\x62yzantine_validators\x18\x04 \x03(\x0b\x32\x0c.tm.Evidence\"\x1e\n\x10RequestDeliverTx\x12\n\n\x02tx\x18\x01 \x01(\x0c\"}\n\x11ResponseInitChain\x12-\n\x10\x63onsensus_params\x18\x01 \x01(\x0b\x32\x13.tm.ConsensusParams\x12\'\n\nvalidators\x18\x02 \x03(\x0b\x32\x13.tm.ValidatorUpdate\x12\x10\n\x08\x61pp_hash\x18\x03 \x01(\x0c\"/\n\x12ResponseBeginBlock\x12\x19\n\x06\x65vents\x18\x01 \x03(\x0b\x32\t.tm.Event\"\x9e\x01\n\x11ResponseDeliverTx\x12\x0c\n\x04\x63ode\x18\x01 \x01(\r\x12\x0c\n\x04\x64\x61ta\x18\x02 \x01(\x0c\x12\x0b\n\x03log\x18\x03 \x01(\t\x12\x0c\n\x04info\x18\x04 \x01(\t\x12\x12\n\ngas_wanted\x18\x05 \x01(\x03\x12\x10\n\x08gas_used\x18\x06 \x01(\x03\x12\x19\n\x06\x65vents\x18\x07 \x03(\x0b\x32\t.tm.Event\x12\x11\n\tcodespace\x18\x08 \x01(\t\"=\n\x05\x45vent\x12\x0c\n\x04type\x18\x01 \x01(\t\x12&\n\nattributes\x18\x02 \x03(\x0b\x32\x12.tm.EventAttribute\";\n\x0e\x45ventAttribute\x12\x0b\n\x03key\x18\x01 \x01(\x0c\x12\r\n\x05value\x18\x02 \x01(\x0c\x12\r\n\x05index\x18\x03 \x01(\x08\"@\n\x0fValidatorUpdate\x12\x1e\n\x07pub_key\x18\x01 \x01(\x0b\x32\r.tm.PublicKey\x12\r\n\x05power\x18\x02 \x01(\x03\"\xa3\x01\n\x0f\x43onsensusParams\x12\x1e\n\x05\x62lock\x18\x01 \x01(\x0b\x32\x0f.tm.BlockParams\x12$\n\x08\x65vidence\x18\x02 \x01(\x0b\x32\x12.tm.EvidenceParams\x12&\n\tvalidator\x18\x03 \x01(\x0b\x32\x13.tm.ValidatorParams\x12\"\n\x07version\x18\x04 \x01(\x0b\x32\x11.tm.VersionParams\"1\n\x0b\x42lockParams\x12\x11\n\tmax_bytes\x18\x01 \x01(\x03\x12\x0f\n\x07max_gas\x18\x02 \x01(\x03\"\x86\x01\n\x08\x45vidence\x12\x1e\n\x04type\x18\x01 \x01(\x0e\x32\x10.tm.EvidenceType\x12 \n\tvalidator\x18\x02 \x01(\x0b\x32\r.tm.Validator\x12\x0e\n\x06height\x18\x03 \x01(\x03\x12\x0c\n\x04time\x18\x04 \x01(\x03\x12\x1a\n\x12total_voting_power\x18\x05 \x01(\x03\"+\n\tValidator\x12\x0f\n\x07\x61\x64\x64ress\x18\x01 \x01(\x0c\x12\r\n\x05power\x18\x03 \x01(\x03\"<\n\x0eLastCommitInfo\x12\r\n\x05round\x18\x01 \x01(\x05\x12\x1b\n\x05votes\x18\x02 \x03(\x0b\x32\x0c.tm.VoteInfo\"G\n\x08VoteInfo\x12 \n\tvalidator\x18\x01 \x01(\x0b\x32\r.tm.Validator\x12\x19\n\x11signed_last_block\x18\x02 \x01(\x08\"W\n\x0e\x45videnceParams\x12\x1a\n\x12max_age_num_blocks\x18\x01 \x01(\x03\x12\x18\n\x10max_age_duration\x18\x02 \x01(\x03\x12\x0f\n\x07max_num\x18\x03 \x01(\r\"(\n\x0fValidatorParams\x12\x15\n\rpub_key_types\x18\x01 \x03(\t\"$\n\rVersionParams\x12\x13\n\x0b\x61pp_version\x18\x01 \x01(\x04\"8\n\x06Header\x12\x10\n\x08\x63hain_id\x18\x01 \x01(\t\x12\x0e\n\x06height\x18\x02 \x01(\x03\x12\x0c\n\x04time\x18\x03 \x01(\x03\"%\n\tPublicKey\x12\x11\n\x07\x65\x64\x32\x35\x35\x31\x39\x18\x01 \x01(\x0cH\x00\x42\x05\n\x03sum*H\n\x0c\x45videnceType\x12\x0b\n\x07UNKNOWN\x10\x00\x12\x12\n\x0e\x44UPLICATE_VOTE\x10\x01\x12\x17\n\x13LIGHT_CLIENT_ATTACK\x10\x02\x42\x1eZ\x1c\x63ode.vegaprotocol.io/vega/tmb\x06proto3'
+  serialized_pb=b'\n\x15proto/tm/replay.proto\x12\x04vega\"\xba\x02\n\x07TmEvent\x12.\n\x0creqInitChain\x18\x01 \x01(\x0b\x32\x16.vega.RequestInitChainH\x00\x12/\n\x0cresInitChain\x18\x02 \x01(\x0b\x32\x17.vega.ResponseInitChainH\x00\x12.\n\x0creqDeliverTx\x18\x03 \x01(\x0b\x32\x16.vega.RequestDeliverTxH\x00\x12/\n\x0cresDeliverTx\x18\x04 \x01(\x0b\x32\x17.vega.ResponseDeliverTxH\x00\x12\x30\n\rreqBeginBlock\x18\x05 \x01(\x0b\x32\x17.vega.RequestBeginBlockH\x00\x12\x31\n\rresBeginBlock\x18\x06 \x01(\x0b\x32\x18.vega.ResponseBeginBlockH\x00\x42\x08\n\x06\x41\x63tion\"\xba\x01\n\x10RequestInitChain\x12\x0c\n\x04time\x18\x01 \x01(\x03\x12\x0f\n\x07\x63hainID\x18\x02 \x01(\t\x12.\n\x0f\x63onsensusParams\x18\x03 \x01(\x0b\x32\x15.vega.ConsensusParams\x12)\n\nvalidators\x18\x04 \x03(\x0b\x32\x15.vega.ValidatorUpdate\x12\x15\n\rappStateBytes\x18\x05 \x01(\x0c\x12\x15\n\rinitialHeight\x18\x06 \x01(\x03\"\x9a\x01\n\x11RequestBeginBlock\x12\x0c\n\x04hash\x18\x01 \x01(\x0c\x12\x1c\n\x06header\x18\x02 \x01(\x0b\x32\x0c.vega.Header\x12,\n\x0elastCommitInfo\x18\x03 \x01(\x0b\x32\x14.vega.LastCommitInfo\x12+\n\x13\x62yzantineValidators\x18\x04 \x03(\x0b\x32\x0e.vega.Evidence\"\x1e\n\x10RequestDeliverTx\x12\n\n\x02tx\x18\x01 \x01(\x0c\"\x7f\n\x11ResponseInitChain\x12.\n\x0f\x63onsensusParams\x18\x01 \x01(\x0b\x32\x15.vega.ConsensusParams\x12)\n\nvalidators\x18\x02 \x03(\x0b\x32\x15.vega.ValidatorUpdate\x12\x0f\n\x07\x61ppHash\x18\x03 \x01(\x0c\"1\n\x12ResponseBeginBlock\x12\x1b\n\x06\x65vents\x18\x01 \x03(\x0b\x32\x0b.vega.Event\"\x9e\x01\n\x11ResponseDeliverTx\x12\x0c\n\x04\x63ode\x18\x01 \x01(\r\x12\x0c\n\x04\x64\x61ta\x18\x02 \x01(\x0c\x12\x0b\n\x03log\x18\x03 \x01(\t\x12\x0c\n\x04info\x18\x04 \x01(\t\x12\x11\n\tgasWanted\x18\x05 \x01(\x03\x12\x0f\n\x07gasUsed\x18\x06 \x01(\x03\x12\x1b\n\x06\x65vents\x18\x07 \x03(\x0b\x32\x0b.vega.Event\x12\x11\n\tcodespace\x18\x08 \x01(\t\"?\n\x05\x45vent\x12\x0c\n\x04type\x18\x01 \x01(\t\x12(\n\nattributes\x18\x02 \x03(\x0b\x32\x14.vega.EventAttribute\";\n\x0e\x45ventAttribute\x12\x0b\n\x03key\x18\x01 \x01(\x0c\x12\r\n\x05value\x18\x02 \x01(\x0c\x12\r\n\x05index\x18\x03 \x01(\x08\"B\n\x0fValidatorUpdate\x12 \n\x07pub_key\x18\x01 \x01(\x0b\x32\x0f.vega.PublicKey\x12\r\n\x05power\x18\x02 \x01(\x03\"\xab\x01\n\x0f\x43onsensusParams\x12 \n\x05\x62lock\x18\x01 \x01(\x0b\x32\x11.vega.BlockParams\x12&\n\x08\x65vidence\x18\x02 \x01(\x0b\x32\x14.vega.EvidenceParams\x12(\n\tvalidator\x18\x03 \x01(\x0b\x32\x15.vega.ValidatorParams\x12$\n\x07version\x18\x04 \x01(\x0b\x32\x13.vega.VersionParams\"/\n\x0b\x42lockParams\x12\x10\n\x08maxBytes\x18\x01 \x01(\x03\x12\x0e\n\x06maxGas\x18\x02 \x01(\x03\"\x88\x01\n\x08\x45vidence\x12 \n\x04type\x18\x01 \x01(\x0e\x32\x12.vega.EvidenceType\x12\"\n\tvalidator\x18\x02 \x01(\x0b\x32\x0f.vega.Validator\x12\x0e\n\x06height\x18\x03 \x01(\x03\x12\x0c\n\x04time\x18\x04 \x01(\x03\x12\x18\n\x10totalVotingPower\x18\x05 \x01(\x03\"+\n\tValidator\x12\x0f\n\x07\x61\x64\x64ress\x18\x01 \x01(\x0c\x12\r\n\x05power\x18\x03 \x01(\x03\">\n\x0eLastCommitInfo\x12\r\n\x05round\x18\x01 \x01(\x05\x12\x1d\n\x05votes\x18\x02 \x03(\x0b\x32\x0e.vega.VoteInfo\"G\n\x08VoteInfo\x12\"\n\tvalidator\x18\x01 \x01(\x0b\x32\x0f.vega.Validator\x12\x17\n\x0fsignedLastBlock\x18\x02 \x01(\x08\"R\n\x0e\x45videnceParams\x12\x17\n\x0fmaxAgeNumBlocks\x18\x01 \x01(\x03\x12\x16\n\x0emaxAgeDuration\x18\x02 \x01(\x03\x12\x0f\n\x07max_num\x18\x03 \x01(\r\"&\n\x0fValidatorParams\x12\x13\n\x0bpubKeyTypes\x18\x01 \x03(\t\"#\n\rVersionParams\x12\x12\n\nappVersion\x18\x01 \x01(\x04\"7\n\x06Header\x12\x0f\n\x07\x63hainId\x18\x01 \x01(\t\x12\x0e\n\x06height\x18\x02 \x01(\x03\x12\x0c\n\x04time\x18\x03 \x01(\x03\"%\n\tPublicKey\x12\x11\n\x07\x65\x64\x32\x35\x35\x31\x39\x18\x01 \x01(\x0cH\x00\x42\x05\n\x03sum*H\n\x0c\x45videnceType\x12\x0b\n\x07UNKNOWN\x10\x00\x12\x12\n\x0e\x44UPLICATE_VOTE\x10\x01\x12\x17\n\x13LIGHT_CLIENT_ATTACK\x10\x02\x42\x1eZ\x1c\x63ode.vegaprotocol.io/vega/tmb\x06proto3'
 )
 
 _EVIDENCETYPE = _descriptor.EnumDescriptor(
   name='EvidenceType',
-  full_name='tm.EvidenceType',
+  full_name='vega.EvidenceType',
   filename=None,
   file=DESCRIPTOR,
   create_key=_descriptor._internal_create_key,
@@ -48,8 +48,8 @@ _EVIDENCETYPE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=2049,
-  serialized_end=2121,
+  serialized_start=2062,
+  serialized_end=2134,
 )
 _sym_db.RegisterEnumDescriptor(_EVIDENCETYPE)
 
@@ -62,49 +62,49 @@ LIGHT_CLIENT_ATTACK = 2
 
 _TMEVENT = _descriptor.Descriptor(
   name='TmEvent',
-  full_name='tm.TmEvent',
+  full_name='vega.TmEvent',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='req_init_chain', full_name='tm.TmEvent.req_init_chain', index=0,
+      name='reqInitChain', full_name='vega.TmEvent.reqInitChain', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='res_init_chain', full_name='tm.TmEvent.res_init_chain', index=1,
+      name='resInitChain', full_name='vega.TmEvent.resInitChain', index=1,
       number=2, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='req_deliver_tx', full_name='tm.TmEvent.req_deliver_tx', index=2,
+      name='reqDeliverTx', full_name='vega.TmEvent.reqDeliverTx', index=2,
       number=3, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='res_deliver_tx', full_name='tm.TmEvent.res_deliver_tx', index=3,
+      name='resDeliverTx', full_name='vega.TmEvent.resDeliverTx', index=3,
       number=4, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='req_begin_block', full_name='tm.TmEvent.req_begin_block', index=4,
+      name='reqBeginBlock', full_name='vega.TmEvent.reqBeginBlock', index=4,
       number=5, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='res_begin_block', full_name='tm.TmEvent.res_begin_block', index=5,
+      name='resBeginBlock', full_name='vega.TmEvent.resBeginBlock', index=5,
       number=6, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -122,61 +122,61 @@ _TMEVENT = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
     _descriptor.OneofDescriptor(
-      name='action', full_name='tm.TmEvent.action',
+      name='Action', full_name='vega.TmEvent.Action',
       index=0, containing_type=None,
       create_key=_descriptor._internal_create_key,
     fields=[]),
   ],
-  serialized_start=30,
-  serialized_end=344,
+  serialized_start=32,
+  serialized_end=346,
 )
 
 
 _REQUESTINITCHAIN = _descriptor.Descriptor(
   name='RequestInitChain',
-  full_name='tm.RequestInitChain',
+  full_name='vega.RequestInitChain',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='time', full_name='tm.RequestInitChain.time', index=0,
+      name='time', full_name='vega.RequestInitChain.time', index=0,
       number=1, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='chain_id', full_name='tm.RequestInitChain.chain_id', index=1,
+      name='chainID', full_name='vega.RequestInitChain.chainID', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='consensus_params', full_name='tm.RequestInitChain.consensus_params', index=2,
+      name='consensusParams', full_name='vega.RequestInitChain.consensusParams', index=2,
       number=3, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='validators', full_name='tm.RequestInitChain.validators', index=3,
+      name='validators', full_name='vega.RequestInitChain.validators', index=3,
       number=4, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='app_state_bytes', full_name='tm.RequestInitChain.app_state_bytes', index=4,
+      name='appStateBytes', full_name='vega.RequestInitChain.appStateBytes', index=4,
       number=5, type=12, cpp_type=9, label=1,
       has_default_value=False, default_value=b"",
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='initial_height', full_name='tm.RequestInitChain.initial_height', index=5,
+      name='initialHeight', full_name='vega.RequestInitChain.initialHeight', index=5,
       number=6, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -194,42 +194,42 @@ _REQUESTINITCHAIN = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=347,
-  serialized_end=534,
+  serialized_start=349,
+  serialized_end=535,
 )
 
 
 _REQUESTBEGINBLOCK = _descriptor.Descriptor(
   name='RequestBeginBlock',
-  full_name='tm.RequestBeginBlock',
+  full_name='vega.RequestBeginBlock',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='hash', full_name='tm.RequestBeginBlock.hash', index=0,
+      name='hash', full_name='vega.RequestBeginBlock.hash', index=0,
       number=1, type=12, cpp_type=9, label=1,
       has_default_value=False, default_value=b"",
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='header', full_name='tm.RequestBeginBlock.header', index=1,
+      name='header', full_name='vega.RequestBeginBlock.header', index=1,
       number=2, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='last_commit_info', full_name='tm.RequestBeginBlock.last_commit_info', index=2,
+      name='lastCommitInfo', full_name='vega.RequestBeginBlock.lastCommitInfo', index=2,
       number=3, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='byzantine_validators', full_name='tm.RequestBeginBlock.byzantine_validators', index=3,
+      name='byzantineValidators', full_name='vega.RequestBeginBlock.byzantineValidators', index=3,
       number=4, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -247,21 +247,21 @@ _REQUESTBEGINBLOCK = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=537,
-  serialized_end=688,
+  serialized_start=538,
+  serialized_end=692,
 )
 
 
 _REQUESTDELIVERTX = _descriptor.Descriptor(
   name='RequestDeliverTx',
-  full_name='tm.RequestDeliverTx',
+  full_name='vega.RequestDeliverTx',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='tx', full_name='tm.RequestDeliverTx.tx', index=0,
+      name='tx', full_name='vega.RequestDeliverTx.tx', index=0,
       number=1, type=12, cpp_type=9, label=1,
       has_default_value=False, default_value=b"",
       message_type=None, enum_type=None, containing_type=None,
@@ -279,35 +279,35 @@ _REQUESTDELIVERTX = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=690,
-  serialized_end=720,
+  serialized_start=694,
+  serialized_end=724,
 )
 
 
 _RESPONSEINITCHAIN = _descriptor.Descriptor(
   name='ResponseInitChain',
-  full_name='tm.ResponseInitChain',
+  full_name='vega.ResponseInitChain',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='consensus_params', full_name='tm.ResponseInitChain.consensus_params', index=0,
+      name='consensusParams', full_name='vega.ResponseInitChain.consensusParams', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='validators', full_name='tm.ResponseInitChain.validators', index=1,
+      name='validators', full_name='vega.ResponseInitChain.validators', index=1,
       number=2, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='app_hash', full_name='tm.ResponseInitChain.app_hash', index=2,
+      name='appHash', full_name='vega.ResponseInitChain.appHash', index=2,
       number=3, type=12, cpp_type=9, label=1,
       has_default_value=False, default_value=b"",
       message_type=None, enum_type=None, containing_type=None,
@@ -325,21 +325,21 @@ _RESPONSEINITCHAIN = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=722,
-  serialized_end=847,
+  serialized_start=726,
+  serialized_end=853,
 )
 
 
 _RESPONSEBEGINBLOCK = _descriptor.Descriptor(
   name='ResponseBeginBlock',
-  full_name='tm.ResponseBeginBlock',
+  full_name='vega.ResponseBeginBlock',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='events', full_name='tm.ResponseBeginBlock.events', index=0,
+      name='events', full_name='vega.ResponseBeginBlock.events', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -357,70 +357,70 @@ _RESPONSEBEGINBLOCK = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=849,
-  serialized_end=896,
+  serialized_start=855,
+  serialized_end=904,
 )
 
 
 _RESPONSEDELIVERTX = _descriptor.Descriptor(
   name='ResponseDeliverTx',
-  full_name='tm.ResponseDeliverTx',
+  full_name='vega.ResponseDeliverTx',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='code', full_name='tm.ResponseDeliverTx.code', index=0,
+      name='code', full_name='vega.ResponseDeliverTx.code', index=0,
       number=1, type=13, cpp_type=3, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='data', full_name='tm.ResponseDeliverTx.data', index=1,
+      name='data', full_name='vega.ResponseDeliverTx.data', index=1,
       number=2, type=12, cpp_type=9, label=1,
       has_default_value=False, default_value=b"",
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='log', full_name='tm.ResponseDeliverTx.log', index=2,
+      name='log', full_name='vega.ResponseDeliverTx.log', index=2,
       number=3, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='info', full_name='tm.ResponseDeliverTx.info', index=3,
+      name='info', full_name='vega.ResponseDeliverTx.info', index=3,
       number=4, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='gas_wanted', full_name='tm.ResponseDeliverTx.gas_wanted', index=4,
+      name='gasWanted', full_name='vega.ResponseDeliverTx.gasWanted', index=4,
       number=5, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='gas_used', full_name='tm.ResponseDeliverTx.gas_used', index=5,
+      name='gasUsed', full_name='vega.ResponseDeliverTx.gasUsed', index=5,
       number=6, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='events', full_name='tm.ResponseDeliverTx.events', index=6,
+      name='events', full_name='vega.ResponseDeliverTx.events', index=6,
       number=7, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='codespace', full_name='tm.ResponseDeliverTx.codespace', index=7,
+      name='codespace', full_name='vega.ResponseDeliverTx.codespace', index=7,
       number=8, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -438,28 +438,28 @@ _RESPONSEDELIVERTX = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=899,
-  serialized_end=1057,
+  serialized_start=907,
+  serialized_end=1065,
 )
 
 
 _EVENT = _descriptor.Descriptor(
   name='Event',
-  full_name='tm.Event',
+  full_name='vega.Event',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='type', full_name='tm.Event.type', index=0,
+      name='type', full_name='vega.Event.type', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='attributes', full_name='tm.Event.attributes', index=1,
+      name='attributes', full_name='vega.Event.attributes', index=1,
       number=2, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -477,35 +477,35 @@ _EVENT = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1059,
-  serialized_end=1120,
+  serialized_start=1067,
+  serialized_end=1130,
 )
 
 
 _EVENTATTRIBUTE = _descriptor.Descriptor(
   name='EventAttribute',
-  full_name='tm.EventAttribute',
+  full_name='vega.EventAttribute',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='key', full_name='tm.EventAttribute.key', index=0,
+      name='key', full_name='vega.EventAttribute.key', index=0,
       number=1, type=12, cpp_type=9, label=1,
       has_default_value=False, default_value=b"",
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='value', full_name='tm.EventAttribute.value', index=1,
+      name='value', full_name='vega.EventAttribute.value', index=1,
       number=2, type=12, cpp_type=9, label=1,
       has_default_value=False, default_value=b"",
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='index', full_name='tm.EventAttribute.index', index=2,
+      name='index', full_name='vega.EventAttribute.index', index=2,
       number=3, type=8, cpp_type=7, label=1,
       has_default_value=False, default_value=False,
       message_type=None, enum_type=None, containing_type=None,
@@ -523,28 +523,28 @@ _EVENTATTRIBUTE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1122,
-  serialized_end=1181,
+  serialized_start=1132,
+  serialized_end=1191,
 )
 
 
 _VALIDATORUPDATE = _descriptor.Descriptor(
   name='ValidatorUpdate',
-  full_name='tm.ValidatorUpdate',
+  full_name='vega.ValidatorUpdate',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='pub_key', full_name='tm.ValidatorUpdate.pub_key', index=0,
+      name='pub_key', full_name='vega.ValidatorUpdate.pub_key', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='power', full_name='tm.ValidatorUpdate.power', index=1,
+      name='power', full_name='vega.ValidatorUpdate.power', index=1,
       number=2, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -562,42 +562,42 @@ _VALIDATORUPDATE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1183,
-  serialized_end=1247,
+  serialized_start=1193,
+  serialized_end=1259,
 )
 
 
 _CONSENSUSPARAMS = _descriptor.Descriptor(
   name='ConsensusParams',
-  full_name='tm.ConsensusParams',
+  full_name='vega.ConsensusParams',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='block', full_name='tm.ConsensusParams.block', index=0,
+      name='block', full_name='vega.ConsensusParams.block', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='evidence', full_name='tm.ConsensusParams.evidence', index=1,
+      name='evidence', full_name='vega.ConsensusParams.evidence', index=1,
       number=2, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='validator', full_name='tm.ConsensusParams.validator', index=2,
+      name='validator', full_name='vega.ConsensusParams.validator', index=2,
       number=3, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='version', full_name='tm.ConsensusParams.version', index=3,
+      name='version', full_name='vega.ConsensusParams.version', index=3,
       number=4, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -615,28 +615,28 @@ _CONSENSUSPARAMS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1250,
-  serialized_end=1413,
+  serialized_start=1262,
+  serialized_end=1433,
 )
 
 
 _BLOCKPARAMS = _descriptor.Descriptor(
   name='BlockParams',
-  full_name='tm.BlockParams',
+  full_name='vega.BlockParams',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='max_bytes', full_name='tm.BlockParams.max_bytes', index=0,
+      name='maxBytes', full_name='vega.BlockParams.maxBytes', index=0,
       number=1, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='max_gas', full_name='tm.BlockParams.max_gas', index=1,
+      name='maxGas', full_name='vega.BlockParams.maxGas', index=1,
       number=2, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -654,49 +654,49 @@ _BLOCKPARAMS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1415,
-  serialized_end=1464,
+  serialized_start=1435,
+  serialized_end=1482,
 )
 
 
 _EVIDENCE = _descriptor.Descriptor(
   name='Evidence',
-  full_name='tm.Evidence',
+  full_name='vega.Evidence',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='type', full_name='tm.Evidence.type', index=0,
+      name='type', full_name='vega.Evidence.type', index=0,
       number=1, type=14, cpp_type=8, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='validator', full_name='tm.Evidence.validator', index=1,
+      name='validator', full_name='vega.Evidence.validator', index=1,
       number=2, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='height', full_name='tm.Evidence.height', index=2,
+      name='height', full_name='vega.Evidence.height', index=2,
       number=3, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='time', full_name='tm.Evidence.time', index=3,
+      name='time', full_name='vega.Evidence.time', index=3,
       number=4, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='total_voting_power', full_name='tm.Evidence.total_voting_power', index=4,
+      name='totalVotingPower', full_name='vega.Evidence.totalVotingPower', index=4,
       number=5, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -714,28 +714,28 @@ _EVIDENCE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1467,
-  serialized_end=1601,
+  serialized_start=1485,
+  serialized_end=1621,
 )
 
 
 _VALIDATOR = _descriptor.Descriptor(
   name='Validator',
-  full_name='tm.Validator',
+  full_name='vega.Validator',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='address', full_name='tm.Validator.address', index=0,
+      name='address', full_name='vega.Validator.address', index=0,
       number=1, type=12, cpp_type=9, label=1,
       has_default_value=False, default_value=b"",
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='power', full_name='tm.Validator.power', index=1,
+      name='power', full_name='vega.Validator.power', index=1,
       number=3, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -753,28 +753,28 @@ _VALIDATOR = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1603,
-  serialized_end=1646,
+  serialized_start=1623,
+  serialized_end=1666,
 )
 
 
 _LASTCOMMITINFO = _descriptor.Descriptor(
   name='LastCommitInfo',
-  full_name='tm.LastCommitInfo',
+  full_name='vega.LastCommitInfo',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='round', full_name='tm.LastCommitInfo.round', index=0,
+      name='round', full_name='vega.LastCommitInfo.round', index=0,
       number=1, type=5, cpp_type=1, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='votes', full_name='tm.LastCommitInfo.votes', index=1,
+      name='votes', full_name='vega.LastCommitInfo.votes', index=1,
       number=2, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -792,28 +792,28 @@ _LASTCOMMITINFO = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1648,
-  serialized_end=1708,
+  serialized_start=1668,
+  serialized_end=1730,
 )
 
 
 _VOTEINFO = _descriptor.Descriptor(
   name='VoteInfo',
-  full_name='tm.VoteInfo',
+  full_name='vega.VoteInfo',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='validator', full_name='tm.VoteInfo.validator', index=0,
+      name='validator', full_name='vega.VoteInfo.validator', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='signed_last_block', full_name='tm.VoteInfo.signed_last_block', index=1,
+      name='signedLastBlock', full_name='vega.VoteInfo.signedLastBlock', index=1,
       number=2, type=8, cpp_type=7, label=1,
       has_default_value=False, default_value=False,
       message_type=None, enum_type=None, containing_type=None,
@@ -831,35 +831,35 @@ _VOTEINFO = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1710,
-  serialized_end=1781,
+  serialized_start=1732,
+  serialized_end=1803,
 )
 
 
 _EVIDENCEPARAMS = _descriptor.Descriptor(
   name='EvidenceParams',
-  full_name='tm.EvidenceParams',
+  full_name='vega.EvidenceParams',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='max_age_num_blocks', full_name='tm.EvidenceParams.max_age_num_blocks', index=0,
+      name='maxAgeNumBlocks', full_name='vega.EvidenceParams.maxAgeNumBlocks', index=0,
       number=1, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='max_age_duration', full_name='tm.EvidenceParams.max_age_duration', index=1,
+      name='maxAgeDuration', full_name='vega.EvidenceParams.maxAgeDuration', index=1,
       number=2, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='max_num', full_name='tm.EvidenceParams.max_num', index=2,
+      name='max_num', full_name='vega.EvidenceParams.max_num', index=2,
       number=3, type=13, cpp_type=3, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -877,21 +877,21 @@ _EVIDENCEPARAMS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1783,
-  serialized_end=1870,
+  serialized_start=1805,
+  serialized_end=1887,
 )
 
 
 _VALIDATORPARAMS = _descriptor.Descriptor(
   name='ValidatorParams',
-  full_name='tm.ValidatorParams',
+  full_name='vega.ValidatorParams',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='pub_key_types', full_name='tm.ValidatorParams.pub_key_types', index=0,
+      name='pubKeyTypes', full_name='vega.ValidatorParams.pubKeyTypes', index=0,
       number=1, type=9, cpp_type=9, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -909,21 +909,21 @@ _VALIDATORPARAMS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1872,
-  serialized_end=1912,
+  serialized_start=1889,
+  serialized_end=1927,
 )
 
 
 _VERSIONPARAMS = _descriptor.Descriptor(
   name='VersionParams',
-  full_name='tm.VersionParams',
+  full_name='vega.VersionParams',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='app_version', full_name='tm.VersionParams.app_version', index=0,
+      name='appVersion', full_name='vega.VersionParams.appVersion', index=0,
       number=1, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -941,35 +941,35 @@ _VERSIONPARAMS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1914,
-  serialized_end=1950,
+  serialized_start=1929,
+  serialized_end=1964,
 )
 
 
 _HEADER = _descriptor.Descriptor(
   name='Header',
-  full_name='tm.Header',
+  full_name='vega.Header',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='chain_id', full_name='tm.Header.chain_id', index=0,
+      name='chainId', full_name='vega.Header.chainId', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='height', full_name='tm.Header.height', index=1,
+      name='height', full_name='vega.Header.height', index=1,
       number=2, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='time', full_name='tm.Header.time', index=2,
+      name='time', full_name='vega.Header.time', index=2,
       number=3, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -987,21 +987,21 @@ _HEADER = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1952,
-  serialized_end=2008,
+  serialized_start=1966,
+  serialized_end=2021,
 )
 
 
 _PUBLICKEY = _descriptor.Descriptor(
   name='PublicKey',
-  full_name='tm.PublicKey',
+  full_name='vega.PublicKey',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='ed25519', full_name='tm.PublicKey.ed25519', index=0,
+      name='ed25519', full_name='vega.PublicKey.ed25519', index=0,
       number=1, type=12, cpp_type=9, label=1,
       has_default_value=False, default_value=b"",
       message_type=None, enum_type=None, containing_type=None,
@@ -1019,45 +1019,45 @@ _PUBLICKEY = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
     _descriptor.OneofDescriptor(
-      name='sum', full_name='tm.PublicKey.sum',
+      name='sum', full_name='vega.PublicKey.sum',
       index=0, containing_type=None,
       create_key=_descriptor._internal_create_key,
     fields=[]),
   ],
-  serialized_start=2010,
-  serialized_end=2047,
+  serialized_start=2023,
+  serialized_end=2060,
 )
 
-_TMEVENT.fields_by_name['req_init_chain'].message_type = _REQUESTINITCHAIN
-_TMEVENT.fields_by_name['res_init_chain'].message_type = _RESPONSEINITCHAIN
-_TMEVENT.fields_by_name['req_deliver_tx'].message_type = _REQUESTDELIVERTX
-_TMEVENT.fields_by_name['res_deliver_tx'].message_type = _RESPONSEDELIVERTX
-_TMEVENT.fields_by_name['req_begin_block'].message_type = _REQUESTBEGINBLOCK
-_TMEVENT.fields_by_name['res_begin_block'].message_type = _RESPONSEBEGINBLOCK
-_TMEVENT.oneofs_by_name['action'].fields.append(
-  _TMEVENT.fields_by_name['req_init_chain'])
-_TMEVENT.fields_by_name['req_init_chain'].containing_oneof = _TMEVENT.oneofs_by_name['action']
-_TMEVENT.oneofs_by_name['action'].fields.append(
-  _TMEVENT.fields_by_name['res_init_chain'])
-_TMEVENT.fields_by_name['res_init_chain'].containing_oneof = _TMEVENT.oneofs_by_name['action']
-_TMEVENT.oneofs_by_name['action'].fields.append(
-  _TMEVENT.fields_by_name['req_deliver_tx'])
-_TMEVENT.fields_by_name['req_deliver_tx'].containing_oneof = _TMEVENT.oneofs_by_name['action']
-_TMEVENT.oneofs_by_name['action'].fields.append(
-  _TMEVENT.fields_by_name['res_deliver_tx'])
-_TMEVENT.fields_by_name['res_deliver_tx'].containing_oneof = _TMEVENT.oneofs_by_name['action']
-_TMEVENT.oneofs_by_name['action'].fields.append(
-  _TMEVENT.fields_by_name['req_begin_block'])
-_TMEVENT.fields_by_name['req_begin_block'].containing_oneof = _TMEVENT.oneofs_by_name['action']
-_TMEVENT.oneofs_by_name['action'].fields.append(
-  _TMEVENT.fields_by_name['res_begin_block'])
-_TMEVENT.fields_by_name['res_begin_block'].containing_oneof = _TMEVENT.oneofs_by_name['action']
-_REQUESTINITCHAIN.fields_by_name['consensus_params'].message_type = _CONSENSUSPARAMS
+_TMEVENT.fields_by_name['reqInitChain'].message_type = _REQUESTINITCHAIN
+_TMEVENT.fields_by_name['resInitChain'].message_type = _RESPONSEINITCHAIN
+_TMEVENT.fields_by_name['reqDeliverTx'].message_type = _REQUESTDELIVERTX
+_TMEVENT.fields_by_name['resDeliverTx'].message_type = _RESPONSEDELIVERTX
+_TMEVENT.fields_by_name['reqBeginBlock'].message_type = _REQUESTBEGINBLOCK
+_TMEVENT.fields_by_name['resBeginBlock'].message_type = _RESPONSEBEGINBLOCK
+_TMEVENT.oneofs_by_name['Action'].fields.append(
+  _TMEVENT.fields_by_name['reqInitChain'])
+_TMEVENT.fields_by_name['reqInitChain'].containing_oneof = _TMEVENT.oneofs_by_name['Action']
+_TMEVENT.oneofs_by_name['Action'].fields.append(
+  _TMEVENT.fields_by_name['resInitChain'])
+_TMEVENT.fields_by_name['resInitChain'].containing_oneof = _TMEVENT.oneofs_by_name['Action']
+_TMEVENT.oneofs_by_name['Action'].fields.append(
+  _TMEVENT.fields_by_name['reqDeliverTx'])
+_TMEVENT.fields_by_name['reqDeliverTx'].containing_oneof = _TMEVENT.oneofs_by_name['Action']
+_TMEVENT.oneofs_by_name['Action'].fields.append(
+  _TMEVENT.fields_by_name['resDeliverTx'])
+_TMEVENT.fields_by_name['resDeliverTx'].containing_oneof = _TMEVENT.oneofs_by_name['Action']
+_TMEVENT.oneofs_by_name['Action'].fields.append(
+  _TMEVENT.fields_by_name['reqBeginBlock'])
+_TMEVENT.fields_by_name['reqBeginBlock'].containing_oneof = _TMEVENT.oneofs_by_name['Action']
+_TMEVENT.oneofs_by_name['Action'].fields.append(
+  _TMEVENT.fields_by_name['resBeginBlock'])
+_TMEVENT.fields_by_name['resBeginBlock'].containing_oneof = _TMEVENT.oneofs_by_name['Action']
+_REQUESTINITCHAIN.fields_by_name['consensusParams'].message_type = _CONSENSUSPARAMS
 _REQUESTINITCHAIN.fields_by_name['validators'].message_type = _VALIDATORUPDATE
 _REQUESTBEGINBLOCK.fields_by_name['header'].message_type = _HEADER
-_REQUESTBEGINBLOCK.fields_by_name['last_commit_info'].message_type = _LASTCOMMITINFO
-_REQUESTBEGINBLOCK.fields_by_name['byzantine_validators'].message_type = _EVIDENCE
-_RESPONSEINITCHAIN.fields_by_name['consensus_params'].message_type = _CONSENSUSPARAMS
+_REQUESTBEGINBLOCK.fields_by_name['lastCommitInfo'].message_type = _LASTCOMMITINFO
+_REQUESTBEGINBLOCK.fields_by_name['byzantineValidators'].message_type = _EVIDENCE
+_RESPONSEINITCHAIN.fields_by_name['consensusParams'].message_type = _CONSENSUSPARAMS
 _RESPONSEINITCHAIN.fields_by_name['validators'].message_type = _VALIDATORUPDATE
 _RESPONSEBEGINBLOCK.fields_by_name['events'].message_type = _EVENT
 _RESPONSEDELIVERTX.fields_by_name['events'].message_type = _EVENT
@@ -1101,147 +1101,147 @@ _sym_db.RegisterFileDescriptor(DESCRIPTOR)
 TmEvent = _reflection.GeneratedProtocolMessageType('TmEvent', (_message.Message,), {
   'DESCRIPTOR' : _TMEVENT,
   '__module__' : 'proto.tm.replay_pb2'
-  # @@protoc_insertion_point(class_scope:tm.TmEvent)
+  # @@protoc_insertion_point(class_scope:vega.TmEvent)
   })
 _sym_db.RegisterMessage(TmEvent)
 
 RequestInitChain = _reflection.GeneratedProtocolMessageType('RequestInitChain', (_message.Message,), {
   'DESCRIPTOR' : _REQUESTINITCHAIN,
   '__module__' : 'proto.tm.replay_pb2'
-  # @@protoc_insertion_point(class_scope:tm.RequestInitChain)
+  # @@protoc_insertion_point(class_scope:vega.RequestInitChain)
   })
 _sym_db.RegisterMessage(RequestInitChain)
 
 RequestBeginBlock = _reflection.GeneratedProtocolMessageType('RequestBeginBlock', (_message.Message,), {
   'DESCRIPTOR' : _REQUESTBEGINBLOCK,
   '__module__' : 'proto.tm.replay_pb2'
-  # @@protoc_insertion_point(class_scope:tm.RequestBeginBlock)
+  # @@protoc_insertion_point(class_scope:vega.RequestBeginBlock)
   })
 _sym_db.RegisterMessage(RequestBeginBlock)
 
 RequestDeliverTx = _reflection.GeneratedProtocolMessageType('RequestDeliverTx', (_message.Message,), {
   'DESCRIPTOR' : _REQUESTDELIVERTX,
   '__module__' : 'proto.tm.replay_pb2'
-  # @@protoc_insertion_point(class_scope:tm.RequestDeliverTx)
+  # @@protoc_insertion_point(class_scope:vega.RequestDeliverTx)
   })
 _sym_db.RegisterMessage(RequestDeliverTx)
 
 ResponseInitChain = _reflection.GeneratedProtocolMessageType('ResponseInitChain', (_message.Message,), {
   'DESCRIPTOR' : _RESPONSEINITCHAIN,
   '__module__' : 'proto.tm.replay_pb2'
-  # @@protoc_insertion_point(class_scope:tm.ResponseInitChain)
+  # @@protoc_insertion_point(class_scope:vega.ResponseInitChain)
   })
 _sym_db.RegisterMessage(ResponseInitChain)
 
 ResponseBeginBlock = _reflection.GeneratedProtocolMessageType('ResponseBeginBlock', (_message.Message,), {
   'DESCRIPTOR' : _RESPONSEBEGINBLOCK,
   '__module__' : 'proto.tm.replay_pb2'
-  # @@protoc_insertion_point(class_scope:tm.ResponseBeginBlock)
+  # @@protoc_insertion_point(class_scope:vega.ResponseBeginBlock)
   })
 _sym_db.RegisterMessage(ResponseBeginBlock)
 
 ResponseDeliverTx = _reflection.GeneratedProtocolMessageType('ResponseDeliverTx', (_message.Message,), {
   'DESCRIPTOR' : _RESPONSEDELIVERTX,
   '__module__' : 'proto.tm.replay_pb2'
-  # @@protoc_insertion_point(class_scope:tm.ResponseDeliverTx)
+  # @@protoc_insertion_point(class_scope:vega.ResponseDeliverTx)
   })
 _sym_db.RegisterMessage(ResponseDeliverTx)
 
 Event = _reflection.GeneratedProtocolMessageType('Event', (_message.Message,), {
   'DESCRIPTOR' : _EVENT,
   '__module__' : 'proto.tm.replay_pb2'
-  # @@protoc_insertion_point(class_scope:tm.Event)
+  # @@protoc_insertion_point(class_scope:vega.Event)
   })
 _sym_db.RegisterMessage(Event)
 
 EventAttribute = _reflection.GeneratedProtocolMessageType('EventAttribute', (_message.Message,), {
   'DESCRIPTOR' : _EVENTATTRIBUTE,
   '__module__' : 'proto.tm.replay_pb2'
-  # @@protoc_insertion_point(class_scope:tm.EventAttribute)
+  # @@protoc_insertion_point(class_scope:vega.EventAttribute)
   })
 _sym_db.RegisterMessage(EventAttribute)
 
 ValidatorUpdate = _reflection.GeneratedProtocolMessageType('ValidatorUpdate', (_message.Message,), {
   'DESCRIPTOR' : _VALIDATORUPDATE,
   '__module__' : 'proto.tm.replay_pb2'
-  # @@protoc_insertion_point(class_scope:tm.ValidatorUpdate)
+  # @@protoc_insertion_point(class_scope:vega.ValidatorUpdate)
   })
 _sym_db.RegisterMessage(ValidatorUpdate)
 
 ConsensusParams = _reflection.GeneratedProtocolMessageType('ConsensusParams', (_message.Message,), {
   'DESCRIPTOR' : _CONSENSUSPARAMS,
   '__module__' : 'proto.tm.replay_pb2'
-  # @@protoc_insertion_point(class_scope:tm.ConsensusParams)
+  # @@protoc_insertion_point(class_scope:vega.ConsensusParams)
   })
 _sym_db.RegisterMessage(ConsensusParams)
 
 BlockParams = _reflection.GeneratedProtocolMessageType('BlockParams', (_message.Message,), {
   'DESCRIPTOR' : _BLOCKPARAMS,
   '__module__' : 'proto.tm.replay_pb2'
-  # @@protoc_insertion_point(class_scope:tm.BlockParams)
+  # @@protoc_insertion_point(class_scope:vega.BlockParams)
   })
 _sym_db.RegisterMessage(BlockParams)
 
 Evidence = _reflection.GeneratedProtocolMessageType('Evidence', (_message.Message,), {
   'DESCRIPTOR' : _EVIDENCE,
   '__module__' : 'proto.tm.replay_pb2'
-  # @@protoc_insertion_point(class_scope:tm.Evidence)
+  # @@protoc_insertion_point(class_scope:vega.Evidence)
   })
 _sym_db.RegisterMessage(Evidence)
 
 Validator = _reflection.GeneratedProtocolMessageType('Validator', (_message.Message,), {
   'DESCRIPTOR' : _VALIDATOR,
   '__module__' : 'proto.tm.replay_pb2'
-  # @@protoc_insertion_point(class_scope:tm.Validator)
+  # @@protoc_insertion_point(class_scope:vega.Validator)
   })
 _sym_db.RegisterMessage(Validator)
 
 LastCommitInfo = _reflection.GeneratedProtocolMessageType('LastCommitInfo', (_message.Message,), {
   'DESCRIPTOR' : _LASTCOMMITINFO,
   '__module__' : 'proto.tm.replay_pb2'
-  # @@protoc_insertion_point(class_scope:tm.LastCommitInfo)
+  # @@protoc_insertion_point(class_scope:vega.LastCommitInfo)
   })
 _sym_db.RegisterMessage(LastCommitInfo)
 
 VoteInfo = _reflection.GeneratedProtocolMessageType('VoteInfo', (_message.Message,), {
   'DESCRIPTOR' : _VOTEINFO,
   '__module__' : 'proto.tm.replay_pb2'
-  # @@protoc_insertion_point(class_scope:tm.VoteInfo)
+  # @@protoc_insertion_point(class_scope:vega.VoteInfo)
   })
 _sym_db.RegisterMessage(VoteInfo)
 
 EvidenceParams = _reflection.GeneratedProtocolMessageType('EvidenceParams', (_message.Message,), {
   'DESCRIPTOR' : _EVIDENCEPARAMS,
   '__module__' : 'proto.tm.replay_pb2'
-  # @@protoc_insertion_point(class_scope:tm.EvidenceParams)
+  # @@protoc_insertion_point(class_scope:vega.EvidenceParams)
   })
 _sym_db.RegisterMessage(EvidenceParams)
 
 ValidatorParams = _reflection.GeneratedProtocolMessageType('ValidatorParams', (_message.Message,), {
   'DESCRIPTOR' : _VALIDATORPARAMS,
   '__module__' : 'proto.tm.replay_pb2'
-  # @@protoc_insertion_point(class_scope:tm.ValidatorParams)
+  # @@protoc_insertion_point(class_scope:vega.ValidatorParams)
   })
 _sym_db.RegisterMessage(ValidatorParams)
 
 VersionParams = _reflection.GeneratedProtocolMessageType('VersionParams', (_message.Message,), {
   'DESCRIPTOR' : _VERSIONPARAMS,
   '__module__' : 'proto.tm.replay_pb2'
-  # @@protoc_insertion_point(class_scope:tm.VersionParams)
+  # @@protoc_insertion_point(class_scope:vega.VersionParams)
   })
 _sym_db.RegisterMessage(VersionParams)
 
 Header = _reflection.GeneratedProtocolMessageType('Header', (_message.Message,), {
   'DESCRIPTOR' : _HEADER,
   '__module__' : 'proto.tm.replay_pb2'
-  # @@protoc_insertion_point(class_scope:tm.Header)
+  # @@protoc_insertion_point(class_scope:vega.Header)
   })
 _sym_db.RegisterMessage(Header)
 
 PublicKey = _reflection.GeneratedProtocolMessageType('PublicKey', (_message.Message,), {
   'DESCRIPTOR' : _PUBLICKEY,
   '__module__' : 'proto.tm.replay_pb2'
-  # @@protoc_insertion_point(class_scope:tm.PublicKey)
+  # @@protoc_insertion_point(class_scope:vega.PublicKey)
   })
 _sym_db.RegisterMessage(PublicKey)
 

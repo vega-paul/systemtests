@@ -17,24 +17,25 @@ from .. import governance_pb2 as proto_dot_governance__pb2
 from .. import chain_events_pb2 as proto_dot_chain__events__pb2
 from .. import assets_pb2 as proto_dot_assets__pb2
 from .. import events_pb2 as proto_dot_events__pb2
+from google.protobuf import empty_pb2 as google_dot_protobuf_dot_empty__pb2
 from .. import mwitkow_goprotovalidators_validator_pb2 as github_dot_com_dot_mwitkow_dot_go__proto__validators_dot_validator__pb2
 
 
 DESCRIPTOR = _descriptor.FileDescriptor(
   name='proto/api/trading.proto',
-  package='api.v1',
+  package='api',
   syntax='proto3',
   serialized_options=b'Z#code.vegaprotocol.io/vega/proto/api',
   create_key=_descriptor._internal_create_key,
-  serialized_pb=b'\n\x17proto/api/trading.proto\x12\x06\x61pi.v1\x1a\x10proto/vega.proto\x1a\x13proto/markets.proto\x1a\x16proto/governance.proto\x1a\x18proto/chain_events.proto\x1a\x12proto/assets.proto\x1a\x12proto/events.proto\x1a\x36github.com/mwitkow/go-proto-validators/validator.proto\"_\n\x1aPropagateChainEventRequest\x12\x1d\n\x03\x65vt\x18\x01 \x01(\x0b\x32\x10.vega.ChainEvent\x12\x0f\n\x07pub_key\x18\x02 \x01(\t\x12\x11\n\tsignature\x18\x03 \x01(\x0c\".\n\x1bPropagateChainEventResponse\x12\x0f\n\x07success\x18\x01 \x01(\x08\"\xbd\x01\n\x18SubmitTransactionRequest\x12\x1e\n\x02tx\x18\x01 \x01(\x0b\x32\x12.vega.SignedBundle\x12\x33\n\x04type\x18\x02 \x01(\x0e\x32%.api.v1.SubmitTransactionRequest.Type\"L\n\x04Type\x12\x14\n\x10TYPE_UNSPECIFIED\x10\x00\x12\x0e\n\nTYPE_ASYNC\x10\x01\x12\r\n\tTYPE_SYNC\x10\x02\x12\x0f\n\x0bTYPE_COMMIT\x10\x03\",\n\x19SubmitTransactionResponse\x12\x0f\n\x07success\x18\x01 \x01(\x08\"D\n\x16PrepareWithdrawRequest\x12*\n\x08withdraw\x18\x01 \x01(\x0b\x32\x18.vega.WithdrawSubmission\"\'\n\x17PrepareWithdrawResponse\x12\x0c\n\x04\x62lob\x18\x01 \x01(\x0c\"=\n\x1aPrepareSubmitOrderResponse\x12\x0c\n\x04\x62lob\x18\x01 \x01(\x0c\x12\x11\n\tsubmit_id\x18\x02 \x01(\t\"*\n\x1aPrepareCancelOrderResponse\x12\x0c\n\x04\x62lob\x18\x01 \x01(\x0c\")\n\x19PrepareAmendOrderResponse\x12\x0c\n\x04\x62lob\x18\x01 \x01(\x0c\"F\n\x19PrepareSubmitOrderRequest\x12)\n\nsubmission\x18\x01 \x01(\x0b\x32\x15.vega.OrderSubmission\"J\n\x19PrepareCancelOrderRequest\x12-\n\x0c\x63\x61ncellation\x18\x01 \x01(\x0b\x32\x17.vega.OrderCancellation\"C\n\x18PrepareAmendOrderRequest\x12\'\n\tamendment\x18\x01 \x01(\x0b\x32\x14.vega.OrderAmendment\"\x0f\n\rAssetsRequest\"-\n\x0e\x41ssetsResponse\x12\x1b\n\x06\x61ssets\x18\x01 \x03(\x0b\x32\x0b.vega.Asset\"&\n\x10\x41ssetByIDRequest\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"/\n\x11\x41ssetByIDResponse\x12\x1a\n\x05\x61sset\x18\x01 \x01(\x0b\x32\x0b.vega.Asset\"7\n!GetNodeSignaturesAggregateRequest\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"M\n\"GetNodeSignaturesAggregateResponse\x12\'\n\nsignatures\x18\x01 \x03(\x0b\x32\x13.vega.NodeSignature\"<\n\x15OptionalProposalState\x12#\n\x05value\x18\x01 \x01(\x0e\x32\x14.vega.Proposal.State\"M\n\x13GetProposalsRequest\x12\x36\n\x0fselect_in_state\x18\x01 \x01(\x0b\x32\x1d.api.v1.OptionalProposalState\":\n\x14GetProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"n\n\x1aGetProposalsByPartyRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x36\n\x0fselect_in_state\x18\x02 \x01(\x0b\x32\x1d.api.v1.OptionalProposalState\"A\n\x1bGetProposalsByPartyResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"2\n\x16GetVotesByPartyRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"4\n\x17GetVotesByPartyResponse\x12\x19\n\x05votes\x18\x01 \x03(\x0b\x32\n.vega.Vote\"V\n\x1cGetNewMarketProposalsRequest\x12\x36\n\x0fselect_in_state\x18\x01 \x01(\x0b\x32\x1d.api.v1.OptionalProposalState\"C\n\x1dGetNewMarketProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"t\n\x1fGetUpdateMarketProposalsRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x36\n\x0fselect_in_state\x18\x02 \x01(\x0b\x32\x1d.api.v1.OptionalProposalState\"F\n GetUpdateMarketProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"^\n$GetNetworkParametersProposalsRequest\x12\x36\n\x0fselect_in_state\x18\x01 \x01(\x0b\x32\x1d.api.v1.OptionalProposalState\"K\n%GetNetworkParametersProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"U\n\x1bGetNewAssetProposalsRequest\x12\x36\n\x0fselect_in_state\x18\x01 \x01(\x0b\x32\x1d.api.v1.OptionalProposalState\"B\n\x1cGetNewAssetProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"5\n\x16GetProposalByIDRequest\x12\x1b\n\x0bproposal_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"=\n\x17GetProposalByIDResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x01(\x0b\x32\x14.vega.GovernanceData\":\n\x1dGetProposalByReferenceRequest\x12\x19\n\treference\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"D\n\x1eGetProposalByReferenceResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x01(\x0b\x32\x14.vega.GovernanceData\"\x1a\n\x18ObserveGovernanceRequest\"?\n\x19ObserveGovernanceResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x01(\x0b\x32\x14.vega.GovernanceData\"8\n\x1cObservePartyProposalsRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"C\n\x1dObservePartyProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x01(\x0b\x32\x14.vega.GovernanceData\":\n\x1bObserveProposalVotesRequest\x12\x1b\n\x0bproposal_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"8\n\x1cObserveProposalVotesResponse\x12\x18\n\x04vote\x18\x01 \x01(\x0b\x32\n.vega.Vote\"4\n\x18ObservePartyVotesRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"5\n\x19ObservePartyVotesResponse\x12\x18\n\x04vote\x18\x01 \x01(\x0b\x32\n.vega.Vote\"K\n\x1cMarginLevelsSubscribeRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x11\n\tmarket_id\x18\x02 \x01(\t\"J\n\x1dMarginLevelsSubscribeResponse\x12)\n\rmargin_levels\x18\x01 \x01(\x0b\x32\x12.vega.MarginLevels\"B\n\x13MarginLevelsRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x11\n\tmarket_id\x18\x02 \x01(\t\"A\n\x14MarginLevelsResponse\x12)\n\rmargin_levels\x18\x01 \x03(\x0b\x32\x12.vega.MarginLevels\"0\n\x1bMarketsDataSubscribeRequest\x12\x11\n\tmarket_id\x18\x01 \x01(\t\"E\n\x1cMarketsDataSubscribeResponse\x12%\n\x0bmarket_data\x18\x01 \x01(\x0b\x32\x10.vega.MarketData\"2\n\x15MarketDataByIDRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"?\n\x16MarketDataByIDResponse\x12%\n\x0bmarket_data\x18\x01 \x01(\x0b\x32\x10.vega.MarketData\"\x14\n\x12MarketsDataRequest\"=\n\x13MarketsDataResponse\x12&\n\x0cmarkets_data\x18\x01 \x03(\x0b\x32\x10.vega.MarketData\"-\n\x10LastTradeRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"/\n\x11LastTradeResponse\x12\x1a\n\x05trade\x18\x01 \x01(\x0b\x32\x0b.vega.Trade\".\n\x11MarketByIDRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"2\n\x12MarketByIDResponse\x12\x1c\n\x06market\x18\x01 \x01(\x0b\x32\x0c.vega.Market\",\n\x10PartyByIDRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"/\n\x11PartyByIDResponse\x12\x1a\n\x05party\x18\x01 \x01(\x0b\x32\x0b.vega.Party\"\x10\n\x0ePartiesRequest\"/\n\x0fPartiesResponse\x12\x1c\n\x07parties\x18\x01 \x03(\x0b\x32\x0b.vega.Party\"c\n\x14TradesByPartyRequest\x12\x10\n\x08party_id\x18\x01 \x01(\t\x12\x11\n\tmarket_id\x18\x02 \x01(\t\x12&\n\npagination\x18\x03 \x01(\x0b\x32\x12.api.v1.Pagination\"4\n\x15TradesByPartyResponse\x12\x1b\n\x06trades\x18\x01 \x03(\x0b\x32\x0b.vega.Trade\"(\n\x14TradesByOrderRequest\x12\x10\n\x08order_id\x18\x01 \x01(\t\"4\n\x15TradesByOrderResponse\x12\x1b\n\x06trades\x18\x01 \x03(\x0b\x32\x0b.vega.Trade\"o\n\x18\x41\x63\x63ountsSubscribeRequest\x12\x11\n\tmarket_id\x18\x01 \x01(\t\x12\x10\n\x08party_id\x18\x02 \x01(\t\x12\r\n\x05\x61sset\x18\x03 \x01(\t\x12\x1f\n\x04type\x18\x04 \x01(\x0e\x32\x11.vega.AccountType\";\n\x19\x41\x63\x63ountsSubscribeResponse\x12\x1e\n\x07\x61\x63\x63ount\x18\x01 \x01(\x0b\x32\r.vega.Account\"=\n\x16OrdersSubscribeRequest\x12\x11\n\tmarket_id\x18\x01 \x01(\t\x12\x10\n\x08party_id\x18\x02 \x01(\t\"=\n\x16TradesSubscribeRequest\x12\x11\n\tmarket_id\x18\x01 \x01(\t\x12\x10\n\x08party_id\x18\x02 \x01(\t\"V\n\x17\x43\x61ndlesSubscribeRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12 \n\x08interval\x18\x02 \x01(\x0e\x32\x0e.vega.Interval\"8\n\x18\x43\x61ndlesSubscribeResponse\x12\x1c\n\x06\x63\x61ndle\x18\x01 \x01(\x0b\x32\x0c.vega.Candle\"8\n\x1bMarketDepthSubscribeRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"G\n\x1cMarketDepthSubscribeResponse\x12\'\n\x0cmarket_depth\x18\x01 \x01(\x0b\x32\x11.vega.MarketDepth\"?\n\"MarketDepthUpdatesSubscribeRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"N\n#MarketDepthUpdatesSubscribeResponse\x12\'\n\x06update\x18\x01 \x01(\x0b\x32\x17.vega.MarketDepthUpdate\"@\n\x19PositionsSubscribeRequest\x12\x10\n\x08party_id\x18\x01 \x01(\t\x12\x11\n\tmarket_id\x18\x02 \x01(\t\">\n\x1aPositionsSubscribeResponse\x12 \n\x08position\x18\x01 \x01(\x0b\x32\x0e.vega.Position\"Z\n\x15OrdersByMarketRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12&\n\npagination\x18\x02 \x01(\x0b\x32\x12.api.v1.Pagination\"5\n\x16OrdersByMarketResponse\x12\x1b\n\x06orders\x18\x01 \x03(\x0b\x32\x0b.vega.Order\"X\n\x14OrdersByPartyRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12&\n\npagination\x18\x02 \x01(\x0b\x32\x12.api.v1.Pagination\"4\n\x15OrdersByPartyResponse\x12\x1b\n\x06orders\x18\x01 \x03(\x0b\x32\x0b.vega.Order\"P\n\x19OrderByMarketAndIDRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x18\n\x08order_id\x18\x02 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"8\n\x1aOrderByMarketAndIDResponse\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\"4\n\x17OrderByReferenceRequest\x12\x19\n\treference\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"6\n\x18OrderByReferenceResponse\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\"\x10\n\x0eMarketsRequest\"0\n\x0fMarketsResponse\x12\x1d\n\x07markets\x18\x01 \x03(\x0b\x32\x0c.vega.Market\"n\n\x0e\x43\x61ndlesRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x1f\n\x0fsince_timestamp\x18\x02 \x01(\x03\x42\x06\xe2\xdf\x1f\x02\x10\x00\x12 \n\x08interval\x18\x03 \x01(\x0e\x32\x0e.vega.Interval\"0\n\x0f\x43\x61ndlesResponse\x12\x1d\n\x07\x63\x61ndles\x18\x01 \x03(\x0b\x32\x0c.vega.Candle\"B\n\x12MarketDepthRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x11\n\tmax_depth\x18\x02 \x01(\x04\"\xa1\x01\n\x13MarketDepthResponse\x12\x11\n\tmarket_id\x18\x01 \x01(\t\x12\x1d\n\x03\x62uy\x18\x02 \x03(\x0b\x32\x10.vega.PriceLevel\x12\x1e\n\x04sell\x18\x03 \x03(\x0b\x32\x10.vega.PriceLevel\x12\x1f\n\nlast_trade\x18\x04 \x01(\x0b\x32\x0b.vega.Trade\x12\x17\n\x0fsequence_number\x18\x05 \x01(\x04\"Z\n\x15TradesByMarketRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12&\n\npagination\x18\x02 \x01(\x0b\x32\x12.api.v1.Pagination\"5\n\x16TradesByMarketResponse\x12\x1b\n\x06trades\x18\x01 \x03(\x0b\x32\x0b.vega.Trade\"F\n\x17PositionsByPartyRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x11\n\tmarket_id\x18\x02 \x01(\t\"=\n\x18PositionsByPartyResponse\x12!\n\tpositions\x18\x01 \x03(\x0b\x32\x0e.vega.Position\"\x14\n\x12GetVegaTimeRequest\"(\n\x13GetVegaTimeResponse\x12\x11\n\ttimestamp\x18\x01 \x01(\x03\"=\n\nPagination\x12\x0c\n\x04skip\x18\x01 \x01(\x04\x12\r\n\x05limit\x18\x02 \x01(\x04\x12\x12\n\ndescending\x18\x03 \x01(\x08\"6\n\x17OrdersSubscribeResponse\x12\x1b\n\x06orders\x18\x01 \x03(\x0b\x32\x0b.vega.Order\"6\n\x17TradesSubscribeResponse\x12\x1b\n\x06trades\x18\x01 \x03(\x0b\x32\x0b.vega.Trade\"#\n!TransferResponsesSubscribeRequest\"N\n\"TransferResponsesSubscribeResponse\x12(\n\x08response\x18\x01 \x01(\x0b\x32\x16.vega.TransferResponse\"k\n\x14PartyAccountsRequest\x12\x10\n\x08party_id\x18\x01 \x01(\t\x12\x11\n\tmarket_id\x18\x02 \x01(\t\x12\x1f\n\x04type\x18\x03 \x01(\x0e\x32\x11.vega.AccountType\x12\r\n\x05\x61sset\x18\x04 \x01(\t\"8\n\x15PartyAccountsResponse\x12\x1f\n\x08\x61\x63\x63ounts\x18\x01 \x03(\x0b\x32\r.vega.Account\"9\n\x15MarketAccountsRequest\x12\x11\n\tmarket_id\x18\x01 \x01(\t\x12\r\n\x05\x61sset\x18\x02 \x01(\t\"9\n\x16MarketAccountsResponse\x12\x1f\n\x08\x61\x63\x63ounts\x18\x01 \x03(\x0b\x32\r.vega.Account\"1\n FeeInfrastructureAccountsRequest\x12\r\n\x05\x61sset\x18\x01 \x01(\t\"D\n!FeeInfrastructureAccountsResponse\x12\x1f\n\x08\x61\x63\x63ounts\x18\x01 \x03(\x0b\x32\r.vega.Account\"t\n\x16PrepareProposalRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x11\n\treference\x18\x02 \x01(\t\x12-\n\x08proposal\x18\x03 \x01(\x0b\x32\x13.vega.ProposalTermsB\x06\xe2\xdf\x1f\x02 \x01\"Q\n\x17PrepareProposalResponse\x12\x0c\n\x04\x62lob\x18\x01 \x01(\x0c\x12(\n\x10pending_proposal\x18\x02 \x01(\x0b\x32\x0e.vega.Proposal\"6\n\x12PrepareVoteRequest\x12 \n\x04vote\x18\x01 \x01(\x0b\x32\n.vega.VoteB\x06\xe2\xdf\x1f\x02 \x01\"=\n\x13PrepareVoteResponse\x12\x0c\n\x04\x62lob\x18\x01 \x01(\x0c\x12\x18\n\x04vote\x18\x02 \x01(\x0b\x32\n.vega.Vote\"b\n PrepareLiquidityProvisionRequest\x12>\n\nsubmission\x18\x01 \x01(\x0b\x32\".vega.LiquidityProvisionSubmissionB\x06\xe2\xdf\x1f\x02 \x01\"1\n!PrepareLiquidityProvisionResponse\x12\x0c\n\x04\x62lob\x18\x01 \x01(\x0c\"=\n\x10OrderByIDRequest\x12\x18\n\x08order_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02 \x01\x12\x0f\n\x07version\x18\x02 \x01(\x04\"/\n\x11OrderByIDResponse\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\"\\\n\x18OrderVersionsByIDRequest\x12\x18\n\x08order_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02 \x01\x12&\n\npagination\x18\x02 \x01(\x0b\x32\x12.api.v1.Pagination\"8\n\x19OrderVersionsByIDResponse\x12\x1b\n\x06orders\x18\x01 \x03(\x0b\x32\x0b.vega.Order\"0\n\x12\x45stimateFeeRequest\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\"-\n\x13\x45stimateFeeResponse\x12\x16\n\x03\x66\x65\x65\x18\x02 \x01(\x0b\x32\t.vega.Fee\"3\n\x15\x45stimateMarginRequest\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\"C\n\x16\x45stimateMarginResponse\x12)\n\rmargin_levels\x18\x02 \x01(\x0b\x32\x12.vega.MarginLevels\"s\n\x16ObserveEventBusRequest\x12 \n\x04type\x18\x01 \x03(\x0e\x32\x12.vega.BusEventType\x12\x11\n\tmarket_id\x18\x02 \x01(\t\x12\x10\n\x08party_id\x18\x03 \x01(\t\x12\x12\n\nbatch_size\x18\x04 \x01(\x03\"9\n\x17ObserveEventBusResponse\x12\x1e\n\x06\x65vents\x18\x01 \x03(\x0b\x32\x0e.vega.BusEvent\"\x13\n\x11StatisticsRequest\":\n\x12StatisticsResponse\x12$\n\nstatistics\x18\x01 \x01(\x0b\x32\x10.vega.Statistics\".\n\x12WithdrawalsRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"<\n\x13WithdrawalsResponse\x12%\n\x0bwithdrawals\x18\x01 \x03(\x0b\x32\x10.vega.Withdrawal\"\'\n\x11WithdrawalRequest\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\":\n\x12WithdrawalResponse\x12$\n\nwithdrawal\x18\x01 \x01(\x0b\x32\x10.vega.Withdrawal\"?\n\x1e\x45RC20WithdrawalApprovalRequest\x12\x1d\n\rwithdrawal_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"z\n\x1f\x45RC20WithdrawalApprovalResponse\x12\x14\n\x0c\x61sset_source\x18\x01 \x01(\t\x12\x0e\n\x06\x61mount\x18\x02 \x01(\t\x12\x0e\n\x06\x65xpiry\x18\x03 \x01(\x03\x12\r\n\x05nonce\x18\x04 \x01(\t\x12\x12\n\nsignatures\x18\x05 \x01(\t\"+\n\x0f\x44\x65positsRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"3\n\x10\x44\x65positsResponse\x12\x1f\n\x08\x64\x65posits\x18\x01 \x03(\x0b\x32\r.vega.Deposit\"$\n\x0e\x44\x65positRequest\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"1\n\x0f\x44\x65positResponse\x12\x1e\n\x07\x64\x65posit\x18\x01 \x01(\x0b\x32\r.vega.Deposit\"\x1a\n\x18NetworkParametersRequest\"O\n\x19NetworkParametersResponse\x12\x32\n\x12network_parameters\x18\x01 \x03(\x0b\x32\x16.vega.NetworkParameter\";\n\x1aLiquidityProvisionsRequest\x12\x0e\n\x06market\x18\x01 \x01(\t\x12\r\n\x05party\x18\x02 \x01(\t\"U\n\x1bLiquidityProvisionsResponse\x12\x36\n\x14liquidity_provisions\x18\x01 \x03(\x0b\x32\x18.vega.LiquidityProvision2\xc0\x06\n\x0eTradingService\x12[\n\x12PrepareSubmitOrder\x12!.api.v1.PrepareSubmitOrderRequest\x1a\".api.v1.PrepareSubmitOrderResponse\x12[\n\x12PrepareCancelOrder\x12!.api.v1.PrepareCancelOrderRequest\x1a\".api.v1.PrepareCancelOrderResponse\x12X\n\x11PrepareAmendOrder\x12 .api.v1.PrepareAmendOrderRequest\x1a!.api.v1.PrepareAmendOrderResponse\x12R\n\x0fPrepareWithdraw\x12\x1e.api.v1.PrepareWithdrawRequest\x1a\x1f.api.v1.PrepareWithdrawResponse\x12X\n\x11SubmitTransaction\x12 .api.v1.SubmitTransactionRequest\x1a!.api.v1.SubmitTransactionResponse\x12R\n\x0fPrepareProposal\x12\x1e.api.v1.PrepareProposalRequest\x1a\x1f.api.v1.PrepareProposalResponse\x12\x46\n\x0bPrepareVote\x12\x1a.api.v1.PrepareVoteRequest\x1a\x1b.api.v1.PrepareVoteResponse\x12^\n\x13PropagateChainEvent\x12\".api.v1.PropagateChainEventRequest\x1a#.api.v1.PropagateChainEventResponse\x12p\n\x19PrepareLiquidityProvision\x12(.api.v1.PrepareLiquidityProvisionRequest\x1a).api.v1.PrepareLiquidityProvisionResponse2\xf7(\n\x12TradingDataService\x12O\n\x0eMarketAccounts\x12\x1d.api.v1.MarketAccountsRequest\x1a\x1e.api.v1.MarketAccountsResponse\x12L\n\rPartyAccounts\x12\x1c.api.v1.PartyAccountsRequest\x1a\x1d.api.v1.PartyAccountsResponse\x12p\n\x19\x46\x65\x65InfrastructureAccounts\x12(.api.v1.FeeInfrastructureAccountsRequest\x1a).api.v1.FeeInfrastructureAccountsResponse\x12:\n\x07\x43\x61ndles\x12\x16.api.v1.CandlesRequest\x1a\x17.api.v1.CandlesResponse\x12O\n\x0eMarketDataByID\x12\x1d.api.v1.MarketDataByIDRequest\x1a\x1e.api.v1.MarketDataByIDResponse\x12\x46\n\x0bMarketsData\x12\x1a.api.v1.MarketsDataRequest\x1a\x1b.api.v1.MarketsDataResponse\x12\x43\n\nMarketByID\x12\x19.api.v1.MarketByIDRequest\x1a\x1a.api.v1.MarketByIDResponse\x12\x46\n\x0bMarketDepth\x12\x1a.api.v1.MarketDepthRequest\x1a\x1b.api.v1.MarketDepthResponse\x12:\n\x07Markets\x12\x16.api.v1.MarketsRequest\x1a\x17.api.v1.MarketsResponse\x12[\n\x12OrderByMarketAndID\x12!.api.v1.OrderByMarketAndIDRequest\x1a\".api.v1.OrderByMarketAndIDResponse\x12U\n\x10OrderByReference\x12\x1f.api.v1.OrderByReferenceRequest\x1a .api.v1.OrderByReferenceResponse\x12O\n\x0eOrdersByMarket\x12\x1d.api.v1.OrdersByMarketRequest\x1a\x1e.api.v1.OrdersByMarketResponse\x12L\n\rOrdersByParty\x12\x1c.api.v1.OrdersByPartyRequest\x1a\x1d.api.v1.OrdersByPartyResponse\x12@\n\tOrderByID\x12\x18.api.v1.OrderByIDRequest\x1a\x19.api.v1.OrderByIDResponse\x12X\n\x11OrderVersionsByID\x12 .api.v1.OrderVersionsByIDRequest\x1a!.api.v1.OrderVersionsByIDResponse\x12I\n\x0cMarginLevels\x12\x1b.api.v1.MarginLevelsRequest\x1a\x1c.api.v1.MarginLevelsResponse\x12:\n\x07Parties\x12\x16.api.v1.PartiesRequest\x1a\x17.api.v1.PartiesResponse\x12@\n\tPartyByID\x12\x18.api.v1.PartyByIDRequest\x1a\x19.api.v1.PartyByIDResponse\x12U\n\x10PositionsByParty\x12\x1f.api.v1.PositionsByPartyRequest\x1a .api.v1.PositionsByPartyResponse\x12@\n\tLastTrade\x12\x18.api.v1.LastTradeRequest\x1a\x19.api.v1.LastTradeResponse\x12O\n\x0eTradesByMarket\x12\x1d.api.v1.TradesByMarketRequest\x1a\x1e.api.v1.TradesByMarketResponse\x12L\n\rTradesByOrder\x12\x1c.api.v1.TradesByOrderRequest\x1a\x1d.api.v1.TradesByOrderResponse\x12L\n\rTradesByParty\x12\x1c.api.v1.TradesByPartyRequest\x1a\x1d.api.v1.TradesByPartyResponse\x12I\n\x0cGetProposals\x12\x1b.api.v1.GetProposalsRequest\x1a\x1c.api.v1.GetProposalsResponse\x12^\n\x13GetProposalsByParty\x12\".api.v1.GetProposalsByPartyRequest\x1a#.api.v1.GetProposalsByPartyResponse\x12R\n\x0fGetVotesByParty\x12\x1e.api.v1.GetVotesByPartyRequest\x1a\x1f.api.v1.GetVotesByPartyResponse\x12\x64\n\x15GetNewMarketProposals\x12$.api.v1.GetNewMarketProposalsRequest\x1a%.api.v1.GetNewMarketProposalsResponse\x12m\n\x18GetUpdateMarketProposals\x12\'.api.v1.GetUpdateMarketProposalsRequest\x1a(.api.v1.GetUpdateMarketProposalsResponse\x12|\n\x1dGetNetworkParametersProposals\x12,.api.v1.GetNetworkParametersProposalsRequest\x1a-.api.v1.GetNetworkParametersProposalsResponse\x12\x61\n\x14GetNewAssetProposals\x12#.api.v1.GetNewAssetProposalsRequest\x1a$.api.v1.GetNewAssetProposalsResponse\x12R\n\x0fGetProposalByID\x12\x1e.api.v1.GetProposalByIDRequest\x1a\x1f.api.v1.GetProposalByIDResponse\x12g\n\x16GetProposalByReference\x12%.api.v1.GetProposalByReferenceRequest\x1a&.api.v1.GetProposalByReferenceResponse\x12Z\n\x11ObserveGovernance\x12 .api.v1.ObserveGovernanceRequest\x1a!.api.v1.ObserveGovernanceResponse0\x01\x12\x66\n\x15ObservePartyProposals\x12$.api.v1.ObservePartyProposalsRequest\x1a%.api.v1.ObservePartyProposalsResponse0\x01\x12Z\n\x11ObservePartyVotes\x12 .api.v1.ObservePartyVotesRequest\x1a!.api.v1.ObservePartyVotesResponse0\x01\x12\x63\n\x14ObserveProposalVotes\x12#.api.v1.ObserveProposalVotesRequest\x1a$.api.v1.ObserveProposalVotesResponse0\x01\x12V\n\x0fObserveEventBus\x12\x1e.api.v1.ObserveEventBusRequest\x1a\x1f.api.v1.ObserveEventBusResponse(\x01\x30\x01\x12\x43\n\nStatistics\x12\x19.api.v1.StatisticsRequest\x1a\x1a.api.v1.StatisticsResponse\x12\x46\n\x0bGetVegaTime\x12\x1a.api.v1.GetVegaTimeRequest\x1a\x1b.api.v1.GetVegaTimeResponse\x12Z\n\x11\x41\x63\x63ountsSubscribe\x12 .api.v1.AccountsSubscribeRequest\x1a!.api.v1.AccountsSubscribeResponse0\x01\x12W\n\x10\x43\x61ndlesSubscribe\x12\x1f.api.v1.CandlesSubscribeRequest\x1a .api.v1.CandlesSubscribeResponse0\x01\x12\x66\n\x15MarginLevelsSubscribe\x12$.api.v1.MarginLevelsSubscribeRequest\x1a%.api.v1.MarginLevelsSubscribeResponse0\x01\x12\x63\n\x14MarketDepthSubscribe\x12#.api.v1.MarketDepthSubscribeRequest\x1a$.api.v1.MarketDepthSubscribeResponse0\x01\x12x\n\x1bMarketDepthUpdatesSubscribe\x12*.api.v1.MarketDepthUpdatesSubscribeRequest\x1a+.api.v1.MarketDepthUpdatesSubscribeResponse0\x01\x12\x63\n\x14MarketsDataSubscribe\x12#.api.v1.MarketsDataSubscribeRequest\x1a$.api.v1.MarketsDataSubscribeResponse0\x01\x12T\n\x0fOrdersSubscribe\x12\x1e.api.v1.OrdersSubscribeRequest\x1a\x1f.api.v1.OrdersSubscribeResponse0\x01\x12]\n\x12PositionsSubscribe\x12!.api.v1.PositionsSubscribeRequest\x1a\".api.v1.PositionsSubscribeResponse0\x01\x12T\n\x0fTradesSubscribe\x12\x1e.api.v1.TradesSubscribeRequest\x1a\x1f.api.v1.TradesSubscribeResponse0\x01\x12u\n\x1aTransferResponsesSubscribe\x12).api.v1.TransferResponsesSubscribeRequest\x1a*.api.v1.TransferResponsesSubscribeResponse0\x01\x12s\n\x1aGetNodeSignaturesAggregate\x12).api.v1.GetNodeSignaturesAggregateRequest\x1a*.api.v1.GetNodeSignaturesAggregateResponse\x12@\n\tAssetByID\x12\x18.api.v1.AssetByIDRequest\x1a\x19.api.v1.AssetByIDResponse\x12\x37\n\x06\x41ssets\x12\x15.api.v1.AssetsRequest\x1a\x16.api.v1.AssetsResponse\x12\x46\n\x0b\x45stimateFee\x12\x1a.api.v1.EstimateFeeRequest\x1a\x1b.api.v1.EstimateFeeResponse\x12O\n\x0e\x45stimateMargin\x12\x1d.api.v1.EstimateMarginRequest\x1a\x1e.api.v1.EstimateMarginResponse\x12j\n\x17\x45RC20WithdrawalApproval\x12&.api.v1.ERC20WithdrawalApprovalRequest\x1a\'.api.v1.ERC20WithdrawalApprovalResponse\x12\x43\n\nWithdrawal\x12\x19.api.v1.WithdrawalRequest\x1a\x1a.api.v1.WithdrawalResponse\x12\x46\n\x0bWithdrawals\x12\x1a.api.v1.WithdrawalsRequest\x1a\x1b.api.v1.WithdrawalsResponse\x12:\n\x07\x44\x65posit\x12\x16.api.v1.DepositRequest\x1a\x17.api.v1.DepositResponse\x12=\n\x08\x44\x65posits\x12\x17.api.v1.DepositsRequest\x1a\x18.api.v1.DepositsResponse\x12X\n\x11NetworkParameters\x12 .api.v1.NetworkParametersRequest\x1a!.api.v1.NetworkParametersResponse\x12^\n\x13LiquidityProvisions\x12\".api.v1.LiquidityProvisionsRequest\x1a#.api.v1.LiquidityProvisionsResponseB%Z#code.vegaprotocol.io/vega/proto/apib\x06proto3'
+  serialized_pb=b'\n\x17proto/api/trading.proto\x12\x03\x61pi\x1a\x10proto/vega.proto\x1a\x13proto/markets.proto\x1a\x16proto/governance.proto\x1a\x18proto/chain_events.proto\x1a\x12proto/assets.proto\x1a\x12proto/events.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x36github.com/mwitkow/go-proto-validators/validator.proto\"^\n\x1aPropagateChainEventRequest\x12\x1d\n\x03\x65vt\x18\x01 \x01(\x0b\x32\x10.vega.ChainEvent\x12\x0e\n\x06pubKey\x18\x02 \x01(\t\x12\x11\n\tsignature\x18\x03 \x01(\x0c\".\n\x1bPropagateChainEventResponse\x12\x0f\n\x07success\x18\x01 \x01(\x08\"\xba\x01\n\x18SubmitTransactionRequest\x12\x1e\n\x02tx\x18\x01 \x01(\x0b\x32\x12.vega.SignedBundle\x12\x30\n\x04type\x18\x02 \x01(\x0e\x32\".api.SubmitTransactionRequest.Type\"L\n\x04Type\x12\x14\n\x10TYPE_UNSPECIFIED\x10\x00\x12\x0e\n\nTYPE_ASYNC\x10\x01\x12\r\n\tTYPE_SYNC\x10\x02\x12\x0f\n\x0bTYPE_COMMIT\x10\x03\",\n\x19SubmitTransactionResponse\x12\x0f\n\x07success\x18\x01 \x01(\x08\"D\n\x16PrepareWithdrawRequest\x12*\n\x08withdraw\x18\x01 \x01(\x0b\x32\x18.vega.WithdrawSubmission\"\'\n\x17PrepareWithdrawResponse\x12\x0c\n\x04\x62lob\x18\x01 \x01(\x0c\"<\n\x1aPrepareSubmitOrderResponse\x12\x0c\n\x04\x62lob\x18\x01 \x01(\x0c\x12\x10\n\x08submitID\x18\x02 \x01(\t\"*\n\x1aPrepareCancelOrderResponse\x12\x0c\n\x04\x62lob\x18\x01 \x01(\x0c\")\n\x19PrepareAmendOrderResponse\x12\x0c\n\x04\x62lob\x18\x01 \x01(\x0c\"?\n\x12SubmitOrderRequest\x12)\n\nsubmission\x18\x01 \x01(\x0b\x32\x15.vega.OrderSubmission\"C\n\x12\x43\x61ncelOrderRequest\x12-\n\x0c\x63\x61ncellation\x18\x01 \x01(\x0b\x32\x17.vega.OrderCancellation\"<\n\x11\x41mendOrderRequest\x12\'\n\tamendment\x18\x01 \x01(\x0b\x32\x14.vega.OrderAmendment\"\x0f\n\rAssetsRequest\"-\n\x0e\x41ssetsResponse\x12\x1b\n\x06\x61ssets\x18\x01 \x03(\x0b\x32\x0b.vega.Asset\"&\n\x10\x41ssetByIDRequest\x12\x12\n\x02ID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"/\n\x11\x41ssetByIDResponse\x12\x1a\n\x05\x61sset\x18\x01 \x01(\x0b\x32\x0b.vega.Asset\"7\n!GetNodeSignaturesAggregateRequest\x12\x12\n\x02ID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"M\n\"GetNodeSignaturesAggregateResponse\x12\'\n\nsignatures\x18\x01 \x03(\x0b\x32\x13.vega.NodeSignature\"<\n\x15OptionalProposalState\x12#\n\x05value\x18\x01 \x01(\x0e\x32\x14.vega.Proposal.State\"H\n\x13GetProposalsRequest\x12\x31\n\rselectInState\x18\x01 \x01(\x0b\x32\x1a.api.OptionalProposalState\":\n\x14GetProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"h\n\x1aGetProposalsByPartyRequest\x12\x17\n\x07partyID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x31\n\rselectInState\x18\x02 \x01(\x0b\x32\x1a.api.OptionalProposalState\"A\n\x1bGetProposalsByPartyResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"1\n\x16GetVotesByPartyRequest\x12\x17\n\x07partyID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"4\n\x17GetVotesByPartyResponse\x12\x19\n\x05votes\x18\x01 \x03(\x0b\x32\n.vega.Vote\"Q\n\x1cGetNewMarketProposalsRequest\x12\x31\n\rselectInState\x18\x01 \x01(\x0b\x32\x1a.api.OptionalProposalState\"C\n\x1dGetNewMarketProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"n\n\x1fGetUpdateMarketProposalsRequest\x12\x18\n\x08marketID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x31\n\rselectInState\x18\x02 \x01(\x0b\x32\x1a.api.OptionalProposalState\"F\n GetUpdateMarketProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"Y\n$GetNetworkParametersProposalsRequest\x12\x31\n\rselectInState\x18\x01 \x01(\x0b\x32\x1a.api.OptionalProposalState\"K\n%GetNetworkParametersProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"P\n\x1bGetNewAssetProposalsRequest\x12\x31\n\rselectInState\x18\x01 \x01(\x0b\x32\x1a.api.OptionalProposalState\"B\n\x1cGetNewAssetProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"4\n\x16GetProposalByIDRequest\x12\x1a\n\nproposalID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"=\n\x17GetProposalByIDResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x01(\x0b\x32\x14.vega.GovernanceData\":\n\x1dGetProposalByReferenceRequest\x12\x19\n\treference\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"D\n\x1eGetProposalByReferenceResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x01(\x0b\x32\x14.vega.GovernanceData\"7\n\x1cObservePartyProposalsRequest\x12\x17\n\x07partyID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"9\n\x1bObserveProposalVotesRequest\x12\x1a\n\nproposalID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"3\n\x18ObservePartyVotesRequest\x12\x17\n\x07partyID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"I\n\x1cMarginLevelsSubscribeRequest\x12\x17\n\x07partyID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x10\n\x08marketID\x18\x02 \x01(\t\"@\n\x13MarginLevelsRequest\x12\x17\n\x07partyID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x10\n\x08marketID\x18\x02 \x01(\t\"@\n\x14MarginLevelsResponse\x12(\n\x0cmarginLevels\x18\x01 \x03(\x0b\x32\x12.vega.MarginLevels\"/\n\x1bMarketsDataSubscribeRequest\x12\x10\n\x08marketID\x18\x01 \x01(\t\"1\n\x15MarketDataByIDRequest\x12\x18\n\x08marketID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\">\n\x16MarketDataByIDResponse\x12$\n\nmarketData\x18\x01 \x01(\x0b\x32\x10.vega.MarketData\"<\n\x13MarketsDataResponse\x12%\n\x0bmarketsData\x18\x01 \x03(\x0b\x32\x10.vega.MarketData\",\n\x10LastTradeRequest\x12\x18\n\x08marketID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"/\n\x11LastTradeResponse\x12\x1a\n\x05trade\x18\x01 \x01(\x0b\x32\x0b.vega.Trade\"-\n\x11MarketByIDRequest\x12\x18\n\x08marketID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"2\n\x12MarketByIDResponse\x12\x1c\n\x06market\x18\x01 \x01(\x0b\x32\x0c.vega.Market\"+\n\x10PartyByIDRequest\x12\x17\n\x07partyID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"/\n\x11PartyByIDResponse\x12\x1a\n\x05party\x18\x01 \x01(\x0b\x32\x0b.vega.Party\"/\n\x0fPartiesResponse\x12\x1c\n\x07parties\x18\x01 \x03(\x0b\x32\x0b.vega.Party\"^\n\x14TradesByPartyRequest\x12\x0f\n\x07partyID\x18\x01 \x01(\t\x12\x10\n\x08marketID\x18\x02 \x01(\t\x12#\n\npagination\x18\x03 \x01(\x0b\x32\x0f.api.Pagination\"4\n\x15TradesByPartyResponse\x12\x1b\n\x06trades\x18\x01 \x03(\x0b\x32\x0b.vega.Trade\"\'\n\x14TradesByOrderRequest\x12\x0f\n\x07orderID\x18\x01 \x01(\t\"4\n\x15TradesByOrderResponse\x12\x1b\n\x06trades\x18\x01 \x03(\x0b\x32\x0b.vega.Trade\"m\n\x18\x41\x63\x63ountsSubscribeRequest\x12\x10\n\x08marketID\x18\x01 \x01(\t\x12\x0f\n\x07partyID\x18\x02 \x01(\t\x12\r\n\x05\x61sset\x18\x03 \x01(\t\x12\x1f\n\x04type\x18\x04 \x01(\x0e\x32\x11.vega.AccountType\";\n\x16OrdersSubscribeRequest\x12\x10\n\x08marketID\x18\x01 \x01(\t\x12\x0f\n\x07partyID\x18\x02 \x01(\t\";\n\x16TradesSubscribeRequest\x12\x10\n\x08marketID\x18\x01 \x01(\t\x12\x0f\n\x07partyID\x18\x02 \x01(\t\"U\n\x17\x43\x61ndlesSubscribeRequest\x12\x18\n\x08marketID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12 \n\x08interval\x18\x02 \x01(\x0e\x32\x0e.vega.Interval\"7\n\x1bMarketDepthSubscribeRequest\x12\x18\n\x08marketID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\">\n\"MarketDepthUpdatesSubscribeRequest\x12\x18\n\x08marketID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\">\n\x19PositionsSubscribeRequest\x12\x0f\n\x07partyID\x18\x01 \x01(\t\x12\x10\n\x08marketID\x18\x02 \x01(\t\"V\n\x15OrdersByMarketRequest\x12\x18\n\x08marketID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12#\n\npagination\x18\x02 \x01(\x0b\x32\x0f.api.Pagination\"5\n\x16OrdersByMarketResponse\x12\x1b\n\x06orders\x18\x01 \x03(\x0b\x32\x0b.vega.Order\"T\n\x14OrdersByPartyRequest\x12\x17\n\x07partyID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12#\n\npagination\x18\x02 \x01(\x0b\x32\x0f.api.Pagination\"4\n\x15OrdersByPartyResponse\x12\x1b\n\x06orders\x18\x01 \x03(\x0b\x32\x0b.vega.Order\"N\n\x19OrderByMarketAndIdRequest\x12\x18\n\x08marketID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x17\n\x07orderID\x18\x02 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"8\n\x1aOrderByMarketAndIdResponse\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\"4\n\x17OrderByReferenceRequest\x12\x19\n\treference\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"6\n\x18OrderByReferenceResponse\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\"0\n\x0fMarketsResponse\x12\x1d\n\x07markets\x18\x01 \x03(\x0b\x32\x0c.vega.Market\"l\n\x0e\x43\x61ndlesRequest\x12\x18\n\x08marketID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x1e\n\x0esinceTimestamp\x18\x02 \x01(\x03\x42\x06\xe2\xdf\x1f\x02\x10\x00\x12 \n\x08interval\x18\x03 \x01(\x0e\x32\x0e.vega.Interval\"0\n\x0f\x43\x61ndlesResponse\x12\x1d\n\x07\x63\x61ndles\x18\x01 \x03(\x0b\x32\x0c.vega.Candle\"@\n\x12MarketDepthRequest\x12\x18\n\x08marketID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x10\n\x08maxDepth\x18\x02 \x01(\x04\"\x9e\x01\n\x13MarketDepthResponse\x12\x10\n\x08marketID\x18\x01 \x01(\t\x12\x1d\n\x03\x62uy\x18\x02 \x03(\x0b\x32\x10.vega.PriceLevel\x12\x1e\n\x04sell\x18\x03 \x03(\x0b\x32\x10.vega.PriceLevel\x12\x1e\n\tlastTrade\x18\x04 \x01(\x0b\x32\x0b.vega.Trade\x12\x16\n\x0esequenceNumber\x18\x05 \x01(\x04\"V\n\x15TradesByMarketRequest\x12\x18\n\x08marketID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12#\n\npagination\x18\x02 \x01(\x0b\x32\x0f.api.Pagination\"5\n\x16TradesByMarketResponse\x12\x1b\n\x06trades\x18\x01 \x03(\x0b\x32\x0b.vega.Trade\"D\n\x17PositionsByPartyRequest\x12\x17\n\x07partyID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x10\n\x08marketID\x18\x02 \x01(\t\"=\n\x18PositionsByPartyResponse\x12!\n\tpositions\x18\x01 \x03(\x0b\x32\x0e.vega.Position\"%\n\x10VegaTimeResponse\x12\x11\n\ttimestamp\x18\x01 \x01(\x03\"=\n\nPagination\x12\x0c\n\x04skip\x18\x01 \x01(\x04\x12\r\n\x05limit\x18\x02 \x01(\x04\x12\x12\n\ndescending\x18\x03 \x01(\x08\"+\n\x0cOrdersStream\x12\x1b\n\x06orders\x18\x01 \x03(\x0b\x32\x0b.vega.Order\"+\n\x0cTradesStream\x12\x1b\n\x06trades\x18\x01 \x03(\x0b\x32\x0b.vega.Trade\"i\n\x14PartyAccountsRequest\x12\x0f\n\x07partyID\x18\x01 \x01(\t\x12\x10\n\x08marketID\x18\x02 \x01(\t\x12\x1f\n\x04type\x18\x03 \x01(\x0e\x32\x11.vega.AccountType\x12\r\n\x05\x61sset\x18\x04 \x01(\t\"8\n\x15PartyAccountsResponse\x12\x1f\n\x08\x61\x63\x63ounts\x18\x01 \x03(\x0b\x32\r.vega.Account\"8\n\x15MarketAccountsRequest\x12\x10\n\x08marketID\x18\x01 \x01(\t\x12\r\n\x05\x61sset\x18\x02 \x01(\t\"9\n\x16MarketAccountsResponse\x12\x1f\n\x08\x61\x63\x63ounts\x18\x01 \x03(\x0b\x32\r.vega.Account\"1\n FeeInfrastructureAccountsRequest\x12\r\n\x05\x61sset\x18\x01 \x01(\t\"D\n!FeeInfrastructureAccountsResponse\x12\x1f\n\x08\x61\x63\x63ounts\x18\x01 \x03(\x0b\x32\r.vega.Account\"s\n\x16PrepareProposalRequest\x12\x17\n\x07partyID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x11\n\treference\x18\x02 \x01(\t\x12-\n\x08proposal\x18\x03 \x01(\x0b\x32\x13.vega.ProposalTermsB\x06\xe2\xdf\x1f\x02 \x01\"P\n\x17PrepareProposalResponse\x12\x0c\n\x04\x62lob\x18\x01 \x01(\x0c\x12\'\n\x0fpendingProposal\x18\x02 \x01(\x0b\x32\x0e.vega.Proposal\"6\n\x12PrepareVoteRequest\x12 \n\x04vote\x18\x01 \x01(\x0b\x32\n.vega.VoteB\x06\xe2\xdf\x1f\x02 \x01\"=\n\x13PrepareVoteResponse\x12\x0c\n\x04\x62lob\x18\x01 \x01(\x0c\x12\x18\n\x04vote\x18\x02 \x01(\x0b\x32\n.vega.Vote\"b\n PrepareLiquidityProvisionRequest\x12>\n\nsubmission\x18\x01 \x01(\x0b\x32\".vega.LiquidityProvisionSubmissionB\x06\xe2\xdf\x1f\x02 \x01\"1\n!PrepareLiquidityProvisionResponse\x12\x0c\n\x04\x62lob\x18\x01 \x01(\x0c\"<\n\x10OrderByIDRequest\x12\x17\n\x07orderID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02 \x01\x12\x0f\n\x07version\x18\x02 \x01(\x04\"X\n\x18OrderVersionsByIDRequest\x12\x17\n\x07orderID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02 \x01\x12#\n\npagination\x18\x02 \x01(\x0b\x32\x0f.api.Pagination\"4\n\x15OrderVersionsResponse\x12\x1b\n\x06orders\x18\x01 \x03(\x0b\x32\x0b.vega.Order\"0\n\x12\x45stimateFeeRequest\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\"-\n\x13\x45stimateFeeResponse\x12\x16\n\x03\x66\x65\x65\x18\x02 \x01(\x0b\x32\t.vega.Fee\"3\n\x15\x45stimateMarginRequest\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\"B\n\x16\x45stimateMarginResponse\x12(\n\x0cmarginLevels\x18\x02 \x01(\x0b\x32\x12.vega.MarginLevels\"n\n\x14ObserveEventsRequest\x12 \n\x04type\x18\x01 \x03(\x0e\x32\x12.vega.BusEventType\x12\x10\n\x08marketID\x18\x02 \x01(\t\x12\x0f\n\x07partyID\x18\x03 \x01(\t\x12\x11\n\tbatchSize\x18\x04 \x01(\x03\"7\n\x15ObserveEventsResponse\x12\x1e\n\x06\x65vents\x18\x01 \x03(\x0b\x32\x0e.vega.BusEvent\"-\n\x12WithdrawalsRequest\x12\x17\n\x07partyID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"<\n\x13WithdrawalsResponse\x12%\n\x0bwithdrawals\x18\x01 \x03(\x0b\x32\x10.vega.Withdrawal\"\'\n\x11WithdrawalRequest\x12\x12\n\x02ID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\":\n\x12WithdrawalResponse\x12$\n\nwithdrawal\x18\x01 \x01(\x0b\x32\x10.vega.Withdrawal\">\n\x1e\x45RC20WithdrawalApprovalRequest\x12\x1c\n\x0cwithdrawalID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"y\n\x1f\x45RC20WithdrawalApprovalResponse\x12\x13\n\x0b\x61ssetSource\x18\x01 \x01(\t\x12\x0e\n\x06\x61mount\x18\x02 \x01(\t\x12\x0e\n\x06\x65xpiry\x18\x03 \x01(\x03\x12\r\n\x05nonce\x18\x04 \x01(\t\x12\x12\n\nsignatures\x18\x05 \x01(\t\"*\n\x0f\x44\x65positsRequest\x12\x17\n\x07partyID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"3\n\x10\x44\x65positsResponse\x12\x1f\n\x08\x64\x65posits\x18\x01 \x03(\x0b\x32\r.vega.Deposit\"$\n\x0e\x44\x65positRequest\x12\x12\n\x02ID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"1\n\x0f\x44\x65positResponse\x12\x1e\n\x07\x64\x65posit\x18\x01 \x01(\x0b\x32\r.vega.Deposit\"\x1a\n\x18NetworkParametersRequest\"N\n\x19NetworkParametersResponse\x12\x31\n\x11networkParameters\x18\x01 \x03(\x0b\x32\x16.vega.NetworkParameter\";\n\x1aLiquidityProvisionsRequest\x12\x0e\n\x06market\x18\x01 \x01(\t\x12\r\n\x05party\x18\x02 \x01(\t\"T\n\x1bLiquidityProvisionsResponse\x12\x35\n\x13liquidityProvisions\x18\x01 \x03(\x0b\x32\x18.vega.LiquidityProvision2\xee\x05\n\x07trading\x12N\n\x12PrepareSubmitOrder\x12\x17.api.SubmitOrderRequest\x1a\x1f.api.PrepareSubmitOrderResponse\x12N\n\x12PrepareCancelOrder\x12\x17.api.CancelOrderRequest\x1a\x1f.api.PrepareCancelOrderResponse\x12K\n\x11PrepareAmendOrder\x12\x16.api.AmendOrderRequest\x1a\x1e.api.PrepareAmendOrderResponse\x12L\n\x0fPrepareWithdraw\x12\x1b.api.PrepareWithdrawRequest\x1a\x1c.api.PrepareWithdrawResponse\x12R\n\x11SubmitTransaction\x12\x1d.api.SubmitTransactionRequest\x1a\x1e.api.SubmitTransactionResponse\x12L\n\x0fPrepareProposal\x12\x1b.api.PrepareProposalRequest\x1a\x1c.api.PrepareProposalResponse\x12@\n\x0bPrepareVote\x12\x17.api.PrepareVoteRequest\x1a\x18.api.PrepareVoteResponse\x12X\n\x13PropagateChainEvent\x12\x1f.api.PropagateChainEventRequest\x1a .api.PropagateChainEventResponse\x12j\n\x19PrepareLiquidityProvision\x12%.api.PrepareLiquidityProvisionRequest\x1a&.api.PrepareLiquidityProvisionResponse2\xf4#\n\x0ctrading_data\x12I\n\x0eMarketAccounts\x12\x1a.api.MarketAccountsRequest\x1a\x1b.api.MarketAccountsResponse\x12\x46\n\rPartyAccounts\x12\x19.api.PartyAccountsRequest\x1a\x1a.api.PartyAccountsResponse\x12j\n\x19\x46\x65\x65InfrastructureAccounts\x12%.api.FeeInfrastructureAccountsRequest\x1a&.api.FeeInfrastructureAccountsResponse\x12\x34\n\x07\x43\x61ndles\x12\x13.api.CandlesRequest\x1a\x14.api.CandlesResponse\x12I\n\x0eMarketDataByID\x12\x1a.api.MarketDataByIDRequest\x1a\x1b.api.MarketDataByIDResponse\x12?\n\x0bMarketsData\x12\x16.google.protobuf.Empty\x1a\x18.api.MarketsDataResponse\x12=\n\nMarketByID\x12\x16.api.MarketByIDRequest\x1a\x17.api.MarketByIDResponse\x12@\n\x0bMarketDepth\x12\x17.api.MarketDepthRequest\x1a\x18.api.MarketDepthResponse\x12\x37\n\x07Markets\x12\x16.google.protobuf.Empty\x1a\x14.api.MarketsResponse\x12U\n\x12OrderByMarketAndID\x12\x1e.api.OrderByMarketAndIdRequest\x1a\x1f.api.OrderByMarketAndIdResponse\x12O\n\x10OrderByReference\x12\x1c.api.OrderByReferenceRequest\x1a\x1d.api.OrderByReferenceResponse\x12I\n\x0eOrdersByMarket\x12\x1a.api.OrdersByMarketRequest\x1a\x1b.api.OrdersByMarketResponse\x12\x46\n\rOrdersByParty\x12\x19.api.OrdersByPartyRequest\x1a\x1a.api.OrdersByPartyResponse\x12/\n\tOrderByID\x12\x15.api.OrderByIDRequest\x1a\x0b.vega.Order\x12N\n\x11OrderVersionsByID\x12\x1d.api.OrderVersionsByIDRequest\x1a\x1a.api.OrderVersionsResponse\x12\x43\n\x0cMarginLevels\x12\x18.api.MarginLevelsRequest\x1a\x19.api.MarginLevelsResponse\x12\x37\n\x07Parties\x12\x16.google.protobuf.Empty\x1a\x14.api.PartiesResponse\x12:\n\tPartyByID\x12\x15.api.PartyByIDRequest\x1a\x16.api.PartyByIDResponse\x12O\n\x10PositionsByParty\x12\x1c.api.PositionsByPartyRequest\x1a\x1d.api.PositionsByPartyResponse\x12:\n\tLastTrade\x12\x15.api.LastTradeRequest\x1a\x16.api.LastTradeResponse\x12I\n\x0eTradesByMarket\x12\x1a.api.TradesByMarketRequest\x1a\x1b.api.TradesByMarketResponse\x12\x46\n\rTradesByOrder\x12\x19.api.TradesByOrderRequest\x1a\x1a.api.TradesByOrderResponse\x12\x46\n\rTradesByParty\x12\x19.api.TradesByPartyRequest\x1a\x1a.api.TradesByPartyResponse\x12\x43\n\x0cGetProposals\x12\x18.api.GetProposalsRequest\x1a\x19.api.GetProposalsResponse\x12X\n\x13GetProposalsByParty\x12\x1f.api.GetProposalsByPartyRequest\x1a .api.GetProposalsByPartyResponse\x12L\n\x0fGetVotesByParty\x12\x1b.api.GetVotesByPartyRequest\x1a\x1c.api.GetVotesByPartyResponse\x12^\n\x15GetNewMarketProposals\x12!.api.GetNewMarketProposalsRequest\x1a\".api.GetNewMarketProposalsResponse\x12g\n\x18GetUpdateMarketProposals\x12$.api.GetUpdateMarketProposalsRequest\x1a%.api.GetUpdateMarketProposalsResponse\x12v\n\x1dGetNetworkParametersProposals\x12).api.GetNetworkParametersProposalsRequest\x1a*.api.GetNetworkParametersProposalsResponse\x12[\n\x14GetNewAssetProposals\x12 .api.GetNewAssetProposalsRequest\x1a!.api.GetNewAssetProposalsResponse\x12L\n\x0fGetProposalByID\x12\x1b.api.GetProposalByIDRequest\x1a\x1c.api.GetProposalByIDResponse\x12\x61\n\x16GetProposalByReference\x12\".api.GetProposalByReferenceRequest\x1a#.api.GetProposalByReferenceResponse\x12\x43\n\x11ObserveGovernance\x12\x16.google.protobuf.Empty\x1a\x14.vega.GovernanceData0\x01\x12R\n\x15ObservePartyProposals\x12!.api.ObservePartyProposalsRequest\x1a\x14.vega.GovernanceData0\x01\x12@\n\x11ObservePartyVotes\x12\x1d.api.ObservePartyVotesRequest\x1a\n.vega.Vote0\x01\x12\x46\n\x14ObserveProposalVotes\x12 .api.ObserveProposalVotesRequest\x1a\n.vega.Vote0\x01\x12L\n\x0fObserveEventBus\x12\x19.api.ObserveEventsRequest\x1a\x1a.api.ObserveEventsResponse(\x01\x30\x01\x12\x36\n\nStatistics\x12\x16.google.protobuf.Empty\x1a\x10.vega.Statistics\x12<\n\x0bGetVegaTime\x12\x16.google.protobuf.Empty\x1a\x15.api.VegaTimeResponse\x12\x43\n\x11\x41\x63\x63ountsSubscribe\x12\x1d.api.AccountsSubscribeRequest\x1a\r.vega.Account0\x01\x12@\n\x10\x43\x61ndlesSubscribe\x12\x1c.api.CandlesSubscribeRequest\x1a\x0c.vega.Candle0\x01\x12P\n\x15MarginLevelsSubscribe\x12!.api.MarginLevelsSubscribeRequest\x1a\x12.vega.MarginLevels0\x01\x12M\n\x14MarketDepthSubscribe\x12 .api.MarketDepthSubscribeRequest\x1a\x11.vega.MarketDepth0\x01\x12\x61\n\x1bMarketDepthUpdatesSubscribe\x12\'.api.MarketDepthUpdatesSubscribeRequest\x1a\x17.vega.MarketDepthUpdate0\x01\x12L\n\x14MarketsDataSubscribe\x12 .api.MarketsDataSubscribeRequest\x1a\x10.vega.MarketData0\x01\x12\x43\n\x0fOrdersSubscribe\x12\x1b.api.OrdersSubscribeRequest\x1a\x11.api.OrdersStream0\x01\x12\x46\n\x12PositionsSubscribe\x12\x1e.api.PositionsSubscribeRequest\x1a\x0e.vega.Position0\x01\x12\x43\n\x0fTradesSubscribe\x12\x1b.api.TradesSubscribeRequest\x1a\x11.api.TradesStream0\x01\x12N\n\x1aTransferResponsesSubscribe\x12\x16.google.protobuf.Empty\x1a\x16.vega.TransferResponse0\x01\x12m\n\x1aGetNodeSignaturesAggregate\x12&.api.GetNodeSignaturesAggregateRequest\x1a\'.api.GetNodeSignaturesAggregateResponse\x12:\n\tAssetByID\x12\x15.api.AssetByIDRequest\x1a\x16.api.AssetByIDResponse\x12\x31\n\x06\x41ssets\x12\x12.api.AssetsRequest\x1a\x13.api.AssetsResponse\x12@\n\x0b\x45stimateFee\x12\x17.api.EstimateFeeRequest\x1a\x18.api.EstimateFeeResponse\x12I\n\x0e\x45stimateMargin\x12\x1a.api.EstimateMarginRequest\x1a\x1b.api.EstimateMarginResponse\x12\x64\n\x17\x45RC20WithdrawalApproval\x12#.api.ERC20WithdrawalApprovalRequest\x1a$.api.ERC20WithdrawalApprovalResponse\x12=\n\nWithdrawal\x12\x16.api.WithdrawalRequest\x1a\x17.api.WithdrawalResponse\x12@\n\x0bWithdrawals\x12\x17.api.WithdrawalsRequest\x1a\x18.api.WithdrawalsResponse\x12\x34\n\x07\x44\x65posit\x12\x13.api.DepositRequest\x1a\x14.api.DepositResponse\x12\x37\n\x08\x44\x65posits\x12\x14.api.DepositsRequest\x1a\x15.api.DepositsResponse\x12R\n\x11NetworkParameters\x12\x1d.api.NetworkParametersRequest\x1a\x1e.api.NetworkParametersResponse\x12X\n\x13LiquidityProvisions\x12\x1f.api.LiquidityProvisionsRequest\x1a .api.LiquidityProvisionsResponseB%Z#code.vegaprotocol.io/vega/proto/apib\x06proto3'
   ,
-  dependencies=[proto_dot_vega__pb2.DESCRIPTOR,proto_dot_markets__pb2.DESCRIPTOR,proto_dot_governance__pb2.DESCRIPTOR,proto_dot_chain__events__pb2.DESCRIPTOR,proto_dot_assets__pb2.DESCRIPTOR,proto_dot_events__pb2.DESCRIPTOR,github_dot_com_dot_mwitkow_dot_go__proto__validators_dot_validator__pb2.DESCRIPTOR,])
+  dependencies=[proto_dot_vega__pb2.DESCRIPTOR,proto_dot_markets__pb2.DESCRIPTOR,proto_dot_governance__pb2.DESCRIPTOR,proto_dot_chain__events__pb2.DESCRIPTOR,proto_dot_assets__pb2.DESCRIPTOR,proto_dot_events__pb2.DESCRIPTOR,google_dot_protobuf_dot_empty__pb2.DESCRIPTOR,github_dot_com_dot_mwitkow_dot_go__proto__validators_dot_validator__pb2.DESCRIPTOR,])
 
 
 
 _SUBMITTRANSACTIONREQUEST_TYPE = _descriptor.EnumDescriptor(
   name='Type',
-  full_name='api.v1.SubmitTransactionRequest.Type',
+  full_name='api.SubmitTransactionRequest.Type',
   filename=None,
   file=DESCRIPTOR,
   create_key=_descriptor._internal_create_key,
@@ -62,36 +63,36 @@ _SUBMITTRANSACTIONREQUEST_TYPE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=479,
-  serialized_end=555,
+  serialized_start=501,
+  serialized_end=577,
 )
 _sym_db.RegisterEnumDescriptor(_SUBMITTRANSACTIONREQUEST_TYPE)
 
 
 _PROPAGATECHAINEVENTREQUEST = _descriptor.Descriptor(
   name='PropagateChainEventRequest',
-  full_name='api.v1.PropagateChainEventRequest',
+  full_name='api.PropagateChainEventRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='evt', full_name='api.v1.PropagateChainEventRequest.evt', index=0,
+      name='evt', full_name='api.PropagateChainEventRequest.evt', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='pub_key', full_name='api.v1.PropagateChainEventRequest.pub_key', index=1,
+      name='pubKey', full_name='api.PropagateChainEventRequest.pubKey', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='signature', full_name='api.v1.PropagateChainEventRequest.signature', index=2,
+      name='signature', full_name='api.PropagateChainEventRequest.signature', index=2,
       number=3, type=12, cpp_type=9, label=1,
       has_default_value=False, default_value=b"",
       message_type=None, enum_type=None, containing_type=None,
@@ -109,21 +110,21 @@ _PROPAGATECHAINEVENTREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=220,
-  serialized_end=315,
+  serialized_start=246,
+  serialized_end=340,
 )
 
 
 _PROPAGATECHAINEVENTRESPONSE = _descriptor.Descriptor(
   name='PropagateChainEventResponse',
-  full_name='api.v1.PropagateChainEventResponse',
+  full_name='api.PropagateChainEventResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='success', full_name='api.v1.PropagateChainEventResponse.success', index=0,
+      name='success', full_name='api.PropagateChainEventResponse.success', index=0,
       number=1, type=8, cpp_type=7, label=1,
       has_default_value=False, default_value=False,
       message_type=None, enum_type=None, containing_type=None,
@@ -141,28 +142,28 @@ _PROPAGATECHAINEVENTRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=317,
-  serialized_end=363,
+  serialized_start=342,
+  serialized_end=388,
 )
 
 
 _SUBMITTRANSACTIONREQUEST = _descriptor.Descriptor(
   name='SubmitTransactionRequest',
-  full_name='api.v1.SubmitTransactionRequest',
+  full_name='api.SubmitTransactionRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='tx', full_name='api.v1.SubmitTransactionRequest.tx', index=0,
+      name='tx', full_name='api.SubmitTransactionRequest.tx', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='type', full_name='api.v1.SubmitTransactionRequest.type', index=1,
+      name='type', full_name='api.SubmitTransactionRequest.type', index=1,
       number=2, type=14, cpp_type=8, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -181,21 +182,21 @@ _SUBMITTRANSACTIONREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=366,
-  serialized_end=555,
+  serialized_start=391,
+  serialized_end=577,
 )
 
 
 _SUBMITTRANSACTIONRESPONSE = _descriptor.Descriptor(
   name='SubmitTransactionResponse',
-  full_name='api.v1.SubmitTransactionResponse',
+  full_name='api.SubmitTransactionResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='success', full_name='api.v1.SubmitTransactionResponse.success', index=0,
+      name='success', full_name='api.SubmitTransactionResponse.success', index=0,
       number=1, type=8, cpp_type=7, label=1,
       has_default_value=False, default_value=False,
       message_type=None, enum_type=None, containing_type=None,
@@ -213,21 +214,21 @@ _SUBMITTRANSACTIONRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=557,
-  serialized_end=601,
+  serialized_start=579,
+  serialized_end=623,
 )
 
 
 _PREPAREWITHDRAWREQUEST = _descriptor.Descriptor(
   name='PrepareWithdrawRequest',
-  full_name='api.v1.PrepareWithdrawRequest',
+  full_name='api.PrepareWithdrawRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='withdraw', full_name='api.v1.PrepareWithdrawRequest.withdraw', index=0,
+      name='withdraw', full_name='api.PrepareWithdrawRequest.withdraw', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -245,21 +246,21 @@ _PREPAREWITHDRAWREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=603,
-  serialized_end=671,
+  serialized_start=625,
+  serialized_end=693,
 )
 
 
 _PREPAREWITHDRAWRESPONSE = _descriptor.Descriptor(
   name='PrepareWithdrawResponse',
-  full_name='api.v1.PrepareWithdrawResponse',
+  full_name='api.PrepareWithdrawResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='blob', full_name='api.v1.PrepareWithdrawResponse.blob', index=0,
+      name='blob', full_name='api.PrepareWithdrawResponse.blob', index=0,
       number=1, type=12, cpp_type=9, label=1,
       has_default_value=False, default_value=b"",
       message_type=None, enum_type=None, containing_type=None,
@@ -277,28 +278,28 @@ _PREPAREWITHDRAWRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=673,
-  serialized_end=712,
+  serialized_start=695,
+  serialized_end=734,
 )
 
 
 _PREPARESUBMITORDERRESPONSE = _descriptor.Descriptor(
   name='PrepareSubmitOrderResponse',
-  full_name='api.v1.PrepareSubmitOrderResponse',
+  full_name='api.PrepareSubmitOrderResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='blob', full_name='api.v1.PrepareSubmitOrderResponse.blob', index=0,
+      name='blob', full_name='api.PrepareSubmitOrderResponse.blob', index=0,
       number=1, type=12, cpp_type=9, label=1,
       has_default_value=False, default_value=b"",
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='submit_id', full_name='api.v1.PrepareSubmitOrderResponse.submit_id', index=1,
+      name='submitID', full_name='api.PrepareSubmitOrderResponse.submitID', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -316,21 +317,21 @@ _PREPARESUBMITORDERRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=714,
-  serialized_end=775,
+  serialized_start=736,
+  serialized_end=796,
 )
 
 
 _PREPARECANCELORDERRESPONSE = _descriptor.Descriptor(
   name='PrepareCancelOrderResponse',
-  full_name='api.v1.PrepareCancelOrderResponse',
+  full_name='api.PrepareCancelOrderResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='blob', full_name='api.v1.PrepareCancelOrderResponse.blob', index=0,
+      name='blob', full_name='api.PrepareCancelOrderResponse.blob', index=0,
       number=1, type=12, cpp_type=9, label=1,
       has_default_value=False, default_value=b"",
       message_type=None, enum_type=None, containing_type=None,
@@ -348,21 +349,21 @@ _PREPARECANCELORDERRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=777,
-  serialized_end=819,
+  serialized_start=798,
+  serialized_end=840,
 )
 
 
 _PREPAREAMENDORDERRESPONSE = _descriptor.Descriptor(
   name='PrepareAmendOrderResponse',
-  full_name='api.v1.PrepareAmendOrderResponse',
+  full_name='api.PrepareAmendOrderResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='blob', full_name='api.v1.PrepareAmendOrderResponse.blob', index=0,
+      name='blob', full_name='api.PrepareAmendOrderResponse.blob', index=0,
       number=1, type=12, cpp_type=9, label=1,
       has_default_value=False, default_value=b"",
       message_type=None, enum_type=None, containing_type=None,
@@ -380,21 +381,21 @@ _PREPAREAMENDORDERRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=821,
-  serialized_end=862,
+  serialized_start=842,
+  serialized_end=883,
 )
 
 
-_PREPARESUBMITORDERREQUEST = _descriptor.Descriptor(
-  name='PrepareSubmitOrderRequest',
-  full_name='api.v1.PrepareSubmitOrderRequest',
+_SUBMITORDERREQUEST = _descriptor.Descriptor(
+  name='SubmitOrderRequest',
+  full_name='api.SubmitOrderRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='submission', full_name='api.v1.PrepareSubmitOrderRequest.submission', index=0,
+      name='submission', full_name='api.SubmitOrderRequest.submission', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -412,21 +413,21 @@ _PREPARESUBMITORDERREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=864,
-  serialized_end=934,
+  serialized_start=885,
+  serialized_end=948,
 )
 
 
-_PREPARECANCELORDERREQUEST = _descriptor.Descriptor(
-  name='PrepareCancelOrderRequest',
-  full_name='api.v1.PrepareCancelOrderRequest',
+_CANCELORDERREQUEST = _descriptor.Descriptor(
+  name='CancelOrderRequest',
+  full_name='api.CancelOrderRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='cancellation', full_name='api.v1.PrepareCancelOrderRequest.cancellation', index=0,
+      name='cancellation', full_name='api.CancelOrderRequest.cancellation', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -444,21 +445,21 @@ _PREPARECANCELORDERREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=936,
-  serialized_end=1010,
+  serialized_start=950,
+  serialized_end=1017,
 )
 
 
-_PREPAREAMENDORDERREQUEST = _descriptor.Descriptor(
-  name='PrepareAmendOrderRequest',
-  full_name='api.v1.PrepareAmendOrderRequest',
+_AMENDORDERREQUEST = _descriptor.Descriptor(
+  name='AmendOrderRequest',
+  full_name='api.AmendOrderRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='amendment', full_name='api.v1.PrepareAmendOrderRequest.amendment', index=0,
+      name='amendment', full_name='api.AmendOrderRequest.amendment', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -476,14 +477,14 @@ _PREPAREAMENDORDERREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1012,
+  serialized_start=1019,
   serialized_end=1079,
 )
 
 
 _ASSETSREQUEST = _descriptor.Descriptor(
   name='AssetsRequest',
-  full_name='api.v1.AssetsRequest',
+  full_name='api.AssetsRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
@@ -508,14 +509,14 @@ _ASSETSREQUEST = _descriptor.Descriptor(
 
 _ASSETSRESPONSE = _descriptor.Descriptor(
   name='AssetsResponse',
-  full_name='api.v1.AssetsResponse',
+  full_name='api.AssetsResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='assets', full_name='api.v1.AssetsResponse.assets', index=0,
+      name='assets', full_name='api.AssetsResponse.assets', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -540,14 +541,14 @@ _ASSETSRESPONSE = _descriptor.Descriptor(
 
 _ASSETBYIDREQUEST = _descriptor.Descriptor(
   name='AssetByIDRequest',
-  full_name='api.v1.AssetByIDRequest',
+  full_name='api.AssetByIDRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='id', full_name='api.v1.AssetByIDRequest.id', index=0,
+      name='ID', full_name='api.AssetByIDRequest.ID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -572,14 +573,14 @@ _ASSETBYIDREQUEST = _descriptor.Descriptor(
 
 _ASSETBYIDRESPONSE = _descriptor.Descriptor(
   name='AssetByIDResponse',
-  full_name='api.v1.AssetByIDResponse',
+  full_name='api.AssetByIDResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='asset', full_name='api.v1.AssetByIDResponse.asset', index=0,
+      name='asset', full_name='api.AssetByIDResponse.asset', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -604,14 +605,14 @@ _ASSETBYIDRESPONSE = _descriptor.Descriptor(
 
 _GETNODESIGNATURESAGGREGATEREQUEST = _descriptor.Descriptor(
   name='GetNodeSignaturesAggregateRequest',
-  full_name='api.v1.GetNodeSignaturesAggregateRequest',
+  full_name='api.GetNodeSignaturesAggregateRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='id', full_name='api.v1.GetNodeSignaturesAggregateRequest.id', index=0,
+      name='ID', full_name='api.GetNodeSignaturesAggregateRequest.ID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -636,14 +637,14 @@ _GETNODESIGNATURESAGGREGATEREQUEST = _descriptor.Descriptor(
 
 _GETNODESIGNATURESAGGREGATERESPONSE = _descriptor.Descriptor(
   name='GetNodeSignaturesAggregateResponse',
-  full_name='api.v1.GetNodeSignaturesAggregateResponse',
+  full_name='api.GetNodeSignaturesAggregateResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='signatures', full_name='api.v1.GetNodeSignaturesAggregateResponse.signatures', index=0,
+      name='signatures', full_name='api.GetNodeSignaturesAggregateResponse.signatures', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -668,14 +669,14 @@ _GETNODESIGNATURESAGGREGATERESPONSE = _descriptor.Descriptor(
 
 _OPTIONALPROPOSALSTATE = _descriptor.Descriptor(
   name='OptionalProposalState',
-  full_name='api.v1.OptionalProposalState',
+  full_name='api.OptionalProposalState',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='value', full_name='api.v1.OptionalProposalState.value', index=0,
+      name='value', full_name='api.OptionalProposalState.value', index=0,
       number=1, type=14, cpp_type=8, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -700,14 +701,14 @@ _OPTIONALPROPOSALSTATE = _descriptor.Descriptor(
 
 _GETPROPOSALSREQUEST = _descriptor.Descriptor(
   name='GetProposalsRequest',
-  full_name='api.v1.GetProposalsRequest',
+  full_name='api.GetProposalsRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='select_in_state', full_name='api.v1.GetProposalsRequest.select_in_state', index=0,
+      name='selectInState', full_name='api.GetProposalsRequest.selectInState', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -726,20 +727,20 @@ _GETPROPOSALSREQUEST = _descriptor.Descriptor(
   oneofs=[
   ],
   serialized_start=1432,
-  serialized_end=1509,
+  serialized_end=1504,
 )
 
 
 _GETPROPOSALSRESPONSE = _descriptor.Descriptor(
   name='GetProposalsResponse',
-  full_name='api.v1.GetProposalsResponse',
+  full_name='api.GetProposalsResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='data', full_name='api.v1.GetProposalsResponse.data', index=0,
+      name='data', full_name='api.GetProposalsResponse.data', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -757,28 +758,28 @@ _GETPROPOSALSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1511,
-  serialized_end=1569,
+  serialized_start=1506,
+  serialized_end=1564,
 )
 
 
 _GETPROPOSALSBYPARTYREQUEST = _descriptor.Descriptor(
   name='GetProposalsByPartyRequest',
-  full_name='api.v1.GetProposalsByPartyRequest',
+  full_name='api.GetProposalsByPartyRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='api.v1.GetProposalsByPartyRequest.party_id', index=0,
+      name='partyID', full_name='api.GetProposalsByPartyRequest.partyID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='select_in_state', full_name='api.v1.GetProposalsByPartyRequest.select_in_state', index=1,
+      name='selectInState', full_name='api.GetProposalsByPartyRequest.selectInState', index=1,
       number=2, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -796,21 +797,21 @@ _GETPROPOSALSBYPARTYREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1571,
-  serialized_end=1681,
+  serialized_start=1566,
+  serialized_end=1670,
 )
 
 
 _GETPROPOSALSBYPARTYRESPONSE = _descriptor.Descriptor(
   name='GetProposalsByPartyResponse',
-  full_name='api.v1.GetProposalsByPartyResponse',
+  full_name='api.GetProposalsByPartyResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='data', full_name='api.v1.GetProposalsByPartyResponse.data', index=0,
+      name='data', full_name='api.GetProposalsByPartyResponse.data', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -828,21 +829,21 @@ _GETPROPOSALSBYPARTYRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1683,
-  serialized_end=1748,
+  serialized_start=1672,
+  serialized_end=1737,
 )
 
 
 _GETVOTESBYPARTYREQUEST = _descriptor.Descriptor(
   name='GetVotesByPartyRequest',
-  full_name='api.v1.GetVotesByPartyRequest',
+  full_name='api.GetVotesByPartyRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='api.v1.GetVotesByPartyRequest.party_id', index=0,
+      name='partyID', full_name='api.GetVotesByPartyRequest.partyID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -860,21 +861,21 @@ _GETVOTESBYPARTYREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1750,
-  serialized_end=1800,
+  serialized_start=1739,
+  serialized_end=1788,
 )
 
 
 _GETVOTESBYPARTYRESPONSE = _descriptor.Descriptor(
   name='GetVotesByPartyResponse',
-  full_name='api.v1.GetVotesByPartyResponse',
+  full_name='api.GetVotesByPartyResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='votes', full_name='api.v1.GetVotesByPartyResponse.votes', index=0,
+      name='votes', full_name='api.GetVotesByPartyResponse.votes', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -892,21 +893,21 @@ _GETVOTESBYPARTYRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1802,
-  serialized_end=1854,
+  serialized_start=1790,
+  serialized_end=1842,
 )
 
 
 _GETNEWMARKETPROPOSALSREQUEST = _descriptor.Descriptor(
   name='GetNewMarketProposalsRequest',
-  full_name='api.v1.GetNewMarketProposalsRequest',
+  full_name='api.GetNewMarketProposalsRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='select_in_state', full_name='api.v1.GetNewMarketProposalsRequest.select_in_state', index=0,
+      name='selectInState', full_name='api.GetNewMarketProposalsRequest.selectInState', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -924,21 +925,21 @@ _GETNEWMARKETPROPOSALSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1856,
-  serialized_end=1942,
+  serialized_start=1844,
+  serialized_end=1925,
 )
 
 
 _GETNEWMARKETPROPOSALSRESPONSE = _descriptor.Descriptor(
   name='GetNewMarketProposalsResponse',
-  full_name='api.v1.GetNewMarketProposalsResponse',
+  full_name='api.GetNewMarketProposalsResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='data', full_name='api.v1.GetNewMarketProposalsResponse.data', index=0,
+      name='data', full_name='api.GetNewMarketProposalsResponse.data', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -956,28 +957,28 @@ _GETNEWMARKETPROPOSALSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1944,
-  serialized_end=2011,
+  serialized_start=1927,
+  serialized_end=1994,
 )
 
 
 _GETUPDATEMARKETPROPOSALSREQUEST = _descriptor.Descriptor(
   name='GetUpdateMarketProposalsRequest',
-  full_name='api.v1.GetUpdateMarketProposalsRequest',
+  full_name='api.GetUpdateMarketProposalsRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.GetUpdateMarketProposalsRequest.market_id', index=0,
+      name='marketID', full_name='api.GetUpdateMarketProposalsRequest.marketID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='select_in_state', full_name='api.v1.GetUpdateMarketProposalsRequest.select_in_state', index=1,
+      name='selectInState', full_name='api.GetUpdateMarketProposalsRequest.selectInState', index=1,
       number=2, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -995,21 +996,21 @@ _GETUPDATEMARKETPROPOSALSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2013,
-  serialized_end=2129,
+  serialized_start=1996,
+  serialized_end=2106,
 )
 
 
 _GETUPDATEMARKETPROPOSALSRESPONSE = _descriptor.Descriptor(
   name='GetUpdateMarketProposalsResponse',
-  full_name='api.v1.GetUpdateMarketProposalsResponse',
+  full_name='api.GetUpdateMarketProposalsResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='data', full_name='api.v1.GetUpdateMarketProposalsResponse.data', index=0,
+      name='data', full_name='api.GetUpdateMarketProposalsResponse.data', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -1027,21 +1028,21 @@ _GETUPDATEMARKETPROPOSALSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2131,
-  serialized_end=2201,
+  serialized_start=2108,
+  serialized_end=2178,
 )
 
 
 _GETNETWORKPARAMETERSPROPOSALSREQUEST = _descriptor.Descriptor(
   name='GetNetworkParametersProposalsRequest',
-  full_name='api.v1.GetNetworkParametersProposalsRequest',
+  full_name='api.GetNetworkParametersProposalsRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='select_in_state', full_name='api.v1.GetNetworkParametersProposalsRequest.select_in_state', index=0,
+      name='selectInState', full_name='api.GetNetworkParametersProposalsRequest.selectInState', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -1059,21 +1060,21 @@ _GETNETWORKPARAMETERSPROPOSALSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2203,
-  serialized_end=2297,
+  serialized_start=2180,
+  serialized_end=2269,
 )
 
 
 _GETNETWORKPARAMETERSPROPOSALSRESPONSE = _descriptor.Descriptor(
   name='GetNetworkParametersProposalsResponse',
-  full_name='api.v1.GetNetworkParametersProposalsResponse',
+  full_name='api.GetNetworkParametersProposalsResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='data', full_name='api.v1.GetNetworkParametersProposalsResponse.data', index=0,
+      name='data', full_name='api.GetNetworkParametersProposalsResponse.data', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -1091,21 +1092,21 @@ _GETNETWORKPARAMETERSPROPOSALSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2299,
-  serialized_end=2374,
+  serialized_start=2271,
+  serialized_end=2346,
 )
 
 
 _GETNEWASSETPROPOSALSREQUEST = _descriptor.Descriptor(
   name='GetNewAssetProposalsRequest',
-  full_name='api.v1.GetNewAssetProposalsRequest',
+  full_name='api.GetNewAssetProposalsRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='select_in_state', full_name='api.v1.GetNewAssetProposalsRequest.select_in_state', index=0,
+      name='selectInState', full_name='api.GetNewAssetProposalsRequest.selectInState', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -1123,21 +1124,21 @@ _GETNEWASSETPROPOSALSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2376,
-  serialized_end=2461,
+  serialized_start=2348,
+  serialized_end=2428,
 )
 
 
 _GETNEWASSETPROPOSALSRESPONSE = _descriptor.Descriptor(
   name='GetNewAssetProposalsResponse',
-  full_name='api.v1.GetNewAssetProposalsResponse',
+  full_name='api.GetNewAssetProposalsResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='data', full_name='api.v1.GetNewAssetProposalsResponse.data', index=0,
+      name='data', full_name='api.GetNewAssetProposalsResponse.data', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -1155,21 +1156,21 @@ _GETNEWASSETPROPOSALSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2463,
-  serialized_end=2529,
+  serialized_start=2430,
+  serialized_end=2496,
 )
 
 
 _GETPROPOSALBYIDREQUEST = _descriptor.Descriptor(
   name='GetProposalByIDRequest',
-  full_name='api.v1.GetProposalByIDRequest',
+  full_name='api.GetProposalByIDRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='proposal_id', full_name='api.v1.GetProposalByIDRequest.proposal_id', index=0,
+      name='proposalID', full_name='api.GetProposalByIDRequest.proposalID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -1187,21 +1188,21 @@ _GETPROPOSALBYIDREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2531,
-  serialized_end=2584,
+  serialized_start=2498,
+  serialized_end=2550,
 )
 
 
 _GETPROPOSALBYIDRESPONSE = _descriptor.Descriptor(
   name='GetProposalByIDResponse',
-  full_name='api.v1.GetProposalByIDResponse',
+  full_name='api.GetProposalByIDResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='data', full_name='api.v1.GetProposalByIDResponse.data', index=0,
+      name='data', full_name='api.GetProposalByIDResponse.data', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -1219,21 +1220,21 @@ _GETPROPOSALBYIDRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2586,
-  serialized_end=2647,
+  serialized_start=2552,
+  serialized_end=2613,
 )
 
 
 _GETPROPOSALBYREFERENCEREQUEST = _descriptor.Descriptor(
   name='GetProposalByReferenceRequest',
-  full_name='api.v1.GetProposalByReferenceRequest',
+  full_name='api.GetProposalByReferenceRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='reference', full_name='api.v1.GetProposalByReferenceRequest.reference', index=0,
+      name='reference', full_name='api.GetProposalByReferenceRequest.reference', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -1251,21 +1252,21 @@ _GETPROPOSALBYREFERENCEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2649,
-  serialized_end=2707,
+  serialized_start=2615,
+  serialized_end=2673,
 )
 
 
 _GETPROPOSALBYREFERENCERESPONSE = _descriptor.Descriptor(
   name='GetProposalByReferenceResponse',
-  full_name='api.v1.GetProposalByReferenceResponse',
+  full_name='api.GetProposalByReferenceResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='data', full_name='api.v1.GetProposalByReferenceResponse.data', index=0,
+      name='data', full_name='api.GetProposalByReferenceResponse.data', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -1283,78 +1284,21 @@ _GETPROPOSALBYREFERENCERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2709,
-  serialized_end=2777,
-)
-
-
-_OBSERVEGOVERNANCEREQUEST = _descriptor.Descriptor(
-  name='ObserveGovernanceRequest',
-  full_name='api.v1.ObserveGovernanceRequest',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=2779,
-  serialized_end=2805,
-)
-
-
-_OBSERVEGOVERNANCERESPONSE = _descriptor.Descriptor(
-  name='ObserveGovernanceResponse',
-  full_name='api.v1.ObserveGovernanceResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='data', full_name='api.v1.ObserveGovernanceResponse.data', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=2807,
-  serialized_end=2870,
+  serialized_start=2675,
+  serialized_end=2743,
 )
 
 
 _OBSERVEPARTYPROPOSALSREQUEST = _descriptor.Descriptor(
   name='ObservePartyProposalsRequest',
-  full_name='api.v1.ObservePartyProposalsRequest',
+  full_name='api.ObservePartyProposalsRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='api.v1.ObservePartyProposalsRequest.party_id', index=0,
+      name='partyID', full_name='api.ObservePartyProposalsRequest.partyID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -1372,53 +1316,21 @@ _OBSERVEPARTYPROPOSALSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2872,
-  serialized_end=2928,
-)
-
-
-_OBSERVEPARTYPROPOSALSRESPONSE = _descriptor.Descriptor(
-  name='ObservePartyProposalsResponse',
-  full_name='api.v1.ObservePartyProposalsResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='data', full_name='api.v1.ObservePartyProposalsResponse.data', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=2930,
-  serialized_end=2997,
+  serialized_start=2745,
+  serialized_end=2800,
 )
 
 
 _OBSERVEPROPOSALVOTESREQUEST = _descriptor.Descriptor(
   name='ObserveProposalVotesRequest',
-  full_name='api.v1.ObserveProposalVotesRequest',
+  full_name='api.ObserveProposalVotesRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='proposal_id', full_name='api.v1.ObserveProposalVotesRequest.proposal_id', index=0,
+      name='proposalID', full_name='api.ObserveProposalVotesRequest.proposalID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -1436,53 +1348,21 @@ _OBSERVEPROPOSALVOTESREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2999,
-  serialized_end=3057,
-)
-
-
-_OBSERVEPROPOSALVOTESRESPONSE = _descriptor.Descriptor(
-  name='ObserveProposalVotesResponse',
-  full_name='api.v1.ObserveProposalVotesResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='vote', full_name='api.v1.ObserveProposalVotesResponse.vote', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=3059,
-  serialized_end=3115,
+  serialized_start=2802,
+  serialized_end=2859,
 )
 
 
 _OBSERVEPARTYVOTESREQUEST = _descriptor.Descriptor(
   name='ObservePartyVotesRequest',
-  full_name='api.v1.ObservePartyVotesRequest',
+  full_name='api.ObservePartyVotesRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='api.v1.ObservePartyVotesRequest.party_id', index=0,
+      name='partyID', full_name='api.ObservePartyVotesRequest.partyID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -1500,60 +1380,28 @@ _OBSERVEPARTYVOTESREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3117,
-  serialized_end=3169,
-)
-
-
-_OBSERVEPARTYVOTESRESPONSE = _descriptor.Descriptor(
-  name='ObservePartyVotesResponse',
-  full_name='api.v1.ObservePartyVotesResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='vote', full_name='api.v1.ObservePartyVotesResponse.vote', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=3171,
-  serialized_end=3224,
+  serialized_start=2861,
+  serialized_end=2912,
 )
 
 
 _MARGINLEVELSSUBSCRIBEREQUEST = _descriptor.Descriptor(
   name='MarginLevelsSubscribeRequest',
-  full_name='api.v1.MarginLevelsSubscribeRequest',
+  full_name='api.MarginLevelsSubscribeRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='api.v1.MarginLevelsSubscribeRequest.party_id', index=0,
+      name='partyID', full_name='api.MarginLevelsSubscribeRequest.partyID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.MarginLevelsSubscribeRequest.market_id', index=1,
+      name='marketID', full_name='api.MarginLevelsSubscribeRequest.marketID', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -1571,60 +1419,28 @@ _MARGINLEVELSSUBSCRIBEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3226,
-  serialized_end=3301,
-)
-
-
-_MARGINLEVELSSUBSCRIBERESPONSE = _descriptor.Descriptor(
-  name='MarginLevelsSubscribeResponse',
-  full_name='api.v1.MarginLevelsSubscribeResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='margin_levels', full_name='api.v1.MarginLevelsSubscribeResponse.margin_levels', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=3303,
-  serialized_end=3377,
+  serialized_start=2914,
+  serialized_end=2987,
 )
 
 
 _MARGINLEVELSREQUEST = _descriptor.Descriptor(
   name='MarginLevelsRequest',
-  full_name='api.v1.MarginLevelsRequest',
+  full_name='api.MarginLevelsRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='api.v1.MarginLevelsRequest.party_id', index=0,
+      name='partyID', full_name='api.MarginLevelsRequest.partyID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.MarginLevelsRequest.market_id', index=1,
+      name='marketID', full_name='api.MarginLevelsRequest.marketID', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -1642,21 +1458,21 @@ _MARGINLEVELSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3379,
-  serialized_end=3445,
+  serialized_start=2989,
+  serialized_end=3053,
 )
 
 
 _MARGINLEVELSRESPONSE = _descriptor.Descriptor(
   name='MarginLevelsResponse',
-  full_name='api.v1.MarginLevelsResponse',
+  full_name='api.MarginLevelsResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='margin_levels', full_name='api.v1.MarginLevelsResponse.margin_levels', index=0,
+      name='marginLevels', full_name='api.MarginLevelsResponse.marginLevels', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -1674,21 +1490,21 @@ _MARGINLEVELSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3447,
-  serialized_end=3512,
+  serialized_start=3055,
+  serialized_end=3119,
 )
 
 
 _MARKETSDATASUBSCRIBEREQUEST = _descriptor.Descriptor(
   name='MarketsDataSubscribeRequest',
-  full_name='api.v1.MarketsDataSubscribeRequest',
+  full_name='api.MarketsDataSubscribeRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.MarketsDataSubscribeRequest.market_id', index=0,
+      name='marketID', full_name='api.MarketsDataSubscribeRequest.marketID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -1706,21 +1522,53 @@ _MARKETSDATASUBSCRIBEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3514,
-  serialized_end=3562,
+  serialized_start=3121,
+  serialized_end=3168,
 )
 
 
-_MARKETSDATASUBSCRIBERESPONSE = _descriptor.Descriptor(
-  name='MarketsDataSubscribeResponse',
-  full_name='api.v1.MarketsDataSubscribeResponse',
+_MARKETDATABYIDREQUEST = _descriptor.Descriptor(
+  name='MarketDataByIDRequest',
+  full_name='api.MarketDataByIDRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market_data', full_name='api.v1.MarketsDataSubscribeResponse.market_data', index=0,
+      name='marketID', full_name='api.MarketDataByIDRequest.marketID', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=3170,
+  serialized_end=3219,
+)
+
+
+_MARKETDATABYIDRESPONSE = _descriptor.Descriptor(
+  name='MarketDataByIDResponse',
+  full_name='api.MarketDataByIDResponse',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='marketData', full_name='api.MarketDataByIDResponse.marketData', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -1738,26 +1586,250 @@ _MARKETSDATASUBSCRIBERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3564,
-  serialized_end=3633,
+  serialized_start=3221,
+  serialized_end=3283,
 )
 
 
-_MARKETDATABYIDREQUEST = _descriptor.Descriptor(
-  name='MarketDataByIDRequest',
-  full_name='api.v1.MarketDataByIDRequest',
+_MARKETSDATARESPONSE = _descriptor.Descriptor(
+  name='MarketsDataResponse',
+  full_name='api.MarketsDataResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.MarketDataByIDRequest.market_id', index=0,
+      name='marketsData', full_name='api.MarketsDataResponse.marketsData', index=0,
+      number=1, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=3285,
+  serialized_end=3345,
+)
+
+
+_LASTTRADEREQUEST = _descriptor.Descriptor(
+  name='LastTradeRequest',
+  full_name='api.LastTradeRequest',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='marketID', full_name='api.LastTradeRequest.marketID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=3347,
+  serialized_end=3391,
+)
+
+
+_LASTTRADERESPONSE = _descriptor.Descriptor(
+  name='LastTradeResponse',
+  full_name='api.LastTradeResponse',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='trade', full_name='api.LastTradeResponse.trade', index=0,
+      number=1, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=3393,
+  serialized_end=3440,
+)
+
+
+_MARKETBYIDREQUEST = _descriptor.Descriptor(
+  name='MarketByIDRequest',
+  full_name='api.MarketByIDRequest',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='marketID', full_name='api.MarketByIDRequest.marketID', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=3442,
+  serialized_end=3487,
+)
+
+
+_MARKETBYIDRESPONSE = _descriptor.Descriptor(
+  name='MarketByIDResponse',
+  full_name='api.MarketByIDResponse',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='market', full_name='api.MarketByIDResponse.market', index=0,
+      number=1, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=3489,
+  serialized_end=3539,
+)
+
+
+_PARTYBYIDREQUEST = _descriptor.Descriptor(
+  name='PartyByIDRequest',
+  full_name='api.PartyByIDRequest',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='partyID', full_name='api.PartyByIDRequest.partyID', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=3541,
+  serialized_end=3584,
+)
+
+
+_PARTYBYIDRESPONSE = _descriptor.Descriptor(
+  name='PartyByIDResponse',
+  full_name='api.PartyByIDResponse',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='party', full_name='api.PartyByIDResponse.party', index=0,
+      number=1, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=3586,
+  serialized_end=3633,
+)
+
+
+_PARTIESRESPONSE = _descriptor.Descriptor(
+  name='PartiesResponse',
+  full_name='api.PartiesResponse',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='parties', full_name='api.PartiesResponse.parties', index=0,
+      number=1, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
   ],
   extensions=[
   ],
@@ -1771,372 +1843,34 @@ _MARKETDATABYIDREQUEST = _descriptor.Descriptor(
   oneofs=[
   ],
   serialized_start=3635,
-  serialized_end=3685,
-)
-
-
-_MARKETDATABYIDRESPONSE = _descriptor.Descriptor(
-  name='MarketDataByIDResponse',
-  full_name='api.v1.MarketDataByIDResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='market_data', full_name='api.v1.MarketDataByIDResponse.market_data', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=3687,
-  serialized_end=3750,
-)
-
-
-_MARKETSDATAREQUEST = _descriptor.Descriptor(
-  name='MarketsDataRequest',
-  full_name='api.v1.MarketsDataRequest',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=3752,
-  serialized_end=3772,
-)
-
-
-_MARKETSDATARESPONSE = _descriptor.Descriptor(
-  name='MarketsDataResponse',
-  full_name='api.v1.MarketsDataResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='markets_data', full_name='api.v1.MarketsDataResponse.markets_data', index=0,
-      number=1, type=11, cpp_type=10, label=3,
-      has_default_value=False, default_value=[],
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=3774,
-  serialized_end=3835,
-)
-
-
-_LASTTRADEREQUEST = _descriptor.Descriptor(
-  name='LastTradeRequest',
-  full_name='api.v1.LastTradeRequest',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.LastTradeRequest.market_id', index=0,
-      number=1, type=9, cpp_type=9, label=1,
-      has_default_value=False, default_value=b"".decode('utf-8'),
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=3837,
-  serialized_end=3882,
-)
-
-
-_LASTTRADERESPONSE = _descriptor.Descriptor(
-  name='LastTradeResponse',
-  full_name='api.v1.LastTradeResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='trade', full_name='api.v1.LastTradeResponse.trade', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=3884,
-  serialized_end=3931,
-)
-
-
-_MARKETBYIDREQUEST = _descriptor.Descriptor(
-  name='MarketByIDRequest',
-  full_name='api.v1.MarketByIDRequest',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.MarketByIDRequest.market_id', index=0,
-      number=1, type=9, cpp_type=9, label=1,
-      has_default_value=False, default_value=b"".decode('utf-8'),
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=3933,
-  serialized_end=3979,
-)
-
-
-_MARKETBYIDRESPONSE = _descriptor.Descriptor(
-  name='MarketByIDResponse',
-  full_name='api.v1.MarketByIDResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='market', full_name='api.v1.MarketByIDResponse.market', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=3981,
-  serialized_end=4031,
-)
-
-
-_PARTYBYIDREQUEST = _descriptor.Descriptor(
-  name='PartyByIDRequest',
-  full_name='api.v1.PartyByIDRequest',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='party_id', full_name='api.v1.PartyByIDRequest.party_id', index=0,
-      number=1, type=9, cpp_type=9, label=1,
-      has_default_value=False, default_value=b"".decode('utf-8'),
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=4033,
-  serialized_end=4077,
-)
-
-
-_PARTYBYIDRESPONSE = _descriptor.Descriptor(
-  name='PartyByIDResponse',
-  full_name='api.v1.PartyByIDResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='party', full_name='api.v1.PartyByIDResponse.party', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=4079,
-  serialized_end=4126,
-)
-
-
-_PARTIESREQUEST = _descriptor.Descriptor(
-  name='PartiesRequest',
-  full_name='api.v1.PartiesRequest',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=4128,
-  serialized_end=4144,
-)
-
-
-_PARTIESRESPONSE = _descriptor.Descriptor(
-  name='PartiesResponse',
-  full_name='api.v1.PartiesResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='parties', full_name='api.v1.PartiesResponse.parties', index=0,
-      number=1, type=11, cpp_type=10, label=3,
-      has_default_value=False, default_value=[],
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=4146,
-  serialized_end=4193,
+  serialized_end=3682,
 )
 
 
 _TRADESBYPARTYREQUEST = _descriptor.Descriptor(
   name='TradesByPartyRequest',
-  full_name='api.v1.TradesByPartyRequest',
+  full_name='api.TradesByPartyRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='api.v1.TradesByPartyRequest.party_id', index=0,
+      name='partyID', full_name='api.TradesByPartyRequest.partyID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.TradesByPartyRequest.market_id', index=1,
+      name='marketID', full_name='api.TradesByPartyRequest.marketID', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='pagination', full_name='api.v1.TradesByPartyRequest.pagination', index=2,
+      name='pagination', full_name='api.TradesByPartyRequest.pagination', index=2,
       number=3, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -2154,21 +1888,21 @@ _TRADESBYPARTYREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4195,
-  serialized_end=4294,
+  serialized_start=3684,
+  serialized_end=3778,
 )
 
 
 _TRADESBYPARTYRESPONSE = _descriptor.Descriptor(
   name='TradesByPartyResponse',
-  full_name='api.v1.TradesByPartyResponse',
+  full_name='api.TradesByPartyResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='trades', full_name='api.v1.TradesByPartyResponse.trades', index=0,
+      name='trades', full_name='api.TradesByPartyResponse.trades', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -2186,21 +1920,21 @@ _TRADESBYPARTYRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4296,
-  serialized_end=4348,
+  serialized_start=3780,
+  serialized_end=3832,
 )
 
 
 _TRADESBYORDERREQUEST = _descriptor.Descriptor(
   name='TradesByOrderRequest',
-  full_name='api.v1.TradesByOrderRequest',
+  full_name='api.TradesByOrderRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='order_id', full_name='api.v1.TradesByOrderRequest.order_id', index=0,
+      name='orderID', full_name='api.TradesByOrderRequest.orderID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -2218,21 +1952,21 @@ _TRADESBYORDERREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4350,
-  serialized_end=4390,
+  serialized_start=3834,
+  serialized_end=3873,
 )
 
 
 _TRADESBYORDERRESPONSE = _descriptor.Descriptor(
   name='TradesByOrderResponse',
-  full_name='api.v1.TradesByOrderResponse',
+  full_name='api.TradesByOrderResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='trades', full_name='api.v1.TradesByOrderResponse.trades', index=0,
+      name='trades', full_name='api.TradesByOrderResponse.trades', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -2250,42 +1984,42 @@ _TRADESBYORDERRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4392,
-  serialized_end=4444,
+  serialized_start=3875,
+  serialized_end=3927,
 )
 
 
 _ACCOUNTSSUBSCRIBEREQUEST = _descriptor.Descriptor(
   name='AccountsSubscribeRequest',
-  full_name='api.v1.AccountsSubscribeRequest',
+  full_name='api.AccountsSubscribeRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.AccountsSubscribeRequest.market_id', index=0,
+      name='marketID', full_name='api.AccountsSubscribeRequest.marketID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='api.v1.AccountsSubscribeRequest.party_id', index=1,
+      name='partyID', full_name='api.AccountsSubscribeRequest.partyID', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='asset', full_name='api.v1.AccountsSubscribeRequest.asset', index=2,
+      name='asset', full_name='api.AccountsSubscribeRequest.asset', index=2,
       number=3, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='type', full_name='api.v1.AccountsSubscribeRequest.type', index=3,
+      name='type', full_name='api.AccountsSubscribeRequest.type', index=3,
       number=4, type=14, cpp_type=8, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -2303,60 +2037,28 @@ _ACCOUNTSSUBSCRIBEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4446,
-  serialized_end=4557,
-)
-
-
-_ACCOUNTSSUBSCRIBERESPONSE = _descriptor.Descriptor(
-  name='AccountsSubscribeResponse',
-  full_name='api.v1.AccountsSubscribeResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='account', full_name='api.v1.AccountsSubscribeResponse.account', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=4559,
-  serialized_end=4618,
+  serialized_start=3929,
+  serialized_end=4038,
 )
 
 
 _ORDERSSUBSCRIBEREQUEST = _descriptor.Descriptor(
   name='OrdersSubscribeRequest',
-  full_name='api.v1.OrdersSubscribeRequest',
+  full_name='api.OrdersSubscribeRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.OrdersSubscribeRequest.market_id', index=0,
+      name='marketID', full_name='api.OrdersSubscribeRequest.marketID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='api.v1.OrdersSubscribeRequest.party_id', index=1,
+      name='partyID', full_name='api.OrdersSubscribeRequest.partyID', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -2374,28 +2076,28 @@ _ORDERSSUBSCRIBEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4620,
-  serialized_end=4681,
+  serialized_start=4040,
+  serialized_end=4099,
 )
 
 
 _TRADESSUBSCRIBEREQUEST = _descriptor.Descriptor(
   name='TradesSubscribeRequest',
-  full_name='api.v1.TradesSubscribeRequest',
+  full_name='api.TradesSubscribeRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.TradesSubscribeRequest.market_id', index=0,
+      name='marketID', full_name='api.TradesSubscribeRequest.marketID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='api.v1.TradesSubscribeRequest.party_id', index=1,
+      name='partyID', full_name='api.TradesSubscribeRequest.partyID', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -2413,28 +2115,28 @@ _TRADESSUBSCRIBEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4683,
-  serialized_end=4744,
+  serialized_start=4101,
+  serialized_end=4160,
 )
 
 
 _CANDLESSUBSCRIBEREQUEST = _descriptor.Descriptor(
   name='CandlesSubscribeRequest',
-  full_name='api.v1.CandlesSubscribeRequest',
+  full_name='api.CandlesSubscribeRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.CandlesSubscribeRequest.market_id', index=0,
+      name='marketID', full_name='api.CandlesSubscribeRequest.marketID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='interval', full_name='api.v1.CandlesSubscribeRequest.interval', index=1,
+      name='interval', full_name='api.CandlesSubscribeRequest.interval', index=1,
       number=2, type=14, cpp_type=8, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -2452,53 +2154,21 @@ _CANDLESSUBSCRIBEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4746,
-  serialized_end=4832,
-)
-
-
-_CANDLESSUBSCRIBERESPONSE = _descriptor.Descriptor(
-  name='CandlesSubscribeResponse',
-  full_name='api.v1.CandlesSubscribeResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='candle', full_name='api.v1.CandlesSubscribeResponse.candle', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=4834,
-  serialized_end=4890,
+  serialized_start=4162,
+  serialized_end=4247,
 )
 
 
 _MARKETDEPTHSUBSCRIBEREQUEST = _descriptor.Descriptor(
   name='MarketDepthSubscribeRequest',
-  full_name='api.v1.MarketDepthSubscribeRequest',
+  full_name='api.MarketDepthSubscribeRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.MarketDepthSubscribeRequest.market_id', index=0,
+      name='marketID', full_name='api.MarketDepthSubscribeRequest.marketID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -2516,53 +2186,21 @@ _MARKETDEPTHSUBSCRIBEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4892,
-  serialized_end=4948,
-)
-
-
-_MARKETDEPTHSUBSCRIBERESPONSE = _descriptor.Descriptor(
-  name='MarketDepthSubscribeResponse',
-  full_name='api.v1.MarketDepthSubscribeResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='market_depth', full_name='api.v1.MarketDepthSubscribeResponse.market_depth', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=4950,
-  serialized_end=5021,
+  serialized_start=4249,
+  serialized_end=4304,
 )
 
 
 _MARKETDEPTHUPDATESSUBSCRIBEREQUEST = _descriptor.Descriptor(
   name='MarketDepthUpdatesSubscribeRequest',
-  full_name='api.v1.MarketDepthUpdatesSubscribeRequest',
+  full_name='api.MarketDepthUpdatesSubscribeRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.MarketDepthUpdatesSubscribeRequest.market_id', index=0,
+      name='marketID', full_name='api.MarketDepthUpdatesSubscribeRequest.marketID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -2580,60 +2218,28 @@ _MARKETDEPTHUPDATESSUBSCRIBEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5023,
-  serialized_end=5086,
-)
-
-
-_MARKETDEPTHUPDATESSUBSCRIBERESPONSE = _descriptor.Descriptor(
-  name='MarketDepthUpdatesSubscribeResponse',
-  full_name='api.v1.MarketDepthUpdatesSubscribeResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='update', full_name='api.v1.MarketDepthUpdatesSubscribeResponse.update', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=5088,
-  serialized_end=5166,
+  serialized_start=4306,
+  serialized_end=4368,
 )
 
 
 _POSITIONSSUBSCRIBEREQUEST = _descriptor.Descriptor(
   name='PositionsSubscribeRequest',
-  full_name='api.v1.PositionsSubscribeRequest',
+  full_name='api.PositionsSubscribeRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='api.v1.PositionsSubscribeRequest.party_id', index=0,
+      name='partyID', full_name='api.PositionsSubscribeRequest.partyID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.PositionsSubscribeRequest.market_id', index=1,
+      name='marketID', full_name='api.PositionsSubscribeRequest.marketID', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -2651,60 +2257,28 @@ _POSITIONSSUBSCRIBEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5168,
-  serialized_end=5232,
-)
-
-
-_POSITIONSSUBSCRIBERESPONSE = _descriptor.Descriptor(
-  name='PositionsSubscribeResponse',
-  full_name='api.v1.PositionsSubscribeResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='position', full_name='api.v1.PositionsSubscribeResponse.position', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=5234,
-  serialized_end=5296,
+  serialized_start=4370,
+  serialized_end=4432,
 )
 
 
 _ORDERSBYMARKETREQUEST = _descriptor.Descriptor(
   name='OrdersByMarketRequest',
-  full_name='api.v1.OrdersByMarketRequest',
+  full_name='api.OrdersByMarketRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.OrdersByMarketRequest.market_id', index=0,
+      name='marketID', full_name='api.OrdersByMarketRequest.marketID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='pagination', full_name='api.v1.OrdersByMarketRequest.pagination', index=1,
+      name='pagination', full_name='api.OrdersByMarketRequest.pagination', index=1,
       number=2, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -2722,21 +2296,21 @@ _ORDERSBYMARKETREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5298,
-  serialized_end=5388,
+  serialized_start=4434,
+  serialized_end=4520,
 )
 
 
 _ORDERSBYMARKETRESPONSE = _descriptor.Descriptor(
   name='OrdersByMarketResponse',
-  full_name='api.v1.OrdersByMarketResponse',
+  full_name='api.OrdersByMarketResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='orders', full_name='api.v1.OrdersByMarketResponse.orders', index=0,
+      name='orders', full_name='api.OrdersByMarketResponse.orders', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -2754,28 +2328,28 @@ _ORDERSBYMARKETRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5390,
-  serialized_end=5443,
+  serialized_start=4522,
+  serialized_end=4575,
 )
 
 
 _ORDERSBYPARTYREQUEST = _descriptor.Descriptor(
   name='OrdersByPartyRequest',
-  full_name='api.v1.OrdersByPartyRequest',
+  full_name='api.OrdersByPartyRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='api.v1.OrdersByPartyRequest.party_id', index=0,
+      name='partyID', full_name='api.OrdersByPartyRequest.partyID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='pagination', full_name='api.v1.OrdersByPartyRequest.pagination', index=1,
+      name='pagination', full_name='api.OrdersByPartyRequest.pagination', index=1,
       number=2, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -2793,21 +2367,21 @@ _ORDERSBYPARTYREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5445,
-  serialized_end=5533,
+  serialized_start=4577,
+  serialized_end=4661,
 )
 
 
 _ORDERSBYPARTYRESPONSE = _descriptor.Descriptor(
   name='OrdersByPartyResponse',
-  full_name='api.v1.OrdersByPartyResponse',
+  full_name='api.OrdersByPartyResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='orders', full_name='api.v1.OrdersByPartyResponse.orders', index=0,
+      name='orders', full_name='api.OrdersByPartyResponse.orders', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -2825,28 +2399,28 @@ _ORDERSBYPARTYRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5535,
-  serialized_end=5587,
+  serialized_start=4663,
+  serialized_end=4715,
 )
 
 
 _ORDERBYMARKETANDIDREQUEST = _descriptor.Descriptor(
-  name='OrderByMarketAndIDRequest',
-  full_name='api.v1.OrderByMarketAndIDRequest',
+  name='OrderByMarketAndIdRequest',
+  full_name='api.OrderByMarketAndIdRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.OrderByMarketAndIDRequest.market_id', index=0,
+      name='marketID', full_name='api.OrderByMarketAndIdRequest.marketID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='order_id', full_name='api.v1.OrderByMarketAndIDRequest.order_id', index=1,
+      name='orderID', full_name='api.OrderByMarketAndIdRequest.orderID', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -2864,21 +2438,21 @@ _ORDERBYMARKETANDIDREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5589,
-  serialized_end=5669,
+  serialized_start=4717,
+  serialized_end=4795,
 )
 
 
 _ORDERBYMARKETANDIDRESPONSE = _descriptor.Descriptor(
-  name='OrderByMarketAndIDResponse',
-  full_name='api.v1.OrderByMarketAndIDResponse',
+  name='OrderByMarketAndIdResponse',
+  full_name='api.OrderByMarketAndIdResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='order', full_name='api.v1.OrderByMarketAndIDResponse.order', index=0,
+      name='order', full_name='api.OrderByMarketAndIdResponse.order', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -2896,21 +2470,21 @@ _ORDERBYMARKETANDIDRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5671,
-  serialized_end=5727,
+  serialized_start=4797,
+  serialized_end=4853,
 )
 
 
 _ORDERBYREFERENCEREQUEST = _descriptor.Descriptor(
   name='OrderByReferenceRequest',
-  full_name='api.v1.OrderByReferenceRequest',
+  full_name='api.OrderByReferenceRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='reference', full_name='api.v1.OrderByReferenceRequest.reference', index=0,
+      name='reference', full_name='api.OrderByReferenceRequest.reference', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -2928,21 +2502,21 @@ _ORDERBYREFERENCEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5729,
-  serialized_end=5781,
+  serialized_start=4855,
+  serialized_end=4907,
 )
 
 
 _ORDERBYREFERENCERESPONSE = _descriptor.Descriptor(
   name='OrderByReferenceResponse',
-  full_name='api.v1.OrderByReferenceResponse',
+  full_name='api.OrderByReferenceResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='order', full_name='api.v1.OrderByReferenceResponse.order', index=0,
+      name='order', full_name='api.OrderByReferenceResponse.order', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -2960,46 +2534,21 @@ _ORDERBYREFERENCERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5783,
-  serialized_end=5837,
-)
-
-
-_MARKETSREQUEST = _descriptor.Descriptor(
-  name='MarketsRequest',
-  full_name='api.v1.MarketsRequest',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=5839,
-  serialized_end=5855,
+  serialized_start=4909,
+  serialized_end=4963,
 )
 
 
 _MARKETSRESPONSE = _descriptor.Descriptor(
   name='MarketsResponse',
-  full_name='api.v1.MarketsResponse',
+  full_name='api.MarketsResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='markets', full_name='api.v1.MarketsResponse.markets', index=0,
+      name='markets', full_name='api.MarketsResponse.markets', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -3017,35 +2566,35 @@ _MARKETSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5857,
-  serialized_end=5905,
+  serialized_start=4965,
+  serialized_end=5013,
 )
 
 
 _CANDLESREQUEST = _descriptor.Descriptor(
   name='CandlesRequest',
-  full_name='api.v1.CandlesRequest',
+  full_name='api.CandlesRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.CandlesRequest.market_id', index=0,
+      name='marketID', full_name='api.CandlesRequest.marketID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='since_timestamp', full_name='api.v1.CandlesRequest.since_timestamp', index=1,
+      name='sinceTimestamp', full_name='api.CandlesRequest.sinceTimestamp', index=1,
       number=2, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002\020\000', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='interval', full_name='api.v1.CandlesRequest.interval', index=2,
+      name='interval', full_name='api.CandlesRequest.interval', index=2,
       number=3, type=14, cpp_type=8, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -3063,21 +2612,21 @@ _CANDLESREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5907,
-  serialized_end=6017,
+  serialized_start=5015,
+  serialized_end=5123,
 )
 
 
 _CANDLESRESPONSE = _descriptor.Descriptor(
   name='CandlesResponse',
-  full_name='api.v1.CandlesResponse',
+  full_name='api.CandlesResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='candles', full_name='api.v1.CandlesResponse.candles', index=0,
+      name='candles', full_name='api.CandlesResponse.candles', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -3095,28 +2644,28 @@ _CANDLESRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6019,
-  serialized_end=6067,
+  serialized_start=5125,
+  serialized_end=5173,
 )
 
 
 _MARKETDEPTHREQUEST = _descriptor.Descriptor(
   name='MarketDepthRequest',
-  full_name='api.v1.MarketDepthRequest',
+  full_name='api.MarketDepthRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.MarketDepthRequest.market_id', index=0,
+      name='marketID', full_name='api.MarketDepthRequest.marketID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='max_depth', full_name='api.v1.MarketDepthRequest.max_depth', index=1,
+      name='maxDepth', full_name='api.MarketDepthRequest.maxDepth', index=1,
       number=2, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -3134,49 +2683,49 @@ _MARKETDEPTHREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6069,
-  serialized_end=6135,
+  serialized_start=5175,
+  serialized_end=5239,
 )
 
 
 _MARKETDEPTHRESPONSE = _descriptor.Descriptor(
   name='MarketDepthResponse',
-  full_name='api.v1.MarketDepthResponse',
+  full_name='api.MarketDepthResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.MarketDepthResponse.market_id', index=0,
+      name='marketID', full_name='api.MarketDepthResponse.marketID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='buy', full_name='api.v1.MarketDepthResponse.buy', index=1,
+      name='buy', full_name='api.MarketDepthResponse.buy', index=1,
       number=2, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='sell', full_name='api.v1.MarketDepthResponse.sell', index=2,
+      name='sell', full_name='api.MarketDepthResponse.sell', index=2,
       number=3, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='last_trade', full_name='api.v1.MarketDepthResponse.last_trade', index=3,
+      name='lastTrade', full_name='api.MarketDepthResponse.lastTrade', index=3,
       number=4, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='sequence_number', full_name='api.v1.MarketDepthResponse.sequence_number', index=4,
+      name='sequenceNumber', full_name='api.MarketDepthResponse.sequenceNumber', index=4,
       number=5, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -3194,28 +2743,28 @@ _MARKETDEPTHRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6138,
-  serialized_end=6299,
+  serialized_start=5242,
+  serialized_end=5400,
 )
 
 
 _TRADESBYMARKETREQUEST = _descriptor.Descriptor(
   name='TradesByMarketRequest',
-  full_name='api.v1.TradesByMarketRequest',
+  full_name='api.TradesByMarketRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.TradesByMarketRequest.market_id', index=0,
+      name='marketID', full_name='api.TradesByMarketRequest.marketID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='pagination', full_name='api.v1.TradesByMarketRequest.pagination', index=1,
+      name='pagination', full_name='api.TradesByMarketRequest.pagination', index=1,
       number=2, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -3233,21 +2782,21 @@ _TRADESBYMARKETREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6301,
-  serialized_end=6391,
+  serialized_start=5402,
+  serialized_end=5488,
 )
 
 
 _TRADESBYMARKETRESPONSE = _descriptor.Descriptor(
   name='TradesByMarketResponse',
-  full_name='api.v1.TradesByMarketResponse',
+  full_name='api.TradesByMarketResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='trades', full_name='api.v1.TradesByMarketResponse.trades', index=0,
+      name='trades', full_name='api.TradesByMarketResponse.trades', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -3265,28 +2814,28 @@ _TRADESBYMARKETRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6393,
-  serialized_end=6446,
+  serialized_start=5490,
+  serialized_end=5543,
 )
 
 
 _POSITIONSBYPARTYREQUEST = _descriptor.Descriptor(
   name='PositionsByPartyRequest',
-  full_name='api.v1.PositionsByPartyRequest',
+  full_name='api.PositionsByPartyRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='api.v1.PositionsByPartyRequest.party_id', index=0,
+      name='partyID', full_name='api.PositionsByPartyRequest.partyID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.PositionsByPartyRequest.market_id', index=1,
+      name='marketID', full_name='api.PositionsByPartyRequest.marketID', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -3304,21 +2853,21 @@ _POSITIONSBYPARTYREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6448,
-  serialized_end=6518,
+  serialized_start=5545,
+  serialized_end=5613,
 )
 
 
 _POSITIONSBYPARTYRESPONSE = _descriptor.Descriptor(
   name='PositionsByPartyResponse',
-  full_name='api.v1.PositionsByPartyResponse',
+  full_name='api.PositionsByPartyResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='positions', full_name='api.v1.PositionsByPartyResponse.positions', index=0,
+      name='positions', full_name='api.PositionsByPartyResponse.positions', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -3336,46 +2885,21 @@ _POSITIONSBYPARTYRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6520,
-  serialized_end=6581,
+  serialized_start=5615,
+  serialized_end=5676,
 )
 
 
-_GETVEGATIMEREQUEST = _descriptor.Descriptor(
-  name='GetVegaTimeRequest',
-  full_name='api.v1.GetVegaTimeRequest',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=6583,
-  serialized_end=6603,
-)
-
-
-_GETVEGATIMERESPONSE = _descriptor.Descriptor(
-  name='GetVegaTimeResponse',
-  full_name='api.v1.GetVegaTimeResponse',
+_VEGATIMERESPONSE = _descriptor.Descriptor(
+  name='VegaTimeResponse',
+  full_name='api.VegaTimeResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='timestamp', full_name='api.v1.GetVegaTimeResponse.timestamp', index=0,
+      name='timestamp', full_name='api.VegaTimeResponse.timestamp', index=0,
       number=1, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -3393,35 +2917,35 @@ _GETVEGATIMERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6605,
-  serialized_end=6645,
+  serialized_start=5678,
+  serialized_end=5715,
 )
 
 
 _PAGINATION = _descriptor.Descriptor(
   name='Pagination',
-  full_name='api.v1.Pagination',
+  full_name='api.Pagination',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='skip', full_name='api.v1.Pagination.skip', index=0,
+      name='skip', full_name='api.Pagination.skip', index=0,
       number=1, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='limit', full_name='api.v1.Pagination.limit', index=1,
+      name='limit', full_name='api.Pagination.limit', index=1,
       number=2, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='descending', full_name='api.v1.Pagination.descending', index=2,
+      name='descending', full_name='api.Pagination.descending', index=2,
       number=3, type=8, cpp_type=7, label=1,
       has_default_value=False, default_value=False,
       message_type=None, enum_type=None, containing_type=None,
@@ -3439,21 +2963,21 @@ _PAGINATION = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6647,
-  serialized_end=6708,
+  serialized_start=5717,
+  serialized_end=5778,
 )
 
 
-_ORDERSSUBSCRIBERESPONSE = _descriptor.Descriptor(
-  name='OrdersSubscribeResponse',
-  full_name='api.v1.OrdersSubscribeResponse',
+_ORDERSSTREAM = _descriptor.Descriptor(
+  name='OrdersStream',
+  full_name='api.OrdersStream',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='orders', full_name='api.v1.OrdersSubscribeResponse.orders', index=0,
+      name='orders', full_name='api.OrdersStream.orders', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -3471,21 +2995,21 @@ _ORDERSSUBSCRIBERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6710,
-  serialized_end=6764,
+  serialized_start=5780,
+  serialized_end=5823,
 )
 
 
-_TRADESSUBSCRIBERESPONSE = _descriptor.Descriptor(
-  name='TradesSubscribeResponse',
-  full_name='api.v1.TradesSubscribeResponse',
+_TRADESSTREAM = _descriptor.Descriptor(
+  name='TradesStream',
+  full_name='api.TradesStream',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='trades', full_name='api.v1.TradesSubscribeResponse.trades', index=0,
+      name='trades', full_name='api.TradesStream.trades', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -3503,99 +3027,42 @@ _TRADESSUBSCRIBERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6766,
-  serialized_end=6820,
-)
-
-
-_TRANSFERRESPONSESSUBSCRIBEREQUEST = _descriptor.Descriptor(
-  name='TransferResponsesSubscribeRequest',
-  full_name='api.v1.TransferResponsesSubscribeRequest',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=6822,
-  serialized_end=6857,
-)
-
-
-_TRANSFERRESPONSESSUBSCRIBERESPONSE = _descriptor.Descriptor(
-  name='TransferResponsesSubscribeResponse',
-  full_name='api.v1.TransferResponsesSubscribeResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='response', full_name='api.v1.TransferResponsesSubscribeResponse.response', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=6859,
-  serialized_end=6937,
+  serialized_start=5825,
+  serialized_end=5868,
 )
 
 
 _PARTYACCOUNTSREQUEST = _descriptor.Descriptor(
   name='PartyAccountsRequest',
-  full_name='api.v1.PartyAccountsRequest',
+  full_name='api.PartyAccountsRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='api.v1.PartyAccountsRequest.party_id', index=0,
+      name='partyID', full_name='api.PartyAccountsRequest.partyID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.PartyAccountsRequest.market_id', index=1,
+      name='marketID', full_name='api.PartyAccountsRequest.marketID', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='type', full_name='api.v1.PartyAccountsRequest.type', index=2,
+      name='type', full_name='api.PartyAccountsRequest.type', index=2,
       number=3, type=14, cpp_type=8, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='asset', full_name='api.v1.PartyAccountsRequest.asset', index=3,
+      name='asset', full_name='api.PartyAccountsRequest.asset', index=3,
       number=4, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -3613,21 +3080,21 @@ _PARTYACCOUNTSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6939,
-  serialized_end=7046,
+  serialized_start=5870,
+  serialized_end=5975,
 )
 
 
 _PARTYACCOUNTSRESPONSE = _descriptor.Descriptor(
   name='PartyAccountsResponse',
-  full_name='api.v1.PartyAccountsResponse',
+  full_name='api.PartyAccountsResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='accounts', full_name='api.v1.PartyAccountsResponse.accounts', index=0,
+      name='accounts', full_name='api.PartyAccountsResponse.accounts', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -3645,28 +3112,28 @@ _PARTYACCOUNTSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7048,
-  serialized_end=7104,
+  serialized_start=5977,
+  serialized_end=6033,
 )
 
 
 _MARKETACCOUNTSREQUEST = _descriptor.Descriptor(
   name='MarketAccountsRequest',
-  full_name='api.v1.MarketAccountsRequest',
+  full_name='api.MarketAccountsRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.MarketAccountsRequest.market_id', index=0,
+      name='marketID', full_name='api.MarketAccountsRequest.marketID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='asset', full_name='api.v1.MarketAccountsRequest.asset', index=1,
+      name='asset', full_name='api.MarketAccountsRequest.asset', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -3684,21 +3151,21 @@ _MARKETACCOUNTSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7106,
-  serialized_end=7163,
+  serialized_start=6035,
+  serialized_end=6091,
 )
 
 
 _MARKETACCOUNTSRESPONSE = _descriptor.Descriptor(
   name='MarketAccountsResponse',
-  full_name='api.v1.MarketAccountsResponse',
+  full_name='api.MarketAccountsResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='accounts', full_name='api.v1.MarketAccountsResponse.accounts', index=0,
+      name='accounts', full_name='api.MarketAccountsResponse.accounts', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -3716,21 +3183,21 @@ _MARKETACCOUNTSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7165,
-  serialized_end=7222,
+  serialized_start=6093,
+  serialized_end=6150,
 )
 
 
 _FEEINFRASTRUCTUREACCOUNTSREQUEST = _descriptor.Descriptor(
   name='FeeInfrastructureAccountsRequest',
-  full_name='api.v1.FeeInfrastructureAccountsRequest',
+  full_name='api.FeeInfrastructureAccountsRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='asset', full_name='api.v1.FeeInfrastructureAccountsRequest.asset', index=0,
+      name='asset', full_name='api.FeeInfrastructureAccountsRequest.asset', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -3748,21 +3215,21 @@ _FEEINFRASTRUCTUREACCOUNTSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7224,
-  serialized_end=7273,
+  serialized_start=6152,
+  serialized_end=6201,
 )
 
 
 _FEEINFRASTRUCTUREACCOUNTSRESPONSE = _descriptor.Descriptor(
   name='FeeInfrastructureAccountsResponse',
-  full_name='api.v1.FeeInfrastructureAccountsResponse',
+  full_name='api.FeeInfrastructureAccountsResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='accounts', full_name='api.v1.FeeInfrastructureAccountsResponse.accounts', index=0,
+      name='accounts', full_name='api.FeeInfrastructureAccountsResponse.accounts', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -3780,35 +3247,35 @@ _FEEINFRASTRUCTUREACCOUNTSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7275,
-  serialized_end=7343,
+  serialized_start=6203,
+  serialized_end=6271,
 )
 
 
 _PREPAREPROPOSALREQUEST = _descriptor.Descriptor(
   name='PrepareProposalRequest',
-  full_name='api.v1.PrepareProposalRequest',
+  full_name='api.PrepareProposalRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='api.v1.PrepareProposalRequest.party_id', index=0,
+      name='partyID', full_name='api.PrepareProposalRequest.partyID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='reference', full_name='api.v1.PrepareProposalRequest.reference', index=1,
+      name='reference', full_name='api.PrepareProposalRequest.reference', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='proposal', full_name='api.v1.PrepareProposalRequest.proposal', index=2,
+      name='proposal', full_name='api.PrepareProposalRequest.proposal', index=2,
       number=3, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -3826,28 +3293,28 @@ _PREPAREPROPOSALREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7345,
-  serialized_end=7461,
+  serialized_start=6273,
+  serialized_end=6388,
 )
 
 
 _PREPAREPROPOSALRESPONSE = _descriptor.Descriptor(
   name='PrepareProposalResponse',
-  full_name='api.v1.PrepareProposalResponse',
+  full_name='api.PrepareProposalResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='blob', full_name='api.v1.PrepareProposalResponse.blob', index=0,
+      name='blob', full_name='api.PrepareProposalResponse.blob', index=0,
       number=1, type=12, cpp_type=9, label=1,
       has_default_value=False, default_value=b"",
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='pending_proposal', full_name='api.v1.PrepareProposalResponse.pending_proposal', index=1,
+      name='pendingProposal', full_name='api.PrepareProposalResponse.pendingProposal', index=1,
       number=2, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -3865,21 +3332,21 @@ _PREPAREPROPOSALRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7463,
-  serialized_end=7544,
+  serialized_start=6390,
+  serialized_end=6470,
 )
 
 
 _PREPAREVOTEREQUEST = _descriptor.Descriptor(
   name='PrepareVoteRequest',
-  full_name='api.v1.PrepareVoteRequest',
+  full_name='api.PrepareVoteRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='vote', full_name='api.v1.PrepareVoteRequest.vote', index=0,
+      name='vote', full_name='api.PrepareVoteRequest.vote', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -3897,28 +3364,28 @@ _PREPAREVOTEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7546,
-  serialized_end=7600,
+  serialized_start=6472,
+  serialized_end=6526,
 )
 
 
 _PREPAREVOTERESPONSE = _descriptor.Descriptor(
   name='PrepareVoteResponse',
-  full_name='api.v1.PrepareVoteResponse',
+  full_name='api.PrepareVoteResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='blob', full_name='api.v1.PrepareVoteResponse.blob', index=0,
+      name='blob', full_name='api.PrepareVoteResponse.blob', index=0,
       number=1, type=12, cpp_type=9, label=1,
       has_default_value=False, default_value=b"",
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='vote', full_name='api.v1.PrepareVoteResponse.vote', index=1,
+      name='vote', full_name='api.PrepareVoteResponse.vote', index=1,
       number=2, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -3936,21 +3403,21 @@ _PREPAREVOTERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7602,
-  serialized_end=7663,
+  serialized_start=6528,
+  serialized_end=6589,
 )
 
 
 _PREPARELIQUIDITYPROVISIONREQUEST = _descriptor.Descriptor(
   name='PrepareLiquidityProvisionRequest',
-  full_name='api.v1.PrepareLiquidityProvisionRequest',
+  full_name='api.PrepareLiquidityProvisionRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='submission', full_name='api.v1.PrepareLiquidityProvisionRequest.submission', index=0,
+      name='submission', full_name='api.PrepareLiquidityProvisionRequest.submission', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -3968,21 +3435,21 @@ _PREPARELIQUIDITYPROVISIONREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7665,
-  serialized_end=7763,
+  serialized_start=6591,
+  serialized_end=6689,
 )
 
 
 _PREPARELIQUIDITYPROVISIONRESPONSE = _descriptor.Descriptor(
   name='PrepareLiquidityProvisionResponse',
-  full_name='api.v1.PrepareLiquidityProvisionResponse',
+  full_name='api.PrepareLiquidityProvisionResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='blob', full_name='api.v1.PrepareLiquidityProvisionResponse.blob', index=0,
+      name='blob', full_name='api.PrepareLiquidityProvisionResponse.blob', index=0,
       number=1, type=12, cpp_type=9, label=1,
       has_default_value=False, default_value=b"",
       message_type=None, enum_type=None, containing_type=None,
@@ -4000,28 +3467,28 @@ _PREPARELIQUIDITYPROVISIONRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7765,
-  serialized_end=7814,
+  serialized_start=6691,
+  serialized_end=6740,
 )
 
 
 _ORDERBYIDREQUEST = _descriptor.Descriptor(
   name='OrderByIDRequest',
-  full_name='api.v1.OrderByIDRequest',
+  full_name='api.OrderByIDRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='order_id', full_name='api.v1.OrderByIDRequest.order_id', index=0,
+      name='orderID', full_name='api.OrderByIDRequest.orderID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002 \001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='version', full_name='api.v1.OrderByIDRequest.version', index=1,
+      name='version', full_name='api.OrderByIDRequest.version', index=1,
       number=2, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -4039,60 +3506,28 @@ _ORDERBYIDREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7816,
-  serialized_end=7877,
-)
-
-
-_ORDERBYIDRESPONSE = _descriptor.Descriptor(
-  name='OrderByIDResponse',
-  full_name='api.v1.OrderByIDResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='order', full_name='api.v1.OrderByIDResponse.order', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=7879,
-  serialized_end=7926,
+  serialized_start=6742,
+  serialized_end=6802,
 )
 
 
 _ORDERVERSIONSBYIDREQUEST = _descriptor.Descriptor(
   name='OrderVersionsByIDRequest',
-  full_name='api.v1.OrderVersionsByIDRequest',
+  full_name='api.OrderVersionsByIDRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='order_id', full_name='api.v1.OrderVersionsByIDRequest.order_id', index=0,
+      name='orderID', full_name='api.OrderVersionsByIDRequest.orderID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002 \001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='pagination', full_name='api.v1.OrderVersionsByIDRequest.pagination', index=1,
+      name='pagination', full_name='api.OrderVersionsByIDRequest.pagination', index=1,
       number=2, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -4110,21 +3545,21 @@ _ORDERVERSIONSBYIDREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7928,
-  serialized_end=8020,
+  serialized_start=6804,
+  serialized_end=6892,
 )
 
 
-_ORDERVERSIONSBYIDRESPONSE = _descriptor.Descriptor(
-  name='OrderVersionsByIDResponse',
-  full_name='api.v1.OrderVersionsByIDResponse',
+_ORDERVERSIONSRESPONSE = _descriptor.Descriptor(
+  name='OrderVersionsResponse',
+  full_name='api.OrderVersionsResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='orders', full_name='api.v1.OrderVersionsByIDResponse.orders', index=0,
+      name='orders', full_name='api.OrderVersionsResponse.orders', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -4142,21 +3577,21 @@ _ORDERVERSIONSBYIDRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8022,
-  serialized_end=8078,
+  serialized_start=6894,
+  serialized_end=6946,
 )
 
 
 _ESTIMATEFEEREQUEST = _descriptor.Descriptor(
   name='EstimateFeeRequest',
-  full_name='api.v1.EstimateFeeRequest',
+  full_name='api.EstimateFeeRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='order', full_name='api.v1.EstimateFeeRequest.order', index=0,
+      name='order', full_name='api.EstimateFeeRequest.order', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -4174,21 +3609,21 @@ _ESTIMATEFEEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8080,
-  serialized_end=8128,
+  serialized_start=6948,
+  serialized_end=6996,
 )
 
 
 _ESTIMATEFEERESPONSE = _descriptor.Descriptor(
   name='EstimateFeeResponse',
-  full_name='api.v1.EstimateFeeResponse',
+  full_name='api.EstimateFeeResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='fee', full_name='api.v1.EstimateFeeResponse.fee', index=0,
+      name='fee', full_name='api.EstimateFeeResponse.fee', index=0,
       number=2, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -4206,21 +3641,21 @@ _ESTIMATEFEERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8130,
-  serialized_end=8175,
+  serialized_start=6998,
+  serialized_end=7043,
 )
 
 
 _ESTIMATEMARGINREQUEST = _descriptor.Descriptor(
   name='EstimateMarginRequest',
-  full_name='api.v1.EstimateMarginRequest',
+  full_name='api.EstimateMarginRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='order', full_name='api.v1.EstimateMarginRequest.order', index=0,
+      name='order', full_name='api.EstimateMarginRequest.order', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -4238,21 +3673,21 @@ _ESTIMATEMARGINREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8177,
-  serialized_end=8228,
+  serialized_start=7045,
+  serialized_end=7096,
 )
 
 
 _ESTIMATEMARGINRESPONSE = _descriptor.Descriptor(
   name='EstimateMarginResponse',
-  full_name='api.v1.EstimateMarginResponse',
+  full_name='api.EstimateMarginResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='margin_levels', full_name='api.v1.EstimateMarginResponse.margin_levels', index=0,
+      name='marginLevels', full_name='api.EstimateMarginResponse.marginLevels', index=0,
       number=2, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -4270,42 +3705,42 @@ _ESTIMATEMARGINRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8230,
-  serialized_end=8297,
+  serialized_start=7098,
+  serialized_end=7164,
 )
 
 
-_OBSERVEEVENTBUSREQUEST = _descriptor.Descriptor(
-  name='ObserveEventBusRequest',
-  full_name='api.v1.ObserveEventBusRequest',
+_OBSERVEEVENTSREQUEST = _descriptor.Descriptor(
+  name='ObserveEventsRequest',
+  full_name='api.ObserveEventsRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='type', full_name='api.v1.ObserveEventBusRequest.type', index=0,
+      name='type', full_name='api.ObserveEventsRequest.type', index=0,
       number=1, type=14, cpp_type=8, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='api.v1.ObserveEventBusRequest.market_id', index=1,
+      name='marketID', full_name='api.ObserveEventsRequest.marketID', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='api.v1.ObserveEventBusRequest.party_id', index=2,
+      name='partyID', full_name='api.ObserveEventsRequest.partyID', index=2,
       number=3, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='batch_size', full_name='api.v1.ObserveEventBusRequest.batch_size', index=3,
+      name='batchSize', full_name='api.ObserveEventsRequest.batchSize', index=3,
       number=4, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -4323,21 +3758,21 @@ _OBSERVEEVENTBUSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8299,
-  serialized_end=8414,
+  serialized_start=7166,
+  serialized_end=7276,
 )
 
 
-_OBSERVEEVENTBUSRESPONSE = _descriptor.Descriptor(
-  name='ObserveEventBusResponse',
-  full_name='api.v1.ObserveEventBusResponse',
+_OBSERVEEVENTSRESPONSE = _descriptor.Descriptor(
+  name='ObserveEventsResponse',
+  full_name='api.ObserveEventsResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='events', full_name='api.v1.ObserveEventBusResponse.events', index=0,
+      name='events', full_name='api.ObserveEventsResponse.events', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -4355,78 +3790,21 @@ _OBSERVEEVENTBUSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8416,
-  serialized_end=8473,
-)
-
-
-_STATISTICSREQUEST = _descriptor.Descriptor(
-  name='StatisticsRequest',
-  full_name='api.v1.StatisticsRequest',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=8475,
-  serialized_end=8494,
-)
-
-
-_STATISTICSRESPONSE = _descriptor.Descriptor(
-  name='StatisticsResponse',
-  full_name='api.v1.StatisticsResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='statistics', full_name='api.v1.StatisticsResponse.statistics', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=8496,
-  serialized_end=8554,
+  serialized_start=7278,
+  serialized_end=7333,
 )
 
 
 _WITHDRAWALSREQUEST = _descriptor.Descriptor(
   name='WithdrawalsRequest',
-  full_name='api.v1.WithdrawalsRequest',
+  full_name='api.WithdrawalsRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='api.v1.WithdrawalsRequest.party_id', index=0,
+      name='partyID', full_name='api.WithdrawalsRequest.partyID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -4444,21 +3822,21 @@ _WITHDRAWALSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8556,
-  serialized_end=8602,
+  serialized_start=7335,
+  serialized_end=7380,
 )
 
 
 _WITHDRAWALSRESPONSE = _descriptor.Descriptor(
   name='WithdrawalsResponse',
-  full_name='api.v1.WithdrawalsResponse',
+  full_name='api.WithdrawalsResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='withdrawals', full_name='api.v1.WithdrawalsResponse.withdrawals', index=0,
+      name='withdrawals', full_name='api.WithdrawalsResponse.withdrawals', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -4476,21 +3854,21 @@ _WITHDRAWALSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8604,
-  serialized_end=8664,
+  serialized_start=7382,
+  serialized_end=7442,
 )
 
 
 _WITHDRAWALREQUEST = _descriptor.Descriptor(
   name='WithdrawalRequest',
-  full_name='api.v1.WithdrawalRequest',
+  full_name='api.WithdrawalRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='id', full_name='api.v1.WithdrawalRequest.id', index=0,
+      name='ID', full_name='api.WithdrawalRequest.ID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -4508,21 +3886,21 @@ _WITHDRAWALREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8666,
-  serialized_end=8705,
+  serialized_start=7444,
+  serialized_end=7483,
 )
 
 
 _WITHDRAWALRESPONSE = _descriptor.Descriptor(
   name='WithdrawalResponse',
-  full_name='api.v1.WithdrawalResponse',
+  full_name='api.WithdrawalResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='withdrawal', full_name='api.v1.WithdrawalResponse.withdrawal', index=0,
+      name='withdrawal', full_name='api.WithdrawalResponse.withdrawal', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -4540,21 +3918,21 @@ _WITHDRAWALRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8707,
-  serialized_end=8765,
+  serialized_start=7485,
+  serialized_end=7543,
 )
 
 
 _ERC20WITHDRAWALAPPROVALREQUEST = _descriptor.Descriptor(
   name='ERC20WithdrawalApprovalRequest',
-  full_name='api.v1.ERC20WithdrawalApprovalRequest',
+  full_name='api.ERC20WithdrawalApprovalRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='withdrawal_id', full_name='api.v1.ERC20WithdrawalApprovalRequest.withdrawal_id', index=0,
+      name='withdrawalID', full_name='api.ERC20WithdrawalApprovalRequest.withdrawalID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -4572,49 +3950,49 @@ _ERC20WITHDRAWALAPPROVALREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8767,
-  serialized_end=8830,
+  serialized_start=7545,
+  serialized_end=7607,
 )
 
 
 _ERC20WITHDRAWALAPPROVALRESPONSE = _descriptor.Descriptor(
   name='ERC20WithdrawalApprovalResponse',
-  full_name='api.v1.ERC20WithdrawalApprovalResponse',
+  full_name='api.ERC20WithdrawalApprovalResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='asset_source', full_name='api.v1.ERC20WithdrawalApprovalResponse.asset_source', index=0,
+      name='assetSource', full_name='api.ERC20WithdrawalApprovalResponse.assetSource', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='amount', full_name='api.v1.ERC20WithdrawalApprovalResponse.amount', index=1,
+      name='amount', full_name='api.ERC20WithdrawalApprovalResponse.amount', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='expiry', full_name='api.v1.ERC20WithdrawalApprovalResponse.expiry', index=2,
+      name='expiry', full_name='api.ERC20WithdrawalApprovalResponse.expiry', index=2,
       number=3, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='nonce', full_name='api.v1.ERC20WithdrawalApprovalResponse.nonce', index=3,
+      name='nonce', full_name='api.ERC20WithdrawalApprovalResponse.nonce', index=3,
       number=4, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='signatures', full_name='api.v1.ERC20WithdrawalApprovalResponse.signatures', index=4,
+      name='signatures', full_name='api.ERC20WithdrawalApprovalResponse.signatures', index=4,
       number=5, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -4632,21 +4010,21 @@ _ERC20WITHDRAWALAPPROVALRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8832,
-  serialized_end=8954,
+  serialized_start=7609,
+  serialized_end=7730,
 )
 
 
 _DEPOSITSREQUEST = _descriptor.Descriptor(
   name='DepositsRequest',
-  full_name='api.v1.DepositsRequest',
+  full_name='api.DepositsRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='api.v1.DepositsRequest.party_id', index=0,
+      name='partyID', full_name='api.DepositsRequest.partyID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -4664,21 +4042,21 @@ _DEPOSITSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8956,
-  serialized_end=8999,
+  serialized_start=7732,
+  serialized_end=7774,
 )
 
 
 _DEPOSITSRESPONSE = _descriptor.Descriptor(
   name='DepositsResponse',
-  full_name='api.v1.DepositsResponse',
+  full_name='api.DepositsResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='deposits', full_name='api.v1.DepositsResponse.deposits', index=0,
+      name='deposits', full_name='api.DepositsResponse.deposits', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -4696,21 +4074,21 @@ _DEPOSITSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9001,
-  serialized_end=9052,
+  serialized_start=7776,
+  serialized_end=7827,
 )
 
 
 _DEPOSITREQUEST = _descriptor.Descriptor(
   name='DepositRequest',
-  full_name='api.v1.DepositRequest',
+  full_name='api.DepositRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='id', full_name='api.v1.DepositRequest.id', index=0,
+      name='ID', full_name='api.DepositRequest.ID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -4728,21 +4106,21 @@ _DEPOSITREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9054,
-  serialized_end=9090,
+  serialized_start=7829,
+  serialized_end=7865,
 )
 
 
 _DEPOSITRESPONSE = _descriptor.Descriptor(
   name='DepositResponse',
-  full_name='api.v1.DepositResponse',
+  full_name='api.DepositResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='deposit', full_name='api.v1.DepositResponse.deposit', index=0,
+      name='deposit', full_name='api.DepositResponse.deposit', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -4760,14 +4138,14 @@ _DEPOSITRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9092,
-  serialized_end=9141,
+  serialized_start=7867,
+  serialized_end=7916,
 )
 
 
 _NETWORKPARAMETERSREQUEST = _descriptor.Descriptor(
   name='NetworkParametersRequest',
-  full_name='api.v1.NetworkParametersRequest',
+  full_name='api.NetworkParametersRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
@@ -4785,21 +4163,21 @@ _NETWORKPARAMETERSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9143,
-  serialized_end=9169,
+  serialized_start=7918,
+  serialized_end=7944,
 )
 
 
 _NETWORKPARAMETERSRESPONSE = _descriptor.Descriptor(
   name='NetworkParametersResponse',
-  full_name='api.v1.NetworkParametersResponse',
+  full_name='api.NetworkParametersResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='network_parameters', full_name='api.v1.NetworkParametersResponse.network_parameters', index=0,
+      name='networkParameters', full_name='api.NetworkParametersResponse.networkParameters', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -4817,28 +4195,28 @@ _NETWORKPARAMETERSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9171,
-  serialized_end=9250,
+  serialized_start=7946,
+  serialized_end=8024,
 )
 
 
 _LIQUIDITYPROVISIONSREQUEST = _descriptor.Descriptor(
   name='LiquidityProvisionsRequest',
-  full_name='api.v1.LiquidityProvisionsRequest',
+  full_name='api.LiquidityProvisionsRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market', full_name='api.v1.LiquidityProvisionsRequest.market', index=0,
+      name='market', full_name='api.LiquidityProvisionsRequest.market', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='party', full_name='api.v1.LiquidityProvisionsRequest.party', index=1,
+      name='party', full_name='api.LiquidityProvisionsRequest.party', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -4856,21 +4234,21 @@ _LIQUIDITYPROVISIONSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9252,
-  serialized_end=9311,
+  serialized_start=8026,
+  serialized_end=8085,
 )
 
 
 _LIQUIDITYPROVISIONSRESPONSE = _descriptor.Descriptor(
   name='LiquidityProvisionsResponse',
-  full_name='api.v1.LiquidityProvisionsResponse',
+  full_name='api.LiquidityProvisionsResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='liquidity_provisions', full_name='api.v1.LiquidityProvisionsResponse.liquidity_provisions', index=0,
+      name='liquidityProvisions', full_name='api.LiquidityProvisionsResponse.liquidityProvisions', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -4888,8 +4266,8 @@ _LIQUIDITYPROVISIONSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9313,
-  serialized_end=9398,
+  serialized_start=8087,
+  serialized_end=8171,
 )
 
 _PROPAGATECHAINEVENTREQUEST.fields_by_name['evt'].message_type = proto_dot_chain__events__pb2._CHAINEVENT
@@ -4897,37 +4275,31 @@ _SUBMITTRANSACTIONREQUEST.fields_by_name['tx'].message_type = proto_dot_vega__pb
 _SUBMITTRANSACTIONREQUEST.fields_by_name['type'].enum_type = _SUBMITTRANSACTIONREQUEST_TYPE
 _SUBMITTRANSACTIONREQUEST_TYPE.containing_type = _SUBMITTRANSACTIONREQUEST
 _PREPAREWITHDRAWREQUEST.fields_by_name['withdraw'].message_type = proto_dot_vega__pb2._WITHDRAWSUBMISSION
-_PREPARESUBMITORDERREQUEST.fields_by_name['submission'].message_type = proto_dot_vega__pb2._ORDERSUBMISSION
-_PREPARECANCELORDERREQUEST.fields_by_name['cancellation'].message_type = proto_dot_vega__pb2._ORDERCANCELLATION
-_PREPAREAMENDORDERREQUEST.fields_by_name['amendment'].message_type = proto_dot_vega__pb2._ORDERAMENDMENT
+_SUBMITORDERREQUEST.fields_by_name['submission'].message_type = proto_dot_vega__pb2._ORDERSUBMISSION
+_CANCELORDERREQUEST.fields_by_name['cancellation'].message_type = proto_dot_vega__pb2._ORDERCANCELLATION
+_AMENDORDERREQUEST.fields_by_name['amendment'].message_type = proto_dot_vega__pb2._ORDERAMENDMENT
 _ASSETSRESPONSE.fields_by_name['assets'].message_type = proto_dot_assets__pb2._ASSET
 _ASSETBYIDRESPONSE.fields_by_name['asset'].message_type = proto_dot_assets__pb2._ASSET
 _GETNODESIGNATURESAGGREGATERESPONSE.fields_by_name['signatures'].message_type = proto_dot_vega__pb2._NODESIGNATURE
 _OPTIONALPROPOSALSTATE.fields_by_name['value'].enum_type = proto_dot_governance__pb2._PROPOSAL_STATE
-_GETPROPOSALSREQUEST.fields_by_name['select_in_state'].message_type = _OPTIONALPROPOSALSTATE
+_GETPROPOSALSREQUEST.fields_by_name['selectInState'].message_type = _OPTIONALPROPOSALSTATE
 _GETPROPOSALSRESPONSE.fields_by_name['data'].message_type = proto_dot_governance__pb2._GOVERNANCEDATA
-_GETPROPOSALSBYPARTYREQUEST.fields_by_name['select_in_state'].message_type = _OPTIONALPROPOSALSTATE
+_GETPROPOSALSBYPARTYREQUEST.fields_by_name['selectInState'].message_type = _OPTIONALPROPOSALSTATE
 _GETPROPOSALSBYPARTYRESPONSE.fields_by_name['data'].message_type = proto_dot_governance__pb2._GOVERNANCEDATA
 _GETVOTESBYPARTYRESPONSE.fields_by_name['votes'].message_type = proto_dot_governance__pb2._VOTE
-_GETNEWMARKETPROPOSALSREQUEST.fields_by_name['select_in_state'].message_type = _OPTIONALPROPOSALSTATE
+_GETNEWMARKETPROPOSALSREQUEST.fields_by_name['selectInState'].message_type = _OPTIONALPROPOSALSTATE
 _GETNEWMARKETPROPOSALSRESPONSE.fields_by_name['data'].message_type = proto_dot_governance__pb2._GOVERNANCEDATA
-_GETUPDATEMARKETPROPOSALSREQUEST.fields_by_name['select_in_state'].message_type = _OPTIONALPROPOSALSTATE
+_GETUPDATEMARKETPROPOSALSREQUEST.fields_by_name['selectInState'].message_type = _OPTIONALPROPOSALSTATE
 _GETUPDATEMARKETPROPOSALSRESPONSE.fields_by_name['data'].message_type = proto_dot_governance__pb2._GOVERNANCEDATA
-_GETNETWORKPARAMETERSPROPOSALSREQUEST.fields_by_name['select_in_state'].message_type = _OPTIONALPROPOSALSTATE
+_GETNETWORKPARAMETERSPROPOSALSREQUEST.fields_by_name['selectInState'].message_type = _OPTIONALPROPOSALSTATE
 _GETNETWORKPARAMETERSPROPOSALSRESPONSE.fields_by_name['data'].message_type = proto_dot_governance__pb2._GOVERNANCEDATA
-_GETNEWASSETPROPOSALSREQUEST.fields_by_name['select_in_state'].message_type = _OPTIONALPROPOSALSTATE
+_GETNEWASSETPROPOSALSREQUEST.fields_by_name['selectInState'].message_type = _OPTIONALPROPOSALSTATE
 _GETNEWASSETPROPOSALSRESPONSE.fields_by_name['data'].message_type = proto_dot_governance__pb2._GOVERNANCEDATA
 _GETPROPOSALBYIDRESPONSE.fields_by_name['data'].message_type = proto_dot_governance__pb2._GOVERNANCEDATA
 _GETPROPOSALBYREFERENCERESPONSE.fields_by_name['data'].message_type = proto_dot_governance__pb2._GOVERNANCEDATA
-_OBSERVEGOVERNANCERESPONSE.fields_by_name['data'].message_type = proto_dot_governance__pb2._GOVERNANCEDATA
-_OBSERVEPARTYPROPOSALSRESPONSE.fields_by_name['data'].message_type = proto_dot_governance__pb2._GOVERNANCEDATA
-_OBSERVEPROPOSALVOTESRESPONSE.fields_by_name['vote'].message_type = proto_dot_governance__pb2._VOTE
-_OBSERVEPARTYVOTESRESPONSE.fields_by_name['vote'].message_type = proto_dot_governance__pb2._VOTE
-_MARGINLEVELSSUBSCRIBERESPONSE.fields_by_name['margin_levels'].message_type = proto_dot_vega__pb2._MARGINLEVELS
-_MARGINLEVELSRESPONSE.fields_by_name['margin_levels'].message_type = proto_dot_vega__pb2._MARGINLEVELS
-_MARKETSDATASUBSCRIBERESPONSE.fields_by_name['market_data'].message_type = proto_dot_vega__pb2._MARKETDATA
-_MARKETDATABYIDRESPONSE.fields_by_name['market_data'].message_type = proto_dot_vega__pb2._MARKETDATA
-_MARKETSDATARESPONSE.fields_by_name['markets_data'].message_type = proto_dot_vega__pb2._MARKETDATA
+_MARGINLEVELSRESPONSE.fields_by_name['marginLevels'].message_type = proto_dot_vega__pb2._MARGINLEVELS
+_MARKETDATABYIDRESPONSE.fields_by_name['marketData'].message_type = proto_dot_vega__pb2._MARKETDATA
+_MARKETSDATARESPONSE.fields_by_name['marketsData'].message_type = proto_dot_vega__pb2._MARKETDATA
 _LASTTRADERESPONSE.fields_by_name['trade'].message_type = proto_dot_vega__pb2._TRADE
 _MARKETBYIDRESPONSE.fields_by_name['market'].message_type = proto_dot_markets__pb2._MARKET
 _PARTYBYIDRESPONSE.fields_by_name['party'].message_type = proto_dot_vega__pb2._PARTY
@@ -4936,12 +4308,7 @@ _TRADESBYPARTYREQUEST.fields_by_name['pagination'].message_type = _PAGINATION
 _TRADESBYPARTYRESPONSE.fields_by_name['trades'].message_type = proto_dot_vega__pb2._TRADE
 _TRADESBYORDERRESPONSE.fields_by_name['trades'].message_type = proto_dot_vega__pb2._TRADE
 _ACCOUNTSSUBSCRIBEREQUEST.fields_by_name['type'].enum_type = proto_dot_vega__pb2._ACCOUNTTYPE
-_ACCOUNTSSUBSCRIBERESPONSE.fields_by_name['account'].message_type = proto_dot_vega__pb2._ACCOUNT
 _CANDLESSUBSCRIBEREQUEST.fields_by_name['interval'].enum_type = proto_dot_vega__pb2._INTERVAL
-_CANDLESSUBSCRIBERESPONSE.fields_by_name['candle'].message_type = proto_dot_vega__pb2._CANDLE
-_MARKETDEPTHSUBSCRIBERESPONSE.fields_by_name['market_depth'].message_type = proto_dot_vega__pb2._MARKETDEPTH
-_MARKETDEPTHUPDATESSUBSCRIBERESPONSE.fields_by_name['update'].message_type = proto_dot_vega__pb2._MARKETDEPTHUPDATE
-_POSITIONSSUBSCRIBERESPONSE.fields_by_name['position'].message_type = proto_dot_vega__pb2._POSITION
 _ORDERSBYMARKETREQUEST.fields_by_name['pagination'].message_type = _PAGINATION
 _ORDERSBYMARKETRESPONSE.fields_by_name['orders'].message_type = proto_dot_vega__pb2._ORDER
 _ORDERSBYPARTYREQUEST.fields_by_name['pagination'].message_type = _PAGINATION
@@ -4953,38 +4320,35 @@ _CANDLESREQUEST.fields_by_name['interval'].enum_type = proto_dot_vega__pb2._INTE
 _CANDLESRESPONSE.fields_by_name['candles'].message_type = proto_dot_vega__pb2._CANDLE
 _MARKETDEPTHRESPONSE.fields_by_name['buy'].message_type = proto_dot_vega__pb2._PRICELEVEL
 _MARKETDEPTHRESPONSE.fields_by_name['sell'].message_type = proto_dot_vega__pb2._PRICELEVEL
-_MARKETDEPTHRESPONSE.fields_by_name['last_trade'].message_type = proto_dot_vega__pb2._TRADE
+_MARKETDEPTHRESPONSE.fields_by_name['lastTrade'].message_type = proto_dot_vega__pb2._TRADE
 _TRADESBYMARKETREQUEST.fields_by_name['pagination'].message_type = _PAGINATION
 _TRADESBYMARKETRESPONSE.fields_by_name['trades'].message_type = proto_dot_vega__pb2._TRADE
 _POSITIONSBYPARTYRESPONSE.fields_by_name['positions'].message_type = proto_dot_vega__pb2._POSITION
-_ORDERSSUBSCRIBERESPONSE.fields_by_name['orders'].message_type = proto_dot_vega__pb2._ORDER
-_TRADESSUBSCRIBERESPONSE.fields_by_name['trades'].message_type = proto_dot_vega__pb2._TRADE
-_TRANSFERRESPONSESSUBSCRIBERESPONSE.fields_by_name['response'].message_type = proto_dot_vega__pb2._TRANSFERRESPONSE
+_ORDERSSTREAM.fields_by_name['orders'].message_type = proto_dot_vega__pb2._ORDER
+_TRADESSTREAM.fields_by_name['trades'].message_type = proto_dot_vega__pb2._TRADE
 _PARTYACCOUNTSREQUEST.fields_by_name['type'].enum_type = proto_dot_vega__pb2._ACCOUNTTYPE
 _PARTYACCOUNTSRESPONSE.fields_by_name['accounts'].message_type = proto_dot_vega__pb2._ACCOUNT
 _MARKETACCOUNTSRESPONSE.fields_by_name['accounts'].message_type = proto_dot_vega__pb2._ACCOUNT
 _FEEINFRASTRUCTUREACCOUNTSRESPONSE.fields_by_name['accounts'].message_type = proto_dot_vega__pb2._ACCOUNT
 _PREPAREPROPOSALREQUEST.fields_by_name['proposal'].message_type = proto_dot_governance__pb2._PROPOSALTERMS
-_PREPAREPROPOSALRESPONSE.fields_by_name['pending_proposal'].message_type = proto_dot_governance__pb2._PROPOSAL
+_PREPAREPROPOSALRESPONSE.fields_by_name['pendingProposal'].message_type = proto_dot_governance__pb2._PROPOSAL
 _PREPAREVOTEREQUEST.fields_by_name['vote'].message_type = proto_dot_governance__pb2._VOTE
 _PREPAREVOTERESPONSE.fields_by_name['vote'].message_type = proto_dot_governance__pb2._VOTE
 _PREPARELIQUIDITYPROVISIONREQUEST.fields_by_name['submission'].message_type = proto_dot_vega__pb2._LIQUIDITYPROVISIONSUBMISSION
-_ORDERBYIDRESPONSE.fields_by_name['order'].message_type = proto_dot_vega__pb2._ORDER
 _ORDERVERSIONSBYIDREQUEST.fields_by_name['pagination'].message_type = _PAGINATION
-_ORDERVERSIONSBYIDRESPONSE.fields_by_name['orders'].message_type = proto_dot_vega__pb2._ORDER
+_ORDERVERSIONSRESPONSE.fields_by_name['orders'].message_type = proto_dot_vega__pb2._ORDER
 _ESTIMATEFEEREQUEST.fields_by_name['order'].message_type = proto_dot_vega__pb2._ORDER
 _ESTIMATEFEERESPONSE.fields_by_name['fee'].message_type = proto_dot_vega__pb2._FEE
 _ESTIMATEMARGINREQUEST.fields_by_name['order'].message_type = proto_dot_vega__pb2._ORDER
-_ESTIMATEMARGINRESPONSE.fields_by_name['margin_levels'].message_type = proto_dot_vega__pb2._MARGINLEVELS
-_OBSERVEEVENTBUSREQUEST.fields_by_name['type'].enum_type = proto_dot_events__pb2._BUSEVENTTYPE
-_OBSERVEEVENTBUSRESPONSE.fields_by_name['events'].message_type = proto_dot_events__pb2._BUSEVENT
-_STATISTICSRESPONSE.fields_by_name['statistics'].message_type = proto_dot_vega__pb2._STATISTICS
+_ESTIMATEMARGINRESPONSE.fields_by_name['marginLevels'].message_type = proto_dot_vega__pb2._MARGINLEVELS
+_OBSERVEEVENTSREQUEST.fields_by_name['type'].enum_type = proto_dot_events__pb2._BUSEVENTTYPE
+_OBSERVEEVENTSRESPONSE.fields_by_name['events'].message_type = proto_dot_events__pb2._BUSEVENT
 _WITHDRAWALSRESPONSE.fields_by_name['withdrawals'].message_type = proto_dot_vega__pb2._WITHDRAWAL
 _WITHDRAWALRESPONSE.fields_by_name['withdrawal'].message_type = proto_dot_vega__pb2._WITHDRAWAL
 _DEPOSITSRESPONSE.fields_by_name['deposits'].message_type = proto_dot_vega__pb2._DEPOSIT
 _DEPOSITRESPONSE.fields_by_name['deposit'].message_type = proto_dot_vega__pb2._DEPOSIT
-_NETWORKPARAMETERSRESPONSE.fields_by_name['network_parameters'].message_type = proto_dot_vega__pb2._NETWORKPARAMETER
-_LIQUIDITYPROVISIONSRESPONSE.fields_by_name['liquidity_provisions'].message_type = proto_dot_vega__pb2._LIQUIDITYPROVISION
+_NETWORKPARAMETERSRESPONSE.fields_by_name['networkParameters'].message_type = proto_dot_vega__pb2._NETWORKPARAMETER
+_LIQUIDITYPROVISIONSRESPONSE.fields_by_name['liquidityProvisions'].message_type = proto_dot_vega__pb2._LIQUIDITYPROVISION
 DESCRIPTOR.message_types_by_name['PropagateChainEventRequest'] = _PROPAGATECHAINEVENTREQUEST
 DESCRIPTOR.message_types_by_name['PropagateChainEventResponse'] = _PROPAGATECHAINEVENTRESPONSE
 DESCRIPTOR.message_types_by_name['SubmitTransactionRequest'] = _SUBMITTRANSACTIONREQUEST
@@ -4994,9 +4358,9 @@ DESCRIPTOR.message_types_by_name['PrepareWithdrawResponse'] = _PREPAREWITHDRAWRE
 DESCRIPTOR.message_types_by_name['PrepareSubmitOrderResponse'] = _PREPARESUBMITORDERRESPONSE
 DESCRIPTOR.message_types_by_name['PrepareCancelOrderResponse'] = _PREPARECANCELORDERRESPONSE
 DESCRIPTOR.message_types_by_name['PrepareAmendOrderResponse'] = _PREPAREAMENDORDERRESPONSE
-DESCRIPTOR.message_types_by_name['PrepareSubmitOrderRequest'] = _PREPARESUBMITORDERREQUEST
-DESCRIPTOR.message_types_by_name['PrepareCancelOrderRequest'] = _PREPARECANCELORDERREQUEST
-DESCRIPTOR.message_types_by_name['PrepareAmendOrderRequest'] = _PREPAREAMENDORDERREQUEST
+DESCRIPTOR.message_types_by_name['SubmitOrderRequest'] = _SUBMITORDERREQUEST
+DESCRIPTOR.message_types_by_name['CancelOrderRequest'] = _CANCELORDERREQUEST
+DESCRIPTOR.message_types_by_name['AmendOrderRequest'] = _AMENDORDERREQUEST
 DESCRIPTOR.message_types_by_name['AssetsRequest'] = _ASSETSREQUEST
 DESCRIPTOR.message_types_by_name['AssetsResponse'] = _ASSETSRESPONSE
 DESCRIPTOR.message_types_by_name['AssetByIDRequest'] = _ASSETBYIDREQUEST
@@ -5022,23 +4386,15 @@ DESCRIPTOR.message_types_by_name['GetProposalByIDRequest'] = _GETPROPOSALBYIDREQ
 DESCRIPTOR.message_types_by_name['GetProposalByIDResponse'] = _GETPROPOSALBYIDRESPONSE
 DESCRIPTOR.message_types_by_name['GetProposalByReferenceRequest'] = _GETPROPOSALBYREFERENCEREQUEST
 DESCRIPTOR.message_types_by_name['GetProposalByReferenceResponse'] = _GETPROPOSALBYREFERENCERESPONSE
-DESCRIPTOR.message_types_by_name['ObserveGovernanceRequest'] = _OBSERVEGOVERNANCEREQUEST
-DESCRIPTOR.message_types_by_name['ObserveGovernanceResponse'] = _OBSERVEGOVERNANCERESPONSE
 DESCRIPTOR.message_types_by_name['ObservePartyProposalsRequest'] = _OBSERVEPARTYPROPOSALSREQUEST
-DESCRIPTOR.message_types_by_name['ObservePartyProposalsResponse'] = _OBSERVEPARTYPROPOSALSRESPONSE
 DESCRIPTOR.message_types_by_name['ObserveProposalVotesRequest'] = _OBSERVEPROPOSALVOTESREQUEST
-DESCRIPTOR.message_types_by_name['ObserveProposalVotesResponse'] = _OBSERVEPROPOSALVOTESRESPONSE
 DESCRIPTOR.message_types_by_name['ObservePartyVotesRequest'] = _OBSERVEPARTYVOTESREQUEST
-DESCRIPTOR.message_types_by_name['ObservePartyVotesResponse'] = _OBSERVEPARTYVOTESRESPONSE
 DESCRIPTOR.message_types_by_name['MarginLevelsSubscribeRequest'] = _MARGINLEVELSSUBSCRIBEREQUEST
-DESCRIPTOR.message_types_by_name['MarginLevelsSubscribeResponse'] = _MARGINLEVELSSUBSCRIBERESPONSE
 DESCRIPTOR.message_types_by_name['MarginLevelsRequest'] = _MARGINLEVELSREQUEST
 DESCRIPTOR.message_types_by_name['MarginLevelsResponse'] = _MARGINLEVELSRESPONSE
 DESCRIPTOR.message_types_by_name['MarketsDataSubscribeRequest'] = _MARKETSDATASUBSCRIBEREQUEST
-DESCRIPTOR.message_types_by_name['MarketsDataSubscribeResponse'] = _MARKETSDATASUBSCRIBERESPONSE
 DESCRIPTOR.message_types_by_name['MarketDataByIDRequest'] = _MARKETDATABYIDREQUEST
 DESCRIPTOR.message_types_by_name['MarketDataByIDResponse'] = _MARKETDATABYIDRESPONSE
-DESCRIPTOR.message_types_by_name['MarketsDataRequest'] = _MARKETSDATAREQUEST
 DESCRIPTOR.message_types_by_name['MarketsDataResponse'] = _MARKETSDATARESPONSE
 DESCRIPTOR.message_types_by_name['LastTradeRequest'] = _LASTTRADEREQUEST
 DESCRIPTOR.message_types_by_name['LastTradeResponse'] = _LASTTRADERESPONSE
@@ -5046,33 +4402,26 @@ DESCRIPTOR.message_types_by_name['MarketByIDRequest'] = _MARKETBYIDREQUEST
 DESCRIPTOR.message_types_by_name['MarketByIDResponse'] = _MARKETBYIDRESPONSE
 DESCRIPTOR.message_types_by_name['PartyByIDRequest'] = _PARTYBYIDREQUEST
 DESCRIPTOR.message_types_by_name['PartyByIDResponse'] = _PARTYBYIDRESPONSE
-DESCRIPTOR.message_types_by_name['PartiesRequest'] = _PARTIESREQUEST
 DESCRIPTOR.message_types_by_name['PartiesResponse'] = _PARTIESRESPONSE
 DESCRIPTOR.message_types_by_name['TradesByPartyRequest'] = _TRADESBYPARTYREQUEST
 DESCRIPTOR.message_types_by_name['TradesByPartyResponse'] = _TRADESBYPARTYRESPONSE
 DESCRIPTOR.message_types_by_name['TradesByOrderRequest'] = _TRADESBYORDERREQUEST
 DESCRIPTOR.message_types_by_name['TradesByOrderResponse'] = _TRADESBYORDERRESPONSE
 DESCRIPTOR.message_types_by_name['AccountsSubscribeRequest'] = _ACCOUNTSSUBSCRIBEREQUEST
-DESCRIPTOR.message_types_by_name['AccountsSubscribeResponse'] = _ACCOUNTSSUBSCRIBERESPONSE
 DESCRIPTOR.message_types_by_name['OrdersSubscribeRequest'] = _ORDERSSUBSCRIBEREQUEST
 DESCRIPTOR.message_types_by_name['TradesSubscribeRequest'] = _TRADESSUBSCRIBEREQUEST
 DESCRIPTOR.message_types_by_name['CandlesSubscribeRequest'] = _CANDLESSUBSCRIBEREQUEST
-DESCRIPTOR.message_types_by_name['CandlesSubscribeResponse'] = _CANDLESSUBSCRIBERESPONSE
 DESCRIPTOR.message_types_by_name['MarketDepthSubscribeRequest'] = _MARKETDEPTHSUBSCRIBEREQUEST
-DESCRIPTOR.message_types_by_name['MarketDepthSubscribeResponse'] = _MARKETDEPTHSUBSCRIBERESPONSE
 DESCRIPTOR.message_types_by_name['MarketDepthUpdatesSubscribeRequest'] = _MARKETDEPTHUPDATESSUBSCRIBEREQUEST
-DESCRIPTOR.message_types_by_name['MarketDepthUpdatesSubscribeResponse'] = _MARKETDEPTHUPDATESSUBSCRIBERESPONSE
 DESCRIPTOR.message_types_by_name['PositionsSubscribeRequest'] = _POSITIONSSUBSCRIBEREQUEST
-DESCRIPTOR.message_types_by_name['PositionsSubscribeResponse'] = _POSITIONSSUBSCRIBERESPONSE
 DESCRIPTOR.message_types_by_name['OrdersByMarketRequest'] = _ORDERSBYMARKETREQUEST
 DESCRIPTOR.message_types_by_name['OrdersByMarketResponse'] = _ORDERSBYMARKETRESPONSE
 DESCRIPTOR.message_types_by_name['OrdersByPartyRequest'] = _ORDERSBYPARTYREQUEST
 DESCRIPTOR.message_types_by_name['OrdersByPartyResponse'] = _ORDERSBYPARTYRESPONSE
-DESCRIPTOR.message_types_by_name['OrderByMarketAndIDRequest'] = _ORDERBYMARKETANDIDREQUEST
-DESCRIPTOR.message_types_by_name['OrderByMarketAndIDResponse'] = _ORDERBYMARKETANDIDRESPONSE
+DESCRIPTOR.message_types_by_name['OrderByMarketAndIdRequest'] = _ORDERBYMARKETANDIDREQUEST
+DESCRIPTOR.message_types_by_name['OrderByMarketAndIdResponse'] = _ORDERBYMARKETANDIDRESPONSE
 DESCRIPTOR.message_types_by_name['OrderByReferenceRequest'] = _ORDERBYREFERENCEREQUEST
 DESCRIPTOR.message_types_by_name['OrderByReferenceResponse'] = _ORDERBYREFERENCERESPONSE
-DESCRIPTOR.message_types_by_name['MarketsRequest'] = _MARKETSREQUEST
 DESCRIPTOR.message_types_by_name['MarketsResponse'] = _MARKETSRESPONSE
 DESCRIPTOR.message_types_by_name['CandlesRequest'] = _CANDLESREQUEST
 DESCRIPTOR.message_types_by_name['CandlesResponse'] = _CANDLESRESPONSE
@@ -5082,13 +4431,10 @@ DESCRIPTOR.message_types_by_name['TradesByMarketRequest'] = _TRADESBYMARKETREQUE
 DESCRIPTOR.message_types_by_name['TradesByMarketResponse'] = _TRADESBYMARKETRESPONSE
 DESCRIPTOR.message_types_by_name['PositionsByPartyRequest'] = _POSITIONSBYPARTYREQUEST
 DESCRIPTOR.message_types_by_name['PositionsByPartyResponse'] = _POSITIONSBYPARTYRESPONSE
-DESCRIPTOR.message_types_by_name['GetVegaTimeRequest'] = _GETVEGATIMEREQUEST
-DESCRIPTOR.message_types_by_name['GetVegaTimeResponse'] = _GETVEGATIMERESPONSE
+DESCRIPTOR.message_types_by_name['VegaTimeResponse'] = _VEGATIMERESPONSE
 DESCRIPTOR.message_types_by_name['Pagination'] = _PAGINATION
-DESCRIPTOR.message_types_by_name['OrdersSubscribeResponse'] = _ORDERSSUBSCRIBERESPONSE
-DESCRIPTOR.message_types_by_name['TradesSubscribeResponse'] = _TRADESSUBSCRIBERESPONSE
-DESCRIPTOR.message_types_by_name['TransferResponsesSubscribeRequest'] = _TRANSFERRESPONSESSUBSCRIBEREQUEST
-DESCRIPTOR.message_types_by_name['TransferResponsesSubscribeResponse'] = _TRANSFERRESPONSESSUBSCRIBERESPONSE
+DESCRIPTOR.message_types_by_name['OrdersStream'] = _ORDERSSTREAM
+DESCRIPTOR.message_types_by_name['TradesStream'] = _TRADESSTREAM
 DESCRIPTOR.message_types_by_name['PartyAccountsRequest'] = _PARTYACCOUNTSREQUEST
 DESCRIPTOR.message_types_by_name['PartyAccountsResponse'] = _PARTYACCOUNTSRESPONSE
 DESCRIPTOR.message_types_by_name['MarketAccountsRequest'] = _MARKETACCOUNTSREQUEST
@@ -5102,17 +4448,14 @@ DESCRIPTOR.message_types_by_name['PrepareVoteResponse'] = _PREPAREVOTERESPONSE
 DESCRIPTOR.message_types_by_name['PrepareLiquidityProvisionRequest'] = _PREPARELIQUIDITYPROVISIONREQUEST
 DESCRIPTOR.message_types_by_name['PrepareLiquidityProvisionResponse'] = _PREPARELIQUIDITYPROVISIONRESPONSE
 DESCRIPTOR.message_types_by_name['OrderByIDRequest'] = _ORDERBYIDREQUEST
-DESCRIPTOR.message_types_by_name['OrderByIDResponse'] = _ORDERBYIDRESPONSE
 DESCRIPTOR.message_types_by_name['OrderVersionsByIDRequest'] = _ORDERVERSIONSBYIDREQUEST
-DESCRIPTOR.message_types_by_name['OrderVersionsByIDResponse'] = _ORDERVERSIONSBYIDRESPONSE
+DESCRIPTOR.message_types_by_name['OrderVersionsResponse'] = _ORDERVERSIONSRESPONSE
 DESCRIPTOR.message_types_by_name['EstimateFeeRequest'] = _ESTIMATEFEEREQUEST
 DESCRIPTOR.message_types_by_name['EstimateFeeResponse'] = _ESTIMATEFEERESPONSE
 DESCRIPTOR.message_types_by_name['EstimateMarginRequest'] = _ESTIMATEMARGINREQUEST
 DESCRIPTOR.message_types_by_name['EstimateMarginResponse'] = _ESTIMATEMARGINRESPONSE
-DESCRIPTOR.message_types_by_name['ObserveEventBusRequest'] = _OBSERVEEVENTBUSREQUEST
-DESCRIPTOR.message_types_by_name['ObserveEventBusResponse'] = _OBSERVEEVENTBUSRESPONSE
-DESCRIPTOR.message_types_by_name['StatisticsRequest'] = _STATISTICSREQUEST
-DESCRIPTOR.message_types_by_name['StatisticsResponse'] = _STATISTICSRESPONSE
+DESCRIPTOR.message_types_by_name['ObserveEventsRequest'] = _OBSERVEEVENTSREQUEST
+DESCRIPTOR.message_types_by_name['ObserveEventsResponse'] = _OBSERVEEVENTSRESPONSE
 DESCRIPTOR.message_types_by_name['WithdrawalsRequest'] = _WITHDRAWALSREQUEST
 DESCRIPTOR.message_types_by_name['WithdrawalsResponse'] = _WITHDRAWALSRESPONSE
 DESCRIPTOR.message_types_by_name['WithdrawalRequest'] = _WITHDRAWALREQUEST
@@ -5132,1083 +4475,936 @@ _sym_db.RegisterFileDescriptor(DESCRIPTOR)
 PropagateChainEventRequest = _reflection.GeneratedProtocolMessageType('PropagateChainEventRequest', (_message.Message,), {
   'DESCRIPTOR' : _PROPAGATECHAINEVENTREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PropagateChainEventRequest)
+  # @@protoc_insertion_point(class_scope:api.PropagateChainEventRequest)
   })
 _sym_db.RegisterMessage(PropagateChainEventRequest)
 
 PropagateChainEventResponse = _reflection.GeneratedProtocolMessageType('PropagateChainEventResponse', (_message.Message,), {
   'DESCRIPTOR' : _PROPAGATECHAINEVENTRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PropagateChainEventResponse)
+  # @@protoc_insertion_point(class_scope:api.PropagateChainEventResponse)
   })
 _sym_db.RegisterMessage(PropagateChainEventResponse)
 
 SubmitTransactionRequest = _reflection.GeneratedProtocolMessageType('SubmitTransactionRequest', (_message.Message,), {
   'DESCRIPTOR' : _SUBMITTRANSACTIONREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.SubmitTransactionRequest)
+  # @@protoc_insertion_point(class_scope:api.SubmitTransactionRequest)
   })
 _sym_db.RegisterMessage(SubmitTransactionRequest)
 
 SubmitTransactionResponse = _reflection.GeneratedProtocolMessageType('SubmitTransactionResponse', (_message.Message,), {
   'DESCRIPTOR' : _SUBMITTRANSACTIONRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.SubmitTransactionResponse)
+  # @@protoc_insertion_point(class_scope:api.SubmitTransactionResponse)
   })
 _sym_db.RegisterMessage(SubmitTransactionResponse)
 
 PrepareWithdrawRequest = _reflection.GeneratedProtocolMessageType('PrepareWithdrawRequest', (_message.Message,), {
   'DESCRIPTOR' : _PREPAREWITHDRAWREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareWithdrawRequest)
+  # @@protoc_insertion_point(class_scope:api.PrepareWithdrawRequest)
   })
 _sym_db.RegisterMessage(PrepareWithdrawRequest)
 
 PrepareWithdrawResponse = _reflection.GeneratedProtocolMessageType('PrepareWithdrawResponse', (_message.Message,), {
   'DESCRIPTOR' : _PREPAREWITHDRAWRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareWithdrawResponse)
+  # @@protoc_insertion_point(class_scope:api.PrepareWithdrawResponse)
   })
 _sym_db.RegisterMessage(PrepareWithdrawResponse)
 
 PrepareSubmitOrderResponse = _reflection.GeneratedProtocolMessageType('PrepareSubmitOrderResponse', (_message.Message,), {
   'DESCRIPTOR' : _PREPARESUBMITORDERRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareSubmitOrderResponse)
+  # @@protoc_insertion_point(class_scope:api.PrepareSubmitOrderResponse)
   })
 _sym_db.RegisterMessage(PrepareSubmitOrderResponse)
 
 PrepareCancelOrderResponse = _reflection.GeneratedProtocolMessageType('PrepareCancelOrderResponse', (_message.Message,), {
   'DESCRIPTOR' : _PREPARECANCELORDERRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareCancelOrderResponse)
+  # @@protoc_insertion_point(class_scope:api.PrepareCancelOrderResponse)
   })
 _sym_db.RegisterMessage(PrepareCancelOrderResponse)
 
 PrepareAmendOrderResponse = _reflection.GeneratedProtocolMessageType('PrepareAmendOrderResponse', (_message.Message,), {
   'DESCRIPTOR' : _PREPAREAMENDORDERRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareAmendOrderResponse)
+  # @@protoc_insertion_point(class_scope:api.PrepareAmendOrderResponse)
   })
 _sym_db.RegisterMessage(PrepareAmendOrderResponse)
 
-PrepareSubmitOrderRequest = _reflection.GeneratedProtocolMessageType('PrepareSubmitOrderRequest', (_message.Message,), {
-  'DESCRIPTOR' : _PREPARESUBMITORDERREQUEST,
+SubmitOrderRequest = _reflection.GeneratedProtocolMessageType('SubmitOrderRequest', (_message.Message,), {
+  'DESCRIPTOR' : _SUBMITORDERREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareSubmitOrderRequest)
+  # @@protoc_insertion_point(class_scope:api.SubmitOrderRequest)
   })
-_sym_db.RegisterMessage(PrepareSubmitOrderRequest)
+_sym_db.RegisterMessage(SubmitOrderRequest)
 
-PrepareCancelOrderRequest = _reflection.GeneratedProtocolMessageType('PrepareCancelOrderRequest', (_message.Message,), {
-  'DESCRIPTOR' : _PREPARECANCELORDERREQUEST,
+CancelOrderRequest = _reflection.GeneratedProtocolMessageType('CancelOrderRequest', (_message.Message,), {
+  'DESCRIPTOR' : _CANCELORDERREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareCancelOrderRequest)
+  # @@protoc_insertion_point(class_scope:api.CancelOrderRequest)
   })
-_sym_db.RegisterMessage(PrepareCancelOrderRequest)
+_sym_db.RegisterMessage(CancelOrderRequest)
 
-PrepareAmendOrderRequest = _reflection.GeneratedProtocolMessageType('PrepareAmendOrderRequest', (_message.Message,), {
-  'DESCRIPTOR' : _PREPAREAMENDORDERREQUEST,
+AmendOrderRequest = _reflection.GeneratedProtocolMessageType('AmendOrderRequest', (_message.Message,), {
+  'DESCRIPTOR' : _AMENDORDERREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareAmendOrderRequest)
+  # @@protoc_insertion_point(class_scope:api.AmendOrderRequest)
   })
-_sym_db.RegisterMessage(PrepareAmendOrderRequest)
+_sym_db.RegisterMessage(AmendOrderRequest)
 
 AssetsRequest = _reflection.GeneratedProtocolMessageType('AssetsRequest', (_message.Message,), {
   'DESCRIPTOR' : _ASSETSREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.AssetsRequest)
+  # @@protoc_insertion_point(class_scope:api.AssetsRequest)
   })
 _sym_db.RegisterMessage(AssetsRequest)
 
 AssetsResponse = _reflection.GeneratedProtocolMessageType('AssetsResponse', (_message.Message,), {
   'DESCRIPTOR' : _ASSETSRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.AssetsResponse)
+  # @@protoc_insertion_point(class_scope:api.AssetsResponse)
   })
 _sym_db.RegisterMessage(AssetsResponse)
 
 AssetByIDRequest = _reflection.GeneratedProtocolMessageType('AssetByIDRequest', (_message.Message,), {
   'DESCRIPTOR' : _ASSETBYIDREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.AssetByIDRequest)
+  # @@protoc_insertion_point(class_scope:api.AssetByIDRequest)
   })
 _sym_db.RegisterMessage(AssetByIDRequest)
 
 AssetByIDResponse = _reflection.GeneratedProtocolMessageType('AssetByIDResponse', (_message.Message,), {
   'DESCRIPTOR' : _ASSETBYIDRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.AssetByIDResponse)
+  # @@protoc_insertion_point(class_scope:api.AssetByIDResponse)
   })
 _sym_db.RegisterMessage(AssetByIDResponse)
 
 GetNodeSignaturesAggregateRequest = _reflection.GeneratedProtocolMessageType('GetNodeSignaturesAggregateRequest', (_message.Message,), {
   'DESCRIPTOR' : _GETNODESIGNATURESAGGREGATEREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.GetNodeSignaturesAggregateRequest)
+  # @@protoc_insertion_point(class_scope:api.GetNodeSignaturesAggregateRequest)
   })
 _sym_db.RegisterMessage(GetNodeSignaturesAggregateRequest)
 
 GetNodeSignaturesAggregateResponse = _reflection.GeneratedProtocolMessageType('GetNodeSignaturesAggregateResponse', (_message.Message,), {
   'DESCRIPTOR' : _GETNODESIGNATURESAGGREGATERESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.GetNodeSignaturesAggregateResponse)
+  # @@protoc_insertion_point(class_scope:api.GetNodeSignaturesAggregateResponse)
   })
 _sym_db.RegisterMessage(GetNodeSignaturesAggregateResponse)
 
 OptionalProposalState = _reflection.GeneratedProtocolMessageType('OptionalProposalState', (_message.Message,), {
   'DESCRIPTOR' : _OPTIONALPROPOSALSTATE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.OptionalProposalState)
+  # @@protoc_insertion_point(class_scope:api.OptionalProposalState)
   })
 _sym_db.RegisterMessage(OptionalProposalState)
 
 GetProposalsRequest = _reflection.GeneratedProtocolMessageType('GetProposalsRequest', (_message.Message,), {
   'DESCRIPTOR' : _GETPROPOSALSREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.GetProposalsRequest)
+  # @@protoc_insertion_point(class_scope:api.GetProposalsRequest)
   })
 _sym_db.RegisterMessage(GetProposalsRequest)
 
 GetProposalsResponse = _reflection.GeneratedProtocolMessageType('GetProposalsResponse', (_message.Message,), {
   'DESCRIPTOR' : _GETPROPOSALSRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.GetProposalsResponse)
+  # @@protoc_insertion_point(class_scope:api.GetProposalsResponse)
   })
 _sym_db.RegisterMessage(GetProposalsResponse)
 
 GetProposalsByPartyRequest = _reflection.GeneratedProtocolMessageType('GetProposalsByPartyRequest', (_message.Message,), {
   'DESCRIPTOR' : _GETPROPOSALSBYPARTYREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.GetProposalsByPartyRequest)
+  # @@protoc_insertion_point(class_scope:api.GetProposalsByPartyRequest)
   })
 _sym_db.RegisterMessage(GetProposalsByPartyRequest)
 
 GetProposalsByPartyResponse = _reflection.GeneratedProtocolMessageType('GetProposalsByPartyResponse', (_message.Message,), {
   'DESCRIPTOR' : _GETPROPOSALSBYPARTYRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.GetProposalsByPartyResponse)
+  # @@protoc_insertion_point(class_scope:api.GetProposalsByPartyResponse)
   })
 _sym_db.RegisterMessage(GetProposalsByPartyResponse)
 
 GetVotesByPartyRequest = _reflection.GeneratedProtocolMessageType('GetVotesByPartyRequest', (_message.Message,), {
   'DESCRIPTOR' : _GETVOTESBYPARTYREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.GetVotesByPartyRequest)
+  # @@protoc_insertion_point(class_scope:api.GetVotesByPartyRequest)
   })
 _sym_db.RegisterMessage(GetVotesByPartyRequest)
 
 GetVotesByPartyResponse = _reflection.GeneratedProtocolMessageType('GetVotesByPartyResponse', (_message.Message,), {
   'DESCRIPTOR' : _GETVOTESBYPARTYRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.GetVotesByPartyResponse)
+  # @@protoc_insertion_point(class_scope:api.GetVotesByPartyResponse)
   })
 _sym_db.RegisterMessage(GetVotesByPartyResponse)
 
 GetNewMarketProposalsRequest = _reflection.GeneratedProtocolMessageType('GetNewMarketProposalsRequest', (_message.Message,), {
   'DESCRIPTOR' : _GETNEWMARKETPROPOSALSREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.GetNewMarketProposalsRequest)
+  # @@protoc_insertion_point(class_scope:api.GetNewMarketProposalsRequest)
   })
 _sym_db.RegisterMessage(GetNewMarketProposalsRequest)
 
 GetNewMarketProposalsResponse = _reflection.GeneratedProtocolMessageType('GetNewMarketProposalsResponse', (_message.Message,), {
   'DESCRIPTOR' : _GETNEWMARKETPROPOSALSRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.GetNewMarketProposalsResponse)
+  # @@protoc_insertion_point(class_scope:api.GetNewMarketProposalsResponse)
   })
 _sym_db.RegisterMessage(GetNewMarketProposalsResponse)
 
 GetUpdateMarketProposalsRequest = _reflection.GeneratedProtocolMessageType('GetUpdateMarketProposalsRequest', (_message.Message,), {
   'DESCRIPTOR' : _GETUPDATEMARKETPROPOSALSREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.GetUpdateMarketProposalsRequest)
+  # @@protoc_insertion_point(class_scope:api.GetUpdateMarketProposalsRequest)
   })
 _sym_db.RegisterMessage(GetUpdateMarketProposalsRequest)
 
 GetUpdateMarketProposalsResponse = _reflection.GeneratedProtocolMessageType('GetUpdateMarketProposalsResponse', (_message.Message,), {
   'DESCRIPTOR' : _GETUPDATEMARKETPROPOSALSRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.GetUpdateMarketProposalsResponse)
+  # @@protoc_insertion_point(class_scope:api.GetUpdateMarketProposalsResponse)
   })
 _sym_db.RegisterMessage(GetUpdateMarketProposalsResponse)
 
 GetNetworkParametersProposalsRequest = _reflection.GeneratedProtocolMessageType('GetNetworkParametersProposalsRequest', (_message.Message,), {
   'DESCRIPTOR' : _GETNETWORKPARAMETERSPROPOSALSREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.GetNetworkParametersProposalsRequest)
+  # @@protoc_insertion_point(class_scope:api.GetNetworkParametersProposalsRequest)
   })
 _sym_db.RegisterMessage(GetNetworkParametersProposalsRequest)
 
 GetNetworkParametersProposalsResponse = _reflection.GeneratedProtocolMessageType('GetNetworkParametersProposalsResponse', (_message.Message,), {
   'DESCRIPTOR' : _GETNETWORKPARAMETERSPROPOSALSRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.GetNetworkParametersProposalsResponse)
+  # @@protoc_insertion_point(class_scope:api.GetNetworkParametersProposalsResponse)
   })
 _sym_db.RegisterMessage(GetNetworkParametersProposalsResponse)
 
 GetNewAssetProposalsRequest = _reflection.GeneratedProtocolMessageType('GetNewAssetProposalsRequest', (_message.Message,), {
   'DESCRIPTOR' : _GETNEWASSETPROPOSALSREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.GetNewAssetProposalsRequest)
+  # @@protoc_insertion_point(class_scope:api.GetNewAssetProposalsRequest)
   })
 _sym_db.RegisterMessage(GetNewAssetProposalsRequest)
 
 GetNewAssetProposalsResponse = _reflection.GeneratedProtocolMessageType('GetNewAssetProposalsResponse', (_message.Message,), {
   'DESCRIPTOR' : _GETNEWASSETPROPOSALSRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.GetNewAssetProposalsResponse)
+  # @@protoc_insertion_point(class_scope:api.GetNewAssetProposalsResponse)
   })
 _sym_db.RegisterMessage(GetNewAssetProposalsResponse)
 
 GetProposalByIDRequest = _reflection.GeneratedProtocolMessageType('GetProposalByIDRequest', (_message.Message,), {
   'DESCRIPTOR' : _GETPROPOSALBYIDREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.GetProposalByIDRequest)
+  # @@protoc_insertion_point(class_scope:api.GetProposalByIDRequest)
   })
 _sym_db.RegisterMessage(GetProposalByIDRequest)
 
 GetProposalByIDResponse = _reflection.GeneratedProtocolMessageType('GetProposalByIDResponse', (_message.Message,), {
   'DESCRIPTOR' : _GETPROPOSALBYIDRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.GetProposalByIDResponse)
+  # @@protoc_insertion_point(class_scope:api.GetProposalByIDResponse)
   })
 _sym_db.RegisterMessage(GetProposalByIDResponse)
 
 GetProposalByReferenceRequest = _reflection.GeneratedProtocolMessageType('GetProposalByReferenceRequest', (_message.Message,), {
   'DESCRIPTOR' : _GETPROPOSALBYREFERENCEREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.GetProposalByReferenceRequest)
+  # @@protoc_insertion_point(class_scope:api.GetProposalByReferenceRequest)
   })
 _sym_db.RegisterMessage(GetProposalByReferenceRequest)
 
 GetProposalByReferenceResponse = _reflection.GeneratedProtocolMessageType('GetProposalByReferenceResponse', (_message.Message,), {
   'DESCRIPTOR' : _GETPROPOSALBYREFERENCERESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.GetProposalByReferenceResponse)
+  # @@protoc_insertion_point(class_scope:api.GetProposalByReferenceResponse)
   })
 _sym_db.RegisterMessage(GetProposalByReferenceResponse)
-
-ObserveGovernanceRequest = _reflection.GeneratedProtocolMessageType('ObserveGovernanceRequest', (_message.Message,), {
-  'DESCRIPTOR' : _OBSERVEGOVERNANCEREQUEST,
-  '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.ObserveGovernanceRequest)
-  })
-_sym_db.RegisterMessage(ObserveGovernanceRequest)
-
-ObserveGovernanceResponse = _reflection.GeneratedProtocolMessageType('ObserveGovernanceResponse', (_message.Message,), {
-  'DESCRIPTOR' : _OBSERVEGOVERNANCERESPONSE,
-  '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.ObserveGovernanceResponse)
-  })
-_sym_db.RegisterMessage(ObserveGovernanceResponse)
 
 ObservePartyProposalsRequest = _reflection.GeneratedProtocolMessageType('ObservePartyProposalsRequest', (_message.Message,), {
   'DESCRIPTOR' : _OBSERVEPARTYPROPOSALSREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.ObservePartyProposalsRequest)
+  # @@protoc_insertion_point(class_scope:api.ObservePartyProposalsRequest)
   })
 _sym_db.RegisterMessage(ObservePartyProposalsRequest)
-
-ObservePartyProposalsResponse = _reflection.GeneratedProtocolMessageType('ObservePartyProposalsResponse', (_message.Message,), {
-  'DESCRIPTOR' : _OBSERVEPARTYPROPOSALSRESPONSE,
-  '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.ObservePartyProposalsResponse)
-  })
-_sym_db.RegisterMessage(ObservePartyProposalsResponse)
 
 ObserveProposalVotesRequest = _reflection.GeneratedProtocolMessageType('ObserveProposalVotesRequest', (_message.Message,), {
   'DESCRIPTOR' : _OBSERVEPROPOSALVOTESREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.ObserveProposalVotesRequest)
+  # @@protoc_insertion_point(class_scope:api.ObserveProposalVotesRequest)
   })
 _sym_db.RegisterMessage(ObserveProposalVotesRequest)
-
-ObserveProposalVotesResponse = _reflection.GeneratedProtocolMessageType('ObserveProposalVotesResponse', (_message.Message,), {
-  'DESCRIPTOR' : _OBSERVEPROPOSALVOTESRESPONSE,
-  '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.ObserveProposalVotesResponse)
-  })
-_sym_db.RegisterMessage(ObserveProposalVotesResponse)
 
 ObservePartyVotesRequest = _reflection.GeneratedProtocolMessageType('ObservePartyVotesRequest', (_message.Message,), {
   'DESCRIPTOR' : _OBSERVEPARTYVOTESREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.ObservePartyVotesRequest)
+  # @@protoc_insertion_point(class_scope:api.ObservePartyVotesRequest)
   })
 _sym_db.RegisterMessage(ObservePartyVotesRequest)
-
-ObservePartyVotesResponse = _reflection.GeneratedProtocolMessageType('ObservePartyVotesResponse', (_message.Message,), {
-  'DESCRIPTOR' : _OBSERVEPARTYVOTESRESPONSE,
-  '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.ObservePartyVotesResponse)
-  })
-_sym_db.RegisterMessage(ObservePartyVotesResponse)
 
 MarginLevelsSubscribeRequest = _reflection.GeneratedProtocolMessageType('MarginLevelsSubscribeRequest', (_message.Message,), {
   'DESCRIPTOR' : _MARGINLEVELSSUBSCRIBEREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.MarginLevelsSubscribeRequest)
+  # @@protoc_insertion_point(class_scope:api.MarginLevelsSubscribeRequest)
   })
 _sym_db.RegisterMessage(MarginLevelsSubscribeRequest)
-
-MarginLevelsSubscribeResponse = _reflection.GeneratedProtocolMessageType('MarginLevelsSubscribeResponse', (_message.Message,), {
-  'DESCRIPTOR' : _MARGINLEVELSSUBSCRIBERESPONSE,
-  '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.MarginLevelsSubscribeResponse)
-  })
-_sym_db.RegisterMessage(MarginLevelsSubscribeResponse)
 
 MarginLevelsRequest = _reflection.GeneratedProtocolMessageType('MarginLevelsRequest', (_message.Message,), {
   'DESCRIPTOR' : _MARGINLEVELSREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.MarginLevelsRequest)
+  # @@protoc_insertion_point(class_scope:api.MarginLevelsRequest)
   })
 _sym_db.RegisterMessage(MarginLevelsRequest)
 
 MarginLevelsResponse = _reflection.GeneratedProtocolMessageType('MarginLevelsResponse', (_message.Message,), {
   'DESCRIPTOR' : _MARGINLEVELSRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.MarginLevelsResponse)
+  # @@protoc_insertion_point(class_scope:api.MarginLevelsResponse)
   })
 _sym_db.RegisterMessage(MarginLevelsResponse)
 
 MarketsDataSubscribeRequest = _reflection.GeneratedProtocolMessageType('MarketsDataSubscribeRequest', (_message.Message,), {
   'DESCRIPTOR' : _MARKETSDATASUBSCRIBEREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.MarketsDataSubscribeRequest)
+  # @@protoc_insertion_point(class_scope:api.MarketsDataSubscribeRequest)
   })
 _sym_db.RegisterMessage(MarketsDataSubscribeRequest)
-
-MarketsDataSubscribeResponse = _reflection.GeneratedProtocolMessageType('MarketsDataSubscribeResponse', (_message.Message,), {
-  'DESCRIPTOR' : _MARKETSDATASUBSCRIBERESPONSE,
-  '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.MarketsDataSubscribeResponse)
-  })
-_sym_db.RegisterMessage(MarketsDataSubscribeResponse)
 
 MarketDataByIDRequest = _reflection.GeneratedProtocolMessageType('MarketDataByIDRequest', (_message.Message,), {
   'DESCRIPTOR' : _MARKETDATABYIDREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.MarketDataByIDRequest)
+  # @@protoc_insertion_point(class_scope:api.MarketDataByIDRequest)
   })
 _sym_db.RegisterMessage(MarketDataByIDRequest)
 
 MarketDataByIDResponse = _reflection.GeneratedProtocolMessageType('MarketDataByIDResponse', (_message.Message,), {
   'DESCRIPTOR' : _MARKETDATABYIDRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.MarketDataByIDResponse)
+  # @@protoc_insertion_point(class_scope:api.MarketDataByIDResponse)
   })
 _sym_db.RegisterMessage(MarketDataByIDResponse)
-
-MarketsDataRequest = _reflection.GeneratedProtocolMessageType('MarketsDataRequest', (_message.Message,), {
-  'DESCRIPTOR' : _MARKETSDATAREQUEST,
-  '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.MarketsDataRequest)
-  })
-_sym_db.RegisterMessage(MarketsDataRequest)
 
 MarketsDataResponse = _reflection.GeneratedProtocolMessageType('MarketsDataResponse', (_message.Message,), {
   'DESCRIPTOR' : _MARKETSDATARESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.MarketsDataResponse)
+  # @@protoc_insertion_point(class_scope:api.MarketsDataResponse)
   })
 _sym_db.RegisterMessage(MarketsDataResponse)
 
 LastTradeRequest = _reflection.GeneratedProtocolMessageType('LastTradeRequest', (_message.Message,), {
   'DESCRIPTOR' : _LASTTRADEREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.LastTradeRequest)
+  # @@protoc_insertion_point(class_scope:api.LastTradeRequest)
   })
 _sym_db.RegisterMessage(LastTradeRequest)
 
 LastTradeResponse = _reflection.GeneratedProtocolMessageType('LastTradeResponse', (_message.Message,), {
   'DESCRIPTOR' : _LASTTRADERESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.LastTradeResponse)
+  # @@protoc_insertion_point(class_scope:api.LastTradeResponse)
   })
 _sym_db.RegisterMessage(LastTradeResponse)
 
 MarketByIDRequest = _reflection.GeneratedProtocolMessageType('MarketByIDRequest', (_message.Message,), {
   'DESCRIPTOR' : _MARKETBYIDREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.MarketByIDRequest)
+  # @@protoc_insertion_point(class_scope:api.MarketByIDRequest)
   })
 _sym_db.RegisterMessage(MarketByIDRequest)
 
 MarketByIDResponse = _reflection.GeneratedProtocolMessageType('MarketByIDResponse', (_message.Message,), {
   'DESCRIPTOR' : _MARKETBYIDRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.MarketByIDResponse)
+  # @@protoc_insertion_point(class_scope:api.MarketByIDResponse)
   })
 _sym_db.RegisterMessage(MarketByIDResponse)
 
 PartyByIDRequest = _reflection.GeneratedProtocolMessageType('PartyByIDRequest', (_message.Message,), {
   'DESCRIPTOR' : _PARTYBYIDREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PartyByIDRequest)
+  # @@protoc_insertion_point(class_scope:api.PartyByIDRequest)
   })
 _sym_db.RegisterMessage(PartyByIDRequest)
 
 PartyByIDResponse = _reflection.GeneratedProtocolMessageType('PartyByIDResponse', (_message.Message,), {
   'DESCRIPTOR' : _PARTYBYIDRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PartyByIDResponse)
+  # @@protoc_insertion_point(class_scope:api.PartyByIDResponse)
   })
 _sym_db.RegisterMessage(PartyByIDResponse)
-
-PartiesRequest = _reflection.GeneratedProtocolMessageType('PartiesRequest', (_message.Message,), {
-  'DESCRIPTOR' : _PARTIESREQUEST,
-  '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PartiesRequest)
-  })
-_sym_db.RegisterMessage(PartiesRequest)
 
 PartiesResponse = _reflection.GeneratedProtocolMessageType('PartiesResponse', (_message.Message,), {
   'DESCRIPTOR' : _PARTIESRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PartiesResponse)
+  # @@protoc_insertion_point(class_scope:api.PartiesResponse)
   })
 _sym_db.RegisterMessage(PartiesResponse)
 
 TradesByPartyRequest = _reflection.GeneratedProtocolMessageType('TradesByPartyRequest', (_message.Message,), {
   'DESCRIPTOR' : _TRADESBYPARTYREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.TradesByPartyRequest)
+  # @@protoc_insertion_point(class_scope:api.TradesByPartyRequest)
   })
 _sym_db.RegisterMessage(TradesByPartyRequest)
 
 TradesByPartyResponse = _reflection.GeneratedProtocolMessageType('TradesByPartyResponse', (_message.Message,), {
   'DESCRIPTOR' : _TRADESBYPARTYRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.TradesByPartyResponse)
+  # @@protoc_insertion_point(class_scope:api.TradesByPartyResponse)
   })
 _sym_db.RegisterMessage(TradesByPartyResponse)
 
 TradesByOrderRequest = _reflection.GeneratedProtocolMessageType('TradesByOrderRequest', (_message.Message,), {
   'DESCRIPTOR' : _TRADESBYORDERREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.TradesByOrderRequest)
+  # @@protoc_insertion_point(class_scope:api.TradesByOrderRequest)
   })
 _sym_db.RegisterMessage(TradesByOrderRequest)
 
 TradesByOrderResponse = _reflection.GeneratedProtocolMessageType('TradesByOrderResponse', (_message.Message,), {
   'DESCRIPTOR' : _TRADESBYORDERRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.TradesByOrderResponse)
+  # @@protoc_insertion_point(class_scope:api.TradesByOrderResponse)
   })
 _sym_db.RegisterMessage(TradesByOrderResponse)
 
 AccountsSubscribeRequest = _reflection.GeneratedProtocolMessageType('AccountsSubscribeRequest', (_message.Message,), {
   'DESCRIPTOR' : _ACCOUNTSSUBSCRIBEREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.AccountsSubscribeRequest)
+  # @@protoc_insertion_point(class_scope:api.AccountsSubscribeRequest)
   })
 _sym_db.RegisterMessage(AccountsSubscribeRequest)
-
-AccountsSubscribeResponse = _reflection.GeneratedProtocolMessageType('AccountsSubscribeResponse', (_message.Message,), {
-  'DESCRIPTOR' : _ACCOUNTSSUBSCRIBERESPONSE,
-  '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.AccountsSubscribeResponse)
-  })
-_sym_db.RegisterMessage(AccountsSubscribeResponse)
 
 OrdersSubscribeRequest = _reflection.GeneratedProtocolMessageType('OrdersSubscribeRequest', (_message.Message,), {
   'DESCRIPTOR' : _ORDERSSUBSCRIBEREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.OrdersSubscribeRequest)
+  # @@protoc_insertion_point(class_scope:api.OrdersSubscribeRequest)
   })
 _sym_db.RegisterMessage(OrdersSubscribeRequest)
 
 TradesSubscribeRequest = _reflection.GeneratedProtocolMessageType('TradesSubscribeRequest', (_message.Message,), {
   'DESCRIPTOR' : _TRADESSUBSCRIBEREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.TradesSubscribeRequest)
+  # @@protoc_insertion_point(class_scope:api.TradesSubscribeRequest)
   })
 _sym_db.RegisterMessage(TradesSubscribeRequest)
 
 CandlesSubscribeRequest = _reflection.GeneratedProtocolMessageType('CandlesSubscribeRequest', (_message.Message,), {
   'DESCRIPTOR' : _CANDLESSUBSCRIBEREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.CandlesSubscribeRequest)
+  # @@protoc_insertion_point(class_scope:api.CandlesSubscribeRequest)
   })
 _sym_db.RegisterMessage(CandlesSubscribeRequest)
-
-CandlesSubscribeResponse = _reflection.GeneratedProtocolMessageType('CandlesSubscribeResponse', (_message.Message,), {
-  'DESCRIPTOR' : _CANDLESSUBSCRIBERESPONSE,
-  '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.CandlesSubscribeResponse)
-  })
-_sym_db.RegisterMessage(CandlesSubscribeResponse)
 
 MarketDepthSubscribeRequest = _reflection.GeneratedProtocolMessageType('MarketDepthSubscribeRequest', (_message.Message,), {
   'DESCRIPTOR' : _MARKETDEPTHSUBSCRIBEREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.MarketDepthSubscribeRequest)
+  # @@protoc_insertion_point(class_scope:api.MarketDepthSubscribeRequest)
   })
 _sym_db.RegisterMessage(MarketDepthSubscribeRequest)
-
-MarketDepthSubscribeResponse = _reflection.GeneratedProtocolMessageType('MarketDepthSubscribeResponse', (_message.Message,), {
-  'DESCRIPTOR' : _MARKETDEPTHSUBSCRIBERESPONSE,
-  '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.MarketDepthSubscribeResponse)
-  })
-_sym_db.RegisterMessage(MarketDepthSubscribeResponse)
 
 MarketDepthUpdatesSubscribeRequest = _reflection.GeneratedProtocolMessageType('MarketDepthUpdatesSubscribeRequest', (_message.Message,), {
   'DESCRIPTOR' : _MARKETDEPTHUPDATESSUBSCRIBEREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.MarketDepthUpdatesSubscribeRequest)
+  # @@protoc_insertion_point(class_scope:api.MarketDepthUpdatesSubscribeRequest)
   })
 _sym_db.RegisterMessage(MarketDepthUpdatesSubscribeRequest)
-
-MarketDepthUpdatesSubscribeResponse = _reflection.GeneratedProtocolMessageType('MarketDepthUpdatesSubscribeResponse', (_message.Message,), {
-  'DESCRIPTOR' : _MARKETDEPTHUPDATESSUBSCRIBERESPONSE,
-  '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.MarketDepthUpdatesSubscribeResponse)
-  })
-_sym_db.RegisterMessage(MarketDepthUpdatesSubscribeResponse)
 
 PositionsSubscribeRequest = _reflection.GeneratedProtocolMessageType('PositionsSubscribeRequest', (_message.Message,), {
   'DESCRIPTOR' : _POSITIONSSUBSCRIBEREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PositionsSubscribeRequest)
+  # @@protoc_insertion_point(class_scope:api.PositionsSubscribeRequest)
   })
 _sym_db.RegisterMessage(PositionsSubscribeRequest)
-
-PositionsSubscribeResponse = _reflection.GeneratedProtocolMessageType('PositionsSubscribeResponse', (_message.Message,), {
-  'DESCRIPTOR' : _POSITIONSSUBSCRIBERESPONSE,
-  '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PositionsSubscribeResponse)
-  })
-_sym_db.RegisterMessage(PositionsSubscribeResponse)
 
 OrdersByMarketRequest = _reflection.GeneratedProtocolMessageType('OrdersByMarketRequest', (_message.Message,), {
   'DESCRIPTOR' : _ORDERSBYMARKETREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.OrdersByMarketRequest)
+  # @@protoc_insertion_point(class_scope:api.OrdersByMarketRequest)
   })
 _sym_db.RegisterMessage(OrdersByMarketRequest)
 
 OrdersByMarketResponse = _reflection.GeneratedProtocolMessageType('OrdersByMarketResponse', (_message.Message,), {
   'DESCRIPTOR' : _ORDERSBYMARKETRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.OrdersByMarketResponse)
+  # @@protoc_insertion_point(class_scope:api.OrdersByMarketResponse)
   })
 _sym_db.RegisterMessage(OrdersByMarketResponse)
 
 OrdersByPartyRequest = _reflection.GeneratedProtocolMessageType('OrdersByPartyRequest', (_message.Message,), {
   'DESCRIPTOR' : _ORDERSBYPARTYREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.OrdersByPartyRequest)
+  # @@protoc_insertion_point(class_scope:api.OrdersByPartyRequest)
   })
 _sym_db.RegisterMessage(OrdersByPartyRequest)
 
 OrdersByPartyResponse = _reflection.GeneratedProtocolMessageType('OrdersByPartyResponse', (_message.Message,), {
   'DESCRIPTOR' : _ORDERSBYPARTYRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.OrdersByPartyResponse)
+  # @@protoc_insertion_point(class_scope:api.OrdersByPartyResponse)
   })
 _sym_db.RegisterMessage(OrdersByPartyResponse)
 
-OrderByMarketAndIDRequest = _reflection.GeneratedProtocolMessageType('OrderByMarketAndIDRequest', (_message.Message,), {
+OrderByMarketAndIdRequest = _reflection.GeneratedProtocolMessageType('OrderByMarketAndIdRequest', (_message.Message,), {
   'DESCRIPTOR' : _ORDERBYMARKETANDIDREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.OrderByMarketAndIDRequest)
+  # @@protoc_insertion_point(class_scope:api.OrderByMarketAndIdRequest)
   })
-_sym_db.RegisterMessage(OrderByMarketAndIDRequest)
+_sym_db.RegisterMessage(OrderByMarketAndIdRequest)
 
-OrderByMarketAndIDResponse = _reflection.GeneratedProtocolMessageType('OrderByMarketAndIDResponse', (_message.Message,), {
+OrderByMarketAndIdResponse = _reflection.GeneratedProtocolMessageType('OrderByMarketAndIdResponse', (_message.Message,), {
   'DESCRIPTOR' : _ORDERBYMARKETANDIDRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.OrderByMarketAndIDResponse)
+  # @@protoc_insertion_point(class_scope:api.OrderByMarketAndIdResponse)
   })
-_sym_db.RegisterMessage(OrderByMarketAndIDResponse)
+_sym_db.RegisterMessage(OrderByMarketAndIdResponse)
 
 OrderByReferenceRequest = _reflection.GeneratedProtocolMessageType('OrderByReferenceRequest', (_message.Message,), {
   'DESCRIPTOR' : _ORDERBYREFERENCEREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.OrderByReferenceRequest)
+  # @@protoc_insertion_point(class_scope:api.OrderByReferenceRequest)
   })
 _sym_db.RegisterMessage(OrderByReferenceRequest)
 
 OrderByReferenceResponse = _reflection.GeneratedProtocolMessageType('OrderByReferenceResponse', (_message.Message,), {
   'DESCRIPTOR' : _ORDERBYREFERENCERESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.OrderByReferenceResponse)
+  # @@protoc_insertion_point(class_scope:api.OrderByReferenceResponse)
   })
 _sym_db.RegisterMessage(OrderByReferenceResponse)
-
-MarketsRequest = _reflection.GeneratedProtocolMessageType('MarketsRequest', (_message.Message,), {
-  'DESCRIPTOR' : _MARKETSREQUEST,
-  '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.MarketsRequest)
-  })
-_sym_db.RegisterMessage(MarketsRequest)
 
 MarketsResponse = _reflection.GeneratedProtocolMessageType('MarketsResponse', (_message.Message,), {
   'DESCRIPTOR' : _MARKETSRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.MarketsResponse)
+  # @@protoc_insertion_point(class_scope:api.MarketsResponse)
   })
 _sym_db.RegisterMessage(MarketsResponse)
 
 CandlesRequest = _reflection.GeneratedProtocolMessageType('CandlesRequest', (_message.Message,), {
   'DESCRIPTOR' : _CANDLESREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.CandlesRequest)
+  # @@protoc_insertion_point(class_scope:api.CandlesRequest)
   })
 _sym_db.RegisterMessage(CandlesRequest)
 
 CandlesResponse = _reflection.GeneratedProtocolMessageType('CandlesResponse', (_message.Message,), {
   'DESCRIPTOR' : _CANDLESRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.CandlesResponse)
+  # @@protoc_insertion_point(class_scope:api.CandlesResponse)
   })
 _sym_db.RegisterMessage(CandlesResponse)
 
 MarketDepthRequest = _reflection.GeneratedProtocolMessageType('MarketDepthRequest', (_message.Message,), {
   'DESCRIPTOR' : _MARKETDEPTHREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.MarketDepthRequest)
+  # @@protoc_insertion_point(class_scope:api.MarketDepthRequest)
   })
 _sym_db.RegisterMessage(MarketDepthRequest)
 
 MarketDepthResponse = _reflection.GeneratedProtocolMessageType('MarketDepthResponse', (_message.Message,), {
   'DESCRIPTOR' : _MARKETDEPTHRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.MarketDepthResponse)
+  # @@protoc_insertion_point(class_scope:api.MarketDepthResponse)
   })
 _sym_db.RegisterMessage(MarketDepthResponse)
 
 TradesByMarketRequest = _reflection.GeneratedProtocolMessageType('TradesByMarketRequest', (_message.Message,), {
   'DESCRIPTOR' : _TRADESBYMARKETREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.TradesByMarketRequest)
+  # @@protoc_insertion_point(class_scope:api.TradesByMarketRequest)
   })
 _sym_db.RegisterMessage(TradesByMarketRequest)
 
 TradesByMarketResponse = _reflection.GeneratedProtocolMessageType('TradesByMarketResponse', (_message.Message,), {
   'DESCRIPTOR' : _TRADESBYMARKETRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.TradesByMarketResponse)
+  # @@protoc_insertion_point(class_scope:api.TradesByMarketResponse)
   })
 _sym_db.RegisterMessage(TradesByMarketResponse)
 
 PositionsByPartyRequest = _reflection.GeneratedProtocolMessageType('PositionsByPartyRequest', (_message.Message,), {
   'DESCRIPTOR' : _POSITIONSBYPARTYREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PositionsByPartyRequest)
+  # @@protoc_insertion_point(class_scope:api.PositionsByPartyRequest)
   })
 _sym_db.RegisterMessage(PositionsByPartyRequest)
 
 PositionsByPartyResponse = _reflection.GeneratedProtocolMessageType('PositionsByPartyResponse', (_message.Message,), {
   'DESCRIPTOR' : _POSITIONSBYPARTYRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PositionsByPartyResponse)
+  # @@protoc_insertion_point(class_scope:api.PositionsByPartyResponse)
   })
 _sym_db.RegisterMessage(PositionsByPartyResponse)
 
-GetVegaTimeRequest = _reflection.GeneratedProtocolMessageType('GetVegaTimeRequest', (_message.Message,), {
-  'DESCRIPTOR' : _GETVEGATIMEREQUEST,
+VegaTimeResponse = _reflection.GeneratedProtocolMessageType('VegaTimeResponse', (_message.Message,), {
+  'DESCRIPTOR' : _VEGATIMERESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.GetVegaTimeRequest)
+  # @@protoc_insertion_point(class_scope:api.VegaTimeResponse)
   })
-_sym_db.RegisterMessage(GetVegaTimeRequest)
-
-GetVegaTimeResponse = _reflection.GeneratedProtocolMessageType('GetVegaTimeResponse', (_message.Message,), {
-  'DESCRIPTOR' : _GETVEGATIMERESPONSE,
-  '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.GetVegaTimeResponse)
-  })
-_sym_db.RegisterMessage(GetVegaTimeResponse)
+_sym_db.RegisterMessage(VegaTimeResponse)
 
 Pagination = _reflection.GeneratedProtocolMessageType('Pagination', (_message.Message,), {
   'DESCRIPTOR' : _PAGINATION,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.Pagination)
+  # @@protoc_insertion_point(class_scope:api.Pagination)
   })
 _sym_db.RegisterMessage(Pagination)
 
-OrdersSubscribeResponse = _reflection.GeneratedProtocolMessageType('OrdersSubscribeResponse', (_message.Message,), {
-  'DESCRIPTOR' : _ORDERSSUBSCRIBERESPONSE,
+OrdersStream = _reflection.GeneratedProtocolMessageType('OrdersStream', (_message.Message,), {
+  'DESCRIPTOR' : _ORDERSSTREAM,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.OrdersSubscribeResponse)
+  # @@protoc_insertion_point(class_scope:api.OrdersStream)
   })
-_sym_db.RegisterMessage(OrdersSubscribeResponse)
+_sym_db.RegisterMessage(OrdersStream)
 
-TradesSubscribeResponse = _reflection.GeneratedProtocolMessageType('TradesSubscribeResponse', (_message.Message,), {
-  'DESCRIPTOR' : _TRADESSUBSCRIBERESPONSE,
+TradesStream = _reflection.GeneratedProtocolMessageType('TradesStream', (_message.Message,), {
+  'DESCRIPTOR' : _TRADESSTREAM,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.TradesSubscribeResponse)
+  # @@protoc_insertion_point(class_scope:api.TradesStream)
   })
-_sym_db.RegisterMessage(TradesSubscribeResponse)
-
-TransferResponsesSubscribeRequest = _reflection.GeneratedProtocolMessageType('TransferResponsesSubscribeRequest', (_message.Message,), {
-  'DESCRIPTOR' : _TRANSFERRESPONSESSUBSCRIBEREQUEST,
-  '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.TransferResponsesSubscribeRequest)
-  })
-_sym_db.RegisterMessage(TransferResponsesSubscribeRequest)
-
-TransferResponsesSubscribeResponse = _reflection.GeneratedProtocolMessageType('TransferResponsesSubscribeResponse', (_message.Message,), {
-  'DESCRIPTOR' : _TRANSFERRESPONSESSUBSCRIBERESPONSE,
-  '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.TransferResponsesSubscribeResponse)
-  })
-_sym_db.RegisterMessage(TransferResponsesSubscribeResponse)
+_sym_db.RegisterMessage(TradesStream)
 
 PartyAccountsRequest = _reflection.GeneratedProtocolMessageType('PartyAccountsRequest', (_message.Message,), {
   'DESCRIPTOR' : _PARTYACCOUNTSREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PartyAccountsRequest)
+  # @@protoc_insertion_point(class_scope:api.PartyAccountsRequest)
   })
 _sym_db.RegisterMessage(PartyAccountsRequest)
 
 PartyAccountsResponse = _reflection.GeneratedProtocolMessageType('PartyAccountsResponse', (_message.Message,), {
   'DESCRIPTOR' : _PARTYACCOUNTSRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PartyAccountsResponse)
+  # @@protoc_insertion_point(class_scope:api.PartyAccountsResponse)
   })
 _sym_db.RegisterMessage(PartyAccountsResponse)
 
 MarketAccountsRequest = _reflection.GeneratedProtocolMessageType('MarketAccountsRequest', (_message.Message,), {
   'DESCRIPTOR' : _MARKETACCOUNTSREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.MarketAccountsRequest)
+  # @@protoc_insertion_point(class_scope:api.MarketAccountsRequest)
   })
 _sym_db.RegisterMessage(MarketAccountsRequest)
 
 MarketAccountsResponse = _reflection.GeneratedProtocolMessageType('MarketAccountsResponse', (_message.Message,), {
   'DESCRIPTOR' : _MARKETACCOUNTSRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.MarketAccountsResponse)
+  # @@protoc_insertion_point(class_scope:api.MarketAccountsResponse)
   })
 _sym_db.RegisterMessage(MarketAccountsResponse)
 
 FeeInfrastructureAccountsRequest = _reflection.GeneratedProtocolMessageType('FeeInfrastructureAccountsRequest', (_message.Message,), {
   'DESCRIPTOR' : _FEEINFRASTRUCTUREACCOUNTSREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.FeeInfrastructureAccountsRequest)
+  # @@protoc_insertion_point(class_scope:api.FeeInfrastructureAccountsRequest)
   })
 _sym_db.RegisterMessage(FeeInfrastructureAccountsRequest)
 
 FeeInfrastructureAccountsResponse = _reflection.GeneratedProtocolMessageType('FeeInfrastructureAccountsResponse', (_message.Message,), {
   'DESCRIPTOR' : _FEEINFRASTRUCTUREACCOUNTSRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.FeeInfrastructureAccountsResponse)
+  # @@protoc_insertion_point(class_scope:api.FeeInfrastructureAccountsResponse)
   })
 _sym_db.RegisterMessage(FeeInfrastructureAccountsResponse)
 
 PrepareProposalRequest = _reflection.GeneratedProtocolMessageType('PrepareProposalRequest', (_message.Message,), {
   'DESCRIPTOR' : _PREPAREPROPOSALREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareProposalRequest)
+  # @@protoc_insertion_point(class_scope:api.PrepareProposalRequest)
   })
 _sym_db.RegisterMessage(PrepareProposalRequest)
 
 PrepareProposalResponse = _reflection.GeneratedProtocolMessageType('PrepareProposalResponse', (_message.Message,), {
   'DESCRIPTOR' : _PREPAREPROPOSALRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareProposalResponse)
+  # @@protoc_insertion_point(class_scope:api.PrepareProposalResponse)
   })
 _sym_db.RegisterMessage(PrepareProposalResponse)
 
 PrepareVoteRequest = _reflection.GeneratedProtocolMessageType('PrepareVoteRequest', (_message.Message,), {
   'DESCRIPTOR' : _PREPAREVOTEREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareVoteRequest)
+  # @@protoc_insertion_point(class_scope:api.PrepareVoteRequest)
   })
 _sym_db.RegisterMessage(PrepareVoteRequest)
 
 PrepareVoteResponse = _reflection.GeneratedProtocolMessageType('PrepareVoteResponse', (_message.Message,), {
   'DESCRIPTOR' : _PREPAREVOTERESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareVoteResponse)
+  # @@protoc_insertion_point(class_scope:api.PrepareVoteResponse)
   })
 _sym_db.RegisterMessage(PrepareVoteResponse)
 
 PrepareLiquidityProvisionRequest = _reflection.GeneratedProtocolMessageType('PrepareLiquidityProvisionRequest', (_message.Message,), {
   'DESCRIPTOR' : _PREPARELIQUIDITYPROVISIONREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareLiquidityProvisionRequest)
+  # @@protoc_insertion_point(class_scope:api.PrepareLiquidityProvisionRequest)
   })
 _sym_db.RegisterMessage(PrepareLiquidityProvisionRequest)
 
 PrepareLiquidityProvisionResponse = _reflection.GeneratedProtocolMessageType('PrepareLiquidityProvisionResponse', (_message.Message,), {
   'DESCRIPTOR' : _PREPARELIQUIDITYPROVISIONRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareLiquidityProvisionResponse)
+  # @@protoc_insertion_point(class_scope:api.PrepareLiquidityProvisionResponse)
   })
 _sym_db.RegisterMessage(PrepareLiquidityProvisionResponse)
 
 OrderByIDRequest = _reflection.GeneratedProtocolMessageType('OrderByIDRequest', (_message.Message,), {
   'DESCRIPTOR' : _ORDERBYIDREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.OrderByIDRequest)
+  # @@protoc_insertion_point(class_scope:api.OrderByIDRequest)
   })
 _sym_db.RegisterMessage(OrderByIDRequest)
-
-OrderByIDResponse = _reflection.GeneratedProtocolMessageType('OrderByIDResponse', (_message.Message,), {
-  'DESCRIPTOR' : _ORDERBYIDRESPONSE,
-  '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.OrderByIDResponse)
-  })
-_sym_db.RegisterMessage(OrderByIDResponse)
 
 OrderVersionsByIDRequest = _reflection.GeneratedProtocolMessageType('OrderVersionsByIDRequest', (_message.Message,), {
   'DESCRIPTOR' : _ORDERVERSIONSBYIDREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.OrderVersionsByIDRequest)
+  # @@protoc_insertion_point(class_scope:api.OrderVersionsByIDRequest)
   })
 _sym_db.RegisterMessage(OrderVersionsByIDRequest)
 
-OrderVersionsByIDResponse = _reflection.GeneratedProtocolMessageType('OrderVersionsByIDResponse', (_message.Message,), {
-  'DESCRIPTOR' : _ORDERVERSIONSBYIDRESPONSE,
+OrderVersionsResponse = _reflection.GeneratedProtocolMessageType('OrderVersionsResponse', (_message.Message,), {
+  'DESCRIPTOR' : _ORDERVERSIONSRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.OrderVersionsByIDResponse)
+  # @@protoc_insertion_point(class_scope:api.OrderVersionsResponse)
   })
-_sym_db.RegisterMessage(OrderVersionsByIDResponse)
+_sym_db.RegisterMessage(OrderVersionsResponse)
 
 EstimateFeeRequest = _reflection.GeneratedProtocolMessageType('EstimateFeeRequest', (_message.Message,), {
   'DESCRIPTOR' : _ESTIMATEFEEREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.EstimateFeeRequest)
+  # @@protoc_insertion_point(class_scope:api.EstimateFeeRequest)
   })
 _sym_db.RegisterMessage(EstimateFeeRequest)
 
 EstimateFeeResponse = _reflection.GeneratedProtocolMessageType('EstimateFeeResponse', (_message.Message,), {
   'DESCRIPTOR' : _ESTIMATEFEERESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.EstimateFeeResponse)
+  # @@protoc_insertion_point(class_scope:api.EstimateFeeResponse)
   })
 _sym_db.RegisterMessage(EstimateFeeResponse)
 
 EstimateMarginRequest = _reflection.GeneratedProtocolMessageType('EstimateMarginRequest', (_message.Message,), {
   'DESCRIPTOR' : _ESTIMATEMARGINREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.EstimateMarginRequest)
+  # @@protoc_insertion_point(class_scope:api.EstimateMarginRequest)
   })
 _sym_db.RegisterMessage(EstimateMarginRequest)
 
 EstimateMarginResponse = _reflection.GeneratedProtocolMessageType('EstimateMarginResponse', (_message.Message,), {
   'DESCRIPTOR' : _ESTIMATEMARGINRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.EstimateMarginResponse)
+  # @@protoc_insertion_point(class_scope:api.EstimateMarginResponse)
   })
 _sym_db.RegisterMessage(EstimateMarginResponse)
 
-ObserveEventBusRequest = _reflection.GeneratedProtocolMessageType('ObserveEventBusRequest', (_message.Message,), {
-  'DESCRIPTOR' : _OBSERVEEVENTBUSREQUEST,
+ObserveEventsRequest = _reflection.GeneratedProtocolMessageType('ObserveEventsRequest', (_message.Message,), {
+  'DESCRIPTOR' : _OBSERVEEVENTSREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.ObserveEventBusRequest)
+  # @@protoc_insertion_point(class_scope:api.ObserveEventsRequest)
   })
-_sym_db.RegisterMessage(ObserveEventBusRequest)
+_sym_db.RegisterMessage(ObserveEventsRequest)
 
-ObserveEventBusResponse = _reflection.GeneratedProtocolMessageType('ObserveEventBusResponse', (_message.Message,), {
-  'DESCRIPTOR' : _OBSERVEEVENTBUSRESPONSE,
+ObserveEventsResponse = _reflection.GeneratedProtocolMessageType('ObserveEventsResponse', (_message.Message,), {
+  'DESCRIPTOR' : _OBSERVEEVENTSRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.ObserveEventBusResponse)
+  # @@protoc_insertion_point(class_scope:api.ObserveEventsResponse)
   })
-_sym_db.RegisterMessage(ObserveEventBusResponse)
-
-StatisticsRequest = _reflection.GeneratedProtocolMessageType('StatisticsRequest', (_message.Message,), {
-  'DESCRIPTOR' : _STATISTICSREQUEST,
-  '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.StatisticsRequest)
-  })
-_sym_db.RegisterMessage(StatisticsRequest)
-
-StatisticsResponse = _reflection.GeneratedProtocolMessageType('StatisticsResponse', (_message.Message,), {
-  'DESCRIPTOR' : _STATISTICSRESPONSE,
-  '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.StatisticsResponse)
-  })
-_sym_db.RegisterMessage(StatisticsResponse)
+_sym_db.RegisterMessage(ObserveEventsResponse)
 
 WithdrawalsRequest = _reflection.GeneratedProtocolMessageType('WithdrawalsRequest', (_message.Message,), {
   'DESCRIPTOR' : _WITHDRAWALSREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.WithdrawalsRequest)
+  # @@protoc_insertion_point(class_scope:api.WithdrawalsRequest)
   })
 _sym_db.RegisterMessage(WithdrawalsRequest)
 
 WithdrawalsResponse = _reflection.GeneratedProtocolMessageType('WithdrawalsResponse', (_message.Message,), {
   'DESCRIPTOR' : _WITHDRAWALSRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.WithdrawalsResponse)
+  # @@protoc_insertion_point(class_scope:api.WithdrawalsResponse)
   })
 _sym_db.RegisterMessage(WithdrawalsResponse)
 
 WithdrawalRequest = _reflection.GeneratedProtocolMessageType('WithdrawalRequest', (_message.Message,), {
   'DESCRIPTOR' : _WITHDRAWALREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.WithdrawalRequest)
+  # @@protoc_insertion_point(class_scope:api.WithdrawalRequest)
   })
 _sym_db.RegisterMessage(WithdrawalRequest)
 
 WithdrawalResponse = _reflection.GeneratedProtocolMessageType('WithdrawalResponse', (_message.Message,), {
   'DESCRIPTOR' : _WITHDRAWALRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.WithdrawalResponse)
+  # @@protoc_insertion_point(class_scope:api.WithdrawalResponse)
   })
 _sym_db.RegisterMessage(WithdrawalResponse)
 
 ERC20WithdrawalApprovalRequest = _reflection.GeneratedProtocolMessageType('ERC20WithdrawalApprovalRequest', (_message.Message,), {
   'DESCRIPTOR' : _ERC20WITHDRAWALAPPROVALREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.ERC20WithdrawalApprovalRequest)
+  # @@protoc_insertion_point(class_scope:api.ERC20WithdrawalApprovalRequest)
   })
 _sym_db.RegisterMessage(ERC20WithdrawalApprovalRequest)
 
 ERC20WithdrawalApprovalResponse = _reflection.GeneratedProtocolMessageType('ERC20WithdrawalApprovalResponse', (_message.Message,), {
   'DESCRIPTOR' : _ERC20WITHDRAWALAPPROVALRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.ERC20WithdrawalApprovalResponse)
+  # @@protoc_insertion_point(class_scope:api.ERC20WithdrawalApprovalResponse)
   })
 _sym_db.RegisterMessage(ERC20WithdrawalApprovalResponse)
 
 DepositsRequest = _reflection.GeneratedProtocolMessageType('DepositsRequest', (_message.Message,), {
   'DESCRIPTOR' : _DEPOSITSREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.DepositsRequest)
+  # @@protoc_insertion_point(class_scope:api.DepositsRequest)
   })
 _sym_db.RegisterMessage(DepositsRequest)
 
 DepositsResponse = _reflection.GeneratedProtocolMessageType('DepositsResponse', (_message.Message,), {
   'DESCRIPTOR' : _DEPOSITSRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.DepositsResponse)
+  # @@protoc_insertion_point(class_scope:api.DepositsResponse)
   })
 _sym_db.RegisterMessage(DepositsResponse)
 
 DepositRequest = _reflection.GeneratedProtocolMessageType('DepositRequest', (_message.Message,), {
   'DESCRIPTOR' : _DEPOSITREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.DepositRequest)
+  # @@protoc_insertion_point(class_scope:api.DepositRequest)
   })
 _sym_db.RegisterMessage(DepositRequest)
 
 DepositResponse = _reflection.GeneratedProtocolMessageType('DepositResponse', (_message.Message,), {
   'DESCRIPTOR' : _DEPOSITRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.DepositResponse)
+  # @@protoc_insertion_point(class_scope:api.DepositResponse)
   })
 _sym_db.RegisterMessage(DepositResponse)
 
 NetworkParametersRequest = _reflection.GeneratedProtocolMessageType('NetworkParametersRequest', (_message.Message,), {
   'DESCRIPTOR' : _NETWORKPARAMETERSREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.NetworkParametersRequest)
+  # @@protoc_insertion_point(class_scope:api.NetworkParametersRequest)
   })
 _sym_db.RegisterMessage(NetworkParametersRequest)
 
 NetworkParametersResponse = _reflection.GeneratedProtocolMessageType('NetworkParametersResponse', (_message.Message,), {
   'DESCRIPTOR' : _NETWORKPARAMETERSRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.NetworkParametersResponse)
+  # @@protoc_insertion_point(class_scope:api.NetworkParametersResponse)
   })
 _sym_db.RegisterMessage(NetworkParametersResponse)
 
 LiquidityProvisionsRequest = _reflection.GeneratedProtocolMessageType('LiquidityProvisionsRequest', (_message.Message,), {
   'DESCRIPTOR' : _LIQUIDITYPROVISIONSREQUEST,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.LiquidityProvisionsRequest)
+  # @@protoc_insertion_point(class_scope:api.LiquidityProvisionsRequest)
   })
 _sym_db.RegisterMessage(LiquidityProvisionsRequest)
 
 LiquidityProvisionsResponse = _reflection.GeneratedProtocolMessageType('LiquidityProvisionsResponse', (_message.Message,), {
   'DESCRIPTOR' : _LIQUIDITYPROVISIONSRESPONSE,
   '__module__' : 'proto.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.LiquidityProvisionsResponse)
+  # @@protoc_insertion_point(class_scope:api.LiquidityProvisionsResponse)
   })
 _sym_db.RegisterMessage(LiquidityProvisionsResponse)
 
 
 DESCRIPTOR._options = None
-_ASSETBYIDREQUEST.fields_by_name['id']._options = None
-_GETNODESIGNATURESAGGREGATEREQUEST.fields_by_name['id']._options = None
-_GETPROPOSALSBYPARTYREQUEST.fields_by_name['party_id']._options = None
-_GETVOTESBYPARTYREQUEST.fields_by_name['party_id']._options = None
-_GETUPDATEMARKETPROPOSALSREQUEST.fields_by_name['market_id']._options = None
-_GETPROPOSALBYIDREQUEST.fields_by_name['proposal_id']._options = None
+_ASSETBYIDREQUEST.fields_by_name['ID']._options = None
+_GETNODESIGNATURESAGGREGATEREQUEST.fields_by_name['ID']._options = None
+_GETPROPOSALSBYPARTYREQUEST.fields_by_name['partyID']._options = None
+_GETVOTESBYPARTYREQUEST.fields_by_name['partyID']._options = None
+_GETUPDATEMARKETPROPOSALSREQUEST.fields_by_name['marketID']._options = None
+_GETPROPOSALBYIDREQUEST.fields_by_name['proposalID']._options = None
 _GETPROPOSALBYREFERENCEREQUEST.fields_by_name['reference']._options = None
-_OBSERVEPARTYPROPOSALSREQUEST.fields_by_name['party_id']._options = None
-_OBSERVEPROPOSALVOTESREQUEST.fields_by_name['proposal_id']._options = None
-_OBSERVEPARTYVOTESREQUEST.fields_by_name['party_id']._options = None
-_MARGINLEVELSSUBSCRIBEREQUEST.fields_by_name['party_id']._options = None
-_MARGINLEVELSREQUEST.fields_by_name['party_id']._options = None
-_MARKETDATABYIDREQUEST.fields_by_name['market_id']._options = None
-_LASTTRADEREQUEST.fields_by_name['market_id']._options = None
-_MARKETBYIDREQUEST.fields_by_name['market_id']._options = None
-_PARTYBYIDREQUEST.fields_by_name['party_id']._options = None
-_CANDLESSUBSCRIBEREQUEST.fields_by_name['market_id']._options = None
-_MARKETDEPTHSUBSCRIBEREQUEST.fields_by_name['market_id']._options = None
-_MARKETDEPTHUPDATESSUBSCRIBEREQUEST.fields_by_name['market_id']._options = None
-_ORDERSBYMARKETREQUEST.fields_by_name['market_id']._options = None
-_ORDERSBYPARTYREQUEST.fields_by_name['party_id']._options = None
-_ORDERBYMARKETANDIDREQUEST.fields_by_name['market_id']._options = None
-_ORDERBYMARKETANDIDREQUEST.fields_by_name['order_id']._options = None
+_OBSERVEPARTYPROPOSALSREQUEST.fields_by_name['partyID']._options = None
+_OBSERVEPROPOSALVOTESREQUEST.fields_by_name['proposalID']._options = None
+_OBSERVEPARTYVOTESREQUEST.fields_by_name['partyID']._options = None
+_MARGINLEVELSSUBSCRIBEREQUEST.fields_by_name['partyID']._options = None
+_MARGINLEVELSREQUEST.fields_by_name['partyID']._options = None
+_MARKETDATABYIDREQUEST.fields_by_name['marketID']._options = None
+_LASTTRADEREQUEST.fields_by_name['marketID']._options = None
+_MARKETBYIDREQUEST.fields_by_name['marketID']._options = None
+_PARTYBYIDREQUEST.fields_by_name['partyID']._options = None
+_CANDLESSUBSCRIBEREQUEST.fields_by_name['marketID']._options = None
+_MARKETDEPTHSUBSCRIBEREQUEST.fields_by_name['marketID']._options = None
+_MARKETDEPTHUPDATESSUBSCRIBEREQUEST.fields_by_name['marketID']._options = None
+_ORDERSBYMARKETREQUEST.fields_by_name['marketID']._options = None
+_ORDERSBYPARTYREQUEST.fields_by_name['partyID']._options = None
+_ORDERBYMARKETANDIDREQUEST.fields_by_name['marketID']._options = None
+_ORDERBYMARKETANDIDREQUEST.fields_by_name['orderID']._options = None
 _ORDERBYREFERENCEREQUEST.fields_by_name['reference']._options = None
-_CANDLESREQUEST.fields_by_name['market_id']._options = None
-_CANDLESREQUEST.fields_by_name['since_timestamp']._options = None
-_MARKETDEPTHREQUEST.fields_by_name['market_id']._options = None
-_TRADESBYMARKETREQUEST.fields_by_name['market_id']._options = None
-_POSITIONSBYPARTYREQUEST.fields_by_name['party_id']._options = None
-_PREPAREPROPOSALREQUEST.fields_by_name['party_id']._options = None
+_CANDLESREQUEST.fields_by_name['marketID']._options = None
+_CANDLESREQUEST.fields_by_name['sinceTimestamp']._options = None
+_MARKETDEPTHREQUEST.fields_by_name['marketID']._options = None
+_TRADESBYMARKETREQUEST.fields_by_name['marketID']._options = None
+_POSITIONSBYPARTYREQUEST.fields_by_name['partyID']._options = None
+_PREPAREPROPOSALREQUEST.fields_by_name['partyID']._options = None
 _PREPAREPROPOSALREQUEST.fields_by_name['proposal']._options = None
 _PREPAREVOTEREQUEST.fields_by_name['vote']._options = None
 _PREPARELIQUIDITYPROVISIONREQUEST.fields_by_name['submission']._options = None
-_ORDERBYIDREQUEST.fields_by_name['order_id']._options = None
-_ORDERVERSIONSBYIDREQUEST.fields_by_name['order_id']._options = None
-_WITHDRAWALSREQUEST.fields_by_name['party_id']._options = None
-_WITHDRAWALREQUEST.fields_by_name['id']._options = None
-_ERC20WITHDRAWALAPPROVALREQUEST.fields_by_name['withdrawal_id']._options = None
-_DEPOSITSREQUEST.fields_by_name['party_id']._options = None
-_DEPOSITREQUEST.fields_by_name['id']._options = None
+_ORDERBYIDREQUEST.fields_by_name['orderID']._options = None
+_ORDERVERSIONSBYIDREQUEST.fields_by_name['orderID']._options = None
+_WITHDRAWALSREQUEST.fields_by_name['partyID']._options = None
+_WITHDRAWALREQUEST.fields_by_name['ID']._options = None
+_ERC20WITHDRAWALAPPROVALREQUEST.fields_by_name['withdrawalID']._options = None
+_DEPOSITSREQUEST.fields_by_name['partyID']._options = None
+_DEPOSITREQUEST.fields_by_name['ID']._options = None
 
-_TRADINGSERVICE = _descriptor.ServiceDescriptor(
-  name='TradingService',
-  full_name='api.v1.TradingService',
+_TRADING = _descriptor.ServiceDescriptor(
+  name='trading',
+  full_name='api.trading',
   file=DESCRIPTOR,
   index=0,
   serialized_options=None,
   create_key=_descriptor._internal_create_key,
-  serialized_start=9401,
-  serialized_end=10233,
+  serialized_start=8174,
+  serialized_end=8924,
   methods=[
   _descriptor.MethodDescriptor(
     name='PrepareSubmitOrder',
-    full_name='api.v1.TradingService.PrepareSubmitOrder',
+    full_name='api.trading.PrepareSubmitOrder',
     index=0,
     containing_service=None,
-    input_type=_PREPARESUBMITORDERREQUEST,
+    input_type=_SUBMITORDERREQUEST,
     output_type=_PREPARESUBMITORDERRESPONSE,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='PrepareCancelOrder',
-    full_name='api.v1.TradingService.PrepareCancelOrder',
+    full_name='api.trading.PrepareCancelOrder',
     index=1,
     containing_service=None,
-    input_type=_PREPARECANCELORDERREQUEST,
+    input_type=_CANCELORDERREQUEST,
     output_type=_PREPARECANCELORDERRESPONSE,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='PrepareAmendOrder',
-    full_name='api.v1.TradingService.PrepareAmendOrder',
+    full_name='api.trading.PrepareAmendOrder',
     index=2,
     containing_service=None,
-    input_type=_PREPAREAMENDORDERREQUEST,
+    input_type=_AMENDORDERREQUEST,
     output_type=_PREPAREAMENDORDERRESPONSE,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='PrepareWithdraw',
-    full_name='api.v1.TradingService.PrepareWithdraw',
+    full_name='api.trading.PrepareWithdraw',
     index=3,
     containing_service=None,
     input_type=_PREPAREWITHDRAWREQUEST,
@@ -6218,7 +5414,7 @@ _TRADINGSERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='SubmitTransaction',
-    full_name='api.v1.TradingService.SubmitTransaction',
+    full_name='api.trading.SubmitTransaction',
     index=4,
     containing_service=None,
     input_type=_SUBMITTRANSACTIONREQUEST,
@@ -6228,7 +5424,7 @@ _TRADINGSERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='PrepareProposal',
-    full_name='api.v1.TradingService.PrepareProposal',
+    full_name='api.trading.PrepareProposal',
     index=5,
     containing_service=None,
     input_type=_PREPAREPROPOSALREQUEST,
@@ -6238,7 +5434,7 @@ _TRADINGSERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='PrepareVote',
-    full_name='api.v1.TradingService.PrepareVote',
+    full_name='api.trading.PrepareVote',
     index=6,
     containing_service=None,
     input_type=_PREPAREVOTEREQUEST,
@@ -6248,7 +5444,7 @@ _TRADINGSERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='PropagateChainEvent',
-    full_name='api.v1.TradingService.PropagateChainEvent',
+    full_name='api.trading.PropagateChainEvent',
     index=7,
     containing_service=None,
     input_type=_PROPAGATECHAINEVENTREQUEST,
@@ -6258,7 +5454,7 @@ _TRADINGSERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='PrepareLiquidityProvision',
-    full_name='api.v1.TradingService.PrepareLiquidityProvision',
+    full_name='api.trading.PrepareLiquidityProvision',
     index=8,
     containing_service=None,
     input_type=_PREPARELIQUIDITYPROVISIONREQUEST,
@@ -6267,24 +5463,24 @@ _TRADINGSERVICE = _descriptor.ServiceDescriptor(
     create_key=_descriptor._internal_create_key,
   ),
 ])
-_sym_db.RegisterServiceDescriptor(_TRADINGSERVICE)
+_sym_db.RegisterServiceDescriptor(_TRADING)
 
-DESCRIPTOR.services_by_name['TradingService'] = _TRADINGSERVICE
+DESCRIPTOR.services_by_name['trading'] = _TRADING
 
 
-_TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
-  name='TradingDataService',
-  full_name='api.v1.TradingDataService',
+_TRADING_DATA = _descriptor.ServiceDescriptor(
+  name='trading_data',
+  full_name='api.trading_data',
   file=DESCRIPTOR,
   index=1,
   serialized_options=None,
   create_key=_descriptor._internal_create_key,
-  serialized_start=10236,
-  serialized_end=15475,
+  serialized_start=8927,
+  serialized_end=13523,
   methods=[
   _descriptor.MethodDescriptor(
     name='MarketAccounts',
-    full_name='api.v1.TradingDataService.MarketAccounts',
+    full_name='api.trading_data.MarketAccounts',
     index=0,
     containing_service=None,
     input_type=_MARKETACCOUNTSREQUEST,
@@ -6294,7 +5490,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='PartyAccounts',
-    full_name='api.v1.TradingDataService.PartyAccounts',
+    full_name='api.trading_data.PartyAccounts',
     index=1,
     containing_service=None,
     input_type=_PARTYACCOUNTSREQUEST,
@@ -6304,7 +5500,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='FeeInfrastructureAccounts',
-    full_name='api.v1.TradingDataService.FeeInfrastructureAccounts',
+    full_name='api.trading_data.FeeInfrastructureAccounts',
     index=2,
     containing_service=None,
     input_type=_FEEINFRASTRUCTUREACCOUNTSREQUEST,
@@ -6314,7 +5510,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='Candles',
-    full_name='api.v1.TradingDataService.Candles',
+    full_name='api.trading_data.Candles',
     index=3,
     containing_service=None,
     input_type=_CANDLESREQUEST,
@@ -6324,7 +5520,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='MarketDataByID',
-    full_name='api.v1.TradingDataService.MarketDataByID',
+    full_name='api.trading_data.MarketDataByID',
     index=4,
     containing_service=None,
     input_type=_MARKETDATABYIDREQUEST,
@@ -6334,17 +5530,17 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='MarketsData',
-    full_name='api.v1.TradingDataService.MarketsData',
+    full_name='api.trading_data.MarketsData',
     index=5,
     containing_service=None,
-    input_type=_MARKETSDATAREQUEST,
+    input_type=google_dot_protobuf_dot_empty__pb2._EMPTY,
     output_type=_MARKETSDATARESPONSE,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='MarketByID',
-    full_name='api.v1.TradingDataService.MarketByID',
+    full_name='api.trading_data.MarketByID',
     index=6,
     containing_service=None,
     input_type=_MARKETBYIDREQUEST,
@@ -6354,7 +5550,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='MarketDepth',
-    full_name='api.v1.TradingDataService.MarketDepth',
+    full_name='api.trading_data.MarketDepth',
     index=7,
     containing_service=None,
     input_type=_MARKETDEPTHREQUEST,
@@ -6364,17 +5560,17 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='Markets',
-    full_name='api.v1.TradingDataService.Markets',
+    full_name='api.trading_data.Markets',
     index=8,
     containing_service=None,
-    input_type=_MARKETSREQUEST,
+    input_type=google_dot_protobuf_dot_empty__pb2._EMPTY,
     output_type=_MARKETSRESPONSE,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='OrderByMarketAndID',
-    full_name='api.v1.TradingDataService.OrderByMarketAndID',
+    full_name='api.trading_data.OrderByMarketAndID',
     index=9,
     containing_service=None,
     input_type=_ORDERBYMARKETANDIDREQUEST,
@@ -6384,7 +5580,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='OrderByReference',
-    full_name='api.v1.TradingDataService.OrderByReference',
+    full_name='api.trading_data.OrderByReference',
     index=10,
     containing_service=None,
     input_type=_ORDERBYREFERENCEREQUEST,
@@ -6394,7 +5590,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='OrdersByMarket',
-    full_name='api.v1.TradingDataService.OrdersByMarket',
+    full_name='api.trading_data.OrdersByMarket',
     index=11,
     containing_service=None,
     input_type=_ORDERSBYMARKETREQUEST,
@@ -6404,7 +5600,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='OrdersByParty',
-    full_name='api.v1.TradingDataService.OrdersByParty',
+    full_name='api.trading_data.OrdersByParty',
     index=12,
     containing_service=None,
     input_type=_ORDERSBYPARTYREQUEST,
@@ -6414,27 +5610,27 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='OrderByID',
-    full_name='api.v1.TradingDataService.OrderByID',
+    full_name='api.trading_data.OrderByID',
     index=13,
     containing_service=None,
     input_type=_ORDERBYIDREQUEST,
-    output_type=_ORDERBYIDRESPONSE,
+    output_type=proto_dot_vega__pb2._ORDER,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='OrderVersionsByID',
-    full_name='api.v1.TradingDataService.OrderVersionsByID',
+    full_name='api.trading_data.OrderVersionsByID',
     index=14,
     containing_service=None,
     input_type=_ORDERVERSIONSBYIDREQUEST,
-    output_type=_ORDERVERSIONSBYIDRESPONSE,
+    output_type=_ORDERVERSIONSRESPONSE,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='MarginLevels',
-    full_name='api.v1.TradingDataService.MarginLevels',
+    full_name='api.trading_data.MarginLevels',
     index=15,
     containing_service=None,
     input_type=_MARGINLEVELSREQUEST,
@@ -6444,17 +5640,17 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='Parties',
-    full_name='api.v1.TradingDataService.Parties',
+    full_name='api.trading_data.Parties',
     index=16,
     containing_service=None,
-    input_type=_PARTIESREQUEST,
+    input_type=google_dot_protobuf_dot_empty__pb2._EMPTY,
     output_type=_PARTIESRESPONSE,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='PartyByID',
-    full_name='api.v1.TradingDataService.PartyByID',
+    full_name='api.trading_data.PartyByID',
     index=17,
     containing_service=None,
     input_type=_PARTYBYIDREQUEST,
@@ -6464,7 +5660,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='PositionsByParty',
-    full_name='api.v1.TradingDataService.PositionsByParty',
+    full_name='api.trading_data.PositionsByParty',
     index=18,
     containing_service=None,
     input_type=_POSITIONSBYPARTYREQUEST,
@@ -6474,7 +5670,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='LastTrade',
-    full_name='api.v1.TradingDataService.LastTrade',
+    full_name='api.trading_data.LastTrade',
     index=19,
     containing_service=None,
     input_type=_LASTTRADEREQUEST,
@@ -6484,7 +5680,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='TradesByMarket',
-    full_name='api.v1.TradingDataService.TradesByMarket',
+    full_name='api.trading_data.TradesByMarket',
     index=20,
     containing_service=None,
     input_type=_TRADESBYMARKETREQUEST,
@@ -6494,7 +5690,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='TradesByOrder',
-    full_name='api.v1.TradingDataService.TradesByOrder',
+    full_name='api.trading_data.TradesByOrder',
     index=21,
     containing_service=None,
     input_type=_TRADESBYORDERREQUEST,
@@ -6504,7 +5700,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='TradesByParty',
-    full_name='api.v1.TradingDataService.TradesByParty',
+    full_name='api.trading_data.TradesByParty',
     index=22,
     containing_service=None,
     input_type=_TRADESBYPARTYREQUEST,
@@ -6514,7 +5710,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='GetProposals',
-    full_name='api.v1.TradingDataService.GetProposals',
+    full_name='api.trading_data.GetProposals',
     index=23,
     containing_service=None,
     input_type=_GETPROPOSALSREQUEST,
@@ -6524,7 +5720,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='GetProposalsByParty',
-    full_name='api.v1.TradingDataService.GetProposalsByParty',
+    full_name='api.trading_data.GetProposalsByParty',
     index=24,
     containing_service=None,
     input_type=_GETPROPOSALSBYPARTYREQUEST,
@@ -6534,7 +5730,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='GetVotesByParty',
-    full_name='api.v1.TradingDataService.GetVotesByParty',
+    full_name='api.trading_data.GetVotesByParty',
     index=25,
     containing_service=None,
     input_type=_GETVOTESBYPARTYREQUEST,
@@ -6544,7 +5740,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='GetNewMarketProposals',
-    full_name='api.v1.TradingDataService.GetNewMarketProposals',
+    full_name='api.trading_data.GetNewMarketProposals',
     index=26,
     containing_service=None,
     input_type=_GETNEWMARKETPROPOSALSREQUEST,
@@ -6554,7 +5750,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='GetUpdateMarketProposals',
-    full_name='api.v1.TradingDataService.GetUpdateMarketProposals',
+    full_name='api.trading_data.GetUpdateMarketProposals',
     index=27,
     containing_service=None,
     input_type=_GETUPDATEMARKETPROPOSALSREQUEST,
@@ -6564,7 +5760,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='GetNetworkParametersProposals',
-    full_name='api.v1.TradingDataService.GetNetworkParametersProposals',
+    full_name='api.trading_data.GetNetworkParametersProposals',
     index=28,
     containing_service=None,
     input_type=_GETNETWORKPARAMETERSPROPOSALSREQUEST,
@@ -6574,7 +5770,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='GetNewAssetProposals',
-    full_name='api.v1.TradingDataService.GetNewAssetProposals',
+    full_name='api.trading_data.GetNewAssetProposals',
     index=29,
     containing_service=None,
     input_type=_GETNEWASSETPROPOSALSREQUEST,
@@ -6584,7 +5780,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='GetProposalByID',
-    full_name='api.v1.TradingDataService.GetProposalByID',
+    full_name='api.trading_data.GetProposalByID',
     index=30,
     containing_service=None,
     input_type=_GETPROPOSALBYIDREQUEST,
@@ -6594,7 +5790,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='GetProposalByReference',
-    full_name='api.v1.TradingDataService.GetProposalByReference',
+    full_name='api.trading_data.GetProposalByReference',
     index=31,
     containing_service=None,
     input_type=_GETPROPOSALBYREFERENCEREQUEST,
@@ -6604,177 +5800,177 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='ObserveGovernance',
-    full_name='api.v1.TradingDataService.ObserveGovernance',
+    full_name='api.trading_data.ObserveGovernance',
     index=32,
     containing_service=None,
-    input_type=_OBSERVEGOVERNANCEREQUEST,
-    output_type=_OBSERVEGOVERNANCERESPONSE,
+    input_type=google_dot_protobuf_dot_empty__pb2._EMPTY,
+    output_type=proto_dot_governance__pb2._GOVERNANCEDATA,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='ObservePartyProposals',
-    full_name='api.v1.TradingDataService.ObservePartyProposals',
+    full_name='api.trading_data.ObservePartyProposals',
     index=33,
     containing_service=None,
     input_type=_OBSERVEPARTYPROPOSALSREQUEST,
-    output_type=_OBSERVEPARTYPROPOSALSRESPONSE,
+    output_type=proto_dot_governance__pb2._GOVERNANCEDATA,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='ObservePartyVotes',
-    full_name='api.v1.TradingDataService.ObservePartyVotes',
+    full_name='api.trading_data.ObservePartyVotes',
     index=34,
     containing_service=None,
     input_type=_OBSERVEPARTYVOTESREQUEST,
-    output_type=_OBSERVEPARTYVOTESRESPONSE,
+    output_type=proto_dot_governance__pb2._VOTE,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='ObserveProposalVotes',
-    full_name='api.v1.TradingDataService.ObserveProposalVotes',
+    full_name='api.trading_data.ObserveProposalVotes',
     index=35,
     containing_service=None,
     input_type=_OBSERVEPROPOSALVOTESREQUEST,
-    output_type=_OBSERVEPROPOSALVOTESRESPONSE,
+    output_type=proto_dot_governance__pb2._VOTE,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='ObserveEventBus',
-    full_name='api.v1.TradingDataService.ObserveEventBus',
+    full_name='api.trading_data.ObserveEventBus',
     index=36,
     containing_service=None,
-    input_type=_OBSERVEEVENTBUSREQUEST,
-    output_type=_OBSERVEEVENTBUSRESPONSE,
+    input_type=_OBSERVEEVENTSREQUEST,
+    output_type=_OBSERVEEVENTSRESPONSE,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='Statistics',
-    full_name='api.v1.TradingDataService.Statistics',
+    full_name='api.trading_data.Statistics',
     index=37,
     containing_service=None,
-    input_type=_STATISTICSREQUEST,
-    output_type=_STATISTICSRESPONSE,
+    input_type=google_dot_protobuf_dot_empty__pb2._EMPTY,
+    output_type=proto_dot_vega__pb2._STATISTICS,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='GetVegaTime',
-    full_name='api.v1.TradingDataService.GetVegaTime',
+    full_name='api.trading_data.GetVegaTime',
     index=38,
     containing_service=None,
-    input_type=_GETVEGATIMEREQUEST,
-    output_type=_GETVEGATIMERESPONSE,
+    input_type=google_dot_protobuf_dot_empty__pb2._EMPTY,
+    output_type=_VEGATIMERESPONSE,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='AccountsSubscribe',
-    full_name='api.v1.TradingDataService.AccountsSubscribe',
+    full_name='api.trading_data.AccountsSubscribe',
     index=39,
     containing_service=None,
     input_type=_ACCOUNTSSUBSCRIBEREQUEST,
-    output_type=_ACCOUNTSSUBSCRIBERESPONSE,
+    output_type=proto_dot_vega__pb2._ACCOUNT,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='CandlesSubscribe',
-    full_name='api.v1.TradingDataService.CandlesSubscribe',
+    full_name='api.trading_data.CandlesSubscribe',
     index=40,
     containing_service=None,
     input_type=_CANDLESSUBSCRIBEREQUEST,
-    output_type=_CANDLESSUBSCRIBERESPONSE,
+    output_type=proto_dot_vega__pb2._CANDLE,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='MarginLevelsSubscribe',
-    full_name='api.v1.TradingDataService.MarginLevelsSubscribe',
+    full_name='api.trading_data.MarginLevelsSubscribe',
     index=41,
     containing_service=None,
     input_type=_MARGINLEVELSSUBSCRIBEREQUEST,
-    output_type=_MARGINLEVELSSUBSCRIBERESPONSE,
+    output_type=proto_dot_vega__pb2._MARGINLEVELS,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='MarketDepthSubscribe',
-    full_name='api.v1.TradingDataService.MarketDepthSubscribe',
+    full_name='api.trading_data.MarketDepthSubscribe',
     index=42,
     containing_service=None,
     input_type=_MARKETDEPTHSUBSCRIBEREQUEST,
-    output_type=_MARKETDEPTHSUBSCRIBERESPONSE,
+    output_type=proto_dot_vega__pb2._MARKETDEPTH,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='MarketDepthUpdatesSubscribe',
-    full_name='api.v1.TradingDataService.MarketDepthUpdatesSubscribe',
+    full_name='api.trading_data.MarketDepthUpdatesSubscribe',
     index=43,
     containing_service=None,
     input_type=_MARKETDEPTHUPDATESSUBSCRIBEREQUEST,
-    output_type=_MARKETDEPTHUPDATESSUBSCRIBERESPONSE,
+    output_type=proto_dot_vega__pb2._MARKETDEPTHUPDATE,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='MarketsDataSubscribe',
-    full_name='api.v1.TradingDataService.MarketsDataSubscribe',
+    full_name='api.trading_data.MarketsDataSubscribe',
     index=44,
     containing_service=None,
     input_type=_MARKETSDATASUBSCRIBEREQUEST,
-    output_type=_MARKETSDATASUBSCRIBERESPONSE,
+    output_type=proto_dot_vega__pb2._MARKETDATA,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='OrdersSubscribe',
-    full_name='api.v1.TradingDataService.OrdersSubscribe',
+    full_name='api.trading_data.OrdersSubscribe',
     index=45,
     containing_service=None,
     input_type=_ORDERSSUBSCRIBEREQUEST,
-    output_type=_ORDERSSUBSCRIBERESPONSE,
+    output_type=_ORDERSSTREAM,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='PositionsSubscribe',
-    full_name='api.v1.TradingDataService.PositionsSubscribe',
+    full_name='api.trading_data.PositionsSubscribe',
     index=46,
     containing_service=None,
     input_type=_POSITIONSSUBSCRIBEREQUEST,
-    output_type=_POSITIONSSUBSCRIBERESPONSE,
+    output_type=proto_dot_vega__pb2._POSITION,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='TradesSubscribe',
-    full_name='api.v1.TradingDataService.TradesSubscribe',
+    full_name='api.trading_data.TradesSubscribe',
     index=47,
     containing_service=None,
     input_type=_TRADESSUBSCRIBEREQUEST,
-    output_type=_TRADESSUBSCRIBERESPONSE,
+    output_type=_TRADESSTREAM,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='TransferResponsesSubscribe',
-    full_name='api.v1.TradingDataService.TransferResponsesSubscribe',
+    full_name='api.trading_data.TransferResponsesSubscribe',
     index=48,
     containing_service=None,
-    input_type=_TRANSFERRESPONSESSUBSCRIBEREQUEST,
-    output_type=_TRANSFERRESPONSESSUBSCRIBERESPONSE,
+    input_type=google_dot_protobuf_dot_empty__pb2._EMPTY,
+    output_type=proto_dot_vega__pb2._TRANSFERRESPONSE,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
     name='GetNodeSignaturesAggregate',
-    full_name='api.v1.TradingDataService.GetNodeSignaturesAggregate',
+    full_name='api.trading_data.GetNodeSignaturesAggregate',
     index=49,
     containing_service=None,
     input_type=_GETNODESIGNATURESAGGREGATEREQUEST,
@@ -6784,7 +5980,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='AssetByID',
-    full_name='api.v1.TradingDataService.AssetByID',
+    full_name='api.trading_data.AssetByID',
     index=50,
     containing_service=None,
     input_type=_ASSETBYIDREQUEST,
@@ -6794,7 +5990,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='Assets',
-    full_name='api.v1.TradingDataService.Assets',
+    full_name='api.trading_data.Assets',
     index=51,
     containing_service=None,
     input_type=_ASSETSREQUEST,
@@ -6804,7 +6000,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='EstimateFee',
-    full_name='api.v1.TradingDataService.EstimateFee',
+    full_name='api.trading_data.EstimateFee',
     index=52,
     containing_service=None,
     input_type=_ESTIMATEFEEREQUEST,
@@ -6814,7 +6010,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='EstimateMargin',
-    full_name='api.v1.TradingDataService.EstimateMargin',
+    full_name='api.trading_data.EstimateMargin',
     index=53,
     containing_service=None,
     input_type=_ESTIMATEMARGINREQUEST,
@@ -6824,7 +6020,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='ERC20WithdrawalApproval',
-    full_name='api.v1.TradingDataService.ERC20WithdrawalApproval',
+    full_name='api.trading_data.ERC20WithdrawalApproval',
     index=54,
     containing_service=None,
     input_type=_ERC20WITHDRAWALAPPROVALREQUEST,
@@ -6834,7 +6030,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='Withdrawal',
-    full_name='api.v1.TradingDataService.Withdrawal',
+    full_name='api.trading_data.Withdrawal',
     index=55,
     containing_service=None,
     input_type=_WITHDRAWALREQUEST,
@@ -6844,7 +6040,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='Withdrawals',
-    full_name='api.v1.TradingDataService.Withdrawals',
+    full_name='api.trading_data.Withdrawals',
     index=56,
     containing_service=None,
     input_type=_WITHDRAWALSREQUEST,
@@ -6854,7 +6050,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='Deposit',
-    full_name='api.v1.TradingDataService.Deposit',
+    full_name='api.trading_data.Deposit',
     index=57,
     containing_service=None,
     input_type=_DEPOSITREQUEST,
@@ -6864,7 +6060,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='Deposits',
-    full_name='api.v1.TradingDataService.Deposits',
+    full_name='api.trading_data.Deposits',
     index=58,
     containing_service=None,
     input_type=_DEPOSITSREQUEST,
@@ -6874,7 +6070,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='NetworkParameters',
-    full_name='api.v1.TradingDataService.NetworkParameters',
+    full_name='api.trading_data.NetworkParameters',
     index=59,
     containing_service=None,
     input_type=_NETWORKPARAMETERSREQUEST,
@@ -6884,7 +6080,7 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   ),
   _descriptor.MethodDescriptor(
     name='LiquidityProvisions',
-    full_name='api.v1.TradingDataService.LiquidityProvisions',
+    full_name='api.trading_data.LiquidityProvisions',
     index=60,
     containing_service=None,
     input_type=_LIQUIDITYPROVISIONSREQUEST,
@@ -6893,8 +6089,8 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
     create_key=_descriptor._internal_create_key,
   ),
 ])
-_sym_db.RegisterServiceDescriptor(_TRADINGDATASERVICE)
+_sym_db.RegisterServiceDescriptor(_TRADING_DATA)
 
-DESCRIPTOR.services_by_name['TradingDataService'] = _TRADINGDATASERVICE
+DESCRIPTOR.services_by_name['trading_data'] = _TRADING_DATA
 
 # @@protoc_insertion_point(module_scope)

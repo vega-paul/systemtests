@@ -2,10 +2,13 @@
 """Client and server classes corresponding to protobuf-defined services."""
 import grpc
 
+from google.protobuf import empty_pb2 as google_dot_protobuf_dot_empty__pb2
 from . import trading_pb2 as proto_dot_api_dot_trading__pb2
+from .. import governance_pb2 as proto_dot_governance__pb2
+from .. import vega_pb2 as proto_dot_vega__pb2
 
 
-class TradingServiceStub(object):
+class tradingStub(object):
     """Missing associated documentation comment in .proto file."""
 
     def __init__(self, channel):
@@ -15,53 +18,53 @@ class TradingServiceStub(object):
             channel: A grpc.Channel.
         """
         self.PrepareSubmitOrder = channel.unary_unary(
-                '/api.v1.TradingService/PrepareSubmitOrder',
-                request_serializer=proto_dot_api_dot_trading__pb2.PrepareSubmitOrderRequest.SerializeToString,
+                '/api.trading/PrepareSubmitOrder',
+                request_serializer=proto_dot_api_dot_trading__pb2.SubmitOrderRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.PrepareSubmitOrderResponse.FromString,
                 )
         self.PrepareCancelOrder = channel.unary_unary(
-                '/api.v1.TradingService/PrepareCancelOrder',
-                request_serializer=proto_dot_api_dot_trading__pb2.PrepareCancelOrderRequest.SerializeToString,
+                '/api.trading/PrepareCancelOrder',
+                request_serializer=proto_dot_api_dot_trading__pb2.CancelOrderRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.PrepareCancelOrderResponse.FromString,
                 )
         self.PrepareAmendOrder = channel.unary_unary(
-                '/api.v1.TradingService/PrepareAmendOrder',
-                request_serializer=proto_dot_api_dot_trading__pb2.PrepareAmendOrderRequest.SerializeToString,
+                '/api.trading/PrepareAmendOrder',
+                request_serializer=proto_dot_api_dot_trading__pb2.AmendOrderRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.PrepareAmendOrderResponse.FromString,
                 )
         self.PrepareWithdraw = channel.unary_unary(
-                '/api.v1.TradingService/PrepareWithdraw',
+                '/api.trading/PrepareWithdraw',
                 request_serializer=proto_dot_api_dot_trading__pb2.PrepareWithdrawRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.PrepareWithdrawResponse.FromString,
                 )
         self.SubmitTransaction = channel.unary_unary(
-                '/api.v1.TradingService/SubmitTransaction',
+                '/api.trading/SubmitTransaction',
                 request_serializer=proto_dot_api_dot_trading__pb2.SubmitTransactionRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.SubmitTransactionResponse.FromString,
                 )
         self.PrepareProposal = channel.unary_unary(
-                '/api.v1.TradingService/PrepareProposal',
+                '/api.trading/PrepareProposal',
                 request_serializer=proto_dot_api_dot_trading__pb2.PrepareProposalRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.PrepareProposalResponse.FromString,
                 )
         self.PrepareVote = channel.unary_unary(
-                '/api.v1.TradingService/PrepareVote',
+                '/api.trading/PrepareVote',
                 request_serializer=proto_dot_api_dot_trading__pb2.PrepareVoteRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.PrepareVoteResponse.FromString,
                 )
         self.PropagateChainEvent = channel.unary_unary(
-                '/api.v1.TradingService/PropagateChainEvent',
+                '/api.trading/PropagateChainEvent',
                 request_serializer=proto_dot_api_dot_trading__pb2.PropagateChainEventRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.PropagateChainEventResponse.FromString,
                 )
         self.PrepareLiquidityProvision = channel.unary_unary(
-                '/api.v1.TradingService/PrepareLiquidityProvision',
+                '/api.trading/PrepareLiquidityProvision',
                 request_serializer=proto_dot_api_dot_trading__pb2.PrepareLiquidityProvisionRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.PrepareLiquidityProvisionResponse.FromString,
                 )
 
 
-class TradingServiceServicer(object):
+class tradingServicer(object):
     """Missing associated documentation comment in .proto file."""
 
     def PrepareSubmitOrder(self, request, context):
@@ -128,21 +131,21 @@ class TradingServiceServicer(object):
         raise NotImplementedError('Method not implemented!')
 
 
-def add_TradingServiceServicer_to_server(servicer, server):
+def add_tradingServicer_to_server(servicer, server):
     rpc_method_handlers = {
             'PrepareSubmitOrder': grpc.unary_unary_rpc_method_handler(
                     servicer.PrepareSubmitOrder,
-                    request_deserializer=proto_dot_api_dot_trading__pb2.PrepareSubmitOrderRequest.FromString,
+                    request_deserializer=proto_dot_api_dot_trading__pb2.SubmitOrderRequest.FromString,
                     response_serializer=proto_dot_api_dot_trading__pb2.PrepareSubmitOrderResponse.SerializeToString,
             ),
             'PrepareCancelOrder': grpc.unary_unary_rpc_method_handler(
                     servicer.PrepareCancelOrder,
-                    request_deserializer=proto_dot_api_dot_trading__pb2.PrepareCancelOrderRequest.FromString,
+                    request_deserializer=proto_dot_api_dot_trading__pb2.CancelOrderRequest.FromString,
                     response_serializer=proto_dot_api_dot_trading__pb2.PrepareCancelOrderResponse.SerializeToString,
             ),
             'PrepareAmendOrder': grpc.unary_unary_rpc_method_handler(
                     servicer.PrepareAmendOrder,
-                    request_deserializer=proto_dot_api_dot_trading__pb2.PrepareAmendOrderRequest.FromString,
+                    request_deserializer=proto_dot_api_dot_trading__pb2.AmendOrderRequest.FromString,
                     response_serializer=proto_dot_api_dot_trading__pb2.PrepareAmendOrderResponse.SerializeToString,
             ),
             'PrepareWithdraw': grpc.unary_unary_rpc_method_handler(
@@ -177,12 +180,12 @@ def add_TradingServiceServicer_to_server(servicer, server):
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
-            'api.v1.TradingService', rpc_method_handlers)
+            'api.trading', rpc_method_handlers)
     server.add_generic_rpc_handlers((generic_handler,))
 
 
  # This class is part of an EXPERIMENTAL API.
-class TradingService(object):
+class trading(object):
     """Missing associated documentation comment in .proto file."""
 
     @staticmethod
@@ -196,8 +199,8 @@ class TradingService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingService/PrepareSubmitOrder',
-            proto_dot_api_dot_trading__pb2.PrepareSubmitOrderRequest.SerializeToString,
+        return grpc.experimental.unary_unary(request, target, '/api.trading/PrepareSubmitOrder',
+            proto_dot_api_dot_trading__pb2.SubmitOrderRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.PrepareSubmitOrderResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
@@ -213,8 +216,8 @@ class TradingService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingService/PrepareCancelOrder',
-            proto_dot_api_dot_trading__pb2.PrepareCancelOrderRequest.SerializeToString,
+        return grpc.experimental.unary_unary(request, target, '/api.trading/PrepareCancelOrder',
+            proto_dot_api_dot_trading__pb2.CancelOrderRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.PrepareCancelOrderResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
@@ -230,8 +233,8 @@ class TradingService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingService/PrepareAmendOrder',
-            proto_dot_api_dot_trading__pb2.PrepareAmendOrderRequest.SerializeToString,
+        return grpc.experimental.unary_unary(request, target, '/api.trading/PrepareAmendOrder',
+            proto_dot_api_dot_trading__pb2.AmendOrderRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.PrepareAmendOrderResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
@@ -247,7 +250,7 @@ class TradingService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingService/PrepareWithdraw',
+        return grpc.experimental.unary_unary(request, target, '/api.trading/PrepareWithdraw',
             proto_dot_api_dot_trading__pb2.PrepareWithdrawRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.PrepareWithdrawResponse.FromString,
             options, channel_credentials,
@@ -264,7 +267,7 @@ class TradingService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingService/SubmitTransaction',
+        return grpc.experimental.unary_unary(request, target, '/api.trading/SubmitTransaction',
             proto_dot_api_dot_trading__pb2.SubmitTransactionRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.SubmitTransactionResponse.FromString,
             options, channel_credentials,
@@ -281,7 +284,7 @@ class TradingService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingService/PrepareProposal',
+        return grpc.experimental.unary_unary(request, target, '/api.trading/PrepareProposal',
             proto_dot_api_dot_trading__pb2.PrepareProposalRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.PrepareProposalResponse.FromString,
             options, channel_credentials,
@@ -298,7 +301,7 @@ class TradingService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingService/PrepareVote',
+        return grpc.experimental.unary_unary(request, target, '/api.trading/PrepareVote',
             proto_dot_api_dot_trading__pb2.PrepareVoteRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.PrepareVoteResponse.FromString,
             options, channel_credentials,
@@ -315,7 +318,7 @@ class TradingService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingService/PropagateChainEvent',
+        return grpc.experimental.unary_unary(request, target, '/api.trading/PropagateChainEvent',
             proto_dot_api_dot_trading__pb2.PropagateChainEventRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.PropagateChainEventResponse.FromString,
             options, channel_credentials,
@@ -332,14 +335,14 @@ class TradingService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingService/PrepareLiquidityProvision',
+        return grpc.experimental.unary_unary(request, target, '/api.trading/PrepareLiquidityProvision',
             proto_dot_api_dot_trading__pb2.PrepareLiquidityProvisionRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.PrepareLiquidityProvisionResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
 
-class TradingDataServiceStub(object):
+class trading_dataStub(object):
     """Missing associated documentation comment in .proto file."""
 
     def __init__(self, channel):
@@ -349,313 +352,313 @@ class TradingDataServiceStub(object):
             channel: A grpc.Channel.
         """
         self.MarketAccounts = channel.unary_unary(
-                '/api.v1.TradingDataService/MarketAccounts',
+                '/api.trading_data/MarketAccounts',
                 request_serializer=proto_dot_api_dot_trading__pb2.MarketAccountsRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.MarketAccountsResponse.FromString,
                 )
         self.PartyAccounts = channel.unary_unary(
-                '/api.v1.TradingDataService/PartyAccounts',
+                '/api.trading_data/PartyAccounts',
                 request_serializer=proto_dot_api_dot_trading__pb2.PartyAccountsRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.PartyAccountsResponse.FromString,
                 )
         self.FeeInfrastructureAccounts = channel.unary_unary(
-                '/api.v1.TradingDataService/FeeInfrastructureAccounts',
+                '/api.trading_data/FeeInfrastructureAccounts',
                 request_serializer=proto_dot_api_dot_trading__pb2.FeeInfrastructureAccountsRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.FeeInfrastructureAccountsResponse.FromString,
                 )
         self.Candles = channel.unary_unary(
-                '/api.v1.TradingDataService/Candles',
+                '/api.trading_data/Candles',
                 request_serializer=proto_dot_api_dot_trading__pb2.CandlesRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.CandlesResponse.FromString,
                 )
         self.MarketDataByID = channel.unary_unary(
-                '/api.v1.TradingDataService/MarketDataByID',
+                '/api.trading_data/MarketDataByID',
                 request_serializer=proto_dot_api_dot_trading__pb2.MarketDataByIDRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.MarketDataByIDResponse.FromString,
                 )
         self.MarketsData = channel.unary_unary(
-                '/api.v1.TradingDataService/MarketsData',
-                request_serializer=proto_dot_api_dot_trading__pb2.MarketsDataRequest.SerializeToString,
+                '/api.trading_data/MarketsData',
+                request_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.MarketsDataResponse.FromString,
                 )
         self.MarketByID = channel.unary_unary(
-                '/api.v1.TradingDataService/MarketByID',
+                '/api.trading_data/MarketByID',
                 request_serializer=proto_dot_api_dot_trading__pb2.MarketByIDRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.MarketByIDResponse.FromString,
                 )
         self.MarketDepth = channel.unary_unary(
-                '/api.v1.TradingDataService/MarketDepth',
+                '/api.trading_data/MarketDepth',
                 request_serializer=proto_dot_api_dot_trading__pb2.MarketDepthRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.MarketDepthResponse.FromString,
                 )
         self.Markets = channel.unary_unary(
-                '/api.v1.TradingDataService/Markets',
-                request_serializer=proto_dot_api_dot_trading__pb2.MarketsRequest.SerializeToString,
+                '/api.trading_data/Markets',
+                request_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.MarketsResponse.FromString,
                 )
         self.OrderByMarketAndID = channel.unary_unary(
-                '/api.v1.TradingDataService/OrderByMarketAndID',
-                request_serializer=proto_dot_api_dot_trading__pb2.OrderByMarketAndIDRequest.SerializeToString,
-                response_deserializer=proto_dot_api_dot_trading__pb2.OrderByMarketAndIDResponse.FromString,
+                '/api.trading_data/OrderByMarketAndID',
+                request_serializer=proto_dot_api_dot_trading__pb2.OrderByMarketAndIdRequest.SerializeToString,
+                response_deserializer=proto_dot_api_dot_trading__pb2.OrderByMarketAndIdResponse.FromString,
                 )
         self.OrderByReference = channel.unary_unary(
-                '/api.v1.TradingDataService/OrderByReference',
+                '/api.trading_data/OrderByReference',
                 request_serializer=proto_dot_api_dot_trading__pb2.OrderByReferenceRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.OrderByReferenceResponse.FromString,
                 )
         self.OrdersByMarket = channel.unary_unary(
-                '/api.v1.TradingDataService/OrdersByMarket',
+                '/api.trading_data/OrdersByMarket',
                 request_serializer=proto_dot_api_dot_trading__pb2.OrdersByMarketRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.OrdersByMarketResponse.FromString,
                 )
         self.OrdersByParty = channel.unary_unary(
-                '/api.v1.TradingDataService/OrdersByParty',
+                '/api.trading_data/OrdersByParty',
                 request_serializer=proto_dot_api_dot_trading__pb2.OrdersByPartyRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.OrdersByPartyResponse.FromString,
                 )
         self.OrderByID = channel.unary_unary(
-                '/api.v1.TradingDataService/OrderByID',
+                '/api.trading_data/OrderByID',
                 request_serializer=proto_dot_api_dot_trading__pb2.OrderByIDRequest.SerializeToString,
-                response_deserializer=proto_dot_api_dot_trading__pb2.OrderByIDResponse.FromString,
+                response_deserializer=proto_dot_vega__pb2.Order.FromString,
                 )
         self.OrderVersionsByID = channel.unary_unary(
-                '/api.v1.TradingDataService/OrderVersionsByID',
+                '/api.trading_data/OrderVersionsByID',
                 request_serializer=proto_dot_api_dot_trading__pb2.OrderVersionsByIDRequest.SerializeToString,
-                response_deserializer=proto_dot_api_dot_trading__pb2.OrderVersionsByIDResponse.FromString,
+                response_deserializer=proto_dot_api_dot_trading__pb2.OrderVersionsResponse.FromString,
                 )
         self.MarginLevels = channel.unary_unary(
-                '/api.v1.TradingDataService/MarginLevels',
+                '/api.trading_data/MarginLevels',
                 request_serializer=proto_dot_api_dot_trading__pb2.MarginLevelsRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.MarginLevelsResponse.FromString,
                 )
         self.Parties = channel.unary_unary(
-                '/api.v1.TradingDataService/Parties',
-                request_serializer=proto_dot_api_dot_trading__pb2.PartiesRequest.SerializeToString,
+                '/api.trading_data/Parties',
+                request_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.PartiesResponse.FromString,
                 )
         self.PartyByID = channel.unary_unary(
-                '/api.v1.TradingDataService/PartyByID',
+                '/api.trading_data/PartyByID',
                 request_serializer=proto_dot_api_dot_trading__pb2.PartyByIDRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.PartyByIDResponse.FromString,
                 )
         self.PositionsByParty = channel.unary_unary(
-                '/api.v1.TradingDataService/PositionsByParty',
+                '/api.trading_data/PositionsByParty',
                 request_serializer=proto_dot_api_dot_trading__pb2.PositionsByPartyRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.PositionsByPartyResponse.FromString,
                 )
         self.LastTrade = channel.unary_unary(
-                '/api.v1.TradingDataService/LastTrade',
+                '/api.trading_data/LastTrade',
                 request_serializer=proto_dot_api_dot_trading__pb2.LastTradeRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.LastTradeResponse.FromString,
                 )
         self.TradesByMarket = channel.unary_unary(
-                '/api.v1.TradingDataService/TradesByMarket',
+                '/api.trading_data/TradesByMarket',
                 request_serializer=proto_dot_api_dot_trading__pb2.TradesByMarketRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.TradesByMarketResponse.FromString,
                 )
         self.TradesByOrder = channel.unary_unary(
-                '/api.v1.TradingDataService/TradesByOrder',
+                '/api.trading_data/TradesByOrder',
                 request_serializer=proto_dot_api_dot_trading__pb2.TradesByOrderRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.TradesByOrderResponse.FromString,
                 )
         self.TradesByParty = channel.unary_unary(
-                '/api.v1.TradingDataService/TradesByParty',
+                '/api.trading_data/TradesByParty',
                 request_serializer=proto_dot_api_dot_trading__pb2.TradesByPartyRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.TradesByPartyResponse.FromString,
                 )
         self.GetProposals = channel.unary_unary(
-                '/api.v1.TradingDataService/GetProposals',
+                '/api.trading_data/GetProposals',
                 request_serializer=proto_dot_api_dot_trading__pb2.GetProposalsRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.GetProposalsResponse.FromString,
                 )
         self.GetProposalsByParty = channel.unary_unary(
-                '/api.v1.TradingDataService/GetProposalsByParty',
+                '/api.trading_data/GetProposalsByParty',
                 request_serializer=proto_dot_api_dot_trading__pb2.GetProposalsByPartyRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.GetProposalsByPartyResponse.FromString,
                 )
         self.GetVotesByParty = channel.unary_unary(
-                '/api.v1.TradingDataService/GetVotesByParty',
+                '/api.trading_data/GetVotesByParty',
                 request_serializer=proto_dot_api_dot_trading__pb2.GetVotesByPartyRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.GetVotesByPartyResponse.FromString,
                 )
         self.GetNewMarketProposals = channel.unary_unary(
-                '/api.v1.TradingDataService/GetNewMarketProposals',
+                '/api.trading_data/GetNewMarketProposals',
                 request_serializer=proto_dot_api_dot_trading__pb2.GetNewMarketProposalsRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.GetNewMarketProposalsResponse.FromString,
                 )
         self.GetUpdateMarketProposals = channel.unary_unary(
-                '/api.v1.TradingDataService/GetUpdateMarketProposals',
+                '/api.trading_data/GetUpdateMarketProposals',
                 request_serializer=proto_dot_api_dot_trading__pb2.GetUpdateMarketProposalsRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.GetUpdateMarketProposalsResponse.FromString,
                 )
         self.GetNetworkParametersProposals = channel.unary_unary(
-                '/api.v1.TradingDataService/GetNetworkParametersProposals',
+                '/api.trading_data/GetNetworkParametersProposals',
                 request_serializer=proto_dot_api_dot_trading__pb2.GetNetworkParametersProposalsRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.GetNetworkParametersProposalsResponse.FromString,
                 )
         self.GetNewAssetProposals = channel.unary_unary(
-                '/api.v1.TradingDataService/GetNewAssetProposals',
+                '/api.trading_data/GetNewAssetProposals',
                 request_serializer=proto_dot_api_dot_trading__pb2.GetNewAssetProposalsRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.GetNewAssetProposalsResponse.FromString,
                 )
         self.GetProposalByID = channel.unary_unary(
-                '/api.v1.TradingDataService/GetProposalByID',
+                '/api.trading_data/GetProposalByID',
                 request_serializer=proto_dot_api_dot_trading__pb2.GetProposalByIDRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.GetProposalByIDResponse.FromString,
                 )
         self.GetProposalByReference = channel.unary_unary(
-                '/api.v1.TradingDataService/GetProposalByReference',
+                '/api.trading_data/GetProposalByReference',
                 request_serializer=proto_dot_api_dot_trading__pb2.GetProposalByReferenceRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.GetProposalByReferenceResponse.FromString,
                 )
         self.ObserveGovernance = channel.unary_stream(
-                '/api.v1.TradingDataService/ObserveGovernance',
-                request_serializer=proto_dot_api_dot_trading__pb2.ObserveGovernanceRequest.SerializeToString,
-                response_deserializer=proto_dot_api_dot_trading__pb2.ObserveGovernanceResponse.FromString,
+                '/api.trading_data/ObserveGovernance',
+                request_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
+                response_deserializer=proto_dot_governance__pb2.GovernanceData.FromString,
                 )
         self.ObservePartyProposals = channel.unary_stream(
-                '/api.v1.TradingDataService/ObservePartyProposals',
+                '/api.trading_data/ObservePartyProposals',
                 request_serializer=proto_dot_api_dot_trading__pb2.ObservePartyProposalsRequest.SerializeToString,
-                response_deserializer=proto_dot_api_dot_trading__pb2.ObservePartyProposalsResponse.FromString,
+                response_deserializer=proto_dot_governance__pb2.GovernanceData.FromString,
                 )
         self.ObservePartyVotes = channel.unary_stream(
-                '/api.v1.TradingDataService/ObservePartyVotes',
+                '/api.trading_data/ObservePartyVotes',
                 request_serializer=proto_dot_api_dot_trading__pb2.ObservePartyVotesRequest.SerializeToString,
-                response_deserializer=proto_dot_api_dot_trading__pb2.ObservePartyVotesResponse.FromString,
+                response_deserializer=proto_dot_governance__pb2.Vote.FromString,
                 )
         self.ObserveProposalVotes = channel.unary_stream(
-                '/api.v1.TradingDataService/ObserveProposalVotes',
+                '/api.trading_data/ObserveProposalVotes',
                 request_serializer=proto_dot_api_dot_trading__pb2.ObserveProposalVotesRequest.SerializeToString,
-                response_deserializer=proto_dot_api_dot_trading__pb2.ObserveProposalVotesResponse.FromString,
+                response_deserializer=proto_dot_governance__pb2.Vote.FromString,
                 )
         self.ObserveEventBus = channel.stream_stream(
-                '/api.v1.TradingDataService/ObserveEventBus',
-                request_serializer=proto_dot_api_dot_trading__pb2.ObserveEventBusRequest.SerializeToString,
-                response_deserializer=proto_dot_api_dot_trading__pb2.ObserveEventBusResponse.FromString,
+                '/api.trading_data/ObserveEventBus',
+                request_serializer=proto_dot_api_dot_trading__pb2.ObserveEventsRequest.SerializeToString,
+                response_deserializer=proto_dot_api_dot_trading__pb2.ObserveEventsResponse.FromString,
                 )
         self.Statistics = channel.unary_unary(
-                '/api.v1.TradingDataService/Statistics',
-                request_serializer=proto_dot_api_dot_trading__pb2.StatisticsRequest.SerializeToString,
-                response_deserializer=proto_dot_api_dot_trading__pb2.StatisticsResponse.FromString,
+                '/api.trading_data/Statistics',
+                request_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
+                response_deserializer=proto_dot_vega__pb2.Statistics.FromString,
                 )
         self.GetVegaTime = channel.unary_unary(
-                '/api.v1.TradingDataService/GetVegaTime',
-                request_serializer=proto_dot_api_dot_trading__pb2.GetVegaTimeRequest.SerializeToString,
-                response_deserializer=proto_dot_api_dot_trading__pb2.GetVegaTimeResponse.FromString,
+                '/api.trading_data/GetVegaTime',
+                request_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
+                response_deserializer=proto_dot_api_dot_trading__pb2.VegaTimeResponse.FromString,
                 )
         self.AccountsSubscribe = channel.unary_stream(
-                '/api.v1.TradingDataService/AccountsSubscribe',
+                '/api.trading_data/AccountsSubscribe',
                 request_serializer=proto_dot_api_dot_trading__pb2.AccountsSubscribeRequest.SerializeToString,
-                response_deserializer=proto_dot_api_dot_trading__pb2.AccountsSubscribeResponse.FromString,
+                response_deserializer=proto_dot_vega__pb2.Account.FromString,
                 )
         self.CandlesSubscribe = channel.unary_stream(
-                '/api.v1.TradingDataService/CandlesSubscribe',
+                '/api.trading_data/CandlesSubscribe',
                 request_serializer=proto_dot_api_dot_trading__pb2.CandlesSubscribeRequest.SerializeToString,
-                response_deserializer=proto_dot_api_dot_trading__pb2.CandlesSubscribeResponse.FromString,
+                response_deserializer=proto_dot_vega__pb2.Candle.FromString,
                 )
         self.MarginLevelsSubscribe = channel.unary_stream(
-                '/api.v1.TradingDataService/MarginLevelsSubscribe',
+                '/api.trading_data/MarginLevelsSubscribe',
                 request_serializer=proto_dot_api_dot_trading__pb2.MarginLevelsSubscribeRequest.SerializeToString,
-                response_deserializer=proto_dot_api_dot_trading__pb2.MarginLevelsSubscribeResponse.FromString,
+                response_deserializer=proto_dot_vega__pb2.MarginLevels.FromString,
                 )
         self.MarketDepthSubscribe = channel.unary_stream(
-                '/api.v1.TradingDataService/MarketDepthSubscribe',
+                '/api.trading_data/MarketDepthSubscribe',
                 request_serializer=proto_dot_api_dot_trading__pb2.MarketDepthSubscribeRequest.SerializeToString,
-                response_deserializer=proto_dot_api_dot_trading__pb2.MarketDepthSubscribeResponse.FromString,
+                response_deserializer=proto_dot_vega__pb2.MarketDepth.FromString,
                 )
         self.MarketDepthUpdatesSubscribe = channel.unary_stream(
-                '/api.v1.TradingDataService/MarketDepthUpdatesSubscribe',
+                '/api.trading_data/MarketDepthUpdatesSubscribe',
                 request_serializer=proto_dot_api_dot_trading__pb2.MarketDepthUpdatesSubscribeRequest.SerializeToString,
-                response_deserializer=proto_dot_api_dot_trading__pb2.MarketDepthUpdatesSubscribeResponse.FromString,
+                response_deserializer=proto_dot_vega__pb2.MarketDepthUpdate.FromString,
                 )
         self.MarketsDataSubscribe = channel.unary_stream(
-                '/api.v1.TradingDataService/MarketsDataSubscribe',
+                '/api.trading_data/MarketsDataSubscribe',
                 request_serializer=proto_dot_api_dot_trading__pb2.MarketsDataSubscribeRequest.SerializeToString,
-                response_deserializer=proto_dot_api_dot_trading__pb2.MarketsDataSubscribeResponse.FromString,
+                response_deserializer=proto_dot_vega__pb2.MarketData.FromString,
                 )
         self.OrdersSubscribe = channel.unary_stream(
-                '/api.v1.TradingDataService/OrdersSubscribe',
+                '/api.trading_data/OrdersSubscribe',
                 request_serializer=proto_dot_api_dot_trading__pb2.OrdersSubscribeRequest.SerializeToString,
-                response_deserializer=proto_dot_api_dot_trading__pb2.OrdersSubscribeResponse.FromString,
+                response_deserializer=proto_dot_api_dot_trading__pb2.OrdersStream.FromString,
                 )
         self.PositionsSubscribe = channel.unary_stream(
-                '/api.v1.TradingDataService/PositionsSubscribe',
+                '/api.trading_data/PositionsSubscribe',
                 request_serializer=proto_dot_api_dot_trading__pb2.PositionsSubscribeRequest.SerializeToString,
-                response_deserializer=proto_dot_api_dot_trading__pb2.PositionsSubscribeResponse.FromString,
+                response_deserializer=proto_dot_vega__pb2.Position.FromString,
                 )
         self.TradesSubscribe = channel.unary_stream(
-                '/api.v1.TradingDataService/TradesSubscribe',
+                '/api.trading_data/TradesSubscribe',
                 request_serializer=proto_dot_api_dot_trading__pb2.TradesSubscribeRequest.SerializeToString,
-                response_deserializer=proto_dot_api_dot_trading__pb2.TradesSubscribeResponse.FromString,
+                response_deserializer=proto_dot_api_dot_trading__pb2.TradesStream.FromString,
                 )
         self.TransferResponsesSubscribe = channel.unary_stream(
-                '/api.v1.TradingDataService/TransferResponsesSubscribe',
-                request_serializer=proto_dot_api_dot_trading__pb2.TransferResponsesSubscribeRequest.SerializeToString,
-                response_deserializer=proto_dot_api_dot_trading__pb2.TransferResponsesSubscribeResponse.FromString,
+                '/api.trading_data/TransferResponsesSubscribe',
+                request_serializer=google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
+                response_deserializer=proto_dot_vega__pb2.TransferResponse.FromString,
                 )
         self.GetNodeSignaturesAggregate = channel.unary_unary(
-                '/api.v1.TradingDataService/GetNodeSignaturesAggregate',
+                '/api.trading_data/GetNodeSignaturesAggregate',
                 request_serializer=proto_dot_api_dot_trading__pb2.GetNodeSignaturesAggregateRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.GetNodeSignaturesAggregateResponse.FromString,
                 )
         self.AssetByID = channel.unary_unary(
-                '/api.v1.TradingDataService/AssetByID',
+                '/api.trading_data/AssetByID',
                 request_serializer=proto_dot_api_dot_trading__pb2.AssetByIDRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.AssetByIDResponse.FromString,
                 )
         self.Assets = channel.unary_unary(
-                '/api.v1.TradingDataService/Assets',
+                '/api.trading_data/Assets',
                 request_serializer=proto_dot_api_dot_trading__pb2.AssetsRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.AssetsResponse.FromString,
                 )
         self.EstimateFee = channel.unary_unary(
-                '/api.v1.TradingDataService/EstimateFee',
+                '/api.trading_data/EstimateFee',
                 request_serializer=proto_dot_api_dot_trading__pb2.EstimateFeeRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.EstimateFeeResponse.FromString,
                 )
         self.EstimateMargin = channel.unary_unary(
-                '/api.v1.TradingDataService/EstimateMargin',
+                '/api.trading_data/EstimateMargin',
                 request_serializer=proto_dot_api_dot_trading__pb2.EstimateMarginRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.EstimateMarginResponse.FromString,
                 )
         self.ERC20WithdrawalApproval = channel.unary_unary(
-                '/api.v1.TradingDataService/ERC20WithdrawalApproval',
+                '/api.trading_data/ERC20WithdrawalApproval',
                 request_serializer=proto_dot_api_dot_trading__pb2.ERC20WithdrawalApprovalRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.ERC20WithdrawalApprovalResponse.FromString,
                 )
         self.Withdrawal = channel.unary_unary(
-                '/api.v1.TradingDataService/Withdrawal',
+                '/api.trading_data/Withdrawal',
                 request_serializer=proto_dot_api_dot_trading__pb2.WithdrawalRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.WithdrawalResponse.FromString,
                 )
         self.Withdrawals = channel.unary_unary(
-                '/api.v1.TradingDataService/Withdrawals',
+                '/api.trading_data/Withdrawals',
                 request_serializer=proto_dot_api_dot_trading__pb2.WithdrawalsRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.WithdrawalsResponse.FromString,
                 )
         self.Deposit = channel.unary_unary(
-                '/api.v1.TradingDataService/Deposit',
+                '/api.trading_data/Deposit',
                 request_serializer=proto_dot_api_dot_trading__pb2.DepositRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.DepositResponse.FromString,
                 )
         self.Deposits = channel.unary_unary(
-                '/api.v1.TradingDataService/Deposits',
+                '/api.trading_data/Deposits',
                 request_serializer=proto_dot_api_dot_trading__pb2.DepositsRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.DepositsResponse.FromString,
                 )
         self.NetworkParameters = channel.unary_unary(
-                '/api.v1.TradingDataService/NetworkParameters',
+                '/api.trading_data/NetworkParameters',
                 request_serializer=proto_dot_api_dot_trading__pb2.NetworkParametersRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.NetworkParametersResponse.FromString,
                 )
         self.LiquidityProvisions = channel.unary_unary(
-                '/api.v1.TradingDataService/LiquidityProvisions',
+                '/api.trading_data/LiquidityProvisions',
                 request_serializer=proto_dot_api_dot_trading__pb2.LiquidityProvisionsRequest.SerializeToString,
                 response_deserializer=proto_dot_api_dot_trading__pb2.LiquidityProvisionsResponse.FromString,
                 )
 
 
-class TradingDataServiceServicer(object):
+class trading_dataServicer(object):
     """Missing associated documentation comment in .proto file."""
 
     def MarketAccounts(self, request, context):
@@ -1107,7 +1110,7 @@ class TradingDataServiceServicer(object):
         raise NotImplementedError('Method not implemented!')
 
 
-def add_TradingDataServiceServicer_to_server(servicer, server):
+def add_trading_dataServicer_to_server(servicer, server):
     rpc_method_handlers = {
             'MarketAccounts': grpc.unary_unary_rpc_method_handler(
                     servicer.MarketAccounts,
@@ -1136,7 +1139,7 @@ def add_TradingDataServiceServicer_to_server(servicer, server):
             ),
             'MarketsData': grpc.unary_unary_rpc_method_handler(
                     servicer.MarketsData,
-                    request_deserializer=proto_dot_api_dot_trading__pb2.MarketsDataRequest.FromString,
+                    request_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
                     response_serializer=proto_dot_api_dot_trading__pb2.MarketsDataResponse.SerializeToString,
             ),
             'MarketByID': grpc.unary_unary_rpc_method_handler(
@@ -1151,13 +1154,13 @@ def add_TradingDataServiceServicer_to_server(servicer, server):
             ),
             'Markets': grpc.unary_unary_rpc_method_handler(
                     servicer.Markets,
-                    request_deserializer=proto_dot_api_dot_trading__pb2.MarketsRequest.FromString,
+                    request_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
                     response_serializer=proto_dot_api_dot_trading__pb2.MarketsResponse.SerializeToString,
             ),
             'OrderByMarketAndID': grpc.unary_unary_rpc_method_handler(
                     servicer.OrderByMarketAndID,
-                    request_deserializer=proto_dot_api_dot_trading__pb2.OrderByMarketAndIDRequest.FromString,
-                    response_serializer=proto_dot_api_dot_trading__pb2.OrderByMarketAndIDResponse.SerializeToString,
+                    request_deserializer=proto_dot_api_dot_trading__pb2.OrderByMarketAndIdRequest.FromString,
+                    response_serializer=proto_dot_api_dot_trading__pb2.OrderByMarketAndIdResponse.SerializeToString,
             ),
             'OrderByReference': grpc.unary_unary_rpc_method_handler(
                     servicer.OrderByReference,
@@ -1177,12 +1180,12 @@ def add_TradingDataServiceServicer_to_server(servicer, server):
             'OrderByID': grpc.unary_unary_rpc_method_handler(
                     servicer.OrderByID,
                     request_deserializer=proto_dot_api_dot_trading__pb2.OrderByIDRequest.FromString,
-                    response_serializer=proto_dot_api_dot_trading__pb2.OrderByIDResponse.SerializeToString,
+                    response_serializer=proto_dot_vega__pb2.Order.SerializeToString,
             ),
             'OrderVersionsByID': grpc.unary_unary_rpc_method_handler(
                     servicer.OrderVersionsByID,
                     request_deserializer=proto_dot_api_dot_trading__pb2.OrderVersionsByIDRequest.FromString,
-                    response_serializer=proto_dot_api_dot_trading__pb2.OrderVersionsByIDResponse.SerializeToString,
+                    response_serializer=proto_dot_api_dot_trading__pb2.OrderVersionsResponse.SerializeToString,
             ),
             'MarginLevels': grpc.unary_unary_rpc_method_handler(
                     servicer.MarginLevels,
@@ -1191,7 +1194,7 @@ def add_TradingDataServiceServicer_to_server(servicer, server):
             ),
             'Parties': grpc.unary_unary_rpc_method_handler(
                     servicer.Parties,
-                    request_deserializer=proto_dot_api_dot_trading__pb2.PartiesRequest.FromString,
+                    request_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
                     response_serializer=proto_dot_api_dot_trading__pb2.PartiesResponse.SerializeToString,
             ),
             'PartyByID': grpc.unary_unary_rpc_method_handler(
@@ -1271,88 +1274,88 @@ def add_TradingDataServiceServicer_to_server(servicer, server):
             ),
             'ObserveGovernance': grpc.unary_stream_rpc_method_handler(
                     servicer.ObserveGovernance,
-                    request_deserializer=proto_dot_api_dot_trading__pb2.ObserveGovernanceRequest.FromString,
-                    response_serializer=proto_dot_api_dot_trading__pb2.ObserveGovernanceResponse.SerializeToString,
+                    request_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
+                    response_serializer=proto_dot_governance__pb2.GovernanceData.SerializeToString,
             ),
             'ObservePartyProposals': grpc.unary_stream_rpc_method_handler(
                     servicer.ObservePartyProposals,
                     request_deserializer=proto_dot_api_dot_trading__pb2.ObservePartyProposalsRequest.FromString,
-                    response_serializer=proto_dot_api_dot_trading__pb2.ObservePartyProposalsResponse.SerializeToString,
+                    response_serializer=proto_dot_governance__pb2.GovernanceData.SerializeToString,
             ),
             'ObservePartyVotes': grpc.unary_stream_rpc_method_handler(
                     servicer.ObservePartyVotes,
                     request_deserializer=proto_dot_api_dot_trading__pb2.ObservePartyVotesRequest.FromString,
-                    response_serializer=proto_dot_api_dot_trading__pb2.ObservePartyVotesResponse.SerializeToString,
+                    response_serializer=proto_dot_governance__pb2.Vote.SerializeToString,
             ),
             'ObserveProposalVotes': grpc.unary_stream_rpc_method_handler(
                     servicer.ObserveProposalVotes,
                     request_deserializer=proto_dot_api_dot_trading__pb2.ObserveProposalVotesRequest.FromString,
-                    response_serializer=proto_dot_api_dot_trading__pb2.ObserveProposalVotesResponse.SerializeToString,
+                    response_serializer=proto_dot_governance__pb2.Vote.SerializeToString,
             ),
             'ObserveEventBus': grpc.stream_stream_rpc_method_handler(
                     servicer.ObserveEventBus,
-                    request_deserializer=proto_dot_api_dot_trading__pb2.ObserveEventBusRequest.FromString,
-                    response_serializer=proto_dot_api_dot_trading__pb2.ObserveEventBusResponse.SerializeToString,
+                    request_deserializer=proto_dot_api_dot_trading__pb2.ObserveEventsRequest.FromString,
+                    response_serializer=proto_dot_api_dot_trading__pb2.ObserveEventsResponse.SerializeToString,
             ),
             'Statistics': grpc.unary_unary_rpc_method_handler(
                     servicer.Statistics,
-                    request_deserializer=proto_dot_api_dot_trading__pb2.StatisticsRequest.FromString,
-                    response_serializer=proto_dot_api_dot_trading__pb2.StatisticsResponse.SerializeToString,
+                    request_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
+                    response_serializer=proto_dot_vega__pb2.Statistics.SerializeToString,
             ),
             'GetVegaTime': grpc.unary_unary_rpc_method_handler(
                     servicer.GetVegaTime,
-                    request_deserializer=proto_dot_api_dot_trading__pb2.GetVegaTimeRequest.FromString,
-                    response_serializer=proto_dot_api_dot_trading__pb2.GetVegaTimeResponse.SerializeToString,
+                    request_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
+                    response_serializer=proto_dot_api_dot_trading__pb2.VegaTimeResponse.SerializeToString,
             ),
             'AccountsSubscribe': grpc.unary_stream_rpc_method_handler(
                     servicer.AccountsSubscribe,
                     request_deserializer=proto_dot_api_dot_trading__pb2.AccountsSubscribeRequest.FromString,
-                    response_serializer=proto_dot_api_dot_trading__pb2.AccountsSubscribeResponse.SerializeToString,
+                    response_serializer=proto_dot_vega__pb2.Account.SerializeToString,
             ),
             'CandlesSubscribe': grpc.unary_stream_rpc_method_handler(
                     servicer.CandlesSubscribe,
                     request_deserializer=proto_dot_api_dot_trading__pb2.CandlesSubscribeRequest.FromString,
-                    response_serializer=proto_dot_api_dot_trading__pb2.CandlesSubscribeResponse.SerializeToString,
+                    response_serializer=proto_dot_vega__pb2.Candle.SerializeToString,
             ),
             'MarginLevelsSubscribe': grpc.unary_stream_rpc_method_handler(
                     servicer.MarginLevelsSubscribe,
                     request_deserializer=proto_dot_api_dot_trading__pb2.MarginLevelsSubscribeRequest.FromString,
-                    response_serializer=proto_dot_api_dot_trading__pb2.MarginLevelsSubscribeResponse.SerializeToString,
+                    response_serializer=proto_dot_vega__pb2.MarginLevels.SerializeToString,
             ),
             'MarketDepthSubscribe': grpc.unary_stream_rpc_method_handler(
                     servicer.MarketDepthSubscribe,
                     request_deserializer=proto_dot_api_dot_trading__pb2.MarketDepthSubscribeRequest.FromString,
-                    response_serializer=proto_dot_api_dot_trading__pb2.MarketDepthSubscribeResponse.SerializeToString,
+                    response_serializer=proto_dot_vega__pb2.MarketDepth.SerializeToString,
             ),
             'MarketDepthUpdatesSubscribe': grpc.unary_stream_rpc_method_handler(
                     servicer.MarketDepthUpdatesSubscribe,
                     request_deserializer=proto_dot_api_dot_trading__pb2.MarketDepthUpdatesSubscribeRequest.FromString,
-                    response_serializer=proto_dot_api_dot_trading__pb2.MarketDepthUpdatesSubscribeResponse.SerializeToString,
+                    response_serializer=proto_dot_vega__pb2.MarketDepthUpdate.SerializeToString,
             ),
             'MarketsDataSubscribe': grpc.unary_stream_rpc_method_handler(
                     servicer.MarketsDataSubscribe,
                     request_deserializer=proto_dot_api_dot_trading__pb2.MarketsDataSubscribeRequest.FromString,
-                    response_serializer=proto_dot_api_dot_trading__pb2.MarketsDataSubscribeResponse.SerializeToString,
+                    response_serializer=proto_dot_vega__pb2.MarketData.SerializeToString,
             ),
             'OrdersSubscribe': grpc.unary_stream_rpc_method_handler(
                     servicer.OrdersSubscribe,
                     request_deserializer=proto_dot_api_dot_trading__pb2.OrdersSubscribeRequest.FromString,
-                    response_serializer=proto_dot_api_dot_trading__pb2.OrdersSubscribeResponse.SerializeToString,
+                    response_serializer=proto_dot_api_dot_trading__pb2.OrdersStream.SerializeToString,
             ),
             'PositionsSubscribe': grpc.unary_stream_rpc_method_handler(
                     servicer.PositionsSubscribe,
                     request_deserializer=proto_dot_api_dot_trading__pb2.PositionsSubscribeRequest.FromString,
-                    response_serializer=proto_dot_api_dot_trading__pb2.PositionsSubscribeResponse.SerializeToString,
+                    response_serializer=proto_dot_vega__pb2.Position.SerializeToString,
             ),
             'TradesSubscribe': grpc.unary_stream_rpc_method_handler(
                     servicer.TradesSubscribe,
                     request_deserializer=proto_dot_api_dot_trading__pb2.TradesSubscribeRequest.FromString,
-                    response_serializer=proto_dot_api_dot_trading__pb2.TradesSubscribeResponse.SerializeToString,
+                    response_serializer=proto_dot_api_dot_trading__pb2.TradesStream.SerializeToString,
             ),
             'TransferResponsesSubscribe': grpc.unary_stream_rpc_method_handler(
                     servicer.TransferResponsesSubscribe,
-                    request_deserializer=proto_dot_api_dot_trading__pb2.TransferResponsesSubscribeRequest.FromString,
-                    response_serializer=proto_dot_api_dot_trading__pb2.TransferResponsesSubscribeResponse.SerializeToString,
+                    request_deserializer=google_dot_protobuf_dot_empty__pb2.Empty.FromString,
+                    response_serializer=proto_dot_vega__pb2.TransferResponse.SerializeToString,
             ),
             'GetNodeSignaturesAggregate': grpc.unary_unary_rpc_method_handler(
                     servicer.GetNodeSignaturesAggregate,
@@ -1416,12 +1419,12 @@ def add_TradingDataServiceServicer_to_server(servicer, server):
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
-            'api.v1.TradingDataService', rpc_method_handlers)
+            'api.trading_data', rpc_method_handlers)
     server.add_generic_rpc_handlers((generic_handler,))
 
 
  # This class is part of an EXPERIMENTAL API.
-class TradingDataService(object):
+class trading_data(object):
     """Missing associated documentation comment in .proto file."""
 
     @staticmethod
@@ -1435,7 +1438,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/MarketAccounts',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/MarketAccounts',
             proto_dot_api_dot_trading__pb2.MarketAccountsRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.MarketAccountsResponse.FromString,
             options, channel_credentials,
@@ -1452,7 +1455,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/PartyAccounts',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/PartyAccounts',
             proto_dot_api_dot_trading__pb2.PartyAccountsRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.PartyAccountsResponse.FromString,
             options, channel_credentials,
@@ -1469,7 +1472,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/FeeInfrastructureAccounts',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/FeeInfrastructureAccounts',
             proto_dot_api_dot_trading__pb2.FeeInfrastructureAccountsRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.FeeInfrastructureAccountsResponse.FromString,
             options, channel_credentials,
@@ -1486,7 +1489,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/Candles',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/Candles',
             proto_dot_api_dot_trading__pb2.CandlesRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.CandlesResponse.FromString,
             options, channel_credentials,
@@ -1503,7 +1506,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/MarketDataByID',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/MarketDataByID',
             proto_dot_api_dot_trading__pb2.MarketDataByIDRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.MarketDataByIDResponse.FromString,
             options, channel_credentials,
@@ -1520,8 +1523,8 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/MarketsData',
-            proto_dot_api_dot_trading__pb2.MarketsDataRequest.SerializeToString,
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/MarketsData',
+            google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
             proto_dot_api_dot_trading__pb2.MarketsDataResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
@@ -1537,7 +1540,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/MarketByID',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/MarketByID',
             proto_dot_api_dot_trading__pb2.MarketByIDRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.MarketByIDResponse.FromString,
             options, channel_credentials,
@@ -1554,7 +1557,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/MarketDepth',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/MarketDepth',
             proto_dot_api_dot_trading__pb2.MarketDepthRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.MarketDepthResponse.FromString,
             options, channel_credentials,
@@ -1571,8 +1574,8 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/Markets',
-            proto_dot_api_dot_trading__pb2.MarketsRequest.SerializeToString,
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/Markets',
+            google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
             proto_dot_api_dot_trading__pb2.MarketsResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
@@ -1588,9 +1591,9 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/OrderByMarketAndID',
-            proto_dot_api_dot_trading__pb2.OrderByMarketAndIDRequest.SerializeToString,
-            proto_dot_api_dot_trading__pb2.OrderByMarketAndIDResponse.FromString,
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/OrderByMarketAndID',
+            proto_dot_api_dot_trading__pb2.OrderByMarketAndIdRequest.SerializeToString,
+            proto_dot_api_dot_trading__pb2.OrderByMarketAndIdResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
@@ -1605,7 +1608,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/OrderByReference',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/OrderByReference',
             proto_dot_api_dot_trading__pb2.OrderByReferenceRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.OrderByReferenceResponse.FromString,
             options, channel_credentials,
@@ -1622,7 +1625,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/OrdersByMarket',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/OrdersByMarket',
             proto_dot_api_dot_trading__pb2.OrdersByMarketRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.OrdersByMarketResponse.FromString,
             options, channel_credentials,
@@ -1639,7 +1642,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/OrdersByParty',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/OrdersByParty',
             proto_dot_api_dot_trading__pb2.OrdersByPartyRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.OrdersByPartyResponse.FromString,
             options, channel_credentials,
@@ -1656,9 +1659,9 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/OrderByID',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/OrderByID',
             proto_dot_api_dot_trading__pb2.OrderByIDRequest.SerializeToString,
-            proto_dot_api_dot_trading__pb2.OrderByIDResponse.FromString,
+            proto_dot_vega__pb2.Order.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
@@ -1673,9 +1676,9 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/OrderVersionsByID',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/OrderVersionsByID',
             proto_dot_api_dot_trading__pb2.OrderVersionsByIDRequest.SerializeToString,
-            proto_dot_api_dot_trading__pb2.OrderVersionsByIDResponse.FromString,
+            proto_dot_api_dot_trading__pb2.OrderVersionsResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
@@ -1690,7 +1693,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/MarginLevels',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/MarginLevels',
             proto_dot_api_dot_trading__pb2.MarginLevelsRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.MarginLevelsResponse.FromString,
             options, channel_credentials,
@@ -1707,8 +1710,8 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/Parties',
-            proto_dot_api_dot_trading__pb2.PartiesRequest.SerializeToString,
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/Parties',
+            google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
             proto_dot_api_dot_trading__pb2.PartiesResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
@@ -1724,7 +1727,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/PartyByID',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/PartyByID',
             proto_dot_api_dot_trading__pb2.PartyByIDRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.PartyByIDResponse.FromString,
             options, channel_credentials,
@@ -1741,7 +1744,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/PositionsByParty',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/PositionsByParty',
             proto_dot_api_dot_trading__pb2.PositionsByPartyRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.PositionsByPartyResponse.FromString,
             options, channel_credentials,
@@ -1758,7 +1761,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/LastTrade',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/LastTrade',
             proto_dot_api_dot_trading__pb2.LastTradeRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.LastTradeResponse.FromString,
             options, channel_credentials,
@@ -1775,7 +1778,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/TradesByMarket',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/TradesByMarket',
             proto_dot_api_dot_trading__pb2.TradesByMarketRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.TradesByMarketResponse.FromString,
             options, channel_credentials,
@@ -1792,7 +1795,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/TradesByOrder',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/TradesByOrder',
             proto_dot_api_dot_trading__pb2.TradesByOrderRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.TradesByOrderResponse.FromString,
             options, channel_credentials,
@@ -1809,7 +1812,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/TradesByParty',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/TradesByParty',
             proto_dot_api_dot_trading__pb2.TradesByPartyRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.TradesByPartyResponse.FromString,
             options, channel_credentials,
@@ -1826,7 +1829,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/GetProposals',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/GetProposals',
             proto_dot_api_dot_trading__pb2.GetProposalsRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.GetProposalsResponse.FromString,
             options, channel_credentials,
@@ -1843,7 +1846,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/GetProposalsByParty',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/GetProposalsByParty',
             proto_dot_api_dot_trading__pb2.GetProposalsByPartyRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.GetProposalsByPartyResponse.FromString,
             options, channel_credentials,
@@ -1860,7 +1863,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/GetVotesByParty',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/GetVotesByParty',
             proto_dot_api_dot_trading__pb2.GetVotesByPartyRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.GetVotesByPartyResponse.FromString,
             options, channel_credentials,
@@ -1877,7 +1880,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/GetNewMarketProposals',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/GetNewMarketProposals',
             proto_dot_api_dot_trading__pb2.GetNewMarketProposalsRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.GetNewMarketProposalsResponse.FromString,
             options, channel_credentials,
@@ -1894,7 +1897,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/GetUpdateMarketProposals',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/GetUpdateMarketProposals',
             proto_dot_api_dot_trading__pb2.GetUpdateMarketProposalsRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.GetUpdateMarketProposalsResponse.FromString,
             options, channel_credentials,
@@ -1911,7 +1914,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/GetNetworkParametersProposals',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/GetNetworkParametersProposals',
             proto_dot_api_dot_trading__pb2.GetNetworkParametersProposalsRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.GetNetworkParametersProposalsResponse.FromString,
             options, channel_credentials,
@@ -1928,7 +1931,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/GetNewAssetProposals',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/GetNewAssetProposals',
             proto_dot_api_dot_trading__pb2.GetNewAssetProposalsRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.GetNewAssetProposalsResponse.FromString,
             options, channel_credentials,
@@ -1945,7 +1948,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/GetProposalByID',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/GetProposalByID',
             proto_dot_api_dot_trading__pb2.GetProposalByIDRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.GetProposalByIDResponse.FromString,
             options, channel_credentials,
@@ -1962,7 +1965,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/GetProposalByReference',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/GetProposalByReference',
             proto_dot_api_dot_trading__pb2.GetProposalByReferenceRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.GetProposalByReferenceResponse.FromString,
             options, channel_credentials,
@@ -1979,9 +1982,9 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_stream(request, target, '/api.v1.TradingDataService/ObserveGovernance',
-            proto_dot_api_dot_trading__pb2.ObserveGovernanceRequest.SerializeToString,
-            proto_dot_api_dot_trading__pb2.ObserveGovernanceResponse.FromString,
+        return grpc.experimental.unary_stream(request, target, '/api.trading_data/ObserveGovernance',
+            google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
+            proto_dot_governance__pb2.GovernanceData.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
@@ -1996,9 +1999,9 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_stream(request, target, '/api.v1.TradingDataService/ObservePartyProposals',
+        return grpc.experimental.unary_stream(request, target, '/api.trading_data/ObservePartyProposals',
             proto_dot_api_dot_trading__pb2.ObservePartyProposalsRequest.SerializeToString,
-            proto_dot_api_dot_trading__pb2.ObservePartyProposalsResponse.FromString,
+            proto_dot_governance__pb2.GovernanceData.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
@@ -2013,9 +2016,9 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_stream(request, target, '/api.v1.TradingDataService/ObservePartyVotes',
+        return grpc.experimental.unary_stream(request, target, '/api.trading_data/ObservePartyVotes',
             proto_dot_api_dot_trading__pb2.ObservePartyVotesRequest.SerializeToString,
-            proto_dot_api_dot_trading__pb2.ObservePartyVotesResponse.FromString,
+            proto_dot_governance__pb2.Vote.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
@@ -2030,9 +2033,9 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_stream(request, target, '/api.v1.TradingDataService/ObserveProposalVotes',
+        return grpc.experimental.unary_stream(request, target, '/api.trading_data/ObserveProposalVotes',
             proto_dot_api_dot_trading__pb2.ObserveProposalVotesRequest.SerializeToString,
-            proto_dot_api_dot_trading__pb2.ObserveProposalVotesResponse.FromString,
+            proto_dot_governance__pb2.Vote.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
@@ -2047,9 +2050,9 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.stream_stream(request_iterator, target, '/api.v1.TradingDataService/ObserveEventBus',
-            proto_dot_api_dot_trading__pb2.ObserveEventBusRequest.SerializeToString,
-            proto_dot_api_dot_trading__pb2.ObserveEventBusResponse.FromString,
+        return grpc.experimental.stream_stream(request_iterator, target, '/api.trading_data/ObserveEventBus',
+            proto_dot_api_dot_trading__pb2.ObserveEventsRequest.SerializeToString,
+            proto_dot_api_dot_trading__pb2.ObserveEventsResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
@@ -2064,9 +2067,9 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/Statistics',
-            proto_dot_api_dot_trading__pb2.StatisticsRequest.SerializeToString,
-            proto_dot_api_dot_trading__pb2.StatisticsResponse.FromString,
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/Statistics',
+            google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
+            proto_dot_vega__pb2.Statistics.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
@@ -2081,9 +2084,9 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/GetVegaTime',
-            proto_dot_api_dot_trading__pb2.GetVegaTimeRequest.SerializeToString,
-            proto_dot_api_dot_trading__pb2.GetVegaTimeResponse.FromString,
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/GetVegaTime',
+            google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
+            proto_dot_api_dot_trading__pb2.VegaTimeResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
@@ -2098,9 +2101,9 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_stream(request, target, '/api.v1.TradingDataService/AccountsSubscribe',
+        return grpc.experimental.unary_stream(request, target, '/api.trading_data/AccountsSubscribe',
             proto_dot_api_dot_trading__pb2.AccountsSubscribeRequest.SerializeToString,
-            proto_dot_api_dot_trading__pb2.AccountsSubscribeResponse.FromString,
+            proto_dot_vega__pb2.Account.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
@@ -2115,9 +2118,9 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_stream(request, target, '/api.v1.TradingDataService/CandlesSubscribe',
+        return grpc.experimental.unary_stream(request, target, '/api.trading_data/CandlesSubscribe',
             proto_dot_api_dot_trading__pb2.CandlesSubscribeRequest.SerializeToString,
-            proto_dot_api_dot_trading__pb2.CandlesSubscribeResponse.FromString,
+            proto_dot_vega__pb2.Candle.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
@@ -2132,9 +2135,9 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_stream(request, target, '/api.v1.TradingDataService/MarginLevelsSubscribe',
+        return grpc.experimental.unary_stream(request, target, '/api.trading_data/MarginLevelsSubscribe',
             proto_dot_api_dot_trading__pb2.MarginLevelsSubscribeRequest.SerializeToString,
-            proto_dot_api_dot_trading__pb2.MarginLevelsSubscribeResponse.FromString,
+            proto_dot_vega__pb2.MarginLevels.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
@@ -2149,9 +2152,9 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_stream(request, target, '/api.v1.TradingDataService/MarketDepthSubscribe',
+        return grpc.experimental.unary_stream(request, target, '/api.trading_data/MarketDepthSubscribe',
             proto_dot_api_dot_trading__pb2.MarketDepthSubscribeRequest.SerializeToString,
-            proto_dot_api_dot_trading__pb2.MarketDepthSubscribeResponse.FromString,
+            proto_dot_vega__pb2.MarketDepth.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
@@ -2166,9 +2169,9 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_stream(request, target, '/api.v1.TradingDataService/MarketDepthUpdatesSubscribe',
+        return grpc.experimental.unary_stream(request, target, '/api.trading_data/MarketDepthUpdatesSubscribe',
             proto_dot_api_dot_trading__pb2.MarketDepthUpdatesSubscribeRequest.SerializeToString,
-            proto_dot_api_dot_trading__pb2.MarketDepthUpdatesSubscribeResponse.FromString,
+            proto_dot_vega__pb2.MarketDepthUpdate.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
@@ -2183,9 +2186,9 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_stream(request, target, '/api.v1.TradingDataService/MarketsDataSubscribe',
+        return grpc.experimental.unary_stream(request, target, '/api.trading_data/MarketsDataSubscribe',
             proto_dot_api_dot_trading__pb2.MarketsDataSubscribeRequest.SerializeToString,
-            proto_dot_api_dot_trading__pb2.MarketsDataSubscribeResponse.FromString,
+            proto_dot_vega__pb2.MarketData.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
@@ -2200,9 +2203,9 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_stream(request, target, '/api.v1.TradingDataService/OrdersSubscribe',
+        return grpc.experimental.unary_stream(request, target, '/api.trading_data/OrdersSubscribe',
             proto_dot_api_dot_trading__pb2.OrdersSubscribeRequest.SerializeToString,
-            proto_dot_api_dot_trading__pb2.OrdersSubscribeResponse.FromString,
+            proto_dot_api_dot_trading__pb2.OrdersStream.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
@@ -2217,9 +2220,9 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_stream(request, target, '/api.v1.TradingDataService/PositionsSubscribe',
+        return grpc.experimental.unary_stream(request, target, '/api.trading_data/PositionsSubscribe',
             proto_dot_api_dot_trading__pb2.PositionsSubscribeRequest.SerializeToString,
-            proto_dot_api_dot_trading__pb2.PositionsSubscribeResponse.FromString,
+            proto_dot_vega__pb2.Position.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
@@ -2234,9 +2237,9 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_stream(request, target, '/api.v1.TradingDataService/TradesSubscribe',
+        return grpc.experimental.unary_stream(request, target, '/api.trading_data/TradesSubscribe',
             proto_dot_api_dot_trading__pb2.TradesSubscribeRequest.SerializeToString,
-            proto_dot_api_dot_trading__pb2.TradesSubscribeResponse.FromString,
+            proto_dot_api_dot_trading__pb2.TradesStream.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
@@ -2251,9 +2254,9 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_stream(request, target, '/api.v1.TradingDataService/TransferResponsesSubscribe',
-            proto_dot_api_dot_trading__pb2.TransferResponsesSubscribeRequest.SerializeToString,
-            proto_dot_api_dot_trading__pb2.TransferResponsesSubscribeResponse.FromString,
+        return grpc.experimental.unary_stream(request, target, '/api.trading_data/TransferResponsesSubscribe',
+            google_dot_protobuf_dot_empty__pb2.Empty.SerializeToString,
+            proto_dot_vega__pb2.TransferResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
@@ -2268,7 +2271,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/GetNodeSignaturesAggregate',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/GetNodeSignaturesAggregate',
             proto_dot_api_dot_trading__pb2.GetNodeSignaturesAggregateRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.GetNodeSignaturesAggregateResponse.FromString,
             options, channel_credentials,
@@ -2285,7 +2288,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/AssetByID',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/AssetByID',
             proto_dot_api_dot_trading__pb2.AssetByIDRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.AssetByIDResponse.FromString,
             options, channel_credentials,
@@ -2302,7 +2305,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/Assets',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/Assets',
             proto_dot_api_dot_trading__pb2.AssetsRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.AssetsResponse.FromString,
             options, channel_credentials,
@@ -2319,7 +2322,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/EstimateFee',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/EstimateFee',
             proto_dot_api_dot_trading__pb2.EstimateFeeRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.EstimateFeeResponse.FromString,
             options, channel_credentials,
@@ -2336,7 +2339,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/EstimateMargin',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/EstimateMargin',
             proto_dot_api_dot_trading__pb2.EstimateMarginRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.EstimateMarginResponse.FromString,
             options, channel_credentials,
@@ -2353,7 +2356,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/ERC20WithdrawalApproval',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/ERC20WithdrawalApproval',
             proto_dot_api_dot_trading__pb2.ERC20WithdrawalApprovalRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.ERC20WithdrawalApprovalResponse.FromString,
             options, channel_credentials,
@@ -2370,7 +2373,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/Withdrawal',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/Withdrawal',
             proto_dot_api_dot_trading__pb2.WithdrawalRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.WithdrawalResponse.FromString,
             options, channel_credentials,
@@ -2387,7 +2390,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/Withdrawals',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/Withdrawals',
             proto_dot_api_dot_trading__pb2.WithdrawalsRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.WithdrawalsResponse.FromString,
             options, channel_credentials,
@@ -2404,7 +2407,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/Deposit',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/Deposit',
             proto_dot_api_dot_trading__pb2.DepositRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.DepositResponse.FromString,
             options, channel_credentials,
@@ -2421,7 +2424,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/Deposits',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/Deposits',
             proto_dot_api_dot_trading__pb2.DepositsRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.DepositsResponse.FromString,
             options, channel_credentials,
@@ -2438,7 +2441,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/NetworkParameters',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/NetworkParameters',
             proto_dot_api_dot_trading__pb2.NetworkParametersRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.NetworkParametersResponse.FromString,
             options, channel_credentials,
@@ -2455,7 +2458,7 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingDataService/LiquidityProvisions',
+        return grpc.experimental.unary_unary(request, target, '/api.trading_data/LiquidityProvisions',
             proto_dot_api_dot_trading__pb2.LiquidityProvisionsRequest.SerializeToString,
             proto_dot_api_dot_trading__pb2.LiquidityProvisionsResponse.FromString,
             options, channel_credentials,

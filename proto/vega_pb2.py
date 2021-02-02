@@ -23,7 +23,7 @@ DESCRIPTOR = _descriptor.FileDescriptor(
   syntax='proto3',
   serialized_options=b'Z\037code.vegaprotocol.io/vega/proto',
   create_key=_descriptor._internal_create_key,
-  serialized_pb=b'\n\x10proto/vega.proto\x12\x04vega\x1a\x36github.com/mwitkow/go-proto-validators/validator.proto\x1a\x1egoogle/protobuf/wrappers.proto\x1a\x13proto/markets.proto\"\x16\n\x05Price\x12\r\n\x05value\x18\x01 \x01(\x04\"\x1a\n\tTimestamp\x12\r\n\x05value\x18\x01 \x01(\x03\"\x1b\n\x05Party\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02 \x01\"9\n\nRiskFactor\x12\x0e\n\x06market\x18\x01 \x01(\t\x12\r\n\x05short\x18\x02 \x01(\x01\x12\x0c\n\x04long\x18\x03 \x01(\x01\"\xed\x02\n\nRiskResult\x12\x19\n\x11updated_timestamp\x18\x01 \x01(\x03\x12\x37\n\x0crisk_factors\x18\x02 \x03(\x0b\x32!.vega.RiskResult.RiskFactorsEntry\x12\x1d\n\x15next_update_timestamp\x18\x03 \x01(\x03\x12S\n\x1bpredicted_next_risk_factors\x18\x04 \x03(\x0b\x32..vega.RiskResult.PredictedNextRiskFactorsEntry\x1a\x44\n\x10RiskFactorsEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\x1f\n\x05value\x18\x02 \x01(\x0b\x32\x10.vega.RiskFactor:\x02\x38\x01\x1aQ\n\x1dPredictedNextRiskFactorsEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\x1f\n\x05value\x18\x02 \x01(\x0b\x32\x10.vega.RiskFactor:\x02\x38\x01\"G\n\x0bPeggedOrder\x12(\n\treference\x18\x01 \x01(\x0e\x32\x15.vega.PeggedReference\x12\x0e\n\x06offset\x18\x02 \x01(\x03\"\x89\x07\n\x05Order\x12\n\n\x02id\x18\x01 \x01(\t\x12\x11\n\tmarket_id\x18\x02 \x01(\t\x12\x10\n\x08party_id\x18\x03 \x01(\t\x12\x18\n\x04side\x18\x04 \x01(\x0e\x32\n.vega.Side\x12\r\n\x05price\x18\x05 \x01(\x04\x12\x0c\n\x04size\x18\x06 \x01(\x04\x12\x11\n\tremaining\x18\x07 \x01(\x04\x12.\n\rtime_in_force\x18\x08 \x01(\x0e\x32\x17.vega.Order.TimeInForce\x12\x1e\n\x04type\x18\t \x01(\x0e\x32\x10.vega.Order.Type\x12\x12\n\ncreated_at\x18\n \x01(\x03\x12\"\n\x06status\x18\x0b \x01(\x0e\x32\x12.vega.Order.Status\x12\x12\n\nexpires_at\x18\x0c \x01(\x03\x12\x11\n\treference\x18\r \x01(\t\x12 \n\x06reason\x18\x0e \x01(\x0e\x32\x10.vega.OrderError\x12\x12\n\nupdated_at\x18\x0f \x01(\x03\x12\x0f\n\x07version\x18\x10 \x01(\x04\x12\x10\n\x08\x62\x61tch_id\x18\x11 \x01(\x04\x12\'\n\x0cpegged_order\x18\x12 \x01(\x0b\x32\x11.vega.PeggedOrder\"\xb6\x01\n\x0bTimeInForce\x12\x1d\n\x19TIME_IN_FORCE_UNSPECIFIED\x10\x00\x12\x15\n\x11TIME_IN_FORCE_GTC\x10\x01\x12\x15\n\x11TIME_IN_FORCE_GTT\x10\x02\x12\x15\n\x11TIME_IN_FORCE_IOC\x10\x03\x12\x15\n\x11TIME_IN_FORCE_FOK\x10\x04\x12\x15\n\x11TIME_IN_FORCE_GFA\x10\x05\x12\x15\n\x11TIME_IN_FORCE_GFN\x10\x06\"O\n\x04Type\x12\x14\n\x10TYPE_UNSPECIFIED\x10\x00\x12\x0e\n\nTYPE_LIMIT\x10\x01\x12\x0f\n\x0bTYPE_MARKET\x10\x02\x12\x10\n\x0cTYPE_NETWORK\x10\x03\"\xc9\x01\n\x06Status\x12\x16\n\x12STATUS_UNSPECIFIED\x10\x00\x12\x11\n\rSTATUS_ACTIVE\x10\x01\x12\x12\n\x0eSTATUS_EXPIRED\x10\x02\x12\x14\n\x10STATUS_CANCELLED\x10\x03\x12\x12\n\x0eSTATUS_STOPPED\x10\x04\x12\x11\n\rSTATUS_FILLED\x10\x05\x12\x13\n\x0fSTATUS_REJECTED\x10\x06\x12\x1b\n\x17STATUS_PARTIALLY_FILLED\x10\x07\x12\x11\n\rSTATUS_PARKED\x10\x08\";\n\x1dOrderCancellationConfirmation\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\"z\n\x11OrderConfirmation\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\x12\x1b\n\x06trades\x18\x02 \x03(\x0b\x32\x0b.vega.Trade\x12,\n\x17passive_orders_affected\x18\x03 \x03(\x0b\x32\x0b.vega.Order\"\x8c\x01\n\x16\x41uctionIndicativeState\x12\x11\n\tmarket_id\x18\x01 \x01(\t\x12\x18\n\x10indicative_price\x18\x02 \x01(\x04\x12\x19\n\x11indicative_volume\x18\x03 \x01(\x04\x12\x15\n\rauction_start\x18\x04 \x01(\x03\x12\x13\n\x0b\x61uction_end\x18\x05 \x01(\x03\"\xc4\x03\n\x05Trade\x12\n\n\x02id\x18\x01 \x01(\t\x12\x11\n\tmarket_id\x18\x02 \x01(\t\x12\r\n\x05price\x18\x03 \x01(\x04\x12\x0c\n\x04size\x18\x04 \x01(\x04\x12\r\n\x05\x62uyer\x18\x05 \x01(\t\x12\x0e\n\x06seller\x18\x06 \x01(\t\x12\x1d\n\taggressor\x18\x07 \x01(\x0e\x32\n.vega.Side\x12\x11\n\tbuy_order\x18\x08 \x01(\t\x12\x12\n\nsell_order\x18\t \x01(\t\x12\x11\n\ttimestamp\x18\n \x01(\x03\x12\x1e\n\x04type\x18\x0b \x01(\x0e\x32\x10.vega.Trade.Type\x12\x1c\n\tbuyer_fee\x18\x0c \x01(\x0b\x32\t.vega.Fee\x12\x1d\n\nseller_fee\x18\r \x01(\x0b\x32\t.vega.Fee\x12\x1b\n\x13\x62uyer_auction_batch\x18\x0e \x01(\x04\x12\x1c\n\x14seller_auction_batch\x18\x0f \x01(\x04\"o\n\x04Type\x12\x14\n\x10TYPE_UNSPECIFIED\x10\x00\x12\x10\n\x0cTYPE_DEFAULT\x10\x01\x12\x1f\n\x1bTYPE_NETWORK_CLOSE_OUT_GOOD\x10\x02\x12\x1e\n\x1aTYPE_NETWORK_CLOSE_OUT_BAD\x10\x03\"K\n\x03\x46\x65\x65\x12\x11\n\tmaker_fee\x18\x01 \x01(\x04\x12\x1a\n\x12infrastructure_fee\x18\x02 \x01(\x04\x12\x15\n\rliquidity_fee\x18\x03 \x01(\x04\"\'\n\x08TradeSet\x12\x1b\n\x06trades\x18\x01 \x03(\x0b\x32\x0b.vega.Trade\"\x97\x01\n\x06\x43\x61ndle\x12\x11\n\ttimestamp\x18\x01 \x01(\x03\x12\x10\n\x08\x64\x61tetime\x18\x02 \x01(\t\x12\x0c\n\x04high\x18\x03 \x01(\x04\x12\x0b\n\x03low\x18\x04 \x01(\x04\x12\x0c\n\x04open\x18\x05 \x01(\x04\x12\r\n\x05\x63lose\x18\x06 \x01(\x04\x12\x0e\n\x06volume\x18\x07 \x01(\x04\x12 \n\x08interval\x18\x08 \x01(\x0e\x32\x0e.vega.Interval\"E\n\nPriceLevel\x12\r\n\x05price\x18\x01 \x01(\x04\x12\x18\n\x10number_of_orders\x18\x02 \x01(\x04\x12\x0e\n\x06volume\x18\x03 \x01(\x04\"x\n\x0bMarketDepth\x12\x11\n\tmarket_id\x18\x01 \x01(\t\x12\x1d\n\x03\x62uy\x18\x02 \x03(\x0b\x32\x10.vega.PriceLevel\x12\x1e\n\x04sell\x18\x03 \x03(\x0b\x32\x10.vega.PriceLevel\x12\x17\n\x0fsequence_number\x18\x04 \x01(\x04\"~\n\x11MarketDepthUpdate\x12\x11\n\tmarket_id\x18\x01 \x01(\t\x12\x1d\n\x03\x62uy\x18\x02 \x03(\x0b\x32\x10.vega.PriceLevel\x12\x1e\n\x04sell\x18\x03 \x03(\x0b\x32\x10.vega.PriceLevel\x12\x17\n\x0fsequence_number\x18\x04 \x01(\x04\"\xa3\x01\n\x08Position\x12\x11\n\tmarket_id\x18\x01 \x01(\t\x12\x10\n\x08party_id\x18\x02 \x01(\t\x12\x13\n\x0bopen_volume\x18\x03 \x01(\x03\x12\x14\n\x0crealised_pnl\x18\x04 \x01(\x03\x12\x16\n\x0eunrealised_pnl\x18\x05 \x01(\x03\x12\x1b\n\x13\x61verage_entry_price\x18\x06 \x01(\x04\x12\x12\n\nupdated_at\x18\x07 \x01(\x03\".\n\rPositionTrade\x12\x0e\n\x06volume\x18\x01 \x01(\x03\x12\r\n\x05price\x18\x02 \x01(\x04\"\xda\x06\n\nStatistics\x12\x14\n\x0c\x62lock_height\x18\x01 \x01(\x04\x12\x16\n\x0e\x62\x61\x63klog_length\x18\x02 \x01(\x04\x12\x13\n\x0btotal_peers\x18\x03 \x01(\x04\x12\x14\n\x0cgenesis_time\x18\x04 \x01(\t\x12\x14\n\x0c\x63urrent_time\x18\x05 \x01(\t\x12\x11\n\tvega_time\x18\x06 \x01(\t\x12!\n\x06status\x18\x07 \x01(\x0e\x32\x11.vega.ChainStatus\x12\x14\n\x0ctx_per_block\x18\x08 \x01(\x04\x12\x18\n\x10\x61verage_tx_bytes\x18\t \x01(\x04\x12 \n\x18\x61verage_orders_per_block\x18\n \x01(\x04\x12\x19\n\x11trades_per_second\x18\x0b \x01(\x04\x12\x19\n\x11orders_per_second\x18\x0c \x01(\x04\x12\x15\n\rtotal_markets\x18\r \x01(\x04\x12\x19\n\x11total_amend_order\x18\x10 \x01(\x04\x12\x1a\n\x12total_cancel_order\x18\x11 \x01(\x04\x12\x1a\n\x12total_create_order\x18\x12 \x01(\x04\x12\x14\n\x0ctotal_orders\x18\x13 \x01(\x04\x12\x14\n\x0ctotal_trades\x18\x14 \x01(\x04\x12\x1b\n\x13order_subscriptions\x18\x15 \x01(\r\x12\x1b\n\x13trade_subscriptions\x18\x16 \x01(\r\x12\x1c\n\x14\x63\x61ndle_subscriptions\x18\x17 \x01(\r\x12\"\n\x1amarket_depth_subscriptions\x18\x18 \x01(\r\x12\x1f\n\x17positions_subscriptions\x18\x19 \x01(\r\x12\x1d\n\x15\x61\x63\x63ount_subscriptions\x18\x1a \x01(\r\x12!\n\x19market_data_subscriptions\x18\x1b \x01(\r\x12\x18\n\x10\x61pp_version_hash\x18\x1c \x01(\t\x12\x13\n\x0b\x61pp_version\x18\x1d \x01(\t\x12\x15\n\rchain_version\x18\x1e \x01(\t\x12\x16\n\x0e\x62lock_duration\x18\x1f \x01(\x04\x12\x0e\n\x06uptime\x18  \x01(\t\x12\x10\n\x08\x63hain_id\x18! \x01(\t\x12*\n\"market_depth_updates_subscriptions\x18\" \x01(\r\"\x93\x02\n\x07\x44\x65posit\x12\n\n\x02id\x18\x01 \x01(\t\x12$\n\x06status\x18\x02 \x01(\x0e\x32\x14.vega.Deposit.Status\x12\x10\n\x08party_id\x18\x03 \x01(\t\x12\r\n\x05\x61sset\x18\x04 \x01(\t\x12\x0e\n\x06\x61mount\x18\x05 \x01(\t\x12\x0f\n\x07tx_hash\x18\x06 \x01(\t\x12\x1a\n\x12\x63redited_timestamp\x18\x07 \x01(\x03\x12\x19\n\x11\x63reated_timestamp\x18\x08 \x01(\x03\"]\n\x06Status\x12\x16\n\x12STATUS_UNSPECIFIED\x10\x00\x12\x0f\n\x0bSTATUS_OPEN\x10\x01\x12\x14\n\x10STATUS_CANCELLED\x10\x02\x12\x14\n\x10STATUS_FINALIZED\x10\x03\"\xd7\x02\n\nWithdrawal\x12\n\n\x02id\x18\x01 \x01(\t\x12\x10\n\x08party_id\x18\x02 \x01(\t\x12\x0e\n\x06\x61mount\x18\x03 \x01(\x04\x12\r\n\x05\x61sset\x18\x04 \x01(\t\x12\'\n\x06status\x18\x05 \x01(\x0e\x32\x17.vega.Withdrawal.Status\x12\x0b\n\x03ref\x18\x06 \x01(\t\x12\x0e\n\x06\x65xpiry\x18\x07 \x01(\x03\x12\x0f\n\x07tx_hash\x18\x08 \x01(\t\x12\x19\n\x11\x63reated_timestamp\x18\t \x01(\x03\x12\x1b\n\x13withdrawn_timestamp\x18\n \x01(\x03\x12\x1e\n\x03\x65xt\x18\x0b \x01(\x0b\x32\x11.vega.WithdrawExt\"]\n\x06Status\x12\x16\n\x12STATUS_UNSPECIFIED\x10\x00\x12\x0f\n\x0bSTATUS_OPEN\x10\x01\x12\x14\n\x10STATUS_CANCELLED\x10\x02\x12\x14\n\x10STATUS_FINALIZED\x10\x03\"e\n\x12WithdrawSubmission\x12\x10\n\x08party_id\x18\x01 \x01(\t\x12\x0e\n\x06\x61mount\x18\x02 \x01(\x04\x12\r\n\x05\x61sset\x18\x03 \x01(\t\x12\x1e\n\x03\x65xt\x18\x04 \x01(\x0b\x32\x11.vega.WithdrawExt\"=\n\x0bWithdrawExt\x12\'\n\x05\x65rc20\x18\x01 \x01(\x0b\x32\x16.vega.Erc20WithdrawExtH\x00\x42\x05\n\x03\x65xt\",\n\x10\x45rc20WithdrawExt\x12\x18\n\x10receiver_address\x18\x01 \x01(\t\"\xc1\x02\n\x0eOrderAmendment\x12\x18\n\x08order_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x18\n\x08party_id\x18\x02 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x11\n\tmarket_id\x18\x03 \x01(\t\x12\x1a\n\x05price\x18\x04 \x01(\x0b\x32\x0b.vega.Price\x12\x12\n\nsize_delta\x18\x05 \x01(\x03\x12#\n\nexpires_at\x18\x06 \x01(\x0b\x32\x0f.vega.Timestamp\x12.\n\rtime_in_force\x18\x07 \x01(\x0e\x32\x17.vega.Order.TimeInForce\x12\x32\n\rpegged_offset\x18\x08 \x01(\x0b\x32\x1b.google.protobuf.Int64Value\x12/\n\x10pegged_reference\x18\t \x01(\x0e\x32\x15.vega.PeggedReference\"\xd4\x02\n\x0fOrderSubmission\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x00\x12\x19\n\tmarket_id\x18\x02 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x18\n\x08party_id\x18\x03 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\r\n\x05price\x18\x04 \x01(\x04\x12\x14\n\x04size\x18\x05 \x01(\x04\x42\x06\xe2\xdf\x1f\x02\x10\x00\x12!\n\x04side\x18\x06 \x01(\x0e\x32\n.vega.SideB\x07\xe2\xdf\x1f\x03\x88\x01\x01\x12\x37\n\rtime_in_force\x18\x07 \x01(\x0e\x32\x17.vega.Order.TimeInForceB\x07\xe2\xdf\x1f\x03\x88\x01\x01\x12\x12\n\nexpires_at\x18\x08 \x01(\x03\x12\'\n\x04type\x18\t \x01(\x0e\x32\x10.vega.Order.TypeB\x07\xe2\xdf\x1f\x03\x88\x01\x01\x12\x11\n\treference\x18\n \x01(\t\x12\'\n\x0cpegged_order\x18\x0b \x01(\x0b\x32\x11.vega.PeggedOrder\"R\n\x11OrderCancellation\x12\x10\n\x08order_id\x18\x01 \x01(\t\x12\x11\n\tmarket_id\x18\x02 \x01(\t\x12\x18\n\x08party_id\x18\x03 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"J\n\x10NodeRegistration\x12\x17\n\x07pub_key\x18\x01 \x01(\x0c\x42\x06\xe2\xdf\x1f\x02X\x01\x12\x1d\n\rchain_pub_key\x18\x02 \x01(\x0c\x42\x06\xe2\xdf\x1f\x02X\x01\">\n\x08NodeVote\x12\x17\n\x07pub_key\x18\x01 \x01(\x0c\x42\x06\xe2\xdf\x1f\x02X\x01\x12\x19\n\treference\x18\x02 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"x\n\x07\x41\x63\x63ount\x12\n\n\x02id\x18\x01 \x01(\t\x12\r\n\x05owner\x18\x02 \x01(\t\x12\x0f\n\x07\x62\x61lance\x18\x03 \x01(\x04\x12\r\n\x05\x61sset\x18\x04 \x01(\t\x12\x11\n\tmarket_id\x18\x05 \x01(\t\x12\x1f\n\x04type\x18\x06 \x01(\x0e\x32\x11.vega.AccountType\"0\n\x0f\x46inancialAmount\x12\x0e\n\x06\x61mount\x18\x01 \x01(\x03\x12\r\n\x05\x61sset\x18\x02 \x01(\t\"v\n\x08Transfer\x12\r\n\x05owner\x18\x01 \x01(\t\x12%\n\x06\x61mount\x18\x02 \x01(\x0b\x32\x15.vega.FinancialAmount\x12 \n\x04type\x18\x03 \x01(\x0e\x32\x12.vega.TransferType\x12\x12\n\nmin_amount\x18\x04 \x01(\x03\"\x9f\x01\n\x0fTransferRequest\x12#\n\x0c\x66rom_account\x18\x01 \x03(\x0b\x32\r.vega.Account\x12!\n\nto_account\x18\x02 \x03(\x0b\x32\r.vega.Account\x12\x0e\n\x06\x61mount\x18\x03 \x01(\x04\x12\x12\n\nmin_amount\x18\x04 \x01(\x04\x12\r\n\x05\x61sset\x18\x05 \x01(\t\x12\x11\n\treference\x18\x06 \x01(\t\"{\n\x0bLedgerEntry\x12\x14\n\x0c\x66rom_account\x18\x01 \x01(\t\x12\x12\n\nto_account\x18\x02 \x01(\t\x12\x0e\n\x06\x61mount\x18\x03 \x01(\x04\x12\x11\n\treference\x18\x04 \x01(\t\x12\x0c\n\x04type\x18\x05 \x01(\t\x12\x11\n\ttimestamp\x18\x06 \x01(\x03\"B\n\x0fTransferBalance\x12\x1e\n\x07\x61\x63\x63ount\x18\x01 \x01(\x0b\x32\r.vega.Account\x12\x0f\n\x07\x62\x61lance\x18\x02 \x01(\x04\"a\n\x10TransferResponse\x12$\n\ttransfers\x18\x01 \x03(\x0b\x32\x11.vega.LedgerEntry\x12\'\n\x08\x62\x61lances\x18\x02 \x03(\x0b\x32\x15.vega.TransferBalance\"\xc1\x01\n\x0cMarginLevels\x12\x1a\n\x12maintenance_margin\x18\x01 \x01(\x04\x12\x14\n\x0csearch_level\x18\x02 \x01(\x04\x12\x16\n\x0einitial_margin\x18\x03 \x01(\x04\x12 \n\x18\x63ollateral_release_level\x18\x04 \x01(\x04\x12\x10\n\x08party_id\x18\x05 \x01(\t\x12\x11\n\tmarket_id\x18\x06 \x01(\t\x12\r\n\x05\x61sset\x18\x07 \x01(\t\x12\x11\n\ttimestamp\x18\x08 \x01(\x03\"\xfd\x05\n\nMarketData\x12\x12\n\nmark_price\x18\x01 \x01(\x04\x12\x16\n\x0e\x62\x65st_bid_price\x18\x02 \x01(\x04\x12\x17\n\x0f\x62\x65st_bid_volume\x18\x03 \x01(\x04\x12\x18\n\x10\x62\x65st_offer_price\x18\x04 \x01(\x04\x12\x19\n\x11\x62\x65st_offer_volume\x18\x05 \x01(\x04\x12\x1d\n\x15\x62\x65st_static_bid_price\x18\x06 \x01(\x04\x12\x1e\n\x16\x62\x65st_static_bid_volume\x18\x07 \x01(\x04\x12\x1f\n\x17\x62\x65st_static_offer_price\x18\x08 \x01(\x04\x12 \n\x18\x62\x65st_static_offer_volume\x18\t \x01(\x04\x12\x11\n\tmid_price\x18\n \x01(\x04\x12\x18\n\x10static_mid_price\x18\x0b \x01(\x04\x12\x0e\n\x06market\x18\x0c \x01(\t\x12\x11\n\ttimestamp\x18\r \x01(\x03\x12\x15\n\ropen_interest\x18\x0e \x01(\x04\x12\x13\n\x0b\x61uction_end\x18\x0f \x01(\x03\x12\x15\n\rauction_start\x18\x10 \x01(\x03\x12\x18\n\x10indicative_price\x18\x11 \x01(\x04\x12\x19\n\x11indicative_volume\x18\x12 \x01(\x04\x12\x35\n\x13market_trading_mode\x18\x13 \x01(\x0e\x32\x18.vega.Market.TradingMode\x12%\n\x07trigger\x18\x14 \x01(\x0e\x32\x14.vega.AuctionTrigger\x12\x14\n\x0ctarget_stake\x18\x15 \x01(\t\x12\x16\n\x0esupplied_stake\x18\x16 \x01(\t\x12<\n\x17price_monitoring_bounds\x18\x17 \x03(\x0b\x32\x1b.vega.PriceMonitoringBounds\x12\x1a\n\x12market_value_proxy\x18\x18 \x01(\t\x12\x45\n\x1cliquidity_provider_fee_share\x18\x19 \x03(\x0b\x32\x1f.vega.LiquidityProviderFeeShare\"f\n\x19LiquidityProviderFeeShare\x12\r\n\x05party\x18\x01 \x01(\t\x12\x19\n\x11\x65quity_like_share\x18\x02 \x01(\t\x12\x1f\n\x17\x61verage_entry_valuation\x18\x03 \x01(\t\"\x91\x01\n\x15PriceMonitoringBounds\x12\x17\n\x0fmin_valid_price\x18\x01 \x01(\x04\x12\x17\n\x0fmax_valid_price\x18\x02 \x01(\x04\x12-\n\x07trigger\x18\x03 \x01(\x0b\x32\x1c.vega.PriceMonitoringTrigger\x12\x17\n\x0freference_price\x18\x04 \x01(\x01\";\n\x0b\x45rrorDetail\x12\x0c\n\x04\x63ode\x18\x01 \x01(\x05\x12\x0f\n\x07message\x18\x02 \x01(\t\x12\r\n\x05inner\x18\x03 \x01(\t\"v\n\x0bTransaction\x12\x12\n\ninput_data\x18\x01 \x01(\x0c\x12\r\n\x05nonce\x18\x02 \x01(\x04\x12\x14\n\x0c\x62lock_height\x18\x03 \x01(\x04\x12\x12\n\x07\x61\x64\x64ress\x18\xe9\x07 \x01(\x0cH\x00\x12\x12\n\x07pub_key\x18\xea\x07 \x01(\x0cH\x00\x42\x06\n\x04\x66rom\"7\n\tSignature\x12\x0b\n\x03sig\x18\x01 \x01(\x0c\x12\x0c\n\x04\x61lgo\x18\x02 \x01(\t\x12\x0f\n\x07version\x18\x03 \x01(\x04\"8\n\x0cSignedBundle\x12\n\n\x02tx\x18\x01 \x01(\x0c\x12\x1c\n\x03sig\x18\x02 \x01(\x0b\x32\x0f.vega.Signature\"O\n\rNodeSignature\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0b\n\x03sig\x18\x02 \x01(\x0c\x12%\n\x04kind\x18\x03 \x01(\x0e\x32\x17.vega.NodeSignatureKind\".\n\x10NetworkParameter\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\t\"^\n\x0eLiquidityOrder\x12(\n\treference\x18\x01 \x01(\x0e\x32\x15.vega.PeggedReference\x12\x12\n\nproportion\x18\x02 \x01(\r\x12\x0e\n\x06offset\x18\x03 \x01(\x03\"\xaa\x01\n\x1cLiquidityProvisionSubmission\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x19\n\x11\x63ommitment_amount\x18\x02 \x01(\x04\x12\x0b\n\x03\x66\x65\x65\x18\x03 \x01(\t\x12#\n\x05sells\x18\x04 \x03(\x0b\x32\x14.vega.LiquidityOrder\x12\"\n\x04\x62uys\x18\x05 \x03(\x0b\x32\x14.vega.LiquidityOrder\"Z\n\x17LiquidityOrderReference\x12\x10\n\x08order_id\x18\x01 \x01(\t\x12-\n\x0fliquidity_order\x18\x02 \x01(\x0b\x32\x14.vega.LiquidityOrder\"\xc6\x03\n\x12LiquidityProvision\x12\n\n\x02id\x18\x01 \x01(\t\x12\x10\n\x08party_id\x18\x02 \x01(\t\x12\x12\n\ncreated_at\x18\x03 \x01(\x03\x12\x12\n\nupdated_at\x18\x04 \x01(\x03\x12\x19\n\tmarket_id\x18\x05 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x19\n\x11\x63ommitment_amount\x18\x06 \x01(\x04\x12\x0b\n\x03\x66\x65\x65\x18\x07 \x01(\t\x12,\n\x05sells\x18\x08 \x03(\x0b\x32\x1d.vega.LiquidityOrderReference\x12+\n\x04\x62uys\x18\t \x03(\x0b\x32\x1d.vega.LiquidityOrderReference\x12\x0f\n\x07version\x18\n \x01(\t\x12/\n\x06status\x18\x0b \x01(\x0e\x32\x1f.vega.LiquidityProvision.Status\"\x89\x01\n\x06Status\x12\x16\n\x12STATUS_UNSPECIFIED\x10\x00\x12\x11\n\rSTATUS_ACTIVE\x10\x01\x12\x12\n\x0eSTATUS_STOPPED\x10\x02\x12\x14\n\x10STATUS_CANCELLED\x10\x03\x12\x13\n\x0fSTATUS_REJECTED\x10\x04\x12\x15\n\x11STATUS_UNDEPLOYED\x10\x05\"e\n\x0e\x45thereumConfig\x12\x12\n\nnetwork_id\x18\x01 \x01(\t\x12\x10\n\x08\x63hain_id\x18\x02 \x01(\t\x12\x16\n\x0e\x62ridge_address\x18\x03 \x01(\t\x12\x15\n\rconfirmations\x18\x04 \x01(\r\"\xae\x01\n\x14OracleDataSubmission\x12\x37\n\x06source\x18\x01 \x01(\x0e\x32\'.vega.OracleDataSubmission.OracleSource\x12\x0f\n\x07payload\x18\x02 \x01(\x0c\"L\n\x0cOracleSource\x12\x1d\n\x19ORACLE_SOURCE_UNSPECIFIED\x10\x00\x12\x1d\n\x19ORACLE_SOURCE_OPEN_ORACLE\x10\x01*9\n\x04Side\x12\x14\n\x10SIDE_UNSPECIFIED\x10\x00\x12\x0c\n\x08SIDE_BUY\x10\x01\x12\r\n\tSIDE_SELL\x10\x02*\x98\x01\n\x08Interval\x12\x18\n\x14INTERVAL_UNSPECIFIED\x10\x00\x12\x10\n\x0cINTERVAL_I1M\x10<\x12\x11\n\x0cINTERVAL_I5M\x10\xac\x02\x12\x12\n\rINTERVAL_I15M\x10\x84\x07\x12\x11\n\x0cINTERVAL_I1H\x10\x90\x1c\x12\x12\n\x0cINTERVAL_I6H\x10\xe0\xa8\x01\x12\x12\n\x0cINTERVAL_I1D\x10\x80\xa3\x05*\xa3\x01\n\x0e\x41uctionTrigger\x12\x1f\n\x1b\x41UCTION_TRIGGER_UNSPECIFIED\x10\x00\x12\x19\n\x15\x41UCTION_TRIGGER_BATCH\x10\x01\x12\x1b\n\x17\x41UCTION_TRIGGER_OPENING\x10\x02\x12\x19\n\x15\x41UCTION_TRIGGER_PRICE\x10\x03\x12\x1d\n\x19\x41UCTION_TRIGGER_LIQUIDITY\x10\x04*\x8b\x01\n\x0fPeggedReference\x12 \n\x1cPEGGED_REFERENCE_UNSPECIFIED\x10\x00\x12\x18\n\x14PEGGED_REFERENCE_MID\x10\x01\x12\x1d\n\x19PEGGED_REFERENCE_BEST_BID\x10\x02\x12\x1d\n\x19PEGGED_REFERENCE_BEST_ASK\x10\x03*\xbe\x0f\n\nOrderError\x12\x1b\n\x17ORDER_ERROR_UNSPECIFIED\x10\x00\x12!\n\x1dORDER_ERROR_INVALID_MARKET_ID\x10\x01\x12 \n\x1cORDER_ERROR_INVALID_ORDER_ID\x10\x02\x12\x1f\n\x1bORDER_ERROR_OUT_OF_SEQUENCE\x10\x03\x12&\n\"ORDER_ERROR_INVALID_REMAINING_SIZE\x10\x04\x12\x1c\n\x18ORDER_ERROR_TIME_FAILURE\x10\x05\x12\x1f\n\x1bORDER_ERROR_REMOVAL_FAILURE\x10\x06\x12+\n\'ORDER_ERROR_INVALID_EXPIRATION_DATETIME\x10\x07\x12\'\n#ORDER_ERROR_INVALID_ORDER_REFERENCE\x10\x08\x12 \n\x1cORDER_ERROR_EDIT_NOT_ALLOWED\x10\t\x12\x1d\n\x19ORDER_ERROR_AMEND_FAILURE\x10\n\x12\x19\n\x15ORDER_ERROR_NOT_FOUND\x10\x0b\x12 \n\x1cORDER_ERROR_INVALID_PARTY_ID\x10\x0c\x12\x1d\n\x19ORDER_ERROR_MARKET_CLOSED\x10\r\x12#\n\x1fORDER_ERROR_MARGIN_CHECK_FAILED\x10\x0e\x12\'\n#ORDER_ERROR_MISSING_GENERAL_ACCOUNT\x10\x0f\x12\x1e\n\x1aORDER_ERROR_INTERNAL_ERROR\x10\x10\x12\x1c\n\x18ORDER_ERROR_INVALID_SIZE\x10\x11\x12#\n\x1fORDER_ERROR_INVALID_PERSISTENCE\x10\x12\x12\x1c\n\x18ORDER_ERROR_INVALID_TYPE\x10\x13\x12\x1c\n\x18ORDER_ERROR_SELF_TRADING\x10\x14\x12.\n*ORDER_ERROR_INSUFFICIENT_FUNDS_TO_PAY_FEES\x10\x15\x12%\n!ORDER_ERROR_INCORRECT_MARKET_TYPE\x10\x16\x12%\n!ORDER_ERROR_INVALID_TIME_IN_FORCE\x10\x17\x12+\n\'ORDER_ERROR_GFN_ORDER_DURING_AN_AUCTION\x10\x18\x12\x33\n/ORDER_ERROR_GFA_ORDER_DURING_CONTINUOUS_TRADING\x10\x19\x12\x34\n0ORDER_ERROR_CANNOT_AMEND_TO_GTT_WITHOUT_EXPIRYAT\x10\x1a\x12)\n%ORDER_ERROR_EXPIRYAT_BEFORE_CREATEDAT\x10\x1b\x12,\n(ORDER_ERROR_CANNOT_HAVE_GTC_AND_EXPIRYAT\x10\x1c\x12*\n&ORDER_ERROR_CANNOT_AMEND_TO_FOK_OR_IOC\x10\x1d\x12*\n&ORDER_ERROR_CANNOT_AMEND_TO_GFA_OR_GFN\x10\x1e\x12,\n(ORDER_ERROR_CANNOT_AMEND_FROM_GFA_OR_GFN\x10\x1f\x12\x34\n0ORDER_ERROR_CANNOT_SEND_IOC_ORDER_DURING_AUCTION\x10 \x12\x34\n0ORDER_ERROR_CANNOT_SEND_FOK_ORDER_DURING_AUCTION\x10!\x12#\n\x1fORDER_ERROR_MUST_BE_LIMIT_ORDER\x10\"\x12\"\n\x1eORDER_ERROR_MUST_BE_GTT_OR_GTC\x10#\x12\'\n#ORDER_ERROR_WITHOUT_REFERENCE_PRICE\x10$\x12\x33\n/ORDER_ERROR_BUY_CANNOT_REFERENCE_BEST_ASK_PRICE\x10%\x12\x34\n0ORDER_ERROR_OFFSET_MUST_BE_LESS_OR_EQUAL_TO_ZERO\x10&\x12-\n)ORDER_ERROR_OFFSET_MUST_BE_LESS_THAN_ZERO\x10\'\x12\x37\n3ORDER_ERROR_OFFSET_MUST_BE_GREATER_OR_EQUAL_TO_ZERO\x10(\x12\x34\n0ORDER_ERROR_SELL_CANNOT_REFERENCE_BEST_BID_PRICE\x10)\x12\x30\n,ORDER_ERROR_OFFSET_MUST_BE_GREATER_THAN_ZERO\x10*\x12*\n&ORDER_ERROR_INSUFFICIENT_ASSET_BALANCE\x10+\x12\x45\nAORDER_ERROR_CANNOT_AMEND_PEGGED_ORDER_DETAILS_ON_NON_PEGGED_ORDER\x10,\x12.\n*ORDER_ERROR_UNABLE_TO_REPRICE_PEGGED_ORDER\x10-\x12\x35\n1ORDER_ERROR_UNABLE_TO_AMEND_PRICE_ON_PEGGED_ORDER\x10.*\x82\x01\n\x0b\x43hainStatus\x12\x1c\n\x18\x43HAIN_STATUS_UNSPECIFIED\x10\x00\x12\x1d\n\x19\x43HAIN_STATUS_DISCONNECTED\x10\x01\x12\x1a\n\x16\x43HAIN_STATUS_REPLAYING\x10\x02\x12\x1a\n\x16\x43HAIN_STATUS_CONNECTED\x10\x03*\xcd\x02\n\x0b\x41\x63\x63ountType\x12\x1c\n\x18\x41\x43\x43OUNT_TYPE_UNSPECIFIED\x10\x00\x12\x1a\n\x16\x41\x43\x43OUNT_TYPE_INSURANCE\x10\x01\x12\x1b\n\x17\x41\x43\x43OUNT_TYPE_SETTLEMENT\x10\x02\x12\x17\n\x13\x41\x43\x43OUNT_TYPE_MARGIN\x10\x03\x12\x18\n\x14\x41\x43\x43OUNT_TYPE_GENERAL\x10\x04\x12$\n ACCOUNT_TYPE_FEES_INFRASTRUCTURE\x10\x05\x12\x1f\n\x1b\x41\x43\x43OUNT_TYPE_FEES_LIQUIDITY\x10\x06\x12\x1b\n\x17\x41\x43\x43OUNT_TYPE_FEES_MAKER\x10\x07\x12\x1e\n\x1a\x41\x43\x43OUNT_TYPE_LOCK_WITHDRAW\x10\x08\x12\x15\n\x11\x41\x43\x43OUNT_TYPE_BOND\x10\t\x12\x19\n\x15\x41\x43\x43OUNT_TYPE_EXTERNAL\x10\n*\xb3\x05\n\x0cTransferType\x12\x1d\n\x19TRANSFER_TYPE_UNSPECIFIED\x10\x00\x12\x16\n\x12TRANSFER_TYPE_LOSS\x10\x01\x12\x15\n\x11TRANSFER_TYPE_WIN\x10\x02\x12\x17\n\x13TRANSFER_TYPE_CLOSE\x10\x03\x12\x1a\n\x16TRANSFER_TYPE_MTM_LOSS\x10\x04\x12\x19\n\x15TRANSFER_TYPE_MTM_WIN\x10\x05\x12\x1c\n\x18TRANSFER_TYPE_MARGIN_LOW\x10\x06\x12\x1d\n\x19TRANSFER_TYPE_MARGIN_HIGH\x10\x07\x12$\n TRANSFER_TYPE_MARGIN_CONFISCATED\x10\x08\x12\x1f\n\x1bTRANSFER_TYPE_MAKER_FEE_PAY\x10\t\x12#\n\x1fTRANSFER_TYPE_MAKER_FEE_RECEIVE\x10\n\x12(\n$TRANSFER_TYPE_INFRASTRUCTURE_FEE_PAY\x10\x0b\x12/\n+TRANSFER_TYPE_INFRASTRUCTURE_FEE_DISTRIBUTE\x10\x0c\x12#\n\x1fTRANSFER_TYPE_LIQUIDITY_FEE_PAY\x10\r\x12*\n&TRANSFER_TYPE_LIQUIDITY_FEE_DISTRIBUTE\x10\x0e\x12\x1a\n\x16TRANSFER_TYPE_BOND_LOW\x10\x0f\x12\x1b\n\x17TRANSFER_TYPE_BOND_HIGH\x10\x10\x12\x1f\n\x1bTRANSFER_TYPE_WITHDRAW_LOCK\x10\x11\x12\x1a\n\x16TRANSFER_TYPE_WITHDRAW\x10\x12\x12\x19\n\x15TRANSFER_TYPE_DEPOSIT\x10\x13\x12\x1f\n\x1bTRANSFER_TYPE_BOND_SLASHING\x10\x14*\x85\x01\n\x11NodeSignatureKind\x12#\n\x1fNODE_SIGNATURE_KIND_UNSPECIFIED\x10\x00\x12!\n\x1dNODE_SIGNATURE_KIND_ASSET_NEW\x10\x01\x12(\n$NODE_SIGNATURE_KIND_ASSET_WITHDRAWAL\x10\x02\x42!Z\x1f\x63ode.vegaprotocol.io/vega/protob\x06proto3'
+  serialized_pb=b'\n\x10proto/vega.proto\x12\x04vega\x1a\x36github.com/mwitkow/go-proto-validators/validator.proto\x1a\x1egoogle/protobuf/wrappers.proto\x1a\x13proto/markets.proto\"\x16\n\x05Price\x12\r\n\x05value\x18\x01 \x01(\x04\"\x1a\n\tTimestamp\x12\r\n\x05value\x18\x01 \x01(\x03\"\x1b\n\x05Party\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02 \x01\"9\n\nRiskFactor\x12\x0e\n\x06market\x18\x01 \x01(\t\x12\r\n\x05short\x18\x02 \x01(\x01\x12\x0c\n\x04long\x18\x03 \x01(\x01\"\xe6\x02\n\nRiskResult\x12\x18\n\x10updatedTimestamp\x18\x01 \x01(\x03\x12\x36\n\x0briskFactors\x18\x02 \x03(\x0b\x32!.vega.RiskResult.RiskFactorsEntry\x12\x1b\n\x13nextUpdateTimestamp\x18\x03 \x01(\x03\x12P\n\x18predictedNextRiskFactors\x18\x04 \x03(\x0b\x32..vega.RiskResult.PredictedNextRiskFactorsEntry\x1a\x44\n\x10RiskFactorsEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\x1f\n\x05value\x18\x02 \x01(\x0b\x32\x10.vega.RiskFactor:\x02\x38\x01\x1aQ\n\x1dPredictedNextRiskFactorsEntry\x12\x0b\n\x03key\x18\x01 \x01(\t\x12\x1f\n\x05value\x18\x02 \x01(\x0b\x32\x10.vega.RiskFactor:\x02\x38\x01\"G\n\x0bPeggedOrder\x12(\n\treference\x18\x01 \x01(\x0e\x32\x15.vega.PeggedReference\x12\x0e\n\x06offset\x18\x02 \x01(\x03\"\xb5\x06\n\x05Order\x12\n\n\x02id\x18\x01 \x01(\t\x12\x10\n\x08marketID\x18\x02 \x01(\t\x12\x0f\n\x07partyID\x18\x03 \x01(\t\x12\x18\n\x04side\x18\x04 \x01(\x0e\x32\n.vega.Side\x12\r\n\x05price\x18\x05 \x01(\x04\x12\x0c\n\x04size\x18\x06 \x01(\x04\x12\x11\n\tremaining\x18\x07 \x01(\x04\x12,\n\x0btimeInForce\x18\x08 \x01(\x0e\x32\x17.vega.Order.TimeInForce\x12\x1e\n\x04type\x18\t \x01(\x0e\x32\x10.vega.Order.Type\x12\x11\n\tcreatedAt\x18\n \x01(\x03\x12\"\n\x06status\x18\x0b \x01(\x0e\x32\x12.vega.Order.Status\x12\x11\n\texpiresAt\x18\x0c \x01(\x03\x12\x11\n\treference\x18\r \x01(\t\x12 \n\x06reason\x18\x0e \x01(\x0e\x32\x10.vega.OrderError\x12\x11\n\tupdatedAt\x18\x0f \x01(\x03\x12\x0f\n\x07version\x18\x10 \x01(\x04\x12\x0f\n\x07\x62\x61tchID\x18\x11 \x01(\x04\x12&\n\x0bpeggedOrder\x18\x12 \x01(\x0b\x32\x11.vega.PeggedOrder\"p\n\x0bTimeInForce\x12\x13\n\x0fTIF_UNSPECIFIED\x10\x00\x12\x0b\n\x07TIF_GTC\x10\x01\x12\x0b\n\x07TIF_GTT\x10\x02\x12\x0b\n\x07TIF_IOC\x10\x03\x12\x0b\n\x07TIF_FOK\x10\x04\x12\x0b\n\x07TIF_GFA\x10\x05\x12\x0b\n\x07TIF_GFN\x10\x06\"O\n\x04Type\x12\x14\n\x10TYPE_UNSPECIFIED\x10\x00\x12\x0e\n\nTYPE_LIMIT\x10\x01\x12\x0f\n\x0bTYPE_MARKET\x10\x02\x12\x10\n\x0cTYPE_NETWORK\x10\x03\"\xc5\x01\n\x06Status\x12\x12\n\x0eSTATUS_INVALID\x10\x00\x12\x11\n\rSTATUS_ACTIVE\x10\x01\x12\x12\n\x0eSTATUS_EXPIRED\x10\x02\x12\x14\n\x10STATUS_CANCELLED\x10\x03\x12\x12\n\x0eSTATUS_STOPPED\x10\x04\x12\x11\n\rSTATUS_FILLED\x10\x05\x12\x13\n\x0fSTATUS_REJECTED\x10\x06\x12\x1b\n\x17STATUS_PARTIALLY_FILLED\x10\x07\x12\x11\n\rSTATUS_PARKED\x10\x08\";\n\x1dOrderCancellationConfirmation\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\"x\n\x11OrderConfirmation\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\x12\x1b\n\x06trades\x18\x02 \x03(\x0b\x32\x0b.vega.Trade\x12*\n\x15passiveOrdersAffected\x18\x03 \x03(\x0b\x32\x0b.vega.Order\"\x87\x01\n\x16\x41uctionIndicativeState\x12\x10\n\x08marketID\x18\x01 \x01(\t\x12\x17\n\x0findicativePrice\x18\x02 \x01(\x04\x12\x18\n\x10indicativeVolume\x18\x03 \x01(\x04\x12\x14\n\x0c\x61uctionStart\x18\x04 \x01(\x03\x12\x12\n\nauctionEnd\x18\x05 \x01(\x03\"\xbb\x03\n\x05Trade\x12\n\n\x02id\x18\x01 \x01(\t\x12\x10\n\x08marketID\x18\x02 \x01(\t\x12\r\n\x05price\x18\x03 \x01(\x04\x12\x0c\n\x04size\x18\x04 \x01(\x04\x12\r\n\x05\x62uyer\x18\x05 \x01(\t\x12\x0e\n\x06seller\x18\x06 \x01(\t\x12\x1d\n\taggressor\x18\x07 \x01(\x0e\x32\n.vega.Side\x12\x10\n\x08\x62uyOrder\x18\x08 \x01(\t\x12\x11\n\tsellOrder\x18\t \x01(\t\x12\x11\n\ttimestamp\x18\n \x01(\x03\x12\x1e\n\x04type\x18\x0b \x01(\x0e\x32\x10.vega.Trade.Type\x12\x1b\n\x08\x62uyerFee\x18\x0c \x01(\x0b\x32\t.vega.Fee\x12\x1c\n\tsellerFee\x18\r \x01(\x0b\x32\t.vega.Fee\x12\x19\n\x11\x62uyerAuctionBatch\x18\x0e \x01(\x04\x12\x1a\n\x12sellerAuctionBatch\x18\x0f \x01(\x04\"o\n\x04Type\x12\x14\n\x10TYPE_UNSPECIFIED\x10\x00\x12\x10\n\x0cTYPE_DEFAULT\x10\x01\x12\x1f\n\x1bTYPE_NETWORK_CLOSE_OUT_GOOD\x10\x02\x12\x1e\n\x1aTYPE_NETWORK_CLOSE_OUT_BAD\x10\x03\"H\n\x03\x46\x65\x65\x12\x10\n\x08makerFee\x18\x01 \x01(\x04\x12\x19\n\x11infrastructureFee\x18\x02 \x01(\x04\x12\x14\n\x0cliquidityFee\x18\x03 \x01(\x04\"\'\n\x08TradeSet\x12\x1b\n\x06trades\x18\x01 \x03(\x0b\x32\x0b.vega.Trade\"\x97\x01\n\x06\x43\x61ndle\x12\x11\n\ttimestamp\x18\x01 \x01(\x03\x12\x10\n\x08\x64\x61tetime\x18\x02 \x01(\t\x12\x0c\n\x04high\x18\x03 \x01(\x04\x12\x0b\n\x03low\x18\x04 \x01(\x04\x12\x0c\n\x04open\x18\x05 \x01(\x04\x12\r\n\x05\x63lose\x18\x06 \x01(\x04\x12\x0e\n\x06volume\x18\x07 \x01(\x04\x12 \n\x08interval\x18\x08 \x01(\x0e\x32\x0e.vega.Interval\"C\n\nPriceLevel\x12\r\n\x05price\x18\x01 \x01(\x04\x12\x16\n\x0enumberOfOrders\x18\x02 \x01(\x04\x12\x0e\n\x06volume\x18\x03 \x01(\x04\"v\n\x0bMarketDepth\x12\x10\n\x08marketID\x18\x01 \x01(\t\x12\x1d\n\x03\x62uy\x18\x02 \x03(\x0b\x32\x10.vega.PriceLevel\x12\x1e\n\x04sell\x18\x03 \x03(\x0b\x32\x10.vega.PriceLevel\x12\x16\n\x0esequenceNumber\x18\x04 \x01(\x04\"|\n\x11MarketDepthUpdate\x12\x10\n\x08marketID\x18\x01 \x01(\t\x12\x1d\n\x03\x62uy\x18\x02 \x03(\x0b\x32\x10.vega.PriceLevel\x12\x1e\n\x04sell\x18\x03 \x03(\x0b\x32\x10.vega.PriceLevel\x12\x16\n\x0esequenceNumber\x18\x04 \x01(\x04\"\x9b\x01\n\x08Position\x12\x10\n\x08marketID\x18\x01 \x01(\t\x12\x0f\n\x07partyID\x18\x02 \x01(\t\x12\x12\n\nopenVolume\x18\x03 \x01(\x03\x12\x13\n\x0brealisedPNL\x18\x04 \x01(\x03\x12\x15\n\runrealisedPNL\x18\x05 \x01(\x03\x12\x19\n\x11\x61verageEntryPrice\x18\x06 \x01(\x04\x12\x11\n\tupdatedAt\x18\x07 \x01(\x03\".\n\rPositionTrade\x12\x0e\n\x06volume\x18\x01 \x01(\x03\x12\r\n\x05price\x18\x02 \x01(\x04\"\xae\x06\n\nStatistics\x12\x13\n\x0b\x62lockHeight\x18\x01 \x01(\x04\x12\x15\n\rbacklogLength\x18\x02 \x01(\x04\x12\x12\n\ntotalPeers\x18\x03 \x01(\x04\x12\x13\n\x0bgenesisTime\x18\x04 \x01(\t\x12\x13\n\x0b\x63urrentTime\x18\x05 \x01(\t\x12\x10\n\x08vegaTime\x18\x06 \x01(\t\x12!\n\x06status\x18\x07 \x01(\x0e\x32\x11.vega.ChainStatus\x12\x12\n\ntxPerBlock\x18\x08 \x01(\x04\x12\x16\n\x0e\x61verageTxBytes\x18\t \x01(\x04\x12\x1d\n\x15\x61verageOrdersPerBlock\x18\n \x01(\x04\x12\x17\n\x0ftradesPerSecond\x18\x0b \x01(\x04\x12\x17\n\x0fordersPerSecond\x18\x0c \x01(\x04\x12\x14\n\x0ctotalMarkets\x18\r \x01(\x04\x12\x17\n\x0ftotalAmendOrder\x18\x10 \x01(\x04\x12\x18\n\x10totalCancelOrder\x18\x11 \x01(\x04\x12\x18\n\x10totalCreateOrder\x18\x12 \x01(\x04\x12\x13\n\x0btotalOrders\x18\x13 \x01(\x04\x12\x13\n\x0btotalTrades\x18\x14 \x01(\x04\x12\x1a\n\x12orderSubscriptions\x18\x15 \x01(\r\x12\x1a\n\x12tradeSubscriptions\x18\x16 \x01(\r\x12\x1b\n\x13\x63\x61ndleSubscriptions\x18\x17 \x01(\r\x12 \n\x18marketDepthSubscriptions\x18\x18 \x01(\r\x12\x1e\n\x16positionsSubscriptions\x18\x19 \x01(\r\x12\x1c\n\x14\x61\x63\x63ountSubscriptions\x18\x1a \x01(\r\x12\x1f\n\x17marketDataSubscriptions\x18\x1b \x01(\r\x12\x16\n\x0e\x61ppVersionHash\x18\x1c \x01(\t\x12\x12\n\nappVersion\x18\x1d \x01(\t\x12\x14\n\x0c\x63hainVersion\x18\x1e \x01(\t\x12\x15\n\rblockDuration\x18\x1f \x01(\x04\x12\x0e\n\x06uptime\x18  \x01(\t\x12\x0f\n\x07\x63hainID\x18! \x01(\t\x12\'\n\x1fmarketDepthUpdatesSubscriptions\x18\" \x01(\r\"\xaf\x02\n\x07\x44\x65posit\x12\n\n\x02id\x18\x01 \x01(\t\x12$\n\x06status\x18\x02 \x01(\x0e\x32\x14.vega.Deposit.Status\x12\x0f\n\x07partyID\x18\x03 \x01(\t\x12\r\n\x05\x61sset\x18\x04 \x01(\t\x12\x0e\n\x06\x61mount\x18\x05 \x01(\t\x12\x0e\n\x06txHash\x18\x06 \x01(\t\x12\x19\n\x11\x63reditedTimestamp\x18\x07 \x01(\x03\x12\x18\n\x10\x63reatedTimestamp\x18\x08 \x01(\x03\"}\n\x06Status\x12\x1e\n\x1a\x44\x45POSIT_STATUS_UNSPECIFIED\x10\x00\x12\x17\n\x13\x44\x45POSIT_STATUS_OPEN\x10\x01\x12\x1c\n\x18\x44\x45POSIT_STATUS_CANCELLED\x10\x02\x12\x1c\n\x18\x44\x45POSIT_STATUS_FINALIZED\x10\x03\"\x80\x03\n\nWithdrawal\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0f\n\x07partyID\x18\x02 \x01(\t\x12\x0e\n\x06\x61mount\x18\x03 \x01(\x04\x12\r\n\x05\x61sset\x18\x04 \x01(\t\x12\'\n\x06status\x18\x05 \x01(\x0e\x32\x17.vega.Withdrawal.Status\x12\x0b\n\x03ref\x18\x06 \x01(\t\x12\x0e\n\x06\x65xpiry\x18\x07 \x01(\x03\x12\x0e\n\x06txHash\x18\x08 \x01(\t\x12\x18\n\x10\x63reatedTimestamp\x18\t \x01(\x03\x12\x1a\n\x12withdrawnTimestamp\x18\n \x01(\x03\x12\x1e\n\x03\x65xt\x18\x0b \x01(\x0b\x32\x11.vega.WithdrawExt\"\x89\x01\n\x06Status\x12!\n\x1dWITHDRAWAL_STATUS_UNSPECIFIED\x10\x00\x12\x1a\n\x16WITHDRAWAL_STATUS_OPEN\x10\x01\x12\x1f\n\x1bWITHDRAWAL_STATUS_CANCELLED\x10\x02\x12\x1f\n\x1bWITHDRAWAL_STATUS_FINALIZED\x10\x03\"d\n\x12WithdrawSubmission\x12\x0f\n\x07partyID\x18\x01 \x01(\t\x12\x0e\n\x06\x61mount\x18\x02 \x01(\x04\x12\r\n\x05\x61sset\x18\x03 \x01(\t\x12\x1e\n\x03\x65xt\x18\x04 \x01(\x0b\x32\x11.vega.WithdrawExt\"=\n\x0bWithdrawExt\x12\'\n\x05\x65rc20\x18\x01 \x01(\x0b\x32\x16.vega.Erc20WithdrawExtH\x00\x42\x05\n\x03\x65xt\"+\n\x10\x45rc20WithdrawExt\x12\x17\n\x0freceiverAddress\x18\x01 \x01(\t\"\xb8\x02\n\x0eOrderAmendment\x12\x17\n\x07orderID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x17\n\x07partyID\x18\x02 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x10\n\x08marketID\x18\x03 \x01(\t\x12\x1a\n\x05price\x18\x04 \x01(\x0b\x32\x0b.vega.Price\x12\x11\n\tsizeDelta\x18\x05 \x01(\x03\x12\"\n\texpiresAt\x18\x06 \x01(\x0b\x32\x0f.vega.Timestamp\x12,\n\x0btimeInForce\x18\x07 \x01(\x0e\x32\x17.vega.Order.TimeInForce\x12\x31\n\x0cpeggedOffset\x18\x08 \x01(\x0b\x32\x1b.google.protobuf.Int64Value\x12.\n\x0fpeggedReference\x18\t \x01(\x0e\x32\x15.vega.PeggedReference\"\xce\x02\n\x0fOrderSubmission\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x00\x12\x18\n\x08marketID\x18\x02 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x17\n\x07partyID\x18\x03 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\r\n\x05price\x18\x04 \x01(\x04\x12\x14\n\x04size\x18\x05 \x01(\x04\x42\x06\xe2\xdf\x1f\x02\x10\x00\x12!\n\x04side\x18\x06 \x01(\x0e\x32\n.vega.SideB\x07\xe2\xdf\x1f\x03\x88\x01\x01\x12\x35\n\x0btimeInForce\x18\x07 \x01(\x0e\x32\x17.vega.Order.TimeInForceB\x07\xe2\xdf\x1f\x03\x88\x01\x01\x12\x11\n\texpiresAt\x18\x08 \x01(\x03\x12\'\n\x04type\x18\t \x01(\x0e\x32\x10.vega.Order.TypeB\x07\xe2\xdf\x1f\x03\x88\x01\x01\x12\x11\n\treference\x18\n \x01(\t\x12&\n\x0bpeggedOrder\x18\x0b \x01(\x0b\x32\x11.vega.PeggedOrder\"O\n\x11OrderCancellation\x12\x0f\n\x07orderID\x18\x01 \x01(\t\x12\x10\n\x08marketID\x18\x02 \x01(\t\x12\x17\n\x07partyID\x18\x03 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"G\n\x10NodeRegistration\x12\x16\n\x06pubKey\x18\x01 \x01(\x0c\x42\x06\xe2\xdf\x1f\x02X\x01\x12\x1b\n\x0b\x63hainPubKey\x18\x02 \x01(\x0c\x42\x06\xe2\xdf\x1f\x02X\x01\"=\n\x08NodeVote\x12\x16\n\x06pubKey\x18\x01 \x01(\x0c\x42\x06\xe2\xdf\x1f\x02X\x01\x12\x19\n\treference\x18\x02 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"w\n\x07\x41\x63\x63ount\x12\n\n\x02id\x18\x01 \x01(\t\x12\r\n\x05owner\x18\x02 \x01(\t\x12\x0f\n\x07\x62\x61lance\x18\x03 \x01(\x04\x12\r\n\x05\x61sset\x18\x04 \x01(\t\x12\x10\n\x08marketID\x18\x05 \x01(\t\x12\x1f\n\x04type\x18\x06 \x01(\x0e\x32\x11.vega.AccountType\"0\n\x0f\x46inancialAmount\x12\x0e\n\x06\x61mount\x18\x01 \x01(\x03\x12\r\n\x05\x61sset\x18\x02 \x01(\t\"u\n\x08Transfer\x12\r\n\x05owner\x18\x01 \x01(\t\x12%\n\x06\x61mount\x18\x02 \x01(\x0b\x32\x15.vega.FinancialAmount\x12 \n\x04type\x18\x03 \x01(\x0e\x32\x12.vega.TransferType\x12\x11\n\tminAmount\x18\x04 \x01(\x03\"\x9c\x01\n\x0fTransferRequest\x12\"\n\x0b\x66romAccount\x18\x01 \x03(\x0b\x32\r.vega.Account\x12 \n\ttoAccount\x18\x02 \x03(\x0b\x32\r.vega.Account\x12\x0e\n\x06\x61mount\x18\x03 \x01(\x04\x12\x11\n\tminAmount\x18\x04 \x01(\x04\x12\r\n\x05\x61sset\x18\x05 \x01(\t\x12\x11\n\treference\x18\x06 \x01(\t\"y\n\x0bLedgerEntry\x12\x13\n\x0b\x66romAccount\x18\x01 \x01(\t\x12\x11\n\ttoAccount\x18\x02 \x01(\t\x12\x0e\n\x06\x61mount\x18\x03 \x01(\x04\x12\x11\n\treference\x18\x04 \x01(\t\x12\x0c\n\x04type\x18\x05 \x01(\t\x12\x11\n\ttimestamp\x18\x06 \x01(\x03\"B\n\x0fTransferBalance\x12\x1e\n\x07\x61\x63\x63ount\x18\x01 \x01(\x0b\x32\r.vega.Account\x12\x0f\n\x07\x62\x61lance\x18\x02 \x01(\x04\"a\n\x10TransferResponse\x12$\n\ttransfers\x18\x01 \x03(\x0b\x32\x11.vega.LedgerEntry\x12\'\n\x08\x62\x61lances\x18\x02 \x03(\x0b\x32\x15.vega.TransferBalance\"\xba\x01\n\x0cMarginLevels\x12\x19\n\x11maintenanceMargin\x18\x01 \x01(\x04\x12\x13\n\x0bsearchLevel\x18\x02 \x01(\x04\x12\x15\n\rinitialMargin\x18\x03 \x01(\x04\x12\x1e\n\x16\x63ollateralReleaseLevel\x18\x04 \x01(\x04\x12\x0f\n\x07partyID\x18\x05 \x01(\t\x12\x10\n\x08marketID\x18\x06 \x01(\t\x12\r\n\x05\x61sset\x18\x07 \x01(\t\x12\x11\n\ttimestamp\x18\x08 \x01(\x03\"\xd5\x05\n\nMarketData\x12\x11\n\tmarkPrice\x18\x01 \x01(\x04\x12\x14\n\x0c\x62\x65stBidPrice\x18\x02 \x01(\x04\x12\x15\n\rbestBidVolume\x18\x03 \x01(\x04\x12\x16\n\x0e\x62\x65stOfferPrice\x18\x04 \x01(\x04\x12\x17\n\x0f\x62\x65stOfferVolume\x18\x05 \x01(\x04\x12\x1a\n\x12\x62\x65stStaticBidPrice\x18\x06 \x01(\x04\x12\x1b\n\x13\x62\x65stStaticBidVolume\x18\x07 \x01(\x04\x12\x1c\n\x14\x62\x65stStaticOfferPrice\x18\x08 \x01(\x04\x12\x1d\n\x15\x62\x65stStaticOfferVolume\x18\t \x01(\x04\x12\x10\n\x08midPrice\x18\n \x01(\x04\x12\x16\n\x0estaticMidPrice\x18\x0b \x01(\x04\x12\x0e\n\x06market\x18\x0c \x01(\t\x12\x11\n\ttimestamp\x18\r \x01(\x03\x12\x14\n\x0copenInterest\x18\x0e \x01(\x04\x12\x12\n\nauctionEnd\x18\x0f \x01(\x03\x12\x14\n\x0c\x61uctionStart\x18\x10 \x01(\x03\x12\x17\n\x0findicativePrice\x18\x11 \x01(\x04\x12\x18\n\x10indicativeVolume\x18\x12 \x01(\x04\x12\x33\n\x11marketTradingMode\x18\x13 \x01(\x0e\x32\x18.vega.Market.TradingMode\x12%\n\x07trigger\x18\x14 \x01(\x0e\x32\x14.vega.AuctionTrigger\x12\x13\n\x0btargetStake\x18\x15 \x01(\t\x12\x15\n\rsuppliedStake\x18\x16 \x01(\t\x12:\n\x15priceMonitoringBounds\x18\x17 \x03(\x0b\x32\x1b.vega.PriceMonitoringBounds\x12\x18\n\x10marketValueProxy\x18\x18 \x01(\t\x12\x42\n\x19liquidityProviderFeeShare\x18\x19 \x03(\x0b\x32\x1f.vega.LiquidityProviderFeeShare\"b\n\x19LiquidityProviderFeeShare\x12\r\n\x05party\x18\x01 \x01(\t\x12\x17\n\x0f\x45quityLikeShare\x18\x02 \x01(\t\x12\x1d\n\x15\x61verageEntryValuation\x18\x03 \x01(\t\"\x8c\x01\n\x15PriceMonitoringBounds\x12\x15\n\rminValidPrice\x18\x01 \x01(\x04\x12\x15\n\rmaxValidPrice\x18\x02 \x01(\x04\x12-\n\x07trigger\x18\x03 \x01(\x0b\x32\x1c.vega.PriceMonitoringTrigger\x12\x16\n\x0ereferencePrice\x18\x04 \x01(\x01\";\n\x0b\x45rrorDetail\x12\x0c\n\x04\x63ode\x18\x01 \x01(\x05\x12\x0f\n\x07message\x18\x02 \x01(\t\x12\r\n\x05inner\x18\x03 \x01(\t\"s\n\x0bTransaction\x12\x11\n\tinputData\x18\x01 \x01(\x0c\x12\r\n\x05nonce\x18\x02 \x01(\x04\x12\x13\n\x0b\x62lockHeight\x18\x03 \x01(\x04\x12\x12\n\x07\x61\x64\x64ress\x18\xe9\x07 \x01(\x0cH\x00\x12\x11\n\x06pubKey\x18\xea\x07 \x01(\x0cH\x00\x42\x06\n\x04\x66rom\"7\n\tSignature\x12\x0b\n\x03sig\x18\x01 \x01(\x0c\x12\x0c\n\x04\x61lgo\x18\x02 \x01(\t\x12\x0f\n\x07version\x18\x03 \x01(\x04\"8\n\x0cSignedBundle\x12\n\n\x02tx\x18\x01 \x01(\x0c\x12\x1c\n\x03sig\x18\x02 \x01(\x0b\x32\x0f.vega.Signature\"O\n\rNodeSignature\x12\n\n\x02ID\x18\x01 \x01(\t\x12\x0b\n\x03sig\x18\x02 \x01(\x0c\x12%\n\x04kind\x18\x03 \x01(\x0e\x32\x17.vega.NodeSignatureKind\".\n\x10NetworkParameter\x12\x0b\n\x03Key\x18\x01 \x01(\t\x12\r\n\x05Value\x18\x02 \x01(\t\"^\n\x0eLiquidityOrder\x12(\n\treference\x18\x01 \x01(\x0e\x32\x15.vega.PeggedReference\x12\x12\n\nproportion\x18\x02 \x01(\r\x12\x0e\n\x06offset\x18\x03 \x01(\x03\"\xa8\x01\n\x1cLiquidityProvisionSubmission\x12\x18\n\x08marketID\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x18\n\x10\x63ommitmentAmount\x18\x02 \x01(\x04\x12\x0b\n\x03\x66\x65\x65\x18\x03 \x01(\t\x12#\n\x05Sells\x18\x04 \x03(\x0b\x32\x14.vega.LiquidityOrder\x12\"\n\x04\x42uys\x18\x05 \x03(\x0b\x32\x14.vega.LiquidityOrder\"X\n\x17LiquidityOrderReference\x12\x0f\n\x07orderID\x18\x01 \x01(\t\x12,\n\x0eliquidityOrder\x18\x02 \x01(\x0b\x32\x14.vega.LiquidityOrder\"\xb9\x04\n\x12LiquidityProvision\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0f\n\x07partyID\x18\x02 \x01(\t\x12\x11\n\tcreatedAt\x18\x03 \x01(\x03\x12\x11\n\tupdatedAt\x18\x04 \x01(\x03\x12\x18\n\x08marketID\x18\x05 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x18\n\x10\x63ommitmentAmount\x18\x06 \x01(\x04\x12\x0b\n\x03\x66\x65\x65\x18\x07 \x01(\t\x12,\n\x05sells\x18\x08 \x03(\x0b\x32\x1d.vega.LiquidityOrderReference\x12+\n\x04\x62uys\x18\t \x03(\x0b\x32\x1d.vega.LiquidityOrderReference\x12\x0f\n\x07version\x18\n \x01(\t\x12/\n\x06status\x18\x0b \x01(\x0e\x32\x1f.vega.LiquidityProvision.Status\"\x81\x02\n\x06Status\x12*\n&LIQUIDITY_PROVISION_STATUS_UNSPECIFIED\x10\x00\x12%\n!LIQUIDITY_PROVISION_STATUS_ACTIVE\x10\x01\x12&\n\"LIQUIDITY_PROVISION_STATUS_STOPPED\x10\x02\x12(\n$LIQUIDITY_PROVISION_STATUS_CANCELLED\x10\x03\x12\'\n#LIQUIDITY_PROVISION_STATUS_REJECTED\x10\x04\x12)\n%LIQUIDITY_PROVISION_STATUS_UNDEPLOYED\x10\x05\"b\n\x0e\x45thereumConfig\x12\x11\n\tnetworkId\x18\x01 \x01(\t\x12\x0f\n\x07\x63hainId\x18\x02 \x01(\t\x12\x15\n\rbridgeAddress\x18\x03 \x01(\t\x12\x15\n\rconfirmations\x18\x04 \x01(\r\"\xae\x01\n\x14OracleDataSubmission\x12\x37\n\x06source\x18\x01 \x01(\x0e\x32\'.vega.OracleDataSubmission.OracleSource\x12\x0f\n\x07payload\x18\x02 \x01(\x0c\"L\n\x0cOracleSource\x12\x1d\n\x19ORACLE_SOURCE_UNSPECIFIED\x10\x00\x12\x1d\n\x19ORACLE_SOURCE_OPEN_ORACLE\x10\x01*9\n\x04Side\x12\x14\n\x10SIDE_UNSPECIFIED\x10\x00\x12\x0c\n\x08SIDE_BUY\x10\x01\x12\r\n\tSIDE_SELL\x10\x02*\x98\x01\n\x08Interval\x12\x18\n\x14INTERVAL_UNSPECIFIED\x10\x00\x12\x10\n\x0cINTERVAL_I1M\x10<\x12\x11\n\x0cINTERVAL_I5M\x10\xac\x02\x12\x12\n\rINTERVAL_I15M\x10\x84\x07\x12\x11\n\x0cINTERVAL_I1H\x10\x90\x1c\x12\x12\n\x0cINTERVAL_I6H\x10\xe0\xa8\x01\x12\x12\n\x0cINTERVAL_I1D\x10\x80\xa3\x05*\xa3\x01\n\x0e\x41uctionTrigger\x12\x1f\n\x1b\x41UCTION_TRIGGER_UNSPECIFIED\x10\x00\x12\x19\n\x15\x41UCTION_TRIGGER_BATCH\x10\x01\x12\x1b\n\x17\x41UCTION_TRIGGER_OPENING\x10\x02\x12\x19\n\x15\x41UCTION_TRIGGER_PRICE\x10\x03\x12\x1d\n\x19\x41UCTION_TRIGGER_LIQUIDITY\x10\x04*\x8b\x01\n\x0fPeggedReference\x12 \n\x1cPEGGED_REFERENCE_UNSPECIFIED\x10\x00\x12\x18\n\x14PEGGED_REFERENCE_MID\x10\x01\x12\x1d\n\x19PEGGED_REFERENCE_BEST_BID\x10\x02\x12\x1d\n\x19PEGGED_REFERENCE_BEST_ASK\x10\x03*\xb7\x0f\n\nOrderError\x12\x14\n\x10ORDER_ERROR_NONE\x10\x00\x12!\n\x1dORDER_ERROR_INVALID_MARKET_ID\x10\x01\x12 \n\x1cORDER_ERROR_INVALID_ORDER_ID\x10\x02\x12\x1f\n\x1bORDER_ERROR_OUT_OF_SEQUENCE\x10\x03\x12&\n\"ORDER_ERROR_INVALID_REMAINING_SIZE\x10\x04\x12\x1c\n\x18ORDER_ERROR_TIME_FAILURE\x10\x05\x12\x1f\n\x1bORDER_ERROR_REMOVAL_FAILURE\x10\x06\x12+\n\'ORDER_ERROR_INVALID_EXPIRATION_DATETIME\x10\x07\x12\'\n#ORDER_ERROR_INVALID_ORDER_REFERENCE\x10\x08\x12 \n\x1cORDER_ERROR_EDIT_NOT_ALLOWED\x10\t\x12\x1d\n\x19ORDER_ERROR_AMEND_FAILURE\x10\n\x12\x19\n\x15ORDER_ERROR_NOT_FOUND\x10\x0b\x12 \n\x1cORDER_ERROR_INVALID_PARTY_ID\x10\x0c\x12\x1d\n\x19ORDER_ERROR_MARKET_CLOSED\x10\r\x12#\n\x1fORDER_ERROR_MARGIN_CHECK_FAILED\x10\x0e\x12\'\n#ORDER_ERROR_MISSING_GENERAL_ACCOUNT\x10\x0f\x12\x1e\n\x1aORDER_ERROR_INTERNAL_ERROR\x10\x10\x12\x1c\n\x18ORDER_ERROR_INVALID_SIZE\x10\x11\x12#\n\x1fORDER_ERROR_INVALID_PERSISTENCE\x10\x12\x12\x1c\n\x18ORDER_ERROR_INVALID_TYPE\x10\x13\x12\x1c\n\x18ORDER_ERROR_SELF_TRADING\x10\x14\x12.\n*ORDER_ERROR_INSUFFICIENT_FUNDS_TO_PAY_FEES\x10\x15\x12%\n!ORDER_ERROR_INCORRECT_MARKET_TYPE\x10\x16\x12%\n!ORDER_ERROR_INVALID_TIME_IN_FORCE\x10\x17\x12+\n\'ORDER_ERROR_GFN_ORDER_DURING_AN_AUCTION\x10\x18\x12\x33\n/ORDER_ERROR_GFA_ORDER_DURING_CONTINUOUS_TRADING\x10\x19\x12\x34\n0ORDER_ERROR_CANNOT_AMEND_TO_GTT_WITHOUT_EXPIRYAT\x10\x1a\x12)\n%ORDER_ERROR_EXPIRYAT_BEFORE_CREATEDAT\x10\x1b\x12,\n(ORDER_ERROR_CANNOT_HAVE_GTC_AND_EXPIRYAT\x10\x1c\x12*\n&ORDER_ERROR_CANNOT_AMEND_TO_FOK_OR_IOC\x10\x1d\x12*\n&ORDER_ERROR_CANNOT_AMEND_TO_GFA_OR_GFN\x10\x1e\x12,\n(ORDER_ERROR_CANNOT_AMEND_FROM_GFA_OR_GFN\x10\x1f\x12\x34\n0ORDER_ERROR_CANNOT_SEND_IOC_ORDER_DURING_AUCTION\x10 \x12\x34\n0ORDER_ERROR_CANNOT_SEND_FOK_ORDER_DURING_AUCTION\x10!\x12#\n\x1fORDER_ERROR_MUST_BE_LIMIT_ORDER\x10\"\x12\"\n\x1eORDER_ERROR_MUST_BE_GTT_OR_GTC\x10#\x12\'\n#ORDER_ERROR_WITHOUT_REFERENCE_PRICE\x10$\x12\x33\n/ORDER_ERROR_BUY_CANNOT_REFERENCE_BEST_ASK_PRICE\x10%\x12\x34\n0ORDER_ERROR_OFFSET_MUST_BE_LESS_OR_EQUAL_TO_ZERO\x10&\x12-\n)ORDER_ERROR_OFFSET_MUST_BE_LESS_THAN_ZERO\x10\'\x12\x37\n3ORDER_ERROR_OFFSET_MUST_BE_GREATER_OR_EQUAL_TO_ZERO\x10(\x12\x34\n0ORDER_ERROR_SELL_CANNOT_REFERENCE_BEST_BID_PRICE\x10)\x12\x30\n,ORDER_ERROR_OFFSET_MUST_BE_GREATER_THAN_ZERO\x10*\x12*\n&ORDER_ERROR_INSUFFICIENT_ASSET_BALANCE\x10+\x12\x45\nAORDER_ERROR_CANNOT_AMEND_PEGGED_ORDER_DETAILS_ON_NON_PEGGED_ORDER\x10,\x12.\n*ORDER_ERROR_UNABLE_TO_REPRICE_PEGGED_ORDER\x10-\x12\x35\n1ORDER_ERROR_UNABLE_TO_AMEND_PRICE_ON_PEGGED_ORDER\x10.*\x82\x01\n\x0b\x43hainStatus\x12\x1c\n\x18\x43HAIN_STATUS_UNSPECIFIED\x10\x00\x12\x1d\n\x19\x43HAIN_STATUS_DISCONNECTED\x10\x01\x12\x1a\n\x16\x43HAIN_STATUS_REPLAYING\x10\x02\x12\x1a\n\x16\x43HAIN_STATUS_CONNECTED\x10\x03*\xcd\x02\n\x0b\x41\x63\x63ountType\x12\x1c\n\x18\x41\x43\x43OUNT_TYPE_UNSPECIFIED\x10\x00\x12\x1a\n\x16\x41\x43\x43OUNT_TYPE_INSURANCE\x10\x01\x12\x1b\n\x17\x41\x43\x43OUNT_TYPE_SETTLEMENT\x10\x02\x12\x17\n\x13\x41\x43\x43OUNT_TYPE_MARGIN\x10\x03\x12\x18\n\x14\x41\x43\x43OUNT_TYPE_GENERAL\x10\x04\x12$\n ACCOUNT_TYPE_FEES_INFRASTRUCTURE\x10\x05\x12\x1f\n\x1b\x41\x43\x43OUNT_TYPE_FEES_LIQUIDITY\x10\x06\x12\x1b\n\x17\x41\x43\x43OUNT_TYPE_FEES_MAKER\x10\x07\x12\x1e\n\x1a\x41\x43\x43OUNT_TYPE_LOCK_WITHDRAW\x10\x08\x12\x15\n\x11\x41\x43\x43OUNT_TYPE_BOND\x10\t\x12\x19\n\x15\x41\x43\x43OUNT_TYPE_EXTERNAL\x10\n*\xb3\x05\n\x0cTransferType\x12\x1d\n\x19TRANSFER_TYPE_UNSPECIFIED\x10\x00\x12\x16\n\x12TRANSFER_TYPE_LOSS\x10\x01\x12\x15\n\x11TRANSFER_TYPE_WIN\x10\x02\x12\x17\n\x13TRANSFER_TYPE_CLOSE\x10\x03\x12\x1a\n\x16TRANSFER_TYPE_MTM_LOSS\x10\x04\x12\x19\n\x15TRANSFER_TYPE_MTM_WIN\x10\x05\x12\x1c\n\x18TRANSFER_TYPE_MARGIN_LOW\x10\x06\x12\x1d\n\x19TRANSFER_TYPE_MARGIN_HIGH\x10\x07\x12$\n TRANSFER_TYPE_MARGIN_CONFISCATED\x10\x08\x12\x1f\n\x1bTRANSFER_TYPE_MAKER_FEE_PAY\x10\t\x12#\n\x1fTRANSFER_TYPE_MAKER_FEE_RECEIVE\x10\n\x12(\n$TRANSFER_TYPE_INFRASTRUCTURE_FEE_PAY\x10\x0b\x12/\n+TRANSFER_TYPE_INFRASTRUCTURE_FEE_DISTRIBUTE\x10\x0c\x12#\n\x1fTRANSFER_TYPE_LIQUIDITY_FEE_PAY\x10\r\x12*\n&TRANSFER_TYPE_LIQUIDITY_FEE_DISTRIBUTE\x10\x0e\x12\x1a\n\x16TRANSFER_TYPE_BOND_LOW\x10\x0f\x12\x1b\n\x17TRANSFER_TYPE_BOND_HIGH\x10\x10\x12\x1f\n\x1bTRANSFER_TYPE_WITHDRAW_LOCK\x10\x11\x12\x1a\n\x16TRANSFER_TYPE_WITHDRAW\x10\x12\x12\x19\n\x15TRANSFER_TYPE_DEPOSIT\x10\x13\x12\x1f\n\x1bTRANSFER_TYPE_BOND_SLASHING\x10\x14*\x85\x01\n\x11NodeSignatureKind\x12#\n\x1fNODE_SIGNATURE_KIND_UNSPECIFIED\x10\x00\x12!\n\x1dNODE_SIGNATURE_KIND_ASSET_NEW\x10\x01\x12(\n$NODE_SIGNATURE_KIND_ASSET_WITHDRAWAL\x10\x02\x42!Z\x1f\x63ode.vegaprotocol.io/vega/protob\x06proto3'
   ,
   dependencies=[github_dot_com_dot_mwitkow_dot_go__proto__validators_dot_validator__pb2.DESCRIPTOR,google_dot_protobuf_dot_wrappers__pb2.DESCRIPTOR,proto_dot_markets__pb2.DESCRIPTOR,])
 
@@ -52,8 +52,8 @@ _SIDE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=9287,
-  serialized_end=9344,
+  serialized_start=9206,
+  serialized_end=9263,
 )
 _sym_db.RegisterEnumDescriptor(_SIDE)
 
@@ -103,8 +103,8 @@ _INTERVAL = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=9347,
-  serialized_end=9499,
+  serialized_start=9266,
+  serialized_end=9418,
 )
 _sym_db.RegisterEnumDescriptor(_INTERVAL)
 
@@ -144,8 +144,8 @@ _AUCTIONTRIGGER = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=9502,
-  serialized_end=9665,
+  serialized_start=9421,
+  serialized_end=9584,
 )
 _sym_db.RegisterEnumDescriptor(_AUCTIONTRIGGER)
 
@@ -180,8 +180,8 @@ _PEGGEDREFERENCE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=9668,
-  serialized_end=9807,
+  serialized_start=9587,
+  serialized_end=9726,
 )
 _sym_db.RegisterEnumDescriptor(_PEGGEDREFERENCE)
 
@@ -194,7 +194,7 @@ _ORDERERROR = _descriptor.EnumDescriptor(
   create_key=_descriptor._internal_create_key,
   values=[
     _descriptor.EnumValueDescriptor(
-      name='ORDER_ERROR_UNSPECIFIED', index=0, number=0,
+      name='ORDER_ERROR_NONE', index=0, number=0,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
@@ -431,8 +431,8 @@ _ORDERERROR = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=9810,
-  serialized_end=11792,
+  serialized_start=9729,
+  serialized_end=11704,
 )
 _sym_db.RegisterEnumDescriptor(_ORDERERROR)
 
@@ -467,8 +467,8 @@ _CHAINSTATUS = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=11795,
-  serialized_end=11925,
+  serialized_start=11707,
+  serialized_end=11837,
 )
 _sym_db.RegisterEnumDescriptor(_CHAINSTATUS)
 
@@ -538,8 +538,8 @@ _ACCOUNTTYPE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=11928,
-  serialized_end=12261,
+  serialized_start=11840,
+  serialized_end=12173,
 )
 _sym_db.RegisterEnumDescriptor(_ACCOUNTTYPE)
 
@@ -659,8 +659,8 @@ _TRANSFERTYPE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=12264,
-  serialized_end=12955,
+  serialized_start=12176,
+  serialized_end=12867,
 )
 _sym_db.RegisterEnumDescriptor(_TRANSFERTYPE)
 
@@ -690,8 +690,8 @@ _NODESIGNATUREKIND = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=12958,
-  serialized_end=13091,
+  serialized_start=12870,
+  serialized_end=13003,
 )
 _sym_db.RegisterEnumDescriptor(_NODESIGNATUREKIND)
 
@@ -715,7 +715,7 @@ PEGGED_REFERENCE_UNSPECIFIED = 0
 PEGGED_REFERENCE_MID = 1
 PEGGED_REFERENCE_BEST_BID = 2
 PEGGED_REFERENCE_BEST_ASK = 3
-ORDER_ERROR_UNSPECIFIED = 0
+ORDER_ERROR_NONE = 0
 ORDER_ERROR_INVALID_MARKET_ID = 1
 ORDER_ERROR_INVALID_ORDER_ID = 2
 ORDER_ERROR_OUT_OF_SEQUENCE = 3
@@ -811,45 +811,45 @@ _ORDER_TIMEINFORCE = _descriptor.EnumDescriptor(
   create_key=_descriptor._internal_create_key,
   values=[
     _descriptor.EnumValueDescriptor(
-      name='TIME_IN_FORCE_UNSPECIFIED', index=0, number=0,
+      name='TIF_UNSPECIFIED', index=0, number=0,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
     _descriptor.EnumValueDescriptor(
-      name='TIME_IN_FORCE_GTC', index=1, number=1,
+      name='TIF_GTC', index=1, number=1,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
     _descriptor.EnumValueDescriptor(
-      name='TIME_IN_FORCE_GTT', index=2, number=2,
+      name='TIF_GTT', index=2, number=2,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
     _descriptor.EnumValueDescriptor(
-      name='TIME_IN_FORCE_IOC', index=3, number=3,
+      name='TIF_IOC', index=3, number=3,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
     _descriptor.EnumValueDescriptor(
-      name='TIME_IN_FORCE_FOK', index=4, number=4,
+      name='TIF_FOK', index=4, number=4,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
     _descriptor.EnumValueDescriptor(
-      name='TIME_IN_FORCE_GFA', index=5, number=5,
+      name='TIF_GFA', index=5, number=5,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
     _descriptor.EnumValueDescriptor(
-      name='TIME_IN_FORCE_GFN', index=6, number=6,
+      name='TIF_GFN', index=6, number=6,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=1155,
-  serialized_end=1337,
+  serialized_start=1138,
+  serialized_end=1250,
 )
 _sym_db.RegisterEnumDescriptor(_ORDER_TIMEINFORCE)
 
@@ -883,8 +883,8 @@ _ORDER_TYPE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=1339,
-  serialized_end=1418,
+  serialized_start=1252,
+  serialized_end=1331,
 )
 _sym_db.RegisterEnumDescriptor(_ORDER_TYPE)
 
@@ -896,7 +896,7 @@ _ORDER_STATUS = _descriptor.EnumDescriptor(
   create_key=_descriptor._internal_create_key,
   values=[
     _descriptor.EnumValueDescriptor(
-      name='STATUS_UNSPECIFIED', index=0, number=0,
+      name='STATUS_INVALID', index=0, number=0,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
@@ -943,8 +943,8 @@ _ORDER_STATUS = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=1421,
-  serialized_end=1622,
+  serialized_start=1334,
+  serialized_end=1531,
 )
 _sym_db.RegisterEnumDescriptor(_ORDER_STATUS)
 
@@ -978,8 +978,8 @@ _TRADE_TYPE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=2294,
-  serialized_end=2405,
+  serialized_start=2187,
+  serialized_end=2298,
 )
 _sym_db.RegisterEnumDescriptor(_TRADE_TYPE)
 
@@ -991,30 +991,30 @@ _DEPOSIT_STATUS = _descriptor.EnumDescriptor(
   create_key=_descriptor._internal_create_key,
   values=[
     _descriptor.EnumValueDescriptor(
-      name='STATUS_UNSPECIFIED', index=0, number=0,
+      name='DEPOSIT_STATUS_UNSPECIFIED', index=0, number=0,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
     _descriptor.EnumValueDescriptor(
-      name='STATUS_OPEN', index=1, number=1,
+      name='DEPOSIT_STATUS_OPEN', index=1, number=1,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
     _descriptor.EnumValueDescriptor(
-      name='STATUS_CANCELLED', index=2, number=2,
+      name='DEPOSIT_STATUS_CANCELLED', index=2, number=2,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
     _descriptor.EnumValueDescriptor(
-      name='STATUS_FINALIZED', index=3, number=3,
+      name='DEPOSIT_STATUS_FINALIZED', index=3, number=3,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=4258,
-  serialized_end=4351,
+  serialized_start=4086,
+  serialized_end=4211,
 )
 _sym_db.RegisterEnumDescriptor(_DEPOSIT_STATUS)
 
@@ -1026,30 +1026,30 @@ _WITHDRAWAL_STATUS = _descriptor.EnumDescriptor(
   create_key=_descriptor._internal_create_key,
   values=[
     _descriptor.EnumValueDescriptor(
-      name='STATUS_UNSPECIFIED', index=0, number=0,
+      name='WITHDRAWAL_STATUS_UNSPECIFIED', index=0, number=0,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
     _descriptor.EnumValueDescriptor(
-      name='STATUS_OPEN', index=1, number=1,
+      name='WITHDRAWAL_STATUS_OPEN', index=1, number=1,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
     _descriptor.EnumValueDescriptor(
-      name='STATUS_CANCELLED', index=2, number=2,
+      name='WITHDRAWAL_STATUS_CANCELLED', index=2, number=2,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
     _descriptor.EnumValueDescriptor(
-      name='STATUS_FINALIZED', index=3, number=3,
+      name='WITHDRAWAL_STATUS_FINALIZED', index=3, number=3,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=4258,
-  serialized_end=4351,
+  serialized_start=4461,
+  serialized_end=4598,
 )
 _sym_db.RegisterEnumDescriptor(_WITHDRAWAL_STATUS)
 
@@ -1061,40 +1061,40 @@ _LIQUIDITYPROVISION_STATUS = _descriptor.EnumDescriptor(
   create_key=_descriptor._internal_create_key,
   values=[
     _descriptor.EnumValueDescriptor(
-      name='STATUS_UNSPECIFIED', index=0, number=0,
+      name='LIQUIDITY_PROVISION_STATUS_UNSPECIFIED', index=0, number=0,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
     _descriptor.EnumValueDescriptor(
-      name='STATUS_ACTIVE', index=1, number=1,
+      name='LIQUIDITY_PROVISION_STATUS_ACTIVE', index=1, number=1,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
     _descriptor.EnumValueDescriptor(
-      name='STATUS_STOPPED', index=2, number=2,
+      name='LIQUIDITY_PROVISION_STATUS_STOPPED', index=2, number=2,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
     _descriptor.EnumValueDescriptor(
-      name='STATUS_CANCELLED', index=3, number=3,
+      name='LIQUIDITY_PROVISION_STATUS_CANCELLED', index=3, number=3,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
     _descriptor.EnumValueDescriptor(
-      name='STATUS_REJECTED', index=4, number=4,
+      name='LIQUIDITY_PROVISION_STATUS_REJECTED', index=4, number=4,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
     _descriptor.EnumValueDescriptor(
-      name='STATUS_UNDEPLOYED', index=5, number=5,
+      name='LIQUIDITY_PROVISION_STATUS_UNDEPLOYED', index=5, number=5,
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=8868,
-  serialized_end=9005,
+  serialized_start=8670,
+  serialized_end=8927,
 )
 _sym_db.RegisterEnumDescriptor(_LIQUIDITYPROVISION_STATUS)
 
@@ -1118,8 +1118,8 @@ _ORACLEDATASUBMISSION_ORACLESOURCE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=9209,
-  serialized_end=9285,
+  serialized_start=9128,
+  serialized_end=9204,
 )
 _sym_db.RegisterEnumDescriptor(_ORACLEDATASUBMISSION_ORACLESOURCE)
 
@@ -1300,8 +1300,8 @@ _RISKRESULT_RISKFACTORSENTRY = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=490,
-  serialized_end=558,
+  serialized_start=483,
+  serialized_end=551,
 )
 
 _RISKRESULT_PREDICTEDNEXTRISKFACTORSENTRY = _descriptor.Descriptor(
@@ -1338,8 +1338,8 @@ _RISKRESULT_PREDICTEDNEXTRISKFACTORSENTRY = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=560,
-  serialized_end=641,
+  serialized_start=553,
+  serialized_end=634,
 )
 
 _RISKRESULT = _descriptor.Descriptor(
@@ -1351,28 +1351,28 @@ _RISKRESULT = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='updated_timestamp', full_name='vega.RiskResult.updated_timestamp', index=0,
+      name='updatedTimestamp', full_name='vega.RiskResult.updatedTimestamp', index=0,
       number=1, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='risk_factors', full_name='vega.RiskResult.risk_factors', index=1,
+      name='riskFactors', full_name='vega.RiskResult.riskFactors', index=1,
       number=2, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='next_update_timestamp', full_name='vega.RiskResult.next_update_timestamp', index=2,
+      name='nextUpdateTimestamp', full_name='vega.RiskResult.nextUpdateTimestamp', index=2,
       number=3, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='predicted_next_risk_factors', full_name='vega.RiskResult.predicted_next_risk_factors', index=3,
+      name='predictedNextRiskFactors', full_name='vega.RiskResult.predictedNextRiskFactors', index=3,
       number=4, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -1391,7 +1391,7 @@ _RISKRESULT = _descriptor.Descriptor(
   oneofs=[
   ],
   serialized_start=276,
-  serialized_end=641,
+  serialized_end=634,
 )
 
 
@@ -1429,8 +1429,8 @@ _PEGGEDORDER = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=643,
-  serialized_end=714,
+  serialized_start=636,
+  serialized_end=707,
 )
 
 
@@ -1450,14 +1450,14 @@ _ORDER = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='vega.Order.market_id', index=1,
+      name='marketID', full_name='vega.Order.marketID', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='vega.Order.party_id', index=2,
+      name='partyID', full_name='vega.Order.partyID', index=2,
       number=3, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -1492,7 +1492,7 @@ _ORDER = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='time_in_force', full_name='vega.Order.time_in_force', index=7,
+      name='timeInForce', full_name='vega.Order.timeInForce', index=7,
       number=8, type=14, cpp_type=8, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -1506,7 +1506,7 @@ _ORDER = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='created_at', full_name='vega.Order.created_at', index=9,
+      name='createdAt', full_name='vega.Order.createdAt', index=9,
       number=10, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -1520,7 +1520,7 @@ _ORDER = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='expires_at', full_name='vega.Order.expires_at', index=11,
+      name='expiresAt', full_name='vega.Order.expiresAt', index=11,
       number=12, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -1541,7 +1541,7 @@ _ORDER = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='updated_at', full_name='vega.Order.updated_at', index=14,
+      name='updatedAt', full_name='vega.Order.updatedAt', index=14,
       number=15, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -1555,14 +1555,14 @@ _ORDER = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='batch_id', full_name='vega.Order.batch_id', index=16,
+      name='batchID', full_name='vega.Order.batchID', index=16,
       number=17, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='pegged_order', full_name='vega.Order.pegged_order', index=17,
+      name='peggedOrder', full_name='vega.Order.peggedOrder', index=17,
       number=18, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -1583,8 +1583,8 @@ _ORDER = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=717,
-  serialized_end=1622,
+  serialized_start=710,
+  serialized_end=1531,
 )
 
 
@@ -1615,8 +1615,8 @@ _ORDERCANCELLATIONCONFIRMATION = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1624,
-  serialized_end=1683,
+  serialized_start=1533,
+  serialized_end=1592,
 )
 
 
@@ -1643,7 +1643,7 @@ _ORDERCONFIRMATION = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='passive_orders_affected', full_name='vega.OrderConfirmation.passive_orders_affected', index=2,
+      name='passiveOrdersAffected', full_name='vega.OrderConfirmation.passiveOrdersAffected', index=2,
       number=3, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -1661,8 +1661,8 @@ _ORDERCONFIRMATION = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1685,
-  serialized_end=1807,
+  serialized_start=1594,
+  serialized_end=1714,
 )
 
 
@@ -1675,35 +1675,35 @@ _AUCTIONINDICATIVESTATE = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='vega.AuctionIndicativeState.market_id', index=0,
+      name='marketID', full_name='vega.AuctionIndicativeState.marketID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='indicative_price', full_name='vega.AuctionIndicativeState.indicative_price', index=1,
+      name='indicativePrice', full_name='vega.AuctionIndicativeState.indicativePrice', index=1,
       number=2, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='indicative_volume', full_name='vega.AuctionIndicativeState.indicative_volume', index=2,
+      name='indicativeVolume', full_name='vega.AuctionIndicativeState.indicativeVolume', index=2,
       number=3, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='auction_start', full_name='vega.AuctionIndicativeState.auction_start', index=3,
+      name='auctionStart', full_name='vega.AuctionIndicativeState.auctionStart', index=3,
       number=4, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='auction_end', full_name='vega.AuctionIndicativeState.auction_end', index=4,
+      name='auctionEnd', full_name='vega.AuctionIndicativeState.auctionEnd', index=4,
       number=5, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -1721,8 +1721,8 @@ _AUCTIONINDICATIVESTATE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1810,
-  serialized_end=1950,
+  serialized_start=1717,
+  serialized_end=1852,
 )
 
 
@@ -1742,7 +1742,7 @@ _TRADE = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='vega.Trade.market_id', index=1,
+      name='marketID', full_name='vega.Trade.marketID', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -1784,14 +1784,14 @@ _TRADE = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='buy_order', full_name='vega.Trade.buy_order', index=7,
+      name='buyOrder', full_name='vega.Trade.buyOrder', index=7,
       number=8, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='sell_order', full_name='vega.Trade.sell_order', index=8,
+      name='sellOrder', full_name='vega.Trade.sellOrder', index=8,
       number=9, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -1812,28 +1812,28 @@ _TRADE = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='buyer_fee', full_name='vega.Trade.buyer_fee', index=11,
+      name='buyerFee', full_name='vega.Trade.buyerFee', index=11,
       number=12, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='seller_fee', full_name='vega.Trade.seller_fee', index=12,
+      name='sellerFee', full_name='vega.Trade.sellerFee', index=12,
       number=13, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='buyer_auction_batch', full_name='vega.Trade.buyer_auction_batch', index=13,
+      name='buyerAuctionBatch', full_name='vega.Trade.buyerAuctionBatch', index=13,
       number=14, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='seller_auction_batch', full_name='vega.Trade.seller_auction_batch', index=14,
+      name='sellerAuctionBatch', full_name='vega.Trade.sellerAuctionBatch', index=14,
       number=15, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -1852,8 +1852,8 @@ _TRADE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1953,
-  serialized_end=2405,
+  serialized_start=1855,
+  serialized_end=2298,
 )
 
 
@@ -1866,21 +1866,21 @@ _FEE = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='maker_fee', full_name='vega.Fee.maker_fee', index=0,
+      name='makerFee', full_name='vega.Fee.makerFee', index=0,
       number=1, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='infrastructure_fee', full_name='vega.Fee.infrastructure_fee', index=1,
+      name='infrastructureFee', full_name='vega.Fee.infrastructureFee', index=1,
       number=2, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='liquidity_fee', full_name='vega.Fee.liquidity_fee', index=2,
+      name='liquidityFee', full_name='vega.Fee.liquidityFee', index=2,
       number=3, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -1898,8 +1898,8 @@ _FEE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2407,
-  serialized_end=2482,
+  serialized_start=2300,
+  serialized_end=2372,
 )
 
 
@@ -1930,8 +1930,8 @@ _TRADESET = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2484,
-  serialized_end=2523,
+  serialized_start=2374,
+  serialized_end=2413,
 )
 
 
@@ -2011,8 +2011,8 @@ _CANDLE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2526,
-  serialized_end=2677,
+  serialized_start=2416,
+  serialized_end=2567,
 )
 
 
@@ -2032,7 +2032,7 @@ _PRICELEVEL = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='number_of_orders', full_name='vega.PriceLevel.number_of_orders', index=1,
+      name='numberOfOrders', full_name='vega.PriceLevel.numberOfOrders', index=1,
       number=2, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -2057,8 +2057,8 @@ _PRICELEVEL = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2679,
-  serialized_end=2748,
+  serialized_start=2569,
+  serialized_end=2636,
 )
 
 
@@ -2071,7 +2071,7 @@ _MARKETDEPTH = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='vega.MarketDepth.market_id', index=0,
+      name='marketID', full_name='vega.MarketDepth.marketID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -2092,7 +2092,7 @@ _MARKETDEPTH = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='sequence_number', full_name='vega.MarketDepth.sequence_number', index=3,
+      name='sequenceNumber', full_name='vega.MarketDepth.sequenceNumber', index=3,
       number=4, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -2110,8 +2110,8 @@ _MARKETDEPTH = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2750,
-  serialized_end=2870,
+  serialized_start=2638,
+  serialized_end=2756,
 )
 
 
@@ -2124,7 +2124,7 @@ _MARKETDEPTHUPDATE = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='vega.MarketDepthUpdate.market_id', index=0,
+      name='marketID', full_name='vega.MarketDepthUpdate.marketID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -2145,7 +2145,7 @@ _MARKETDEPTHUPDATE = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='sequence_number', full_name='vega.MarketDepthUpdate.sequence_number', index=3,
+      name='sequenceNumber', full_name='vega.MarketDepthUpdate.sequenceNumber', index=3,
       number=4, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -2163,8 +2163,8 @@ _MARKETDEPTHUPDATE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2872,
-  serialized_end=2998,
+  serialized_start=2758,
+  serialized_end=2882,
 )
 
 
@@ -2177,49 +2177,49 @@ _POSITION = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='vega.Position.market_id', index=0,
+      name='marketID', full_name='vega.Position.marketID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='vega.Position.party_id', index=1,
+      name='partyID', full_name='vega.Position.partyID', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='open_volume', full_name='vega.Position.open_volume', index=2,
+      name='openVolume', full_name='vega.Position.openVolume', index=2,
       number=3, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='realised_pnl', full_name='vega.Position.realised_pnl', index=3,
+      name='realisedPNL', full_name='vega.Position.realisedPNL', index=3,
       number=4, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='unrealised_pnl', full_name='vega.Position.unrealised_pnl', index=4,
+      name='unrealisedPNL', full_name='vega.Position.unrealisedPNL', index=4,
       number=5, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='average_entry_price', full_name='vega.Position.average_entry_price', index=5,
+      name='averageEntryPrice', full_name='vega.Position.averageEntryPrice', index=5,
       number=6, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='updated_at', full_name='vega.Position.updated_at', index=6,
+      name='updatedAt', full_name='vega.Position.updatedAt', index=6,
       number=7, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -2237,8 +2237,8 @@ _POSITION = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3001,
-  serialized_end=3164,
+  serialized_start=2885,
+  serialized_end=3040,
 )
 
 
@@ -2276,8 +2276,8 @@ _POSITIONTRADE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3166,
-  serialized_end=3212,
+  serialized_start=3042,
+  serialized_end=3088,
 )
 
 
@@ -2290,42 +2290,42 @@ _STATISTICS = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='block_height', full_name='vega.Statistics.block_height', index=0,
+      name='blockHeight', full_name='vega.Statistics.blockHeight', index=0,
       number=1, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='backlog_length', full_name='vega.Statistics.backlog_length', index=1,
+      name='backlogLength', full_name='vega.Statistics.backlogLength', index=1,
       number=2, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='total_peers', full_name='vega.Statistics.total_peers', index=2,
+      name='totalPeers', full_name='vega.Statistics.totalPeers', index=2,
       number=3, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='genesis_time', full_name='vega.Statistics.genesis_time', index=3,
+      name='genesisTime', full_name='vega.Statistics.genesisTime', index=3,
       number=4, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='current_time', full_name='vega.Statistics.current_time', index=4,
+      name='currentTime', full_name='vega.Statistics.currentTime', index=4,
       number=5, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='vega_time', full_name='vega.Statistics.vega_time', index=5,
+      name='vegaTime', full_name='vega.Statistics.vegaTime', index=5,
       number=6, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -2339,154 +2339,154 @@ _STATISTICS = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='tx_per_block', full_name='vega.Statistics.tx_per_block', index=7,
+      name='txPerBlock', full_name='vega.Statistics.txPerBlock', index=7,
       number=8, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='average_tx_bytes', full_name='vega.Statistics.average_tx_bytes', index=8,
+      name='averageTxBytes', full_name='vega.Statistics.averageTxBytes', index=8,
       number=9, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='average_orders_per_block', full_name='vega.Statistics.average_orders_per_block', index=9,
+      name='averageOrdersPerBlock', full_name='vega.Statistics.averageOrdersPerBlock', index=9,
       number=10, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='trades_per_second', full_name='vega.Statistics.trades_per_second', index=10,
+      name='tradesPerSecond', full_name='vega.Statistics.tradesPerSecond', index=10,
       number=11, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='orders_per_second', full_name='vega.Statistics.orders_per_second', index=11,
+      name='ordersPerSecond', full_name='vega.Statistics.ordersPerSecond', index=11,
       number=12, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='total_markets', full_name='vega.Statistics.total_markets', index=12,
+      name='totalMarkets', full_name='vega.Statistics.totalMarkets', index=12,
       number=13, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='total_amend_order', full_name='vega.Statistics.total_amend_order', index=13,
+      name='totalAmendOrder', full_name='vega.Statistics.totalAmendOrder', index=13,
       number=16, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='total_cancel_order', full_name='vega.Statistics.total_cancel_order', index=14,
+      name='totalCancelOrder', full_name='vega.Statistics.totalCancelOrder', index=14,
       number=17, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='total_create_order', full_name='vega.Statistics.total_create_order', index=15,
+      name='totalCreateOrder', full_name='vega.Statistics.totalCreateOrder', index=15,
       number=18, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='total_orders', full_name='vega.Statistics.total_orders', index=16,
+      name='totalOrders', full_name='vega.Statistics.totalOrders', index=16,
       number=19, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='total_trades', full_name='vega.Statistics.total_trades', index=17,
+      name='totalTrades', full_name='vega.Statistics.totalTrades', index=17,
       number=20, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='order_subscriptions', full_name='vega.Statistics.order_subscriptions', index=18,
+      name='orderSubscriptions', full_name='vega.Statistics.orderSubscriptions', index=18,
       number=21, type=13, cpp_type=3, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='trade_subscriptions', full_name='vega.Statistics.trade_subscriptions', index=19,
+      name='tradeSubscriptions', full_name='vega.Statistics.tradeSubscriptions', index=19,
       number=22, type=13, cpp_type=3, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='candle_subscriptions', full_name='vega.Statistics.candle_subscriptions', index=20,
+      name='candleSubscriptions', full_name='vega.Statistics.candleSubscriptions', index=20,
       number=23, type=13, cpp_type=3, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='market_depth_subscriptions', full_name='vega.Statistics.market_depth_subscriptions', index=21,
+      name='marketDepthSubscriptions', full_name='vega.Statistics.marketDepthSubscriptions', index=21,
       number=24, type=13, cpp_type=3, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='positions_subscriptions', full_name='vega.Statistics.positions_subscriptions', index=22,
+      name='positionsSubscriptions', full_name='vega.Statistics.positionsSubscriptions', index=22,
       number=25, type=13, cpp_type=3, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='account_subscriptions', full_name='vega.Statistics.account_subscriptions', index=23,
+      name='accountSubscriptions', full_name='vega.Statistics.accountSubscriptions', index=23,
       number=26, type=13, cpp_type=3, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='market_data_subscriptions', full_name='vega.Statistics.market_data_subscriptions', index=24,
+      name='marketDataSubscriptions', full_name='vega.Statistics.marketDataSubscriptions', index=24,
       number=27, type=13, cpp_type=3, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='app_version_hash', full_name='vega.Statistics.app_version_hash', index=25,
+      name='appVersionHash', full_name='vega.Statistics.appVersionHash', index=25,
       number=28, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='app_version', full_name='vega.Statistics.app_version', index=26,
+      name='appVersion', full_name='vega.Statistics.appVersion', index=26,
       number=29, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='chain_version', full_name='vega.Statistics.chain_version', index=27,
+      name='chainVersion', full_name='vega.Statistics.chainVersion', index=27,
       number=30, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='block_duration', full_name='vega.Statistics.block_duration', index=28,
+      name='blockDuration', full_name='vega.Statistics.blockDuration', index=28,
       number=31, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -2500,14 +2500,14 @@ _STATISTICS = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='chain_id', full_name='vega.Statistics.chain_id', index=30,
+      name='chainID', full_name='vega.Statistics.chainID', index=30,
       number=33, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='market_depth_updates_subscriptions', full_name='vega.Statistics.market_depth_updates_subscriptions', index=31,
+      name='marketDepthUpdatesSubscriptions', full_name='vega.Statistics.marketDepthUpdatesSubscriptions', index=31,
       number=34, type=13, cpp_type=3, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -2525,8 +2525,8 @@ _STATISTICS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3215,
-  serialized_end=4073,
+  serialized_start=3091,
+  serialized_end=3905,
 )
 
 
@@ -2553,7 +2553,7 @@ _DEPOSIT = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='vega.Deposit.party_id', index=2,
+      name='partyID', full_name='vega.Deposit.partyID', index=2,
       number=3, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -2574,21 +2574,21 @@ _DEPOSIT = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='tx_hash', full_name='vega.Deposit.tx_hash', index=5,
+      name='txHash', full_name='vega.Deposit.txHash', index=5,
       number=6, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='credited_timestamp', full_name='vega.Deposit.credited_timestamp', index=6,
+      name='creditedTimestamp', full_name='vega.Deposit.creditedTimestamp', index=6,
       number=7, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='created_timestamp', full_name='vega.Deposit.created_timestamp', index=7,
+      name='createdTimestamp', full_name='vega.Deposit.createdTimestamp', index=7,
       number=8, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -2607,8 +2607,8 @@ _DEPOSIT = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4076,
-  serialized_end=4351,
+  serialized_start=3908,
+  serialized_end=4211,
 )
 
 
@@ -2628,7 +2628,7 @@ _WITHDRAWAL = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='vega.Withdrawal.party_id', index=1,
+      name='partyID', full_name='vega.Withdrawal.partyID', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -2670,21 +2670,21 @@ _WITHDRAWAL = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='tx_hash', full_name='vega.Withdrawal.tx_hash', index=7,
+      name='txHash', full_name='vega.Withdrawal.txHash', index=7,
       number=8, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='created_timestamp', full_name='vega.Withdrawal.created_timestamp', index=8,
+      name='createdTimestamp', full_name='vega.Withdrawal.createdTimestamp', index=8,
       number=9, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='withdrawn_timestamp', full_name='vega.Withdrawal.withdrawn_timestamp', index=9,
+      name='withdrawnTimestamp', full_name='vega.Withdrawal.withdrawnTimestamp', index=9,
       number=10, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -2710,8 +2710,8 @@ _WITHDRAWAL = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4354,
-  serialized_end=4697,
+  serialized_start=4214,
+  serialized_end=4598,
 )
 
 
@@ -2724,7 +2724,7 @@ _WITHDRAWSUBMISSION = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='vega.WithdrawSubmission.party_id', index=0,
+      name='partyID', full_name='vega.WithdrawSubmission.partyID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -2763,8 +2763,8 @@ _WITHDRAWSUBMISSION = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4699,
-  serialized_end=4800,
+  serialized_start=4600,
+  serialized_end=4700,
 )
 
 
@@ -2800,8 +2800,8 @@ _WITHDRAWEXT = _descriptor.Descriptor(
       create_key=_descriptor._internal_create_key,
     fields=[]),
   ],
-  serialized_start=4802,
-  serialized_end=4863,
+  serialized_start=4702,
+  serialized_end=4763,
 )
 
 
@@ -2814,7 +2814,7 @@ _ERC20WITHDRAWEXT = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='receiver_address', full_name='vega.Erc20WithdrawExt.receiver_address', index=0,
+      name='receiverAddress', full_name='vega.Erc20WithdrawExt.receiverAddress', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -2832,8 +2832,8 @@ _ERC20WITHDRAWEXT = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4865,
-  serialized_end=4909,
+  serialized_start=4765,
+  serialized_end=4808,
 )
 
 
@@ -2846,21 +2846,21 @@ _ORDERAMENDMENT = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='order_id', full_name='vega.OrderAmendment.order_id', index=0,
+      name='orderID', full_name='vega.OrderAmendment.orderID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='vega.OrderAmendment.party_id', index=1,
+      name='partyID', full_name='vega.OrderAmendment.partyID', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='vega.OrderAmendment.market_id', index=2,
+      name='marketID', full_name='vega.OrderAmendment.marketID', index=2,
       number=3, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -2874,35 +2874,35 @@ _ORDERAMENDMENT = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='size_delta', full_name='vega.OrderAmendment.size_delta', index=4,
+      name='sizeDelta', full_name='vega.OrderAmendment.sizeDelta', index=4,
       number=5, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='expires_at', full_name='vega.OrderAmendment.expires_at', index=5,
+      name='expiresAt', full_name='vega.OrderAmendment.expiresAt', index=5,
       number=6, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='time_in_force', full_name='vega.OrderAmendment.time_in_force', index=6,
+      name='timeInForce', full_name='vega.OrderAmendment.timeInForce', index=6,
       number=7, type=14, cpp_type=8, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='pegged_offset', full_name='vega.OrderAmendment.pegged_offset', index=7,
+      name='peggedOffset', full_name='vega.OrderAmendment.peggedOffset', index=7,
       number=8, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='pegged_reference', full_name='vega.OrderAmendment.pegged_reference', index=8,
+      name='peggedReference', full_name='vega.OrderAmendment.peggedReference', index=8,
       number=9, type=14, cpp_type=8, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -2920,8 +2920,8 @@ _ORDERAMENDMENT = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4912,
-  serialized_end=5233,
+  serialized_start=4811,
+  serialized_end=5123,
 )
 
 
@@ -2941,14 +2941,14 @@ _ORDERSUBMISSION = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002X\000', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='vega.OrderSubmission.market_id', index=1,
+      name='marketID', full_name='vega.OrderSubmission.marketID', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='vega.OrderSubmission.party_id', index=2,
+      name='partyID', full_name='vega.OrderSubmission.partyID', index=2,
       number=3, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -2976,14 +2976,14 @@ _ORDERSUBMISSION = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\003\210\001\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='time_in_force', full_name='vega.OrderSubmission.time_in_force', index=6,
+      name='timeInForce', full_name='vega.OrderSubmission.timeInForce', index=6,
       number=7, type=14, cpp_type=8, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\003\210\001\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='expires_at', full_name='vega.OrderSubmission.expires_at', index=7,
+      name='expiresAt', full_name='vega.OrderSubmission.expiresAt', index=7,
       number=8, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -3004,7 +3004,7 @@ _ORDERSUBMISSION = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='pegged_order', full_name='vega.OrderSubmission.pegged_order', index=10,
+      name='peggedOrder', full_name='vega.OrderSubmission.peggedOrder', index=10,
       number=11, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -3022,8 +3022,8 @@ _ORDERSUBMISSION = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5236,
-  serialized_end=5576,
+  serialized_start=5126,
+  serialized_end=5460,
 )
 
 
@@ -3036,21 +3036,21 @@ _ORDERCANCELLATION = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='order_id', full_name='vega.OrderCancellation.order_id', index=0,
+      name='orderID', full_name='vega.OrderCancellation.orderID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='vega.OrderCancellation.market_id', index=1,
+      name='marketID', full_name='vega.OrderCancellation.marketID', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='vega.OrderCancellation.party_id', index=2,
+      name='partyID', full_name='vega.OrderCancellation.partyID', index=2,
       number=3, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -3068,8 +3068,8 @@ _ORDERCANCELLATION = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5578,
-  serialized_end=5660,
+  serialized_start=5462,
+  serialized_end=5541,
 )
 
 
@@ -3082,14 +3082,14 @@ _NODEREGISTRATION = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='pub_key', full_name='vega.NodeRegistration.pub_key', index=0,
+      name='pubKey', full_name='vega.NodeRegistration.pubKey', index=0,
       number=1, type=12, cpp_type=9, label=1,
       has_default_value=False, default_value=b"",
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='chain_pub_key', full_name='vega.NodeRegistration.chain_pub_key', index=1,
+      name='chainPubKey', full_name='vega.NodeRegistration.chainPubKey', index=1,
       number=2, type=12, cpp_type=9, label=1,
       has_default_value=False, default_value=b"",
       message_type=None, enum_type=None, containing_type=None,
@@ -3107,8 +3107,8 @@ _NODEREGISTRATION = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5662,
-  serialized_end=5736,
+  serialized_start=5543,
+  serialized_end=5614,
 )
 
 
@@ -3121,7 +3121,7 @@ _NODEVOTE = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='pub_key', full_name='vega.NodeVote.pub_key', index=0,
+      name='pubKey', full_name='vega.NodeVote.pubKey', index=0,
       number=1, type=12, cpp_type=9, label=1,
       has_default_value=False, default_value=b"",
       message_type=None, enum_type=None, containing_type=None,
@@ -3146,8 +3146,8 @@ _NODEVOTE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5738,
-  serialized_end=5800,
+  serialized_start=5616,
+  serialized_end=5677,
 )
 
 
@@ -3188,7 +3188,7 @@ _ACCOUNT = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='vega.Account.market_id', index=4,
+      name='marketID', full_name='vega.Account.marketID', index=4,
       number=5, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -3213,8 +3213,8 @@ _ACCOUNT = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5802,
-  serialized_end=5922,
+  serialized_start=5679,
+  serialized_end=5798,
 )
 
 
@@ -3252,8 +3252,8 @@ _FINANCIALAMOUNT = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5924,
-  serialized_end=5972,
+  serialized_start=5800,
+  serialized_end=5848,
 )
 
 
@@ -3287,7 +3287,7 @@ _TRANSFER = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='min_amount', full_name='vega.Transfer.min_amount', index=3,
+      name='minAmount', full_name='vega.Transfer.minAmount', index=3,
       number=4, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -3305,8 +3305,8 @@ _TRANSFER = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5974,
-  serialized_end=6092,
+  serialized_start=5850,
+  serialized_end=5967,
 )
 
 
@@ -3319,14 +3319,14 @@ _TRANSFERREQUEST = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='from_account', full_name='vega.TransferRequest.from_account', index=0,
+      name='fromAccount', full_name='vega.TransferRequest.fromAccount', index=0,
       number=1, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='to_account', full_name='vega.TransferRequest.to_account', index=1,
+      name='toAccount', full_name='vega.TransferRequest.toAccount', index=1,
       number=2, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -3340,7 +3340,7 @@ _TRANSFERREQUEST = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='min_amount', full_name='vega.TransferRequest.min_amount', index=3,
+      name='minAmount', full_name='vega.TransferRequest.minAmount', index=3,
       number=4, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -3372,8 +3372,8 @@ _TRANSFERREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6095,
-  serialized_end=6254,
+  serialized_start=5970,
+  serialized_end=6126,
 )
 
 
@@ -3386,14 +3386,14 @@ _LEDGERENTRY = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='from_account', full_name='vega.LedgerEntry.from_account', index=0,
+      name='fromAccount', full_name='vega.LedgerEntry.fromAccount', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='to_account', full_name='vega.LedgerEntry.to_account', index=1,
+      name='toAccount', full_name='vega.LedgerEntry.toAccount', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -3439,8 +3439,8 @@ _LEDGERENTRY = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6256,
-  serialized_end=6379,
+  serialized_start=6128,
+  serialized_end=6249,
 )
 
 
@@ -3478,8 +3478,8 @@ _TRANSFERBALANCE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6381,
-  serialized_end=6447,
+  serialized_start=6251,
+  serialized_end=6317,
 )
 
 
@@ -3517,8 +3517,8 @@ _TRANSFERRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6449,
-  serialized_end=6546,
+  serialized_start=6319,
+  serialized_end=6416,
 )
 
 
@@ -3531,42 +3531,42 @@ _MARGINLEVELS = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='maintenance_margin', full_name='vega.MarginLevels.maintenance_margin', index=0,
+      name='maintenanceMargin', full_name='vega.MarginLevels.maintenanceMargin', index=0,
       number=1, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='search_level', full_name='vega.MarginLevels.search_level', index=1,
+      name='searchLevel', full_name='vega.MarginLevels.searchLevel', index=1,
       number=2, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='initial_margin', full_name='vega.MarginLevels.initial_margin', index=2,
+      name='initialMargin', full_name='vega.MarginLevels.initialMargin', index=2,
       number=3, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='collateral_release_level', full_name='vega.MarginLevels.collateral_release_level', index=3,
+      name='collateralReleaseLevel', full_name='vega.MarginLevels.collateralReleaseLevel', index=3,
       number=4, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='vega.MarginLevels.party_id', index=4,
+      name='partyID', full_name='vega.MarginLevels.partyID', index=4,
       number=5, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='vega.MarginLevels.market_id', index=5,
+      name='marketID', full_name='vega.MarginLevels.marketID', index=5,
       number=6, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -3598,8 +3598,8 @@ _MARGINLEVELS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6549,
-  serialized_end=6742,
+  serialized_start=6419,
+  serialized_end=6605,
 )
 
 
@@ -3612,77 +3612,77 @@ _MARKETDATA = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='mark_price', full_name='vega.MarketData.mark_price', index=0,
+      name='markPrice', full_name='vega.MarketData.markPrice', index=0,
       number=1, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='best_bid_price', full_name='vega.MarketData.best_bid_price', index=1,
+      name='bestBidPrice', full_name='vega.MarketData.bestBidPrice', index=1,
       number=2, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='best_bid_volume', full_name='vega.MarketData.best_bid_volume', index=2,
+      name='bestBidVolume', full_name='vega.MarketData.bestBidVolume', index=2,
       number=3, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='best_offer_price', full_name='vega.MarketData.best_offer_price', index=3,
+      name='bestOfferPrice', full_name='vega.MarketData.bestOfferPrice', index=3,
       number=4, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='best_offer_volume', full_name='vega.MarketData.best_offer_volume', index=4,
+      name='bestOfferVolume', full_name='vega.MarketData.bestOfferVolume', index=4,
       number=5, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='best_static_bid_price', full_name='vega.MarketData.best_static_bid_price', index=5,
+      name='bestStaticBidPrice', full_name='vega.MarketData.bestStaticBidPrice', index=5,
       number=6, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='best_static_bid_volume', full_name='vega.MarketData.best_static_bid_volume', index=6,
+      name='bestStaticBidVolume', full_name='vega.MarketData.bestStaticBidVolume', index=6,
       number=7, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='best_static_offer_price', full_name='vega.MarketData.best_static_offer_price', index=7,
+      name='bestStaticOfferPrice', full_name='vega.MarketData.bestStaticOfferPrice', index=7,
       number=8, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='best_static_offer_volume', full_name='vega.MarketData.best_static_offer_volume', index=8,
+      name='bestStaticOfferVolume', full_name='vega.MarketData.bestStaticOfferVolume', index=8,
       number=9, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='mid_price', full_name='vega.MarketData.mid_price', index=9,
+      name='midPrice', full_name='vega.MarketData.midPrice', index=9,
       number=10, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='static_mid_price', full_name='vega.MarketData.static_mid_price', index=10,
+      name='staticMidPrice', full_name='vega.MarketData.staticMidPrice', index=10,
       number=11, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -3703,42 +3703,42 @@ _MARKETDATA = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='open_interest', full_name='vega.MarketData.open_interest', index=13,
+      name='openInterest', full_name='vega.MarketData.openInterest', index=13,
       number=14, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='auction_end', full_name='vega.MarketData.auction_end', index=14,
+      name='auctionEnd', full_name='vega.MarketData.auctionEnd', index=14,
       number=15, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='auction_start', full_name='vega.MarketData.auction_start', index=15,
+      name='auctionStart', full_name='vega.MarketData.auctionStart', index=15,
       number=16, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='indicative_price', full_name='vega.MarketData.indicative_price', index=16,
+      name='indicativePrice', full_name='vega.MarketData.indicativePrice', index=16,
       number=17, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='indicative_volume', full_name='vega.MarketData.indicative_volume', index=17,
+      name='indicativeVolume', full_name='vega.MarketData.indicativeVolume', index=17,
       number=18, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='market_trading_mode', full_name='vega.MarketData.market_trading_mode', index=18,
+      name='marketTradingMode', full_name='vega.MarketData.marketTradingMode', index=18,
       number=19, type=14, cpp_type=8, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -3752,35 +3752,35 @@ _MARKETDATA = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='target_stake', full_name='vega.MarketData.target_stake', index=20,
+      name='targetStake', full_name='vega.MarketData.targetStake', index=20,
       number=21, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='supplied_stake', full_name='vega.MarketData.supplied_stake', index=21,
+      name='suppliedStake', full_name='vega.MarketData.suppliedStake', index=21,
       number=22, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='price_monitoring_bounds', full_name='vega.MarketData.price_monitoring_bounds', index=22,
+      name='priceMonitoringBounds', full_name='vega.MarketData.priceMonitoringBounds', index=22,
       number=23, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='market_value_proxy', full_name='vega.MarketData.market_value_proxy', index=23,
+      name='marketValueProxy', full_name='vega.MarketData.marketValueProxy', index=23,
       number=24, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='liquidity_provider_fee_share', full_name='vega.MarketData.liquidity_provider_fee_share', index=24,
+      name='liquidityProviderFeeShare', full_name='vega.MarketData.liquidityProviderFeeShare', index=24,
       number=25, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -3798,8 +3798,8 @@ _MARKETDATA = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6745,
-  serialized_end=7510,
+  serialized_start=6608,
+  serialized_end=7333,
 )
 
 
@@ -3819,14 +3819,14 @@ _LIQUIDITYPROVIDERFEESHARE = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='equity_like_share', full_name='vega.LiquidityProviderFeeShare.equity_like_share', index=1,
+      name='EquityLikeShare', full_name='vega.LiquidityProviderFeeShare.EquityLikeShare', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='average_entry_valuation', full_name='vega.LiquidityProviderFeeShare.average_entry_valuation', index=2,
+      name='averageEntryValuation', full_name='vega.LiquidityProviderFeeShare.averageEntryValuation', index=2,
       number=3, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -3844,8 +3844,8 @@ _LIQUIDITYPROVIDERFEESHARE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7512,
-  serialized_end=7614,
+  serialized_start=7335,
+  serialized_end=7433,
 )
 
 
@@ -3858,14 +3858,14 @@ _PRICEMONITORINGBOUNDS = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='min_valid_price', full_name='vega.PriceMonitoringBounds.min_valid_price', index=0,
+      name='minValidPrice', full_name='vega.PriceMonitoringBounds.minValidPrice', index=0,
       number=1, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='max_valid_price', full_name='vega.PriceMonitoringBounds.max_valid_price', index=1,
+      name='maxValidPrice', full_name='vega.PriceMonitoringBounds.maxValidPrice', index=1,
       number=2, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -3879,7 +3879,7 @@ _PRICEMONITORINGBOUNDS = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='reference_price', full_name='vega.PriceMonitoringBounds.reference_price', index=3,
+      name='referencePrice', full_name='vega.PriceMonitoringBounds.referencePrice', index=3,
       number=4, type=1, cpp_type=5, label=1,
       has_default_value=False, default_value=float(0),
       message_type=None, enum_type=None, containing_type=None,
@@ -3897,8 +3897,8 @@ _PRICEMONITORINGBOUNDS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7617,
-  serialized_end=7762,
+  serialized_start=7436,
+  serialized_end=7576,
 )
 
 
@@ -3943,8 +3943,8 @@ _ERRORDETAIL = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7764,
-  serialized_end=7823,
+  serialized_start=7578,
+  serialized_end=7637,
 )
 
 
@@ -3957,7 +3957,7 @@ _TRANSACTION = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='input_data', full_name='vega.Transaction.input_data', index=0,
+      name='inputData', full_name='vega.Transaction.inputData', index=0,
       number=1, type=12, cpp_type=9, label=1,
       has_default_value=False, default_value=b"",
       message_type=None, enum_type=None, containing_type=None,
@@ -3971,7 +3971,7 @@ _TRANSACTION = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='block_height', full_name='vega.Transaction.block_height', index=2,
+      name='blockHeight', full_name='vega.Transaction.blockHeight', index=2,
       number=3, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -3985,7 +3985,7 @@ _TRANSACTION = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='pub_key', full_name='vega.Transaction.pub_key', index=4,
+      name='pubKey', full_name='vega.Transaction.pubKey', index=4,
       number=1002, type=12, cpp_type=9, label=1,
       has_default_value=False, default_value=b"",
       message_type=None, enum_type=None, containing_type=None,
@@ -4008,8 +4008,8 @@ _TRANSACTION = _descriptor.Descriptor(
       create_key=_descriptor._internal_create_key,
     fields=[]),
   ],
-  serialized_start=7825,
-  serialized_end=7943,
+  serialized_start=7639,
+  serialized_end=7754,
 )
 
 
@@ -4054,8 +4054,8 @@ _SIGNATURE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7945,
-  serialized_end=8000,
+  serialized_start=7756,
+  serialized_end=7811,
 )
 
 
@@ -4093,8 +4093,8 @@ _SIGNEDBUNDLE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8002,
-  serialized_end=8058,
+  serialized_start=7813,
+  serialized_end=7869,
 )
 
 
@@ -4107,7 +4107,7 @@ _NODESIGNATURE = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='id', full_name='vega.NodeSignature.id', index=0,
+      name='ID', full_name='vega.NodeSignature.ID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -4139,8 +4139,8 @@ _NODESIGNATURE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8060,
-  serialized_end=8139,
+  serialized_start=7871,
+  serialized_end=7950,
 )
 
 
@@ -4153,14 +4153,14 @@ _NETWORKPARAMETER = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='key', full_name='vega.NetworkParameter.key', index=0,
+      name='Key', full_name='vega.NetworkParameter.Key', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='value', full_name='vega.NetworkParameter.value', index=1,
+      name='Value', full_name='vega.NetworkParameter.Value', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -4178,8 +4178,8 @@ _NETWORKPARAMETER = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8141,
-  serialized_end=8187,
+  serialized_start=7952,
+  serialized_end=7998,
 )
 
 
@@ -4224,8 +4224,8 @@ _LIQUIDITYORDER = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8189,
-  serialized_end=8283,
+  serialized_start=8000,
+  serialized_end=8094,
 )
 
 
@@ -4238,14 +4238,14 @@ _LIQUIDITYPROVISIONSUBMISSION = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='vega.LiquidityProvisionSubmission.market_id', index=0,
+      name='marketID', full_name='vega.LiquidityProvisionSubmission.marketID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='commitment_amount', full_name='vega.LiquidityProvisionSubmission.commitment_amount', index=1,
+      name='commitmentAmount', full_name='vega.LiquidityProvisionSubmission.commitmentAmount', index=1,
       number=2, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -4259,14 +4259,14 @@ _LIQUIDITYPROVISIONSUBMISSION = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='sells', full_name='vega.LiquidityProvisionSubmission.sells', index=3,
+      name='Sells', full_name='vega.LiquidityProvisionSubmission.Sells', index=3,
       number=4, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='buys', full_name='vega.LiquidityProvisionSubmission.buys', index=4,
+      name='Buys', full_name='vega.LiquidityProvisionSubmission.Buys', index=4,
       number=5, type=11, cpp_type=10, label=3,
       has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
@@ -4284,8 +4284,8 @@ _LIQUIDITYPROVISIONSUBMISSION = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8286,
-  serialized_end=8456,
+  serialized_start=8097,
+  serialized_end=8265,
 )
 
 
@@ -4298,14 +4298,14 @@ _LIQUIDITYORDERREFERENCE = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='order_id', full_name='vega.LiquidityOrderReference.order_id', index=0,
+      name='orderID', full_name='vega.LiquidityOrderReference.orderID', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='liquidity_order', full_name='vega.LiquidityOrderReference.liquidity_order', index=1,
+      name='liquidityOrder', full_name='vega.LiquidityOrderReference.liquidityOrder', index=1,
       number=2, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
@@ -4323,8 +4323,8 @@ _LIQUIDITYORDERREFERENCE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8458,
-  serialized_end=8548,
+  serialized_start=8267,
+  serialized_end=8355,
 )
 
 
@@ -4344,35 +4344,35 @@ _LIQUIDITYPROVISION = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='vega.LiquidityProvision.party_id', index=1,
+      name='partyID', full_name='vega.LiquidityProvision.partyID', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='created_at', full_name='vega.LiquidityProvision.created_at', index=2,
+      name='createdAt', full_name='vega.LiquidityProvision.createdAt', index=2,
       number=3, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='updated_at', full_name='vega.LiquidityProvision.updated_at', index=3,
+      name='updatedAt', full_name='vega.LiquidityProvision.updatedAt', index=3,
       number=4, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='market_id', full_name='vega.LiquidityProvision.market_id', index=4,
+      name='marketID', full_name='vega.LiquidityProvision.marketID', index=4,
       number=5, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='commitment_amount', full_name='vega.LiquidityProvision.commitment_amount', index=5,
+      name='commitmentAmount', full_name='vega.LiquidityProvision.commitmentAmount', index=5,
       number=6, type=4, cpp_type=4, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -4426,8 +4426,8 @@ _LIQUIDITYPROVISION = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8551,
-  serialized_end=9005,
+  serialized_start=8358,
+  serialized_end=8927,
 )
 
 
@@ -4440,21 +4440,21 @@ _ETHEREUMCONFIG = _descriptor.Descriptor(
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='network_id', full_name='vega.EthereumConfig.network_id', index=0,
+      name='networkId', full_name='vega.EthereumConfig.networkId', index=0,
       number=1, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='chain_id', full_name='vega.EthereumConfig.chain_id', index=1,
+      name='chainId', full_name='vega.EthereumConfig.chainId', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='bridge_address', full_name='vega.EthereumConfig.bridge_address', index=2,
+      name='bridgeAddress', full_name='vega.EthereumConfig.bridgeAddress', index=2,
       number=3, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
@@ -4479,8 +4479,8 @@ _ETHEREUMCONFIG = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9007,
-  serialized_end=9108,
+  serialized_start=8929,
+  serialized_end=9027,
 )
 
 
@@ -4519,34 +4519,34 @@ _ORACLEDATASUBMISSION = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9111,
-  serialized_end=9285,
+  serialized_start=9030,
+  serialized_end=9204,
 )
 
 _RISKRESULT_RISKFACTORSENTRY.fields_by_name['value'].message_type = _RISKFACTOR
 _RISKRESULT_RISKFACTORSENTRY.containing_type = _RISKRESULT
 _RISKRESULT_PREDICTEDNEXTRISKFACTORSENTRY.fields_by_name['value'].message_type = _RISKFACTOR
 _RISKRESULT_PREDICTEDNEXTRISKFACTORSENTRY.containing_type = _RISKRESULT
-_RISKRESULT.fields_by_name['risk_factors'].message_type = _RISKRESULT_RISKFACTORSENTRY
-_RISKRESULT.fields_by_name['predicted_next_risk_factors'].message_type = _RISKRESULT_PREDICTEDNEXTRISKFACTORSENTRY
+_RISKRESULT.fields_by_name['riskFactors'].message_type = _RISKRESULT_RISKFACTORSENTRY
+_RISKRESULT.fields_by_name['predictedNextRiskFactors'].message_type = _RISKRESULT_PREDICTEDNEXTRISKFACTORSENTRY
 _PEGGEDORDER.fields_by_name['reference'].enum_type = _PEGGEDREFERENCE
 _ORDER.fields_by_name['side'].enum_type = _SIDE
-_ORDER.fields_by_name['time_in_force'].enum_type = _ORDER_TIMEINFORCE
+_ORDER.fields_by_name['timeInForce'].enum_type = _ORDER_TIMEINFORCE
 _ORDER.fields_by_name['type'].enum_type = _ORDER_TYPE
 _ORDER.fields_by_name['status'].enum_type = _ORDER_STATUS
 _ORDER.fields_by_name['reason'].enum_type = _ORDERERROR
-_ORDER.fields_by_name['pegged_order'].message_type = _PEGGEDORDER
+_ORDER.fields_by_name['peggedOrder'].message_type = _PEGGEDORDER
 _ORDER_TIMEINFORCE.containing_type = _ORDER
 _ORDER_TYPE.containing_type = _ORDER
 _ORDER_STATUS.containing_type = _ORDER
 _ORDERCANCELLATIONCONFIRMATION.fields_by_name['order'].message_type = _ORDER
 _ORDERCONFIRMATION.fields_by_name['order'].message_type = _ORDER
 _ORDERCONFIRMATION.fields_by_name['trades'].message_type = _TRADE
-_ORDERCONFIRMATION.fields_by_name['passive_orders_affected'].message_type = _ORDER
+_ORDERCONFIRMATION.fields_by_name['passiveOrdersAffected'].message_type = _ORDER
 _TRADE.fields_by_name['aggressor'].enum_type = _SIDE
 _TRADE.fields_by_name['type'].enum_type = _TRADE_TYPE
-_TRADE.fields_by_name['buyer_fee'].message_type = _FEE
-_TRADE.fields_by_name['seller_fee'].message_type = _FEE
+_TRADE.fields_by_name['buyerFee'].message_type = _FEE
+_TRADE.fields_by_name['sellerFee'].message_type = _FEE
 _TRADE_TYPE.containing_type = _TRADE
 _TRADESET.fields_by_name['trades'].message_type = _TRADE
 _CANDLE.fields_by_name['interval'].enum_type = _INTERVAL
@@ -4566,39 +4566,39 @@ _WITHDRAWEXT.oneofs_by_name['ext'].fields.append(
   _WITHDRAWEXT.fields_by_name['erc20'])
 _WITHDRAWEXT.fields_by_name['erc20'].containing_oneof = _WITHDRAWEXT.oneofs_by_name['ext']
 _ORDERAMENDMENT.fields_by_name['price'].message_type = _PRICE
-_ORDERAMENDMENT.fields_by_name['expires_at'].message_type = _TIMESTAMP
-_ORDERAMENDMENT.fields_by_name['time_in_force'].enum_type = _ORDER_TIMEINFORCE
-_ORDERAMENDMENT.fields_by_name['pegged_offset'].message_type = google_dot_protobuf_dot_wrappers__pb2._INT64VALUE
-_ORDERAMENDMENT.fields_by_name['pegged_reference'].enum_type = _PEGGEDREFERENCE
+_ORDERAMENDMENT.fields_by_name['expiresAt'].message_type = _TIMESTAMP
+_ORDERAMENDMENT.fields_by_name['timeInForce'].enum_type = _ORDER_TIMEINFORCE
+_ORDERAMENDMENT.fields_by_name['peggedOffset'].message_type = google_dot_protobuf_dot_wrappers__pb2._INT64VALUE
+_ORDERAMENDMENT.fields_by_name['peggedReference'].enum_type = _PEGGEDREFERENCE
 _ORDERSUBMISSION.fields_by_name['side'].enum_type = _SIDE
-_ORDERSUBMISSION.fields_by_name['time_in_force'].enum_type = _ORDER_TIMEINFORCE
+_ORDERSUBMISSION.fields_by_name['timeInForce'].enum_type = _ORDER_TIMEINFORCE
 _ORDERSUBMISSION.fields_by_name['type'].enum_type = _ORDER_TYPE
-_ORDERSUBMISSION.fields_by_name['pegged_order'].message_type = _PEGGEDORDER
+_ORDERSUBMISSION.fields_by_name['peggedOrder'].message_type = _PEGGEDORDER
 _ACCOUNT.fields_by_name['type'].enum_type = _ACCOUNTTYPE
 _TRANSFER.fields_by_name['amount'].message_type = _FINANCIALAMOUNT
 _TRANSFER.fields_by_name['type'].enum_type = _TRANSFERTYPE
-_TRANSFERREQUEST.fields_by_name['from_account'].message_type = _ACCOUNT
-_TRANSFERREQUEST.fields_by_name['to_account'].message_type = _ACCOUNT
+_TRANSFERREQUEST.fields_by_name['fromAccount'].message_type = _ACCOUNT
+_TRANSFERREQUEST.fields_by_name['toAccount'].message_type = _ACCOUNT
 _TRANSFERBALANCE.fields_by_name['account'].message_type = _ACCOUNT
 _TRANSFERRESPONSE.fields_by_name['transfers'].message_type = _LEDGERENTRY
 _TRANSFERRESPONSE.fields_by_name['balances'].message_type = _TRANSFERBALANCE
-_MARKETDATA.fields_by_name['market_trading_mode'].enum_type = proto_dot_markets__pb2._MARKET_TRADINGMODE
+_MARKETDATA.fields_by_name['marketTradingMode'].enum_type = proto_dot_markets__pb2._MARKET_TRADINGMODE
 _MARKETDATA.fields_by_name['trigger'].enum_type = _AUCTIONTRIGGER
-_MARKETDATA.fields_by_name['price_monitoring_bounds'].message_type = _PRICEMONITORINGBOUNDS
-_MARKETDATA.fields_by_name['liquidity_provider_fee_share'].message_type = _LIQUIDITYPROVIDERFEESHARE
+_MARKETDATA.fields_by_name['priceMonitoringBounds'].message_type = _PRICEMONITORINGBOUNDS
+_MARKETDATA.fields_by_name['liquidityProviderFeeShare'].message_type = _LIQUIDITYPROVIDERFEESHARE
 _PRICEMONITORINGBOUNDS.fields_by_name['trigger'].message_type = proto_dot_markets__pb2._PRICEMONITORINGTRIGGER
 _TRANSACTION.oneofs_by_name['from'].fields.append(
   _TRANSACTION.fields_by_name['address'])
 _TRANSACTION.fields_by_name['address'].containing_oneof = _TRANSACTION.oneofs_by_name['from']
 _TRANSACTION.oneofs_by_name['from'].fields.append(
-  _TRANSACTION.fields_by_name['pub_key'])
-_TRANSACTION.fields_by_name['pub_key'].containing_oneof = _TRANSACTION.oneofs_by_name['from']
+  _TRANSACTION.fields_by_name['pubKey'])
+_TRANSACTION.fields_by_name['pubKey'].containing_oneof = _TRANSACTION.oneofs_by_name['from']
 _SIGNEDBUNDLE.fields_by_name['sig'].message_type = _SIGNATURE
 _NODESIGNATURE.fields_by_name['kind'].enum_type = _NODESIGNATUREKIND
 _LIQUIDITYORDER.fields_by_name['reference'].enum_type = _PEGGEDREFERENCE
-_LIQUIDITYPROVISIONSUBMISSION.fields_by_name['sells'].message_type = _LIQUIDITYORDER
-_LIQUIDITYPROVISIONSUBMISSION.fields_by_name['buys'].message_type = _LIQUIDITYORDER
-_LIQUIDITYORDERREFERENCE.fields_by_name['liquidity_order'].message_type = _LIQUIDITYORDER
+_LIQUIDITYPROVISIONSUBMISSION.fields_by_name['Sells'].message_type = _LIQUIDITYORDER
+_LIQUIDITYPROVISIONSUBMISSION.fields_by_name['Buys'].message_type = _LIQUIDITYORDER
+_LIQUIDITYORDERREFERENCE.fields_by_name['liquidityOrder'].message_type = _LIQUIDITYORDER
 _LIQUIDITYPROVISION.fields_by_name['sells'].message_type = _LIQUIDITYORDERREFERENCE
 _LIQUIDITYPROVISION.fields_by_name['buys'].message_type = _LIQUIDITYORDERREFERENCE
 _LIQUIDITYPROVISION.fields_by_name['status'].enum_type = _LIQUIDITYPROVISION_STATUS
@@ -5061,20 +5061,20 @@ DESCRIPTOR._options = None
 _PARTY.fields_by_name['id']._options = None
 _RISKRESULT_RISKFACTORSENTRY._options = None
 _RISKRESULT_PREDICTEDNEXTRISKFACTORSENTRY._options = None
-_ORDERAMENDMENT.fields_by_name['order_id']._options = None
-_ORDERAMENDMENT.fields_by_name['party_id']._options = None
+_ORDERAMENDMENT.fields_by_name['orderID']._options = None
+_ORDERAMENDMENT.fields_by_name['partyID']._options = None
 _ORDERSUBMISSION.fields_by_name['id']._options = None
-_ORDERSUBMISSION.fields_by_name['market_id']._options = None
-_ORDERSUBMISSION.fields_by_name['party_id']._options = None
+_ORDERSUBMISSION.fields_by_name['marketID']._options = None
+_ORDERSUBMISSION.fields_by_name['partyID']._options = None
 _ORDERSUBMISSION.fields_by_name['size']._options = None
 _ORDERSUBMISSION.fields_by_name['side']._options = None
-_ORDERSUBMISSION.fields_by_name['time_in_force']._options = None
+_ORDERSUBMISSION.fields_by_name['timeInForce']._options = None
 _ORDERSUBMISSION.fields_by_name['type']._options = None
-_ORDERCANCELLATION.fields_by_name['party_id']._options = None
-_NODEREGISTRATION.fields_by_name['pub_key']._options = None
-_NODEREGISTRATION.fields_by_name['chain_pub_key']._options = None
-_NODEVOTE.fields_by_name['pub_key']._options = None
+_ORDERCANCELLATION.fields_by_name['partyID']._options = None
+_NODEREGISTRATION.fields_by_name['pubKey']._options = None
+_NODEREGISTRATION.fields_by_name['chainPubKey']._options = None
+_NODEVOTE.fields_by_name['pubKey']._options = None
 _NODEVOTE.fields_by_name['reference']._options = None
-_LIQUIDITYPROVISIONSUBMISSION.fields_by_name['market_id']._options = None
-_LIQUIDITYPROVISION.fields_by_name['market_id']._options = None
+_LIQUIDITYPROVISIONSUBMISSION.fields_by_name['marketID']._options = None
+_LIQUIDITYPROVISION.fields_by_name['marketID']._options = None
 # @@protoc_insertion_point(module_scope)
