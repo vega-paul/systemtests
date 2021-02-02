@@ -132,7 +132,7 @@ run_test() {
 	runtest=no
 	for ((i=0;i<20;i++)) ; do
 		stats="$(curl -s http://localhost:3003/statistics || true)"
-		height="$(echo "$stats" | jq -r .statistics.block_height || true)"
+		height="$(echo "$stats" | jq -r .statistics.blockHeight || true)"
 		if test -z "$height" ; then
 			test -n "$verbose_vegawait" && echo -n "z "
 		elif test "$height" == null ; then

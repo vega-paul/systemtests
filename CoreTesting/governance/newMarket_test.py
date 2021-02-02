@@ -1263,7 +1263,7 @@ def test_NoReferenceProvided(grpc_stub_trd_data,
     )
     time.sleep(3)
     req = trd.GetProposalsByPartyRequest(
-        partyID=conftest.walletsPubKeys['pt_1']
+        party_id=conftest.walletsPubKeys['pt_1']
     )
     req.select_in_state.value = conftest.proposalStateDict.get('Open')['Val']
     resp = grpc_stub_trd_data.GetProposalsByParty(req)

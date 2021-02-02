@@ -165,7 +165,7 @@ def test_Markets(grpc_stub_trd_data):
             assert ('ethereumEvent'
                     in jsons['markets'][i]['tradableInstrument']
                     ['instrument']['future'])
-            assert ('contractID' in
+            assert ('contractId' in
                     jsons['markets'][i]['tradableInstrument']
                     ['instrument']['future']['ethereumEvent'])
             assert ('event' in
