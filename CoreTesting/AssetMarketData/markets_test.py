@@ -14,11 +14,10 @@ _executor = ThreadPoolExecutor(2)
 pytest.MrktID_Enacted = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
 
 
-def pytest_namespace():
-    return {'AssetID_Enacted': None,
-            'MrktID_Enacted': None,
-            'MrktID_1_Enacted': None,
-            }
+def pytest_configure():
+    pytest.AssetID_Enacted = None,
+    pytest.MrktID_Enacted = None,
+    pytest.MrktID_1_Enacted = None
 
 
 global mdstrm
@@ -36,14 +35,14 @@ def event_loop():
 
 def mdata_sub(marketId, grpc_stub_trd_data):
     mdata_sub_req = trd.MarketsDataSubscribeRequest(
-        marketID=marketId)
+        market_id=marketId)
     return grpc_stub_trd_data.MarketsDataSubscribe(
         mdata_sub_req, timeout=120)
 
 
 def mdepth_sub(marketId, grpc_stub_trd_data):
     mdepth_sub_req = trd.MarketDepthSubscribeRequest(
-        marketID=marketId)
+        market_id=marketId)
     return grpc_stub_trd_data.MarketDepthSubscribe(
         mdepth_sub_req, timeout=180)
 
@@ -231,7 +230,7 @@ def test_MarketsData(grpc_stub_trd_data):
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
         for i in range(0, len(jsons['marketsData'])):
-            print(jsons['marketsData'][i])
+            # print(jsons['marketsData'][i])
             assert ('markPrice' in
                     jsons['marketsData'][i])
             assert ('market' in
@@ -285,7 +284,7 @@ def test_MarketDataByID(grpc_stub_trd_data):
         for i in range(0, len(jsons['markets'])):
             marketList.append(jsons['markets'][i]['id'])
     for market in marketList:
-        request = trd.MarketDataByIDRequest(marketID=market)
+        request = trd.MarketDataByIDRequest(market_id=market)
         response = grpc_stub_trd_data.MarketDataByID(request)
         if response:
             jsons = json.loads(
@@ -341,7 +340,7 @@ def test_GetMarketsByID(grpc_stub_trd_data):
         for i in range(0, len(jsons['markets'])):
             marketList.append(jsons['markets'][i]['id'])
     for market in marketList:
-        request = trd.MarketByIDRequest(marketID=market)
+        request = trd.MarketByIDRequest(market_id=market)
         response = grpc_stub_trd_data.MarketByID(request)
         if response:
             jsons = json.loads(
@@ -672,12 +671,12 @@ def test_MarketBestBid(grpc_stub_trd_data,
                        trader=traders[0],
                        tforce='GTC')
     time.sleep(7)
-    request = trd.MarketDataByIDRequest(marketID=pytest.MrktID_Enacted)
+    request = trd.MarketDataByIDRequest(market_id=pytest.MrktID_Enacted)
     response = grpc_stub_trd_data.MarketDataByID(request)
     if response:
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
-        print(jsons)
+        # print(jsons)
         assert jsons['marketData']['bestBidPrice'] == '11'
         assert jsons['marketData']['bestBidVolume'] == '15'
         # assert jsons['marketData']['midPrice'] == \
@@ -696,12 +695,12 @@ def test_MarketBestAsk(grpc_stub_trd_data,
                        trader=traders[1],
                        tforce='GTC')
     time.sleep(7)
-    request = trd.MarketDataByIDRequest(marketID=pytest.MrktID_Enacted)
+    request = trd.MarketDataByIDRequest(market_id=pytest.MrktID_Enacted)
     response = grpc_stub_trd_data.MarketDataByID(request)
     if response:
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
-        print(jsons)
+        # print(jsons)
         assert jsons['marketData']['bestOfferPrice'] == '15'
         assert jsons['marketData']['bestOfferVolume'] == '25'
 
@@ -783,9 +782,9 @@ def test_GetOrderByMarketAndId(rp_logger,
     print(ord_ref)
     assert isinstance(ord_id, str), "No order id on the stream"
     rp_logger.info("Step3. Fetch Order by Market and ID Request")
-    request = trd.OrderByMarketAndIdRequest(
-        marketID=pytest.MrktID_Enacted,
-        orderID=ord_id)
+    request = trd.OrderByMarketAndIDRequest(
+        market_id=pytest.MrktID_Enacted,
+        order_id=ord_id)
     response = grpc_stub_trd_data.OrderByMarketAndID(request)
     order = json.loads(
         MessageToJson(response,
@@ -803,7 +802,7 @@ def test_OrdersByMarket(rp_logger,
     present.
     """
     rp_logger.info("Step1. Call OrdersByMarketRequest for single market")
-    request = trd.OrdersByMarketRequest(marketID=pytest.MrktID_Enacted)
+    request = trd.OrdersByMarketRequest(market_id=pytest.MrktID_Enacted)
     response = grpc_stub_trd_data.OrdersByMarket(request)
     jsons = json.loads(MessageToJson(response,
                                      including_default_value_fields=True))
@@ -918,7 +917,7 @@ def test_PartyById(grpc_stub_trd_data):
     """
     for trader in traders:
         request = trd.PartyByIDRequest(
-            partyID=conftest.walletsPubKeys[trader])
+            party_id=conftest.walletsPubKeys[trader])
         response = grpc_stub_trd_data.PartyByID(request)
         jsons = json.loads(
             MessageToJson(

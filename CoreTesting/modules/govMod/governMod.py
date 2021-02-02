@@ -897,21 +897,21 @@ def Exception_NewBuiltInAsset_Proposal(grpc_stub_trd,
 
                 )))
         if name:
-            request.proposal.newAsset.changes.builtinAsset.name = name
+            request.proposal.new_asset.changes.builtin_asset.name = name
         if sym:
-            request.proposal.newAsset.changes.builtinAsset.symbol = sym
+            request.proposal.new_asset.changes.builtin_asset.symbol = sym
         if totalSupply:
-            request.proposal.newAsset.changes. \
-                builtinAsset.totalSupply = totalSupply
+            request.proposal.new_asset.changes. \
+                builtin_asset.total_supply = totalSupply
         if decimals:
             try:
-                request.proposal.newAsset.changes.builtinAsset.decimals = \
+                request.proposal.new_asset.changes.builtin_asset.decimals = \
                     decimals
             except ValueError:
                 pass
         if maxDeposit:
-            request.proposal.newAsset.changes.builtinAsset. \
-                maxFaucetAmountMint = str(maxDeposit)
+            request.proposal.new_asset.changes.builtin_asset. \
+                max_faucet_amount_mint = str(maxDeposit)
         if ref:
             request.reference = ref
         with pytest.raises(ValueError) as e_info:
