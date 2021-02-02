@@ -1529,7 +1529,6 @@ def test_CancelCancelledPegged(CheckOrderOnStream, Pegged_Order_Submit,
     assert response.get('status') == conftest.statusDict['Cancelled']['Name']
 
 
-@pytest.mark.canc
 @pytest.mark.parametrize(
     'order_param',
     (
