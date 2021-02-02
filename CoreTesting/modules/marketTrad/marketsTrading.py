@@ -792,6 +792,8 @@ def CheckMrktDataStream(grpc_stub_trd_data):
 @pytest.fixture(scope='module')
 def MarketDepthStreamCheck():
     def _MarketDepthLoop(actdepth, expdepth):
+        print(actdepth)
+        print(expdepth)
         if actdepth.price \
                 == expdepth['price'] and \
                 actdepth.number_of_orders \
@@ -813,15 +815,15 @@ def MarketDepthStream(grpc_stub_trd_data, MarketDepthStreamCheck):
         blist = []
         try:
             for md in md_strm:
-                # print(md)
-                if hasattr(md, 'sell') and sdepth:
-                    for i in range(len(md.sell)):
+                print(md)
+                if hasattr(md.market_depth, 'sell') and sdepth:
+                    for i in range(len(md.market_depth.sell)):
                         slist.append(MarketDepthStreamCheck(
-                            md.sell[i], sdepth))
-                if hasattr(md, 'buy') and bdepth:
-                    for i in range(len(md.buy)):
+                            md.market_depth.sell[i], sdepth))
+                if hasattr(md.market_depth, 'buy') and bdepth:
+                    for i in range(len(md.market_depth.buy)):
                         blist.append(MarketDepthStreamCheck(
-                            md.buy[i], bdepth))
+                            md.market_depth.buy[i], bdepth))
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
                 if sdepth:
