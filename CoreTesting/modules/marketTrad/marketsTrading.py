@@ -11,38 +11,38 @@ from proto.api import (
 )
 
 
-@pytest.fixture(scope='module')
-def marginlevs_subscribe_req(grpc_stub_trd_data):
-    def _marginlevs_subscribe_req(market, pubKey):
-        margins_sub_req = trd.MarginLevelsSubscribeRequest(
-            marketID=market, partyID=pubKey)
+# @pytest.fixture(scope='module')
+# def marginlevs_subscribe_req(grpc_stub_trd_data):
+#     def _marginlevs_subscribe_req(market, pubKey):
+#         margins_sub_req = trd.MarginLevelsSubscribeRequest(
+#             marketID=market, partyID=pubKey)
+#
+#         return grpc_stub_trd_data.MarginLevelsSubscribe(
+#             margins_sub_req, timeout=5)
+#
+#     return _marginlevs_subscribe_req
+#
+#
+# @pytest.fixture(scope='module')
+# def positions_subscribe_req(grpc_stub_trd_data):
+#     def _positions_subscribe_req(pubKey):
+#         pos_sub_req = trd.PositionsSubscribeRequest(
+#             party_id=pubKey)
+#         return grpc_stub_trd_data.PositionsSubscribe(
+#             pos_sub_req, timeout=5)
+#
+#     return _positions_subscribe_req
 
-        return grpc_stub_trd_data.MarginLevelsSubscribe(
-            margins_sub_req, timeout=5)
 
-    return _marginlevs_subscribe_req
-
-
-@pytest.fixture(scope='module')
-def positions_subscribe_req(grpc_stub_trd_data):
-    def _positions_subscribe_req(pubKey):
-        pos_sub_req = trd.PositionsSubscribeRequest(
-            partyID=pubKey)
-        return grpc_stub_trd_data.PositionsSubscribe(
-            pos_sub_req, timeout=5)
-
-    return _positions_subscribe_req
-
-
-@pytest.fixture(scope='module')
-def trades_subscribe_req(grpc_stub_trd_data):
-    def _trades_subscribe_req(marketId, pubKey):
-        trd_sub_req = trd.TradesSubscribeRequest(
-            marketID=marketId, partyID=pubKey)
-        return grpc_stub_trd_data.TradesSubscribe(
-            trd_sub_req, timeout=14)
-
-    return _trades_subscribe_req
+# @pytest.fixture(scope='module')
+# def trades_subscribe_req(grpc_stub_trd_data):
+#     def _trades_subscribe_req(marketId, pubKey):
+#         trd_sub_req = trd.TradesSubscribeRequest(
+#             marketID=marketId, partyID=pubKey)
+#         return grpc_stub_trd_data.TradesSubscribe(
+#             trd_sub_req, timeout=14)
+#
+#     return _trades_subscribe_req
 
 
 @pytest.fixture(scope='module')
@@ -55,7 +55,7 @@ def CheckSubMarginLevels():
                            collRelLev=None):
         for lev in marglevs:
             initm = maintm = srchlev = collev = False
-            print(lev)
+            # print(lev)
             if lev.margin_levels.asset == asset:
                 if initMargin:
                     if int(lev.margin_levels.initial_margin) == initMargin:
@@ -85,28 +85,28 @@ def CheckSubMarginLevels():
 
     return _CheckMarginLevels
 
-
-@pytest.fixture(scope='module')
-def CheckMarginLevels(grpc_stub_trd_data):
-    def _CheckMarginLevels(market, pubKey, asset, initMargin):
-        margin_lev_req = trd.MarginLevelsRequest(
-            marketID=market,
-            partyID=pubKey)
-
-        resp = grpc_stub_trd_data.MarginLevels(
-            margin_lev_req)
-        jsons = json.loads(
-            MessageToJson(resp, including_default_value_fields=True))
-        # print(dir(lev))
-        print(jsons)
-        checked = False
-        for i in range(0, len(jsons['marginLevels'])):
-            if jsons['marginLevels'][i]['asset'] == asset:
-                assert jsons['marginLevels'][i]['initialMargin'] == initMargin
-                checked = True
-        assert checked, "Margin levels not found"
-
-    return _CheckMarginLevels
+#
+# @pytest.fixture(scope='module')
+# def CheckMarginLevels(grpc_stub_trd_data):
+#     def _CheckMarginLevels(market, pubKey, asset, initMargin):
+#         margin_lev_req = trd.MarginLevelsRequest(
+#             marketID=market,
+#             partyID=pubKey)
+#
+#         resp = grpc_stub_trd_data.MarginLevels(
+#             margin_lev_req)
+#         jsons = json.loads(
+#             MessageToJson(resp, including_default_value_fields=True))
+#         # print(dir(lev))
+#         # print(jsons)
+#         checked = False
+#         for i in range(0, len(jsons['marginLevels'])):
+#             if jsons['marginLevels'][i]['asset'] == asset:
+#              assert jsons['marginLevels'][i]['initialMargin'] == initMargin
+#                 checked = True
+#         assert checked, "Margin levels not found"
+#
+#     return _CheckMarginLevels
 
 
 @pytest.fixture(scope='module')
@@ -189,7 +189,7 @@ def CheckTradeByOrderId(grpc_stub_trd_data):
         request = trd.TradesByOrderRequest(order_id=orderId)
         try:
             response = grpc_stub_trd_data.TradesByOrder(request)
-            print(response)
+            # print(response)
         except grpc.RpcError as e:
             assert False, str(e)
         jsons = json.loads(MessageToJson(response,
@@ -229,7 +229,7 @@ def TradeStreamCheck():
                           smkrFee=None,
                           sinfraFee=None,
                           sliqFee=None):
-        print(trade)
+        # print(trade)
         if buyer:
             assert conftest.walletsPubKeys[buyer] == trade.buyer
         if seller:
@@ -590,7 +590,7 @@ def AssertPositions(grpc_stub_trd_data):
                          realisedPnL=None,
                          unrealisedPnL=None):
         for pos in stream:
-            print('Position is: ', pos)
+            # print('Position is: ', pos)
             if openVol:
                 assert pos.position.open_volume == int(openVol)
             if avgEntryPrc:
@@ -724,7 +724,7 @@ def CheckMrktDataStream(grpc_stub_trd_data):
                         ):
         try:
             for md in stream:
-                print('MData is: ', md)
+                # print('MData is: ', md)
                 events = md.events
                 for event in events:
                     numchecks = checks = 0
@@ -795,7 +795,7 @@ def MarketDepthStreamCheck():
         if actdepth.price \
                 == expdepth['price'] and \
                 actdepth.numberOfOrders \
-                == expdepth['numberOfOrders'] and \
+                == expdepth['number_of_orders'] and \
                 actdepth.volume \
                 == expdepth['volume']:
             return True
@@ -813,11 +813,12 @@ def MarketDepthStream(grpc_stub_trd_data, MarketDepthStreamCheck):
         blist = []
         try:
             for md in md_strm:
-                if md.sell and sdepth:
+                print(md)
+                if hasattr(md, 'sell') and sdepth:
                     for i in range(len(md.sell)):
                         slist.append(MarketDepthStreamCheck(
                             md.sell[i], sdepth))
-                if md.buy and bdepth:
+                if hasattr(md, 'buy') and bdepth:
                     for i in range(len(md.buy)):
                         blist.append(MarketDepthStreamCheck(
                             md.buy[i], bdepth))
