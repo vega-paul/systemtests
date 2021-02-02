@@ -794,8 +794,8 @@ def MarketDepthStreamCheck():
     def _MarketDepthLoop(actdepth, expdepth):
         if actdepth.price \
                 == expdepth['price'] and \
-                actdepth.numberOfOrders \
-                == expdepth['number_of_orders'] and \
+                actdepth.number_of_orders \
+                == expdepth['numberOfOrders'] and \
                 actdepth.volume \
                 == expdepth['volume']:
             return True
@@ -813,7 +813,7 @@ def MarketDepthStream(grpc_stub_trd_data, MarketDepthStreamCheck):
         blist = []
         try:
             for md in md_strm:
-                print(md)
+                # print(md)
                 if hasattr(md, 'sell') and sdepth:
                     for i in range(len(md.sell)):
                         slist.append(MarketDepthStreamCheck(
