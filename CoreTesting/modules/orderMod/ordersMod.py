@@ -697,7 +697,7 @@ def Get_Order_ByRef(grpc_stub_trd_data):
             jsons = json.loads(
                 MessageToJson(
                     response, including_default_value_fields=True))
-            print(jsons)
+            # print(jsons)
             return jsons.get('order')
         except grpc.RpcError as e:
             with pytest.raises(ValueError) as e_info:
@@ -980,11 +980,11 @@ def LiqProvisionSubmission(grpc_stub_trd, wallet_sign_submit_tnx):
                          ):
         req = trd.PrepareLiquidityProvisionRequest(
             submission=vega.LiquidityProvisionSubmission(
-                marketID=marketId,
-                commitmentAmount=commitAmt,
+                market_id=marketId,
+                commitment_amount=commitAmt,
                 fee=fee,
-                Sells=sells,
-                Buys=buys
+                sells=sells,
+                buys=buys
             ))
         try:
             response = grpc_stub_trd.PrepareLiquidityProvision(req)
