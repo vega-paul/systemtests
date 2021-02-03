@@ -30,7 +30,7 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
               GetNewMarketIdFromPropStream, grpc_stub_trd_data,
               Vote_Proposal_Chain_Submission,
               Vote_Registered_Proposal,
-              CheckFinalProposalState):
+              CheckFinalProposalState, ProvideLiquidity):
     @pytest.mark.asyncio
     async def _NewMarket(proposer, voter, assetId=None,
                          closeTimeOffset=10,
@@ -39,7 +39,7 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
                          r=0.016, sgm=1.5, mu=0,
                          voteVal='Y', state='Enacted', horizon=None,
                          probability=None, auctExt=None, ebustmout=None,
-                         maturity=None):
+                         maturity=None, liqProv=None):
         evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
                           events.BusEventType.BUS_EVENT_TYPE_VOTE]
         if ebustmout:
@@ -89,6 +89,12 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
             state='Open')
         if state == 'Open':
             return prop_id
+        if liqProv:
+            ProvideLiquidity(marketId=prop_id, trader=liqProv.get('provider'),
+                             commitment=liqProv.get('commitment'),
+                             fee=liqProv.get('fee'),
+                             buyshape=liqProv.get('bshape'),
+                             sellshape=liqProv.get('shape'))
         assert Vote_Proposal_Chain_Submission(None,
                                               trader=voter,
                                               propID=prop_id,
