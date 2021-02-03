@@ -1449,7 +1449,7 @@ async def test_Amend_Pegged_InvalidExpiry_Active(
     """
     Pegged orders is Active.
     User Amends expiryAt field so that the order
-    is Cancelled.
+    is Expired.
     """
     if order_param[3] == 'GTT':
         expireAt = 60
@@ -1510,18 +1510,6 @@ async def test_Amend_Pegged_InvalidExpiry_Active(
                               pegOrdOff=order_param[5],
                               ordtype='Limit',
                               ) is not None
-    # time.sleep(3)
-    # order = Get_Order_ById(ord_id)
-    # Verify_Order(order, marketId=pytest.MrktID_Enacted,
-    #              partyId=order_param[2],
-    #              size=order_param[0],
-    #              side=order_param[1],
-    #              price=expectedPrice,
-    #              status='Cancelled',
-    #              expiresAt=newExpireTime,
-    #              tif=order_param[3],
-    #              kind='Limit',
-    #              )
 
 
 def test_GetNonExistOrderVersion(CheckOrderOnStream,
@@ -1557,7 +1545,7 @@ def test_GetNonExistOrderVersion(CheckOrderOnStream,
     assert 'order not found' in order
 
 
-@pytest.mark.skip(reason="crashes core in proto lint")
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2900")
 @pytest.mark.parametrize("order_param", [
     (100, 'Buy', traders[2], 'GTC', 'midPrice', -15,
      'staticMidPrice')
@@ -1576,6 +1564,7 @@ async def test_Amend_Pegged_FailPrice_Active(
     User attempts to amend price, size and TiF of the order.
     Order cannot be amended.
     """
+
     ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[6]))
     print(ref)
     if ref < 20:
@@ -1598,6 +1587,56 @@ async def test_Amend_Pegged_FailPrice_Active(
         ref = int(GetMarketData(pytest.MrktID_Enacted,
                                 marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
+    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=100,
+                               side=order_param[1],
+                               trader=traders[2],
+                               tforce='GTT',
+                               pegRef=order_param[4],
+                               expireInSecs=60,
+                               pegOffset=-15,
+                               )
+    ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                                trader=traders[2],
+                                size=100,
+                                side=order_param[1],
+                                price=expectedPrice, status='Active',
+                                ordRef=oref,
+                                tforce='GTT',
+                                ordtype='Limit')
+    time.sleep(8)
+    newExpireTime = AddSubVegaTime(-5)
+    Amend_Order(market=pytest.MrktID_Enacted,
+                trader=traders[2],
+                orderId=ord_id,
+                expireInSecs=newExpireTime
+                )
+    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=100,
+                               side='Sell',
+                               trader=traders[1],
+                               tforce='GTT',
+                               pegRef='bestOfferPrice',
+                               expireInSecs=60,
+                               pegOffset=10,
+                               )
+    ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                                trader=traders[1],
+                                size=100,
+                                side='Sell',
+                                price=1025, status='Active',
+                                ordRef=oref,
+                                tforce='GTT',
+                                ordtype='Limit')
+    time.sleep(8)
+    newExpireTime = AddSubVegaTime(-5)
+    Amend_Order(market=pytest.MrktID_Enacted,
+                trader=traders[1],
+                orderId=ord_id,
+                expireInSecs=newExpireTime
+                )
+    time.sleep(3)
+    ######
     oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
                                size=order_param[0],
                                side=order_param[1],

@@ -18,12 +18,11 @@ for n in range(8):
     traders.append(conftest.stringRand(10))
 
 
-def pytest_namespace():
-    return {'AssetID_Enacted': None,
-            'MrktID_Enacted': None,
-            'MrktID_1_Enacted': None,
-            'ProposalID_Enacted': None
-            }
+def pytest_configure():
+    pytest.AssetID_Enacted = None,
+    pytest.MrktID_Enacted = None,
+    pytest.MrktID_1_Enacted = None,
+    pytest.ProposalID_Enacted = None
 
 
 @pytest.fixture(scope='module')
@@ -32,21 +31,6 @@ def event_loop():
     asyncio.set_event_loop(loop)
     yield loop
     loop.close()
-
-
-#
-# def party_proposals_sub(pubKey, grpc_stub_trd_data):
-#     pprop_sub_req = trd.ObservePartyProposalsRequest(
-#         partyID=pubKey)
-#     return grpc_stub_trd_data.ObservePartyProposals(
-#         pprop_sub_req, timeout=50)
-#
-#
-# def party_votes_sub(pubKey, grpc_stub_trd_data):
-#     votes_sub_req = trd.ObservePartyVotesRequest(
-#         partyID=pubKey)
-#     return grpc_stub_trd_data.ObservePartyVotes(
-#         votes_sub_req, timeout=10)
 
 
 @pytest.fixture(scope='module', autouse=True)
@@ -540,12 +524,15 @@ def test_CancelIncorrectPartyId(Limit_Order_Submit,
 
 
 def test_CheckPositionsAccountsForCancelledOrders(grpc_stub_trd_data):
+    """
+    Checks that the positions and
+    """
     request = trd.PositionsByPartyRequest(
         party_id=conftest.walletsPubKeys[traders[5]])
     response = grpc_stub_trd_data.PositionsByParty(request)
     jsons = json.loads(MessageToJson(response,
                                      including_default_value_fields=True))
-    print(jsons)
+    # print(jsons)
     assert (abs(int(jsons['positions'][0]['openVolume'])) == 0)
     assert (abs(int(jsons['positions'][0]['unrealisedPnl'])) == 0)
     assert (abs(int(jsons['positions'][0]['realisedPnl'])) == 0)
@@ -557,12 +544,12 @@ def test_CheckPositionsAccountsForCancelledOrders(grpc_stub_trd_data):
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
         i = 0
-        print(jsons['accounts'])
+        # print(jsons['accounts'])
         for i in range(0, len(jsons['accounts'])):
             if 'type' in jsons['accounts'][i]:
                 if jsons['accounts'][i]['type'] == 'GENERAL' and (
-                        jsons['accounts'][i]['asset'] == 'BTC'
-                        or jsons['accounts'][i]['asset'] == 'VUSD'):
+                        jsons['accounts'][i]['asset']
+                        == pytest.AssetID_Enacted):
                     assert tradersBTCBal[traders[5]] == \
                            int(jsons['accounts'][i]['balance'])
                 elif jsons['accounts'][i]['type'] == 'MARGIN':
@@ -597,9 +584,9 @@ def test_CancelNoPubKey(Limit_Order_Submit,
                                  orderId=ordId, errMsg="cancel order failure")
 
 
-def test_CancelEmptyMarket(Limit_Order_Submit,
-                           CheckOrderOnStream,
-                           Exception_Order_Cancellation):
+def test_CancelNoMarketId(Limit_Order_Submit,
+                          CheckOrderOnStream,
+                          Exception_Order_Cancellation):
     """
     Unable to Cancel order if Market ID not specified.
     """
@@ -652,7 +639,6 @@ def test_CancelOrderIdExtra(Limit_Order_Submit,
                  orderId=ordId + conftest.stringRand(10))
     time.sleep(3)
     order = Get_Order_ById(ordId)
-    print(order)
     Verify_Order(order, id=ordId,
                  marketId=pytest.MrktID_Enacted,
                  partyId=traders[0],
@@ -1592,3 +1578,23 @@ async def test_CancelFullyFilledPeggedOrder(
     time.sleep(3)
     response = Get_Order_ById(ordId)
     assert response.get('status') == conftest.statusDict['Filled']['Name']
+
+
+def test_CancelPartyMarketNoOrders(
+        Limit_Order_Submit,
+        GetOrdersByParty,
+        Cancel_Order, GetOrdersByMarket):
+    """
+    Party cancels all of the orders for the Market
+    on which it doesn't have any orders.
+    """
+
+    Cancel_Order(market=pytest.MrktID_1_Enacted, trader=traders[-1])
+    time.sleep(4)
+    morders = GetOrdersByMarket(pytest.MrktID_1_Enacted)
+    for i in range(len(morders['orders'])):
+        assert not morders['orders'][i]['partyId'] == \
+            conftest.walletsPubKeys[traders[-1]], \
+            f"Not expected but found order: {morders['orders'][i]}" \
+            f" for party:" \
+            f" {conftest.walletsPubKeys[traders[-1]]}"

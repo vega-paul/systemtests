@@ -37,6 +37,9 @@ tradersTokenBal = {}
 _executor = ThreadPoolExecutor(200)
 
 traders = ['pt_1', 'pt_2', 'pt_3', 'pt_4', 'pt_5', 'pt_6']
+users = []
+for n in range(5):
+    users.append(conftest.stringRand(10))
 
 
 @pytest.fixture(scope='module', autouse=True)
@@ -87,7 +90,7 @@ def createWallets_topUpAccounts(grpc_stub_trd,
 smalltraders = ['pt_7', 'pt_8', 'pt_9', 'pt_10', 'pt_11', 'pt_12']
 
 
-@pytest.fixture(scope='module', autouse=True)
+# @pytest.fixture(scope='module', autouse=True)
 def setup_SmallerTokenAccounts(grpc_stub_trd,
                                wallet_create_auth,
                                GetAccBalance,
@@ -134,7 +137,7 @@ def setup_SmallerTokenAccounts(grpc_stub_trd,
 mediumtraders = ['pt_13', 'pt_14', 'pt_15', 'pt_16', 'pt_17', 'pt_18']
 
 
-@pytest.fixture(scope='module', autouse=True)
+# @pytest.fixture(scope='module', autouse=True)
 def setup_MediumTokenAccounts(grpc_stub_trd,
                               wallet_create_auth,
                               GetAccBalance,
@@ -166,19 +169,6 @@ def setup_MediumTokenAccounts(grpc_stub_trd,
         )
 
         print(trader, " - ", conftest.walletsPubKeys[trader])
-
-    print(tradersTokenBal)
-
-
-@pytest.fixture(scope='module')
-def party_prop_sub(grpc_stub_trd_data):
-    def _party_prop(pKey):
-        pprop_sub_req = trd.ObservePartyProposalsRequest(
-            partyID=pKey)
-        return grpc_stub_trd_data.ObservePartyProposals(
-            pprop_sub_req, timeout=40)
-
-    return _party_prop
 
 
 @pytest.fixture(scope='module')
@@ -741,7 +731,7 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
     resp = grpc_stub_trd_data.GetProposals(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
-    print(jsons)
+    # print(jsons)
     assert len(jsons['data']) > 0
 
 
@@ -2340,6 +2330,303 @@ async def test_WithdrawYesVoteFundsDuringVote(
         ref=ref,
         state='Enacted',
         partyId='pt_16') is not None
+
+
+@pytest.mark.parametrize(
+    'order_param',
+    (
+            [20, 'Sell', 'pt_2', 'GTC',
+             'bestOfferPrice', 3000, 'bestStaticOfferPrice'],
+    ),
+    indirect=True
+)
+@pytest.mark.asyncio
+async def test_ExpiredMarketSubmitOrders(
+        rp_logger,
+        grpc_stub_trd_data, Cancel_Order,
+        NewMarket_Proposal_Chain_Submission,
+        Vote_Proposal_Chain_Submission,
+        Vote_Registered_Proposal, order_param,
+        GetNewMarketIdFromPropStream,
+        Get_Order_ById, DepositAsset, Limit_Order_Submit,
+        Pegged_Order_Submit, CheckOrderOnStream
+):
+    """
+    New Market is proposed and Enacted.
+    Market expires in 60 secs after which trader
+    - submits both Limit and Pegged order which
+    are Rejected.
+    - votes Y for the expired market.
+    - cancels Rejected Pegged order
+    """
+    DepositAsset(partyId='pt_2',
+                 pubKey=conftest.walletsPubKeys['pt_2'],
+                 assetId=pytest.AssetID_Enacted,
+                 amount=1000000)
+    ref = conftest.stringRand(15)
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
+                      events.BusEventType.BUS_EVENT_TYPE_VOTE]
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    now = datetime.datetime.now()
+    t = now + datetime.timedelta(seconds=60)
+    maturity = datetime.datetime.strftime(t, fmt)
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList)
+    rp_logger.info("Step1. Submit new Market proposal")
+    NewMarket_Proposal_Chain_Submission(
+        trader='pt_1',
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=10,
+        enactTimeOffSec=12,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='USD',
+        f_maturity=maturity,
+        f_asset=pytest.AssetID_Enacted,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5
+    )
+    # time.sleep(3)
+    rp_logger.info("Step2. Check proposal state changed"
+                   "to Open")
+    prop_id = GetNewMarketIdFromPropStream(
+        stream=ebus,
+        ref=ref,
+        state='Open')
+    rp_logger.info("Step3. Succesfully Vote Y for the"
+                   "proposal")
+    assert Vote_Proposal_Chain_Submission(None,
+                                          trader='pt_2',
+                                          propID=prop_id,
+                                          voteYN='Y')
+    assert Vote_Registered_Proposal(ebus,
+                                    trader='pt_2',
+                                    propID=prop_id,
+                                    voteYN='Y')
+    rp_logger.info("Step3. Check that proposal is"
+                   " in state Enacted")
+    assert GetNewMarketIdFromPropStream(
+        stream=ebus,
+        ref=ref,
+        state='Enacted') is not None
+    oref = Pegged_Order_Submit(market=prop_id,
+                               size=order_param[0],
+                               side=order_param[1],
+                               trader=order_param[2],
+                               tforce=order_param[3],
+                               pegRef=order_param[4],
+                               pegOffset=order_param[5],
+                               )
+    opeg = CheckOrderOnStream(market=prop_id,
+                              trader=order_param[2],
+                              size=order_param[0],
+                              side=order_param[1],
+                              status='Parked',
+                              ordRef=oref,
+                              tforce=order_param[3],
+                              ordtype='Limit'
+                              )
+    ordref = Limit_Order_Submit(market=prop_id,
+                                size=10,
+                                price=9000,
+                                side='Sell',
+                                trader='pt_2',
+                                tforce='GTC')
+    assert CheckOrderOnStream(market=prop_id,
+                              trader='pt_2',
+                              size=10,
+                              price=9000, status='Active',
+                              ordRef=ordref,
+                              tforce='GTC',
+                              ordtype='Limit') is not None
+    time.sleep(50)
+    ord_ref_1 = Limit_Order_Submit(market=prop_id,
+                                   size=10,
+                                   price=9000,
+                                   side='Buy',
+                                   trader='pt_2',
+                                   tforce='GTC')
+    assert CheckOrderOnStream(market=prop_id,
+                              trader='pt_2',
+                              size=10,
+                              price=9000, status='Rejected',
+                              ordRef=ord_ref_1,
+                              tforce='GTC',
+                              reason='InvalidMarketId',
+                              ordtype='Limit') is not None
+    oref = Pegged_Order_Submit(market=prop_id,
+                               size=order_param[0],
+                               side=order_param[1],
+                               trader=order_param[2],
+                               tforce=order_param[3],
+                               pegRef=order_param[4],
+                               pegOffset=order_param[5],
+                               )
+    ordId = CheckOrderOnStream(market=prop_id,
+                               trader=order_param[2],
+                               size=order_param[0],
+                               side=order_param[1],
+                               status='Rejected',
+                               ordRef=oref,
+                               tforce=order_param[3],
+                               ordtype='Limit',
+                               reason='InvalidMarketId',
+                               )
+    Cancel_Order(market=prop_id,
+                 trader=order_param[2], orderId=opeg)
+    time.sleep(3)
+    response = Get_Order_ById(opeg)
+    assert response.get('status') == conftest.statusDict['Active']['Name']
+    Cancel_Order(market=prop_id,
+                 trader=order_param[2], orderId=ordId)
+    time.sleep(3)
+    response = Get_Order_ById(ordId)
+    assert response.get('status') == conftest.statusDict['Rejected']['Name']
+    assert Vote_Proposal_Chain_Submission(None,
+                                          trader='pt_2',
+                                          propID=prop_id,
+                                          voteYN='Y')
+
+
+@pytest.mark.skip(reason="waiting for the implementation in Core")
+@pytest.mark.asyncio
+async def test_CloseOutMarketExpire(
+        Limit_Order_Submit,
+        CheckTradesForParty,
+        CheckPositionsForParty,
+        grpc_stub_trd_data,
+        CheckTraderAcctBal, EBusGetAllEvents,
+        AssertLastTrade, wallet_create_auth,
+        GetTxfrBalListFromEBus, NewMarket,
+        CheckMarketData, CheckMarketAcctBal,
+        CheckNetworkOrder, DepositAsset):
+    """
+    Trader has been closed out ad shortly after
+    the market expires.
+    There are funds in the Insurance pool account.
+    """
+    ruser_4 = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_4, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_4] = pubKey
+    DepositAsset(partyId=ruser_4,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=500000)
+    ruser_5 = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_5, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_5] = pubKey
+    DepositAsset(partyId=ruser_5,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=100)
+    ruser_6 = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_6, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_6] = pubKey
+    DepositAsset(partyId=ruser_6,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=100000000)
+    ruser_10 = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_10, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_10] = pubKey
+    DepositAsset(partyId=ruser_10,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=10000000)
+    ruser_11 = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_11, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_11] = pubKey
+    DepositAsset(partyId=ruser_11,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=10000000)
+    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
+                      events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
+                      conftest.busEventTypeDict.get('Trade')['Val'],
+                      events.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED]
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    now = datetime.datetime.now()
+    t = now + datetime.timedelta(seconds=60)
+    fmaturity = datetime.datetime.strftime(t, fmt)
+    marketId = await NewMarket(
+        proposer=traders[1], voter=traders[2],
+        assetId=pytest.AssetID_Enacted, maturity=fmaturity)
+
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList)
+    Limit_Order_Submit(market=marketId,
+                       size=5,
+                       price=20,
+                       side='Buy',
+                       trader=ruser_10,
+                       tforce='GTT',
+                       expireInSecs=120)
+    Limit_Order_Submit(
+        market=marketId,
+        size=5,
+        price=20,
+        side='Sell',
+        trader=ruser_11,
+        tforce='GTT',
+        expireInSecs=120)
+    for i in range(0, 2):
+        Limit_Order_Submit(market=marketId,
+                           size=2,
+                           price=50,
+                           side='Sell',
+                           trader=ruser_10,
+                           tforce='GTC')
+    for i in range(0, 2):
+        Limit_Order_Submit(market=marketId,
+                           size=2,
+                           price=20,
+                           side='Sell',
+                           trader=ruser_5,
+                           tforce='GTC')
+        Limit_Order_Submit(market=marketId,
+                           size=2,
+                           price=20,
+                           side='Buy',
+                           trader=ruser_4,
+                           tforce='GTC')
+
+    time.sleep(5)
+    assert CheckTradesForParty(partyId=ruser_10,
+                               direction='buyer',
+                               nettradeType='CloseOutGood'
+                               ) == 2
+    assert CheckTradesForParty(partyId=ruser_5,
+                               direction='seller',
+                               nettradeType='CloseOutBad'
+                               ) == 1
+    CheckNetworkOrder(partyId=ruser_5, side='Buy')
+    CheckPositionsForParty(ruser_5, openVolume=0, unrealisedPNL=0,
+                           realisedPNL=-102, averageEntryPrice=0)
+    CheckTraderAcctBal(ruser_5, pytest.AssetID_Enacted,
+                       'General', 0)
+    CheckMarketAcctBal(marketId=marketId,
+                       acctype='Insurance',
+                       asset=pytest.AssetID_Enacted,
+                       balance='38')
+    # AssertMarkPrice( pytest.MrktID_Enacted, '20')
+    AssertLastTrade(marketId=marketId,
+                    price='50',
+                    buyer=ruser_5,
+                    seller='network',
+                    size='4')
+    allEvents = EBusGetAllEvents(ebus)
+    # print(allEvents)
+    txfrList = GetTxfrBalListFromEBus(
+        allEvents,
+        fromAcct=conftest.walletsPubKeys[ruser_5],
+        toAcct=conftest.walletsPubKeys[ruser_5])
+    assert (conftest.txferTypeDict.get('Confiscated')['Name'], 38) in txfrList
 
 
 def test_graphQl_CheckMetaData():

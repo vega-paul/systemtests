@@ -6,6 +6,7 @@ import os
 import pytest
 import random
 import time
+import datetime
 from proto import (
     events_pb2 as events
 )
@@ -37,8 +38,8 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
                          ravp=0.001,
                          r=0.016, sgm=1.5, mu=0,
                          voteVal='Y', state='Enacted', horizon=None,
-                         probability=None, auctExt=None, ebustmout=None
-                         ):
+                         probability=None, auctExt=None, ebustmout=None,
+                         maturity=None):
         evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
                           events.BusEventType.BUS_EVENT_TYPE_VOTE]
         if ebustmout:
@@ -48,6 +49,11 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
             ebus = await conftest.events_bus_sub(
                 grpc_stub_trd_data, evtBusTypeList)
         ref = conftest.stringRand(15)
+        if maturity is None:
+            fmt = "%Y-%m-%dT%H:%M:%SZ"
+            now = datetime.datetime.now()
+            t = now + datetime.timedelta(seconds=(86400*90))
+            maturity = datetime.datetime.strftime(t, fmt)
         print("New Market Proposal - Reference: {}".format(ref))
         NewMarket_Proposal_Chain_Submission(
             trader=proposer,
@@ -56,11 +62,11 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
             closeTimeOffSec=closeTimeOffset,
             enactTimeOffSec=enactTimeOffset,
             validTimeOffSec=validTimeOffset,
-            ins_code='CRYPTO:VEGA CORE',
+            ins_code='CRYPTO:VEGA CORE SYS TEST',
             ins_name='Futures System-Tests Market',
             ins_base='GBP',
             ins_quote='USD',
-            f_maturity='2021-12-30T22:59:59Z',
+            f_maturity=maturity,
             f_asset=assetId,
             rmod_ravp=ravp,
             rmod_tau=0.00011407711613050422,
