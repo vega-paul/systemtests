@@ -792,8 +792,6 @@ def CheckMrktDataStream(grpc_stub_trd_data):
 @pytest.fixture(scope='module')
 def MarketDepthStreamCheck():
     def _MarketDepthLoop(actdepth, expdepth):
-        print(actdepth)
-        print(expdepth)
         if actdepth.price \
                 == expdepth['price'] and \
                 actdepth.number_of_orders \
@@ -840,9 +838,12 @@ def MarketDepthStream(grpc_stub_trd_data, MarketDepthStreamCheck):
 def GetLiqProvOrders(grpc_stub_trd_data):
     def _GetLiqProvOrders(partyId=None, marketId=None):
         try:
-            request = trd.LiquidityProvisionsRequest(
-                market=marketId,
-                party=partyId)
+            if partyId in conftest.walletsPubKeys:
+                request = trd.LiquidityProvisionsRequest(
+                    market=marketId,
+                    party=conftest.walletsPubKeys[partyId])
+            else:
+                assert False, "party not found in the list"
         except Exception as e:
             print(str(e))
             return str(e)

@@ -162,7 +162,6 @@ async def test_TargetStake(
     assert mdata['marketData']['targetStake'] == '4089.085612947789'
 
 
-@pytest.mark.lm
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
      -2000, 'bestStaticBidPrice',
