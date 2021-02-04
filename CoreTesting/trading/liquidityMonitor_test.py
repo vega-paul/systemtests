@@ -162,8 +162,7 @@ async def test_TargetStake(
     assert mdata['marketData']['targetStake'] == '4089.085612947789'
 
 
-# WIP
-@pytest.mark.skip
+@pytest.mark.lm
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
      -2000, 'bestStaticBidPrice',
@@ -172,7 +171,7 @@ async def test_TargetStake(
 ],
                          indirect=True)
 @pytest.mark.asyncio
-async def test_BasicProvideLiquidity(
+async def test_ProvideLiquidityOpenAuctionOnly(
         grpc_stub_trd_data, order_param,
         CheckOrderOnStream, GetTxfrBalListFromEBus,
         Limit_Order_Submit, Pegged_Order_Submit, MarketDepthStream,
@@ -181,7 +180,7 @@ async def test_BasicProvideLiquidity(
         WaitMarkPriceUpdate, ProvideLiquidity, GetLiqProvOrders
 ):
     """
-    Basic test for Liquidity Provision.
+    Liquidity is provided during an Opening Auction only.
     """
     evtBusTypeList = [
         conftest.busEventTypeDict.get('Auction')['Val'],
@@ -228,28 +227,28 @@ async def test_BasicProvideLiquidity(
                        size=10,
                        price=5500,
                        side=order_param[1],
-                       trader=traders[2],
+                       trader=traders[3],
                        tforce='GFA',
                        )
     Limit_Order_Submit(market=newMarketId,
                        size=100,
                        price=5000,
                        side='Sell',
-                       trader=traders[2],
+                       trader=traders[4],
                        tforce='GTC',
                        )
     Limit_Order_Submit(market=newMarketId,
                        size=100,
                        price=3500,
                        side='Buy',
-                       trader=traders[0],
+                       trader=traders[3],
                        tforce='GTC',
                        )
     Limit_Order_Submit(market=newMarketId,
                        size=100,
                        price=8500,
                        side='Buy',
-                       trader=traders[0],
+                       trader=traders[4],
                        tforce='GTC',
                        )
     Pegged_Order_Submit(market=newMarketId,
@@ -269,21 +268,12 @@ async def test_BasicProvideLiquidity(
                         pegOffset=order_param[12],
                         )
     MarketDepthStream(mdstrm)
-    # bshape = [[10, 'bestBidPrice', -1000],
-    #           [13, 'midPrice', -1500]]
-    # sshape = []
-    # sshape = [[10, 'bestOfferPrice', 2000],
-    #            [13, 'bestOfferPrice', 1000]]
-    # ProvideLiquidity(marketId=newMarketId, trader=traders[2],
-    #                  commitment=1000000, fee='0.01', buyshape=bshape,
-    #                  sellshape=sshape)
     assert EBusCheckAuctionEnd(ebus, marketId=newMarketId) is True
 
     lp = GetLiqProvOrders(partyId=traders[2], marketId=newMarketId)
     print(lp)
 
 
-@pytest.mark.lm
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
      -2000, 'bestStaticBidPrice',
@@ -302,6 +292,8 @@ async def test_ProvideLiquidityInContTrading(
 ):
     """
     Provides Liquidity in both OpenAuction and Cont. trading.
+    Liquidity provided in Cont. trading replaces the liq.
+    from Opening Auction.
     """
     evtBusTypeList = [
         conftest.busEventTypeDict.get('Auction')['Val'],
@@ -399,6 +391,7 @@ async def test_ProvideLiquidityInContTrading(
                      commitment=200000, fee='0.01', buyshape=bshape,
                      sellshape=sshape)
 
+    time.sleep(6)
     lp = GetLiqProvOrders(partyId=traders[2], marketId=newMarketId)
     print(lp)
 
