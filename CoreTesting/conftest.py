@@ -627,7 +627,7 @@ busEventTypeDict = {
     'Withdrawal': {'Val': events.BusEventType.BUS_EVENT_TYPE_WITHDRAWAL,
                    'Name': events.BusEventType.Name(
                        events.BUS_EVENT_TYPE_WITHDRAWAL
-                   )},
+                   )}
 }
 
 
