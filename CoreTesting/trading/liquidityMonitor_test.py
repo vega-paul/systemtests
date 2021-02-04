@@ -268,11 +268,11 @@ async def test_ProvideLiquidityOpenAuctionOnly(
                         )
     MarketDepthStream(mdstrm)
     assert EBusCheckAuctionEnd(ebus, marketId=newMarketId) is True
-
     lp = GetLiqProvOrders(partyId=traders[2], marketId=newMarketId)
     print(lp)
 
 
+@pytest.mark.lm
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
      -2000, 'bestStaticBidPrice',
@@ -304,7 +304,7 @@ async def test_ProvideLiquidityInContTrading(
             'LiqProvision')['Val'],
         conftest.busEventTypeDict.get('Txfer')['Val']]
     ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=45)
+        grpc_stub_trd_data, evtBusTypeList, tmout=25)
 
     liqProvDict = dict()
     liqProvDict['provider'] = traders[2]
@@ -315,7 +315,7 @@ async def test_ProvideLiquidityInContTrading(
     newMarketId = await NewMarket(
         proposer=traders[2], voter=traders[2],
         assetId=pytest.AssetID_Enacted, sgm=2.0,
-        enactTimeOffset=40, state='Passed',
+        enactTimeOffset=20, state='Passed',
         liqProv=liqProvDict)
     mdstrm = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
@@ -382,17 +382,20 @@ async def test_ProvideLiquidityInContTrading(
                         )
     MarketDepthStream(mdstrm)
     assert EBusCheckAuctionEnd(ebus, marketId=newMarketId) is True
+    CheckMarketData(marketId=newMarketId, state='Continuous')
     bshape = [[10, 'bestBidPrice', -1000],
               [13, 'midPrice', -1500]]
     sshape = [[10, 'bestOfferPrice', 2000],
               [13, 'bestOfferPrice', 1000]]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=4)
     ProvideLiquidity(marketId=newMarketId, trader=traders[2],
                      commitment=200000, fee='0.01', buyshape=bshape,
                      sellshape=sshape)
-
-    time.sleep(6)
     lp = GetLiqProvOrders(partyId=traders[2], marketId=newMarketId)
     print(lp)
+    # allevts = EBusGetAllEvents(ebus)
+    # print(allevts)
 
 
 @pytest.mark.parametrize("order_param", [
@@ -535,7 +538,6 @@ async def test_NegativeFee(
         enactTimeOffset=20, state='Passed',
         liqProv=liqProvDict)
     assert EBusCheckAuctionEnd(auct_ebus, marketId=newMarketId) is True
-
     lp = GetLiqProvOrders(partyId=traders[2], marketId=newMarketId)
     print(lp)
 
@@ -598,7 +600,7 @@ async def test_InvalidShape(
 ],
                          indirect=True)
 @pytest.mark.asyncio
-async def test_LargeProporationTooLarge(
+async def test_LargeProportion(
         grpc_stub_trd_data, order_param,
         CheckOrderOnStream, GetTxfrBalListFromEBus,
         Limit_Order_Submit, Pegged_Order_Submit, MarketDepthStream,
