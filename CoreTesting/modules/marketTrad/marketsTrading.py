@@ -85,6 +85,7 @@ def CheckSubMarginLevels():
 
     return _CheckMarginLevels
 
+
 #
 # @pytest.fixture(scope='module')
 # def CheckMarginLevels(grpc_stub_trd_data):
@@ -942,7 +943,7 @@ def GetTxfrBalListFromEBus():
                         len(txfrEvtsList[i].transfer_responses.responses)):
                     for m in range(0, len(
                             txfrEvtsList[i].transfer_responses.responses[j].
-                            transfers)):
+                                    transfers)):
                         # if txfrEvtsList[i].transferResponses.responses[j]. \
                         #         transfers[m].reference == \
                         #         conftest.txferTypeDict.get(reference):
@@ -976,7 +977,7 @@ def GetOrderslListFromEBus():
                           ):
         ordList = []
         ordEvtsList = [x for x in eventsList if x.type ==
-                       events.BusEventType.BUS_EVENT_TYPE_ORDER]
+                       conftest.busEventTypeDict.get('Order')['Val']]
         if ordEvtsList:
             for i in range(len(ordEvtsList)):
                 if ordEvtsList[i].order.id == orderId:
@@ -994,20 +995,36 @@ def GetMDatalListFromEBus():
     def _FindMDataInEBus(eventsList=None, marketId=None,
                          mdList=None,
                          ):
-        mdL = []
+        mdDict = {}
         mdEvtsList = [x for x in eventsList if x.type ==
-                      events.BusEventType.BUS_EVENT_TYPE_MARKET_DATA]
+                      conftest.busEventTypeDict.get('MarketData')['Val']]
         if mdEvtsList:
             for i in range(len(mdEvtsList)):
-                if mdEvtsList[i].marketData.market == marketId:
-                    for j in mdList:
-                        mdL.append(({mdList[j]: getattr(
-                            mdEvtsList[i].marketData,
-                            'markPrice')}
-                        ))
-        return mdL
+                if mdEvtsList[i].market_data.market == marketId:
+                    for j, _ in enumerate(mdList):
+                        mdDict[mdList[j]] = getattr(
+                            mdEvtsList[i].market_data,
+                            mdList[j])
+        return mdDict
 
     return _FindMDataInEBus
+
+
+@pytest.fixture(scope='module')
+def GetRiskFactorsFromEBus():
+    def _FindRFInEBus(eventsList=None, marketId=None
+                      ):
+        rfDict = {}
+        mdEvtsList = [x for x in eventsList if x.type ==
+                      conftest.busEventTypeDict.get('RiskFactor')['Val']]
+        if mdEvtsList:
+            for i in range(len(mdEvtsList)):
+                if mdEvtsList[i].risk_factor.market == marketId:
+                    rfDict['short'] = mdEvtsList[i].risk_factor.short
+                    rfDict['long'] = mdEvtsList[i].risk_factor.long
+        return rfDict
+
+    return _FindRFInEBus
 
 
 @pytest.fixture(scope='module')
@@ -1107,6 +1124,36 @@ def EBusGetAllEvents(grpc_stub_trd_data):
         return eventsList
 
     return _EBusAllTrades
+
+
+@pytest.fixture(scope='module')
+def CalcAssertTargetStakeForMarket(grpc_stub_trd_data,
+                                   GetNetworkParams, GetRiskFactorsFromEBus,
+                                   GetMDatalListFromEBus):
+    """
+    Both calculates and/or asserts target stake
+    based on the data from the event bus
+    """
+    def _CalcTargetStakeForMarket(validate=False,
+                                  busEvents=None, marketId=None):
+        mdList = ['mark_price', 'open_interest', 'target_stake']
+        mdDict = GetMDatalListFromEBus(eventsList=busEvents, mdList=mdList,
+                                       marketId=marketId,
+                                       )
+        rfdict = GetRiskFactorsFromEBus(eventsList=busEvents,
+                                        marketId=marketId)
+        resp = GetNetworkParams()
+        scalFactVal = [x['value'] for x in resp['networkParameters']
+                       if x['key'] == 'market.stake.target.scalingFactor']
+        ts = max(rfdict.get('short'), rfdict.get('long')) * int(scalFactVal[0]) \
+             * mdDict.get('mark_price') * mdDict.get('open_interest')
+        if validate:
+            assert float(mdDict.get('target_stake')) == ts, \
+                f"Expected target stake: {ts}," \
+                f" but got: {float(mdDict.get('target_stake'))}"
+        return ts
+
+    return _CalcTargetStakeForMarket
 
 
 @pytest.fixture(scope='module')

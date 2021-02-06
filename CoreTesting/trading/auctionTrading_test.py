@@ -739,6 +739,7 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllEvents,
                                  CheckOrderOnStream,
                                  Limit_Order_Submit, FindTradeInEventBus,
                                  GetMarkPrice, NewMarket,
+                                 CalcAssertTargetStakeForMarket,
                                  CheckMarketAcctBal,
                                  CheckOrdersAfterAuctionEnd,
                                  GetInfraAccountBal):
@@ -748,7 +749,10 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllEvents,
     """
 
     infrabal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    evtBusTypeList = [conftest.busEventTypeDict.get('Trade')['Val']]
+    evtBusTypeList = [conftest.busEventTypeDict.get('Trade')['Val'],
+                      conftest.busEventTypeDict.get('RiskFactor')['Val'],
+                      conftest.busEventTypeDict.get('MarketData')['Val']
+                      ]
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
         enactTimeOffset=40, state='Passed',
@@ -835,6 +839,9 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllEvents,
         trader=traders[0],
         tforce='GFA')
     tradeEvents = EBusGetAllEvents(ebus)
+    CalcAssertTargetStakeForMarket(validate=True,
+                                   busEvents=tradeEvents,
+                                   marketId=marketId)
     assert FindTradeInEventBus(
         tradeEvents, sOrdId=ord_id_3, buyer=traders[0],
         seller=traders[1],
@@ -1567,8 +1574,8 @@ async def test_OpenAuction_CancelAllOrders(
         CheckOrderOnStream, wallet_create_auth,
         Limit_Order_Submit, EBusCheckAuctionEnd,
         GetMarkPrice, NewMarket,
-        Cancel_Order,
-        GetOrdersByParty
+        Cancel_Order, EBusGetAllEvents,
+        GetOrdersByParty, CalcAssertTargetStakeForMarket
 ):
     """
     Orders during the Opening Auctions have been
@@ -1593,6 +1600,12 @@ async def test_OpenAuction_CancelAllOrders(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, state='Passed',
         enactTimeOffset=40)
+    evtBusTypeList = [conftest.busEventTypeDict.get('RiskFactor')['Val'],
+                      conftest.busEventTypeDict.get('MarketData')['Val']]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList,
+        marketId=marketId,
+        tmout=35)
     auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=32)
@@ -1679,6 +1692,10 @@ async def test_OpenAuction_CancelAllOrders(
     Cancel_Order(market=marketId, trader=ruser)
     Cancel_Order(market=marketId, trader=ruser_1)
     assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId) is True
+    allEvents = EBusGetAllEvents(ebus)
+    CalcAssertTargetStakeForMarket(validate=True,
+                                   busEvents=allEvents,
+                                   marketId=marketId)
     jsons = GetOrdersByParty(ruser)
     if not jsons['orders']:
         assert False, "Expected orders but got none"
@@ -1771,19 +1788,18 @@ async def test_OpenAuction_PeggedOrders(
 
 
 @pytest.mark.asyncio
-async def test_OpenAuction_AmendAllOrders(
+async def test_OpenAuction_AmendOrders(
         grpc_stub_trd_data, DepositAsset,
         CheckOrderOnStream, wallet_create_auth,
         Limit_Order_Submit, EBusCheckAuctionEnd,
         GetMarkPrice, NewMarket, GetMarketData,
         Amend_Order, Pegged_Order_Submit,
-        GetOrdersByParty
+        GetOrdersByParty, EBusGetAllEvents,
+        CalcAssertTargetStakeForMarket
 ):
     """
     Orders during the Opening Auctions have been
     amended before the uncrossing.
-    Trader with the insufficient margin will be
-    closed out.
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
@@ -1791,32 +1807,38 @@ async def test_OpenAuction_AmendAllOrders(
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
-                 amount=1000000)
+                 amount=10000000)
     ruser_1 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
     conftest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(partyId=ruser_1,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
-                 amount=1000000)
+                 amount=10000000)
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, state='Passed',
         enactTimeOffset=40)
+    evtBusTypeList = [conftest.busEventTypeDict.get('RiskFactor')['Val'],
+                      conftest.busEventTypeDict.get('MarketData')['Val']]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList,
+        marketId=marketId,
+        tmout=35)
     auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=32)
     mprice = int(GetMarkPrice(marketId=marketId))
     oref = Limit_Order_Submit(market=marketId,
-                              size=5,
-                              price=mprice * 9000,
+                              size=15,
+                              price=mprice * 7500,
                               side='Buy',
                               trader=ruser,
                               tforce='GTC')
     ordId = CheckOrderOnStream(market=marketId,
                                trader=ruser,
-                               size=5,
-                               price=mprice * 9000,
+                               size=15,
+                               price=mprice * 7500,
                                status='Active',
                                ordRef=oref,
                                tforce='GTC',
@@ -1825,120 +1847,129 @@ async def test_OpenAuction_AmendAllOrders(
     Amend_Order(market=marketId,
                 trader=ruser,
                 orderId=ordId,
-                sizeDelta=1000,
+                sizeDelta=75,
                 timeInForce='GTC'
                 )
     oref = Limit_Order_Submit(
-        market=marketId, size=5, side='Sell',
-        price=mprice * 9000,
+        market=marketId, size=8, side='Sell',
+        price=mprice * 9500,
         trader=ruser_1,
-        tforce='GFA')
+        tforce='GTC')
     ordId = CheckOrderOnStream(market=marketId,
                                trader=ruser_1,
-                               size=5,
-                               price=mprice * 9000,
+                               size=8,
+                               price=mprice * 9500,
                                status='Active',
                                ordRef=oref,
-                               tforce='GFA',
+                               tforce='GTC',
                                ordtype='Limit')
     Amend_Order(market=marketId,
                 trader=ruser_1,
                 orderId=ordId,
-                sizeDelta=2000
+                price=7200,
+                sizeDelta=92
                 )
 
     oref = Limit_Order_Submit(market=marketId,
-                              size=4,
+                              size=14,
                               price=mprice * 8000,
                               side='Buy',
                               trader=ruser,
                               tforce='GFA')
     ordId = CheckOrderOnStream(market=marketId,
                                trader=ruser,
-                               size=4,
+                               size=14,
                                price=mprice * 8000,
                                status='Active',
                                ordRef=oref,
                                tforce='GFA',
                                ordtype='Limit')
+    time.sleep(2)
     Amend_Order(market=marketId,
                 trader=ruser,
                 orderId=ordId,
-                sizeDelta=1000
+                sizeDelta=86
                 )
     oref_1 = Limit_Order_Submit(
-        market=marketId, size=4, side='Sell',
-        price=mprice * 8000,
+        market=marketId, size=77, side='Sell',
+        price=mprice * 1500,
         trader=ruser_1,
-        tforce='GFA')
+        tforce='GTC')
     ordId = CheckOrderOnStream(market=marketId,
                                trader=ruser_1,
-                               size=4,
-                               price=mprice * 8000,
+                               size=77,
+                               price=mprice * 1500,
                                status='Active',
                                ordRef=oref_1,
-                               tforce='GFA',
+                               tforce='GTC',
                                ordtype='Limit')
+    time.sleep(2)
     Amend_Order(market=marketId,
                 trader=ruser_1,
                 orderId=ordId,
-                sizeDelta=2000
+                sizeDelta=23,
+                price=mprice * 2550
                 )
     Limit_Order_Submit(market=marketId,
-                       size=4, price=int(mprice) * 3000,
+                       size=16, price=int(mprice) * 7950,
                        side='Buy',
                        trader=ruser,
-                       tforce='GFA',
+                       tforce='GTC',
                        )
     oref = Pegged_Order_Submit(market=marketId,
-                               size=20,
+                               size=17,
                                side='Buy',
                                trader=ruser_1,
                                tforce='GTC',
-                               pegRef='midPrice',
-                               pegOffset=-200,
+                               pegRef='bestBidPrice',
+                               pegOffset=-800,
                                )
     ord_id = CheckOrderOnStream(market=marketId,
                                 trader=ruser_1,
-                                size=20,
+                                size=17,
                                 price=0, status='Parked',
                                 ordRef=oref,
                                 tforce='GTC',
                                 ordtype='Limit')
+    time.sleep(2)
     Amend_Order(market=marketId,
                 trader=ruser_1,
                 orderId=ord_id,
-                sizeDelta=5,
+                sizeDelta=-2,
                 pegRef='Unspecified',
-                pegOff=-300
+                pegOff=-100
                 )
     oref = Limit_Order_Submit(market=marketId,
-                              size=3,
-                              price=mprice * 3000,
+                              size=30,
+                              price=mprice * 6200,
                               side='Sell',
                               trader=ruser_1,
                               tforce='GFA')
-    CheckOrderOnStream(
+    assert CheckOrderOnStream(
         market=marketId,
         trader=ruser_1,
-        size=3,
-        price=mprice * 3000,
+        size=30,
+        price=mprice * 6200,
         status='Active',
         ordRef=oref,
         tforce='GFA',
-        ordtype='Limit')
+        ordtype='Limit') is not None
     Limit_Order_Submit(
-        market=marketId, size=5, side='Sell',
-        price=int(mprice) + 10000,
+        market=marketId, size=45, side='Sell',
+        price=6000,
         trader=ruser,
         tforce='GFA')
     Limit_Order_Submit(
-        market=marketId, size=5, side='Buy',
-        price=int(mprice) + 15000,
+        market=marketId, size=95, side='Buy',
+        price=3970,
         trader=ruser,
-        tforce='GFA')
-    GetMarketData(marketId)
+        tforce='GTC')
     assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId) is True
+    allEvents = EBusGetAllEvents(ebus)
+    ts = CalcAssertTargetStakeForMarket(
+                                   busEvents=allEvents,
+                                   marketId=marketId)
+    print(ts)
 
 
 @pytest.mark.asyncio

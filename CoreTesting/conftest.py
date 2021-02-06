@@ -620,6 +620,11 @@ busEventTypeDict = {
         'Name': events.BusEventType.Name(
             events.BUS_EVENT_TYPE_LIQUIDITY_PROVISION
         )},
+    'RiskFactor': {
+        'Val': events.BusEventType.BUS_EVENT_TYPE_RISK_FACTOR,
+        'Name': events.BusEventType.Name(
+            events.BUS_EVENT_TYPE_RISK_FACTOR
+        )},
     'Deposit': {'Val': events.BusEventType.BUS_EVENT_TYPE_DEPOSIT,
                 'Name': events.BusEventType.Name(
                     events.BUS_EVENT_TYPE_DEPOSIT
@@ -808,7 +813,7 @@ async def events_bus_sub(grpc_stub_trd_data, evts,
     elif marketId is not None and trader is None:
         req = trd.ObserveEventBusRequest(type=evts,
                                          market_id=marketId,
-                                         batchSize=bsize)
+                                         batch_size=bsize)
     elif trader is not None and marketId is None:
         req = trd.ObserveEventBusRequest(type=evts,
                                          party_id=walletsPubKeys[trader],

@@ -1012,12 +1012,13 @@ def LiqProvisionSubmission(grpc_stub_trd, wallet_sign_submit_tnx):
 def LiqProOrderShapes(grpc_stub_trd):
     def _LiqProOrder(shapeL):
         ordList = []
-        for i in range(len(shapeL)):
-            lpord = vega.LiquidityOrder(
-                reference=conftest.peggOrdRef.get(shapeL[i][1])['Val'],
-                proportion=int(shapeL[i][0]),
-                offset=int(shapeL[i][2]))
-            ordList.append(lpord)
+        if len(shapeL[0]) > 0:
+            for i in range(len(shapeL)):
+                lpord = vega.LiquidityOrder(
+                    reference=conftest.peggOrdRef.get(shapeL[i][1])['Val'],
+                    proportion=int((shapeL[i][0])),
+                    offset=int(shapeL[i][2]))
+                ordList.append(lpord)
         return ordList
 
     return _LiqProOrder
