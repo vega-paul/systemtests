@@ -814,7 +814,7 @@ def MarketDepthStream(grpc_stub_trd_data, MarketDepthStreamCheck):
         blist = []
         try:
             for md in md_strm:
-                print(md)
+                # print(md)
                 if hasattr(md.market_depth, 'sell') and sdepth:
                     for i in range(len(md.market_depth.sell)):
                         slist.append(MarketDepthStreamCheck(
@@ -943,7 +943,7 @@ def GetTxfrBalListFromEBus():
                         len(txfrEvtsList[i].transfer_responses.responses)):
                     for m in range(0, len(
                             txfrEvtsList[i].transfer_responses.responses[j].
-                                    transfers)):
+                            transfers)):
                         # if txfrEvtsList[i].transferResponses.responses[j]. \
                         #         transfers[m].reference == \
                         #         conftest.txferTypeDict.get(reference):
@@ -1134,6 +1134,7 @@ def CalcAssertTargetStakeForMarket(grpc_stub_trd_data,
     Both calculates and/or asserts target stake
     based on the data from the event bus
     """
+
     def _CalcTargetStakeForMarket(validate=False,
                                   busEvents=None, marketId=None):
         mdList = ['mark_price', 'open_interest', 'target_stake']
@@ -1145,8 +1146,9 @@ def CalcAssertTargetStakeForMarket(grpc_stub_trd_data,
         resp = GetNetworkParams()
         scalFactVal = [x['value'] for x in resp['networkParameters']
                        if x['key'] == 'market.stake.target.scalingFactor']
-        ts = max(rfdict.get('short'), rfdict.get('long')) * int(scalFactVal[0]) \
-             * mdDict.get('mark_price') * mdDict.get('open_interest')
+        ts = max(rfdict.get('short'), rfdict.get('long')) \
+            * int(scalFactVal[0]) * mdDict.get('mark_price') \
+            * mdDict.get('open_interest')
         if validate:
             assert float(mdDict.get('target_stake')) == ts, \
                 f"Expected target stake: {ts}," \

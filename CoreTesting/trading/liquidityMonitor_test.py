@@ -510,7 +510,6 @@ async def test_ProvideLiquidityContTrading(
     print(lp)
 
 
-@pytest.mark.lm
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
      -2000, 'bestStaticBidPrice',
@@ -599,8 +598,10 @@ async def test_FailAmendLPOrders(
     assert EBusCheckAuctionEnd(ebus, marketId=newMarketId) is True
     lp = GetLiqProvOrders(partyId=traders[2], marketId=newMarketId)
     print(lp)
-    sellordIds = [y['orderId'] for y in [x for x in lp['liquidityProvisions'][0]['sells']]]
-    buyordIds = [y['orderId'] for y in [x for x in lp['liquidityProvisions'][0]['buys']]]
+    sellordIds = [y['orderId'] for y in
+                  [x for x in lp['liquidityProvisions'][0]['sells']]]
+    buyordIds = [y['orderId'] for y in
+                 [x for x in lp['liquidityProvisions'][0]['buys']]]
     print(sellordIds)
     print(buyordIds)
     response = Get_Order_ById(sellordIds[0])
@@ -662,6 +663,195 @@ async def test_ZeroCommitment(
         enactTimeOffset=20, state='Passed',
         liqProv=liqProvDict)
     assert EBusCheckAuctionEnd(auct_ebus, marketId=newMarketId) is True
+
+    lp = GetLiqProvOrders(partyId=traders[2], marketId=newMarketId)
+    print(lp)
+
+
+@pytest.mark.parametrize("order_param", [
+    (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
+     -2000, 'bestStaticBidPrice',
+     1, 'Sell', traders[-2], 'GTC', 'bestOfferPrice',
+     1000, 'bestStaticOfferPrice'),
+],
+                         indirect=True)
+@pytest.mark.asyncio
+async def test_CeaseLiquidityProvisionOpenAuction(
+        grpc_stub_trd_data, order_param,
+        CheckOrderOnStream, GetTxfrBalListFromEBus,
+        Limit_Order_Submit, Pegged_Order_Submit, MarketDepthStream,
+        NewMarket, GetMarkPrice, EBusCheckAuctionEnd, GetMarketData,
+        CheckMarketData, EBusMarketAccounts, EBusGetAllEvents,
+        WaitMarkPriceUpdate, ProvideLiquidity, GetLiqProvOrders
+):
+    """
+    Stops providing initial liquidity when sending
+    additional liquidity with zero commitment during
+    an Opening Auction.
+    """
+    auct_evtBusTypeList = [
+        conftest.busEventTypeDict.get('Auction')['Val'],
+        conftest.busEventTypeDict.get('Account')['Val'],
+        conftest.busEventTypeDict.get('MarketData')['Val'],
+        conftest.busEventTypeDict.get('MarketCreated')['Val'],
+        conftest.busEventTypeDict.get(
+            'LiqProvision')['Val'],
+        conftest.busEventTypeDict.get('Txfer')['Val']]
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=50)
+
+    liqProvDict = dict()
+    liqProvDict['provider'] = traders[2]
+    liqProvDict['commitment'] = 150000
+    liqProvDict['fee'] = '0.01'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -500],
+                             [2, 'midPrice', -500]]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 500],
+                            [13, 'midPrice', 500]]
+    newMarketId = await NewMarket(
+        proposer=traders[2], voter=traders[2],
+        assetId=pytest.AssetID_Enacted, sgm=2.0,
+        enactTimeOffset=40, state='Passed',
+        liqProv=liqProvDict)
+    Limit_Order_Submit(market=newMarketId,
+                       size=20,
+                       price=5500 + order_param[5],
+                       side=order_param[1],
+                       trader=traders[0],
+                       tforce='GFA',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=20,
+                       price=5000 - order_param[12],
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GFA',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=10,
+                       price=5500,
+                       side=order_param[1],
+                       trader=traders[3],
+                       tforce='GFA',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=100,
+                       price=5000,
+                       side='Sell',
+                       trader=traders[4],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=100,
+                       price=3500,
+                       side='Buy',
+                       trader=traders[3],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=100,
+                       price=8500,
+                       side='Buy',
+                       trader=traders[4],
+                       tforce='GTC',
+                       )
+
+    bshape = [[2, 'bestBidPrice', -500],
+              [2, 'midPrice', -500]]
+    sshape = [[13, 'bestOfferPrice', 500],
+              [13, 'midPrice', 500]]
+    ProvideLiquidity(marketId=newMarketId, trader=traders[2],
+                     commitment=0, fee='0.01', buyshape=bshape,
+                     sellshape=sshape)
+    assert EBusCheckAuctionEnd(auct_ebus, marketId=newMarketId) is True
+
+    lp = GetLiqProvOrders(partyId=traders[2], marketId=newMarketId)
+    print(lp)
+
+
+@pytest.mark.lm
+@pytest.mark.parametrize("order_param", [
+    (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
+     -2000, 'bestStaticBidPrice',
+     1, 'Sell', traders[-2], 'GTC', 'bestOfferPrice',
+     1000, 'bestStaticOfferPrice'),
+],
+                         indirect=True)
+@pytest.mark.asyncio
+async def test_CeaseLiquidityProvisionContinuos(
+        grpc_stub_trd_data, order_param,
+        CheckOrderOnStream, GetTxfrBalListFromEBus,
+        Limit_Order_Submit, Pegged_Order_Submit, MarketDepthStream,
+        NewMarket, GetMarkPrice, EBusCheckAuctionEnd, GetMarketData,
+        CheckMarketData, EBusMarketAccounts, EBusGetAllEvents,
+        WaitMarkPriceUpdate, ProvideLiquidity, GetLiqProvOrders
+):
+    """
+    Stops providing initial liquidity when sending
+    additional liquidity with zero commitment during
+    Continuous Trading.
+    """
+    auct_evtBusTypeList = [
+        conftest.busEventTypeDict.get('Auction')['Val'],
+        conftest.busEventTypeDict.get('Account')['Val'],
+        conftest.busEventTypeDict.get('MarketData')['Val'],
+        conftest.busEventTypeDict.get('MarketCreated')['Val'],
+        conftest.busEventTypeDict.get(
+            'LiqProvision')['Val'],
+        conftest.busEventTypeDict.get('Txfer')['Val']]
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=30)
+
+    liqProvDict = dict()
+    liqProvDict['provider'] = traders[2]
+    liqProvDict['commitment'] = 150000
+    liqProvDict['fee'] = '0.01'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -500],
+                             [2, 'midPrice', -500]]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 500],
+                            [13, 'midPrice', 500]]
+    newMarketId = await NewMarket(
+        proposer=traders[2], voter=traders[2],
+        assetId=pytest.AssetID_Enacted, sgm=2.0,
+        enactTimeOffset=20, state='Passed',
+        liqProv=liqProvDict)
+    Limit_Order_Submit(market=newMarketId,
+                       size=20,
+                       price=5500 + order_param[5],
+                       side=order_param[1],
+                       trader=traders[0],
+                       tforce='GFA',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=20,
+                       price=5000 - order_param[12],
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GFA',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=10,
+                       price=5500,
+                       side=order_param[1],
+                       trader=traders[3],
+                       tforce='GFA',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=100,
+                       price=5000,
+                       side='Sell',
+                       trader=traders[4],
+                       tforce='GTC',
+                       )
+    assert EBusCheckAuctionEnd(auct_ebus, marketId=newMarketId) is True
+    CheckMarketData(marketId=newMarketId, state='Continuous')
+    bshape = [[2, 'bestBidPrice', -500],
+              [2, 'midPrice', -500]]
+    sshape = [[13, 'bestOfferPrice', 500],
+              [13, 'midPrice', 500]]
+    ProvideLiquidity(marketId=newMarketId, trader=traders[2],
+                     commitment=0, fee='0.01', buyshape=bshape,
+                     sellshape=sshape)
 
     lp = GetLiqProvOrders(partyId=traders[2], marketId=newMarketId)
     print(lp)
@@ -989,7 +1179,7 @@ async def test_MidPriceOnlyShape(
 ],
                          indirect=True)
 @pytest.mark.asyncio
-async def test_ZeroProporation(
+async def test_ZeroProportion(
         grpc_stub_trd_data, order_param,
         CheckOrderOnStream, GetTxfrBalListFromEBus,
         Limit_Order_Submit, Pegged_Order_Submit, MarketDepthStream,
