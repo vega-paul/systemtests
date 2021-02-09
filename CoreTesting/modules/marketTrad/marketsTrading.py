@@ -780,7 +780,7 @@ def MarketDepthStream(grpc_stub_trd_data, MarketDepthStreamCheck):
         blist = []
         try:
             for md in md_strm:
-                # print(md)
+                print(md)
                 if hasattr(md.market_depth, 'sell') and sdepth:
                     for i in range(len(md.market_depth.sell)):
                         slist.append(MarketDepthStreamCheck(
