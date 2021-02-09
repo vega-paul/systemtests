@@ -11,40 +11,6 @@ from proto.api import (
 )
 
 
-# @pytest.fixture(scope='module')
-# def marginlevs_subscribe_req(grpc_stub_trd_data):
-#     def _marginlevs_subscribe_req(market, pubKey):
-#         margins_sub_req = trd.MarginLevelsSubscribeRequest(
-#             marketID=market, partyID=pubKey)
-#
-#         return grpc_stub_trd_data.MarginLevelsSubscribe(
-#             margins_sub_req, timeout=5)
-#
-#     return _marginlevs_subscribe_req
-#
-#
-# @pytest.fixture(scope='module')
-# def positions_subscribe_req(grpc_stub_trd_data):
-#     def _positions_subscribe_req(pubKey):
-#         pos_sub_req = trd.PositionsSubscribeRequest(
-#             party_id=pubKey)
-#         return grpc_stub_trd_data.PositionsSubscribe(
-#             pos_sub_req, timeout=5)
-#
-#     return _positions_subscribe_req
-
-
-# @pytest.fixture(scope='module')
-# def trades_subscribe_req(grpc_stub_trd_data):
-#     def _trades_subscribe_req(marketId, pubKey):
-#         trd_sub_req = trd.TradesSubscribeRequest(
-#             marketID=marketId, partyID=pubKey)
-#         return grpc_stub_trd_data.TradesSubscribe(
-#             trd_sub_req, timeout=14)
-#
-#     return _trades_subscribe_req
-
-
 @pytest.fixture(scope='module')
 def CheckSubMarginLevels():
     def _CheckMarginLevels(marglevs=None,
