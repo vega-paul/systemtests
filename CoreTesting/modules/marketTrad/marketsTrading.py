@@ -814,7 +814,7 @@ def MarketDepthStream(grpc_stub_trd_data, MarketDepthStreamCheck):
         blist = []
         try:
             for md in md_strm:
-                # print(md)
+                print(md)
                 if hasattr(md.market_depth, 'sell') and sdepth:
                     for i in range(len(md.market_depth.sell)):
                         slist.append(MarketDepthStreamCheck(
@@ -944,11 +944,6 @@ def GetTxfrBalListFromEBus():
                     for m in range(0, len(
                             txfrEvtsList[i].transfer_responses.responses[j].
                             transfers)):
-                        # if txfrEvtsList[i].transferResponses.responses[j]. \
-                        #         transfers[m].reference == \
-                        #         conftest.txferTypeDict.get(reference):
-                        # print(txfrEvtsList[i].transferResponses. \
-                        #        responses[j].transfers[m])
                         if fromAcct is not None and fromAcct \
                                 in txfrEvtsList[i].transfer_responses. \
                                 responses[j].transfers[m]. \
@@ -1146,9 +1141,9 @@ def CalcAssertTargetStakeForMarket(grpc_stub_trd_data,
         resp = GetNetworkParams()
         scalFactVal = [x['value'] for x in resp['networkParameters']
                        if x['key'] == 'market.stake.target.scalingFactor']
-        ts = max(rfdict.get('short'), rfdict.get('long')) \
-            * int(scalFactVal[0]) * mdDict.get('mark_price') \
-            * mdDict.get('open_interest')
+        ts = max(rfdict.get('short'),
+                 rfdict.get('long')) * int(scalFactVal[0]) * mdDict.get(
+            'mark_price') * mdDict.get('open_interest')
         if validate:
             assert float(mdDict.get('target_stake')) == ts, \
                 f"Expected target stake: {ts}," \
@@ -1203,3 +1198,18 @@ def FindTradeInEventBus(TradeStreamCheck):
         return False
 
     return _FindTradeInEventBus
+
+
+@pytest.fixture(scope='module')
+def GetLPResponseData():
+    def _GetLPResponseData(lp):
+        assert len(lp['liquidityProvisions']) > 0, \
+            "No Liquidity Provision returned by API"
+        sellordIds = [y['orderId'] for y in
+                      [x for x in lp['liquidityProvisions'][0]['sells']]]
+        buyordIds = [y['orderId'] for y in
+                     [x for x in lp['liquidityProvisions'][0]['buys']]]
+        return {'sells': sellordIds, 'buys': buyordIds,
+                'status': lp['liquidityProvisions'][0]['status']}
+
+    return _GetLPResponseData

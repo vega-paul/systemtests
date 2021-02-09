@@ -312,6 +312,9 @@ accTypeDict = {
     'Maker': {'Val': vega_pb2.AccountType.ACCOUNT_TYPE_FEES_MAKER,
               'Name': vega_pb2.AccountType.Name(
                   vega_pb2.ACCOUNT_TYPE_FEES_MAKER)},
+    'Bond': {'Val': vega_pb2.AccountType.ACCOUNT_TYPE_BOND,
+             'Name': vega_pb2.AccountType.Name(
+                 vega_pb2.ACCOUNT_TYPE_BOND)},
 }
 
 txferTypeDict = {
@@ -635,6 +638,39 @@ busEventTypeDict = {
                    )}
 }
 
+liqProvisionDict = {
+    'Unspecified': {
+        'Val': vega_pb2.LiquidityProvision.Status.STATUS_UNSPECIFIED,
+        'Name': vega_pb2.LiquidityProvision.Status.Name(
+            vega_pb2.LiquidityProvision.Status.STATUS_UNSPECIFIED
+        )},
+    'Active': {
+        'Val': vega_pb2.LiquidityProvision.Status.STATUS_ACTIVE,
+        'Name': vega_pb2.LiquidityProvision.Status.Name(
+            vega_pb2.LiquidityProvision.Status.STATUS_ACTIVE
+        )},
+    'Stopped': {
+        'Val': vega_pb2.LiquidityProvision.Status.STATUS_STOPPED,
+        'Name': vega_pb2.LiquidityProvision.Status.Name(
+            vega_pb2.LiquidityProvision.Status.STATUS_STOPPED
+        )},
+    'Cancelled': {
+        'Val': vega_pb2.LiquidityProvision.Status.STATUS_CANCELLED,
+        'Name': vega_pb2.LiquidityProvision.Status.Name(
+            vega_pb2.LiquidityProvision.Status.STATUS_CANCELLED
+        )},
+    'Rejected': {
+        'Val': vega_pb2.LiquidityProvision.Status.STATUS_REJECTED,
+        'Name': vega_pb2.LiquidityProvision.Status.Name(
+            vega_pb2.LiquidityProvision.Status.STATUS_REJECTED
+        )},
+    'Undeployed': {
+        'Val': vega_pb2.LiquidityProvision.Status.STATUS_UNDEPLOYED,
+        'Name': vega_pb2.LiquidityProvision.Status.Name(
+            vega_pb2.LiquidityProvision.Status.STATUS_UNDEPLOYED
+        )},
+}
+
 
 @pytest.fixture(scope="module")
 def rp_logger(request):
@@ -791,7 +827,7 @@ def mdepth_sub(marketId, grpc_stub_trd_data):
     mdepth_sub_req = trd.MarketDepthSubscribeRequest(
         market_id=marketId)
     return grpc_stub_trd_data.MarketDepthSubscribe(
-        mdepth_sub_req, timeout=5)
+        mdepth_sub_req, timeout=15)
 
 
 @pytest.mark.asyncio
