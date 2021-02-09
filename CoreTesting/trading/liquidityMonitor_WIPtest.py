@@ -416,6 +416,7 @@ async def test_ProvideLiquidityOpenAuctContTrading(
 
 
 @pytest.mark.issue(reason="https://github.com/vegaprotocol/vega/issues/2933")
+@pytest.mark.lm
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
      -2000, 'bestStaticBidPrice',
@@ -547,7 +548,7 @@ async def test_FailAmendLPOrders(
         NewMarket, GetMarkPrice, EBusCheckAuctionEnd, GetMarketData,
         CheckMarketData, EBusMarketAccounts, EBusGetAllEvents,
         WaitMarkPriceUpdate, ProvideLiquidity,
-        GetLiqProvOrders, GetLPBuysSellsOrderIds
+        GetLiqProvOrders, GetLPResponseData
 ):
     """
     LP Orders cannot be amended so attempt to amend them fails.
@@ -625,7 +626,7 @@ async def test_FailAmendLPOrders(
     #               [x for x in lp['liquidityProvisions'][0]['sells']]]
     # buyordIds = [y['orderId'] for y in
     #              [x for x in lp['liquidityProvisions'][0]['buys']]]
-    lpdict = GetLPBuysSellsOrderIds(lp)
+    lpdict = GetLPResponseData(lp)
     response = Get_Order_ById(lpdict.get('sells')[0])
     print(response)
     Amend_Order(market=newMarketId,
@@ -1451,6 +1452,7 @@ async def test_LPRejectThenAccept(
     print(lp)
 
 
+@pytest.mark.issue(reason="https://github.com/vegaprotocol/vega/issues/2943")
 @pytest.mark.asyncio
 async def test_CloseOutLPTraderOpenAuct(
         Limit_Order_Submit,
@@ -1603,6 +1605,7 @@ async def test_CloseOutLPTraderOpenAuct(
                        'General', 0)
 
 
+@pytest.mark.issue(reason="https://github.com/vegaprotocol/vega/issues/2943")
 @pytest.mark.asyncio
 async def test_CloseOutLPTraderCont(
         Limit_Order_Submit,
@@ -1756,6 +1759,7 @@ async def test_CloseOutLPTraderCont(
 
 
 # @pytest.mark.lm
+@pytest.mark.issue(reason="https://github.com/vegaprotocol/vega/issues/2946")
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
      -2000, 'bestStaticBidPrice',
@@ -1882,8 +1886,7 @@ async def test_ProvideLiquidityCancelAll(
     print(jsons)
 
 
-@pytest.mark.lm
-# https://github.com/vegaprotocol/vega/issues/2947
+@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/2947")
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
      -2000, 'bestStaticBidPrice',
@@ -1990,13 +1993,13 @@ async def test_RepriceLPOrders(
     assert EBusCheckAuctionEnd(ebus, marketId=newMarketId) is True
     lp = GetLiqProvOrders(partyId=traders[2], marketId=newMarketId)
     print(lp)
-    # Limit_Order_Submit(market=newMarketId,
-    #                    size=700,
-    #                    price=3500,
-    #                    side='Sell',
-    #                    trader=traders[0],
-    #                    tforce='GTC',
-    #                    )
+    Limit_Order_Submit(market=newMarketId,
+                       size=200,
+                       price=3500,
+                       side='Sell',
+                       trader=traders[0],
+                       tforce='GTC',
+                       )
 
 
 # https://github.com/vegaprotocol/vega/issues/2950
