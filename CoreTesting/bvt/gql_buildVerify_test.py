@@ -80,6 +80,7 @@ def test_Markets_Accounts():
     r = requests.post(
         conftest.ENVS[conftest.ENV]['gql_node'], json={'query': query})
     json_data = json.loads(r.text)
+    # print(json_data)
     for market in json_data['data'].get('markets'):
         if market:
             assert 'id' in market
