@@ -51,7 +51,7 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
         DepositAsset(partyId=trader,
                      pubKey=pubKey,
                      assetId=pytest.AssetID_Enacted,
-                     amount=1000000)
+                     amount=10000000)
     # allEvts = EBusGetAllEvents(ebus)
     # print(allEvts)
     pytest.MarketID_Enacted = await NewMarket(
@@ -161,7 +161,8 @@ async def test_TargetStake(
                                    marketId=pytest.MarketID_Enacted)
 
 
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2933")
+# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2933")
+@pytest.mark.lm
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
      -2000, 'bestStaticBidPrice',
@@ -176,7 +177,8 @@ async def test_ProvideLiquidityOpenAuctionOnly(
         Limit_Order_Submit, Pegged_Order_Submit, MarketDepthStream,
         NewMarket, GetMarkPrice, EBusCheckAuctionEnd, GetMarketData,
         CheckMarketData, EBusMarketAccounts, EBusGetAllEvents,
-        WaitMarkPriceUpdate, ProvideLiquidity, GetLiqProvOrders
+        WaitMarkPriceUpdate, ProvideLiquidity, GetLiqProvOrders,
+        GetLPResponseData, GetPartyAccountBal
 ):
     """
     Liquidity is provided during an Opening Auction only.
@@ -421,7 +423,6 @@ async def test_ProvideLiquidityOpenAuctContTrading(
 
 
 @pytest.mark.issue(reason="https://github.com/vegaprotocol/vega/issues/2933")
-@pytest.mark.lm
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
      -2000, 'bestStaticBidPrice',
@@ -1277,7 +1278,7 @@ async def test_InsufficientCommitment(
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId='VOTE',
-                 amount=1)
+                 amount=100)
     auct_evtBusTypeList = [
         conftest.busEventTypeDict.get('Auction')['Val'],
         conftest.busEventTypeDict.get('Account')['Val'],
@@ -1491,7 +1492,7 @@ async def test_CloseOutLPTraderOpenAuct(
     DepositAsset(partyId=ruser_5,
                  pubKey=pubKey,
                  assetId='VOTE',
-                 amount=1)
+                 amount=100)
     ruser_6 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_6, conftest.good_pass)
     conftest.walletsPubKeys[ruser_6] = pubKey
@@ -1644,7 +1645,7 @@ async def test_CloseOutLPTraderCont(
     DepositAsset(partyId=ruser_5,
                  pubKey=pubKey,
                  assetId='VOTE',
-                 amount=1)
+                 amount=100)
     ruser_6 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_6, conftest.good_pass)
     conftest.walletsPubKeys[ruser_6] = pubKey
@@ -1799,7 +1800,7 @@ async def test_ProvideLiquidityCancelAll(
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId='VOTE',
-                 amount=1)
+                 amount=100)
     evtBusTypeList = [
         conftest.busEventTypeDict.get('Auction')['Val'],
         conftest.busEventTypeDict.get('Account')['Val'],
@@ -2071,3 +2072,304 @@ async def test_ParkOnUncrossingLPOrders(
     assert EBusCheckAuctionEnd(ebus, marketId=newMarketId) is True
     lp = GetLiqProvOrders(partyId=traders[2], marketId=newMarketId)
     print(lp)
+
+
+@pytest.mark.parametrize("order_param", [
+    (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
+     -2000, 'bestStaticBidPrice',
+     1, 'Sell', traders[-2], 'GTC', 'bestOfferPrice',
+     1000, 'bestStaticOfferPrice'),
+],
+                         indirect=True)
+@pytest.mark.asyncio
+async def test_TradeLPOrders(
+        grpc_stub_trd_data, order_param,
+        CheckOrderOnStream, GetTxfrBalListFromEBus,
+        Limit_Order_Submit, Pegged_Order_Submit, MarketDepthStream,
+        NewMarket, GetMarkPrice, EBusCheckAuctionEnd, GetMarketData,
+        CheckMarketData, EBusMarketAccounts, EBusGetAllEvents,
+        WaitMarkPriceUpdate, ProvideLiquidity, GetLiqProvOrders,
+        GetLPResponseData, wallet_create_auth, DepositAsset
+):
+    """
+    Liquidity orders are Traded on Uncrossing
+    as Passive trades.
+    """
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    conftest.walletsPubKeys[ruser] = pubKey
+    print(pubKey)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=800000)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId='VOTE',
+                 amount=100)
+    evtBusTypeList = [
+        conftest.busEventTypeDict.get('Auction')['Val'],
+        conftest.busEventTypeDict.get('Account')['Val'],
+        conftest.busEventTypeDict.get('MarketData')['Val'],
+        conftest.busEventTypeDict.get('MarketCreated')['Val'],
+        conftest.busEventTypeDict.get(
+            'LiqProvision')['Val'],
+        conftest.busEventTypeDict.get('Txfer')['Val']]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=22)
+
+    liqProvDict = dict()
+    liqProvDict['provider'] = ruser
+    liqProvDict['commitment'] = 150000
+    liqProvDict['fee'] = '0.01'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -500],
+                             [2, 'midPrice', -500]]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 500],
+                            [13, 'midPrice', 500]]
+    newMarketId = await NewMarket(
+        proposer=ruser, voter=ruser,
+        assetId=pytest.AssetID_Enacted, sgm=2.0,
+        enactTimeOffset=20, state='Passed',
+        liqProv=liqProvDict)
+    Limit_Order_Submit(market=newMarketId,
+                       size=20,
+                       price=5500 + order_param[5],
+                       side=order_param[1],
+                       trader=traders[0],
+                       tforce='GFA',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=20,
+                       price=5000 - order_param[12],
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GFA',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=10,
+                       price=5500,
+                       side=order_param[1],
+                       trader=traders[3],
+                       tforce='GFA',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=100,
+                       price=5000,
+                       side='Sell',
+                       trader=traders[4],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=100,
+                       price=3500,
+                       side='Buy',
+                       trader=traders[3],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=50,
+                       price=8500,
+                       side='Buy',
+                       trader=traders[4],
+                       tforce='GTC',
+                       )
+
+    # Limit_Order_Submit(market=newMarketId,
+    #                    size=100,
+    #                    price=5000,
+    #                    side='Sell',
+    #                    trader=traders[4],
+    #                    tforce='GTC',
+    #                    )
+    # Limit_Order_Submit(market=newMarketId,
+    #                    size=100,
+    #                    price=8500,
+    #                    side='Buy',
+    #                    trader=traders[3],
+    #                    tforce='GTC',
+    #                    )
+    # Limit_Order_Submit(market=newMarketId,
+    #                    size=100,
+    #                    price=9000,
+    #                    side='Sell',
+    #                    trader=traders[0],
+    #                    tforce='GTC',
+    #                    )
+    # Limit_Order_Submit(market=newMarketId,
+    #                    size=100,
+    #                    price=6500,
+    #                    side='Buy',
+    #                    trader=traders[1],
+    #                    tforce='GTC',
+    #                    )
+    # bshape = [[22, 'midPrice', -800]]
+    # sshape = [[45, 'bestOfferPrice', 400],
+    #           [66, 'midPrice', 600]]
+    # ProvideLiquidity(marketId=newMarketId, trader=ruser,
+    #                  commitment=195000, fee='0.01', buyshape=bshape,
+    #                  sellshape=sshape)
+    assert EBusCheckAuctionEnd(ebus, marketId=newMarketId) is True
+    lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
+    print(lp)
+    CheckMarketData(marketId=newMarketId, state='Continuous')
+    Limit_Order_Submit(market=newMarketId,
+                       size=1300,
+                       price=9500,
+                       side='Buy',
+                       trader=traders[1],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=800,
+                       price=1500,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC',
+                       )
+
+
+@pytest.mark.parametrize("order_param", [
+    (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
+     -2000, 'bestStaticBidPrice',
+     1, 'Sell', traders[-2], 'GTC', 'bestOfferPrice',
+     1000, 'bestStaticOfferPrice'),
+],
+                         indirect=True)
+@pytest.mark.asyncio
+async def test_TradeLPInsuff(
+        grpc_stub_trd_data, order_param,
+        CheckOrderOnStream, GetTxfrBalListFromEBus,
+        Limit_Order_Submit, Pegged_Order_Submit, MarketDepthStream,
+        NewMarket, GetMarkPrice, EBusCheckAuctionEnd, GetMarketData,
+        CheckMarketData, EBusMarketAccounts, EBusGetAllEvents,
+        WaitMarkPriceUpdate, ProvideLiquidity, GetLiqProvOrders,
+        GetLPResponseData, wallet_create_auth, DepositAsset
+):
+    """
+    Liquidity orders are not Traded on Uncrossing
+    as there are no sufficient funds for the trades.
+    """
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    conftest.walletsPubKeys[ruser] = pubKey
+    print(pubKey)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=800000)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId='VOTE',
+                 amount=100)
+    evtBusTypeList = [
+        conftest.busEventTypeDict.get('Auction')['Val'],
+        conftest.busEventTypeDict.get('Account')['Val'],
+        conftest.busEventTypeDict.get('MarketData')['Val'],
+        conftest.busEventTypeDict.get('MarketCreated')['Val'],
+        conftest.busEventTypeDict.get(
+            'LiqProvision')['Val'],
+        conftest.busEventTypeDict.get('Txfer')['Val']]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=22)
+
+    liqProvDict = dict()
+    liqProvDict['provider'] = ruser
+    liqProvDict['commitment'] = 150000
+    liqProvDict['fee'] = '0.01'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -500],
+                             [2, 'midPrice', -500]]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 500],
+                            [13, 'midPrice', 500]]
+    newMarketId = await NewMarket(
+        proposer=ruser, voter=ruser,
+        assetId=pytest.AssetID_Enacted, sgm=2.0,
+        enactTimeOffset=20, state='Passed',
+        liqProv=liqProvDict)
+    Limit_Order_Submit(market=newMarketId,
+                       size=20,
+                       price=5500 + order_param[5],
+                       side=order_param[1],
+                       trader=traders[0],
+                       tforce='GFA',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=20,
+                       price=5000 - order_param[12],
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GFA',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=10,
+                       price=5500,
+                       side=order_param[1],
+                       trader=traders[3],
+                       tforce='GFA',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=100,
+                       price=5000,
+                       side='Sell',
+                       trader=traders[4],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=100,
+                       price=3500,
+                       side='Buy',
+                       trader=traders[3],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=newMarketId,
+                       size=50,
+                       price=8500,
+                       side='Buy',
+                       trader=traders[4],
+                       tforce='GTC',
+                       )
+
+    # Limit_Order_Submit(market=newMarketId,
+    #                    size=100,
+    #                    price=5000,
+    #                    side='Sell',
+    #                    trader=traders[4],
+    #                    tforce='GTC',
+    #                    )
+    # Limit_Order_Submit(market=newMarketId,
+    #                    size=100,
+    #                    price=8500,
+    #                    side='Buy',
+    #                    trader=traders[3],
+    #                    tforce='GTC',
+    #                    )
+    # Limit_Order_Submit(market=newMarketId,
+    #                    size=100,
+    #                    price=9000,
+    #                    side='Sell',
+    #                    trader=traders[0],
+    #                    tforce='GTC',
+    #                    )
+    # Limit_Order_Submit(market=newMarketId,
+    #                    size=100,
+    #                    price=6500,
+    #                    side='Buy',
+    #                    trader=traders[1],
+    #                    tforce='GTC',
+    #                    )
+    # bshape = [[22, 'midPrice', -800]]
+    # sshape = [[45, 'bestOfferPrice', 400],
+    #           [66, 'midPrice', 600]]
+    # ProvideLiquidity(marketId=newMarketId, trader=ruser,
+    #                  commitment=195000, fee='0.01', buyshape=bshape,
+    #                  sellshape=sshape)
+    assert EBusCheckAuctionEnd(ebus, marketId=newMarketId) is True
+    lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
+    print(lp)
+    CheckMarketData(marketId=newMarketId, state='Continuous')
+    Limit_Order_Submit(market=newMarketId,
+                       size=1300,
+                       price=9500,
+                       side='Buy',
+                       trader=traders[1],
+                       tforce='GTC',
+                       )
