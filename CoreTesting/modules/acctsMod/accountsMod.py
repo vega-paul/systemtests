@@ -176,7 +176,7 @@ def GetMarketAcctBal(grpc_stub_trd_data):
 
 @pytest.fixture(scope='module')
 def GetPartyAccountBal(grpc_stub_trd_data, grpc_channel):
-    def _GetPartyAccountBal(trader, accType, asset):
+    def _GetPartyAccountBal(trader, accType, asset, marketId=None):
         start = time.time()
         while time.time() - start < conftest.max_wait:
             request = trd.PartyAccountsRequest(
@@ -195,7 +195,12 @@ def GetPartyAccountBal(grpc_stub_trd_data, grpc_channel):
                     if jsons['accounts'][i]['type'] == \
                             conftest.accTypeDict.get(accType)['Name']:
                         if jsons['accounts'][i].get('asset') == str(asset):
-                            return jsons['accounts'][i]['balance']
+                            if marketId:
+                                if jsons['accounts'][i]['marketId'] == \
+                                        marketId:
+                                    return jsons['accounts'][i]['balance']
+                            else:
+                                return jsons['accounts'][i]['balance']
             time.sleep(1)
         return None
 
