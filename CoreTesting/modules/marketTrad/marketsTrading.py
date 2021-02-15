@@ -21,7 +21,7 @@ def CheckSubMarginLevels():
                            collRelLev=None):
         for lev in marglevs:
             initm = maintm = srchlev = collev = False
-            # print(lev)
+            print(lev)
             if lev.margin_levels.asset == asset:
                 if initMargin:
                     if int(lev.margin_levels.initial_margin) == initMargin:
@@ -557,7 +557,7 @@ def AssertPositions(grpc_stub_trd_data):
                          realisedPnL=None,
                          unrealisedPnL=None):
         for pos in stream:
-            # print('Position is: ', pos)
+            print('Position is: ', pos)
             if openVol:
                 assert pos.position.open_volume == int(openVol)
             if avgEntryPrc:
@@ -1107,11 +1107,11 @@ def CalcAssertTargetStakeForMarket(grpc_stub_trd_data,
         resp = GetNetworkParams()
         scalFactVal = [x['value'] for x in resp['networkParameters']
                        if x['key'] == 'market.stake.target.scalingFactor']
-        ts = max(rfdict.get('short'),
-                 rfdict.get('long')) * int(scalFactVal[0]) * mdDict.get(
-            'mark_price') * mdDict.get('open_interest')
+        ts = round(max(rfdict.get('short'),
+                       rfdict.get('long')) * int(scalFactVal[0]) * mdDict.get(
+            'mark_price') * mdDict.get('open_interest'), 2)
         if validate:
-            assert float(mdDict.get('target_stake')) == ts, \
+            assert round(float(mdDict.get('target_stake')), 2) == ts, \
                 f"Expected target stake: {ts}," \
                 f" but got: {float(mdDict.get('target_stake'))}"
         return ts

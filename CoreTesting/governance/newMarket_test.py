@@ -2482,7 +2482,7 @@ async def test_ExpiredMarketSubmitOrders(
                  trader=order_param[2], orderId=opeg)
     time.sleep(3)
     response = Get_Order_ById(opeg)
-    assert response.get('status') == conftest.statusDict['Active']['Name']
+    assert response.get('status') == conftest.statusDict['Parked']['Name']
     Cancel_Order(market=prop_id,
                  trader=order_param[2], orderId=ordId)
     time.sleep(3)

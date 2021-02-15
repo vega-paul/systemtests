@@ -38,12 +38,12 @@ def CheckBalTransfers(transfers_subscribe_req):
                            accType=None, bal=None):
 
         for tsub in tstrm:
-            print(tsub)
+            # print(tsub)
             # print(dir(tsub))
             # print(type(tsub))
             txfers = tsub.response.transfers
             for txfer in txfers:
-                print(txfer)
+                # print(txfer)
                 if txfer.reference == conftest.txferTypeDict.get(
                         txfrRef)['Name']:
                     # print(txfer)
@@ -258,7 +258,7 @@ def GetInfraAccountBal(grpc_stub_trd_data):
                     if jsons['accounts'][i]['asset'] == assetId and \
                             jsons['accounts'][i]['type'] \
                             == conftest.accTypeDict.get('Infra')['Name']:
-                        return jsons['accounts'][i]['balance']
+                        return int(jsons['accounts'][i]['balance'])
             time.sleep(1)
         assert False, "Failure - No Infrastructure acc for Asset: {}".format(
             assetId)

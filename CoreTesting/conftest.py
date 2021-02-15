@@ -606,6 +606,12 @@ busEventTypeDict = {
         'Name': events.BusEventType.Name(
             events.BUS_EVENT_TYPE_SETTLE_POSITION
         )},
+    'Distressed': {
+        'Val':
+            events.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED,
+        'Name': events.BusEventType.Name(
+            events.BUS_EVENT_TYPE_SETTLE_DISTRESSED
+        )},
     'Trade': {'Val': events.BusEventType.BUS_EVENT_TYPE_TRADE,
               'Name': events.BusEventType.Name(
                   events.BUS_EVENT_TYPE_TRADE
