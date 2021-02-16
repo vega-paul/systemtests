@@ -234,7 +234,7 @@ def test_WashGTTOrder(Limit_Order_Submit, CheckMarketAcctBal,
                     markPrice=mprice,
                     openInterest=0)
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    assert infrBal == str(0), \
+    assert infrBal == 0, \
         "InfrafeeAcc Bal. expected: 0 Got: {}".format(infrBal)
     CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
                        acctype='Liquidity',

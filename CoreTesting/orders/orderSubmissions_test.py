@@ -1683,7 +1683,7 @@ def test_EstimateFeesPersistentOrders(
     assert fees['fee']['liquidityFee'] == liqFee
     assert fees['fee']['makerFee'] == mkrFee
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    assert infrBal == str(infrBalStart), \
+    assert infrBal == infrBalStart, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infrBalStart, infrBal)
 
 

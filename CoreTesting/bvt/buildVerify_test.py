@@ -10,9 +10,7 @@ import pytest
 import time
 import math
 from google.protobuf.json_format import MessageToJson
-from proto import (
-    events_pb2 as events
-)
+
 
 _executor = ThreadPoolExecutor(2)
 traders = []
@@ -306,8 +304,6 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
         grpc_stub_trd_data, evtBusTypeList,
         tmout=5)
     ordEvts = EBusGetAllEvents(ebus_ord)
-    print("Orders found: ")
-    print(ordEvts)
     ord_id = CheckOrderOnStream(market=pytest.MarketID_Enacted,
                                 trader=traders[1], size=5,
                                 price=100000,
@@ -318,8 +314,6 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
                                 ebusOrdList=ordEvts)
     assert ord_id is not None
     allEvents = EBusGetAllEvents(ebus)
-    print("all events")
-    print(allEvents)
     rp_logger.info("Step4. Check MakerFee amt paid into account via stream")
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
@@ -346,7 +340,7 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
     liqFeeAccBal += sliqFee
     rp_logger.info("Step7. Check Infrastructure acc bal updated")
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    assert infrBal == str(int(infraFeeAccBal)), \
+    assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     rp_logger.info("Step8. Check Liquidity acc bal updated")
     CheckMarketAcctBal(marketId=pytest.MarketID_Enacted,
@@ -362,8 +356,8 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
 @pytest.mark.asyncio
 async def test_CheckFeesAggressiveBuy(rp_logger, grpc_stub_trd_data,
                                       CheckBalTransfers, CheckOrderOnStream,
-                                      Limit_Order_Submit,
-                                      GetTxfrBalListFromEBus,
+                                      Limit_Order_Submit, GetMarketAcctBal,
+                                      GetTxfrBalListFromEBus, GetMarketData,
                                       CheckTrade, EBusGetAllEvents,
                                       GetInfraAccountBal, FindTradeInEventBus,
                                       CheckMarketAcctBal, CheckMarketData,
@@ -373,6 +367,14 @@ async def test_CheckFeesAggressiveBuy(rp_logger, grpc_stub_trd_data,
     """
     global infraFeeAccBal
     global liqFeeAccBal
+    infraFeeAccBal = GetInfraAccountBal(pytest.AssetID_Enacted)
+    print(infraFeeAccBal)
+    liqFeeAccBal = GetMarketAcctBal(marketId=pytest.MarketID_Enacted,
+                                    acctype='Liquidity',
+                                    asset=pytest.AssetID_Enacted)
+    print(liqFeeAccBal)
+    oi = GetMarketData(pytest.MarketID_Enacted, 'openInterest')
+    print(oi)
     rp_logger.info("Step0. Calculate expected fees for the market/order")
     bmkrFee = math.ceil(float(pytest.Mfee * 75000 * 6))
     binfraFee = math.ceil(float(pytest.Ifee * 75000 * 6))
@@ -434,7 +436,7 @@ async def test_CheckFeesAggressiveBuy(rp_logger, grpc_stub_trd_data,
     liqFeeAccBal += bliqFee
     rp_logger.info("Step6. Check Infrastructure acc bal updated")
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    assert infrBal == str(int(infraFeeAccBal)), \
+    assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(
             infraFeeAccBal, infrBal)
     rp_logger.info("Step7. Check Liquidity acc bal updated")

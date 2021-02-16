@@ -235,7 +235,7 @@ async def test_CheckFeesAggressiveSell(grpc_stub_trd_data,
     infraFeeAccBal += sinfraFee
     liqFeeAccBal += sliqFee
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    assert infrBal == str(int(infraFeeAccBal)), \
+    assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
                        acctype='Liquidity',
@@ -299,7 +299,7 @@ async def test_CheckFeesAggressiveBuy(grpc_stub_trd_data,
     infraFeeAccBal += binfraFee
     liqFeeAccBal += bliqFee
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    assert infrBal == str(int(infraFeeAccBal)), \
+    assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
                        acctype='Liquidity',
@@ -361,7 +361,7 @@ async def test_FillGTC_ToGTC(grpc_stub_trd_data, CheckOrderOnStream,
     infraFeeAccBal += sinfraFee
     liqFeeAccBal += sliqFee
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    assert infrBal == str(int(infraFeeAccBal)), \
+    assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
                        acctype='Liquidity',
@@ -424,7 +424,7 @@ async def test_FillGTT_ToGTT(CheckTrade, grpc_stub_trd_data,
     infraFeeAccBal += sinfraFee
     liqFeeAccBal += sliqFee
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    assert infrBal == str(int(infraFeeAccBal)), \
+    assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     CheckMarketData(marketId=pytest.MrktID_Enacted,
                     markPrice=100,
@@ -485,7 +485,7 @@ async def test_TradeGTC_ToIOC(grpc_stub_trd_data,
     infraFeeAccBal += sinfraFee
     liqFeeAccBal += sliqFee
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    assert infrBal == str(int(infraFeeAccBal)), \
+    assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     CheckMarketData(marketId=pytest.MrktID_Enacted,
                     markPrice=100,
@@ -537,7 +537,7 @@ async def test_TradeGTC_ToFOK(grpc_stub_trd_data,
     infraFeeAccBal += sinfraFee
     liqFeeAccBal += sliqFee
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    assert infrBal == str(int(infraFeeAccBal)), \
+    assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     CheckMarketData(marketId=pytest.MrktID_Enacted,
                     markPrice=100,
@@ -1288,7 +1288,7 @@ async def test_FullyFillPosFees(grpc_stub_trd_data,
                     openInterest=368)
     time.sleep(5)
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    assert infrBal == str(1061), \
+    assert infrBal == 1061, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(1061, infrBal)
     CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
                        acctype='Liquidity',
@@ -1742,7 +1742,7 @@ async def test_MultiMarketTrades(wallet_create_auth, grpc_stub_trd_data,
                       bliqFee=bliqFee_1) is True
     liqFeeAccBal += sliqFee
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    assert infrBal == str(int(infraFeeAccBal)), \
+    assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
                        acctype='Liquidity',
