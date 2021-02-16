@@ -279,9 +279,9 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
     smkrFee = math.ceil(float(pytest.Mfee * 100000 * 5))
     sinfraFee = math.ceil(float(pytest.Ifee * 100000 * 5))
     sliqFee = math.ceil(float(pytest.Lfee * 100000 * 5))
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
+    evtBusTypeList = [conftest.busEventTypeDict.get('Txfer')['Val'],
                       conftest.busEventTypeDict.get('Trade')['Val'],
-                      events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
+                      conftest.busEventTypeDict.get('Account')['Val']]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=15)
     rp_logger.info("Step1. Place Limit Buy order 5@100000 on the "
@@ -301,15 +301,25 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
                                  trader=traders[1],
                                  tforce='GTC')
     rp_logger.info("Step3. Check the orders are matched")
+    evtBusTypeList = [conftest.busEventTypeDict.get('Order')['Val']]
+    ebus_ord = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList,
+        tmout=5)
+    ordEvts = EBusGetAllEvents(ebus_ord)
+    print("Orders found: ")
+    print(ordEvts)
     ord_id = CheckOrderOnStream(market=pytest.MarketID_Enacted,
                                 trader=traders[1], size=5,
                                 price=100000,
                                 status='Filled',
                                 ordRef=ord_ref,
                                 tforce='GTC',
-                                ordtype='Limit')
+                                ordtype='Limit',
+                                ebusOrdList=ordEvts)
     assert ord_id is not None
     allEvents = EBusGetAllEvents(ebus)
+    print("all events")
+    print(allEvents)
     rp_logger.info("Step4. Check MakerFee amt paid into account via stream")
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
@@ -367,9 +377,9 @@ async def test_CheckFeesAggressiveBuy(rp_logger, grpc_stub_trd_data,
     bmkrFee = math.ceil(float(pytest.Mfee * 75000 * 6))
     binfraFee = math.ceil(float(pytest.Ifee * 75000 * 6))
     bliqFee = math.ceil(float(pytest.Lfee * 75000 * 6))
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
+    evtBusTypeList = [conftest.busEventTypeDict.get('Txfer')['Val'],
                       conftest.busEventTypeDict.get('Trade')['Val'],
-                      events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
+                      conftest.busEventTypeDict.get('Account')['Val']]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=15)
 

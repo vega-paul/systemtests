@@ -780,7 +780,7 @@ def MarketDepthStream(grpc_stub_trd_data, MarketDepthStreamCheck):
         blist = []
         try:
             for md in md_strm:
-                print(md)
+                # print(md)
                 if hasattr(md.market_depth, 'sell') and sdepth:
                     for i in range(len(md.market_depth.sell)):
                         slist.append(MarketDepthStreamCheck(
@@ -1133,12 +1133,14 @@ def GetTradesForMarket(grpc_stub_trd_data):
 
 @pytest.fixture(scope='module')
 def FindTradeInEventBus(TradeStreamCheck):
-    def _FindTradeInEventBus(tradesList, bOrdId=None, sOrdId=None,
+    def _FindTradeInEventBus(trdsList, bOrdId=None, sOrdId=None,
                              buyer=None, seller=None,
                              bmkrFee=None, binfraFee=None,
                              bliqFee=None, smkrFee=None, sinfraFee=None,
                              sliqFee=None, price=None,
                              size=None):
+        tradesList = [x for x in trdsList if x.type ==
+                      conftest.busEventTypeDict.get('Trade')['Val']]
         for i in range(0, len(tradesList)):
             if bOrdId:
                 if tradesList[i].trade.buy_order == bOrdId:
@@ -1151,7 +1153,6 @@ def FindTradeInEventBus(TradeStreamCheck):
                                 sliqFee):
                             return True
             elif sOrdId:
-
                 if tradesList[i].trade.sell_order == sOrdId:
                     if conftest.walletsPubKeys[buyer] == \
                             tradesList[i].trade.buyer:
@@ -1161,6 +1162,11 @@ def FindTradeInEventBus(TradeStreamCheck):
                                 bliqFee, smkrFee, sinfraFee,
                                 sliqFee):
                             return True
+        if sOrdId:
+            print(f"Unable to find trade with order id: {sOrdId}")
+        elif bOrdId:
+            print(f"Unable to find trade with order id: {bOrdId}")
+        print(tradesList)
         return False
 
     return _FindTradeInEventBus
