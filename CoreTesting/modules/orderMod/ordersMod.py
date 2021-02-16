@@ -711,15 +711,15 @@ def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
 def OrderStreamCheck():
     def _OrderStreamCheck(order,
                           market, trader,
-                          status=None,
-                          tforce=None, ordtype=None,
-                          price=None,
-                          size=None, side=None,
-                          remaining=None, reason=None,
-                          expiresAt=None,
-                          amendVer=None,
-                          pegOrdRef=None,
-                          pegOrdOff=None):
+                                    status=None,
+                                    tforce=None, ordtype=None,
+                                    price=None,
+                                    size=None, side=None,
+                                    remaining=None, reason=None,
+                                    expiresAt=None,
+                                    amendVer=None,
+                                    pegOrdRef=None,
+                                    pegOrdOff=None):
         if market:
             if market != order.market_id:
                 return False
@@ -744,6 +744,9 @@ def OrderStreamCheck():
         if status:
             if conftest.statusDict.get(status)['Name'] != order.status:
                 return False
+        if price:
+            if price != order.price:
+                return False
         if expiresAt:
             if expiresAt != order.expires_at:
                 return False
@@ -752,7 +755,7 @@ def OrderStreamCheck():
                 return False
         if pegOrdRef:
             if pegOrdRef != conftest.peggOrdRef.get(
-                    pegOrdRef)['Val']:
+                                pegOrdRef)['Val']:
                 return False
         if amendVer:
             if int(amendVer) != order.version:
@@ -762,10 +765,9 @@ def OrderStreamCheck():
                 return False
         if ordtype:
             if conftest.orderTypeDict.get(
-                    ordtype)['Val'] != order.type:
+                                    ordtype)['Val'] != order.type:
                 return False
         return True
-
     return _OrderStreamCheck
 
 
