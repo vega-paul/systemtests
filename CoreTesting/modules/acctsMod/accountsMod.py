@@ -258,7 +258,7 @@ def GetInfraAccountBal(grpc_stub_trd_data):
                     if jsons['accounts'][i]['asset'] == assetId and \
                             jsons['accounts'][i]['type'] \
                             == conftest.accTypeDict.get('Infra')['Name']:
-                        return jsons['accounts'][i]['balance']
+                        return int(jsons['accounts'][i]['balance'])
             time.sleep(1)
         assert False, "Failure - No Infrastructure acc for Asset: {}".format(
             assetId)

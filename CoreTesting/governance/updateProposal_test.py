@@ -166,7 +166,7 @@ async def test_UpdateNetParam_InfraFee(rp_logger,
         sinfraFee=sinfraFee,
         sliqFee=sliqFee) is True
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    assert infrBal == str(int(sinfraFee)), \
+    assert infrBal == sinfraFee, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infrBal, sinfraFee)
     CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
                        acctype='Liquidity',

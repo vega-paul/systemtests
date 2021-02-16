@@ -42,6 +42,7 @@ def event_loop():
     yield loop
     loop.close()
 
+
 # def pytest_terminal_summary(terminalreporter, exitstatus, config):
 #     terminalreporter.section('Failed tests')
 #     failures = [report.nodeid.split('::')[-1]
@@ -843,47 +844,6 @@ def mdepth_sub(marketId, grpc_stub_trd_data):
 async def events_bus_sub(grpc_stub_trd_data, evts,
                          marketId=None, trader=None,
                          bsize=0, tmout=60):
-    # return await asyncio.get_event_loop(). \
-    #     run_in_executor(_executor,
-    #                     event_bus_stream,
-    #                     grpc_stub_trd_data,
-    #                     evts,
-    #                     marketId,
-    #                     trader,
-    #                     bsize,
-    #                     tmout
-    #                     )
-    send_queue = queue.SimpleQueue()
-    try:
-        stream = grpc_stub_trd_data.ObserveEventBus(iter(send_queue.get, None),
-                                                    timeout=tmout)
-    except Exception as e:
-        print(str(e))
-        assert False, "Unable to start event bus stream"
-    if trader is not None and marketId is not None:
-        req = trd.ObserveEventBusRequest(type=evts,
-                                         market_id=marketId,
-                                         party_id=walletsPubKeys[trader],
-                                         batch_size=bsize)
-    elif marketId is not None and trader is None:
-        req = trd.ObserveEventBusRequest(type=evts,
-                                         market_id=marketId,
-                                         batch_size=bsize)
-    elif trader is not None and marketId is None:
-        req = trd.ObserveEventBusRequest(type=evts,
-                                         party_id=walletsPubKeys[trader],
-                                         batch_size=bsize)
-    else:
-        req = trd.ObserveEventBusRequest(type=evts,
-                                         batch_size=bsize)
-    send_queue.put_nowait(req)
-    return stream
-
-
-# @pytest.mark.asyncio
-def event_bus_stream(grpc_stub_trd_data, evts,
-                           marketId=None, trader=None,
-                           bsize=0, tmout=60):
     send_queue = queue.SimpleQueue()
     try:
         stream = grpc_stub_trd_data.ObserveEventBus(iter(send_queue.get, None),
