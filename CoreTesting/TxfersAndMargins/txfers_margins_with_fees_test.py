@@ -50,6 +50,7 @@ async def ScenarioSetup(NewAsset, wallet_create_auth,
     # Enacted Market
     pytest.MrktID_Enacted = await NewMarket(
         proposer=traders[0], voter=traders[1],
+        enactTimeOffset=45, state='Passed',
         assetId=pytest.AssetID_Enacted, ravp=0.001,
         sgm=2.5, mu=0)
     step = testScenList[0].get('Step')
@@ -71,13 +72,14 @@ async def ScenarioSetup(NewAsset, wallet_create_auth,
 @pytest.mark.asyncio
 async def test_Margin_Transfers_Fees_Scenario_1(ReadTestCSVFile,
                                                 grpc_stub_trd_data,
-                                                OrderPlacement,
+                                                OrderPlacement, CheckMarketData,
                                                 ValidateAccsTxfersViaEbus):
     evtBusTypeList = \
         [coreConftest.busEventTypeDict.get('Txfer')['Val'],
          coreConftest.busEventTypeDict.get('PositionSettle')['Val'],
          coreConftest.busEventTypeDict.get('Trade')['Val'],
          coreConftest.busEventTypeDict.get('Account')['Val'],
+         coreConftest.busEventTypeDict.get('Auction')['Val'],
          coreConftest.busEventTypeDict.get('MarginLevs')['Val']]
     dir_path = os.path.dirname(os.path.realpath(__file__))
     testScenList = ReadTestCSVFile(dir_path + '/' + scenario_csv)
@@ -107,17 +109,21 @@ async def test_Margin_Transfers_Fees_Scenario_1(ReadTestCSVFile,
         else:
             eBusMon = await coreConftest.events_bus_sub(
                 grpc_stub_trd_data, evtBusTypeList, tmout=15)
-            # StartEventBusMonitor()
-            for trader in traders:
-                if trader in testItem and testItem[trader] != '':
-                    print("running trader step: ", trader, testItem[trader])
-                    ordDet = testItem[trader].split()
-                    ordId = OrderPlacement(ordDet[0], ordDet[1], trader,
-                                           pytest.MrktID_Enacted,
-                                           tradOrdDict[trader]
-                                           )
-                    if ordId:
-                        tradOrdDict[trader] = ordId
-            ValidateAccsTxfersViaEbus(eBusMon, marketId=pytest.MrktID_Enacted,
-                                      assetId=pytest.AssetID_Enacted,
-                                      expected=testItem)
+            if 'Wait Open Auction End' in testItem.get('Step'):
+                CheckMarketData(marketId=pytest.MrktID_Enacted, state='Continuous')
+                # assert EBusCheckAuctionEnd(
+                #     eBusMon, marketId=pytest.MrktID_Enacted) is True
+            else:
+                for trader in traders:
+                    if trader in testItem and testItem[trader] != '':
+                        print("running trader step: ", trader, testItem[trader])
+                        ordDet = testItem[trader].split()
+                        ordId = OrderPlacement(ordDet[0], ordDet[1], trader,
+                                               pytest.MrktID_Enacted,
+                                               tradOrdDict[trader]
+                                               )
+                        if ordId:
+                            tradOrdDict[trader] = ordId
+                ValidateAccsTxfersViaEbus(eBusMon, marketId=pytest.MrktID_Enacted,
+                                          assetId=pytest.AssetID_Enacted,
+                                          expected=testItem)
