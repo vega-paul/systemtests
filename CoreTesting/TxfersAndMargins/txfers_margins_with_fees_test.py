@@ -50,6 +50,7 @@ async def ScenarioSetup(NewAsset, wallet_create_auth,
     # Enacted Market
     pytest.MrktID_Enacted = await NewMarket(
         proposer=traders[0], voter=traders[1],
+        enactTimeOffset=30,
         assetId=pytest.AssetID_Enacted, ravp=0.001,
         sgm=2.5, mu=0)
     step = testScenList[0].get('Step')
