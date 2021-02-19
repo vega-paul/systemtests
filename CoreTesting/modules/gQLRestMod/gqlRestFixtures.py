@@ -155,7 +155,7 @@ def prepare_submit_vote(rest_sign_submit_tnx):
             mutation {
               prepareVote (value: %s,
                            partyID: "%s",
-                           propopsalID: "%s"
+                           proposalID: "%s"
               )
               { blob }
         }
@@ -172,16 +172,9 @@ def prepare_submit_vote(rest_sign_submit_tnx):
 @pytest.fixture(scope='module')
 def prepare_submit_lp(rest_sign_submit_tnx):
     def _prepare_lp(trader, voteval, pubKey, prop_id):
-        payload = {
-            "submission": {
-                "market_id": "34783f0a621b617b1dfb1b8fd22eebf1c7d86c8124bbaf0fe6f50b39aaa29405",
-                "commitment_amount": "150000",
-                "fee": "0.1",
-                "buys": [{"reference": "PEGGED_REFERENCE_BEST_BID", "proportion": "15", "offset": "-100"}],
-                "sells": [{"reference": "PEGGED_REFERENCE_BEST_ASK", "proportion": "10", "offset": "500"}]
-            }
-        }
-        rurl = conftest.ENVS[conftest.ENV]['rest_url'] + '/liquidity-provisions/prepare/submit'
+        payload = None
+        rurl = conftest.ENVS[conftest.ENV]['rest_url']
+        # '/liquidity-provisions/prepare/submit'
         r = requests.post(
             rurl, data=json.dumps(payload))
         print(r.json())

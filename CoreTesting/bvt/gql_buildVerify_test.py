@@ -126,7 +126,7 @@ def test_NewMarketProposal(
     assert r.json()['data']['proposal']['state'] == 'Enacted'
 
 
-@pytest.mark.lp
+@pytest.mark.skip("WIP")
 def test_LiquidityProvisionSubmission(
         wallet_create_auth, GetRandomBuiltInAssetId,
         DepositAsset, prepare_submit_new_market_proposal,
@@ -135,6 +135,7 @@ def test_LiquidityProvisionSubmission(
     """
     Submits, votes and enacts new market proposal via Rest/GraphQL
     """
+    pass
     # assetId = GetRandomBuiltInAssetId()
     # print(assetId)
     # ref = conftest.stringRand(15)
@@ -155,15 +156,15 @@ def test_LiquidityProvisionSubmission(
     # assert r.json()['data']['proposal']['state'] == 'Open'
     # pid = r.json()['data']['proposal']['id']
     # prepare_submit_lp(ref, None, None, None)
-    rurl = conftest.ENVS[conftest.ENV]['rest_url'] + '/liquidity-provisions/party/9d6a6ae24caa2ccf90b12ae5fdeb7cd5825e95b66a61f927ac617b754573b643/market/9d6a6ae24caa2ccf90b12ae5fdeb7cd5825e95b66a61f927ac617b754573b643'
-    r = requests.post(
-        rurl)
-    print(r.json())
-    # lp = GetLiqProvOrders(partyId=ref, marketId="34783f0a621b617b1dfb1b8fd22eebf1c7d86c8124bbaf0fe6f50b39aaa29405")
+    # rurl = conftest.ENVS[conftest.ENV]['rest_url'] + \
+    # r = requests.post(
+    #    rurl)
+    # print(r.json())
+    # lp = GetLiqProvOrders(partyId=ref,
+    # marketId="34783f0a621b617b1dfb1b8fd22eebf1c7d86c8124bbaf0fe6f50b39aaa29405")
     # print(lp)
     # prepare_submit_vote(ref, "YES", pubKey, pid)
     # subscribe_proposals()
     # time.sleep(2)
     # r = get_proposal_by_ref(ref)
     # assert r.json()['data']['proposal']['state'] == 'Enacted'
-

@@ -1971,7 +1971,7 @@ async def test_OpenAuction_AmendOrders(
                                    marketId=marketId)
     print(ts)
 
-@pytest.mark.auct
+
 @pytest.mark.asyncio
 async def test_NoFundsPeggedOrdersAuction(
         grpc_stub_trd_data, CheckTrade,
