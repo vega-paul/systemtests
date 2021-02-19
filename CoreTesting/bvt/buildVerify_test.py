@@ -360,7 +360,7 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
     liqFeeAccBal += sliqFee
     rp_logger.info("Step7. Check Infrastructure acc bal updated")
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    assert infrBal == str(int(infraFeeAccBal)), \
+    assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     rp_logger.info("Step8. Check Liquidity acc bal updated")
     CheckMarketAcctBal(marketId=pytest.MarketID_Enacted,
@@ -448,7 +448,7 @@ async def test_CheckFeesAggressiveBuy(rp_logger, grpc_stub_trd_data,
     liqFeeAccBal += bliqFee
     rp_logger.info("Step6. Check Infrastructure acc bal updated")
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    assert infrBal == str(int(infraFeeAccBal)), \
+    assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(
             infraFeeAccBal, infrBal)
     rp_logger.info("Step7. Check Liquidity acc bal updated")

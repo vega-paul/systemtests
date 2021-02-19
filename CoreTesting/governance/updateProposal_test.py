@@ -76,12 +76,12 @@ def event_loop():
 @pytest.fixture(scope='module', autouse=True)
 @pytest.mark.asyncio
 async def create_Test_Proposals(grpc_stub_trd_data,
-                                NewAsset, NewMarket,
+                                NewAsset, NewMarket, CheckMarketData,
                                 NewMarket_Proposal_Chain_Submission,
                                 Vote_Proposal_Chain_Submission,
-                                DepositAsset,
+                                DepositAsset, EBusCheckAuctionEnd,
                                 CheckFinalProposalState,
-                                wallet_create_auth,
+                                wallet_create_auth, Limit_Order_Submit,
                                 Vote_Registered_Proposal
                                 ):
     """
@@ -99,6 +99,48 @@ async def create_Test_Proposals(grpc_stub_trd_data,
                      pubKey=pubKey,
                      assetId=pytest.AssetID_Enacted,
                      amount=100000000)
+    evtBusTypeList = [
+        conftest.busEventTypeDict.get('Auction')['Val']]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=6)
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=5,
+                       price=1000,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=5,
+                       price=1000,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=1,
+                       price=900,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=1,
+                       price=2500,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
+    assert EBusCheckAuctionEnd(ebus, marketId=pytest.MrktID_Enacted) is True
+    CheckMarketData(marketId=pytest.MrktID_Enacted, state='Continuous')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=1,
+                       price=900,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=1,
+                       price=2500,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')
 
 
 @pytest.mark.asyncio
@@ -128,7 +170,7 @@ async def test_UpdateNetParam_InfraFee(rp_logger,
     CheckNetworkParam('market.fee.factors.infrastructureFee', '0.002')
     (pytest.Mfee, pytest.Lfee, pytest.Ifee) = \
         GetFeeFactorForMarket(pytest.MrktID_Enacted)
-    print(pytest.Mfee, pytest.Lfee, pytest.Ifee)
+    # print(pytest.Mfee, pytest.Lfee, pytest.Ifee)
     smkrFee = math.ceil(float(pytest.Mfee * 5000 * 15))
     sinfraFee = math.ceil(float(0.002 * 5000 * 15))
     sliqFee = math.ceil(float(pytest.Lfee * 5000 * 15))
@@ -166,12 +208,13 @@ async def test_UpdateNetParam_InfraFee(rp_logger,
         sinfraFee=sinfraFee,
         sliqFee=sliqFee) is True
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    assert infrBal == str(int(sinfraFee)), \
-        "InfrafeeAcc Bal. expected: {} Got: {}".format(infrBal, sinfraFee)
+    assert infrBal == sinfraFee + 4, \
+        "InfrafeeAcc Bal. expected: {} Got: {}".format(infrBal,
+                                                       sinfraFee + 4)
     CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
                        acctype='Liquidity',
                        asset=pytest.AssetID_Enacted,
-                       balance=sliqFee)
+                       balance=sliqFee + 1020)
     await UpdateNetworkParam(proposer=traders[0], voter=traders[1],
                              keyChange="market.fee.factors.infrastructureFee",
                              valChange="0.001")

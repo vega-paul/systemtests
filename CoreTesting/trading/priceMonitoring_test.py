@@ -159,7 +159,7 @@ async def test_TriggerBreachNonPersistentOrder(
                  trader=traders[1], orderId=ordId)
     time.sleep(4)
     auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val'],
-                           events.BUS_EVENT_TYPE_TRANSFER_RESPONSES]
+                           conftest.busEventTypeDict.get('Txfer')['Val']]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=15)
     Limit_Order_Submit(
@@ -186,12 +186,12 @@ async def test_TriggerBreachNonPersistentOrder(
         allevts,
         fromAcct=conftest.walletsPubKeys[traders[0]])
     assert ((conftest.txferTypeDict.get('InfraPayFee')['Name'],
-             51) in txfrList)
+             101) in txfrList)
     txfrList = GetTxfrBalListFromEBus(
         allevts,
         fromAcct=conftest.walletsPubKeys[traders[1]])
     assert ((conftest.txferTypeDict.get('InfraPayFee')['Name'],
-             51) in txfrList)
+             101) in txfrList)
     txfrList = GetTxfrBalListFromEBus(
         allevts,
         fromAcct=conftest.walletsPubKeys[traders[0]])

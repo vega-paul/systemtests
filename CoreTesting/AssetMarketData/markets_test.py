@@ -33,40 +33,40 @@ def event_loop():
     loop.close()
 
 
-def mdata_sub(marketId, grpc_stub_trd_data):
-    mdata_sub_req = trd.MarketsDataSubscribeRequest(
-        market_id=marketId)
-    return grpc_stub_trd_data.MarketsDataSubscribe(
-        mdata_sub_req, timeout=120)
-
-
-def mdepth_sub(marketId, grpc_stub_trd_data):
-    mdepth_sub_req = trd.MarketDepthSubscribeRequest(
-        market_id=marketId)
-    return grpc_stub_trd_data.MarketDepthSubscribe(
-        mdepth_sub_req, timeout=180)
-
-
-def party_proposals_sub(pubKey, grpc_stub_trd_data):
-    pprop_sub_req = trd.ObservePartyProposalsRequest(
-        partyID=pubKey)
-    return grpc_stub_trd_data.ObservePartyProposals(
-        pprop_sub_req, timeout=50)
-
-
-def party_votes_sub(pubKey, grpc_stub_trd_data):
-    votes_sub_req = trd.ObservePartyVotesRequest(
-        partyID=pubKey)
-    return grpc_stub_trd_data.ObservePartyVotes(
-        votes_sub_req, timeout=10)
+# def mdata_sub(marketId, grpc_stub_trd_data):
+#     mdata_sub_req = trd.MarketsDataSubscribeRequest(
+#         market_id=marketId)
+#     return grpc_stub_trd_data.MarketsDataSubscribe(
+#         mdata_sub_req, timeout=120)
+#
+#
+# def mdepth_sub(marketId, grpc_stub_trd_data):
+#     mdepth_sub_req = trd.MarketDepthSubscribeRequest(
+#         market_id=marketId)
+#     return grpc_stub_trd_data.MarketDepthSubscribe(
+#         mdepth_sub_req, timeout=180)
+#
+#
+# def party_proposals_sub(pubKey, grpc_stub_trd_data):
+#     pprop_sub_req = trd.ObservePartyProposalsRequest(
+#         partyID=pubKey)
+#     return grpc_stub_trd_data.ObservePartyProposals(
+#         pprop_sub_req, timeout=50)
+#
+#
+# def party_votes_sub(pubKey, grpc_stub_trd_data):
+#     votes_sub_req = trd.ObservePartyVotesRequest(
+#         partyID=pubKey)
+#     return grpc_stub_trd_data.ObservePartyVotes(
+#         votes_sub_req, timeout=10)
 
 
 @pytest.fixture(scope='module', autouse=True)
 @pytest.mark.asyncio
 async def createWallets_topUpAccounts(
-        rp_logger, grpc_stub_trd,
-        wallet_create_auth, NewAsset,
-        NewMarket, Vote_Proposal_Chain_Submission,
+        rp_logger, grpc_stub_trd, Limit_Order_Submit,
+        wallet_create_auth, NewAsset, EBusCheckAuctionEnd,
+        NewMarket, Vote_Proposal_Chain_Submission, CheckMarketData,
         grpc_stub_trd_data, Vote_Registered_Proposal, DepositAsset,
         CheckFinalProposalState, NewMarket_Proposal_Chain_Submission):
     global mdstrm
@@ -79,10 +79,6 @@ async def createWallets_topUpAccounts(
         print(trader, "- ", pubKey)
         # ENACTED Asset
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
-    # Enacted Market
-    pytest.MrktID_Enacted = await NewMarket(
-        proposer=traders[0], voter=traders[1],
-        assetId=pytest.AssetID_Enacted)
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         conftest.walletsPubKeys[trader] = pubKey
@@ -90,9 +86,55 @@ async def createWallets_topUpAccounts(
                      pubKey=pubKey,
                      assetId=pytest.AssetID_Enacted,
                      amount=10000000)
+    # Enacted Market
+    pytest.MrktID_Enacted = await NewMarket(
+        proposer=traders[0], voter=traders[1],
+        assetId=pytest.AssetID_Enacted)
+    evtBusTypeList = [
+        conftest.busEventTypeDict.get('Auction')['Val']]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=6)
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=5,
+                       price=1000,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=5,
+                       price=1000,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=1,
+                       price=900,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=1,
+                       price=2500,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
+    assert EBusCheckAuctionEnd(ebus, marketId=pytest.MrktID_Enacted) is True
+    CheckMarketData(marketId=pytest.MrktID_Enacted, state='Continuous')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=1,
+                       price=900,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=1,
+                       price=2500,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')
     mdstrm = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
-                        mdepth_sub,
+                        conftest.mdepth_sub,
                         pytest.MrktID_Enacted,
                         grpc_stub_trd_data)
 

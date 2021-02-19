@@ -1,7 +1,5 @@
 Step,Trader_A,Trader_B,MonitoredTrader,Gen_PRE_MTM,MarginAcc_PRE_MTM,High_Margin_Txfer,Low_Margin_Txfer,MTM_Loss_Txfer,MTM_Win_Txfer,Gen_POST_MTM,MarginAcc_POST_MTM,Gen_Final,MarginAcc_Final,InfraFee_Txfer,LiqFee_Txfer,PayMakerFee_Txfer,RecMakerFee_Txfer
 Fund traders,Deposit 1000000000,Deposit 1000000000,Deposit 1000000000,,,,,,,,,,,,,,
-Trade at 100 during Open Auct,Sell 1@10000000,Buy 1@10000000,,,,,,,,,,,,,,,
-Wait Open Auction End,,,,,,,,,,,,,,,,,
 Set Slippage for 100,Sell 1@10500000,Buy 1@9500000,,,,,,,,,,,,,,,
 Trade at 100,Buy 1@10000000,,Sell 1@10000000,,,,,,,995225489,1724511,,,10000,3000000,40000,
 Set Slippage for 120,Sell 1@12500000,Buy 1@11500000,,,,,,,,,,,,,,,

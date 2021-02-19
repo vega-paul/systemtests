@@ -1596,7 +1596,6 @@ def test_GetNonExistOrderVersion(CheckOrderOnStream,
 
 
 # @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2900")
-@pytest.mark.crash
 @pytest.mark.parametrize("order_param", [
     (100, 'Buy', traders[2], 'GTC', 'midPrice', -15,
      'staticMidPrice')

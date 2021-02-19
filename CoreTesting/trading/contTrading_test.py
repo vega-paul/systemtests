@@ -709,7 +709,6 @@ async def test_TradeGTC_ToFOK(grpc_stub_trd_data,
 #     assert (int(tt_1_jsons['positions'][0]['averageEntryPrice'])
 #             == int(tt_2_jsons['positions'][0]['averageEntryPrice']))
 
-@pytest.mark.cls
 @pytest.mark.asyncio
 async def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                                        Market_Order_Submit,
@@ -1402,7 +1401,7 @@ async def test_FullyFillPosFees(grpc_stub_trd_data,
     time.sleep(3)
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
     print(infrBal)
-    infraFeeAccBal += 13
+    infraFeeAccBal += 22
     assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     liqFeeAccBal += 3171
@@ -2305,11 +2304,9 @@ async def test_MultiMarketCloseOutTradersBuy(
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=10000000)
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
-                      events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
+    evtBusTypeList = [conftest.busEventTypeDict.get('Txfer')['Val'],
                       conftest.busEventTypeDict.get('Trade')['Val'],
-                      events.BusEventType.BUS_EVENT_TYPE_ACCOUNT,
-                      events.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED]
+                      conftest.busEventTypeDict.get('Account')['Val']]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,

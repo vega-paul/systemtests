@@ -216,8 +216,8 @@ def test_AmendNonOwnerParkedPegged(
                  )
 
 
-@pytest.mark.parametrize("param_req", [('GTC', 10, 5000, 54),
-                                       ('GTT', 10, 6000, 114)
+@pytest.mark.parametrize("param_req", [('GTC', 10, 5000, 107),
+                                       ('GTT', 10, 6000, 227)
                                        ],
                          indirect=True)
 @pytest.mark.asyncio
