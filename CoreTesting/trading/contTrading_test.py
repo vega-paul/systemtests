@@ -10,9 +10,6 @@ import random
 import string
 from concurrent.futures import ThreadPoolExecutor
 import math
-from proto import (
-    events_pb2 as events
-)
 
 _executor = ThreadPoolExecutor(200)
 
