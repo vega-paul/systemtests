@@ -1971,7 +1971,7 @@ async def test_OpenAuction_AmendOrders(
                                    marketId=marketId)
     print(ts)
 
-
+@pytest.mark.auct
 @pytest.mark.asyncio
 async def test_NoFundsPeggedOrdersAuction(
         grpc_stub_trd_data, CheckTrade,
@@ -1981,7 +1981,7 @@ async def test_NoFundsPeggedOrdersAuction(
         GetMarkPrice, NewAsset, EBusCheckAuctionEnd,
         CheckMarketAcctBal, WithdrawAsset,
         GetInfraAccountBal, Limit_Order_Submit, GetPartyAccountBal,
-        CheckOrdersAfterAuctionEnd):
+        CheckOrdersAfterAuctionEnd, GetOrdersByParty):
     """
     Pegged Orders during the Opening Auctions have been placed.
     with the user who have no funds in General account.
@@ -2028,7 +2028,6 @@ async def test_NoFundsPeggedOrdersAuction(
                             pegRef='bestOfferPrice',
                             pegOffset=10 * i,
                             )
-    assert EBusCheckAuctionEnd(auct_ebus, marketId=newMarketId) is True
     Limit_Order_Submit(market=newMarketId,
                        size=10,
                        price=20000,
@@ -2043,6 +2042,8 @@ async def test_NoFundsPeggedOrdersAuction(
                        trader=traders[1],
                        tforce='GTC',
                        )
+    assert EBusCheckAuctionEnd(auct_ebus, marketId=newMarketId) is True
+
     Limit_Order_Submit(market=newMarketId,
                        size=10,
                        price=19500,
@@ -2057,6 +2058,14 @@ async def test_NoFundsPeggedOrdersAuction(
                        trader=traders[1],
                        tforce='GTC',
                        )
+    time.sleep(3)
+    for user in users:
+        jsons = GetOrdersByParty(user)
+        if not jsons['orders']:
+            assert False, "Expected orders but got none"
+        for i in range(0, len(jsons['orders'])):
+            assert jsons['orders'][i]['status'] == conftest.statusDict.get(
+                'Rejected')['Name']
 
 
 @pytest.mark.asyncio
@@ -2188,7 +2197,6 @@ async def test_OpenAuct_WithdrawAllPeggedOrders(
         WithdrawAsset(trader=ruser_1,
                       assetId=pytest.AssetID_Enacted,
                       amount=accbal)
-    GetMarketData(marketId)
     assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId) is True
     assert WaitMarkPriceUpdate(marketId, 1) is True
     Limit_Order_Submit(market=marketId,

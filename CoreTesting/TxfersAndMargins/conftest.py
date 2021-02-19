@@ -160,8 +160,9 @@ def ValidateAccsTxfersViaEbus(grpc_stub_trd_data, GetTxfrBalListFromEBus,
         if genAccBalsToCheck:
             for i in range(len(genAccBalsToCheck)):
                 for hdr, val in genAccBalsToCheck[i].items():
-                    assert int(val) in gbalList, \
-                        "Gen. Acc bal. not found: {}".format(val)
+                    if val:
+                        assert int(val) in gbalList, \
+                            "Gen. Acc bal. not found: {}".format(val)
         # Margin
         mbalList = GetAccBalListFromEBus(
             allEvents, marketId=marketId,
@@ -177,8 +178,9 @@ def ValidateAccsTxfersViaEbus(grpc_stub_trd_data, GetTxfrBalListFromEBus,
         if mrgAccBalsToCheck:
             for i in range(len(mrgAccBalsToCheck)):
                 for hdr, val in mrgAccBalsToCheck[i].items():
-                    assert int(val) in mbalList, \
-                        "Margin Acc bal. not found: {}".format(
+                    if val:
+                        assert int(val) in mbalList, \
+                            "Margin Acc bal. not found: {}".format(
                             val
                         )
         # Txfers
@@ -196,10 +198,11 @@ def ValidateAccsTxfersViaEbus(grpc_stub_trd_data, GetTxfrBalListFromEBus,
         if txfrsToCheck:
             for i in range(len(txfrsToCheck)):
                 for hdr, val in txfrsToCheck[i].items():
-                    assert (
-                               txferTypeDict.get(hdr)['Name'], int(val)) in \
-                           txfrList, "Txfer: {} for {} not found".format(
-                        hdr, val
-                    )
+                    if val:
+                        assert (
+                                   txferTypeDict.get(hdr)['Name'], int(val)) in \
+                               txfrList, "Txfer: {} for {} not found".format(
+                            hdr, val
+                        )
 
     return _EventBusMonitor

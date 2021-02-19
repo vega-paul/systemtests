@@ -3,7 +3,6 @@ import asyncio
 import time
 from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest
-
 _executor = ThreadPoolExecutor(2)
 traders = []
 for n in range(5):
