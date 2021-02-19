@@ -1311,7 +1311,7 @@ def test_NoTradeGTC_ToExpiredGTT(
     CheckMarketData(marketId=pytest.MrktID_Enacted,
                     markPrice=100)
 
-@pytest.mark.ct
+
 @pytest.mark.parametrize(
     'order_param',
     ([[19, 10, 'Buy', traders[11], 'GTC',

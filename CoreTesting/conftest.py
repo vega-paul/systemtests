@@ -678,7 +678,7 @@ liqProvisionDict = {
 }
 
 
-@pytest.fixture(scope="module")
+@pytest.fixture(scope="session")
 def rp_logger(request):
     logger = logging.getLogger(__name__)
     logger.setLevel(logging.DEBUG)
@@ -699,7 +699,7 @@ def rp_logger(request):
     return logger
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope='session')
 def grpc_channel():
     channel = grpc.insecure_channel(ENVS[ENV]["grpc_node"])
     try:
@@ -709,12 +709,12 @@ def grpc_channel():
     yield channel
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope='session')
 def grpc_stub_trd_data(grpc_channel):
     return trading_grpc.TradingDataServiceStub(grpc_channel)
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope='session')
 def grpc_stub_trd(grpc_channel):
     return trading_grpc.TradingServiceStub(grpc_channel)
 
@@ -764,7 +764,7 @@ def Get_Party_OpenVolume(grpc_stub_trd_data):
         response = grpc_stub_trd_data.PositionsByParty(request)
         jsons = json.loads(MessageToJson(response,
                                          including_default_value_fields=True))
-        print(jsons)
+        # print(jsons)
         return abs(int(jsons['positions'][0]['openVolume']))
 
     return _Get_Party_OpenVolume

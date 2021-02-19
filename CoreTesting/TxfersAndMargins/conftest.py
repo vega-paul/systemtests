@@ -202,8 +202,8 @@ def ValidateAccsTxfersViaEbus(grpc_stub_trd_data, GetTxfrBalListFromEBus,
                 for hdr, val in txfrsToCheck[i].items():
                     if val:
                         assert (
-                                   txferTypeDict.get(hdr)['Name'], int(val)) in \
-                               txfrList, "Txfer: {} for {} not found".format(
+                            txferTypeDict.get(hdr)['Name'], int(val)) in \
+                            txfrList, "Txfer: {} for {} not found".format(
                             hdr, val
                         )
 

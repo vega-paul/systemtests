@@ -557,7 +557,7 @@ def AssertPositions(grpc_stub_trd_data):
                          realisedPnL=None,
                          unrealisedPnL=None):
         for pos in stream:
-            print('Position is: ', pos)
+            # print('Position is: ', pos)
             if openVol:
                 assert pos.position.open_volume == int(openVol)
             if avgEntryPrc:

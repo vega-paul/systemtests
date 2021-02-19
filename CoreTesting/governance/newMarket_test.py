@@ -178,25 +178,25 @@ def event_loop():
     loop.close()
 
 
-def party_proposals_sub(pubKey, grpc_stub_trd_data):
-    pprop_sub_req = trd.ObservePartyProposalsRequest(
-        partyID=pubKey)
-    return grpc_stub_trd_data.ObservePartyProposals(
-        pprop_sub_req, timeout=70)
-
-
-def party_votes_sub(pubKey, grpc_stub_trd_data):
-    votes_sub_req = trd.ObservePartyVotesRequest(
-        partyID=pubKey)
-    return grpc_stub_trd_data.ObservePartyVotes(
-        votes_sub_req, timeout=10)
-
-
-def proposal_votes_sub(pId, grpc_stub_trd_data):
-    votes_sub_req = trd.ObserveProposalVotesRequest(
-        proposalID=pId)
-    return grpc_stub_trd_data.ObserveProposalVotes(
-        votes_sub_req, timeout=240)
+# def party_proposals_sub(pubKey, grpc_stub_trd_data):
+#     pprop_sub_req = trd.ObservePartyProposalsRequest(
+#         partyID=pubKey)
+#     return grpc_stub_trd_data.ObservePartyProposals(
+#         pprop_sub_req, timeout=70)
+#
+#
+# def party_votes_sub(pubKey, grpc_stub_trd_data):
+#     votes_sub_req = trd.ObservePartyVotesRequest(
+#         partyID=pubKey)
+#     return grpc_stub_trd_data.ObservePartyVotes(
+#         votes_sub_req, timeout=10)
+#
+#
+# def proposal_votes_sub(pId, grpc_stub_trd_data):
+#     votes_sub_req = trd.ObserveProposalVotesRequest(
+#         proposalID=pId)
+#     return grpc_stub_trd_data.ObserveProposalVotes(
+#         votes_sub_req, timeout=240)
 
 
 @pytest.fixture(scope='module', autouse=True)
@@ -835,7 +835,7 @@ async def test_NewMarketCustomTickSizeOrder(
     prop_id = None
     vstrm = await loop.run_in_executor(
         _executor,
-        party_votes_sub,
+        conftest.party_votes_sub,
         conftest.walletsPubKeys['pt_2'],
         grpc_stub_trd_data)
     assert Vote_Proposal_Chain_Submission(vstrm,
