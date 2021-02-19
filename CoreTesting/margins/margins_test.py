@@ -122,16 +122,16 @@ async def createWallets_topUpAccounts(
                        trader=users[1],
                        tforce='GTC')
     assert EBusCheckAuctionEnd(ebus, marketId=pytest.MrktID_Enacted) is True
-    CheckMarketData(marketId=pytest.MrktID_Enacted, state='Continuous')
+    # CheckMarketData(marketId=pytest.MrktID_Enacted, state='Continuous')
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=1,
-                       price=900,
+                       price=800,
                        side='Sell',
                        trader=users[1],
                        tforce='GTC')
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=1,
-                       price=2500,
+                       price=2600,
                        side='Buy',
                        trader=users[0],
                        tforce='GTC')

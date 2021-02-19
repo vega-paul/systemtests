@@ -1398,7 +1398,7 @@ async def test_FullyFillPosFees(grpc_stub_trd_data,
     time.sleep(3)
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
     print(infrBal)
-    infraFeeAccBal += 22
+    infraFeeAccBal += 13
     assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     liqFeeAccBal += 3171

@@ -186,12 +186,12 @@ async def test_TriggerBreachNonPersistentOrder(
         allevts,
         fromAcct=conftest.walletsPubKeys[traders[0]])
     assert ((conftest.txferTypeDict.get('InfraPayFee')['Name'],
-             101) in txfrList)
+             51) in txfrList)
     txfrList = GetTxfrBalListFromEBus(
         allevts,
         fromAcct=conftest.walletsPubKeys[traders[1]])
     assert ((conftest.txferTypeDict.get('InfraPayFee')['Name'],
-             101) in txfrList)
+             51) in txfrList)
     txfrList = GetTxfrBalListFromEBus(
         allevts,
         fromAcct=conftest.walletsPubKeys[traders[0]])

@@ -8,9 +8,6 @@ import asyncio
 from proto import vega
 from proto.api import trading as trd
 from concurrent.futures import ThreadPoolExecutor
-from proto import (
-    events_pb2 as events
-)
 
 _executor = ThreadPoolExecutor(20)
 
@@ -216,8 +213,8 @@ def test_AmendNonOwnerParkedPegged(
                  )
 
 
-@pytest.mark.parametrize("param_req", [('GTC', 10, 5000, 107),
-                                       ('GTT', 10, 6000, 227)
+@pytest.mark.parametrize("param_req", [('GTC', 10, 5000, 54),
+                                       ('GTT', 10, 6000, 114)
                                        ],
                          indirect=True)
 @pytest.mark.asyncio
@@ -239,7 +236,7 @@ async def test_Amend_Persistent_CheckFees(
     binfraFee = math.ceil(float(pytest.Ifee * param_req[1] * param_req[2]))
     bliqFee = math.ceil(float(pytest.Lfee * param_req[1] * param_req[2]))
     evtBusTypeList = [conftest.busEventTypeDict.get('Trade')['Val'],
-                      events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
+                      conftest.busEventTypeDict.get('Account')['Val']]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=20)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
