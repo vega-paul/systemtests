@@ -9,6 +9,7 @@ from concurrent.futures import ThreadPoolExecutor
 import logging
 import sys
 import pytest
+import time
 from pytest_reportportal import RPLogger, RPLogHandler
 import asyncio
 
@@ -768,7 +769,7 @@ def Get_Party_OpenVolume(grpc_stub_trd_data):
         response = grpc_stub_trd_data.PositionsByParty(request)
         jsons = json.loads(MessageToJson(response,
                                          including_default_value_fields=True))
-        print(jsons)
+        # print(jsons)
         return abs(int(jsons['positions'][0]['openVolume']))
 
     return _Get_Party_OpenVolume
@@ -874,3 +875,50 @@ async def events_bus_sub(grpc_stub_trd_data, evts,
 def transfers_subscribe_req(grpc_stub_trd_data):
     return grpc_stub_trd_data.TransferResponsesSubscribe(
         Empty(), timeout=90)
+
+
+@pytest.fixture(scope="module")
+def EndOpenAuction(Limit_Order_Submit,
+                   CheckMarketData,
+                   EBusCheckAuctionEnd):
+    def _EndOpenAuct(marketId, traders, duration=12):
+        Limit_Order_Submit(market=marketId,
+                           size=5,
+                           price=1000,
+                           side='Buy',
+                           trader=traders[0],
+                           tforce='GTC')
+        Limit_Order_Submit(market=marketId,
+                           size=5,
+                           price=1000,
+                           side='Sell',
+                           trader=traders[1],
+                           tforce='GTC')
+        Limit_Order_Submit(market=marketId,
+                           size=1,
+                           price=900,
+                           side='Buy',
+                           trader=traders[0],
+                           tforce='GTC')
+        Limit_Order_Submit(market=marketId,
+                           size=1,
+                           price=2500,
+                           side='Sell',
+                           trader=traders[1],
+                           tforce='GTC')
+        time.sleep(duration)
+        CheckMarketData(marketId=marketId, state='Continuous')
+        Limit_Order_Submit(market=marketId,
+                           size=1,
+                           price=900,
+                           side='Sell',
+                           trader=traders[1],
+                           tforce='GTC')
+        Limit_Order_Submit(market=marketId,
+                           size=1,
+                           price=2500,
+                           side='Buy',
+                           trader=traders[0],
+                           tforce='GTC')
+
+    return _EndOpenAuct
