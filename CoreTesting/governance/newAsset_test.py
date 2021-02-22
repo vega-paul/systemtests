@@ -78,10 +78,10 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         grpc_stub_trd_data, DepositAsset,
         NewAsset, NewMarket,
         Vote_Proposal_Chain_Submission,
-        wallet_create_auth,
+        wallet_create_auth, Limit_Order_Submit,
         NewMarket_Proposal_Chain_Submission,
-        CheckFinalProposalState,
-        Vote_Registered_Proposal
+        CheckFinalProposalState, CheckMarketData,
+        Vote_Registered_Proposal, EBusCheckAuctionEnd
 ):
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -92,6 +92,13 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         print(trader, "- ", pubKey)
     # ENACTED Asset
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
+    for trader in traders:
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId=pytest.AssetID_Enacted,
+                     amount=1000000)
+        print(trader, "- ", pubKey)
 
     # DECLINED
     pytest.AssetID_Declined = await NewAsset(traders[0], traders[1],
@@ -110,6 +117,48 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         proposer=traders[0], voter=traders[1],
         assetId=pytest.AssetID_Enacted, ravp=0.01,
         sgm=0.09, mu=0.1)
+    evtBusTypeList = [
+        conftest.busEventTypeDict.get('Auction')['Val']]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=6)
+    Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                       size=5,
+                       price=1000,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                       size=5,
+                       price=1000,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                       size=1,
+                       price=900,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                       size=1,
+                       price=2500,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
+    assert EBusCheckAuctionEnd(ebus, marketId=pytest.MarketID_Enacted) is True
+    CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
+    Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                       size=1,
+                       price=900,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                       size=1,
+                       price=2500,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')
 
 
 def test_NewAssetProposalNoGovTokens(

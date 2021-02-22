@@ -39,12 +39,12 @@ async def createWallets_topUpAccounts(
         rp_logger, grpc_stub_trd_data,
         grpc_stub_trd,
         wallet_create_auth, NewAsset,
-        NewMarket, DepositAsset,
+        NewMarket, DepositAsset, CheckMarketData,
         NewBuiltInAsset_Proposal_Chain_Submission,
         Vote_Proposal_Chain_Submission,
-        Vote_Registered_Proposal,
+        Vote_Registered_Proposal, EBusCheckAuctionEnd,
         NewMarket_Proposal_Chain_Submission,
-        CheckFinalProposalState):
+        CheckFinalProposalState, Limit_Order_Submit):
     for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader,
@@ -73,6 +73,90 @@ async def createWallets_topUpAccounts(
                      assetId=pytest.AssetID_Enacted,
                      amount=10000000)
         print(trader, " - ", pubKey)
+    evtBusTypeList = [
+        conftest.busEventTypeDict.get('Auction')['Val']]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=6)
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=5,
+                       price=1000,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=5,
+                       price=1000,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=1,
+                       price=900,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=1,
+                       price=2500,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
+    assert EBusCheckAuctionEnd(ebus, marketId=pytest.MrktID_Enacted) is True
+    CheckMarketData(marketId=pytest.MrktID_Enacted, state='Continuous')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=1,
+                       price=900,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=1,
+                       price=2500,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')
+    evtBusTypeList = [
+        conftest.busEventTypeDict.get('Auction')['Val']]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=6)
+    Limit_Order_Submit(market=pytest.MrktID_1_Enacted,
+                       size=5,
+                       price=1000,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_1_Enacted,
+                       size=5,
+                       price=1000,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_1_Enacted,
+                       size=1,
+                       price=900,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_1_Enacted,
+                       size=1,
+                       price=2500,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
+    assert EBusCheckAuctionEnd(ebus, marketId=pytest.MrktID_1_Enacted) is True
+    CheckMarketData(marketId=pytest.MrktID_1_Enacted, state='Continuous')
+    Limit_Order_Submit(market=pytest.MrktID_1_Enacted,
+                       size=1,
+                       price=900,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_1_Enacted,
+                       size=1,
+                       price=2500,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')
     conftest.walletsPubKeys[traders[6]] = \
         binascii.hexlify(os.urandom(32)).decode('utf-8')
 

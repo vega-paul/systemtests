@@ -38,12 +38,12 @@ def CheckBalTransfers(transfers_subscribe_req):
                            accType=None, bal=None):
 
         for tsub in tstrm:
-            print(tsub)
+            # print(tsub)
             # print(dir(tsub))
             # print(type(tsub))
             txfers = tsub.response.transfers
             for txfer in txfers:
-                print(txfer)
+                # print(txfer)
                 if txfer.reference == conftest.txferTypeDict.get(
                         txfrRef)['Name']:
                     # print(txfer)
@@ -222,7 +222,7 @@ def CheckTraderAcctBal(grpc_stub_trd_data):
                     response, including_default_value_fields=True))
             i = 0
             checked = False
-            print(jsons['accounts'])
+            # print(jsons['accounts'])
             for i in range(0, len(jsons['accounts'])):
                 assert (jsons['accounts'][i]['owner'] ==
                         conftest.walletsPubKeys[trader])
@@ -244,7 +244,7 @@ def CheckTraderAcctBal(grpc_stub_trd_data):
 @pytest.fixture(scope='module')
 def GetInfraAccountBal(grpc_stub_trd_data):
     def _GetInfraAccBal(assetId):
-        time.sleep(4)
+        # time.sleep(4)
         start = time.time()
         while time.time() - start < conftest.max_wait:
             request = trd.FeeInfrastructureAccountsRequest(asset=assetId)

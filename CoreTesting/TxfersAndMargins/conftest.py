@@ -147,6 +147,8 @@ def ValidateAccsTxfersViaEbus(grpc_stub_trd_data, GetTxfrBalListFromEBus,
         # print(allEvents)
 
         # General
+        if expected is None:
+            return
         gbalList = GetAccBalListFromEBus(
             allEvents, asset=assetId,
             accType='General',
@@ -181,8 +183,8 @@ def ValidateAccsTxfersViaEbus(grpc_stub_trd_data, GetTxfrBalListFromEBus,
                     if val:
                         assert int(val) in mbalList, \
                             "Margin Acc bal. not found: {}".format(
-                            val
-                        )
+                                val
+                            )
         # Txfers
 
         txfrList = GetTxfrBalListFromEBus(
@@ -199,9 +201,9 @@ def ValidateAccsTxfersViaEbus(grpc_stub_trd_data, GetTxfrBalListFromEBus,
             for i in range(len(txfrsToCheck)):
                 for hdr, val in txfrsToCheck[i].items():
                     if val:
-                        assert (txferTypeDict.get(
-                            hdr)['Name'], int(val)) in \
-                               txfrList, "Txfer: {} for {} not found".format(
+                        assert (
+                            txferTypeDict.get(hdr)['Name'], int(val)) in \
+                            txfrList, "Txfer: {} for {} not found".format(
                             hdr, val
                         )
 

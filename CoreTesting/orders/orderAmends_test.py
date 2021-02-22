@@ -8,9 +8,6 @@ import asyncio
 from proto import vega
 from proto.api import trading as trd
 from concurrent.futures import ThreadPoolExecutor
-from proto import (
-    events_pb2 as events
-)
 
 _executor = ThreadPoolExecutor(20)
 
@@ -62,12 +59,12 @@ def marginlevs_sub(market, pubKey, grpc_stub_trd_data):
 async def createWallets_topUpAccounts(
         rp_logger, grpc_stub_trd_data, grpc_stub_trd,
         NewMarket_Proposal_Chain_Submission,
-        wallet_create_auth, NewAsset,
+        wallet_create_auth, NewAsset, CheckMarketData,
         NewMarket, GetFeeFactorForMarket,
         Vote_Registered_Proposal, GenNewWalletKey,
-        DepositAsset,
+        DepositAsset, Limit_Order_Submit,
         NewBuiltInAsset_Proposal_Chain_Submission,
-        CheckFinalProposalState
+        CheckFinalProposalState, EBusCheckAuctionEnd
 ):
     for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -121,6 +118,48 @@ async def createWallets_topUpAccounts(
     traders.append(ruser)
     (pytest.Mfee, pytest.Lfee, pytest.Ifee) = \
         GetFeeFactorForMarket(pytest.MrktID_Enacted)
+    evtBusTypeList = [
+        conftest.busEventTypeDict.get('Auction')['Val']]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=6)
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=5,
+                       price=1000,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=5,
+                       price=1000,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=1,
+                       price=900,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=1,
+                       price=2500,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
+    assert EBusCheckAuctionEnd(ebus, marketId=pytest.MrktID_Enacted) is True
+    CheckMarketData(marketId=pytest.MrktID_Enacted, state='Continuous')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=1,
+                       price=900,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=1,
+                       price=2500,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')
 
 
 @pytest.mark.parametrize("order_param", [
@@ -174,8 +213,8 @@ def test_AmendNonOwnerParkedPegged(
                  )
 
 
-@pytest.mark.parametrize("param_req", [('GTC', 10, 5000, 50),
-                                       ('GTT', 10, 6000, 110)
+@pytest.mark.parametrize("param_req", [('GTC', 10, 5000, 54),
+                                       ('GTT', 10, 6000, 114)
                                        ],
                          indirect=True)
 @pytest.mark.asyncio
@@ -197,7 +236,7 @@ async def test_Amend_Persistent_CheckFees(
     binfraFee = math.ceil(float(pytest.Ifee * param_req[1] * param_req[2]))
     bliqFee = math.ceil(float(pytest.Lfee * param_req[1] * param_req[2]))
     evtBusTypeList = [conftest.busEventTypeDict.get('Trade')['Val'],
-                      events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
+                      conftest.busEventTypeDict.get('Account')['Val']]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=20)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
@@ -248,7 +287,6 @@ async def test_Amend_Persistent_CheckFees(
     balList = GetAccBalListFromEBus(tradeEvents, asset=pytest.AssetID_Enacted,
                                     accType='Infra'
                                     )
-    # print(balList)
     assert param_req[3] in balList
     CheckMarketData(marketId=pytest.MrktID_Enacted,
                     markPrice=param_req[2])

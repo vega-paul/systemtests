@@ -60,7 +60,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         wallet_create_auth,
         NewMarket_Proposal_Chain_Submission,
         GetFeeFactorForMarket, CheckFinalProposalState,
-        Vote_Registered_Proposal
+        Vote_Registered_Proposal, Limit_Order_Submit
 ):
     global infraFeeAccBal
     global liqFeeAccBal
@@ -88,6 +88,30 @@ async def setup_BuiltIn_Asset_Market_Proposal(
                      pubKey=pubKey,
                      assetId=pytest.AssetID_Enacted,
                      amount=100000000)
+    Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                       size=5,
+                       price=1000,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                       size=5,
+                       price=1000,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                       size=1,
+                       price=100,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                       size=1,
+                       price=150000,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
     (pytest.Mfee, pytest.Lfee, pytest.Ifee) = GetFeeFactorForMarket(
         pytest.MarketID_Enacted)
     transferStrm = await asyncio.get_event_loop(). \
@@ -247,7 +271,7 @@ async def test_Withdraw_Enacted_BuiltIn_Asset(
                  amount=200)
     assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 200) \
            is True, "General acc bal for asset: {} not set to 200".format(
-            pytest.AssetID_Enacted)
+        pytest.AssetID_Enacted)
     rp_logger.info("Step2. Withdraw 100 for the Enacted Asset - GTK")
     WithdrawAsset(trader=ruser,
                   assetId=pytest.AssetID_Enacted,
@@ -255,7 +279,7 @@ async def test_Withdraw_Enacted_BuiltIn_Asset(
     rp_logger.info("Step2. Check asset balance = 100")
     assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 100) \
            is True, "General acc bal for asset: {} not set to 100".format(
-            pytest.AssetID_Enacted)
+        pytest.AssetID_Enacted)
 
 
 @pytest.mark.asyncio
@@ -350,7 +374,7 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
     rp_logger.info("Step9. Check markPrice and openInterest updated")
     CheckMarketData(marketId=pytest.MarketID_Enacted,
                     markPrice=100000,
-                    openInterest=5)
+                    openInterest=10)
 
 
 @pytest.mark.asyncio
@@ -536,16 +560,6 @@ async def test_MultiCloseOutTradersBuy(rp_logger, Limit_Order_Submit,
         tforce='GTT',
         expireInSecs=120)
     time.sleep(3)
-    # CheckMarketData(marketId=MarketID,
-    #                 markPrice=100,
-    #                 openInterest=154)
-    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_LOSS_SOCIALIZATION,
-    #                   events.BusEventType.BUS_EVENT_TYPE_POSITION_RESOLUTION,
-    #                   events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
-    #                   events.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED]
-    # events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
-    # ebus = await conftest.events_bus_sub(
-    #     grpc_stub_trd_data, evtBusTypeList, tmout=20)
     rp_logger.info("Step1. Trade orders at markPrice 150")
     for i in range(0, 2):
         Limit_Order_Submit(market=pytest.MarketID_Enacted,
@@ -1191,13 +1205,14 @@ def test_AmendSizeIncreaseGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
 
 
 @pytest.mark.asyncio
-async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllEvents,
-                                 CheckOrderOnStream, rp_logger,
-                                 Limit_Order_Submit, FindTradeInEventBus,
-                                 GetMarkPrice, NewMarket,
-                                 CheckMarketAcctBal,
-                                 CheckOrdersAfterAuctionEnd,
-                                 GetInfraAccountBal):
+async def test_OpenAuction_Trade(
+        grpc_stub_trd_data, EBusGetAllEvents,
+        CheckOrderOnStream, rp_logger,
+        Limit_Order_Submit, FindTradeInEventBus,
+        GetMarkPrice, NewMarket,
+        CheckMarketAcctBal,
+        CheckOrdersAfterAuctionEnd,
+        GetInfraAccountBal, CalcAssertTargetStakeForMarket):
     """
     Orders during the Opening Auctions that have
     uncrossed generate the trades
@@ -1209,7 +1224,10 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllEvents,
         proposer=traders[1], voter=traders[2],
         enactTimeOffset=30, state='Passed',
         assetId=pytest.AssetID_Enacted)
-    evtBusTypeList = [conftest.busEventTypeDict.get('Trade')['Val']]
+    evtBusTypeList = [conftest.busEventTypeDict.get('Trade')['Val'],
+                      conftest.busEventTypeDict.get('RiskFactor')['Val'],
+                      conftest.busEventTypeDict.get('MarketData')['Val']
+                      ]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=32)
     rp_logger.info("Step3. Get markPrice")
@@ -1282,17 +1300,31 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllEvents,
                                   ordRef=oref,
                                   tforce='GFA',
                                   ordtype='Limit')
-    tradeEvents = EBusGetAllEvents(ebus)
+    Limit_Order_Submit(market=marketId,
+                       size=10,
+                       price=1950,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC',
+                       )
+    Limit_Order_Submit(market=marketId,
+                       size=20,
+                       price=15900,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC',
+                       )
+    allEvents = EBusGetAllEvents(ebus)
     assert FindTradeInEventBus(
-        tradeEvents, sOrdId=ord_id_3, buyer=traders[0],
+        allEvents, sOrdId=ord_id_3, buyer=traders[0],
         seller=traders[1],
         price=8000, size=3)
     assert FindTradeInEventBus(
-        tradeEvents, sOrdId=ord_id_2, buyer=traders[0],
+        allEvents, sOrdId=ord_id_2, buyer=traders[0],
         seller=traders[1],
         price=8000, size=2)
     assert FindTradeInEventBus(
-        tradeEvents, bOrdId=ord_id_1, buyer=traders[0],
+        allEvents, bOrdId=ord_id_1, buyer=traders[0],
         seller=traders[1],
         price=8000, size=2)
     CheckOrdersAfterAuctionEnd(marketId)
@@ -1305,6 +1337,9 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllEvents,
                        acctype='Insurance',
                        asset=pytest.AssetID_Enacted,
                        balance='0')
+    CalcAssertTargetStakeForMarket(
+        busEvents=allEvents,
+        marketId=marketId)
 
 
 def test_SubmitGFNGTTOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,

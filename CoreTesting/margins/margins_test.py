@@ -41,11 +41,11 @@ global mdstream
 async def createWallets_topUpAccounts(
         rp_logger, grpc_stub_trd,
         wallet_create_auth,
-        NewAsset, NewMarket,
+        NewAsset, NewMarket, EBusCheckAuctionEnd,
         grpc_stub_trd_data, DepositAsset,
         Vote_Proposal_Chain_Submission,
-        CheckFinalProposalState,
-        Vote_Registered_Proposal,
+        CheckFinalProposalState, CheckMarketData,
+        Vote_Registered_Proposal, Limit_Order_Submit,
         NewMarket_Proposal_Chain_Submission):
     global mdstream
     for trader in traders[:3]:
@@ -82,6 +82,59 @@ async def createWallets_topUpAccounts(
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=100000)
+    users = []
+    for m in range(2):
+        users.append(conftest.stringRand(10))
+    for trader in users:
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        conftest.walletsPubKeys[trader] = pubKey
+        print(trader, ' - ', pubKey)
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId=pytest.AssetID_Enacted,
+                     amount=10000000)
+    evtBusTypeList = [
+        conftest.busEventTypeDict.get('Auction')['Val']]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=6)
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=5,
+                       price=1000,
+                       side='Buy',
+                       trader=users[0],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=5,
+                       price=1000,
+                       side='Sell',
+                       trader=users[1],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=1,
+                       price=900,
+                       side='Buy',
+                       trader=users[0],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=1,
+                       price=2500,
+                       side='Sell',
+                       trader=users[1],
+                       tforce='GTC')
+    assert EBusCheckAuctionEnd(ebus, marketId=pytest.MrktID_Enacted) is True
+    # CheckMarketData(marketId=pytest.MrktID_Enacted, state='Continuous')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=1,
+                       price=800,
+                       side='Sell',
+                       trader=users[1],
+                       tforce='GTC')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=1,
+                       price=2600,
+                       side='Buy',
+                       trader=users[0],
+                       tforce='GTC')
     mdstream = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         conftest.mdata_sub,
@@ -608,10 +661,10 @@ async def test_MultiMarketTradeMargin(grpc_stub_trd_data,
                          searchLev=23157,
                          collRelLev=29472)
     CheckSubMarginLevels(mlevs_1, asset=pytest.AssetID_Enacted,
-                         maintMargin=1,
-                         initMargin=1,
-                         searchLev=1,
-                         collRelLev=1)
+                         maintMargin=143779,
+                         initMargin=172535,
+                         searchLev=158157,
+                         collRelLev=201291)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=4, price=1000,
                        side='Sell',
