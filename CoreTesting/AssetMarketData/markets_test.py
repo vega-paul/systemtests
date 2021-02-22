@@ -61,7 +61,7 @@ async def createWallets_topUpAccounts(
     # Enacted Market
     pytest.MrktID_Enacted = await NewMarket(
         proposer=traders[0], voter=traders[1],
-        assetId=pytest.AssetID_Enacted)
+        assetId=pytest.AssetID_Enacted, state='Passed')
     evtBusTypeList = [
         conftest.busEventTypeDict.get('Auction')['Val']]
     ebus = await conftest.events_bus_sub(
@@ -92,6 +92,7 @@ async def createWallets_topUpAccounts(
                        tforce='GTC')
     assert EBusCheckAuctionEnd(ebus, marketId=pytest.MrktID_Enacted) is True
     CheckMarketData(marketId=pytest.MrktID_Enacted, state='Continuous')
+
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=1,
                        price=800,
@@ -104,11 +105,6 @@ async def createWallets_topUpAccounts(
                        side='Buy',
                        trader=traders[0],
                        tforce='GTC')
-    mdstrm = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.mdepth_sub,
-                        pytest.MrktID_Enacted,
-                        grpc_stub_trd_data)
 
 
 # @pytest.mark.stat
@@ -406,12 +402,22 @@ def test_GetMarketsByID(grpc_stub_trd_data):
             assert False
 
 
-@pytest.mark.skip("possible bug after extend open auct")
-def test_MarketDepthEmpty(
-        CheckMarketDepth):
+# @pytest.mark.skip("possible bug after extend open auct")
+@pytest.mark.md
+@pytest.mark.asyncio
+async def test_MarketDepthEmpty(
+        CheckMarketDepth,
+        CheckMarketData, MarketDepthStream,
+        grpc_stub_trd_data):
     """
     Checks MarketDepth is empty when no orders.
     """
+    mdstrm = await asyncio.get_event_loop(). \
+        run_in_executor(_executor,
+                        conftest.mdepth_sub,
+                        pytest.MrktID_Enacted,
+                        grpc_stub_trd_data)
+    MarketDepthStream(mdstrm)
     CheckMarketDepth(marketId=pytest.MrktID_Enacted,
                      buydepth=[],
                      selldepth=[])
