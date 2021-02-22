@@ -402,8 +402,6 @@ def test_GetMarketsByID(grpc_stub_trd_data):
             assert False
 
 
-# @pytest.mark.skip("possible bug after extend open auct")
-@pytest.mark.md
 @pytest.mark.asyncio
 async def test_MarketDepthEmpty(
         CheckMarketDepth,
