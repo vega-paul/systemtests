@@ -31,7 +31,7 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
         DepositAsset, grpc_stub_trd_data,
         EBusGetAllEvents, NewAsset, Limit_Order_Submit,
         wallet_create_auth, CheckOrderOnStream,
-        CheckMarketData,
+        CheckMarketData, EndOpenAuction
 
 ):
     for trader in traders[:3]:
@@ -42,23 +42,60 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
                      amount=100)
         print(trader, "- ", pubKey)
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
-    # evtBusTypeList = [conftest.busEventTypeDict.get('Deposit')['Val']]
-    # ebus = await conftest.events_bus_sub(
-    #     grpc_stub_trd_data, evtBusTypeList, tmout=45)
+    # evtBusTypeList = [
+    #     conftest.busEventTypeDict.get('Auction')['Val']]
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader,
                      pubKey=pubKey,
                      assetId=pytest.AssetID_Enacted,
                      amount=10000000)
-    # allEvts = EBusGetAllEvents(ebus)
-    # print(allEvts)
     pytest.MarketID_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, sgm=2.0,
         enactTimeOffset=20, state='Passed')
-    # horizon=[5, 10], probability=[0.95, 0.99], auctExt=[6, 8])
-    time.sleep(1)
+    EndOpenAuction(pytest.MarketID_Enacted, traders)
+    # ebus = await conftest.events_bus_sub(
+    #     grpc_stub_trd_data, evtBusTypeList, tmout=12)
+    # Limit_Order_Submit(market=pytest.MarketID_Enacted,
+    #                    size=5,
+    #                    price=1000,
+    #                    side='Buy',
+    #                    trader=traders[0],
+    #                    tforce='GTC')
+    # Limit_Order_Submit(market=pytest.MarketID_Enacted,
+    #                    size=5,
+    #                    price=1000,
+    #                    side='Sell',
+    #                    trader=traders[1],
+    #                    tforce='GTC')
+    # Limit_Order_Submit(market=pytest.MarketID_Enacted,
+    #                    size=1,
+    #                    price=900,
+    #                    side='Buy',
+    #                    trader=traders[0],
+    #                    tforce='GTC')
+    # Limit_Order_Submit(market=pytest.MarketID_Enacted,
+    #                    size=1,
+    #                    price=2500,
+    #                    side='Sell',
+    #                    trader=traders[1],
+    #                    tforce='GTC')
+    # assert EBusCheckAuctionEnd(ebus,
+    #                            marketId=pytest.MarketID_Enacted) is True
+    # CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
+    # Limit_Order_Submit(market=pytest.MarketID_Enacted,
+    #                    size=1,
+    #                    price=900,
+    #                    side='Sell',
+    #                    trader=traders[1],
+    #                    tforce='GTC')
+    # Limit_Order_Submit(market=pytest.MarketID_Enacted,
+    #                    size=1,
+    #                    price=2500,
+    #                    side='Buy',
+    #                    trader=traders[0],
+    #                    tforce='GTC')
 
 
 @pytest.mark.parametrize("order_param", [
@@ -161,7 +198,6 @@ async def test_TargetStake(
 
 
 # @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2933")
-@pytest.mark.lm
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
      -2000, 'bestStaticBidPrice',
@@ -1412,7 +1448,7 @@ async def test_NoSellShape(
 @pytest.mark.asyncio
 async def test_LPRejectThenAccept(
         grpc_stub_trd_data, order_param,
-        CheckOrderOnStream, GetTxfrBalListFromEBus,
+        CheckOrderOnStream, GetTxfrBalListFromEBus, EndOpenAuction,
         Limit_Order_Submit, Pegged_Order_Submit, MarketDepthStream,
         NewMarket, GetMarkPrice, EBusCheckAuctionEnd, GetMarketData,
         CheckMarketData, EBusMarketAccounts, EBusGetAllEvents,
@@ -1420,18 +1456,11 @@ async def test_LPRejectThenAccept(
 ):
     """
     Provides Liquidity Provision which gets Rejected.
-    Trader resubmits LP which gets Accepted.
+    Trader resubmits LP which gets Accepted and LP
+    is Active.
     """
-    auct_evtBusTypeList = [
-        conftest.busEventTypeDict.get('Auction')['Val'],
-        conftest.busEventTypeDict.get('Account')['Val'],
-        conftest.busEventTypeDict.get('MarketData')['Val'],
-        conftest.busEventTypeDict.get('MarketCreated')['Val'],
-        conftest.busEventTypeDict.get(
-            'LiqProvision')['Val'],
-        conftest.busEventTypeDict.get('Txfer')['Val']]
-    auct_ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, auct_evtBusTypeList, tmout=25)
+
+    evtBusTypeList = [conftest.busEventTypeDict.get('Order')['Val']]
 
     liqProvDict = dict()
     liqProvDict['provider'] = traders[2]
@@ -1444,6 +1473,8 @@ async def test_LPRejectThenAccept(
         assetId=pytest.AssetID_Enacted, sgm=2.0,
         enactTimeOffset=20, state='Passed',
         liqProv=liqProvDict)
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=20)
     bshape = [[10, 'bestBidPrice', -1000],
               [13, 'midPrice', -1500]]
     sshape = [[10, 'bestOfferPrice', 2000],
@@ -1451,8 +1482,22 @@ async def test_LPRejectThenAccept(
     ProvideLiquidity(marketId=newMarketId, trader=traders[2],
                      commitment=200000, fee='0.01', buyshape=bshape,
                      sellshape=sshape)
-    assert EBusCheckAuctionEnd(auct_ebus, marketId=newMarketId) is True
-
+    # assert EBusCheckAuctionEnd(auct_ebus, marketId=newMarketId) is True
+    EndOpenAuction(newMarketId, traders)
+    Limit_Order_Submit(market=newMarketId,
+                       size=1,
+                       price=1900,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
+    Limit_Order_Submit(market=newMarketId,
+                       size=1,
+                       price=1500,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')
+    evts = EBusGetAllEvents(ebus)
+    print(evts)
     lp = GetLiqProvOrders(partyId=traders[2], marketId=newMarketId)
     print(lp)
 
