@@ -928,3 +928,50 @@ def EndOpenAuction(Limit_Order_Submit,
                            tforce='GTC')
 
     return _EndOpenAuct
+
+
+@pytest.fixture(scope="module")
+def EndOpenAuctTradeLP(Limit_Order_Submit,
+                       CheckMarketData,
+                       EBusCheckAuctionEnd):
+    def _EndOpenAuct(marketId, traders, duration=12):
+        Limit_Order_Submit(market=marketId,
+                           size=5,
+                           price=10000,
+                           side='Buy',
+                           trader=traders[0],
+                           tforce='GTC')
+        Limit_Order_Submit(market=marketId,
+                           size=5,
+                           price=10000,
+                           side='Sell',
+                           trader=traders[1],
+                           tforce='GTC')
+        Limit_Order_Submit(market=marketId,
+                           size=1,
+                           price=9000,
+                           side='Buy',
+                           trader=traders[0],
+                           tforce='GTC')
+        Limit_Order_Submit(market=marketId,
+                           size=1,
+                           price=25000,
+                           side='Sell',
+                           trader=traders[1],
+                           tforce='GTC')
+        time.sleep(duration)
+        CheckMarketData(marketId=marketId, state='Continuous')
+        Limit_Order_Submit(market=marketId,
+                           size=1,
+                           price=9000,
+                           side='Sell',
+                           trader=traders[1],
+                           tforce='GTC')
+        Limit_Order_Submit(market=marketId,
+                           size=1,
+                           price=25000,
+                           side='Buy',
+                           trader=traders[0],
+                           tforce='GTC')
+
+    return _EndOpenAuct
