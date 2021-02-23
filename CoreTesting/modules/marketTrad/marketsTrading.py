@@ -645,7 +645,7 @@ def CheckMarketData(grpc_stub_trd_data):
                          openInterest=None,
                          state=None
                          ):
-        time.sleep(2)
+        time.sleep(4)
         try:
             request = trd.MarketDataByIDRequest(market_id=marketId)
             response = grpc_stub_trd_data.MarketDataByID(request)
