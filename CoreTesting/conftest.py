@@ -354,6 +354,11 @@ txferTypeDict = {
             vega_pb2.TransferType.TRANSFER_TYPE_INFRASTRUCTURE_FEE_DISTRIBUTE,
         'Name': vega_pb2.TransferType.Name(
             vega_pb2.TRANSFER_TYPE_INFRASTRUCTURE_FEE_DISTRIBUTE)},
+    'LiqDistFee': {
+        'Val':
+            vega_pb2.TransferType.TRANSFER_TYPE_LIQUIDITY_FEE_DISTRIBUTE,
+        'Name': vega_pb2.TransferType.Name(
+            vega_pb2.TRANSFER_TYPE_LIQUIDITY_FEE_DISTRIBUTE)},
     'LiqPayFee': {
         'Val': vega_pb2.TransferType.TRANSFER_TYPE_LIQUIDITY_FEE_PAY,
         'Name': vega_pb2.TransferType.Name(
@@ -925,47 +930,47 @@ def EndOpenAuction(Limit_Order_Submit,
 
 
 @pytest.fixture(scope="module")
-def EndOpenAuctTradeLP(Limit_Order_Submit,
-                       CheckMarketData,
-                       EBusCheckAuctionEnd):
+def EndOpenAuctBookOpen(Limit_Order_Submit,
+                        CheckMarketData,
+                        EBusCheckAuctionEnd):
     def _EndOpenAuct(marketId, traders, duration=12):
         Limit_Order_Submit(market=marketId,
                            size=5,
-                           price=10000,
+                           price=1000,
                            side='Buy',
                            trader=traders[0],
                            tforce='GTC')
         Limit_Order_Submit(market=marketId,
                            size=5,
-                           price=10000,
+                           price=1000,
                            side='Sell',
                            trader=traders[1],
                            tforce='GTC')
         Limit_Order_Submit(market=marketId,
                            size=1,
-                           price=9000,
+                           price=900,
                            side='Buy',
                            trader=traders[0],
                            tforce='GTC')
         Limit_Order_Submit(market=marketId,
                            size=1,
-                           price=25000,
+                           price=2500,
                            side='Sell',
                            trader=traders[1],
                            tforce='GTC')
         time.sleep(duration)
         CheckMarketData(marketId=marketId, state='Continuous')
-        Limit_Order_Submit(market=marketId,
-                           size=1,
-                           price=9000,
-                           side='Sell',
-                           trader=traders[1],
-                           tforce='GTC')
-        Limit_Order_Submit(market=marketId,
-                           size=1,
-                           price=25000,
-                           side='Buy',
-                           trader=traders[0],
-                           tforce='GTC')
+        # Limit_Order_Submit(market=marketId,
+        #                    size=1,
+        #                    price=9000,
+        #                    side='Sell',
+        #                    trader=traders[1],
+        #                    tforce='GTC')
+        # Limit_Order_Submit(market=marketId,
+        #                    size=1,
+        #                    price=25000,
+        #                    side='Buy',
+        #                    trader=traders[0],
+        #                    tforce='GTC')
 
     return _EndOpenAuct

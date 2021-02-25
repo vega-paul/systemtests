@@ -1981,7 +1981,7 @@ async def test_NoFundsPeggedOrdersAuction(
         GetMarkPrice, NewAsset, EBusCheckAuctionEnd,
         CheckMarketAcctBal, WithdrawAsset,
         GetInfraAccountBal, Limit_Order_Submit, GetPartyAccountBal,
-        CheckOrdersAfterAuctionEnd):
+        CheckOrdersAfterAuctionEnd, EndOpenAuction):
     """
     Pegged Orders during the Opening Auctions have been placed.
     with the user who have no funds in General account.
@@ -2003,9 +2003,9 @@ async def test_NoFundsPeggedOrdersAuction(
                      pubKey=pubKey,
                      assetId=newAssetId,
                      amount=1)
-    auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
-    auct_ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, auct_evtBusTypeList, tmout=45)
+    # auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
+    # auct_ebus = await conftest.events_bus_sub(
+    #     grpc_stub_trd_data, auct_evtBusTypeList, tmout=45)
     # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ALL]
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
                                   assetId=newAssetId, state='Passed',
@@ -2028,7 +2028,8 @@ async def test_NoFundsPeggedOrdersAuction(
                             pegRef='bestOfferPrice',
                             pegOffset=10 * i,
                             )
-    assert EBusCheckAuctionEnd(auct_ebus, marketId=newMarketId) is True
+    EndOpenAuction(newMarketId, traders, duration=25)
+    # assert EBusCheckAuctionEnd(auct_ebus, marketId=newMarketId) is True
     Limit_Order_Submit(market=newMarketId,
                        size=10,
                        price=20000,

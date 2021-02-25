@@ -692,6 +692,7 @@ def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
                 if event.proposal.reference == ref and \
                         event.proposal.state \
                         == conftest.proposalStateDict.get(state)['Val']:
+                    # print('New Market prop Event is: ', evts)
                     return event.proposal.id
         return None
 
@@ -957,7 +958,7 @@ def GetNetworkParams(grpc_stub_trd_data):
 def CheckNetworkParam(GetNetworkParams):
     def _CheckNetworkParam(key, val):
         resp = GetNetworkParams()
-        # print("After update: ", resp)
+        print("After update: ", resp)
         paramVal = [x['value'] for x in resp['networkParameters']
                     if x['key'] == key]
         assert len(paramVal) > 0, f"Network param not found: {key}"
