@@ -126,7 +126,7 @@ def test_NewMarketProposal(
     assert r.json()['data']['proposal']['state'] == 'Enacted'
 
 
-@pytest.mark.skip("WIP")
+@pytest.mark.lp
 def test_LiquidityProvisionSubmission(
         wallet_create_auth, GetRandomBuiltInAssetId,
         DepositAsset, prepare_submit_new_market_proposal,
@@ -138,14 +138,14 @@ def test_LiquidityProvisionSubmission(
     pass
     # assetId = GetRandomBuiltInAssetId()
     # print(assetId)
-    # ref = conftest.stringRand(15)
-    # pubKey = wallet_create_auth(ref, conftest.good_pass)
-    # print(pubKey)
-    # conftest.walletsPubKeys[ref] = pubKey
-    # DepositAsset(partyId=ref,
-    #              pubKey=conftest.walletsPubKeys[ref],
-    #              assetId="f4ccc942cda2487fd9e04accb2c2dd149bca589b2f06804d084fd51da4c5eda7",
-    #              amount=20000000)
+    ref = conftest.stringRand(15)
+    pubKey = wallet_create_auth(ref, conftest.good_pass)
+    print(pubKey)
+    conftest.walletsPubKeys[ref] = pubKey
+    DepositAsset(partyId=ref,
+                 pubKey=conftest.walletsPubKeys[ref],
+                 assetId="f46038af33275ffc2e2122d1c5b915ca578805a89bcf24cb1322e39b11787ad9",
+                 amount=20000000)
     # DepositAsset(partyId=ref,
     #              pubKey=conftest.walletsPubKeys[ref],
     #              assetId='VOTE',
@@ -155,7 +155,7 @@ def test_LiquidityProvisionSubmission(
     # r = get_proposal_by_ref(ref)
     # assert r.json()['data']['proposal']['state'] == 'Open'
     # pid = r.json()['data']['proposal']['id']
-    # prepare_submit_lp(ref, None, None, None)
+    prepare_submit_lp(ref, None, None, None)
     # rurl = conftest.ENVS[conftest.ENV]['rest_url'] + \
     # r = requests.post(
     #    rurl)

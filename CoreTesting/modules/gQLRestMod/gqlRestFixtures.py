@@ -172,12 +172,22 @@ def prepare_submit_vote(rest_sign_submit_tnx):
 @pytest.fixture(scope='module')
 def prepare_submit_lp(rest_sign_submit_tnx):
     def _prepare_lp(trader, voteval, pubKey, prop_id):
-        payload = None
-        rurl = conftest.ENVS[conftest.ENV]['rest_url']
-        # '/liquidity-provisions/prepare/submit'
+        payload = """ {           
+        "submission": {
+                "market_id": "8080baf1f4483130ddbfce3c0166a6bd6c479fe47bd836f23239ac89023d62a8",
+                "commitment_amount": "150000",
+                "fee": "0.1",
+                "buys": [{"reference": "PEGGED_REFERENCE_BEST_BID", "proportion": "15", "offset": "-10"}],
+                "sells": [{"reference": "PEGGED_REFERENCE_BEST_ASK", "proportion": "10", "offset": "50"}]
+               }
+        } """
+        rurl = conftest.ENVS[conftest.ENV]['rest_url'] + \
+               '/liquidity-provisions/prepare/submit'
+        print(rurl)
         r = requests.post(
-            rurl, data=json.dumps(payload))
-        print(r.json())
+            rurl, data=payload)
+        # json.dumps(
+        # print(r.json())
         rest_sign_submit_tnx(trader, r.json().get('blob'))
 
     return _prepare_lp
