@@ -4,6 +4,34 @@ import time
 import pytest
 from CoreTesting import conftest
 
+traders = []
+for n in range(11):
+    traders.append(conftest.stringRand(10))
+
+
+@pytest.fixture(scope='module', autouse=True)
+@pytest.mark.asyncio
+async def setup_AccountsMarketAsset(
+        rp_logger, grpc_stub_trd_data, Limit_Order_Submit,
+        wallet_create_auth, CheckMarketData,
+        NewBuiltInAsset_Proposal_Chain_Submission,
+        NewMarket, GetActiveNetworkOrder,
+        GetFeeFactorForMarket, DepositAsset,
+        Vote_Proposal_Chain_Submission,
+        NewMarket_Proposal_Chain_Submission,
+        NewAsset, Vote_Registered_Proposal,
+        CheckFinalProposalState, EBusCheckAuctionEnd):
+
+    for trader in traders[:3]:
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId='VOTE',
+                     amount=1000)
+        print(trader, "- ", pubKey)
+        # ENACTED Asset
+    pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
+
 
 def test_Assets():
     """
@@ -133,38 +161,28 @@ def test_LiquidityProvisionSubmission(
         rest_sign_submit_tnx, subscribe_proposals, prepare_submit_lp,
         prepare_submit_vote, get_proposal_by_ref, GetLiqProvOrders):
     """
-    Submits, votes and enacts new market proposal via Rest/GraphQL
+    Makes LP submission to the newly created market.
     """
-    pass
-    # assetId = GetRandomBuiltInAssetId()
-    # print(assetId)
     ref = conftest.stringRand(15)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
-    print(pubKey)
     conftest.walletsPubKeys[ref] = pubKey
     DepositAsset(partyId=ref,
                  pubKey=conftest.walletsPubKeys[ref],
-                 assetId="f46038af33275ffc2e2122d1c5b915ca578805a89bcf24cb1322e39b11787ad9",
-                 amount=20000000)
-    # DepositAsset(partyId=ref,
-    #              pubKey=conftest.walletsPubKeys[ref],
-    #              assetId='VOTE',
-    #              amount=200)
-    # prepare_submit_new_market_proposal(ref, pubKey, assetId)
-    # time.sleep(3)
-    # r = get_proposal_by_ref(ref)
-    # assert r.json()['data']['proposal']['state'] == 'Open'
-    # pid = r.json()['data']['proposal']['id']
-    prepare_submit_lp(ref, None, None, None)
-    # rurl = conftest.ENVS[conftest.ENV]['rest_url'] + \
-    # r = requests.post(
-    #    rurl)
-    # print(r.json())
-    # lp = GetLiqProvOrders(partyId=ref,
-    # marketId="34783f0a621b617b1dfb1b8fd22eebf1c7d86c8124bbaf0fe6f50b39aaa29405")
-    # print(lp)
-    # prepare_submit_vote(ref, "YES", pubKey, pid)
-    # subscribe_proposals()
-    # time.sleep(2)
-    # r = get_proposal_by_ref(ref)
-    # assert r.json()['data']['proposal']['state'] == 'Enacted'
+                 assetId=pytest.AssetID_Enacted,
+                 amount=2000000)
+    DepositAsset(partyId=ref,
+                 pubKey=conftest.walletsPubKeys[ref],
+                 assetId='VOTE',
+                 amount=100)
+    prepare_submit_new_market_proposal(ref, pubKey, pytest.AssetID_Enacted)
+    time.sleep(3)
+    r = get_proposal_by_ref(ref)
+    assert r.json()['data']['proposal']['state'] == 'Open'
+    pid = r.json()['data']['proposal']['id']
+    buys = {"ref": "PEGGED_REFERENCE_BEST_BID", "prop": "2", "off": "-10"}
+    sells = {"ref": "PEGGED_REFERENCE_BEST_ASK", "prop": "5", "off": "10"}
+    prepare_submit_lp(ref, marketId=pid, amount="150000", fee="0.1",
+                      buys=buys, sells=sells)
+    lp = GetLiqProvOrders(partyId=ref, marketId=pid)
+    print(lp)
+

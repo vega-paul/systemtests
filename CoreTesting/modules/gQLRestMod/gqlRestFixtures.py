@@ -2,7 +2,6 @@ import datetime
 import pytest
 import requests
 import time
-import json
 from CoreTesting import conftest
 from graphql_client import GraphQLClient
 
@@ -55,7 +54,7 @@ def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
                      datetime.timedelta(0, 8)).strftime(
             "%Y-%m-%dT%H:%M:%SZ")
         enactTs = (datetime.datetime.now() +
-                   datetime.timedelta(0, 8)).strftime(
+                   datetime.timedelta(0, 30)).strftime(
             "%Y-%m-%dT%H:%M:%SZ")
         mutation = '''
         mutation {
@@ -171,21 +170,26 @@ def prepare_submit_vote(rest_sign_submit_tnx):
 
 @pytest.fixture(scope='module')
 def prepare_submit_lp(rest_sign_submit_tnx):
-    def _prepare_lp(trader, voteval, pubKey, prop_id):
+    def _prepare_lp(trader, marketId, amount, fee, buys, sells):
         payload = """ {           
         "submission": {
-                "market_id": "8080baf1f4483130ddbfce3c0166a6bd6c479fe47bd836f23239ac89023d62a8",
-                "commitment_amount": "150000",
-                "fee": "0.1",
-                "buys": [{"reference": "PEGGED_REFERENCE_BEST_BID", "proportion": "15", "offset": "-10"}],
-                "sells": [{"reference": "PEGGED_REFERENCE_BEST_ASK", "proportion": "10", "offset": "50"}]
+                "market_id": "%s",
+                "commitment_amount": "%s",
+                "fee": "%s",
+                "buys": [{"reference": "%s", "proportion": "%s", "offset": "%s"}],
+                "sells": [{"reference": "%s", "proportion": "%s", "offset": "%s"}]
                }
         } """
+        send_payload = payload % (marketId, amount, fee, buys.get('ref'),
+                                  buys.get('prop'), buys.get('off'),
+                                  sells.get('ref'),
+                                  sells.get('prop'), sells.get('off'))
+        print(send_payload)
         rurl = conftest.ENVS[conftest.ENV]['rest_url'] + \
                '/liquidity-provisions/prepare/submit'
         print(rurl)
         r = requests.post(
-            rurl, data=payload)
+            rurl, data=send_payload)
         # json.dumps(
         # print(r.json())
         rest_sign_submit_tnx(trader, r.json().get('blob'))
