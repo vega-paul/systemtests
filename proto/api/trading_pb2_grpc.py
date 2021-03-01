@@ -675,7 +675,9 @@ class TradingDataServiceServicer(object):
         raise NotImplementedError('Method not implemented!')
 
     def FeeInfrastructureAccounts(self, request, context):
-        """Get a list of infrastructure fees accounts filter eventually by assets
+        """Get a list of accounts holding infrastructure fees.
+        Can be filtered by asset, there will be 1 infrastructure fee account per
+        asset in the network.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
