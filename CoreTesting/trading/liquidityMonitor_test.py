@@ -229,8 +229,11 @@ async def test_OpenAuctionLP(
         allevts,
         fromAcct=pubKey,
         toAcct=pubKey)
-    assert (conftest.txferTypeDict.get('LiqDistFee')['Name'], 1020) in \
-           txfrList
+    lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'], 525),
+                    (conftest.txferTypeDict.get('LiqDistFee')['Name'], 495),
+                    (conftest.txferTypeDict.get('LiqDistFee')['Name'], 1020)]
+    txfrFList = [x in txfrList for x in lfeedistList]
+    assert any(txfrFList)
     time.sleep(5)
     assert GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted,
@@ -326,16 +329,18 @@ async def test_OpenAuctLPGFA(
            lpdict.get('status')
     assert '' not in lpdict.get('buys')
     # check marketValue proxy
-    ts = CalcAssertTargetStakeForMarket(
-        busEvents=allevts,
-        marketId=newMarketId)
-    print(ts)
+    # ts = CalcAssertTargetStakeForMarket(
+    #     busEvents=allevts,
+    #     marketId=newMarketId)
     txfrList = GetTxfrBalListFromEBus(
         allevts,
         fromAcct=pubKey,
         toAcct=pubKey)
-    assert (conftest.txferTypeDict.get('LiqDistFee')['Name'], 1020) in \
-           txfrList
+    lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'], 525),
+                    (conftest.txferTypeDict.get('LiqDistFee')['Name'], 495),
+                    (conftest.txferTypeDict.get('LiqDistFee')['Name'], 1020)]
+    txfrFList = [x in txfrList for x in lfeedistList]
+    assert any(txfrFList)
     time.sleep(5)
     assert GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted,
@@ -420,22 +425,18 @@ async def test_OpenAuctLPPegged(
            lpdict.get('status')
     assert '' not in lpdict.get('buys')
     # check marketValue proxy
-    ts = CalcAssertTargetStakeForMarket(
-        busEvents=allevts,
-        marketId=newMarketId)
-    print(ts)
+    # ts = CalcAssertTargetStakeForMarket(
+    #     busEvents=allevts,
+    #     marketId=newMarketId)
     txfrList = GetTxfrBalListFromEBus(
         allevts,
         fromAcct=pubKey,
         toAcct=pubKey)
-    # assert (conftest.txferTypeDict.get('LiqDistFee')['Name'], 495) in \
-    #        txfrList
-    # assert (conftest.txferTypeDict.get('LiqDistFee')['Name'], 525) in \
-    #        txfrList
     lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'], 525),
                     (conftest.txferTypeDict.get('LiqDistFee')['Name'], 495),
                     (conftest.txferTypeDict.get('LiqDistFee')['Name'], 1020)]
-    assert any(lfeedistList) in txfrList
+    txfrFList = [x in txfrList for x in lfeedistList]
+    assert any(txfrFList)
     time.sleep(5)
     assert GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted,
@@ -446,7 +447,8 @@ async def test_OpenAuctLPPegged(
         ruser, 'Margin', pytest.AssetID_Enacted) == '43610204'
 
 
-# @pytest.mark.issue(reason="https://github.com/vegaprotocol/vega/issues/3006")
+# @pytest.mark.issue(reason="https://github.com/vegaprotocol/vega/issues/3064")
+@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/3065")
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
      -2000, 'bestStaticBidPrice',
@@ -459,8 +461,8 @@ async def test_LPOpenAuctThenContTrading(
         grpc_stub_trd_data, order_param, GetPartyAccountBal,
         CheckOrderOnStream, GetTxfrBalListFromEBus,
         Limit_Order_Submit, Pegged_Order_Submit, MarketDepthStream,
-        NewMarket, GetMarkPrice, EndOpenAuction, GetMarketData,
-        CheckMarketData, EBusMarketAccounts, EBusGetAllEvents,
+        NewMarket, Get_Order_ById, EndOpenAuction, GetMarketData,
+        CheckMarketData, GetOrdersByParty, EBusGetAllEvents,
         WaitMarkPriceUpdate, ProvideLiquidity, GetLiqProvOrders,
         GetLPResponseData, wallet_create_auth, DepositAsset
 ):
@@ -486,9 +488,6 @@ async def test_LPOpenAuctThenContTrading(
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=50000000)
-    ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=25)
-
     liqProvDict = dict()
     liqProvDict['provider'] = ruser
     liqProvDict['commitment'] = 150000
@@ -501,6 +500,11 @@ async def test_LPOpenAuctThenContTrading(
         enactTimeOffset=20, state='Passed',
         liqProv=liqProvDict)
     EndOpenAuction(newMarketId, traders)
+    lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
+    print(lp)
+    lpdict_init = GetLPResponseData(lp)
+    print(lpdict_init)
+
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=10)
     bshape = [[10, 'bestBidPrice', -10]]
@@ -508,7 +512,21 @@ async def test_LPOpenAuctThenContTrading(
     ProvideLiquidity(marketId=newMarketId, trader=ruser,
                      commitment=200000, fee='0.01', buyshape=bshape,
                      sellshape=sshape)
+    Limit_Order_Submit(market=newMarketId,
+                       size=5,
+                       price=10000,
+                       side='Sell',
+                       trader=traders[2],
+                       tforce='GFN')
+    Limit_Order_Submit(market=newMarketId,
+                       size=5,
+                       price=9000,
+                       side='Buy',
+                       trader=traders[1],
+                       tforce='GFN')
     # MarketDepthStream(mdstrm)
+    allevts = EBusGetAllEvents(ebus)
+    print(allevts)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     print(lp)
     lpdict = GetLPResponseData(lp)
@@ -520,8 +538,12 @@ async def test_LPOpenAuctThenContTrading(
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
            lpdict.get('status')
     assert '' not in lpdict.get('buys')
-    allevts = EBusGetAllEvents(ebus)
-    print(allevts)
+    bsList = ['buys', 'sells']
+    for bs in bsList:
+        for ordId in lpdict_init.get(bs):
+            response = Get_Order_ById(ordId)
+            assert response.get('status') == \
+                   conftest.statusDict['Cancelled']['Name']
 
 
 @pytest.mark.skip("will not be possible due to liq monitoring")
@@ -1086,7 +1108,6 @@ async def test_NegativeFee(
 
 
 # @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/3045")
-@pytest.mark.lm
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
      -2000, 'bestStaticBidPrice',
@@ -1436,6 +1457,7 @@ async def test_ZeroProportion(
                        tforce='GTC')
 
 
+# @pytest.mark.lm
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-1], 'GTC', 'bestBidPrice',
      -2000, 'bestStaticBidPrice',
@@ -1482,13 +1504,13 @@ async def test_WithdrawGenAccTradeLps(
                              [7, 'midPrice', -50]]
     liqProvDict['shape'] = [[13, 'bestOfferPrice', 50],
                             [5, 'midPrice', 50]]
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=25)
     newMarketId = await NewMarket(
         proposer=traders[2], voter=traders[2],
         assetId=pytest.AssetID_Enacted, sgm=20.0,
         enactTimeOffset=30, state='Passed',
         liqProv=liqProvDict)
-    auct_ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, auct_evtBusTypeList, tmout=25)
     EndOpenAuction(newMarketId, traders, duration=25)
     time.sleep(5)
     accbal = int(GetPartyAccountBal(trader=ruser, accType='General',
@@ -1736,7 +1758,7 @@ async def test_LPValidThenInvalid(
         grpc_stub_trd_data, order_param, wallet_create_auth,
         CheckOrderOnStream, GetTxfrBalListFromEBus, EndOpenAuction,
         Limit_Order_Submit, Pegged_Order_Submit, DepositAsset,
-        NewMarket, GetMarkPrice,  GetMarketData,
+        NewMarket, GetMarkPrice, GetMarketData,
         CheckMarketData, EBusMarketAccounts, EBusGetAllEvents,
         ProvideLiquidity, GetLiqProvOrders
 ):
@@ -2029,6 +2051,7 @@ async def test_ProvideLiquidityCancelAll(
     time.sleep(6)
     jsons = GetOrdersByParty(ruser)
     print(jsons)
+    # implement checks
 
 
 @pytest.mark.parametrize("order_param", [
@@ -2058,7 +2081,7 @@ async def test_RepriceLPOrders(
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
-                 amount=1000000)
+                 amount=50000000)
     liqProvDict = dict()
     liqProvDict['provider'] = ruser
     liqProvDict['commitment'] = 150000
@@ -2090,16 +2113,46 @@ async def test_RepriceLPOrders(
                        tforce='GTC',
                        )
     lpdict = GetLPResponseData(lp)
-    time.sleep(3)
+    time.sleep(5)
+    order = Get_Order_ById(lpdict.get('sells')[0])
+    print(order)
+    Verify_Order(order,
+                 marketId=newMarketId,
+                 partyId=ruser,
+                 price='2405',
+                 tif='GTC',
+                 status='Active',
+                 side='Sell',
+                 kind='Limit')
     order = Get_Order_ById(lpdict.get('sells')[1])
     print(order)
     Verify_Order(order,
                  marketId=newMarketId,
                  partyId=ruser,
-                 price='2300',
+                 price='1805',
                  tif='GTC',
                  status='Active',
                  side='Sell',
+                 kind='Limit')
+    order = Get_Order_ById(lpdict.get('buys')[0])
+    print(order)
+    Verify_Order(order,
+                 marketId=newMarketId,
+                 partyId=ruser,
+                 price='1195',
+                 tif='GTC',
+                 status='Active',
+                 side='Buy',
+                 kind='Limit')
+    order = Get_Order_ById(lpdict.get('buys')[1])
+    print(order)
+    Verify_Order(order,
+                 marketId=newMarketId,
+                 partyId=ruser,
+                 price='1795',
+                 tif='GTC',
+                 status='Active',
+                 side='Buy',
                  kind='Limit')
 
 
@@ -2130,7 +2183,7 @@ async def test_WashTradeTradeLP(
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
-                 amount=955000)
+                 amount=95500000)
     liqProvDict = dict()
     liqProvDict['provider'] = ruser
     liqProvDict['commitment'] = 150000
@@ -2145,6 +2198,13 @@ async def test_WashTradeTradeLP(
         enactTimeOffset=20, state='Passed',
         liqProv=liqProvDict)
     EndOpenAuction(newMarketId, traders)
+    # Limit_Order_Submit(market=newMarketId,
+    #                    size=100,
+    #                    price=800,
+    #                    side='Sell',
+    #                    trader=traders[0],
+    #                    tforce='GTC',
+    #                    )
     oref = Limit_Order_Submit(market=newMarketId,
                               size=1300,
                               price=9500,
@@ -2244,16 +2304,16 @@ async def test_TradeLPInsuffFees(
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
-                 amount=155000)
+                 amount=50000000)
 
     liqProvDict = dict()
     liqProvDict['provider'] = ruser
     liqProvDict['commitment'] = 150000
     liqProvDict['fee'] = '0.01'
-    liqProvDict['bshape'] = [[2, 'bestBidPrice', -500],
-                             [2, 'midPrice', -500]]
-    liqProvDict['shape'] = [[13, 'bestOfferPrice', 500],
-                            [13, 'midPrice', 500]]
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -5],
+                             [2, 'midPrice', -5]]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 5],
+                            [13, 'midPrice', 5]]
     newMarketId = await NewMarket(
         proposer=traders[2], voter=traders[2],
         assetId=pytest.AssetID_Enacted, sgm=20.0,
@@ -2262,7 +2322,6 @@ async def test_TradeLPInsuffFees(
     EndOpenAuction(newMarketId, traders)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     print(lp)
-    CheckMarketData(marketId=newMarketId, state='Continuous')
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
@@ -2270,9 +2329,9 @@ async def test_TradeLPInsuffFees(
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
-                 amount=855000)
+                 amount=85500)
     oref = Limit_Order_Submit(market=newMarketId,
-                              size=1300,
+                              size=30,
                               price=9500,
                               side='Buy',
                               trader=ruser,
