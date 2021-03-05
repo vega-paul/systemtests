@@ -171,13 +171,15 @@ def prepare_submit_vote(rest_sign_submit_tnx):
 @pytest.fixture(scope='module')
 def prepare_submit_lp(rest_sign_submit_tnx):
     def _prepare_lp(trader, marketId, amount, fee, buys, sells):
-        payload = """ {           
+        payload = """ {
         "submission": {
                 "market_id": "%s",
                 "commitment_amount": "%s",
                 "fee": "%s",
-                "buys": [{"reference": "%s", "proportion": "%s", "offset": "%s"}],
-                "sells": [{"reference": "%s", "proportion": "%s", "offset": "%s"}]
+                "buys": [{"reference": "%s",
+                 "proportion": "%s", "offset": "%s"}],
+                "sells": [{"reference": "%s",
+                 "proportion": "%s", "offset": "%s"}]
                }
         } """
         send_payload = payload % (marketId, amount, fee, buys.get('ref'),
@@ -185,8 +187,9 @@ def prepare_submit_lp(rest_sign_submit_tnx):
                                   sells.get('ref'),
                                   sells.get('prop'), sells.get('off'))
         # print(send_payload)
-        rurl = conftest.ENVS[conftest.ENV]['rest_url'] + \
-               '/liquidity-provisions/prepare/submit'
+        liqprov = '/liquidity-provisions/prepare/submit'
+        rurl = conftest.ENVS[conftest.ENV]['rest_url'] + liqprov
+
         # print(rurl)
         r = requests.post(
             rurl, data=send_payload)

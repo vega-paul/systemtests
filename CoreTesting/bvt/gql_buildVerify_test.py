@@ -185,4 +185,3 @@ def test_LiquidityProvisionSubmission(
                       buys=buys, sells=sells)
     lp = GetLiqProvOrders(partyId=ref, marketId=pid)
     print(lp)
-
