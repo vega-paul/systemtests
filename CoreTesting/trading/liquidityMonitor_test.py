@@ -2919,14 +2919,14 @@ async def test_TradeLPInsuffFees(
     print(pubKey)
     Limit_Order_Submit(market=newMarketId,
                        size=1,
-                       price=600,
+                       price=100,
                        side='Buy',
                        trader=traders[0],
                        tforce='GTC',
                        )
     Limit_Order_Submit(market=newMarketId,
-                       size=77,
-                       price=600,
+                       size=96,
+                       price=100,
                        side='Sell',
                        trader=traders[1],
                        tforce='GTC',
@@ -2935,12 +2935,19 @@ async def test_TradeLPInsuffFees(
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
-                 amount=1250)
+                 amount=1131)
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=5)
+    Limit_Order_Submit(market=newMarketId,
+                       size=1,
+                       price=400,
+                       side='Sell',
+                       trader=ruser,
+                       tforce='GTC',
+                       )
     oref = Limit_Order_Submit(market=newMarketId,
-                              size=3,
-                              price=600,
+                              size=20,
+                              price=100,
                               side='Buy',
                               trader=ruser,
                               tforce='GTC',
@@ -2949,8 +2956,8 @@ async def test_TradeLPInsuffFees(
     print(allEvents)
     assert CheckOrderOnStream(market=newMarketId,
                               trader=ruser,
-                              size=3,
-                              price=600,
+                              size=20,
+                              price=100,
                               status='Rejected',
                               ordRef=oref,
                               tforce='GTC',
