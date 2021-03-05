@@ -1060,16 +1060,20 @@ def LiqProvisionSubmission(grpc_stub_trd, wallet_sign_submit_tnx):
     def _LiqProvisionSub(marketId=None,
                          trader=None,
                          commitAmt=None, fee=None,
-                         sells=None, buys=None
+                         sells=None, buys=None, ref=None
                          ):
         req = trd.PrepareLiquidityProvisionRequest(
             submission=vega.LiquidityProvisionSubmission(
-                market_id=marketId,
-                commitment_amount=commitAmt,
-                fee=fee,
                 sells=sells,
-                buys=buys
+                buys=buys,
+                reference=ref
             ))
+        if marketId:
+            req.submission.market_id = marketId
+        if fee:
+            req.submission.fee = fee
+        if commitAmt:
+            req.submission.commitment_amount = commitAmt
         try:
             response = grpc_stub_trd.PrepareLiquidityProvision(req)
             jsons = json.loads(
@@ -1094,8 +1098,10 @@ def LiqProvisionSubmission(grpc_stub_trd, wallet_sign_submit_tnx):
 
 @pytest.fixture(scope='module')
 def LiqProOrderShapes(grpc_stub_trd):
-    def _LiqProOrder(shapeL):
+    def _LiqProOrder(shapeL=None):
         ordList = []
+        if shapeL is None:
+            return ordList
         if len(shapeL[0]) > 0:
             for i in range(len(shapeL)):
                 lpord = vega.LiquidityOrder(
@@ -1114,12 +1120,12 @@ def ProvideLiquidity(grpc_stub_trd,
                      LiqProvisionSubmission):
     def _ProvideLiquidity(marketId=None, trader=None,
                           commitment=None, fee=None,
-                          buyshape=None, sellshape=None):
+                          buyshape=None, sellshape=None, ref=''):
         bshp = LiqProOrderShapes(buyshape)
         sshp = LiqProOrderShapes(sellshape)
         LiqProvisionSubmission(marketId=marketId, trader=trader,
                                commitAmt=commitment,
                                fee=fee, sells=sshp,
-                               buys=bshp)
+                               buys=bshp, ref=ref)
 
     return _ProvideLiquidity

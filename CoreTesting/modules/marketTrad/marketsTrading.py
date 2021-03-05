@@ -643,7 +643,10 @@ def CheckMarketData(grpc_stub_trd_data):
                          bestBid=None,
                          bestOffer=None,
                          openInterest=None,
-                         state=None
+                         state=None,
+                         sstake=None,
+                         tstake=None,
+                         mvalproxy=None
                          ):
         time.sleep(4)
         try:
@@ -668,6 +671,12 @@ def CheckMarketData(grpc_stub_trd_data):
             assert jsons['marketData']['marketTradingMode'] == \
                    conftest.tradingModeDict.get(
                        state)['Name']
+        if sstake:
+            assert jsons['marketData']['suppliedStake'] == str(sstake)
+        if tstake:
+            assert jsons['marketData']['targetStake'] == str(tstake)
+        if mvalproxy:
+            assert jsons['marketData']['marketValueProxy'] == str(mvalproxy)
 
     return _CheckMarketData
 

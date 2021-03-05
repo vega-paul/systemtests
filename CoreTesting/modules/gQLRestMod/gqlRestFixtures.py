@@ -184,10 +184,10 @@ def prepare_submit_lp(rest_sign_submit_tnx):
                                   buys.get('prop'), buys.get('off'),
                                   sells.get('ref'),
                                   sells.get('prop'), sells.get('off'))
-        print(send_payload)
+        # print(send_payload)
         rurl = conftest.ENVS[conftest.ENV]['rest_url'] + \
                '/liquidity-provisions/prepare/submit'
-        print(rurl)
+        # print(rurl)
         r = requests.post(
             rurl, data=send_payload)
         # json.dumps(
