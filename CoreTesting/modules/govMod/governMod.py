@@ -13,7 +13,7 @@ from proto import (
 from proto import (
     governance as gov,
     markets as mrkt,
-    vega, assets
+    vega, assets, oracles
 )
 from google.protobuf.json_format import MessageToJson
 from proto.api import (
@@ -52,7 +52,7 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
         if maturity is None:
             fmt = "%Y-%m-%dT%H:%M:%SZ"
             now = datetime.datetime.now()
-            t = now + datetime.timedelta(seconds=(86400*90))
+            t = now + datetime.timedelta(seconds=(86400 * 90))
             maturity = datetime.datetime.strftime(t, fmt)
         print("New Market Proposal - Reference: {}".format(ref))
         NewMarket_Proposal_Chain_Submission(
@@ -285,11 +285,28 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
         else:
             pubKey = conftest.walletsPubKeys[trader]
         if product == 'Future':
+            cond = oracles.oracle_spec.Condition(
+                value="100",
+                operator=conftest.oracleCondOper.get('Equals')['Val'])
+            fltr = oracles.oracle_spec.Filter(
+                key=oracles.oracle_spec.PropertyKey(),
+                conditions=[cond])
+            fltr.key.name = "price.BTC.value"
+            fltr.key.type = conftest.oraclePropKeyType.get('String')['Val']
+            fltrs = [fltr]
+            orclSpec = oracles.oracle_spec.OracleSpecConfiguration(
+                pub_keys=[ref],
+                filters=fltrs)
+            bindings = mrkt.OracleSpecToFutureBinding()
+            bindings.settlement_price_property = "price.BTC.value"
             fut = gov.FutureProduct(
                 maturity=f_maturity,
                 # '2020-08-30T22:59:59Z',
                 settlement_asset=f_asset,
-                quote_name=ins_quote)
+                quote_name=ins_quote,
+                oracle_spec=orclSpec,
+                oracle_spec_binding=bindings
+            )
         else:
             fut = None
         if tmode == 'Continuous':
@@ -380,11 +397,27 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
         tags = []
         tags.extend(['asset_class:fx/crypto', 'product:futures'])
         if f_maturity:
+            cond = oracles.oracle_spec.Condition(
+                value="100",
+                operator=conftest.oracleCondOper.get('Equals')['Val'])
+            fltr = oracles.oracle_spec.Filter(
+                key=oracles.oracle_spec.PropertyKey(),
+                conditions=[cond])
+            fltr.key.name = "price.BTC.value"
+            fltr.key.type = conftest.oraclePropKeyType.get('String')['Val']
+            fltrs = [fltr]
+            orclSpec = oracles.oracle_spec.OracleSpecConfiguration(
+                pub_keys=[ref],
+                filters=fltrs)
+            bindings = mrkt.OracleSpecToFutureBinding()
+            bindings.settlement_price_property = "price.BTC.value"
             fut = gov.FutureProduct(
                 maturity=f_maturity,
                 # '2020-08-30T22:59:59Z',
                 settlement_asset=f_asset,
-                quote_name=ins_quote
+                quote_name=ins_quote,
+                oracle_spec=orclSpec,
+                oracle_spec_binding=bindings
             )
         else:
             fut = None

@@ -15,10 +15,12 @@ preproto:
 	@mkdir -p proto && find "$(VEGACORE)"/proto -maxdepth 1 -name '*.proto' -exec cp '{}' proto/ ';'
 	@mkdir -p proto/api && find "$(VEGACORE)"/proto/api -maxdepth 1 -name '*.proto' -exec cp '{}' proto/api/ ';'
 	@mkdir -p proto/tm && find "$(VEGACORE)"/proto/tm -maxdepth 1 -name '*.proto' -exec cp '{}' proto/tm/ ';'
+	@mkdir -p proto/oracles && find "$(VEGACORE)"/proto/oracles/v1 -maxdepth 1 -name '*.proto' -exec cp '{}' proto/oracles/ ';'
 	@mkdir -p external/github.com/mwitkow/go-proto-validators && find "$(VEGACORE)"/vendor/github.com/mwitkow/go-proto-validators \
 	 -maxdepth 1 -name '*.proto' -exec cp '{}' external/github.com/mwitkow/go-proto-validators ';'
 	@find proto -name '*.proto' -print0 | xargs -0 sed --in-place -re 's#[ \t]+$$##'
 	@find proto -name '*.proto' -print0 | xargs -0 sed --in-place -e 's#^import "\(\w\+.proto\)"#import "proto/\1"#'
+	@find proto -name '*.proto' -print0 | xargs -0 sed --in-place -e 's#^import "oracles\/v1\/\(.*.proto\)"#import "proto/oracles/\1"#'
 	@(cd "$(VEGACORE)" && git describe --tags) >proto/from.txt
 
 PYTHON_GENERATED_DIR := .
@@ -51,6 +53,9 @@ proto:
 		>"$(PYTHON_GENERATED_DIR)/proto/api/__init__.py"
 	@echo -e 'from . import replay_pb2 as replay\nfrom . import replay_pb2_grpc as replay_grpc\n\n__all__ = ["replay", "replay_grpc"]' \
 		>"$(PYTHON_GENERATED_DIR)/proto/tm/__init__.py"
+	@echo -e 'from . import oracle_spec_pb2 as oracle_spec\nfrom . import oracle_spec_pb2_grpc as oracle_spec_grpc\nfrom . import oracle_data_pb2 as oracle_data\nfrom . import oracle_data_pb2_grpc as oracle_data_grpc \
+	\n\n__all__ = ["oracle_spec", "oracle_spec_grpc", "oracle_data", "oracle_data_grpc"]' \
+	>"$(PYTHON_GENERATED_DIR)/proto/oracles/__init__.py"
 	@touch "$(PYTHON_GENERATED_DIR)/__init__.py" "$(PYTHON_GENERATED_DIR)/proto/__init__.py"
 	@mv "$(PYTHON_GENERATED_DIR)/github/com/mwitkow/go_proto_validators/validator_pb2.py" "$(PYTHON_GENERATED_DIR)/proto/mwitkow_goprotovalidators_validator_pb2.py"
 	@mv "$(PYTHON_GENERATED_DIR)/github.com/mwitkow/go_proto_validators/validator_pb2_grpc.py" "$(PYTHON_GENERATED_DIR)/proto/mwitkow_goprotovalidators_validator_pb2_grpc.py"

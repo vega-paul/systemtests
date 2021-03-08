@@ -143,7 +143,7 @@ def test_Markets(rp_logger, grpc_stub_trd_data):
         rp_logger.info("Step2. Iterate through the Markets and validate"
                        "data structure")
         for i in range(0, len(jsons['markets'])):
-            # print(jsons['markets'][i])
+            print(jsons['markets'][i])
             assert ('id' in jsons['markets'][i])
             assert ('tradableInstrument' in
                     jsons['markets'][i])
@@ -169,18 +169,42 @@ def test_Markets(rp_logger, grpc_stub_trd_data):
             assert ('settlementAsset' in
                     jsons['markets'][i]['tradableInstrument']
                     ['instrument']['future'])
-            assert ('ethereumEvent'
-                    in jsons['markets'][i]['tradableInstrument']
+            # assert ('ethereumEvent'
+            #         in jsons['markets'][i]['tradableInstrument']
+            #         ['instrument']['future'])
+            # assert ('contractId' in
+            #         jsons['markets'][i]['tradableInstrument']
+            #         ['instrument']['future']['ethereumEvent'])
+            assert ('oracleSpec' in
+                    jsons['markets'][i]['tradableInstrument']
                     ['instrument']['future'])
-            assert ('contractId' in
+            assert ('id' in
                     jsons['markets'][i]['tradableInstrument']
-                    ['instrument']['future']['ethereumEvent'])
-            assert ('event' in
+                    ['instrument']['future']['oracleSpec'])
+            assert ('pubKeys' in
                     jsons['markets'][i]['tradableInstrument']
-                    ['instrument']['future']['ethereumEvent'])
-            assert ('value' in
+                    ['instrument']['future']['oracleSpec'])
+            assert ('filters' in
                     jsons['markets'][i]['tradableInstrument']
-                    ['instrument']['future']['ethereumEvent'])
+                    ['instrument']['future']['oracleSpec'])
+            assert ('conditions' in
+                    jsons['markets'][i]['tradableInstrument']
+                    ['instrument']['future']['oracleSpec']['filters'][0])
+            assert ('key' in
+                    jsons['markets'][i]['tradableInstrument']
+                    ['instrument']['future']['oracleSpec']['filters'][0])
+            assert ('oracleSpecBinding' in
+                    jsons['markets'][i]['tradableInstrument']
+                    ['instrument']['future'])
+            assert ('settlementPriceProperty' in
+                    jsons['markets'][i]['tradableInstrument']
+                    ['instrument']['future']['oracleSpecBinding'])
+            # assert ('event' in
+            #         jsons['markets'][i]['tradableInstrument']
+            #         ['instrument']['future']['ethereumEvent'])
+            # assert ('value' in
+            #         jsons['markets'][i]['tradableInstrument']
+            #         ['instrument']['future']['ethereumEvent'])
             assert ('marginCalculator' in
                     jsons['markets'][i]['tradableInstrument'])
             assert ('scalingFactors' in

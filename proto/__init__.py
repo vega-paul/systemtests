@@ -3,6 +3,7 @@
 from . import (
     api,
     tm,
+    oracles,
     assets_pb2 as assets,
     assets_pb2_grpc as assets_grpc,
     chain_events_pb2 as chain_events,
@@ -20,6 +21,7 @@ from . import (
 __all__ = [
     "api",
     "tm",
+    "oracles",
     "assets",
     "assets_grpc",
     "chain_events",

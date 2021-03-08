@@ -17,7 +17,8 @@ from proto import (
     governance as gov,
     vega as vega_pb2,
     events_pb2 as events,
-    markets_pb2 as markets
+    markets_pb2 as markets,
+    oracles
 )
 from proto.api import (
     trading as trd,
@@ -690,6 +691,80 @@ liqProvisionDict = {
         'Val': vega_pb2.LiquidityProvision.Status.STATUS_UNDEPLOYED,
         'Name': vega_pb2.LiquidityProvision.Status.Name(
             vega_pb2.LiquidityProvision.Status.STATUS_UNDEPLOYED
+        )},
+}
+
+oraclePropKeyType = {
+    'Unspecified': {
+        'Val': oracles.oracle_spec.PropertyKey.Type.TYPE_UNSPECIFIED,
+        'Name': oracles.oracle_spec.PropertyKey.Type.Name(
+            oracles.oracle_spec.PropertyKey.Type.TYPE_UNSPECIFIED
+        )},
+    'Empty': {
+        'Val': oracles.oracle_spec.PropertyKey.Type.TYPE_EMPTY,
+        'Name': oracles.oracle_spec.PropertyKey.Type.Name(
+            oracles.oracle_spec.PropertyKey.Type.TYPE_EMPTY
+        )},
+    'Integer': {
+        'Val': oracles.oracle_spec.PropertyKey.Type.TYPE_INTEGER,
+        'Name': oracles.oracle_spec.PropertyKey.Type.Name(
+            oracles.oracle_spec.PropertyKey.Type.TYPE_INTEGER
+        )},
+    'String': {
+        'Val': oracles.oracle_spec.PropertyKey.Type.TYPE_STRING,
+        'Name': oracles.oracle_spec.PropertyKey.Type.Name(
+            oracles.oracle_spec.PropertyKey.Type.TYPE_STRING
+        )},
+    'Boolean': {
+        'Val': oracles.oracle_spec.PropertyKey.Type.TYPE_BOOLEAN,
+        'Name': oracles.oracle_spec.PropertyKey.Type.Name(
+            oracles.oracle_spec.PropertyKey.Type.TYPE_BOOLEAN
+        )},
+    'Decimal': {
+        'Val': oracles.oracle_spec.PropertyKey.Type.TYPE_DECIMAL,
+        'Name': oracles.oracle_spec.PropertyKey.Type.Name(
+            oracles.oracle_spec.PropertyKey.Type.TYPE_DECIMAL
+        )},
+    'Timestamp': {
+        'Val': oracles.oracle_spec.PropertyKey.Type.TYPE_TIMESTAMP,
+        'Name': oracles.oracle_spec.PropertyKey.Type.Name(
+            oracles.oracle_spec.PropertyKey.Type.TYPE_TIMESTAMP
+        )},
+}
+oracleCondOper = {
+    'Unspecified': {
+        'Val': oracles.oracle_spec.Condition.Operator.OPERATOR_UNSPECIFIED,
+        'Name': oracles.oracle_spec.Condition.Operator.Name(
+            oracles.oracle_spec.Condition.Operator.OPERATOR_UNSPECIFIED
+        )},
+    'Equals': {
+        'Val': oracles.oracle_spec.Condition.Operator.OPERATOR_EQUALS,
+        'Name': oracles.oracle_spec.Condition.Operator.Name(
+            oracles.oracle_spec.Condition.Operator.OPERATOR_EQUALS
+        )},
+    'GtThan': {
+        'Val': oracles.oracle_spec.Condition.Operator.OPERATOR_GREATER_THAN,
+        'Name': oracles.oracle_spec.Condition.Operator.Name(
+            oracles.oracle_spec.Condition.Operator.OPERATOR_GREATER_THAN
+        )},
+    'GtThanEqual': {
+        'Val': oracles.oracle_spec.Condition.
+        Operator.OPERATOR_GREATER_THAN_OR_EQUAL,
+        'Name': oracles.oracle_spec.Condition.Operator.Name(
+            oracles.oracle_spec.Condition.Operator.
+            OPERATOR_GREATER_THAN_OR_EQUAL
+        )},
+    'LessThan': {
+        'Val': oracles.oracle_spec.Condition.Operator.OPERATOR_LESS_THAN,
+        'Name': oracles.oracle_spec.Condition.Operator.Name(
+            oracles.oracle_spec.Condition.Operator.OPERATOR_LESS_THAN
+        )},
+    'LessThanEqual': {
+        'Val': oracles.oracle_spec.Condition.Operator.
+        OPERATOR_LESS_THAN_OR_EQUAL,
+        'Name': oracles.oracle_spec.Condition.Operator.Name(
+            oracles.oracle_spec.Condition.Operator.
+            OPERATOR_LESS_THAN_OR_EQUAL
         )},
 }
 

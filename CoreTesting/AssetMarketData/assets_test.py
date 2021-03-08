@@ -93,5 +93,5 @@ def test_CheckWithdrawalsForParties(GetWithdrawalsForParty):
 
 def test_GetNetworkParameters(GetNetworkParams):
     resp = GetNetworkParams()
-    print(resp)
+    # print(resp)
     assert len(resp['networkParameters']) > 0

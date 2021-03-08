@@ -382,7 +382,30 @@ def test_GetMarketsByID(grpc_stub_trd_data):
             assert ('settlementAsset' in
                     jsons['market']['tradableInstrument']
                     ['instrument']['future'])
-
+            assert ('oracleSpec' in
+                    jsons['market']['tradableInstrument']
+                    ['instrument']['future'])
+            assert ('id' in
+                    jsons['market']['tradableInstrument']
+                    ['instrument']['future']['oracleSpec'])
+            assert ('pubKeys' in
+                    jsons['market']['tradableInstrument']
+                    ['instrument']['future']['oracleSpec'])
+            assert ('filters' in
+                    jsons['market']['tradableInstrument']
+                    ['instrument']['future']['oracleSpec'])
+            assert ('conditions' in
+                    jsons['market']['tradableInstrument']
+                    ['instrument']['future']['oracleSpec']['filters'][0])
+            assert ('key' in
+                    jsons['market']['tradableInstrument']
+                    ['instrument']['future']['oracleSpec']['filters'][0])
+            assert ('oracleSpecBinding' in
+                    jsons['market']['tradableInstrument']
+                    ['instrument']['future'])
+            assert ('settlementPriceProperty' in
+                    jsons['market']['tradableInstrument']
+                    ['instrument']['future']['oracleSpecBinding'])
             assert ('logNormalRiskModel' in
                     jsons['market']['tradableInstrument'])
             assert ('riskAversionParameter' in
