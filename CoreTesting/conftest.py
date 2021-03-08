@@ -769,6 +769,25 @@ oracleCondOper = {
 }
 
 
+oracleSpecStatus = {
+    'Unspecified': {
+        'Val': oracles.oracle_spec.OracleSpec.Status.STATUS_UNSPECIFIED,
+        'Name': oracles.oracle_spec.OracleSpec.Status.Name(
+            oracles.oracle_spec.OracleSpec.Status.STATUS_UNSPECIFIED
+        )},
+    'Active': {
+        'Val': oracles.oracle_spec.OracleSpec.Status.STATUS_ACTIVE,
+        'Name': oracles.oracle_spec.OracleSpec.Status.Name(
+            oracles.oracle_spec.OracleSpec.Status.STATUS_ACTIVE
+        )},
+    'Deactivated': {
+        'Val': oracles.oracle_spec.OracleSpec.Status.STATUS_DEACTIVATED,
+        'Name': oracles.oracle_spec.OracleSpec.Status.Name(
+            oracles.oracle_spec.OracleSpec.Status.STATUS_DEACTIVATED
+        )}
+}
+
+
 @pytest.fixture(scope="session")
 def rp_logger(request):
     logger = logging.getLogger(__name__)
