@@ -5,7 +5,7 @@ import pytest
 from CoreTesting import conftest
 
 traders = []
-for n in range(11):
+for n in range(2):
     traders.append(conftest.stringRand(10))
 
 
@@ -31,6 +31,12 @@ async def setup_AccountsMarketAsset(
         print(trader, "- ", pubKey)
         # ENACTED Asset
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
+    for trader in traders:
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        DepositAsset(partyId=trader,
+                     pubKey=pubKey,
+                     assetId=pytest.AssetID_Enacted,
+                     amount=50000000)
 
 
 def test_Assets():
@@ -151,12 +157,12 @@ def test_NewMarketProposal(
     subscribe_proposals()
     time.sleep(2)
     r = get_proposal_by_ref(ref)
-    assert r.json()['data']['proposal']['state'] == 'Enacted'
+    assert r.json()['data']['proposal']['state'] == 'Passed'
 
 
-@pytest.mark.lp
+@pytest.mark.skip("WIP")
 def test_LiquidityProvisionSubmission(
-        wallet_create_auth, GetRandomBuiltInAssetId,
+        wallet_create_auth, EndOpenAuction, GetLPResponseData,
         DepositAsset, prepare_submit_new_market_proposal,
         rest_sign_submit_tnx, subscribe_proposals, prepare_submit_lp,
         prepare_submit_vote, get_proposal_by_ref, GetLiqProvOrders):
@@ -179,9 +185,22 @@ def test_LiquidityProvisionSubmission(
     r = get_proposal_by_ref(ref)
     assert r.json()['data']['proposal']['state'] == 'Open'
     pid = r.json()['data']['proposal']['id']
+    prepare_submit_vote(ref, "YES", pubKey, pid)
     buys = {"ref": "PEGGED_REFERENCE_BEST_BID", "prop": "2", "off": "-10"}
     sells = {"ref": "PEGGED_REFERENCE_BEST_ASK", "prop": "5", "off": "10"}
     prepare_submit_lp(ref, marketId=pid, amount="150000", fee="0.1",
                       buys=buys, sells=sells)
+
+    print(pid)
+    time.sleep(7)
+    # r = get_proposal_by_ref(ref)
+    # assert r.json()['data']['proposal']['state'] == 'Passed'
+    EndOpenAuction(pid, traders)
+    time.sleep(3)
     lp = GetLiqProvOrders(partyId=ref, marketId=pid)
     print(lp)
+    lpdict = GetLPResponseData(lp)
+    assert '' not in lpdict.get('sells')
+    assert conftest.liqProvisionDict.get('Active')['Name'] in \
+           lpdict.get('status')
+    assert '' not in lpdict.get('buys')

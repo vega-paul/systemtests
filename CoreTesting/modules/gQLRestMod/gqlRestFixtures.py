@@ -51,10 +51,10 @@ def rest_sign_submit_tnx(wallet_sign_tx):
 def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
     def _prepare_sub_new_market_prop(ref, pubKey, assetId):
         closingTs = (datetime.datetime.now() +
-                     datetime.timedelta(0, 8)).strftime(
+                     datetime.timedelta(0, 10)).strftime(
             "%Y-%m-%dT%H:%M:%SZ")
         enactTs = (datetime.datetime.now() +
-                   datetime.timedelta(0, 30)).strftime(
+                   datetime.timedelta(0, 20)).strftime(
             "%Y-%m-%dT%H:%M:%SZ")
         mutation = '''
         mutation {
@@ -103,7 +103,6 @@ def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
         r = requests.post(
             conftest.ENVS[conftest.ENV]['gql_node'], json={'query': send_mut})
         if r.json()["data"].get('prepareProposal').get('blob'):
-            print("submit tnx")
             rest_sign_submit_tnx(ref, r.json()["data"].get(
                 'prepareProposal').get('blob'))
         else:
