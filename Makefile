@@ -53,8 +53,7 @@ proto:
 		>"$(PYTHON_GENERATED_DIR)/proto/api/__init__.py"
 	@echo -e 'from . import replay_pb2 as replay\nfrom . import replay_pb2_grpc as replay_grpc\n\n__all__ = ["replay", "replay_grpc"]' \
 		>"$(PYTHON_GENERATED_DIR)/proto/tm/__init__.py"
-	@echo -e 'from . import oracle_spec_pb2 as oracle_spec\nfrom . import oracle_spec_pb2_grpc as oracle_spec_grpc\nfrom . import oracle_data_pb2 as oracle_data\nfrom . import oracle_data_pb2_grpc as oracle_data_grpc \
-	\n\n__all__ = ["oracle_spec", "oracle_spec_grpc", "oracle_data", "oracle_data_grpc"]' \
+	@echo -e 'from . import oracle_spec_pb2 as oracle_spec\nfrom . import oracle_spec_pb2_grpc as oracle_spec_grpc\nfrom . import oracle_data_pb2 as oracle_data\nfrom . import oracle_data_pb2_grpc as oracle_data_grpc\n\n__all__ = ["oracle_spec", "oracle_spec_grpc", "oracle_data", "oracle_data_grpc"]' \
 	>"$(PYTHON_GENERATED_DIR)/proto/oracles/__init__.py"
 	@touch "$(PYTHON_GENERATED_DIR)/__init__.py" "$(PYTHON_GENERATED_DIR)/proto/__init__.py"
 	@mv "$(PYTHON_GENERATED_DIR)/github/com/mwitkow/go_proto_validators/validator_pb2.py" "$(PYTHON_GENERATED_DIR)/proto/mwitkow_goprotovalidators_validator_pb2.py"
