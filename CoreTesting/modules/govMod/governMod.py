@@ -40,8 +40,8 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
                          voteVal='Y', state='Enacted', horizon=None,
                          probability=None, auctExt=None, ebustmout=None,
                          maturity=None, liqProv=None):
-        evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
-                          events.BusEventType.BUS_EVENT_TYPE_VOTE]
+        evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
+                          conftest.busEventTypeDict.get('Vote')['Val']]
         if ebustmout:
             ebus = await conftest.events_bus_sub(
                 grpc_stub_trd_data, evtBusTypeList, tmout=ebustmout)
@@ -294,6 +294,8 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
             fltr.key.name = "price.BTC.value"
             fltr.key.type = conftest.oraclePropKeyType.get('String')['Val']
             fltrs = [fltr]
+            if ref is None:
+                ref = '0x123456'
             orclSpec = oracles.oracle_spec.OracleSpecConfiguration(
                 pub_keys=[ref],
                 filters=fltrs)
@@ -651,7 +653,7 @@ def CheckVoteForProposalId(grpc_stub_trd_data):
         voteCheck = False
         # print(vote)
         vl = jsons['data'][vote]
-        print(vl)
+        # print(vl)
         if vl:
             for j in range(0, len(jsons['data'][vote])):
                 if jsons['data'][vote][j]['partyId'] == \

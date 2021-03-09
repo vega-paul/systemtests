@@ -1521,7 +1521,7 @@ async def test_PartialFills(grpc_stub_trd_data,
                         trader=order_param[39],
                         tforce=order_param[40])
     allEvents = EBusGetAllEvents(ebus)
-    print(allEvents)
+    # print(allEvents)
     liqaccbalList = GetAccBalListFromEBus(
         allEvents, asset=pytest.AssetID_Enacted,
         marketId=pytest.MrktID_Enacted,
@@ -1855,6 +1855,7 @@ async def test_MultiMarketTrades(wallet_create_auth, grpc_stub_trd_data,
     assert CheckTrade(tstrm_1, sOrdId=ord_id_1, bmkrFee=bmkrFee_1,
                       binfraFee=binfraFee_1,
                       bliqFee=bliqFee_1) is True
+    time.sleep(2)
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
     assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)

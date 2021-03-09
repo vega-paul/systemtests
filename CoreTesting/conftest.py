@@ -623,6 +623,18 @@ busEventTypeDict = {
         'Name': events.BusEventType.Name(
             events.BUS_EVENT_TYPE_SETTLE_POSITION
         )},
+    'Proposal': {
+        'Val':
+            events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
+        'Name': events.BusEventType.Name(
+            events.BUS_EVENT_TYPE_PROPOSAL
+        )},
+    'Vote': {
+        'Val':
+            events.BusEventType.BUS_EVENT_TYPE_VOTE,
+        'Name': events.BusEventType.Name(
+            events.BUS_EVENT_TYPE_VOTE
+        )},
     'Distressed': {
         'Val':
             events.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED,
@@ -767,7 +779,6 @@ oracleCondOper = {
             OPERATOR_LESS_THAN_OR_EQUAL
         )},
 }
-
 
 oracleSpecStatus = {
     'Unspecified': {

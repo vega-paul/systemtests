@@ -194,8 +194,8 @@ async def create_Test_Proposals(grpc_stub_trd_data,
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
     # OPEN
     pytest.MarketID_Open = await NewMarket(
-        proposer=traders[0], voter=traders[1], closeTimeOffset=500000,
-        enactTimeOffset=860000,
+        proposer=traders[0], voter=traders[1], closeTimeOffset=50000,
+        enactTimeOffset=86000,
         assetId=pytest.AssetID_Enacted, state='Open')
     pytest.ProposalID_Open = pytest.MarketID_Open
     # ENACTED
@@ -251,9 +251,9 @@ async def test_Vote_N_Decline(rp_logger,
         trader='pt_1',
         ref=ref,
         tickSize=1,
-        closeTimeOffSec=6,
-        enactTimeOffSec=6,
-        validTimeOffSec=1,
+        closeTimeOffSec=10,
+        enactTimeOffSec=12,
+        validTimeOffSec=8,
         ins_code='CRYPTO:GBPUSD/AUG20',
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='GBP',

@@ -132,6 +132,7 @@ def test_Markets_Accounts():
             assert False, 'No assets from GraphQL query'
 
 
+@pytest.mark.skip("no schema for oracle implemented by Valentin")
 def test_NewMarketProposal(
         wallet_create_auth, GetRandomBuiltInAssetId,
         DepositAsset, prepare_submit_new_market_proposal,
@@ -160,7 +161,7 @@ def test_NewMarketProposal(
     assert r.json()['data']['proposal']['state'] == 'Passed'
 
 
-@pytest.mark.skip("WIP")
+@pytest.mark.skip("no schema for oracle implemented by Valentin")
 def test_LiquidityProvisionSubmission(
         wallet_create_auth, EndOpenAuction, GetLPResponseData,
         DepositAsset, prepare_submit_new_market_proposal,
