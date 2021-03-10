@@ -11,7 +11,6 @@ import time
 import math
 from google.protobuf.json_format import MessageToJson
 
-
 _executor = ThreadPoolExecutor(2)
 traders = []
 for n in range(3):
@@ -1228,6 +1227,7 @@ def test_AmendSizeIncreaseGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
                  kind='Limit')
 
 
+@pytest.mark.open
 @pytest.mark.asyncio
 async def test_OpenAuction_Trade(
         grpc_stub_trd_data, EBusGetAllEvents,
@@ -1255,56 +1255,55 @@ async def test_OpenAuction_Trade(
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=32)
     rp_logger.info("Step3. Get markPrice")
-    mprice = int(GetMarkPrice(marketId=marketId))
     oref = Limit_Order_Submit(market=marketId,
                               size=5,
-                              price=mprice * 9000,
+                              price=9000,
                               side='Buy',
                               trader=traders[0],
                               tforce='GFA')
-    CheckOrderOnStream(market=marketId,
-                       trader=traders[0],
-                       size=5,
-                       price=mprice * 9000,
-                       status='Active',
-                       ordRef=oref,
-                       tforce='GFA',
-                       ordtype='Limit')
+    assert CheckOrderOnStream(market=marketId,
+                              trader=traders[0],
+                              size=5,
+                              price=9000,
+                              status='Active',
+                              ordRef=oref,
+                              tforce='GFA',
+                              ordtype='Limit') is not None
     Limit_Order_Submit(
         market=marketId, size=5, side='Sell',
-        price=mprice * 9000,
+        price=9000,
         trader=traders[1],
         tforce='GFA')
 
     oref = Limit_Order_Submit(market=marketId,
                               size=4,
-                              price=mprice * 8000,
+                              price=8000,
                               side='Buy',
                               trader=traders[0],
                               tforce='GFA')
     ord_id_1 = CheckOrderOnStream(market=marketId,
                                   trader=traders[0],
                                   size=4,
-                                  price=mprice * 8000,
+                                  price=8000,
                                   status='Active',
                                   ordRef=oref,
                                   tforce='GFA',
                                   ordtype='Limit')
     oref_1 = Limit_Order_Submit(
         market=marketId, size=4, side='Sell',
-        price=mprice * 8000,
+        price=8000,
         trader=traders[1],
         tforce='GFA')
     ord_id_2 = CheckOrderOnStream(market=marketId,
                                   trader=traders[1],
                                   size=4,
-                                  price=mprice * 8000,
+                                  price=8000,
                                   status='Active',
                                   ordRef=oref_1,
                                   tforce='GFA',
                                   ordtype='Limit')
     Limit_Order_Submit(market=marketId,
-                       size=4, price=int(mprice) * 3000,
+                       size=4, price=3000,
                        side='Buy',
                        trader=traders[2],
                        tforce='GFA',
@@ -1312,14 +1311,14 @@ async def test_OpenAuction_Trade(
 
     oref = Limit_Order_Submit(market=marketId,
                               size=3,
-                              price=mprice * 3000,
+                              price=3000,
                               side='Sell',
                               trader=traders[1],
                               tforce='GFA')
     ord_id_3 = CheckOrderOnStream(market=marketId,
                                   trader=traders[1],
                                   size=3,
-                                  price=mprice * 3000,
+                                  price=3000,
                                   status='Active',
                                   ordRef=oref,
                                   tforce='GFA',

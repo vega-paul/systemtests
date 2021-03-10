@@ -162,7 +162,7 @@ async def test_OpenAuctionLP(
         grpc_stub_trd_data,
         DepositAsset,
         Limit_Order_Submit, GetTxfrBalListFromEBus,
-        NewMarket, GetMarkPrice, EndOpenAuction,
+        NewMarket,  EndOpenAuction,
         wallet_create_auth, EBusGetAllEvents,
         CalcAssertTargetStakeForMarket, ProvideLiquidity, GetLiqProvOrders,
         GetLPResponseData, GetPartyAccountBal
@@ -238,7 +238,7 @@ async def test_OpenAuctLPGFA(
         grpc_stub_trd_data,
         DepositAsset, Pegged_Order_Submit,
         Limit_Order_Submit, GetTxfrBalListFromEBus,
-        NewMarket, GetMarkPrice, EndOpenAuction,
+        NewMarket, EndOpenAuction,
         wallet_create_auth, EBusGetAllEvents,
         CalcAssertTargetStakeForMarket, ProvideLiquidity, GetLiqProvOrders,
         GetLPResponseData, GetPartyAccountBal
@@ -339,7 +339,7 @@ async def test_OpenAuctLPPegged(
         grpc_stub_trd_data,
         DepositAsset, Pegged_Order_Submit,
         Limit_Order_Submit, GetTxfrBalListFromEBus,
-        NewMarket, GetMarkPrice, EndOpenAuctBookOpen,
+        NewMarket, EndOpenAuctBookOpen,
         wallet_create_auth, EBusGetAllEvents,
         CalcAssertTargetStakeForMarket, ProvideLiquidity, GetLiqProvOrders,
         GetLPResponseData, GetPartyAccountBal
@@ -417,7 +417,7 @@ async def test_ContLPPegged(
         grpc_stub_trd_data,
         DepositAsset, Pegged_Order_Submit,
         Limit_Order_Submit, GetTxfrBalListFromEBus,
-        NewMarket, GetMarkPrice, EndOpenAuctBookOpen,
+        NewMarket, EndOpenAuctBookOpen,
         wallet_create_auth, EBusGetAllEvents,
         Get_Order_ById, ProvideLiquidity, GetLiqProvOrders,
         GetLPResponseData, GetPartyAccountBal
@@ -581,7 +581,7 @@ async def test_LPContTrading(
         grpc_stub_trd_data,
         CheckOrderOnStream, GetTxfrBalListFromEBus, DepositAsset,
         Limit_Order_Submit, Pegged_Order_Submit, MarketDepthStream,
-        NewMarket, GetMarkPrice, EBusCheckAuctionEnd, GetMarketData,
+        NewMarket,  EBusCheckAuctionEnd, GetMarketData,
         CheckMarketData, EBusMarketAccounts, EBusGetAllEvents,
         WaitMarkPriceUpdate, ProvideLiquidity, GetLiqProvOrders,
         GetLPResponseData, EndOpenAuction, wallet_create_auth
@@ -715,7 +715,7 @@ async def test_CeaseLPOpenAuction(
         grpc_stub_trd_data,
         CheckOrderOnStream, DepositAsset,
         Limit_Order_Submit, GetLPResponseData, MarketDepthStream,
-        NewMarket, GetMarkPrice, EBusCheckAuctionEnd, GetMarketData,
+        NewMarket, EBusCheckAuctionEnd, GetMarketData,
         CheckMarketData, GetPartyAccountBal, EBusGetAllEvents,
         EndOpenAuction, wallet_create_auth,
         ProvideLiquidity, GetLiqProvOrders

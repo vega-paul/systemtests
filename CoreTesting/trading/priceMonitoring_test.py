@@ -129,7 +129,7 @@ async def test_TriggerBreachNonPersistentOrder(
         grpc_stub_trd_data,
         CheckOrderOnStream, GetTxfrBalListFromEBus,
         Limit_Order_Submit, Cancel_Order,
-        NewMarket, GetMarkPrice, EBusCheckAuctionEnd, GetMarketData,
+        NewMarket, EBusCheckAuctionEnd, GetMarketData,
         CheckMarketData, EBusMarketAccounts, EBusGetAllEvents,
         WaitMarkPriceUpdate
 ):
@@ -352,8 +352,8 @@ async def test_TriggerWithGFN(
     Auction is extended as the new trigger has been hit
     using GFN Order.
     """
-    mdata = GetMarketData(pytest.MarketID_Enacted)
-    print(mdata)
+    # mdata = GetMarketData(pytest.MarketID_Enacted)
+    # print(mdata)
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted, size=1, side='Sell',
         price=100808,
@@ -365,7 +365,7 @@ async def test_TriggerWithGFN(
         trader=traders[0],
         tforce='GTC')
     auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val'],
-                           events.BUS_EVENT_TYPE_TRANSFER_RESPONSES]
+                           conftest.busEventTypeDict.get('Txfer')['Val']]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList)
     # allevts = EBusGetAllEvents(auct_ebus)
@@ -402,8 +402,8 @@ async def test_TriggerWithGTT(
     Auction is extended as the new trigger has been hit
     using GTT Order.
     """
-    mdata = GetMarketData(pytest.MarketID_Enacted)
-    print(mdata)
+    # mdata = GetMarketData(pytest.MarketID_Enacted)
+    # print(mdata)
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted, size=1, side='Sell',
         price=100807,
@@ -460,8 +460,8 @@ async def test_TriggerWithAmendOrder(
     """
     Auction is triggered by amending an order's price.
     """
-    mdata = GetMarketData(pytest.MarketID_Enacted)
-    print(mdata)
+    # mdata = GetMarketData(pytest.MarketID_Enacted)
+    # print(mdata)
     # 99350
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted, size=3, side='Sell',

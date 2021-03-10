@@ -347,17 +347,16 @@ async def test_UpdateMaxAuctionDuration(
     evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=30)
-    mprice = GetMarkPrice(marketId=newMarketId)
     for i in range(5):
         Limit_Order_Submit(market=newMarketId,
                            size=5,
-                           price=int(mprice) * 2000,
+                           price=2000,
                            side='Buy',
                            trader=traders[0],
                            tforce='GFA')
         Limit_Order_Submit(market=newMarketId,
                            size=5,
-                           price=int(mprice) * 2000,
+                           price=2000,
                            side='Sell',
                            trader=traders[1],
                            tforce='GFA')

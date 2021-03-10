@@ -113,10 +113,9 @@ def test_RejectLimitOrdersInAuction(param_req,
     Submit Limit order types which are not allowed during
     the Auction.
     """
-    mprice = GetMarkPrice(marketId=pytest.MarketID_Enacted)
     oref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                               size=5,
-                              price=int(mprice) * 10000,
+                              price=10000,
                               side='Buy',
                               trader=traders[0],
                               tforce=param_req)
@@ -124,7 +123,7 @@ def test_RejectLimitOrdersInAuction(param_req,
         market=pytest.MarketID_Enacted,
         trader=traders[0],
         ordRef=oref,
-        price=int(mprice) * 10000,
+        price=10000,
         size=5,
         side='Buy',
         status='Rejected',
@@ -170,10 +169,9 @@ async def test_RejectGFNOrders(
     Submits GFN orders during Auctions trading.
     Orders are Rejected.
     """
-    mprice = GetMarkPrice(marketId=pytest.MarketID_Enacted)
     ord_ref = Limit_Order_Submit(
         market=pytest.MarketID_Enacted, size=5, side='Sell',
-        price=int(mprice) * 10000,
+        price=10000,
         trader=traders[1],
         tforce='GFN')
     assert CheckOrderOnStream(
@@ -210,10 +208,9 @@ async def test_Amend_GFA_SizePrice(Amend_Order,
     Amends size and price of the GFA order.
     """
 
-    mprice = int(GetMarkPrice(marketId=pytest.MarketID_Enacted))
     oref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                               size=6,
-                              price=mprice * 12000,
+                              price=12000,
                               side='Buy',
                               trader=traders[0],
                               tforce='GFA')
@@ -230,7 +227,7 @@ async def test_Amend_GFA_SizePrice(Amend_Order,
     Amend_Order(market=pytest.MarketID_Enacted,
                 trader=traders[0],
                 orderId=ord_id,
-                price=int(mprice) * 5000,
+                price=5000,
                 sizeDelta=-3
                 )
     assert CheckOrderOnStream(
@@ -255,10 +252,9 @@ async def test_Amend_GFA_ZeroSize(Amend_Order,
     Order should be Cancelled.
     """
 
-    mprice = GetMarkPrice(marketId=pytest.MarketID_Enacted)
     oref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                               size=5,
-                              price=int(mprice) * 10000,
+                              price=10000,
                               side='Buy',
                               trader=traders[0],
                               tforce='GFA')
@@ -299,10 +295,9 @@ async def test_Amend_GFA_NegSize(Amend_Order,
     Order should be Cancelled.
     """
 
-    mprice = GetMarkPrice(marketId=pytest.MarketID_Enacted)
     oref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                               size=5,
-                              price=int(mprice) * 10000,
+                              price=10000,
                               side='Buy',
                               trader=traders[0],
                               tforce='GFA')
@@ -342,10 +337,9 @@ async def test_Amend_GTC_to_GFA(Exception_Amend_Order,
     Order cannot be amended.
     """
 
-    mprice = GetMarkPrice(marketId=pytest.MarketID_Enacted)
     oref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                               size=5,
-                              price=int(mprice) * 8000,
+                              price=8000,
                               side='Buy',
                               trader=traders[0],
                               tforce='GTC')
@@ -371,7 +365,7 @@ async def test_Amend_GTC_to_GFA(Exception_Amend_Order,
                  marketId=pytest.MarketID_Enacted,
                  partyId=traders[0],
                  size='5',
-                 price=str(int(mprice) * 8000),
+                 price='8000',
                  remaining='5',
                  tif='GTC',
                  status='Active',
@@ -389,10 +383,9 @@ async def test_Amend_GTT_to_GFA(Exception_Amend_Order,
     Order cannot be amended.
     """
 
-    mprice = GetMarkPrice(marketId=pytest.MarketID_Enacted)
     oref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                               size=5,
-                              price=int(mprice) * 9000,
+                              price=9000,
                               side='Buy',
                               trader=traders[0],
                               tforce='GTT',
@@ -419,7 +412,7 @@ async def test_Amend_GTT_to_GFA(Exception_Amend_Order,
                  marketId=pytest.MarketID_Enacted,
                  partyId=traders[0],
                  size='5',
-                 price=str(int(mprice) * 9000),
+                 price='9000',
                  remaining='5',
                  tif='GTT',
                  status='Active',
@@ -440,10 +433,9 @@ async def test_Amend_GFA_to_FOK_IOC(Amend_Order,
     Order cannot be amended.
     """
 
-    mprice = GetMarkPrice(marketId=pytest.MarketID_Enacted)
     oref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                               size=25,
-                              price=int(mprice) * 1500,
+                              price=1500,
                               side='Buy',
                               trader=traders[1],
                               tforce='GFA')
@@ -468,7 +460,7 @@ async def test_Amend_GFA_to_FOK_IOC(Amend_Order,
                  marketId=pytest.MarketID_Enacted,
                  partyId=traders[1],
                  size='25',
-                 price=str(int(mprice) * 1500),
+                 price='1500',
                  remaining='25',
                  tif='GFA',
                  status='Active',
