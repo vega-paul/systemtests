@@ -159,8 +159,8 @@ def test_Markets(rp_logger, grpc_stub_trd_data):
             #         jsons['markets'][i]['tradableInstrument']['instrument'])
             assert ('metadata' in
                     jsons['markets'][i]['tradableInstrument']['instrument'])
-            assert (int(jsons['markets'][i]['tradableInstrument']
-                        ['instrument']['initialMarkPrice']) > 0)
+            # assert (int(jsons['markets'][i]['tradableInstrument']
+            #             ['instrument']['initialMarkPrice']) > 0)
             assert ('future' in
                     jsons['markets'][i]['tradableInstrument']['instrument'])
             assert ('maturity' in

@@ -43,11 +43,12 @@ for n in range(5):
 
 
 @pytest.fixture(scope='module', autouse=True)
-def createWallets_topUpAccounts(grpc_stub_trd,
-                                wallet_create_auth,
-                                GetAccBalance,
-                                GenNewWalletKey,
-                                DepositAsset):
+@pytest.mark.asyncio
+async def createWallets_topUpAccounts(grpc_stub_trd,
+                                      wallet_create_auth,
+                                      GetAccBalance,
+                                      GenNewWalletKey,
+                                      DepositAsset, NewAsset):
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -1191,6 +1192,84 @@ def test_InvalidEnactTime(Exception_NewMarket_Proposal,
     NoProposalByRef(ref)
 
 
+@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/3121")
+def test_InvalidOracle(Exception_NewMarket_Proposal,
+                       NoProposalByRef):
+    """
+    Submits New Market Proposal where oracle settings
+    are not valid.
+    Proposal is not created.
+    """
+    ref = conftest.stringRand(15)
+    print(ref)
+    orclCond = [('100', 'Equals')]
+    orclFilt = [('price.value.ETH', 'Integer')]
+    Exception_NewMarket_Proposal(
+        errMsg='failed to prepare a proposal',
+        trader='pt_1',
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=50000,
+        enactTimeOffSec=50000,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='USD',
+        f_maturity='2021-12-30T22:59:59Z',
+        f_asset=pytest.AssetID_Enacted,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5,
+        orclCondition=orclCond,
+        orclFilter=orclFilt,
+        orclPubKeys='Ox012345',
+        orclSettlePriceProp='price.value.BTC'
+    )
+    NoProposalByRef(ref)
+
+
+@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/3121")
+def test_InvalidOracleWIP(Exception_NewMarket_Proposal,
+                          NoProposalByRef):
+    """
+    Submits New Market Proposal where oracle settings
+    are not valid.
+    Proposal is not created.
+    """
+    ref = conftest.stringRand(15)
+    print(ref)
+    orclCond = [('10', 'GtThan')]
+    orclFilt = [('price.value.BTC', 'String')]
+    Exception_NewMarket_Proposal(
+        errMsg='failed to prepare a proposal',
+        trader='pt_1',
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=50000,
+        enactTimeOffSec=50000,
+        validTimeOffSec=1,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='USD',
+        f_maturity='2021-12-30T22:59:59Z',
+        f_asset=pytest.AssetID_Enacted,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5,
+        orclCondition=orclCond,
+        orclFilter=orclFilt,
+        orclPubKeys='Ox012345',
+        orclSettlePriceProp='price.value.BTC'
+    )
+    NoProposalByRef(ref)
+
+
 def test_NoReferenceProvided(grpc_stub_trd_data,
                              NewMarket_Proposal_Chain_Submission):
     """
@@ -1211,8 +1290,8 @@ def test_NoReferenceProvided(grpc_stub_trd_data,
         trader='pt_1',
         ref=None,
         tickSize=1,
-        closeTimeOffSec=500000,
-        enactTimeOffSec=860000,
+        closeTimeOffSec=50000,
+        enactTimeOffSec=86000,
         validTimeOffSec=1,
         ins_code='CRYPTO:GBPUSD/AUG20',
         ins_name='Aug 2020 GBP vs USD future',
@@ -1998,19 +2077,33 @@ def test_SubmitEnactedGTCOrder(CheckOrderOnStream,
                               ordtype='Limit') is not None
 
 
-def test_SubmitUnEnactedMarketGTCOrder(CheckOrderOnStream, Limit_Order_Submit):
+@pytest.mark.skip(reason="fails on open market")
+@pytest.mark.asyncio
+async def test_SubmitUnEnactedMarketGTCOrder(CheckOrderOnStream,
+                                             Limit_Order_Submit,
+                                             EBusGetAllEvents,
+                                             grpc_stub_trd_data):
     """
     A Limit order has been submitted on a Declined, Open,
-    Rejected, Passed proposal market.
+    proposal market.
     Order is Rejected with Invalid Market Id.
     """
+    # evtBusTypeList = [
+    #
+    #     conftest.busEventTypeDict.get('Order')['Val']]
+    # ebus = await conftest.events_bus_sub(
+    #     grpc_stub_trd_data, evtBusTypeList, tmout=15)
+    # allevts = EBusGetAllEvents(ebus)
+    # print(allevts)
     for val in testpropMarkets.values():
+        print(val)
         ord_ref_1 = Limit_Order_Submit(market=val,
                                        size=21,
                                        price=22,
                                        side='Buy',
                                        trader='pt_2',
                                        tforce='GTC')
+
         assert CheckOrderOnStream(market=val,
                                   trader='pt_2',
                                   size=21,

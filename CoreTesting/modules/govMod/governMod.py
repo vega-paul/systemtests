@@ -373,7 +373,7 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
 
 
 @pytest.fixture(scope='module')
-def Exception_NewMarket_Proposal(grpc_stub_trd,
+def Exception_NewMarket_Proposal(grpc_stub_trd, wallet_sign_submit_tnx,
                                  grpc_stub_trd_data,
                                  ):
     def _Exception_NewMarket_Proposal(errMsg,
@@ -394,25 +394,38 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
                                       rmodp_r,
                                       rmodp_sgm,
                                       rmodp_mu,
-                                      dec
+                                      dec,
+                                      orclCondition=None,
+                                      orclFilter=None,
+                                      orclPubKeys=None,
+                                      orclSettlePriceProp=None
                                       ):
         tags = []
         tags.extend(['asset_class:fx/crypto', 'product:futures'])
         if f_maturity:
-            cond = oracles.oracle_spec.Condition(
-                value="100",
-                operator=conftest.oracleCondOper.get('Equals')['Val'])
-            fltr = oracles.oracle_spec.Filter(
-                key=oracles.oracle_spec.PropertyKey(),
-                conditions=[cond])
-            fltr.key.name = "price.BTC.value"
-            fltr.key.type = conftest.oraclePropKeyType.get('String')['Val']
-            fltrs = [fltr]
-            orclSpec = oracles.oracle_spec.OracleSpecConfiguration(
-                pub_keys=[ref],
-                filters=fltrs)
+            if orclCondition:
+                condList = []
+                for (val, oper) in orclCondition:
+                    cond = oracles.oracle_spec.Condition(
+                        value=val,
+                        operator=conftest.oracleCondOper.get(oper)['Val'])
+                    condList.append(cond)
+            if orclFilter:
+                fList = []
+                for(name, tpe) in orclFilter:
+                    fltr = oracles.oracle_spec.Filter(
+                        key=oracles.oracle_spec.PropertyKey(),
+                        conditions=condList)
+                    fltr.key.name = name
+                    fltr.key.type = conftest.oraclePropKeyType.get(tpe)['Val']
+                    fList.append(fltr)
+                fltrs = fList
+            if fltrs:
+                orclSpec = oracles.oracle_spec.OracleSpecConfiguration(
+                    pub_keys=[orclPubKeys],
+                    filters=fltrs)
             bindings = mrkt.OracleSpecToFutureBinding()
-            bindings.settlement_price_property = "price.BTC.value"
+            bindings.settlement_price_property = orclSettlePriceProp
             fut = gov.FutureProduct(
                 maturity=f_maturity,
                 # '2020-08-30T22:59:59Z',
@@ -460,18 +473,21 @@ def Exception_NewMarket_Proposal(grpc_stub_trd,
         )
         if ref:
             request.reference = ref
-        with pytest.raises(ValueError) as e_info:
-            try:
-                grpc_stub_trd.PrepareProposal(request)
-            except grpc.RpcError as e:
-                if e.code() == grpc.StatusCode.INTERNAL or \
-                        e.code() == grpc.StatusCode.INVALID_ARGUMENT:
-                    exceptionHandler.get_status_metadata(e)
-                else:
-                    raise e
-            except Exception as e:
-                raise e
-        assert errMsg in str(e_info.value)
+        print(request)
+        response = grpc_stub_trd.PrepareProposal(request)
+        wallet_sign_submit_tnx(trader, response)
+        # with pytest.raises(ValueError) as e_info:
+        #     try:
+        #         grpc_stub_trd.PrepareProposal(request)
+        #     except grpc.RpcError as e:
+        #         if e.code() == grpc.StatusCode.INTERNAL or \
+        #                 e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+        #             exceptionHandler.get_status_metadata(e)
+        #         else:
+        #             raise e
+        #     except Exception as e:
+        #         raise e
+        # assert errMsg in str(e_info.value)
 
     return _Exception_NewMarket_Proposal
 

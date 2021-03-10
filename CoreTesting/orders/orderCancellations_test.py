@@ -1621,7 +1621,24 @@ async def test_CancelFullyFilledPeggedOrder(
     expireAt = None
     if order_param[4] == 'GTT':
         expireAt = 60
-
+    # ref = GetMarketData(pytest.MrktID_Enacted, marketData=order_param[6])
+    # if ref < 20:
+    #     if order_param[4] == 'midPrice' or order_param[4] == 'bestBidPrice':
+    #         Limit_Order_Submit(market=pytest.MrktID_Enacted,
+    #                            size=20,
+    #                            price=1000 + order_param[5],
+    #                            side=order_param[1],
+    #                            trader=traders[1],
+    #                            tforce='GTC',
+    #                            )
+    #     Limit_Order_Submit(market=pytest.MrktID_Enacted,
+    #                        size=20,
+    #                        price=6000 - order_param[5],
+    #                        side='Sell',
+    #                        trader=traders[2],
+    #                        tforce='GTC',
+    #                        )
+    #     time.sleep(2)
     oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
                                size=order_param[0],
                                side=order_param[1],

@@ -300,6 +300,7 @@ async def test_OpenAuctLPGFA(
                        trader=traders[0],
                        tforce='GTC')
     allevts = EBusGetAllEvents(ebus)
+    time.sleep(5)
     # print(allevts)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     print(lp)
@@ -323,7 +324,7 @@ async def test_OpenAuctLPGFA(
                     ]
     txfrFList = [x in txfrList for x in lfeedistList]
     assert any(txfrFList)
-    time.sleep(5)
+
     assert GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted,
         marketId=newMarketId) == '200000'
@@ -465,6 +466,7 @@ async def test_ContLPPegged(
                         )
     # allevts = EBusGetAllEvents(ebus)
     # print(allevts)
+    time.sleep(5)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     print(lp)
     lpdict = GetLPResponseData(lp)
@@ -473,7 +475,6 @@ async def test_ContLPPegged(
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
            lpdict.get('status')
     assert '' not in lpdict.get('buys')
-    time.sleep(5)
     assert GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted,
         marketId=newMarketId) == '200000'
@@ -894,10 +895,10 @@ async def test_CeaseLPAboveTargetStake(
 
     # allevts = EBusGetAllEvents(auct_ebus)
     # print(allevts)
+    time.sleep(5)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     print(lp)
     lpdict = GetLPResponseData(lp)
-    time.sleep(5)
     jsons = GetOrdersByParty(ruser)
     if not jsons['orders']:
         assert False, "Expected orders but got none"
@@ -980,10 +981,10 @@ async def test_DecreaseCommitSuffFunds(
 
     # allevts = EBusGetAllEvents(auct_ebus)
     # print(allevts)
+    time.sleep(5)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     print(lp)
     lpdict = GetLPResponseData(lp)
-    time.sleep(5)
     bsList = ['buys', 'sells']
     for bs in bsList:
         for ordId in lpdict.get(bs):
@@ -2262,6 +2263,7 @@ async def test_LPValidThenInvalid(
 
 
 @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/3086")
+@pytest.mark.cls
 @pytest.mark.asyncio
 async def test_CloseOutLPTraderCont(
         Limit_Order_Submit, GetPartyAccountBal,
@@ -2301,11 +2303,7 @@ async def test_CloseOutLPTraderCont(
                  amount=10000000)
     evtBusTypeList = [
         conftest.busEventTypeDict.get('Auction')['Val'],
-        # conftest.busEventTypeDict.get('Account')['Val'],
-        # conftest.busEventTypeDict.get('MarketUpdated')['Val'],
-        # conftest.busEventTypeDict.get('MarketData')['Val'],
         conftest.busEventTypeDict.get('Trade')['Val'],
-        # conftest.busEventTypeDict.get('MarketCreated')['Val'],
         conftest.busEventTypeDict.get(
             'LiqProvision')['Val'],
         conftest.busEventTypeDict.get('Txfer')['Val']]
@@ -2398,6 +2396,13 @@ async def test_CloseOutLPTraderCont(
     ProvideLiquidity(marketId=marketId, trader=ruser_2,
                      commitment=200000, fee='0.01', buyshape=bshape,
                      sellshape=sshape)
+    oref = Limit_Order_Submit(market=marketId,
+                              size=4,
+                              price=4400,
+                              side='Sell',
+                              trader=ruser_2,
+                              tforce='GTC')
+    print(oref)
     allEvents = EBusGetAllEvents(ebus)
     print(allEvents)
     lp = GetLiqProvOrders(partyId=ruser_2, marketId=marketId)
@@ -3081,3 +3086,57 @@ async def test_MultiMarketOneLP(
         ruser, 'Bond', pytest.AssetID_Enacted,
         marketId=newMarketId_1) == '400000'
     CheckMarketData(marketId=newMarketId_1, sstake='400000')
+
+
+@pytest.mark.dec
+@pytest.mark.asyncio
+async def test_DeclinedMarket(
+        grpc_stub_trd_data, Get_Order_ById,
+        CheckOrderOnStream, DepositAsset, GetPartyAccountBal,
+        Limit_Order_Submit, GetLPResponseData,
+        NewMarket, GetMarkPrice, GetMarketData,
+        CheckMarketData, EBusGetAllEvents,
+        EndOpenAuctBookOpen, wallet_create_auth,
+        ProvideLiquidity, GetLiqProvOrders
+):
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    conftest.walletsPubKeys[ruser] = pubKey
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=50000000)
+    evtBusTypeList = [
+        conftest.busEventTypeDict.get('Auction')['Val'],
+        conftest.busEventTypeDict.get('Account')['Val'],
+        conftest.busEventTypeDict.get('Order')['Val'],
+        conftest.busEventTypeDict.get(
+            'LiqProvision')['Val'],
+        conftest.busEventTypeDict.get('Txfer')['Val']]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=15)
+
+    liqProvDict = dict()
+    liqProvDict['provider'] = ruser
+    liqProvDict['commitment'] = 200000
+    liqProvDict['fee'] = '0.02'
+    liqProvDict['bshape'] = [[10, 'bestBidPrice', -10],
+                             [13, 'midPrice', -15]]
+    liqProvDict['shape'] = [[10, 'bestOfferPrice', 20],
+                            [13, 'midPrice', 10]]
+    newMarketId = await NewMarket(
+        proposer=traders[0], voter=traders[1], voteVal='N',
+        assetId=pytest.AssetID_Enacted, state='Declined',
+        liqProv=liqProvDict)
+    allevts = EBusGetAllEvents(ebus)
+    print(allevts)
+    lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
+    print(lp)
+    lpdict = GetLPResponseData(lp)
+    assert conftest.liqProvisionDict.get('Undeployed')['Name'] in \
+           lpdict.get('status')
+    assert GetPartyAccountBal(
+        ruser, 'Bond', pytest.AssetID_Enacted,
+        marketId=newMarketId) == '0'
+    assert GetPartyAccountBal(
+        ruser, 'General', pytest.AssetID_Enacted) == '50000000'

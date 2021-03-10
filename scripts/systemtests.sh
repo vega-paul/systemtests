@@ -333,7 +333,6 @@ init_vegatendermint() {
       "market.fee.factors.infrastructureFee": "0.001",
       "market.fee.factors.liquidityFee": "0.3",
       "market.fee.factors.makerFee": "0.004",
-      "market.initialMarkPrice": "1",
       "market.margin.scalingFactors": "{\"search_level\": 1.1, \"initial_margin\": 1.2, \"collateral_release\": 1.4}",
       "market.liquidity.bondPenaltyParameter": "0.1",
       "market.liquidity.maximumLiquidityFeeFactorLevel": "0.1",
