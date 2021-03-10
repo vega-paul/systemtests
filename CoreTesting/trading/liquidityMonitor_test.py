@@ -2974,7 +2974,7 @@ async def test_OpenPriceMonAuctLP(
         assetId=pytest.AssetID_Enacted, sgm=20.0,
         enactTimeOffset=20, state='Passed',
         liqProv=liqProvDict,
-        horizon=[5, 10], probability=[0.95, 0.99], auctExt=[6, 8]
+        horizon=[5, 10], probability=[0.55, 0.99], auctExt=[6, 8]
     )
     EndOpenAuction(newMarketId, traders)
     allevts = EBusGetAllEvents(ebus)
@@ -3088,7 +3088,6 @@ async def test_MultiMarketOneLP(
     CheckMarketData(marketId=newMarketId_1, sstake='400000')
 
 
-@pytest.mark.dec
 @pytest.mark.asyncio
 async def test_DeclinedMarket(
         grpc_stub_trd_data, Get_Order_ById,

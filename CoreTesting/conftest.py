@@ -998,8 +998,6 @@ def EndOpenAuction(Limit_Order_Submit,
                    CheckMarketData,
                    EBusCheckAuctionEnd):
     def _EndOpenAuct(marketId, traders, duration=12):
-        print(marketId)
-        print(traders[0])
         Limit_Order_Submit(market=marketId,
                            size=5,
                            price=1000,

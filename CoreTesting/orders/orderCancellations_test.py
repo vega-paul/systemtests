@@ -42,7 +42,7 @@ async def createWallets_topUpAccounts(
         NewMarket, DepositAsset, CheckMarketData,
         NewBuiltInAsset_Proposal_Chain_Submission,
         Vote_Proposal_Chain_Submission,
-        Vote_Registered_Proposal, EBusCheckAuctionEnd,
+        Vote_Registered_Proposal, EndOpenAuction,
         NewMarket_Proposal_Chain_Submission,
         CheckFinalProposalState, Limit_Order_Submit):
     for trader in traders[:3]:
@@ -73,90 +73,8 @@ async def createWallets_topUpAccounts(
                      assetId=pytest.AssetID_Enacted,
                      amount=10000000)
         print(trader, " - ", pubKey)
-    evtBusTypeList = [
-        conftest.busEventTypeDict.get('Auction')['Val']]
-    ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=6)
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=5,
-                       price=1000,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=5,
-                       price=1000,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=900,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=2500,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    assert EBusCheckAuctionEnd(ebus, marketId=pytest.MrktID_Enacted) is True
-    CheckMarketData(marketId=pytest.MrktID_Enacted, state='Continuous')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=900,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=2500,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
-    evtBusTypeList = [
-        conftest.busEventTypeDict.get('Auction')['Val']]
-    ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=6)
-    Limit_Order_Submit(market=pytest.MrktID_1_Enacted,
-                       size=5,
-                       price=1000,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_1_Enacted,
-                       size=5,
-                       price=1000,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_1_Enacted,
-                       size=1,
-                       price=900,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_1_Enacted,
-                       size=1,
-                       price=2500,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    assert EBusCheckAuctionEnd(ebus, marketId=pytest.MrktID_1_Enacted) is True
-    CheckMarketData(marketId=pytest.MrktID_1_Enacted, state='Continuous')
-    Limit_Order_Submit(market=pytest.MrktID_1_Enacted,
-                       size=1,
-                       price=900,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_1_Enacted,
-                       size=1,
-                       price=2500,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
+    EndOpenAuction(pytest.MrktID_Enacted, traders)
+    EndOpenAuction(pytest.MrktID_1_Enacted, traders)
     conftest.walletsPubKeys[traders[6]] = \
         binascii.hexlify(os.urandom(32)).decode('utf-8')
 
@@ -1003,7 +921,7 @@ def test_CancelAllPartyMultiMarkets(
         assert False, "Expected orders but got none"
     for i in range(0, len(jsons['orders'])):
         assert jsons['orders'][i]['status'] == conftest.statusDict.get(
-            'Cancelled')['Name']
+            'Cancelled')['Name'], jsons['orders'][i]['id']
 
 
 def test_CancelPartiallyFilledGFNOrder(rp_logger, CheckOrderOnStream,
@@ -1295,29 +1213,6 @@ def test_CancelMultiParkedPeggedForTrader(
     for a specific trader.
     """
     for i in range(0, 10):
-        # oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
-        #                            size=order_param[0],
-        #                            side=order_param[1],
-        #                            trader=order_param[2],
-        #                            tforce=order_param[3],
-        #                            pegRef=order_param[4],
-        #                            pegOffset=order_param[5]
-        #                            )
-        # CheckOrderOnStream(market=pytest.MrktID_Enacted,
-        #                    trader=order_param[2],
-        #                    size=order_param[0],
-        #                    side=order_param[1],
-        #                    ordRef=oref,
-        #                    tforce=order_param[3],
-        #                    ordtype='Limit',
-        #                    )
-        # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-        #                    size=order_param[0],
-        #                    price=1250 + (i * 10),
-        #                    side=order_param[1],
-        #                    trader=order_param[2],
-        #                    tforce=order_param[3]
-        #                    )
         oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
                                    size=order_param[7],
                                    side=order_param[8],
@@ -1326,37 +1221,14 @@ def test_CancelMultiParkedPeggedForTrader(
                                    pegRef=order_param[11],
                                    pegOffset=order_param[12]
                                    )
-        CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                           trader=order_param[9],
-                           size=order_param[7],
-                           side=order_param[8],
-                           ordRef=oref,
-                           tforce=order_param[10],
-                           ordtype='Limit',
-                           )
-        # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-        #                    size=order_param[7],
-        #                    price=950 + (i * 10),
-        #                    side=order_param[8],
-        #                    trader=order_param[9],
-        #                    tforce=order_param[10]
-        #                    )
-    # for i in range(0, 2):
-    #     Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                        size=order_param[0],
-    #                        price=550 + (i * 10),
-    #                        side=order_param[1],
-    #                        trader=order_param[2],
-    #                        tforce=order_param[3]
-    #                        )
-    # for i in range(0, 2):
-    #     Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                        size=order_param[7],
-    #                        price=450 + (i * 10),
-    #                        side=order_param[8],
-    #                        trader=order_param[9],
-    #                        tforce=order_param[10]
-    #                        )
+        assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                                  trader=order_param[9],
+                                  size=order_param[7],
+                                  side=order_param[8],
+                                  ordRef=oref,
+                                  tforce=order_param[10],
+                                  ordtype='Limit',
+                                  ) is not None
     Cancel_Order(trader=traders[-3])
     time.sleep(6)
     jsons = GetOrdersByParty(traders[-3])
@@ -1695,7 +1567,9 @@ def test_CancelPartyMarketNoOrders(
     morders = GetOrdersByMarket(pytest.MrktID_1_Enacted)
     for i in range(len(morders['orders'])):
         assert not morders['orders'][i]['partyId'] == \
-            conftest.walletsPubKeys[traders[-1]], \
-            f"Not expected but found order: {morders['orders'][i]}" \
-            f" for party:" \
-            f" {conftest.walletsPubKeys[traders[-1]]}"
+                   conftest.walletsPubKeys[traders[-1]]
+        # f"Not expected but " \
+        # f"found order:" \
+        # f"{morders['orders'][i]} " \
+        # f"for party:" \
+        # f" {conftest.walletsPubKeys[traders[-1]]}"

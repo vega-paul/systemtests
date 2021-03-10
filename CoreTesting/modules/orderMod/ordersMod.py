@@ -75,10 +75,7 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
             else:
                 request.submission.expires_at = int(expireInSecs)
             # print(request.submission.expiresAt)
-        print(request)
         response = grpc_stub_trd.PrepareSubmitOrder(request)
-
-        print(response)
         jsons = json.loads(
             MessageToJson(response,
                           including_default_value_fields=True))

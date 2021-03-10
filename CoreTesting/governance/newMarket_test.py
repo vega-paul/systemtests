@@ -310,8 +310,8 @@ async def test_MarketExpiryLessThanCloseTime(
         errMsg='failed to prepare a proposal',
         ref=ref,
         tickSize=1,
-        closeTimeOffSec=90,
-        enactTimeOffSec=860000,
+        closeTimeOffSec=900,
+        enactTimeOffSec=86000,
         validTimeOffSec=1,
         ins_code='CRYPTO:GBPUSD/AUG20',
         ins_name='Aug 2020 GBP vs USD future',
@@ -323,7 +323,7 @@ async def test_MarketExpiryLessThanCloseTime(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5,
+        rmodp_mu=0.1, dec=5
     )
     # allEvents = EBusGetAllEvents(ebus)
     # print(allEvents)
@@ -360,7 +360,7 @@ async def test_NoInstrumentName(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=1,
+        rmodp_mu=0.1, dec=1
     )
 
 
@@ -395,7 +395,7 @@ async def test_NoInstrumentCode(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=1,
+        rmodp_mu=0.1, dec=1
     )
 
 
@@ -1193,8 +1193,19 @@ def test_InvalidEnactTime(Exception_NewMarket_Proposal,
 
 
 @pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/3121")
+@pytest.mark.parametrize(
+    'order_param',
+    (
+            [[('100', 'Equals'), ('150', 'GtThan')],
+             [('price.value.ETH', 'Empty'),
+              ('price.value.BTC', 'String')]],
+            [[('100', 'LessThan'), ('150', 'GtThanEqual')],
+             [('', 'Timestamp')]],
+    ),
+    indirect=True
+)
 def test_InvalidOracle(Exception_NewMarket_Proposal,
-                       NoProposalByRef):
+                       NoProposalByRef, order_param):
     """
     Submits New Market Proposal where oracle settings
     are not valid.
@@ -1202,8 +1213,6 @@ def test_InvalidOracle(Exception_NewMarket_Proposal,
     """
     ref = conftest.stringRand(15)
     print(ref)
-    orclCond = [('100', 'Equals')]
-    orclFilt = [('price.value.ETH', 'Integer')]
     Exception_NewMarket_Proposal(
         errMsg='failed to prepare a proposal',
         trader='pt_1',
@@ -1223,47 +1232,8 @@ def test_InvalidOracle(Exception_NewMarket_Proposal,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
         rmodp_mu=0.1, dec=5,
-        orclCondition=orclCond,
-        orclFilter=orclFilt,
-        orclPubKeys='Ox012345',
-        orclSettlePriceProp='price.value.BTC'
-    )
-    NoProposalByRef(ref)
-
-
-@pytest.mark.skip("https://github.com/vegaprotocol/vega/issues/3121")
-def test_InvalidOracleWIP(Exception_NewMarket_Proposal,
-                          NoProposalByRef):
-    """
-    Submits New Market Proposal where oracle settings
-    are not valid.
-    Proposal is not created.
-    """
-    ref = conftest.stringRand(15)
-    print(ref)
-    orclCond = [('10', 'GtThan')]
-    orclFilt = [('price.value.BTC', 'String')]
-    Exception_NewMarket_Proposal(
-        errMsg='failed to prepare a proposal',
-        trader='pt_1',
-        ref=ref,
-        tickSize=1,
-        closeTimeOffSec=50000,
-        enactTimeOffSec=50000,
-        validTimeOffSec=1,
-        ins_code='CRYPTO:GBPUSD/AUG20',
-        ins_name='Aug 2020 GBP vs USD future',
-        ins_base='GBP',
-        ins_quote='USD',
-        f_maturity='2021-12-30T22:59:59Z',
-        f_asset=pytest.AssetID_Enacted,
-        rmod_ravp=0.01,
-        rmod_tau=0.00011407711613050422,
-        rmodp_r=0.016,
-        rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5,
-        orclCondition=orclCond,
-        orclFilter=orclFilt,
+        orclCondition=order_param[0],
+        orclFilter=order_param[1],
         orclPubKeys='Ox012345',
         orclSettlePriceProp='price.value.BTC'
     )
@@ -2077,7 +2047,7 @@ def test_SubmitEnactedGTCOrder(CheckOrderOnStream,
                               ordtype='Limit') is not None
 
 
-@pytest.mark.skip(reason="fails on open market")
+@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/3130")
 @pytest.mark.asyncio
 async def test_SubmitUnEnactedMarketGTCOrder(CheckOrderOnStream,
                                              Limit_Order_Submit,
@@ -2096,7 +2066,6 @@ async def test_SubmitUnEnactedMarketGTCOrder(CheckOrderOnStream,
     # allevts = EBusGetAllEvents(ebus)
     # print(allevts)
     for val in testpropMarkets.values():
-        print(val)
         ord_ref_1 = Limit_Order_Submit(market=val,
                                        size=21,
                                        price=22,

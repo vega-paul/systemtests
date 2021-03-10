@@ -410,6 +410,8 @@ def Exception_NewMarket_Proposal(grpc_stub_trd, wallet_sign_submit_tnx,
                         value=val,
                         operator=conftest.oracleCondOper.get(oper)['Val'])
                     condList.append(cond)
+            fltrs = None
+            orclSpec = None
             if orclFilter:
                 fList = []
                 for(name, tpe) in orclFilter:
@@ -425,7 +427,13 @@ def Exception_NewMarket_Proposal(grpc_stub_trd, wallet_sign_submit_tnx,
                     pub_keys=[orclPubKeys],
                     filters=fltrs)
             bindings = mrkt.OracleSpecToFutureBinding()
+            if orclSettlePriceProp is None:
+                orclSettlePriceProp = "price.BTC.value"
             bindings.settlement_price_property = orclSettlePriceProp
+            if orclSpec is None:
+                orclSpec = oracles.oracle_spec.OracleSpecConfiguration(
+                    pub_keys=[ref],
+                    filters=None)
             fut = gov.FutureProduct(
                 maturity=f_maturity,
                 # '2020-08-30T22:59:59Z',
@@ -474,20 +482,29 @@ def Exception_NewMarket_Proposal(grpc_stub_trd, wallet_sign_submit_tnx,
         if ref:
             request.reference = ref
         print(request)
-        response = grpc_stub_trd.PrepareProposal(request)
-        wallet_sign_submit_tnx(trader, response)
-        # with pytest.raises(ValueError) as e_info:
-        #     try:
-        #         grpc_stub_trd.PrepareProposal(request)
-        #     except grpc.RpcError as e:
-        #         if e.code() == grpc.StatusCode.INTERNAL or \
-        #                 e.code() == grpc.StatusCode.INVALID_ARGUMENT:
-        #             exceptionHandler.get_status_metadata(e)
-        #         else:
-        #             raise e
-        #     except Exception as e:
+        # try:
+        #     response = grpc_stub_trd.PrepareProposal(request)
+        # except grpc.RpcError as e:
+        #     if e.code() == grpc.StatusCode.INTERNAL or \
+        #             e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+        #         exceptionHandler.get_status_metadata(e)
+        #     else:
         #         raise e
-        # assert errMsg in str(e_info.value)
+        # except Exception as e:
+        #     raise e
+        # wallet_sign_submit_tnx(trader, response)
+        with pytest.raises(ValueError) as e_info:
+            try:
+                grpc_stub_trd.PrepareProposal(request)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.INTERNAL or \
+                        e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                    exceptionHandler.get_status_metadata(e)
+                else:
+                    raise e
+            except Exception as e:
+                raise e
+        assert errMsg in str(e_info.value)
 
     return _Exception_NewMarket_Proposal
 
@@ -733,18 +750,28 @@ def GetVoteCountForParty(grpc_stub_trd_data):
 def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
     def _GetNewMarketIdFromPropStream(stream=None,
                                       ref=None,
-                                      state=None,
-                                      rejReason=None):
-        for pprop in stream:
-            # print('New Market prop Event is: ', pprop)
-            evts = pprop.events
-            # print('New Market prop Event is: ', evts)
-            for event in evts:
-                if event.proposal.reference == ref and \
-                        event.proposal.state \
-                        == conftest.proposalStateDict.get(state)['Val']:
-                    # print('New Market prop Event is: ', evts)
-                    return event.proposal.id
+                                      state=None):
+        try:
+            for pprop in stream:
+                # print('New Market prop Event is: ', pprop)
+                evts = pprop.events
+                # print('New Market prop Event is: ', evts)
+                for event in evts:
+                    if event.proposal.reference == ref and \
+                            event.proposal.state \
+                            == conftest.proposalStateDict.get(state)['Val']:
+                        # print('New Market prop Event is: ', evts)
+                        return event.proposal.id
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL or \
+                    e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                exceptionHandler.get_status_metadata(e)
+                print(f"Not found on event bus - proposal ref: {ref},"
+                      f" state: {state}")
+            else:
+                raise e
+        except Exception as e:
+            raise e
         return None
 
     return _GetNewMarketIdFromPropStream
