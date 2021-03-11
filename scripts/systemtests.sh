@@ -295,6 +295,17 @@ init_vegatendermint() {
 	cat >"$vega_genesis_override_json" <<EOF
 {
   "app_state": {
+     "assets": {
+      "Builtins": {
+        "VOTE": {
+          "decimals": 5,
+          "max_faucet_amount_mint": "100000",
+          "name": "VOTE",
+          "symbol": "VOTE",
+          "total_supply": "1000000"
+        }
+     }
+ },
     "network_parameters": {
       "governance.proposal.asset.maxClose": "8760h0m0s",
       "governance.proposal.asset.maxEnact": "8760h0m0s",

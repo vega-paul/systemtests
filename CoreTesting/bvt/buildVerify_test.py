@@ -55,11 +55,10 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         rp_logger, GetActiveNetworkOrder,
         grpc_stub_trd_data, DepositAsset,
         NewAsset, NewMarket,
-        Vote_Proposal_Chain_Submission,
+        EndOpenAuction,
         wallet_create_auth,
         NewMarket_Proposal_Chain_Submission,
-        GetFeeFactorForMarket, CheckFinalProposalState,
-        Vote_Registered_Proposal, Limit_Order_Submit
+        GetFeeFactorForMarket
 ):
     global infraFeeAccBal
     global liqFeeAccBal
@@ -67,13 +66,20 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     infraFeeAccBal = 0
     liqFeeAccBal = 0
 
+    tradersDict = {}
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId='VOTE',
-                     amount=1000)
-        print(trader, "- ", pubKey)
+        tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId='VOTE',
+                 amount=1000)
+    # for trader in traders:
+    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
+    #     DepositAsset(partyId=trader,
+    #                  pubKey=pubKey,
+    #                  assetId='VOTE',
+    #                  amount=1000)
+    #     print(trader, "- ", pubKey)
     # ENACTED Asset
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
 
@@ -82,35 +88,43 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         proposer=traders[0], voter=traders[1],
         assetId=pytest.AssetID_Enacted)
     for trader in traders:
-        pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId=pytest.AssetID_Enacted,
-                     amount=100000000)
-    Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                       size=5,
-                       price=1000,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                       size=5,
-                       price=1000,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                       size=1,
-                       price=100,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                       size=1,
-                       price=150000,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
+        if trader not in tradersDict:
+            pubKey = wallet_create_auth(trader, conftest.good_pass)
+            tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=100000000)
+    # for trader in traders:
+    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
+    #     DepositAsset(partyId=trader,
+    #                  pubKey=pubKey,
+    #                  assetId=pytest.AssetID_Enacted,
+    #                  amount=100000000)
+    EndOpenAuction(pytest.MarketID_Enacted, traders)
+    # Limit_Order_Submit(market=pytest.MarketID_Enacted,
+    #                    size=5,
+    #                    price=1000,
+    #                    side='Buy',
+    #                    trader=traders[0],
+    #                    tforce='GTC')
+    # Limit_Order_Submit(market=pytest.MarketID_Enacted,
+    #                    size=5,
+    #                    price=1000,
+    #                    side='Sell',
+    #                    trader=traders[1],
+    #                    tforce='GTC')
+    # Limit_Order_Submit(market=pytest.MarketID_Enacted,
+    #                    size=1,
+    #                    price=100,
+    #                    side='Buy',
+    #                    trader=traders[0],
+    #                    tforce='GTC')
+    # Limit_Order_Submit(market=pytest.MarketID_Enacted,
+    #                    size=1,
+    #                    price=150000,
+    #                    side='Sell',
+    #                    trader=traders[1],
+    #                    tforce='GTC')
     (pytest.Mfee, pytest.Lfee, pytest.Ifee) = GetFeeFactorForMarket(
         pytest.MarketID_Enacted)
     transferStrm = await asyncio.get_event_loop(). \
@@ -154,12 +168,8 @@ def test_Markets(rp_logger, grpc_stub_trd_data):
                     jsons['markets'][i]['tradableInstrument']['instrument'])
             assert ('name' in
                     jsons['markets'][i]['tradableInstrument']['instrument'])
-            # assert ('quoteName' in
-            #         jsons['markets'][i]['tradableInstrument']['instrument'])
             assert ('metadata' in
                     jsons['markets'][i]['tradableInstrument']['instrument'])
-            # assert (int(jsons['markets'][i]['tradableInstrument']
-            #             ['instrument']['initialMarkPrice']) > 0)
             assert ('future' in
                     jsons['markets'][i]['tradableInstrument']['instrument'])
             assert ('maturity' in
@@ -168,12 +178,6 @@ def test_Markets(rp_logger, grpc_stub_trd_data):
             assert ('settlementAsset' in
                     jsons['markets'][i]['tradableInstrument']
                     ['instrument']['future'])
-            # assert ('ethereumEvent'
-            #         in jsons['markets'][i]['tradableInstrument']
-            #         ['instrument']['future'])
-            # assert ('contractId' in
-            #         jsons['markets'][i]['tradableInstrument']
-            #         ['instrument']['future']['ethereumEvent'])
             assert ('oracleSpec' in
                     jsons['markets'][i]['tradableInstrument']
                     ['instrument']['future'])
@@ -198,12 +202,6 @@ def test_Markets(rp_logger, grpc_stub_trd_data):
             assert ('settlementPriceProperty' in
                     jsons['markets'][i]['tradableInstrument']
                     ['instrument']['future']['oracleSpecBinding'])
-            # assert ('event' in
-            #         jsons['markets'][i]['tradableInstrument']
-            #         ['instrument']['future']['ethereumEvent'])
-            # assert ('value' in
-            #         jsons['markets'][i]['tradableInstrument']
-            #         ['instrument']['future']['ethereumEvent'])
             assert ('marginCalculator' in
                     jsons['markets'][i]['tradableInstrument'])
             assert ('scalingFactors' in
@@ -250,20 +248,20 @@ def test_Markets(rp_logger, grpc_stub_trd_data):
         assert False, "No response for Markets()"
 
 
-def test_Deposit_BuiltIn_Asset(rp_logger,
-                               wallet_create_auth, DepositAsset):
-    """
-    Deposit funds of the newly created (Enacted) Asset
-    """
-    ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser,
-                                conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
-    rp_logger.info("Step1. Deposit 200 for the Enacted Asset - GTK")
-    DepositAsset(partyId=ruser,
-                 pubKey=pubKey,
-                 assetId=pytest.AssetID_Enacted,
-                 amount=200)
+# def test_Deposit_BuiltIn_Asset(rp_logger,
+#                                wallet_create_auth, DepositAsset):
+#     """
+#     Deposit funds of the newly created (Enacted) Asset
+#     """
+#     ruser = conftest.stringRand(10)
+#     pubKey = wallet_create_auth(ruser,
+#                                 conftest.good_pass)
+#     conftest.walletsPubKeys[ruser] = pubKey
+#     rp_logger.info("Step1. Deposit 200 for the Enacted Asset - GTK")
+#     DepositAsset(partyId=ruser,
+#                  pubKey=pubKey,
+#                  assetId=pytest.AssetID_Enacted,
+#                  amount=200)
 
 
 @pytest.mark.asyncio
@@ -279,47 +277,45 @@ async def test_Withdraw_Enacted_BuiltIn_Asset(
     pubKey = wallet_create_auth(ruser,
                                 conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
-    accs = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.acc_sub,
-                        '!',
-                        conftest.walletsPubKeys[ruser],
-                        pytest.AssetID_Enacted,
-                        'General',
-                        grpc_stub_trd_data)
+    # accs = await asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     conftest.acc_sub,
+    #                     '!',
+    #                     conftest.walletsPubKeys[ruser],
+    #                     pytest.AssetID_Enacted,
+    #                     'General',
+    #                     grpc_stub_trd_data)
     rp_logger.info("Step1. Deposit 200 for the Enacted Asset - GTK")
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=200)
-    assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 200) \
-           is True, "General acc bal for asset: {} not set to 200".format(
-        pytest.AssetID_Enacted)
+    # assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 200) \
+    #        is True, "General acc bal for asset: {} not set to 200".format(
+    #     pytest.AssetID_Enacted)
     rp_logger.info("Step2. Withdraw 100 for the Enacted Asset - GTK")
     WithdrawAsset(trader=ruser,
                   assetId=pytest.AssetID_Enacted,
                   amount=100)
-    rp_logger.info("Step2. Check asset balance = 100")
-    assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 100) \
-           is True, "General acc bal for asset: {} not set to 100".format(
-        pytest.AssetID_Enacted)
+    # rp_logger.info("Step2. Check asset balance = 100")
+    # assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 100) \
+    #        is True, "General acc bal for asset: {} not set to 100".format(
+    #     pytest.AssetID_Enacted)
 
 
 @pytest.mark.asyncio
-async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
-                                       CheckOrderOnStream,
-                                       Limit_Order_Submit,
-                                       GetTxfrBalListFromEBus,
-                                       CheckTrade, EBusGetAllEvents,
-                                       CheckMarketAcctBal, FindTradeInEventBus,
-                                       CheckMarketData, GetInfraAccountBal,
-                                       CheckBalTransfers):
+async def test_CheckFeesAggressiveSell(
+        rp_logger, grpc_stub_trd_data,
+        CheckOrderOnStream, CheckMarketAcctBal,
+        Limit_Order_Submit,
+        GetTxfrBalListFromEBus,
+        CheckTrade, EBusGetAllEvents,
+        GetMarketAcctBal, FindTradeInEventBus,
+        CheckMarketData, GetInfraAccountBal,
+        CheckBalTransfers):
     """
     Aggressive Sell order trade causes Seller to pay Fees.
     """
-    global infraFeeAccBal
-    global liqFeeAccBal
-    global transferStrm
     rp_logger.info("Step0. Calculate expected fees for the market/order")
     smkrFee = math.ceil(float(pytest.Mfee * 100000 * 5))
     sinfraFee = math.ceil(float(pytest.Ifee * 100000 * 5))
@@ -327,6 +323,11 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
     evtBusTypeList = [conftest.busEventTypeDict.get('Txfer')['Val'],
                       conftest.busEventTypeDict.get('Trade')['Val'],
                       conftest.busEventTypeDict.get('Account')['Val']]
+    infraFeeAccBal = GetInfraAccountBal(pytest.AssetID_Enacted)
+    print(infraFeeAccBal)
+    liqFeeAccBal = GetMarketAcctBal(marketId=pytest.MarketID_Enacted,
+                                    acctype='Liquidity',
+                                    asset=pytest.AssetID_Enacted)
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=15)
     rp_logger.info("Step1. Place Limit Buy order 5@100000 on the "
@@ -339,6 +340,10 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
                        tforce='GTC')
     rp_logger.info("Step2. Place Limit Sell order 5@100000 on the "
                    "newly Enacted market")
+    evtBusTypeList = [conftest.busEventTypeDict.get('Order')['Val']]
+    ebus_ord = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList,
+        tmout=5)
     ord_ref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                                  size=5,
                                  price=100000,
@@ -346,10 +351,6 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
                                  trader=traders[1],
                                  tforce='GTC')
     rp_logger.info("Step3. Check the orders are matched")
-    evtBusTypeList = [conftest.busEventTypeDict.get('Order')['Val']]
-    ebus_ord = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList,
-        tmout=5)
     ordEvts = EBusGetAllEvents(ebus_ord)
     ord_id = CheckOrderOnStream(market=pytest.MarketID_Enacted,
                                 trader=traders[1], size=5,
@@ -383,13 +384,15 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
         price=100000, size=5, smkrFee=smkrFee,
         sinfraFee=sinfraFee,
         sliqFee=sliqFee)
-    infraFeeAccBal += sinfraFee
-    liqFeeAccBal += sliqFee
     rp_logger.info("Step7. Check Infrastructure acc bal updated")
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
+    print(infrBal)
+    infraFeeAccBal += sinfraFee
     assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     rp_logger.info("Step8. Check Liquidity acc bal updated")
+    liqFeeAccBal += sliqFee
+    print(liqFeeAccBal)
     CheckMarketAcctBal(marketId=pytest.MarketID_Enacted,
                        acctype='Liquidity',
                        asset=pytest.AssetID_Enacted,
@@ -397,7 +400,7 @@ async def test_CheckFeesAggressiveSell(rp_logger, grpc_stub_trd_data,
     rp_logger.info("Step9. Check markPrice and openInterest updated")
     CheckMarketData(marketId=pytest.MarketID_Enacted,
                     markPrice=100000,
-                    openInterest=10)
+                    openInterest=12)
 
 
 @pytest.mark.asyncio
@@ -412,14 +415,10 @@ async def test_CheckFeesAggressiveBuy(rp_logger, grpc_stub_trd_data,
     """
     Aggressive Buy order trade causes Buyer to pay Fees.
     """
-    global infraFeeAccBal
-    global liqFeeAccBal
     infraFeeAccBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    print(infraFeeAccBal)
     liqFeeAccBal = GetMarketAcctBal(marketId=pytest.MarketID_Enacted,
                                     acctype='Liquidity',
                                     asset=pytest.AssetID_Enacted)
-    print(liqFeeAccBal)
     oi = GetMarketData(pytest.MarketID_Enacted, 'openInterest')
     print(oi)
     rp_logger.info("Step0. Calculate expected fees for the market/order")
@@ -704,7 +703,7 @@ def test_RejectedGTT_InsufficientFees(CheckOrderOnStream,
     # bal = GetPartyAccountBal(
     #     ruser_a, 'General',
     #     pytest.AssetID_Enacted)
-    time.sleep(10)
+    # time.sleep(10)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                                    size=20,
                                    price=100, side='Buy',

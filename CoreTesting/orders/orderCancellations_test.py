@@ -45,14 +45,14 @@ async def createWallets_topUpAccounts(
         Vote_Registered_Proposal, EndOpenAuction,
         NewMarket_Proposal_Chain_Submission,
         CheckFinalProposalState, Limit_Order_Submit):
+    tradersDict = {}
     for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId='VOTE',
-                     amount=1000)
-        print(trader, "- ", pubKey)
-        # ENACTED Asset
+        tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId='VOTE',
+                 amount=100)
+    # ENACTED Asset
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
 
     # Enacted Market
@@ -63,16 +63,13 @@ async def createWallets_topUpAccounts(
     pytest.MrktID_1_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted)
-    # pytest.ProposalID_Enacted = prop_id
     for trader in traders:
-        pubKey = wallet_create_auth(trader, conftest.good_pass)
-        conftest.walletsPubKeys[trader] = pubKey
-        print(trader, ' - ', pubKey)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId=pytest.AssetID_Enacted,
-                     amount=10000000)
-        print(trader, " - ", pubKey)
+        if trader not in tradersDict:
+            pubKey = wallet_create_auth(trader, conftest.good_pass)
+            tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=10000000)
     EndOpenAuction(pytest.MrktID_Enacted, traders)
     EndOpenAuction(pytest.MrktID_1_Enacted, traders)
     conftest.walletsPubKeys[traders[6]] = \
@@ -1567,9 +1564,9 @@ def test_CancelPartyMarketNoOrders(
     morders = GetOrdersByMarket(pytest.MrktID_1_Enacted)
     for i in range(len(morders['orders'])):
         assert not morders['orders'][i]['partyId'] == \
-                   conftest.walletsPubKeys[traders[-1]]
-        # f"Not expected but " \
-        # f"found order:" \
-        # f"{morders['orders'][i]} " \
-        # f"for party:" \
-        # f" {conftest.walletsPubKeys[traders[-1]]}"
+                   conftest.walletsPubKeys[traders[-1]], \
+            f"Not expected but " \
+            f"found order:" \
+            f"{morders['orders'][i]} " \
+            f"for party:" \
+            f" {conftest.walletsPubKeys[traders[-1]]}"  # noqa E131

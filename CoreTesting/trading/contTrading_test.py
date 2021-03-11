@@ -68,13 +68,6 @@ def party_positions_sub(pubKey, grpc_stub_trd_data):
         ppos_req, timeout=25)
 
 
-def party_votes_sub(pubKey, grpc_stub_trd_data):
-    votes_sub_req = trd.ObservePartyVotesRequest(
-        partyID=pubKey)
-    return grpc_stub_trd_data.ObservePartyVotes(
-        votes_sub_req, timeout=10)
-
-
 @pytest.fixture(scope='module', autouse=True)
 @pytest.mark.asyncio
 async def setup_AccountsMarketAsset(
@@ -83,8 +76,7 @@ async def setup_AccountsMarketAsset(
         NewBuiltInAsset_Proposal_Chain_Submission,
         NewMarket, GetActiveNetworkOrder,
         GetFeeFactorForMarket, DepositAsset,
-        Vote_Proposal_Chain_Submission,
-        NewMarket_Proposal_Chain_Submission,
+        EndOpenAuction,
         NewAsset, Vote_Registered_Proposal,
         CheckFinalProposalState, EBusCheckAuctionEnd):
     # global infraFeeAccBal
@@ -92,120 +84,50 @@ async def setup_AccountsMarketAsset(
     global transferStrm
     # infraFeeAccBal = 0
     # liqFeeAccBal = 0
-    for trader in traders[:3]:
+    # for trader in traders[:3]:
+    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
+    #     DepositAsset(partyId=trader,
+    #                  pubKey=pubKey,
+    #                  assetId='VOTE',
+    #                  amount=1000)
+    #     print(trader, "- ", pubKey)
+    tradersDict = {}
+    for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId='VOTE',
-                     amount=1000)
-        print(trader, "- ", pubKey)
-        # ENACTED Asset
+        tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId='VOTE',
+                 amount=1000)
+    # ENACTED Asset
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
 
     # Enacted Market
     pytest.MrktID_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted)
-    time.sleep(5)
-    (pytest.Mfee, pytest.Lfee, pytest.Ifee) = \
-        GetFeeFactorForMarket(pytest.MrktID_Enacted)
     # Enacted Market 1
     pytest.MrktID_1_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted)
+    (pytest.Mfee, pytest.Lfee, pytest.Ifee) = \
+        GetFeeFactorForMarket(pytest.MrktID_Enacted)
     for trader in traders:
-        pubKey = wallet_create_auth(trader, conftest.good_pass)
-        conftest.walletsPubKeys[trader] = pubKey
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId=pytest.AssetID_Enacted,
-                     amount=10000000)
-        print(trader, "- ", pubKey)
-    evtBusTypeList = [
-        conftest.busEventTypeDict.get('Auction')['Val']]
-    ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=6)
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=5,
-                       price=1000,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=5,
-                       price=1000,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=900,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=2500,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    assert EBusCheckAuctionEnd(ebus, marketId=pytest.MrktID_Enacted) is True
-    CheckMarketData(marketId=pytest.MrktID_Enacted, state='Continuous')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=900,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=2500,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
-    evtBusTypeList = [
-        conftest.busEventTypeDict.get('Auction')['Val']]
-    ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=6)
-    Limit_Order_Submit(market=pytest.MrktID_1_Enacted,
-                       size=5,
-                       price=1000,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_1_Enacted,
-                       size=5,
-                       price=1000,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_1_Enacted,
-                       size=1,
-                       price=900,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_1_Enacted,
-                       size=1,
-                       price=2500,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    assert EBusCheckAuctionEnd(ebus, marketId=pytest.MrktID_1_Enacted) is True
-    time.sleep(2)
-    CheckMarketData(marketId=pytest.MrktID_1_Enacted, state='Continuous')
-    Limit_Order_Submit(market=pytest.MrktID_1_Enacted,
-                       size=1,
-                       price=900,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_1_Enacted,
-                       size=1,
-                       price=2500,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
+        if trader not in tradersDict:
+            pubKey = wallet_create_auth(trader, conftest.good_pass)
+            tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=10000000)
+    # for trader in traders:
+    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
+    #     conftest.walletsPubKeys[trader] = pubKey
+    #     DepositAsset(partyId=trader,
+    #                  pubKey=pubKey,
+    #                  assetId=pytest.AssetID_Enacted,
+    #                  amount=10000000)
+    #     print(trader, "- ", pubKey)
+    EndOpenAuction(pytest.MrktID_Enacted, traders)
+    EndOpenAuction(pytest.MrktID_1_Enacted, traders)
     pubKey = wallet_create_auth(users[0], conftest.good_pass)
     conftest.walletsPubKeys[users[0]] = pubKey
     DepositAsset(partyId=users[0],
@@ -239,8 +161,6 @@ async def setup_AccountsMarketAsset(
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=100000000)
-    for trder in conftest.walletsPubKeys:
-        print(trder, "- ", conftest.walletsPubKeys[trder])
     transferStrm = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         transfers_subscribe_req,
@@ -312,6 +232,7 @@ async def test_CheckFeesAggressiveSell(grpc_stub_trd_data,
         sliqFee=sliqFee) is True
     infraFeeAccBal += sinfraFee
     liqFeeAccBal += sliqFee
+    time.sleep(3)
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
     assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
@@ -382,6 +303,7 @@ async def test_CheckFeesAggressiveBuy(grpc_stub_trd_data,
         bliqFee=bliqFee) is True
     infraFeeAccBal += binfraFee
     liqFeeAccBal += bliqFee
+    time.sleep(3)
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
     assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
@@ -586,6 +508,7 @@ async def test_TradeGTC_ToIOC(grpc_stub_trd_data,
         sliqFee=sliqFee) is True
     infraFeeAccBal += sinfraFee
     liqFeeAccBal += sliqFee
+    time.sleep(3)
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
     assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
@@ -648,6 +571,7 @@ async def test_TradeGTC_ToFOK(grpc_stub_trd_data,
         sliqFee=sliqFee) is True
     infraFeeAccBal += sinfraFee
     liqFeeAccBal += sliqFee
+    time.sleep(3)
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
     assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)

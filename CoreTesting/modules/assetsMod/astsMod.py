@@ -6,6 +6,7 @@ import binascii
 import time
 import os
 from CoreTesting import conftest
+from concurrent.futures import ThreadPoolExecutor as ThreadPool
 
 from proto.api import (
     trading as trd
@@ -87,37 +88,87 @@ def GetWithdrawalsForParty(grpc_stub_trd_data):
 @pytest.fixture(scope='module')
 def DepositAsset(grpc_stub_trd, GetPartyAccountBal,
                  wallet_create_auth):
-    def _DepositAsset(partyId=None,
+    def _DepositAsset(tDict=None,
+                      partyId=None,
                       pubKey=None,
                       assetId=None,
                       amount=None,
                       invalidDeposit=None):
         start = time.time()
-        depOk = False
-        i = 0
-        while time.time() - start < conftest.max_wait:
-            response = FaucetClient().deposit(pubKey=pubKey,
-                                              asset=assetId,
-                                              amount=amount)
-            if amount <= 0:
-                return response
-            if invalidDeposit:
-                return str(response).rstrip('\n')
-            if str(response).rstrip('\n') == '{"success":true}':
-                depOk = True
-                break
-            else:
-                print("Deposit Attempt: {}, Response: {}".format(
-                    i, str(response).rstrip('\n')))
-                i += 1
-            time.sleep(2)
-        if depOk:
-            time.sleep(2)
-            conftest.walletsPubKeys[partyId] = pubKey
-            assert GetPartyAccountBal(
-                partyId, 'General', assetId) is not None
+        if tDict:
+            for trdr, pkey in tDict.items():
+                response = FaucetClient().deposit(pubKey=pkey,
+                                                  asset=assetId,
+                                                  amount=amount)
+                if str(response).rstrip('\n') != '{"success":true}':
+                    assert False, \
+                        f"Unable to deposit to faucet: {pkey}"
+                conftest.walletsPubKeys[trdr] = pkey
+            with ThreadPool(max_workers=len(tDict)) as executor:
+                for trader in tDict.keys():
+                    executor.submit(GetPartyAccountBal,
+                                    trader, 'General', assetId
+                                    )
         else:
-            assert False, "Unable to deposit asset using faucet"
+            while time.time() - start < conftest.max_wait:
+                response = FaucetClient().deposit(pubKey=pubKey,
+                                                  asset=assetId,
+                                                  amount=amount)
+                # print(response)
+                if amount <= 0:
+                    return response
+                if invalidDeposit:
+                    return str(response).rstrip('\n')
+                if str(response).rstrip('\n') == '{"success":true}':
+                    depOk = True
+                    if depOk:
+                        conftest.walletsPubKeys[partyId] = pubKey
+                        i = 0
+                        accBal = GetPartyAccountBal(
+                            partyId, 'General', assetId)
+                        while accBal != amount:
+                            accBal = GetPartyAccountBal(
+                                partyId, 'General', assetId)
+                            if int(accBal) >= int(amount):
+                                break
+                            i += 1
+                            if i > 10:
+                                assert False, \
+                                    f"Gen Acc. bal for: {pubKey} = {accBal} "\
+                                    f"Expected: {amount}"
+                            time.sleep(2)
+                        break
+                    else:
+                        assert False, \
+                            f"Deposit asset: {assetId} failed {str(response)}"
+                else:
+                    print("Faucet deposit builtin asset failed...retrying")
+                time.sleep(2)
+        # depOk = False
+        # i = 0
+        # while time.time() - start < conftest.max_wait:
+        #     response = FaucetClient().deposit(pubKey=pubKey,
+        #                                       asset=assetId,
+        #                                       amount=amount)
+        #     if amount <= 0:
+        #         return response
+        #     if invalidDeposit:
+        #         return str(response).rstrip('\n')
+        #     if str(response).rstrip('\n') == '{"success":true}':
+        #         depOk = True
+        #         break
+        #     else:
+        #         print("Deposit Attempt: {}, Response: {}".format(
+        #             i, str(response).rstrip('\n')))
+        #         i += 1
+        #     time.sleep(2)
+        # if depOk:
+        #     time.sleep(2)
+        #     conftest.walletsPubKeys[partyId] = pubKey
+        #     assert GetPartyAccountBal(
+        #         partyId, 'General', assetId) is not None
+        # else:
+        #     assert False, "Unable to deposit asset using faucet"
 
     return _DepositAsset
 

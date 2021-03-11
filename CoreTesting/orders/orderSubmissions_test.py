@@ -31,78 +31,34 @@ def event_loop():
 @pytest.mark.asyncio
 @pytest.fixture(scope='module', autouse=True)
 async def createWallets_topUpAccounts(
-        rp_logger, grpc_stub_trd,
+        grpc_stub_trd,
         NewAsset,
-        NewMarket, EBusCheckAuctionEnd,
-        wallet_create_auth, CheckMarketData,
+        NewMarket,
+        wallet_create_auth,
         grpc_stub_trd_data, DepositAsset,
-        NewBuiltInAsset_Proposal_Chain_Submission,
-        NewMarket_Proposal_Chain_Submission,
-        CheckFinalProposalState, Limit_Order_Submit):
-    for trader in traders[:3]:
+        EndOpenAuction):
+    tradersDict = {}
+    for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId='VOTE',
-                     amount=1000)
-        print(trader, "- ", pubKey)
-        # ENACTED Asset
+        tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId='VOTE',
+                 amount=1000)
+    # ENACTED Asset
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
-    evtBusTypeList = [
-        conftest.busEventTypeDict.get('Auction')['Val']]
     # Enacted Market
     pytest.MrktID_Enacted = await NewMarket(
         proposer=traders[0], voter=traders[1],
         assetId=pytest.AssetID_Enacted, ravp=0.01,
         sgm=0.09, mu=0.1)
     for trader in traders:
-        pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId=pytest.AssetID_Enacted,
-                     amount=10000000)
-        conftest.orders[trader] = []
-        print(trader, " - ", pubKey)
-    ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=6)
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=5,
-                       price=1000,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=5,
-                       price=1000,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=900,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=2500,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    assert EBusCheckAuctionEnd(ebus, marketId=pytest.MrktID_Enacted) is True
-    CheckMarketData(marketId=pytest.MrktID_Enacted, state='Continuous')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=900,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=2500,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
+        if trader not in tradersDict:
+            pubKey = wallet_create_auth(trader, conftest.good_pass)
+            tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=10000000)
+    EndOpenAuction(pytest.MrktID_Enacted, traders)
 
 
 @pytest.mark.parametrize(
@@ -655,7 +611,6 @@ def test_ActiveGTCOrder(rp_logger, CheckOrderOnStream,
                               ordRef=ord_ref_1,
                               tforce='GTC',
                               ordtype='Limit') is not None
-    conftest.orders[traders[1]].append(ord_ref_1)
     time.sleep(4)
     rp_logger.info("Step3. Check markPrice remains the same")
     AssertMarkPrice(pytest.MrktID_Enacted, mprice)
@@ -1042,11 +997,11 @@ def test_FilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                               ordRef=ord_ref_1,
                               tforce='GTT',
                               ordtype='Limit') is not None
-    oref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                              size=50, price=38, side='Sell',
-                              trader=traders[4],
-                              tforce='GTT',
-                              expireInSecs=120)
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=50, price=38, side='Sell',
+                       trader=traders[4],
+                       tforce='GTT',
+                       expireInSecs=120)
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted, trader=traders[3],
                               size=50,
                               price=38,
@@ -1054,7 +1009,6 @@ def test_FilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                               ordRef=ord_ref_1,
                               tforce='GTT',
                               ordtype='Limit') is not None
-    conftest.orders[traders[4]].append(oref)
     time.sleep(2)
     AssertMarkPrice(pytest.MrktID_Enacted, '38')
 
@@ -1239,7 +1193,6 @@ def test_FilledFOKOrder(CheckOrderOnStream, Limit_Order_Submit,
                               ordRef=ord_ref_1,
                               tforce='FOK',
                               ordtype='Limit') is not None
-    conftest.orders[traders[2]].append(ord_ref_1)
     time.sleep(4)
     AssertMarkPrice(pytest.MrktID_Enacted, '10')
 
@@ -1275,7 +1228,6 @@ def test_FilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
                               ordRef=ord_ref_1,
                               tforce='IOC',
                               ordtype='Limit') is not None
-    conftest.orders[traders[2]].append(ord_ref_1)
     time.sleep(4)
     AssertMarkPrice(pytest.MrktID_Enacted, '9')
 
@@ -1315,7 +1267,6 @@ def test_PartiallyFilled_IOCOrder(CheckOrderOnStream, Limit_Order_Submit,
                                 tforce='IOC',
                                 ordtype='Limit')
     assert ord_id is not None
-    conftest.orders[traders[4]].append(oref)
     time.sleep(2)
     AssertMarkPrice(pytest.MrktID_Enacted, '8')
     order = Get_Order_ById(ord_id)
@@ -1529,7 +1480,6 @@ def test_FillGFNToGFNOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
                               ordRef=ord_ref_1,
                               tforce='GFN',
                               ordtype='Limit') is not None
-    conftest.orders[traders[1]].append(ord_ref_1)
     time.sleep(4)
     rp_logger.info("Step3. Check markPrice remains the same")
     AssertMarkPrice(pytest.MrktID_Enacted, mprice)

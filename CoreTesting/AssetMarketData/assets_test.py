@@ -6,11 +6,10 @@ from concurrent.futures import ThreadPoolExecutor
 _executor = ThreadPoolExecutor(2)
 
 
-def pytest_namespace():
-    return {'AssetID_Enacted': None,
-            'MrktID_Enacted': None,
-            'MrktID_1_Enacted': None,
-            }
+def pytest_configure():
+    pytest.AssetID_Enacted = None,
+    pytest.MrktID_Enacted = None,
+    pytest.MrktID_1_Enacted = None
 
 
 global mdstrm
@@ -34,26 +33,26 @@ async def createWallets_topUpAccounts(
         NewMarket, Vote_Proposal_Chain_Submission,
         grpc_stub_trd_data, Vote_Registered_Proposal, DepositAsset,
         CheckFinalProposalState, NewMarket_Proposal_Chain_Submission):
+    tradersDict = {}
     for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId='VOTE',
-                     amount=1000)
-        print(trader, "- ", pubKey)
-        # ENACTED Asset
+        tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId='VOTE',
+                 amount=1000)
+    # ENACTED Asset
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
     # Enacted Market
     pytest.MrktID_Enacted = await NewMarket(
         proposer=traders[0], voter=traders[1],
         assetId=pytest.AssetID_Enacted)
     for trader in traders:
-        pubKey = wallet_create_auth(trader, conftest.good_pass)
-        conftest.walletsPubKeys[trader] = pubKey
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId=pytest.AssetID_Enacted,
-                     amount=10000000)
+        if trader not in tradersDict:
+            pubKey = wallet_create_auth(trader, conftest.good_pass)
+            tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=10000000)
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         conftest.walletsPubKeys[trader] = pubKey

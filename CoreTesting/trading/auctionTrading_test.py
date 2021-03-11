@@ -4,14 +4,10 @@ import time
 import math
 from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest
-from proto.api import trading as trd
 from proto import (
     events_pb2 as events
 )
 
-global evtsBusStrm
-global mdstream
-global mdstream_auct_no
 _executor = ThreadPoolExecutor(2)
 traders = []
 for n in range(5):
@@ -37,20 +33,6 @@ def get_test_asset_id(state):
     return None
 
 
-def trades_subscribe_req(marketId, pubKey, grpc_stub_trd_data):
-    trd_sub_req = trd.TradesSubscribeRequest(
-        market_id=marketId, party_id=pubKey)
-    return grpc_stub_trd_data.TradesSubscribe(
-        trd_sub_req, timeout=120)
-
-
-def party_votes_sub(pubKey, grpc_stub_trd_data):
-    votes_sub_req = trd.ObservePartyVotesRequest(
-        party_id=pubKey)
-    return grpc_stub_trd_data.ObservePartyVotes(
-        votes_sub_req, timeout=10)
-
-
 @pytest.fixture(scope='module')
 def event_loop():
     loop = asyncio.new_event_loop()
@@ -69,8 +51,8 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
         CheckMarketData,
 
 ):
-    global evtsBusStrm
-    global mdstream
+    # global evtsBusStrm
+    # global mdstream
 
     # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ALL]
     # evtsBusStrm = await asyncio.get_event_loop(). \
@@ -79,26 +61,32 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
     #                     grpc_stub_trd_data,
     #                     evtBusTypeList
     #                     )
+    # for trader in traders[:3]:
+    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
+    #     DepositAsset(partyId=trader,
+    #                  pubKey=pubKey,
+    #                  assetId='VOTE',
+    #                  amount=100)
+    #     print(trader, "- ", pubKey)
+    tradersDict = {}
     for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId='VOTE',
-                     amount=100)
-        print(trader, "- ", pubKey)
+        tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId='VOTE',
+                 amount=100)
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
     for trader in traders:
-        pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId=pytest.AssetID_Enacted,
-                     amount=100000000)
+        if trader not in tradersDict:
+            pubKey = wallet_create_auth(trader, conftest.good_pass)
+            tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=100000000)
     pytest.MarketID_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
         enactTimeOffset=160, state='Passed',
         assetId=pytest.AssetID_Enacted)
-
-    CheckMarketData(marketId=pytest.MarketID_Enacted, state='OpenAuction')
 
 
 @pytest.mark.parametrize("param_req", ['IOC',
@@ -857,13 +845,14 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllEvents,
 
 
 @pytest.mark.asyncio
-async def test_OpenAuction_ContTrade(grpc_stub_trd_data, CheckTrade,
-                                     CheckOrderOnStream,
-                                     Limit_Order_Submit, EBusCheckAuctionEnd,
-                                     NewMarket, GetMarkPrice,
-                                     CheckMarketData, EBusMarketAccounts,
-                                     GetFeeFactorForMarket,
-                                     ):
+async def test_OpenAuction_ContTrade(
+        grpc_stub_trd_data,  FindTradeInEventBus,
+        CheckOrderOnStream, EBusGetAllEvents,
+        Limit_Order_Submit, EBusCheckAuctionEnd,
+        NewMarket, GetMarkPrice,
+        CheckMarketData, GetAccBalListFromEBus,
+        GetFeeFactorForMarket,
+):
     """
     Orders from OpenAuction are first matched.
     Orders during Cont. trading period are then matched.
@@ -876,14 +865,12 @@ async def test_OpenAuction_ContTrade(grpc_stub_trd_data, CheckTrade,
                                   enactTimeOffset=20, state='Passed',
                                   assetId=pytest.AssetID_Enacted,
                                   )
-    CheckMarketData(marketId=newMarketId, state='OpenAuction')
-
     (Mfee, Lfee, Ifee) = GetFeeFactorForMarket(
         newMarketId)
 
-    smkrFee = math.ceil(float(Mfee * 4000 * 5))
-    sinfraFee = math.ceil(float(Ifee * 4000 * 5))
-    sliqFee = math.ceil(float(Lfee * 4000 * 5))
+    smkrFee = math.ceil(float(Mfee * 1200 * 5))
+    sinfraFee = math.ceil(float(Ifee * 1200 * 5))
+    sliqFee = math.ceil(float(Lfee * 1200 * 5))
     Limit_Order_Submit(market=newMarketId,
                        size=5,
                        price=2000,
@@ -910,18 +897,13 @@ async def test_OpenAuction_ContTrade(grpc_stub_trd_data, CheckTrade,
                        tforce='GTC')
     assert EBusCheckAuctionEnd(ebus, marketId=newMarketId) is True
     CheckMarketData(marketId=newMarketId, state='Continuous')
-    tstrm = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        trades_subscribe_req,
-                        newMarketId,
-                        conftest.walletsPubKeys[traders[1]],
-                        grpc_stub_trd_data)
-    evtBusTypeList = [conftest.busEventTypeDict.get('Account')['Val']]
+    evtBusTypeList = [conftest.busEventTypeDict.get('Account')['Val'],
+                      conftest.busEventTypeDict.get('Trade')['Val']]
     ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList)
+        grpc_stub_trd_data, evtBusTypeList, tmout=7)
     ord_ref = Limit_Order_Submit(market=newMarketId,
                                  size=5,
-                                 price=2,
+                                 price=1200,
                                  side='Buy',
                                  trader=traders[1],
                                  tforce='GTC')
@@ -930,14 +912,14 @@ async def test_OpenAuction_ContTrade(grpc_stub_trd_data, CheckTrade,
         trader=traders[1],
         ordRef=ord_ref,
         size=5,
-        price=2,
+        price=1200,
         side='Buy',
         status='Active',
         tforce='GTC',
         ordtype='Limit')
     Limit_Order_Submit(market=newMarketId,
                        size=5,
-                       price=2,
+                       price=1200,
                        side='Sell',
                        trader=traders[0],
                        tforce='GTC')
@@ -946,26 +928,32 @@ async def test_OpenAuction_ContTrade(grpc_stub_trd_data, CheckTrade,
         trader=traders[1],
         ordRef=ord_ref,
         size=5,
-        price=2,
+        price=1200,
         side='Buy',
         status='Filled',
         tforce='GTC',
         ordtype='Limit') is not None
-    assert CheckTrade(
-        tstrm, bOrdId=ord_id, buyer=traders[1],
+    allEvents = EBusGetAllEvents(ebus)
+    assert FindTradeInEventBus(
+        allEvents, bOrdId=ord_id, buyer=traders[1],
         seller=traders[0],
-        price=4000, size=5, smkrFee=smkrFee,
+        price=1200, size=5, smkrFee=smkrFee,
         sinfraFee=sinfraFee,
-        sliqFee=sliqFee) is True
-    EBusMarketAccounts(ebus, marketId='!',
-                       asset=pytest.AssetID_Enacted,
-                       accType='Infra',
-                       balance=20)
-    EBusMarketAccounts(ebus,
-                       marketId=newMarketId,
-                       accType='Liquidity',
-                       asset=pytest.AssetID_Enacted,
-                       balance=str(sliqFee))
+        sliqFee=sliqFee)
+    # print(allEvents)
+    liqaccbalList = GetAccBalListFromEBus(
+        allEvents, asset=pytest.AssetID_Enacted,
+        marketId=newMarketId,
+        accType='Liquidity',
+        owner='*')
+    assert 1800 in liqaccbalList
+    print(liqaccbalList)
+    infraaccbalList = GetAccBalListFromEBus(
+        allEvents, asset=pytest.AssetID_Enacted,
+        accType='Infra',
+        owner='*')
+    assert 6 in infraaccbalList
+    print(infraaccbalList)
 
 
 @pytest.mark.asyncio
@@ -1897,7 +1885,6 @@ async def test_OpenAuction_PeggedOrders(
                        trader=ruser_1,
                        tforce='GTC')
     assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId) is True
-    assert WaitMarkPriceUpdate(marketId, 1) is True
     for i in range(1, 10):
         Limit_Order_Submit(
             market=marketId, size=i, side='Sell',

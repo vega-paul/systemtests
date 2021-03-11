@@ -3,10 +3,6 @@ import asyncio
 import time
 from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest
-from proto.api import trading as trd
-from proto import (
-    events_pb2 as events
-)
 
 _executor = ThreadPoolExecutor(2)
 traders = []
@@ -33,20 +29,6 @@ def get_test_asset_id(state):
     return None
 
 
-def trades_subscribe_req(marketId, pubKey, grpc_stub_trd_data):
-    trd_sub_req = trd.TradesSubscribeRequest(
-        marketID=marketId, partyID=pubKey)
-    return grpc_stub_trd_data.TradesSubscribe(
-        trd_sub_req, timeout=120)
-
-
-def party_votes_sub(pubKey, grpc_stub_trd_data):
-    votes_sub_req = trd.ObservePartyVotesRequest(
-        partyID=pubKey)
-    return grpc_stub_trd_data.ObservePartyVotes(
-        votes_sub_req, timeout=10)
-
-
 @pytest.fixture(scope='module')
 def event_loop():
     loop = asyncio.new_event_loop()
@@ -65,20 +47,34 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
         CheckMarketData, EBusCheckAuctionEnd
 
 ):
+    # for trader in traders[:3]:
+    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
+    #     DepositAsset(partyId=trader,
+    #                  pubKey=pubKey,
+    #                  assetId='VOTE',
+    #                  amount=100)
+    #     print(trader, "- ", pubKey)
+    tradersDict = {}
     for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId='VOTE',
-                     amount=100)
-        print(trader, "- ", pubKey)
+        tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId='VOTE',
+                 amount=100)
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
     for trader in traders:
-        pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId=pytest.AssetID_Enacted,
-                     amount=100000000)
+        if trader not in tradersDict:
+            pubKey = wallet_create_auth(trader, conftest.good_pass)
+            tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=100000000)
+    # for trader in traders:
+    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
+    #     DepositAsset(partyId=trader,
+    #                  pubKey=pubKey,
+    #                  assetId=pytest.AssetID_Enacted,
+    #                  amount=100000000)
     auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=35)
@@ -236,7 +232,6 @@ async def test_NoAuctionOutOfBounds(
     CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
 
 
-# @pytest.mark.skip
 @pytest.mark.asyncio
 async def test_TriggerWithMarketOrder(
         grpc_stub_trd_data, GetMarketData,
@@ -250,8 +245,6 @@ async def test_TriggerWithMarketOrder(
     Auction is extended as the new trigger has been hit
     using Market Order where both triggers are breached.
     """
-    mdata = GetMarketData(pytest.MarketID_Enacted)
-    print(mdata)
     CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted, size=1, side='Sell',
@@ -282,7 +275,7 @@ async def test_TriggerWithMarketOrder(
                         trader=traders[1],
                         tforce='FOK')
     auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val'],
-                           events.BUS_EVENT_TYPE_TRANSFER_RESPONSES]
+                           conftest.busEventTypeDict.get('Txfer')['Val']]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList)
     assert EBusCheckAuctionEnd(auct_ebus,
@@ -329,7 +322,7 @@ async def test_TriggerWithLowerBounds(
         trader=traders[0],
         tforce='GTC')
     auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val'],
-                           events.BUS_EVENT_TYPE_TRANSFER_RESPONSES]
+                           conftest.busEventTypeDict.get('Txfer')['Val']]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList)
     assert EBusCheckAuctionEnd(auct_ebus,
@@ -421,7 +414,7 @@ async def test_TriggerWithGTT(
         expireInSecs=6,
         tforce='GTT')
     auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val'],
-                           events.BUS_EVENT_TYPE_TRANSFER_RESPONSES]
+                           conftest.busEventTypeDict.get('Txfer')['Val']]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=4)
     allevts = EBusGetAllEvents(auct_ebus)
@@ -500,7 +493,7 @@ async def test_TriggerWithAmendOrder(
                               ordtype='Limit',
                               ) is not None
     auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val'],
-                           events.BUS_EVENT_TYPE_TRANSFER_RESPONSES]
+                           conftest.busEventTypeDict.get('Txfer')['Val']]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList)
     assert EBusCheckAuctionEnd(auct_ebus,

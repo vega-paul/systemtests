@@ -7,7 +7,6 @@ from concurrent.futures import ThreadPoolExecutor
 import json
 from google.protobuf.json_format import MessageToJson
 
-
 _executor = ThreadPoolExecutor(20)
 
 
@@ -40,22 +39,19 @@ global mdstream
 @pytest.fixture(scope='module', autouse=True)
 async def createWallets_topUpAccounts(
         rp_logger, grpc_stub_trd,
-        wallet_create_auth,
+        wallet_create_auth, Limit_Order_Submit,
         NewAsset, NewMarket, EBusCheckAuctionEnd,
         grpc_stub_trd_data, DepositAsset,
-        Vote_Proposal_Chain_Submission,
-        CheckFinalProposalState, CheckMarketData,
-        Vote_Registered_Proposal, Limit_Order_Submit,
-        NewMarket_Proposal_Chain_Submission):
+        EndOpenAuction):
     global mdstream
+    tradersDict = {}
     for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId='VOTE',
-                     amount=1000)
-        print(trader, "- ", pubKey)
-        # ENACTED Asset
+        tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId='VOTE',
+                 amount=1000)
+    # ENACTED Asset
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
     # Enacted Market
     pytest.MrktID_Enacted = await NewMarket(
@@ -68,13 +64,12 @@ async def createWallets_topUpAccounts(
         assetId=pytest.AssetID_Enacted)
 
     for trader in traders[:9]:
-        pubKey = wallet_create_auth(trader, conftest.good_pass)
-        conftest.walletsPubKeys[trader] = pubKey
-        print(trader, ' - ', pubKey)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId=pytest.AssetID_Enacted,
-                     amount=10000000)
+        if trader not in tradersDict:
+            pubKey = wallet_create_auth(trader, conftest.good_pass)
+            tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=100000000)
     pubKey = wallet_create_auth(traders[9], conftest.good_pass)
     conftest.walletsPubKeys[traders[9]] = pubKey
     print(traders[9], ' - ', pubKey)
@@ -93,36 +88,7 @@ async def createWallets_topUpAccounts(
                      pubKey=pubKey,
                      assetId=pytest.AssetID_Enacted,
                      amount=10000000)
-    evtBusTypeList = [
-        conftest.busEventTypeDict.get('Auction')['Val']]
-    ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=6)
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=5,
-                       price=1000,
-                       side='Buy',
-                       trader=users[0],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=5,
-                       price=1000,
-                       side='Sell',
-                       trader=users[1],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=900,
-                       side='Buy',
-                       trader=users[0],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=2500,
-                       side='Sell',
-                       trader=users[1],
-                       tforce='GTC')
-    assert EBusCheckAuctionEnd(ebus, marketId=pytest.MrktID_Enacted) is True
-    # CheckMarketData(marketId=pytest.MrktID_Enacted, state='Continuous')
+    EndOpenAuction(pytest.MrktID_Enacted, traders)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=1,
                        price=800,
@@ -204,7 +170,7 @@ async def test_ReleaseMarginOnZeroPosSubmit(
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
-                 amount=10000000)
+                 amount=100000000)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=1,
                                    price=1410000, side='Buy',
                                    trader=ruser,
@@ -228,14 +194,14 @@ async def test_ReleaseMarginOnZeroPosSubmit(
                               ordRef=oref,
                               tforce='GTC',
                               ordtype='Limit') is not None
-    accs = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.acct_sub,
-                        pytest.MrktID_Enacted,
-                        conftest.walletsPubKeys[ruser],
-                        pytest.AssetID_Enacted,
-                        'Margin',
-                        grpc_stub_trd_data)
+    # accs = await asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     conftest.acct_sub,
+    #                     pytest.MrktID_Enacted,
+    #                     conftest.walletsPubKeys[ruser],
+    #                     pytest.AssetID_Enacted,
+    #                     'Margin',
+    #                     grpc_stub_trd_data)
 
     oref = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=1,
                               side='Sell',
@@ -253,13 +219,14 @@ async def test_ReleaseMarginOnZeroPosSubmit(
                        price=1410000, side='Buy',
                        trader=traders[1],
                        tforce='GTC')
-    assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'Margin', 0), \
-        "Margin acc bal not set to 0"
-    time.sleep(2)
-    ov = GetPartyPosition(trader=ruser, posFld='openVolume')
-    print(ov)
-    time.sleep(3)
-    assert GetPartyAccountBal(ruser, 'Margin', pytest.AssetID_Enacted) == '0'
+    # assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'Margin', 0), \
+    #     "Margin acc bal not set to 0"
+    time.sleep(4)
+    assert GetPartyAccountBal(
+        ruser, 'Margin', pytest.AssetID_Enacted) == '0'
+    assert GetPartyAccountBal(
+        ruser, 'General', pytest.AssetID_Enacted) == '100011280'
+    assert GetPartyPosition(trader=ruser, posFld='openVolume') == '0'
 
 
 @pytest.mark.asyncio
@@ -282,7 +249,7 @@ async def test_ReleaseMarginOnZeroPosAmend(
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
-                 amount=10000000)
+                 amount=100000000)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                    size=19,
                                    price=25, side='Buy',
@@ -307,14 +274,14 @@ async def test_ReleaseMarginOnZeroPosAmend(
                               ordRef=oref,
                               tforce='GTC',
                               ordtype='Limit') is not None
-    accs = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.acct_sub,
-                        pytest.MrktID_Enacted,
-                        pubKey,
-                        pytest.AssetID_Enacted,
-                        'Margin',
-                        grpc_stub_trd_data)
+    # accs = await asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     conftest.acct_sub,
+    #                     pytest.MrktID_Enacted,
+    #                     pubKey,
+    #                     pytest.AssetID_Enacted,
+    #                     'Margin',
+    #                     grpc_stub_trd_data)
 
     oref = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=19,
                               side='Sell',
@@ -337,12 +304,13 @@ async def test_ReleaseMarginOnZeroPosAmend(
                 orderId=ordId,
                 price=200
                 )
-    assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'Margin', 0), \
-        "Margin acc bal not set to 0"
+    # assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'Margin', 0), \
+    #     "Margin acc bal not set to 0"
     # time.sleep(2)
     # ov = GetPartyPosition(trader=ruser, posFld='openVolume')
     # print(ov)
     time.sleep(3)
+    assert GetPartyPosition(trader=ruser, posFld='openVolume') == '0'
     assert GetPartyAccountBal(ruser, 'Margin', pytest.AssetID_Enacted) == '0'
 
 

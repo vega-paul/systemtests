@@ -2,7 +2,6 @@ import pytest
 import asyncio
 import time
 import math
-from CoreTesting.modules.walletMod import walletsMod as Wallet
 from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest
 
@@ -38,32 +37,13 @@ def createWallets_topUpAccounts(grpc_stub_trd,
                                 GetAccBalance,
                                 GenNewWalletKey,
                                 DepositAsset):
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    tradersDict = {}
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        r = wcli.login(trader, conftest.good_pass)
-        assert r.status_code == 200
-        exist_key = wcli.getkey(pubKey)
-        if exist_key.json()["key"].get('tainted'):
-            print("Tainted key for trader: ", trader,
-                  pubKey)
-            pubKey = GenNewWalletKey(trader)
-            DepositAsset(partyId=trader,
-                         pubKey=pubKey,
-                         assetId='VOTE',
-                         amount=1000)
-
-        else:
-            conftest.walletsPubKeys[trader] = pubKey
-            DepositAsset(partyId=trader,
-                         pubKey=pubKey,
-                         assetId='VOTE',
-                         amount=1000)
-        tradersTokenBal[pubKey] = GetAccBalance(
-            market="!", trader=trader, asset="VOTE"
-        )
-
-        print(trader, " - ", conftest.walletsPubKeys[trader])
+        tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId='VOTE',
+                 amount=1000)
 
 
 @pytest.fixture(scope='module')

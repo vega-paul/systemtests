@@ -28,29 +28,28 @@ def event_loop():
 @pytest.fixture(scope='module', autouse=True)
 @pytest.mark.asyncio
 async def setup_BuiltIn_Asset_AuctionMarkets(
-        rp_logger, NewMarket, CheckMrktDataStream,
+        rp_logger, NewMarket,
         DepositAsset, grpc_stub_trd_data,
-        EBusGetAllEvents, NewAsset, Limit_Order_Submit,
-        wallet_create_auth, CheckOrderOnStream,
-        CheckMarketData, EndOpenAuction
+        NewAsset,
+        wallet_create_auth,
+        EndOpenAuction
 
 ):
+    tradersDict = {}
     for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId='VOTE',
-                     amount=100)
-        print(trader, "- ", pubKey)
+        tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId='VOTE',
+                 amount=100)
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
-    # evtBusTypeList = [
-    #     conftest.busEventTypeDict.get('Auction')['Val']]
     for trader in traders:
-        pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId=pytest.AssetID_Enacted,
-                     amount=50000000)
+        if trader not in tradersDict:
+            pubKey = wallet_create_auth(trader, conftest.good_pass)
+            tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=50000000)
     pytest.MarketID_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, sgm=2.0,
@@ -162,7 +161,7 @@ async def test_OpenAuctionLP(
         grpc_stub_trd_data,
         DepositAsset,
         Limit_Order_Submit, GetTxfrBalListFromEBus,
-        NewMarket,  EndOpenAuction,
+        NewMarket, EndOpenAuction,
         wallet_create_auth, EBusGetAllEvents,
         CalcAssertTargetStakeForMarket, ProvideLiquidity, GetLiqProvOrders,
         GetLPResponseData, GetPartyAccountBal
@@ -581,7 +580,7 @@ async def test_LPContTrading(
         grpc_stub_trd_data,
         CheckOrderOnStream, GetTxfrBalListFromEBus, DepositAsset,
         Limit_Order_Submit, Pegged_Order_Submit, MarketDepthStream,
-        NewMarket,  EBusCheckAuctionEnd, GetMarketData,
+        NewMarket, EBusCheckAuctionEnd, GetMarketData,
         CheckMarketData, EBusMarketAccounts, EBusGetAllEvents,
         WaitMarkPriceUpdate, ProvideLiquidity, GetLiqProvOrders,
         GetLPResponseData, EndOpenAuction, wallet_create_auth
@@ -2927,7 +2926,7 @@ async def test_InvalidAssetLP(
     assert '' in lpdict.get('buys')
 
 
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/3090")
+@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/3155")
 @pytest.mark.asyncio
 async def test_OpenPriceMonAuctLP(
         grpc_stub_trd_data,
@@ -2974,11 +2973,11 @@ async def test_OpenPriceMonAuctLP(
         assetId=pytest.AssetID_Enacted, sgm=20.0,
         enactTimeOffset=20, state='Passed',
         liqProv=liqProvDict,
-        horizon=[5, 10], probability=[0.55, 0.99], auctExt=[6, 8]
+        horizon=[5, 10], probability=[0.95, 0.99], auctExt=[6, 8]
     )
     EndOpenAuction(newMarketId, traders)
     allevts = EBusGetAllEvents(ebus)
-    # print(allevts)
+    print(allevts)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     print(lp)
     lpdict = GetLPResponseData(lp)

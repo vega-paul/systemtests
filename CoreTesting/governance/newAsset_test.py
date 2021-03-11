@@ -43,20 +43,6 @@ def pytest_namespace():
             }
 
 
-def party_proposals_sub(pubKey, grpc_stub_trd_data):
-    pprop_sub_req = trd.ObservePartyProposalsRequest(
-        partyID=pubKey)
-    return grpc_stub_trd_data.ObservePartyProposals(
-        pprop_sub_req, timeout=50)
-
-
-def party_votes_sub(pubKey, grpc_stub_trd_data):
-    votes_sub_req = trd.ObservePartyVotesRequest(
-        partyID=pubKey)
-    return grpc_stub_trd_data.ObservePartyVotes(
-        votes_sub_req, timeout=10)
-
-
 def trades_subscribe_req(marketId, pubKey, grpc_stub_trd_data):
     trd_sub_req = trd.TradesSubscribeRequest(
         market_id=marketId, party_id=pubKey)
@@ -77,28 +63,39 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         rp_logger,
         grpc_stub_trd_data, DepositAsset,
         NewAsset, NewMarket,
-        Vote_Proposal_Chain_Submission,
         wallet_create_auth, Limit_Order_Submit,
-        NewMarket_Proposal_Chain_Submission,
-        CheckFinalProposalState, CheckMarketData,
-        Vote_Registered_Proposal, EBusCheckAuctionEnd
+        EndOpenAuction
 ):
+    # for trader in traders:
+    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
+    #     DepositAsset(partyId=trader,
+    #                  pubKey=pubKey,
+    #                  assetId='VOTE',
+    #                  amount=1000)
+    #     print(trader, "- ", pubKey)
+    tradersDict = {}
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId='VOTE',
-                     amount=1000)
-        print(trader, "- ", pubKey)
+        tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId='VOTE',
+                 amount=1000)
     # ENACTED Asset
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
     for trader in traders:
-        pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId=pytest.AssetID_Enacted,
-                     amount=1000000)
-        print(trader, "- ", pubKey)
+        if trader not in tradersDict:
+            pubKey = wallet_create_auth(trader, conftest.good_pass)
+            tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=1000000)
+    # for trader in traders:
+    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
+    #     DepositAsset(partyId=trader,
+    #                  pubKey=pubKey,
+    #                  assetId=pytest.AssetID_Enacted,
+    #                  amount=1000000)
+    #     print(trader, "- ", pubKey)
 
     # DECLINED
     pytest.AssetID_Declined = await NewAsset(traders[0], traders[1],
@@ -117,48 +114,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         proposer=traders[0], voter=traders[1],
         assetId=pytest.AssetID_Enacted, ravp=0.01,
         sgm=0.09, mu=0.1)
-    evtBusTypeList = [
-        conftest.busEventTypeDict.get('Auction')['Val']]
-    ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=6)
-    Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                       size=5,
-                       price=1000,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                       size=5,
-                       price=1000,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                       size=1,
-                       price=900,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                       size=1,
-                       price=2500,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    assert EBusCheckAuctionEnd(ebus, marketId=pytest.MarketID_Enacted) is True
-    CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
-    Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                       size=1,
-                       price=900,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                       size=1,
-                       price=2500,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
+    EndOpenAuction(pytest.MarketID_Enacted, traders)
 
 
 def test_NewAssetProposalNoGovTokens(
@@ -178,8 +134,6 @@ def test_NewAssetProposalNoGovTokens(
                  assetId='VOTE',
                  amount=0)
     ref = conftest.stringRand(15)
-    print(ref)
-
     NewBuiltInAsset_Proposal_Chain_Submission(
         trader=ruser,
         ref=ref,
@@ -685,7 +639,7 @@ async def test_ProposeBuiltInAssetAlreadyEnacted(
     prop_id = None
     vstrm = await asyncio.get_event_loop() \
         .run_in_executor(_executor,
-                         party_votes_sub,
+                         conftest.party_votes_sub,
                          conftest.walletsPubKeys[traders[1]],
                          grpc_stub_trd_data)
     assert Vote_Proposal_Chain_Submission(None,

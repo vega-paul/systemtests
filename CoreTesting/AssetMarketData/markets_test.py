@@ -11,8 +11,6 @@ from concurrent.futures import ThreadPoolExecutor
 
 _executor = ThreadPoolExecutor(2)
 
-pytest.MrktID_Enacted = 'VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67'
-
 
 def pytest_configure():
     pytest.AssetID_Enacted = None,
@@ -37,74 +35,75 @@ def event_loop():
 @pytest.mark.asyncio
 async def createWallets_topUpAccounts(
         rp_logger, grpc_stub_trd, Limit_Order_Submit,
-        wallet_create_auth, NewAsset, EBusCheckAuctionEnd,
-        NewMarket, Vote_Proposal_Chain_Submission, CheckMarketData,
-        grpc_stub_trd_data, Vote_Registered_Proposal, DepositAsset,
-        CheckFinalProposalState, NewMarket_Proposal_Chain_Submission):
+        wallet_create_auth, NewAsset,
+        NewMarket, EndOpenAuction,
+        grpc_stub_trd_data, DepositAsset,
+):
     global mdstrm
+    tradersDict = {}
     for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId='VOTE',
-                     amount=1000)
-        print(trader, "- ", pubKey)
-        # ENACTED Asset
+        tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId='VOTE',
+                 amount=1000)
+    # ENACTED Asset
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
     for trader in traders:
-        pubKey = wallet_create_auth(trader, conftest.good_pass)
-        conftest.walletsPubKeys[trader] = pubKey
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId=pytest.AssetID_Enacted,
-                     amount=10000000)
+        if trader not in tradersDict:
+            pubKey = wallet_create_auth(trader, conftest.good_pass)
+            tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=10000000)
     # Enacted Market
     pytest.MrktID_Enacted = await NewMarket(
         proposer=traders[0], voter=traders[1],
         assetId=pytest.AssetID_Enacted, state='Passed')
-    evtBusTypeList = [
-        conftest.busEventTypeDict.get('Auction')['Val']]
-    ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=6)
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=5,
-                       price=1000,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=5,
-                       price=1000,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=900,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=2500,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    assert EBusCheckAuctionEnd(ebus, marketId=pytest.MrktID_Enacted) is True
-    CheckMarketData(marketId=pytest.MrktID_Enacted, state='Continuous')
-
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=800,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=2600,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
+    EndOpenAuction(pytest.MrktID_Enacted, traders)
+    # evtBusTypeList = [
+    #     conftest.busEventTypeDict.get('Auction')['Val']]
+    # ebus = await conftest.events_bus_sub(
+    #     grpc_stub_trd_data, evtBusTypeList, tmout=6)
+    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
+    #                    size=5,
+    #                    price=1000,
+    #                    side='Buy',
+    #                    trader=traders[0],
+    #                    tforce='GTC')
+    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
+    #                    size=5,
+    #                    price=1000,
+    #                    side='Sell',
+    #                    trader=traders[1],
+    #                    tforce='GTC')
+    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
+    #                    size=1,
+    #                    price=900,
+    #                    side='Buy',
+    #                    trader=traders[0],
+    #                    tforce='GTC')
+    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
+    #                    size=1,
+    #                    price=2500,
+    #                    side='Sell',
+    #                    trader=traders[1],
+    #                    tforce='GTC')
+    # assert EBusCheckAuctionEnd(ebus, marketId=pytest.MrktID_Enacted) is True
+    # CheckMarketData(marketId=pytest.MrktID_Enacted, state='Continuous')
+    #
+    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
+    #                    size=1,
+    #                    price=800,
+    #                    side='Sell',
+    #                    trader=traders[1],
+    #                    tforce='GTC')
+    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
+    #                    size=1,
+    #                    price=2600,
+    #                    side='Buy',
+    #                    trader=traders[0],
+    #                    tforce='GTC')
 
 
 # @pytest.mark.stat
@@ -469,8 +468,8 @@ async def test_MarketDepthEmpty(
 
 
 def test_MarketDepthRejectedOrder(
-                                  Limit_Order_Submit,
-                                  CheckMarketDepth):
+        Limit_Order_Submit,
+        CheckMarketDepth):
     """
     MarketDepth is empty as all of the orders
     are Rejected.
@@ -494,8 +493,8 @@ def test_MarketDepthRejectedOrder(
 
 
 def test_MarketDepthExpiredOrder(
-                                 Limit_Order_Submit,
-                                 CheckMarketDepth):
+        Limit_Order_Submit,
+        CheckMarketDepth):
     """
     MarketDepth is empty as all of the orders
     are Expired.
@@ -513,8 +512,8 @@ def test_MarketDepthExpiredOrder(
 
 
 def test_MarketDepthEmptyFilledOrder(
-                                     Limit_Order_Submit,
-                                     CheckMarketDepth):
+        Limit_Order_Submit,
+        CheckMarketDepth):
     """
     MarketDepth is empty as all of the orders
     are Filled.
@@ -575,8 +574,8 @@ def test_MarketDepthCancelOrder(Cancel_Order,
 
 
 def test_MarketDepthSellOnly(
-                             Limit_Order_Submit,
-                             CheckMarketDepth):
+        Limit_Order_Submit,
+        CheckMarketDepth):
     """
     Tests the marketdepth if there are only Sell
     orders in the book
@@ -605,8 +604,8 @@ def test_MarketDepthSellOnly(
 
 
 def test_MarketDepthBuyOnly(
-                            Limit_Order_Submit,
-                            CheckMarketDepth):
+        Limit_Order_Submit,
+        CheckMarketDepth):
     """
     Tests the marketdepth if there are only Buy
     orders in the book
@@ -633,8 +632,8 @@ def test_MarketDepthBuyOnly(
 
 
 def test_MarketDepthLevel1(
-                           Limit_Order_Submit,
-                           CheckMarketDepth):
+        Limit_Order_Submit,
+        CheckMarketDepth):
     """
     Tests the marketdepth if there are both Buy
     and Sells orders in the book at the same price.
@@ -676,8 +675,8 @@ def test_MarketDepthLevel1(
 
 
 def test_MarketDepthLevel2(
-                           Limit_Order_Submit,
-                           CheckMarketDepth):
+        Limit_Order_Submit,
+        CheckMarketDepth):
     """
     Tests the marketdepth if there are both Buy
     and Sells orders in the book in a different
