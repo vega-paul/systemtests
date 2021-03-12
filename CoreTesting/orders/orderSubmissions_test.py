@@ -282,7 +282,7 @@ async def test_ParkUnParkFillPeggedOrder(
     expireAt = None
     if order_param[3] == 'GTT':
         expireAt = 60
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ORDER]
+    evtBusTypeList = [conftest.busEventTypeDict.get('Order')['Val']]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=25)
     oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,

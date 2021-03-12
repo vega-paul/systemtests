@@ -69,9 +69,28 @@ def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
                                         name: "Futures System-test Market",
                                         code: "CRYPTO:Forever",
                                         futureProduct:{
-                                           maturity:"2021-12-31T23:59:59Z",
+                                           maturity:"2022-12-31T23:59:59Z",
                                            settlementAsset: "%s",
-                                           quoteName: "QNAME"
+                                           quoteName: "QNAME",
+                                           oracleSpec: {
+                                                  pubKeys: "G6VC6AB0QIAGNRU",
+                                                  filters: {
+                                                        key: {
+                                                        name:
+                                                        "price.BTC.Moon",
+                                                        type: TypeString
+                                                        }
+                                                        conditions: {
+                                                          operator:
+                                                          OperatorEquals,
+                                                          value: "100"
+                                                        }
+                                                   }
+                                                },
+                                            oracleSpecBinding: {
+                                              settlementPriceProperty:
+                                               "price.BTC.moon"
+                                            }
                                           }
                            }
                            decimalPlaces: 5,
@@ -84,7 +103,7 @@ def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
                                     tau: 0.00011407711613050422,
                                     params: {  mu: 0.1,
                                               r: 0.016,
-                                              sigma: 0.09
+                                              sigma: 20
                                             }
                                     }
                               },
@@ -152,8 +171,8 @@ def prepare_submit_vote(rest_sign_submit_tnx):
         mutation = '''
             mutation {
               prepareVote (value: %s,
-                           partyID: "%s",
-                           proposalID: "%s"
+                           partyId: "%s",
+                           proposalId: "%s"
               )
               { blob }
         }
@@ -207,7 +226,7 @@ def subscribe_proposals(rest_sign_submit_tnx):
         ws = GraphQLClient(url)
 
         def callback(_id, data):
-            print(f"data: {data}")
+            # print(f"data: {data}")
             if data['payload']['data']['proposals'] is not None:
                 assert data['payload']['data']['proposals']['id'] is not None
                 assert data['payload']['data']['proposals']['reference'] \

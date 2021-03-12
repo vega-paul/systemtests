@@ -683,6 +683,7 @@ def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
                                 ordRef)
         else:
             for i in range(0, len(ebusOrdList)):
+                print(ebusOrdList[i].order)
                 if ebusOrdList[i].order.reference == ordRef:
                     if OrderStreamCheck(
                             ebusOrdList[i].order, market, trader,

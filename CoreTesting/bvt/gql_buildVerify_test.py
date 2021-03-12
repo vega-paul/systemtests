@@ -14,29 +14,24 @@ for n in range(2):
 async def setup_AccountsMarketAsset(
         rp_logger, grpc_stub_trd_data, Limit_Order_Submit,
         wallet_create_auth, CheckMarketData,
-        NewBuiltInAsset_Proposal_Chain_Submission,
         NewMarket, GetActiveNetworkOrder,
         GetFeeFactorForMarket, DepositAsset,
-        Vote_Proposal_Chain_Submission,
-        NewMarket_Proposal_Chain_Submission,
-        NewAsset, Vote_Registered_Proposal,
-        CheckFinalProposalState, EBusCheckAuctionEnd):
-
+        NewAsset, EBusCheckAuctionEnd):
+    tradersDict = {}
     for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId='VOTE',
-                     amount=1000)
-        print(trader, "- ", pubKey)
-        # ENACTED Asset
+        tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId='VOTE',
+                 amount=100)
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
     for trader in traders:
-        pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId=pytest.AssetID_Enacted,
-                     amount=50000000)
+        if trader not in tradersDict:
+            pubKey = wallet_create_auth(trader, conftest.good_pass)
+            tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=50000000)
 
 
 def test_Assets():
@@ -132,7 +127,6 @@ def test_Markets_Accounts():
             assert False, 'No assets from GraphQL query'
 
 
-@pytest.mark.skip("no schema for oracle implemented by Valentin")
 def test_NewMarketProposal(
         wallet_create_auth, GetRandomBuiltInAssetId,
         DepositAsset, prepare_submit_new_market_proposal,
@@ -156,17 +150,18 @@ def test_NewMarketProposal(
     pid = r.json()['data']['proposal']['id']
     prepare_submit_vote(ref, "YES", pubKey, pid)
     subscribe_proposals()
-    time.sleep(2)
+    time.sleep(3)
     r = get_proposal_by_ref(ref)
     assert r.json()['data']['proposal']['state'] == 'Passed'
 
 
-@pytest.mark.skip("no schema for oracle implemented by Valentin")
-def test_LiquidityProvisionSubmission(
-        wallet_create_auth, EndOpenAuction, GetLPResponseData,
+@pytest.mark.asyncio
+async def test_LiquidityProvisionSubmission(
+        wallet_create_auth, EndOpenAuctBookOpen, GetLPResponseData,
         DepositAsset, prepare_submit_new_market_proposal,
         rest_sign_submit_tnx, subscribe_proposals, prepare_submit_lp,
-        prepare_submit_vote, get_proposal_by_ref, GetLiqProvOrders):
+        prepare_submit_vote, get_proposal_by_ref, GetLiqProvOrders,
+        Limit_Order_Submit, grpc_stub_trd_data, CheckOrderOnStream):
     """
     Makes LP submission to the newly created market.
     """
@@ -187,19 +182,17 @@ def test_LiquidityProvisionSubmission(
     assert r.json()['data']['proposal']['state'] == 'Open'
     pid = r.json()['data']['proposal']['id']
     prepare_submit_vote(ref, "YES", pubKey, pid)
-    buys = {"ref": "PEGGED_REFERENCE_BEST_BID", "prop": "2", "off": "-10"}
-    sells = {"ref": "PEGGED_REFERENCE_BEST_ASK", "prop": "5", "off": "10"}
+    subscribe_proposals()
+    time.sleep(3)
+    r = get_proposal_by_ref(ref)
+    assert r.json()['data']['proposal']['state'] == 'Passed'
+    buys = {"ref": "PEGGED_REFERENCE_BEST_BID", "prop": "2", "off": "-50"}
+    sells = {"ref": "PEGGED_REFERENCE_BEST_ASK", "prop": "5", "off": "50"}
     prepare_submit_lp(ref, marketId=pid, amount="150000", fee="0.1",
                       buys=buys, sells=sells)
-
-    print(pid)
-    time.sleep(7)
-    # r = get_proposal_by_ref(ref)
-    # assert r.json()['data']['proposal']['state'] == 'Passed'
-    EndOpenAuction(pid, traders)
+    EndOpenAuctBookOpen(pid, traders)
     time.sleep(3)
     lp = GetLiqProvOrders(partyId=ref, marketId=pid)
-    print(lp)
     lpdict = GetLPResponseData(lp)
     assert '' not in lpdict.get('sells')
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
