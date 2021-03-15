@@ -144,15 +144,15 @@ async def test_UpdateNetParam_InfraFee(rp_logger,
                              enactTimeOffset=7, closeTimeOffset=7,
                              valTimeOffset=6,
                              keyChange="market.fee.factors.infrastructureFee",
-                             valChange="0.002")
+                             valChange="0.0011")
     time.sleep(3)
     rp_logger.info("Step2. Check that network param has been updated")
-    CheckNetworkParam('market.fee.factors.infrastructureFee', '0.002')
+    CheckNetworkParam('market.fee.factors.infrastructureFee', '0.0011')
     (pytest.Mfee, pytest.Lfee, pytest.Ifee) = \
         GetFeeFactorForMarket(pytest.MrktID_Enacted)
     # print(pytest.Mfee, pytest.Lfee, pytest.Ifee)
     smkrFee = math.ceil(float(pytest.Mfee * 5000 * 15))
-    sinfraFee = math.ceil(float(0.002 * 5000 * 15))
+    sinfraFee = math.ceil(float(0.0011 * 5000 * 15))
     sliqFee = math.ceil(float(pytest.Lfee * 5000 * 15))
     tstrm = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
