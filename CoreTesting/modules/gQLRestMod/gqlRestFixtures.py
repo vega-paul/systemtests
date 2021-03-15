@@ -121,11 +121,14 @@ def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
         send_mut = mutation % (pubKey, ref, closingTs, enactTs, assetId)
         r = requests.post(
             conftest.ENVS[conftest.ENV]['gql_node'], json={'query': send_mut})
-        if r.json()["data"].get('prepareProposal').get('blob'):
-            rest_sign_submit_tnx(ref, r.json()["data"].get(
-                'prepareProposal').get('blob'))
-        else:
-            return r.json()
+        j = r.json()
+        if "errors" in j:
+            raise Exception(j["errors"])
+
+        blob = j["data"]['prepareProposal']['blob']
+        if blob:
+            rest_sign_submit_tnx(ref, blob)
+        return r.json()
 
     return _prepare_sub_new_market_prop
 
