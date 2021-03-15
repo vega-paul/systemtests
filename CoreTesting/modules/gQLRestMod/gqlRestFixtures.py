@@ -58,74 +58,67 @@ def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
             "%Y-%m-%dT%H:%M:%SZ")
         mutation = '''
         mutation {
-              prepareProposal(
-              partyId: "%s",
-              reference: "%s",
-              proposalTerms: {
-                closingDatetime: "%s",
-                enactmentDatetime: "%s",
-                newMarket: {
-                           instrument:{
-                                        name: "Futures System-test Market",
-                                        code: "CRYPTO:Forever",
-                                        futureProduct:{
-                                           maturity:"2022-12-31T23:59:59Z",
-                                           settlementAsset: "%s",
-                                           quoteName: "QNAME",
-                                           oracleSpec: {
-                                                  pubKeys: "G6VC6AB0QIAGNRU",
-                                                  filters: {
-                                                        key: {
-                                                        name:
-                                                        "price.BTC.100",
-                                                        type: TypeString
-                                                        }
-                                                        conditions: {
-                                                          operator:
-                                                          OperatorEquals,
-                                                          value: "100"
-                                                        }
-                                                   }
-                                                },
-                                            oracleSpecBinding: {
-                                              settlementPriceProperty:
-                                               "price.BTC.100"
-                                            }
-                                          }
-                           }
-                           decimalPlaces: 5,
-                           priceMonitoringParameters: {},
-                           riskParameters:
-                              {
-                                logNormal:
-                                   {
-                                    riskAversionParameter:0.001,
-                                    tau: 0.00011407711613050422,
-                                    params: {  mu: 0.1,
-                                              r: 0.016,
-                                              sigma: 20
-                                            }
-                                    }
-                              },
-                         metadata: ["asset_class:fx/crypto",
-                          "product:futures"],
-                         continuousTrading: {
-                                tickSize: "2592000000000000"
-                                }
+          prepareProposal(
+            partyId: "%s"
+            reference: "%s"
+            proposalTerms: {
+              closingDatetime: "%s"
+              enactmentDatetime: "%s"
+              newMarket: {
+                instrument: {
+                  name: "Futures System-test Market"
+                  code: "CRYPTO:Forever"
+                  futureProduct: {
+                    maturity: "2022-12-31T23:59:59Z"
+                    settlementAsset: "%s"
+                    quoteName: "QNAME"
+                    oracleSpec: {
+                      pubKeys: ["G6VC6AB0QIAGNRU"]
+                      filters: [
+                        {
+                          key: { name: "price.BTC.Moon", type: TypeString }
+                          conditions: [
+                            {
+                              operator: OperatorEquals, value: "100"
+                            }
+                          ]
                         }
-             }
-           )
-           { blob }
+                      ]
+                    }
+                    oracleSpecBinding: {
+                      settlementPriceProperty: "price.BTC.Moon"
+                    }
+                  }
+                }
+                decimalPlaces: 5
+                priceMonitoringParameters: { }
+                riskParameters: {
+                  logNormal: {
+                    riskAversionParameter: 0.001
+                    tau: 0.00011407711613050422
+                    params: { mu: 0.1, r: 0.016, sigma: 20 }
+                  }
+                }
+                metadata: ["asset_class:fx/crypto", "product:futures"]
+                continuousTrading: { tickSize: "2592000000000000" }
+              }
+            }
+          ) {
+            blob
+          }
         }
         '''
         send_mut = mutation % (pubKey, ref, closingTs, enactTs, assetId)
         r = requests.post(
             conftest.ENVS[conftest.ENV]['gql_node'], json={'query': send_mut})
-        if r.json()["data"].get('prepareProposal').get('blob'):
-            rest_sign_submit_tnx(ref, r.json()["data"].get(
-                'prepareProposal').get('blob'))
-        else:
-            return r.json()
+        j = r.json()
+        if "errors" in j:
+            raise Exception(j["errors"])
+
+        blob = j["data"]['prepareProposal']['blob']
+        if blob:
+            rest_sign_submit_tnx(ref, blob)
+        return r.json()
 
     return _prepare_sub_new_market_prop
 
