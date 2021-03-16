@@ -83,8 +83,8 @@ async def createWallets_topUpAccounts(
                  assetId=pytest.AssetID_Enacted,
                  amount=200000)
     traders.append(ruser)
-    (pytest.Mfee, pytest.Lfee, pytest.Ifee) = \
-        GetFeeFactorForMarket(pytest.MrktID_Enacted)
+    # (pytest.Mfee, pytest.Lfee, pytest.Ifee) = \
+    #     GetFeeFactorForMarket(pytest.MrktID_Enacted)
     EndOpenAuction(pytest.MrktID_Enacted, traders)
 
 
@@ -146,7 +146,7 @@ def test_AmendNonOwnerParkedPegged(
 @pytest.mark.asyncio
 async def test_Amend_Persistent_CheckFees(
         grpc_stub_trd_data,
-        Amend_Order, param_req,
+        Amend_Order, param_req, GetFeeFactorForMarket,
         EBusGetAllEvents, CheckOrderOnStream,
         Limit_Order_Submit, FindTradeInEventBus,
         GetAccBalListFromEBus, GetMarkPrice,
@@ -158,6 +158,8 @@ async def test_Amend_Persistent_CheckFees(
     expireAt = None
     if param_req[0] == 'GTT':
         expireAt = 60
+    (pytest.Mfee, pytest.Lfee, pytest.Ifee) = \
+        GetFeeFactorForMarket(pytest.MrktID_Enacted)
     bmkrFee = math.ceil(float(pytest.Mfee * param_req[1] * param_req[2]))
     binfraFee = math.ceil(float(pytest.Ifee * param_req[1] * param_req[2]))
     bliqFee = math.ceil(float(pytest.Lfee * param_req[1] * param_req[2]))

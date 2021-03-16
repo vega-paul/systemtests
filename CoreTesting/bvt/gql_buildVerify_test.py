@@ -157,7 +157,7 @@ def test_NewMarketProposal(
 
 @pytest.mark.asyncio
 async def test_LiquidityProvisionSubmission(
-        wallet_create_auth, EndOpenAuctBookOpen, GetLPResponseData,
+        wallet_create_auth, EndOpenAuction, GetLPResponseData,
         DepositAsset, prepare_submit_new_market_proposal,
         rest_sign_submit_tnx, subscribe_proposals, prepare_submit_lp,
         prepare_submit_vote, get_proposal_by_ref, GetLiqProvOrders,
@@ -190,7 +190,7 @@ async def test_LiquidityProvisionSubmission(
     sells = {"ref": "PEGGED_REFERENCE_BEST_ASK", "prop": "5", "off": "50"}
     prepare_submit_lp(ref, marketId=pid, amount="150000", fee="0.1",
                       buys=buys, sells=sells)
-    EndOpenAuctBookOpen(pid, traders)
+    EndOpenAuction(pid, traders, openBook=True)
     time.sleep(3)
     lp = GetLiqProvOrders(partyId=ref, marketId=pid)
     lpdict = GetLPResponseData(lp)

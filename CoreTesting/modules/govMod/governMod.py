@@ -481,7 +481,6 @@ def Exception_NewMarket_Proposal(grpc_stub_trd, wallet_sign_submit_tnx,
         )
         if ref:
             request.reference = ref
-        print(request)
         # try:
         #     response = grpc_stub_trd.PrepareProposal(request)
         # except grpc.RpcError as e:
@@ -1036,7 +1035,6 @@ def GetNetworkParams(grpc_stub_trd_data):
 def CheckNetworkParam(GetNetworkParams):
     def _CheckNetworkParam(key, val):
         resp = GetNetworkParams()
-        print("After update: ", resp)
         paramVal = [x['value'] for x in resp['networkParameters']
                     if x['key'] == key]
         assert len(paramVal) > 0, f"Network param not found: {key}"

@@ -997,7 +997,7 @@ def transfers_subscribe_req(grpc_stub_trd_data):
 def EndOpenAuction(Limit_Order_Submit,
                    CheckMarketData,
                    EBusCheckAuctionEnd):
-    def _EndOpenAuct(marketId, traders, duration=12):
+    def _EndOpenAuctClearBook(marketId, traders, duration=12, openBook=False):
         Limit_Order_Submit(market=marketId,
                            size=5,
                            price=1000,
@@ -1024,52 +1024,18 @@ def EndOpenAuction(Limit_Order_Submit,
                            tforce='GTC')
         time.sleep(duration)
         CheckMarketData(marketId=marketId, state='Continuous')
-        Limit_Order_Submit(market=marketId,
-                           size=1,
-                           price=900,
-                           side='Sell',
-                           trader=traders[1],
-                           tforce='GTC')
-        Limit_Order_Submit(market=marketId,
-                           size=1,
-                           price=1200,
-                           side='Buy',
-                           trader=traders[0],
-                           tforce='GTC')
+        if not openBook:
+            Limit_Order_Submit(market=marketId,
+                               size=1,
+                               price=900,
+                               side='Sell',
+                               trader=traders[1],
+                               tforce='GTC')
+            Limit_Order_Submit(market=marketId,
+                               size=1,
+                               price=1200,
+                               side='Buy',
+                               trader=traders[0],
+                               tforce='GTC')
 
-    return _EndOpenAuct
-
-
-@pytest.fixture(scope="module")
-def EndOpenAuctBookOpen(Limit_Order_Submit,
-                        CheckMarketData,
-                        EBusCheckAuctionEnd):
-    def _EndOpenAuct(marketId, traders, duration=12):
-        Limit_Order_Submit(market=marketId,
-                           size=5,
-                           price=1000,
-                           side='Buy',
-                           trader=traders[0],
-                           tforce='GTC')
-        Limit_Order_Submit(market=marketId,
-                           size=5,
-                           price=1000,
-                           side='Sell',
-                           trader=traders[1],
-                           tforce='GTC')
-        Limit_Order_Submit(market=marketId,
-                           size=1,
-                           price=900,
-                           side='Buy',
-                           trader=traders[0],
-                           tforce='GTC')
-        Limit_Order_Submit(market=marketId,
-                           size=1,
-                           price=1200,
-                           side='Sell',
-                           trader=traders[1],
-                           tforce='GTC')
-        time.sleep(duration)
-        CheckMarketData(marketId=marketId, state='Continuous')
-
-    return _EndOpenAuct
+    return _EndOpenAuctClearBook
