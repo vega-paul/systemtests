@@ -1516,7 +1516,7 @@ async def test_LiqProviderSubmission(
     assert GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted,
         marketId=newMarketId) == '200000'
-    # assert GetPartyAccountBal(
-    #     ruser, 'General', pytest.AssetID_Enacted) == '49589503'
-    # assert GetPartyAccountBal(
-    #     ruser, 'Margin', pytest.AssetID_Enacted) == '211236'
+    assert GetPartyAccountBal(
+        ruser, 'General', pytest.AssetID_Enacted) == '49589503'
+    assert GetPartyAccountBal(
+        ruser, 'Margin', pytest.AssetID_Enacted) == '211236'
