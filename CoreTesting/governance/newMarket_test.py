@@ -79,7 +79,7 @@ async def createWallets_topUpAccounts(grpc_stub_trd,
 smalltraders = ['pt_7', 'pt_8', 'pt_9', 'pt_10', 'pt_11', 'pt_12']
 
 
-# @pytest.fixture(scope='module', autouse=True)
+@pytest.fixture(scope='module', autouse=True)
 def setup_SmallerTokenAccounts(grpc_stub_trd,
                                wallet_create_auth,
                                GetAccBalance,
@@ -109,7 +109,7 @@ def setup_SmallerTokenAccounts(grpc_stub_trd,
 mediumtraders = ['pt_13', 'pt_14', 'pt_15', 'pt_16', 'pt_17', 'pt_18']
 
 
-# @pytest.fixture(scope='module', autouse=True)
+@pytest.fixture(scope='module', autouse=True)
 def setup_MediumTokenAccounts(grpc_stub_trd,
                               wallet_create_auth,
                               DepositAsset,
