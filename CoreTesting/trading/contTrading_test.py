@@ -1334,18 +1334,6 @@ async def test_FullyFillPosFees(grpc_stub_trd_data,
     new_oi = GetMarketData(pytest.MrktID_Enacted, 'openInterest')
     print(new_oi)
     assert new_oi == oi + 38, 'OpenInterest mismatch'
-    # assert 1000 == GetMarketData(pytest.MrktID_Enacted, 'markPrice')
-    # CheckMarketData(marketId=pytest.MrktID_Enacted,
-    #                 markPrice=12,
-    #                 openInterest=368)
-    # time.sleep(5)
-    # infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    # assert infrBal == infraFeeAccBal, \
-    #     "InfrafeeAcc Bal. expected: {} Got: {}".format(1061, infrBal)
-    # CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
-    #                    acctype='Liquidity',
-    #                    asset=pytest.AssetID_Enacted,
-    #                    balance='313155')
 
 
 @pytest.mark.parametrize(

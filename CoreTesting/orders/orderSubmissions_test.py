@@ -46,11 +46,6 @@ async def createWallets_topUpAccounts(
                  amount=1000)
     # ENACTED Asset
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
-    # Enacted Market
-    pytest.MrktID_Enacted = await NewMarket(
-        proposer=traders[0], voter=traders[1],
-        assetId=pytest.AssetID_Enacted, ravp=0.01,
-        sgm=0.09, mu=0.1)
     for trader in traders:
         if trader not in tradersDict:
             pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -58,6 +53,28 @@ async def createWallets_topUpAccounts(
     DepositAsset(tDict=tradersDict,
                  assetId=pytest.AssetID_Enacted,
                  amount=10000000)
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    conftest.walletsPubKeys[ruser] = pubKey
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=1000000)
+    liqProvDict = dict()
+    liqProvDict['provider'] = ruser
+    liqProvDict['commitment'] = 2000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -10],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 10],
+                            ]
+    # Enacted Market
+    pytest.MrktID_Enacted = await NewMarket(
+        proposer=traders[0], voter=traders[1],
+        assetId=pytest.AssetID_Enacted, ravp=0.01,
+        sgm=0.09, mu=0.1, enactTimeOffset=20,
+        state='Passed', liqProv=liqProvDict)
+
     EndOpenAuction(pytest.MrktID_Enacted, traders)
 
 

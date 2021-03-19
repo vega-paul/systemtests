@@ -54,15 +54,6 @@ async def createWallets_topUpAccounts(
                  amount=100)
     # ENACTED Asset
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
-
-    # Enacted Market
-    pytest.MrktID_Enacted = await NewMarket(
-        proposer=traders[0], voter=traders[1],
-        assetId=pytest.AssetID_Enacted)
-    # Enacted Market 1
-    pytest.MrktID_1_Enacted = await NewMarket(
-        proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted)
     for trader in traders:
         if trader not in tradersDict:
             pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -70,7 +61,32 @@ async def createWallets_topUpAccounts(
     DepositAsset(tDict=tradersDict,
                  assetId=pytest.AssetID_Enacted,
                  amount=10000000)
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    conftest.walletsPubKeys[ruser] = pubKey
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=1000000)
+    liqProvDict = dict()
+    liqProvDict['provider'] = ruser
+    liqProvDict['commitment'] = 2000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -10],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 10],
+                            ]
+    # Enacted Market
+    pytest.MrktID_Enacted = await NewMarket(
+        proposer=traders[0], voter=traders[1],
+        assetId=pytest.AssetID_Enacted, enactTimeOffset=20,
+        state='Passed', liqProv=liqProvDict)
     EndOpenAuction(pytest.MrktID_Enacted, traders)
+    # Enacted Market 1
+    pytest.MrktID_1_Enacted = await NewMarket(
+        proposer=traders[1], voter=traders[2],
+        assetId=pytest.AssetID_Enacted, enactTimeOffset=20,
+        state='Passed', liqProv=liqProvDict)
     EndOpenAuction(pytest.MrktID_1_Enacted, traders)
     conftest.walletsPubKeys[traders[6]] = \
         binascii.hexlify(os.urandom(32)).decode('utf-8')
@@ -1234,7 +1250,8 @@ def test_CancelMultiParkedPeggedForTrader(
     for i in range(0, len(jsons['orders'])):
         assert jsons['orders'][i]['status'] == conftest.statusDict.get(
             'Cancelled')['Name'] or jsons['orders'][i]['status'] \
-               == conftest.statusDict.get('Stopped')['Name']
+               == conftest.statusDict.get('Stopped')['Name'], \
+            f"Order: {jsons['orders'][i]}" # noqa E131
 
 
 @pytest.mark.parametrize("order_param", [

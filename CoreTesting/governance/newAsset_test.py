@@ -66,13 +66,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         wallet_create_auth, Limit_Order_Submit,
         EndOpenAuction
 ):
-    # for trader in traders:
-    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
-    #     DepositAsset(partyId=trader,
-    #                  pubKey=pubKey,
-    #                  assetId='VOTE',
-    #                  amount=1000)
-    #     print(trader, "- ", pubKey)
+
     tradersDict = {}
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -89,13 +83,6 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     DepositAsset(tDict=tradersDict,
                  assetId=pytest.AssetID_Enacted,
                  amount=1000000)
-    # for trader in traders:
-    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
-    #     DepositAsset(partyId=trader,
-    #                  pubKey=pubKey,
-    #                  assetId=pytest.AssetID_Enacted,
-    #                  amount=1000000)
-    #     print(trader, "- ", pubKey)
 
     # DECLINED
     pytest.AssetID_Declined = await NewAsset(traders[0], traders[1],

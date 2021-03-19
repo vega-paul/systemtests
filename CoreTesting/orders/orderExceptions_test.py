@@ -51,22 +51,6 @@ async def createWallets_topUpAccounts(
                  amount=1000)
     # ENACTED Asset
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
-    # ENACTED Market
-    pytest.MrktID_Enacted = await NewMarket(
-        proposer=traders[0], voter=traders[1],
-        assetId=pytest.AssetID_Enacted)
-    pytest.MrktID_1_Enacted = await NewMarket(
-        proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted)
-    # for trader in traders:
-    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
-    #     conftest.walletsPubKeys[trader] = pubKey
-    #     if trader != traders[-1]:
-    #         DepositAsset(partyId=trader,
-    #                      pubKey=pubKey,
-    #                      assetId=pytest.AssetID_Enacted,
-    #                      amount=10000000)
-    #     print(trader, " - ", pubKey)
     for trader in traders[:3]:
         if trader not in tradersDict:
             pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -75,6 +59,30 @@ async def createWallets_topUpAccounts(
     DepositAsset(tDict=tradersDict,
                  assetId=pytest.AssetID_Enacted,
                  amount=10000000)
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    conftest.walletsPubKeys[ruser] = pubKey
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=1000000)
+    liqProvDict = dict()
+    liqProvDict['provider'] = ruser
+    liqProvDict['commitment'] = 2000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -10],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 10],
+                            ]
+    # ENACTED Market
+    pytest.MrktID_Enacted = await NewMarket(
+        proposer=traders[0], voter=traders[1],
+        assetId=pytest.AssetID_Enacted, enactTimeOffset=20,
+        state='Passed', liqProv=liqProvDict)
+    pytest.MrktID_1_Enacted = await NewMarket(
+        proposer=traders[1], voter=traders[2],
+        assetId=pytest.AssetID_Enacted, enactTimeOffset=20,
+        state='Passed', liqProv=liqProvDict)
     # for trader in traders:
     #     print(trader, conftest.walletsPubKeys[trader])
     EndOpenAuction(pytest.MrktID_Enacted, traders)
