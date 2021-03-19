@@ -76,7 +76,7 @@ def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
                       pubKeys: ["G6VC6AB0QIAGNRU"]
                       filters: [
                         {
-                          key: { name: "price.BTC.Moon", type: TypeString }
+                          key: { name: "price.BTC.100", type: TypeString }
                           conditions: [
                             {
                               operator: OperatorEquals, value: "100"
@@ -86,7 +86,7 @@ def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
                       ]
                     }
                     oracleSpecBinding: {
-                      settlementPriceProperty: "price.BTC.Moon"
+                      settlementPriceProperty: "price.BTC.100"
                     }
                   }
                 }

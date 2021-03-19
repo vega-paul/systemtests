@@ -784,11 +784,12 @@ def test_RejectedIOCFOKGTC_InSuffFees(CheckOrderOnStream, DepositAsset,
 @pytest.mark.parametrize(
     'order_param', [['IOC'], ['FOK']],
     indirect=True)
-def test_RejectMarketOrd_InsufficientFees(CheckOrderOnStream, DepositAsset,
-                                          GetPartyAccountBal,
-                                          Limit_Order_Submit,
-                                          wallet_create_auth, order_param,
-                                          GetMarkPrice, Market_Order_Submit):
+def test_RejectMarketOrd_InsufficientFees(
+        CheckOrderOnStream, DepositAsset,
+        GetPartyAccountBal,
+        Limit_Order_Submit, Market_Order_Submit,
+        wallet_create_auth, order_param,
+        GetMarkPrice):
     """
     User submits a Market order but doesn't have
     sufficient funds for the fees.

@@ -79,7 +79,7 @@ async def createWallets_topUpAccounts(grpc_stub_trd,
 smalltraders = ['pt_7', 'pt_8', 'pt_9', 'pt_10', 'pt_11', 'pt_12']
 
 
-@pytest.fixture(scope='module', autouse=True)
+# @pytest.fixture(scope='module', autouse=True)
 def setup_SmallerTokenAccounts(grpc_stub_trd,
                                wallet_create_auth,
                                GetAccBalance,
@@ -109,7 +109,7 @@ def setup_SmallerTokenAccounts(grpc_stub_trd,
 mediumtraders = ['pt_13', 'pt_14', 'pt_15', 'pt_16', 'pt_17', 'pt_18']
 
 
-@pytest.fixture(scope='module', autouse=True)
+# @pytest.fixture(scope='module', autouse=True)
 def setup_MediumTokenAccounts(grpc_stub_trd,
                               wallet_create_auth,
                               DepositAsset,
@@ -285,6 +285,77 @@ async def test_MarketExpiryLessThanCloseTime(
     )
     # allEvents = EBusGetAllEvents(ebus)
     # print(allEvents)
+
+
+@pytest.mark.skip("need check for state")
+@pytest.mark.asyncio
+async def test_ExpiredMarketState(
+        rp_logger,
+        grpc_stub_trd_data, CheckMarketData,
+        NewMarket_Proposal_Chain_Submission,
+        Vote_Proposal_Chain_Submission,
+        Vote_Registered_Proposal,
+        GetNewMarketIdFromPropStream):
+    """
+    Checks the market state of the market
+    that has expired.
+    """
+    fmt = "%Y-%m-%dT%H:%M:%SZ"
+    now = datetime.datetime.now()
+    t = now + datetime.timedelta(seconds=20)
+    maturity = datetime.datetime.strftime(t, fmt)
+    ref = conftest.stringRand(15)
+    evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
+                      conftest.busEventTypeDict.get('Vote')['Val']]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList)
+    rp_logger.info("Step1. Submit new Market proposal")
+    NewMarket_Proposal_Chain_Submission(
+        trader='pt_1',
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=10,
+        enactTimeOffSec=12,
+        validTimeOffSec=8,
+        ins_code='CRYPTO:GBPUSD/AUG20',
+        ins_name='Aug 2020 GBP vs USD future',
+        ins_base='GBP',
+        ins_quote='USD',
+        f_maturity=maturity,
+        f_asset=pytest.AssetID_Enacted,
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1, dec=5
+    )
+    # time.sleep(3)
+    rp_logger.info("Step2. Check proposal state changed"
+                   "to Open")
+    prop_id = GetNewMarketIdFromPropStream(
+        stream=ebus,
+        ref=ref,
+        state='Open')
+    print(prop_id)
+    rp_logger.info("Step3. Succesfully Vote Y for the"
+                   "proposal")
+    assert Vote_Proposal_Chain_Submission(None,
+                                          trader='pt_2',
+                                          propID=prop_id,
+                                          voteYN='Y')
+    assert Vote_Registered_Proposal(ebus,
+                                    trader='pt_2',
+                                    propID=prop_id,
+                                    voteYN='Y')
+    rp_logger.info("Step3. Check that proposal is"
+                   "in state Passed")
+    assert GetNewMarketIdFromPropStream(
+        stream=ebus,
+        ref=ref,
+        state='Passed') is not None
+    # check market state - currently not possible gRPC
+    # time.sleep(10)
+    # CheckMarketData(marketId=prop_id, state='Terminated')
 
 
 @pytest.mark.asyncio

@@ -646,7 +646,8 @@ def CheckMarketData(grpc_stub_trd_data):
                          state=None,
                          sstake=None,
                          tstake=None,
-                         mvalproxy=None
+                         mvalproxy=None,
+                         status=None
                          ):
         time.sleep(4)
         try:
@@ -658,7 +659,6 @@ def CheckMarketData(grpc_stub_trd_data):
         if response:
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True))
-        # print(jsons)
         if markPrice:
             assert jsons['marketData']['markPrice'] == str(markPrice)
         if bestBid:
@@ -669,6 +669,10 @@ def CheckMarketData(grpc_stub_trd_data):
             assert jsons['marketData']['openInterest'] == str(openInterest)
         if state:
             assert jsons['marketData']['marketTradingMode'] == \
+                   conftest.tradingModeDict.get(
+                       state)['Name']
+        if status:
+            assert jsons['marketData']['status'] == \
                    conftest.tradingModeDict.get(
                        state)['Name']
         if sstake:
