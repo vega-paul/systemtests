@@ -1009,9 +1009,10 @@ def test_CancelPartiallyFilledGFNOrder(rp_logger, CheckOrderOnStream,
 
 @pytest.mark.parametrize(
     'order_param',
-    ([2, 'Buy', traders[3], 'GTC', 'midPrice', -500],
-     [6, 'Buy', traders[4], 'GTC', 'bestBidPrice', -20],
-     [2, 'Sell', traders[5], 'GTT', 'bestOfferPrice', 3000],
+    ([2, 'Buy', traders[3], 'GTC', 'midPrice', -500, 'staticMidPrice'],
+     [6, 'Buy', traders[4], 'GTC', 'bestBidPrice', -20, 'bestStaticBidPrice'],
+     [2, 'Sell', traders[5], 'GTT', 'bestOfferPrice',
+      3000, 'bestStaticOfferPrice'],
      ),
     indirect=True
 )
@@ -1031,7 +1032,24 @@ def test_CancelActivePeggedOrder(
     expireAt = None
     if order_param[3] == 'GTT':
         expireAt = 60
-
+    ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[6]))
+    if ref < 20:
+        if order_param[4] == 'midPrice' or order_param[4] == 'bestBidPrice':
+            Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=20,
+                               price=1000 + order_param[5],
+                               side=order_param[1],
+                               trader=traders[1],
+                               tforce='GTC',
+                               )
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                           size=20,
+                           price=1000 - order_param[5],
+                           side='Sell',
+                           trader=traders[2],
+                           tforce='GTC',
+                           )
+        time.sleep(2)
     oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
                                size=order_param[0],
                                side=order_param[1],
@@ -1209,6 +1227,7 @@ def test_CancelRejectMarketOrd_InsufficientFees(
                  kind='Market')
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/3231")
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-3], 'GTC', 'bestBidPrice',
      -20, 'bestStaticBidPrice',
@@ -1223,7 +1242,7 @@ def test_CancelMultiParkedPeggedForTrader(
         GetMarketData, Cancel_Order, GetOrdersByParty):
     """
     Cancel large number of Pegged Parked orders
-    for a specific trader.
+    for a specific trader on a single market.
     """
     for i in range(0, 10):
         oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
@@ -1254,6 +1273,7 @@ def test_CancelMultiParkedPeggedForTrader(
             f"Order: {jsons['orders'][i]}" # noqa E131
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/3231")
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-3], 'GTC', 'bestBidPrice',
      -20, 'bestStaticBidPrice',
@@ -1489,7 +1509,7 @@ def test_CancelCancelledPegged(CheckOrderOnStream, Pegged_Order_Submit,
     'order_param',
     (
             [28, 'Buy', traders[2], 'GTC',
-             'bestBidPrice', -80, 'bestStaticBidPrice'],
+             'bestBidPrice', -100, 'bestStaticBidPrice'],
     ),
     indirect=True
 )
@@ -1507,24 +1527,24 @@ async def test_CancelFullyFilledPeggedOrder(
     expireAt = None
     if order_param[4] == 'GTT':
         expireAt = 60
-    # ref = GetMarketData(pytest.MrktID_Enacted, marketData=order_param[6])
-    # if ref < 20:
-    #     if order_param[4] == 'midPrice' or order_param[4] == 'bestBidPrice':
-    #         Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                            size=20,
-    #                            price=1000 + order_param[5],
-    #                            side=order_param[1],
-    #                            trader=traders[1],
-    #                            tforce='GTC',
-    #                            )
-    #     Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                        size=20,
-    #                        price=6000 - order_param[5],
-    #                        side='Sell',
-    #                        trader=traders[2],
-    #                        tforce='GTC',
-    #                        )
-    #     time.sleep(2)
+    ref = GetMarketData(pytest.MrktID_Enacted, marketData=order_param[6])
+    if ref < 20:
+        if order_param[4] == 'midPrice' or order_param[4] == 'bestBidPrice':
+            Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=10,
+                               price=1100,
+                               side=order_param[1],
+                               trader=traders[1],
+                               tforce='GTC',
+                               )
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                           size=20,
+                           price=6000 - order_param[5],
+                           side='Sell',
+                           trader=traders[2],
+                           tforce='GTC',
+                           )
+        time.sleep(2)
     oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
                                size=order_param[0],
                                side=order_param[1],
@@ -1542,19 +1562,25 @@ async def test_CancelFullyFilledPeggedOrder(
                                ordtype='Limit',
                                pegOrdRef=order_param[4],
                                pegOrdOff=order_param[5])
-
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=10,
+                       price=900,
+                       side='Buy',
+                       trader=traders[2],
+                       tforce='GTC')
     oref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                               size=48,
-                              price=900,
+                              price=800,
                               side='Sell',
                               trader=traders[3],
                               tforce='GTC')
+
     time.sleep(2)
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=traders[3],
                               size=48,
                               side='Sell',
-                              price=900,
+                              price=800,
                               status='Filled',
                               ordRef=oref,
                               tforce='GTC',

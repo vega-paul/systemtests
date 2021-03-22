@@ -47,13 +47,6 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
         CheckMarketData, EBusCheckAuctionEnd
 
 ):
-    # for trader in traders[:3]:
-    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
-    #     DepositAsset(partyId=trader,
-    #                  pubKey=pubKey,
-    #                  assetId='VOTE',
-    #                  amount=100)
-    #     print(trader, "- ", pubKey)
     tradersDict = {}
     for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -69,12 +62,14 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
     DepositAsset(tDict=tradersDict,
                  assetId=pytest.AssetID_Enacted,
                  amount=100000000)
-    # for trader in traders:
-    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
-    #     DepositAsset(partyId=trader,
-    #                  pubKey=pubKey,
-    #                  assetId=pytest.AssetID_Enacted,
-    #                  amount=100000000)
+    liqProvDict = dict()
+    liqProvDict['provider'] = traders[0]
+    liqProvDict['commitment'] = 2000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -10],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 10],
+                            ]
     auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=35)
@@ -82,7 +77,8 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted,
         sgm=2.0, enactTimeOffset=20, state='Passed',
-        horizon=[5, 10], probability=[0.95, 0.99], auctExt=[6, 8])
+        liqProv=liqProvDict, horizon=[5, 10],
+        probability=[0.95, 0.99], auctExt=[6, 8])
     time.sleep(1)
     oref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                               size=1,

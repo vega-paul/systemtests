@@ -63,11 +63,19 @@ async def ScenarioSetup(
                              assetId=pytest.AssetID_Enacted,
                              amount=amount)
     # Enacted Market
+    liqProvDict = dict()
+    liqProvDict['provider'] = traders[0]
+    liqProvDict['commitment'] = 2000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -100],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 100],
+                            ]
     pytest.MrktID_Enacted = await NewMarket(
         proposer=traders[0], voter=traders[1],
         enactTimeOffset=35, state='Passed',
         assetId=pytest.AssetID_Enacted, ravp=0.001,
-        sgm=2.5, mu=0)
+        sgm=2.5, mu=0, liqProv=liqProvDict)
 
 
 @pytest.mark.asyncio

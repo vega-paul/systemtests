@@ -51,23 +51,6 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
         CheckMarketData,
 
 ):
-    # global evtsBusStrm
-    # global mdstream
-
-    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ALL]
-    # evtsBusStrm = await asyncio.get_event_loop(). \
-    #     run_in_executor(_executor,
-    #                     conftest.events_bus_sub,
-    #                     grpc_stub_trd_data,
-    #                     evtBusTypeList
-    #                     )
-    # for trader in traders[:3]:
-    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
-    #     DepositAsset(partyId=trader,
-    #                  pubKey=pubKey,
-    #                  assetId='VOTE',
-    #                  amount=100)
-    #     print(trader, "- ", pubKey)
     tradersDict = {}
     for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -861,16 +844,25 @@ async def test_OpenAuction_ContTrade(
         conftest.busEventTypeDict.get('Auction')['Val']]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=25)
+    liqProvDict = dict()
+    liqProvDict['provider'] = traders[1]
+    liqProvDict['commitment'] = 200
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -1],
+                             [7, 'midPrice', -2]]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 1],
+                            [5, 'midPrice', 2]]
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
                                   enactTimeOffset=20, state='Passed',
                                   assetId=pytest.AssetID_Enacted,
+                                  liqProv=liqProvDict,
                                   )
     (Mfee, Lfee, Ifee) = GetFeeFactorForMarket(
         newMarketId)
 
-    smkrFee = math.ceil(float(Mfee * 1200 * 5))
-    sinfraFee = math.ceil(float(Ifee * 1200 * 5))
-    sliqFee = math.ceil(float(Lfee * 1200 * 5))
+    smkrFee = math.ceil(float(Mfee * 1200 * 4))
+    sinfraFee = math.ceil(float(Ifee * 1200 * 4))
+    sliqFee = math.ceil(float(Lfee * 1200 * 4))
     Limit_Order_Submit(market=newMarketId,
                        size=5,
                        price=2000,
@@ -902,7 +894,7 @@ async def test_OpenAuction_ContTrade(
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=7)
     ord_ref = Limit_Order_Submit(market=newMarketId,
-                                 size=5,
+                                 size=4,
                                  price=1200,
                                  side='Buy',
                                  trader=traders[1],
@@ -911,7 +903,7 @@ async def test_OpenAuction_ContTrade(
         market=newMarketId,
         trader=traders[1],
         ordRef=ord_ref,
-        size=5,
+        size=4,
         price=1200,
         side='Buy',
         status='Active',
@@ -927,7 +919,7 @@ async def test_OpenAuction_ContTrade(
         market=newMarketId,
         trader=traders[1],
         ordRef=ord_ref,
-        size=5,
+        size=4,
         price=1200,
         side='Buy',
         status='Filled',
@@ -937,7 +929,7 @@ async def test_OpenAuction_ContTrade(
     assert FindTradeInEventBus(
         allEvents, bOrdId=ord_id, buyer=traders[1],
         seller=traders[0],
-        price=1200, size=5, smkrFee=smkrFee,
+        price=1200, size=4, smkrFee=smkrFee,
         sinfraFee=sinfraFee,
         sliqFee=sliqFee)
     # print(allEvents)
@@ -946,14 +938,12 @@ async def test_OpenAuction_ContTrade(
         marketId=newMarketId,
         accType='Liquidity',
         owner='*')
-    assert 1800 in liqaccbalList
-    print(liqaccbalList)
+    assert 2370 in liqaccbalList
     infraaccbalList = GetAccBalListFromEBus(
         allEvents, asset=pytest.AssetID_Enacted,
         accType='Infra',
         owner='*')
-    assert 6 in infraaccbalList
-    print(infraaccbalList)
+    assert 9 in infraaccbalList
 
 
 @pytest.mark.asyncio

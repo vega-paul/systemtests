@@ -59,7 +59,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
                                 NewAsset, NewMarket, CheckMarketData,
                                 NewMarket_Proposal_Chain_Submission,
                                 Vote_Proposal_Chain_Submission,
-                                DepositAsset, EBusCheckAuctionEnd,
+                                DepositAsset, EndOpenAuction,
                                 CheckFinalProposalState,
                                 wallet_create_auth, Limit_Order_Submit,
                                 Vote_Registered_Proposal
@@ -69,58 +69,75 @@ async def create_Test_Proposals(grpc_stub_trd_data,
     and ENACTED
     """
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
+    tradersDict = {}
+    for trader in traders:
+        if trader not in tradersDict:
+            pubKey = wallet_create_auth(trader, conftest.good_pass)
+            tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=100000000)
+    liqProvDict = dict()
+    liqProvDict['provider'] = traders[0]
+    liqProvDict['commitment'] = 2000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -10],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 10],
+                            ]
     # Enacted Market
     pytest.MrktID_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted)
-    for trader in traders:
-        pubKey = wallet_create_auth(trader, conftest.good_pass)
-        DepositAsset(partyId=trader,
-                     pubKey=pubKey,
-                     assetId=pytest.AssetID_Enacted,
-                     amount=100000000)
-    evtBusTypeList = [
-        conftest.busEventTypeDict.get('Auction')['Val']]
-    ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=6)
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=5,
-                       price=1000,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=5,
-                       price=1000,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=900,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=2500,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    assert EBusCheckAuctionEnd(ebus, marketId=pytest.MrktID_Enacted) is True
-    CheckMarketData(marketId=pytest.MrktID_Enacted, state='Continuous')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=900,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=2500,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
+        assetId=pytest.AssetID_Enacted, liqProv=liqProvDict)
+    EndOpenAuction(pytest.MrktID_Enacted, traders)
+    # for trader in traders:
+    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
+    #     DepositAsset(partyId=trader,
+    #                  pubKey=pubKey,
+    #                  assetId=pytest.AssetID_Enacted,
+    #                  amount=100000000)
+    # evtBusTypeList = [
+    #     conftest.busEventTypeDict.get('Auction')['Val']]
+    # ebus = await conftest.events_bus_sub(
+    #     grpc_stub_trd_data, evtBusTypeList, tmout=6)
+    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
+    #                    size=5,
+    #                    price=1000,
+    #                    side='Buy',
+    #                    trader=traders[0],
+    #                    tforce='GTC')
+    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
+    #                    size=5,
+    #                    price=1000,
+    #                    side='Sell',
+    #                    trader=traders[1],
+    #                    tforce='GTC')
+    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
+    #                    size=1,
+    #                    price=900,
+    #                    side='Buy',
+    #                    trader=traders[0],
+    #                    tforce='GTC')
+    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
+    #                    size=1,
+    #                    price=2500,
+    #                    side='Sell',
+    #                    trader=traders[1],
+    #                    tforce='GTC')
+    # assert EBusCheckAuctionEnd(ebus, marketId=pytest.MrktID_Enacted) is True
+    # CheckMarketData(marketId=pytest.MrktID_Enacted, state='Continuous')
+    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
+    #                    size=1,
+    #                    price=900,
+    #                    side='Sell',
+    #                    trader=traders[1],
+    #                    tforce='GTC')
+    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
+    #                    size=1,
+    #                    price=2500,
+    #                    side='Buy',
+    #                    trader=traders[0],
+    #                    tforce='GTC')
 
 
 @pytest.mark.asyncio
@@ -138,6 +155,9 @@ async def test_UpdateNetParam_InfraFee(rp_logger,
     Update of the Network Parameter Infrastructure Fees.
     Update is voted with a single Yes vote and Enacted.
     """
+    await UpdateNetworkParam(proposer=traders[0], voter=traders[1],
+                             keyChange="market.fee.factors.infrastructureFee",
+                             valChange="0.001")
     rp_logger.info("Step1. Submit proposal for the "
                    "update of the Network Parameter")
     await UpdateNetworkParam(proposer=traders[0], voter=traders[1],
@@ -188,13 +208,13 @@ async def test_UpdateNetParam_InfraFee(rp_logger,
         sinfraFee=sinfraFee,
         sliqFee=sliqFee) is True
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    assert infrBal == sinfraFee + 4, \
+    assert infrBal == sinfraFee + 3, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infrBal,
-                                                       sinfraFee + 4)
+                                                       sinfraFee + 3)
     CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
                        acctype='Liquidity',
                        asset=pytest.AssetID_Enacted,
-                       balance=sliqFee + 1020)
+                       balance=0)
     await UpdateNetworkParam(proposer=traders[0], voter=traders[1],
                              keyChange="market.fee.factors.infrastructureFee",
                              valChange="0.001")

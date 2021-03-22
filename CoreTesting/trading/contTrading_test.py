@@ -79,18 +79,7 @@ async def setup_AccountsMarketAsset(
         EndOpenAuction,
         NewAsset, Vote_Registered_Proposal,
         CheckFinalProposalState, EBusCheckAuctionEnd):
-    # global infraFeeAccBal
-    # global liqFeeAccBal
     global transferStrm
-    # infraFeeAccBal = 0
-    # liqFeeAccBal = 0
-    # for trader in traders[:3]:
-    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
-    #     DepositAsset(partyId=trader,
-    #                  pubKey=pubKey,
-    #                  assetId='VOTE',
-    #                  amount=1000)
-    #     print(trader, "- ", pubKey)
     tradersDict = {}
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -100,17 +89,6 @@ async def setup_AccountsMarketAsset(
                  amount=1000)
     # ENACTED Asset
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
-
-    # Enacted Market
-    pytest.MrktID_Enacted = await NewMarket(
-        proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted)
-    # Enacted Market 1
-    pytest.MrktID_1_Enacted = await NewMarket(
-        proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted)
-    (pytest.Mfee, pytest.Lfee, pytest.Ifee) = \
-        GetFeeFactorForMarket(pytest.MrktID_Enacted)
     for trader in traders:
         if trader not in tradersDict:
             pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -118,15 +96,33 @@ async def setup_AccountsMarketAsset(
     DepositAsset(tDict=tradersDict,
                  assetId=pytest.AssetID_Enacted,
                  amount=10000000)
-    # for trader in traders:
-    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
-    #     conftest.walletsPubKeys[trader] = pubKey
-    #     DepositAsset(partyId=trader,
-    #                  pubKey=pubKey,
-    #                  assetId=pytest.AssetID_Enacted,
-    #                  amount=10000000)
-    #     print(trader, "- ", pubKey)
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    conftest.walletsPubKeys[ruser] = pubKey
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=1000000)
+    liqProvDict = dict()
+    liqProvDict['provider'] = ruser
+    liqProvDict['commitment'] = 2000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -10],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 10],
+                            ]
+
+    # Enacted Market
+    pytest.MrktID_Enacted = await NewMarket(
+        proposer=traders[1], voter=traders[2],
+        assetId=pytest.AssetID_Enacted, liqProv=liqProvDict)
     EndOpenAuction(pytest.MrktID_Enacted, traders)
+    # Enacted Market 1
+    pytest.MrktID_1_Enacted = await NewMarket(
+        proposer=traders[1], voter=traders[2],
+        assetId=pytest.AssetID_Enacted, liqProv=liqProvDict)
+    (pytest.Mfee, pytest.Lfee, pytest.Ifee) = \
+        GetFeeFactorForMarket(pytest.MrktID_Enacted)
     EndOpenAuction(pytest.MrktID_1_Enacted, traders)
     pubKey = wallet_create_auth(users[0], conftest.good_pass)
     conftest.walletsPubKeys[users[0]] = pubKey
@@ -239,7 +235,7 @@ async def test_CheckFeesAggressiveSell(grpc_stub_trd_data,
     CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
                        acctype='Liquidity',
                        asset=pytest.AssetID_Enacted,
-                       balance=liqFeeAccBal)
+                       balance='0')
     new_oi = GetMarketData(pytest.MrktID_Enacted, 'openInterest')
     assert new_oi == oi + 6, 'OpenInterest mismatch'
     assert 110000 == GetMarketData(pytest.MrktID_Enacted, 'markPrice')
@@ -310,7 +306,7 @@ async def test_CheckFeesAggressiveBuy(grpc_stub_trd_data,
     CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
                        acctype='Liquidity',
                        asset=pytest.AssetID_Enacted,
-                       balance=liqFeeAccBal)
+                       balance='0')
     new_oi = GetMarketData(pytest.MrktID_Enacted, 'openInterest')
     assert new_oi == oi + 4, 'OpenInterest mismatch'
     assert 120000 == GetMarketData(pytest.MrktID_Enacted, 'markPrice')
@@ -375,13 +371,13 @@ async def test_FillGTC_ToGTC(grpc_stub_trd_data, CheckOrderOnStream,
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
     assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
-    CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
-                       acctype='Liquidity',
-                       asset=pytest.AssetID_Enacted,
-                       balance=liqFeeAccBal)
     new_oi = GetMarketData(pytest.MrktID_Enacted, 'openInterest')
     assert new_oi == oi + 9, 'OpenInterest mismatch'
     assert 1000 == GetMarketData(pytest.MrktID_Enacted, 'markPrice')
+    CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
+                       acctype='Liquidity',
+                       asset=pytest.AssetID_Enacted,
+                       balance='0')
     # CheckMarketData(marketId=pytest.MrktID_Enacted,
     #                 markPrice=100,
     #                 openInterest=34)
@@ -447,7 +443,7 @@ async def test_FillGTT_ToGTT(CheckTrade, grpc_stub_trd_data,
     CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
                        acctype='Liquidity',
                        asset=pytest.AssetID_Enacted,
-                       balance=liqFeeAccBal)
+                       balance='0')
     new_oi = GetMarketData(pytest.MrktID_Enacted, 'openInterest')
     assert new_oi == oi + 30, 'OpenInterest mismatch'
     assert 1200 == GetMarketData(pytest.MrktID_Enacted, 'markPrice')
@@ -515,7 +511,7 @@ async def test_TradeGTC_ToIOC(grpc_stub_trd_data,
     CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
                        acctype='Liquidity',
                        asset=pytest.AssetID_Enacted,
-                       balance=liqFeeAccBal)
+                       balance='0')
     new_oi = GetMarketData(pytest.MrktID_Enacted, 'openInterest')
     assert new_oi == oi + 20, 'OpenInterest mismatch'
     assert 1400 == GetMarketData(pytest.MrktID_Enacted, 'markPrice')
@@ -578,7 +574,7 @@ async def test_TradeGTC_ToFOK(grpc_stub_trd_data,
     CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
                        acctype='Liquidity',
                        asset=pytest.AssetID_Enacted,
-                       balance=liqFeeAccBal)
+                       balance='0')
     new_oi = GetMarketData(pytest.MrktID_Enacted, 'openInterest')
     assert new_oi == oi + 25, 'OpenInterest mismatch'
     assert 1500 == GetMarketData(pytest.MrktID_Enacted, 'markPrice')
@@ -1330,7 +1326,7 @@ async def test_FullyFillPosFees(grpc_stub_trd_data,
     CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
                        acctype='Liquidity',
                        asset=pytest.AssetID_Enacted,
-                       balance=liqFeeAccBal)
+                       balance='0')
     new_oi = GetMarketData(pytest.MrktID_Enacted, 'openInterest')
     print(new_oi)
     assert new_oi == oi + 38, 'OpenInterest mismatch'

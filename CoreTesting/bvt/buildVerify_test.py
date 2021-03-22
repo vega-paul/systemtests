@@ -302,9 +302,9 @@ async def test_CheckFeesAggressiveSell(
                       conftest.busEventTypeDict.get('Trade')['Val'],
                       conftest.busEventTypeDict.get('Account')['Val']]
     infraFeeAccBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    liqFeeAccBal = GetMarketAcctBal(marketId=pytest.MarketID_Enacted,
-                                    acctype='Liquidity',
-                                    asset=pytest.AssetID_Enacted)
+    # liqFeeAccBal = GetMarketAcctBal(marketId=pytest.MarketID_Enacted,
+    #                                 acctype='Liquidity',
+    #                                 asset=pytest.AssetID_Enacted)
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=15)
     rp_logger.info("Step1. Place Limit Buy order 5@100000 on the "

@@ -221,8 +221,9 @@ async def test_OpenAuctionLP(
         allevts,
         fromAcct=pubKey,
         toAcct=pubKey)
-    lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'], 630)]
+    lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'], 21)]
     txfrFList = [x in txfrList for x in lfeedistList]
+
     assert any(txfrFList)
     time.sleep(2)
     assert GetPartyAccountBal(
@@ -231,7 +232,7 @@ async def test_OpenAuctionLP(
     assert GetPartyAccountBal(
         ruser, 'General', pytest.AssetID_Enacted) == '49589503'
     assert GetPartyAccountBal(
-        ruser, 'Margin', pytest.AssetID_Enacted) == '211236'
+        ruser, 'Margin', pytest.AssetID_Enacted) == '210627'
 
 
 @pytest.mark.asyncio
@@ -319,7 +320,8 @@ async def test_TradeLPOrder(
         allevts,
         fromAcct=pubKey,
         toAcct=pubKey)
-    lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'], 1218)]
+    print(txfrList)
+    lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'], 41)]
     txfrFList = [x in txfrList for x in lfeedistList]
     assert any(txfrFList)
     # time.sleep(2)
@@ -413,7 +415,8 @@ async def test_OpenAuctLPGFA(
         allevts,
         fromAcct=pubKey,
         toAcct=pubKey)
-    lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'], 631),
+    print(txfrList)
+    lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'], 22),
                     (conftest.txferTypeDict.get('LiqDistFee')['Name'], 314),
                     (conftest.txferTypeDict.get('LiqDistFee')['Name'], 317),
                     ]
@@ -426,7 +429,7 @@ async def test_OpenAuctLPGFA(
     assert GetPartyAccountBal(
         ruser, 'General', pytest.AssetID_Enacted) == '49633826'
     assert GetPartyAccountBal(
-        ruser, 'Margin', pytest.AssetID_Enacted) == '166825'
+        ruser, 'Margin', pytest.AssetID_Enacted) == '166216'
 
 
 @pytest.mark.asyncio
@@ -625,9 +628,7 @@ async def test_ContLPPegged(
         liqProv=liqProvDict)
     EndOpenAuction(newMarketId, traders, openBook=True)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    print(lp)
     lpdict_init = GetLPResponseData(lp)
-    print(lpdict_init)
     Pegged_Order_Submit(market=newMarketId,
                         size=50,
                         side='Buy',
@@ -640,9 +641,7 @@ async def test_ContLPPegged(
     # print(allevts)
     time.sleep(5)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    print(lp)
     lpdict = GetLPResponseData(lp)
-    print(lpdict)
     assert '' not in lpdict.get('sells')
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
            lpdict.get('status')
@@ -716,20 +715,11 @@ async def test_LPOpenAuctThenCont(
                        tforce='GFN')
     bshape = [[10, 'bestBidPrice', -20]]
     sshape = [[5, 'bestOfferPrice', 30]]
-    evtBusTypeList = [
-        conftest.busEventTypeDict.get(
-            'LiqProvision')['Val']]
-    ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=15)
     ProvideLiquidity(marketId=newMarketId, trader=ruser,
                      commitment=200000, fee='0.01', buyshape=bshape,
                      sellshape=sshape)
-    allevts = EBusGetAllEvents(ebus)
-    print(allevts)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    print(lp)
     lpdict = GetLPResponseData(lp)
-    print(lpdict)
     assert '' not in lpdict.get('sells')
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
            lpdict.get('status')
@@ -1637,7 +1627,7 @@ async def test_ZeroFee(
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
            lpdict.get('status')
     assert GetPartyAccountBal(
-        ruser, 'Margin', pytest.AssetID_Enacted) == '116967'
+        ruser, 'Margin', pytest.AssetID_Enacted) == '116336'
     assert GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted) == '150000'
     bsList = ['buys', 'sells']
@@ -2365,7 +2355,7 @@ async def test_LPInValidThenValid(
     print(lp)
     lpdict = GetLPResponseData(lp)
     assert GetPartyAccountBal(
-        ruser, 'Margin', pytest.AssetID_Enacted) == '525608'
+        ruser, 'Margin', pytest.AssetID_Enacted) == '524960'
     assert GetPartyAccountBal(
         ruser, 'General', pytest.AssetID_Enacted) == '4275233'
     assert GetPartyAccountBal(
@@ -2440,7 +2430,7 @@ async def test_LPValidThenInvalid(
     # check LP is still active, commitment etc.
     lpdict = GetLPResponseData(lp)
     assert GetPartyAccountBal(
-        ruser, 'Margin', pytest.AssetID_Enacted) == '114901'
+        ruser, 'Margin', pytest.AssetID_Enacted) == '113986'
     assert GetPartyAccountBal(
         ruser, 'General', pytest.AssetID_Enacted) == '736072'
     assert GetPartyAccountBal(
@@ -3173,7 +3163,7 @@ async def test_OnlyMidPriceProbTrad(
         marketId=newMarketId) == '200000'
     time.sleep(3)
     assert GetPartyAccountBal(
-        ruser, 'Margin', pytest.AssetID_Enacted) == '1917756'
+        ruser, 'Margin', pytest.AssetID_Enacted) == '1917452'
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     lpdict = GetLPResponseData(lp)
     assert '' in lpdict.get('sells')
@@ -3286,7 +3276,7 @@ async def test_FullProbTradingShape(
         if i > 15:
             assert False, f"Gen acc bal: {accbal}, Exp: 45348028"
     assert GetPartyAccountBal(
-        ruser, 'Margin', pytest.AssetID_Enacted) == '4452602'
+        ruser, 'Margin', pytest.AssetID_Enacted) == '4451994'
 
 
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/3199")
@@ -3943,7 +3933,7 @@ async def test_CancelPeggedDeployLP(
     assert GetPartyAccountBal(
         ruser, 'General', pytest.AssetID_Enacted) == '31126910'
     assert GetPartyAccountBal(
-        ruser, 'Margin', pytest.AssetID_Enacted) == '18673720'
+        ruser, 'Margin', pytest.AssetID_Enacted) == '18673112'
     bsList = ['buys', 'sells']
     for bs in bsList:
         for ordId in lpdict.get(bs):
@@ -4190,7 +4180,7 @@ async def test_MarketOrderFromLP(
         allevts,
         fromAcct=pubKey,
         toAcct=pubKey)
-    lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'], 318)]
+    lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'], 11)]
     txfrFList = [x in txfrList for x in lfeedistList]
     assert any(txfrFList)
     bsList = ['buys', 'sells']

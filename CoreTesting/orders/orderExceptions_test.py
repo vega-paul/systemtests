@@ -35,13 +35,6 @@ async def createWallets_topUpAccounts(
         DepositAsset, Limit_Order_Submit,
         EndOpenAuction,
         CheckFinalProposalState, EBusCheckAuctionEnd):
-    # for trader in traders:
-    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
-    #     DepositAsset(partyId=trader,
-    #                  pubKey=pubKey,
-    #                  assetId='VOTE',
-    #                  amount=1000)
-    #     print(trader, "- ", pubKey)
     tradersDict = {}
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -79,13 +72,11 @@ async def createWallets_topUpAccounts(
         proposer=traders[0], voter=traders[1],
         assetId=pytest.AssetID_Enacted, enactTimeOffset=20,
         state='Passed', liqProv=liqProvDict)
+    EndOpenAuction(pytest.MrktID_Enacted, traders)
     pytest.MrktID_1_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, enactTimeOffset=20,
         state='Passed', liqProv=liqProvDict)
-    # for trader in traders:
-    #     print(trader, conftest.walletsPubKeys[trader])
-    EndOpenAuction(pytest.MrktID_Enacted, traders)
     EndOpenAuction(pytest.MrktID_1_Enacted, traders)
 
 
