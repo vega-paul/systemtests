@@ -92,6 +92,355 @@ async def createWallets_topUpAccounts(
         binascii.hexlify(os.urandom(32)).decode('utf-8')
 
 
+def test_CancelStoppedIOC(CheckOrderOnStream, Market_Order_Submit,
+                          Cancel_Order, Get_Order_ById):
+    """
+    User Submits a IOC order that is not Filled.
+    User is unable to Cancel Stopped order.
+    """
+    ord_ref = Market_Order_Submit(market=pytest.MrktID_Enacted, size=100,
+                                  side='Buy',
+                                  trader=traders[0],
+                                  tforce='IOC')
+    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                               trader=traders[0],
+                               ordRef=ord_ref,
+                               size=100,
+                               status='Stopped',
+                               tforce='IOC',
+                               ordtype='Market')
+    time.sleep(2)
+    Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[0],
+                 orderId=ordId)
+    response = Get_Order_ById(ordId)
+    assert response.get('status') == conftest.statusDict['Stopped']['Name']
+
+
+@pytest.mark.parametrize(
+    'order_param',
+    (
+            [28, 'Buy', traders[2], 'GTC',
+             'bestBidPrice', -100, 'bestStaticBidPrice'],
+    ),
+    indirect=True
+)
+@pytest.mark.asyncio
+async def test_CancelFullyFilledPeggedOrder(
+        rp_logger, grpc_stub_trd_data, CheckOrderOnStream,
+        Limit_Order_Submit, Pegged_Order_Submit,
+        AssertMarkPrice, EBusGetAllEvents, GetMarketData,
+        order_param, Cancel_Order, Get_Order_ById):
+    """
+    Pegged Orders are FullyFilled with normal orders.
+    Attempt to cancel Pegged Orders fails.
+    """
+    rp_logger.info("Step1. Submit Limit order that PartiallyFills with Pegged")
+    expireAt = None
+    if order_param[4] == 'GTT':
+        expireAt = 60
+    ref = GetMarketData(pytest.MrktID_Enacted, marketData=order_param[6])
+    print(ref)
+    if ref < 1000:
+        if order_param[4] == 'midPrice' or order_param[4] == 'bestBidPrice':
+            Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=10,
+                               price=1100,
+                               side=order_param[1],
+                               trader=traders[1],
+                               tforce='GTC',
+                               )
+        # Limit_Order_Submit(market=pytest.MrktID_Enacted,
+        #                    size=1,
+        #                    price=6000 - order_param[5],
+        #                    side='Sell',
+        #                    trader=traders[2],
+        #                    tforce='GTC',
+        #                    )
+        time.sleep(2)
+    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=order_param[0],
+                               side=order_param[1],
+                               trader=order_param[2],
+                               tforce=order_param[3],
+                               pegRef=order_param[4],
+                               pegOffset=order_param[5],
+                               expireInSecs=expireAt)
+    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                               trader=order_param[2],
+                               size=order_param[0],
+                               status='Active',
+                               ordRef=oref,
+                               tforce=order_param[3],
+                               ordtype='Limit',
+                               pegOrdRef=order_param[4],
+                               pegOrdOff=order_param[5])
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=10,
+                       price=900,
+                       side='Buy',
+                       trader=traders[2],
+                       tforce='GTC')
+    oref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                              size=48,
+                              price=800,
+                              side='Sell',
+                              trader=traders[3],
+                              tforce='GTC')
+
+    time.sleep(2)
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=traders[3],
+                              size=48,
+                              side='Sell',
+                              price=800,
+                              status='Filled',
+                              ordRef=oref,
+                              tforce='GTC',
+                              ordtype='Limit',
+                              ) is not None
+    Cancel_Order(market=pytest.MrktID_Enacted,
+                 trader=order_param[2], orderId=ordId)
+    time.sleep(3)
+    response = Get_Order_ById(ordId)
+    assert response.get('status') == conftest.statusDict['Filled']['Name']
+
+
+def test_CancelPartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
+                                       Cancel_Order,
+                                       ):
+    """
+    User Submits a GTT order.
+    Order is Partially Filled by another order.
+    User successfully cancels the order.
+    """
+    ord_ref = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=10,
+                                 price=10000,
+                                 side='Buy',
+                                 trader=traders[3],
+                                 tforce='GTT',
+                                 expireInSecs=120)
+    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                               trader=traders[3],
+                               size=10,
+                               price=10000, status='Active',
+                               ordRef=ord_ref,
+                               tforce='GTT',
+                               ordtype='Limit')
+    assert isinstance(ordId, str)
+    Limit_Order_Submit(market=pytest.MrktID_Enacted, size=5,
+                       price=10000, side='Sell',
+                       trader=traders[4],
+                       tforce='GTT',
+                       expireInSecs=120)
+    CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                       trader=traders[3],
+                       size=10,
+                       price=10000,
+                       status='Active',
+                       remaining=5,
+                       ordRef=ord_ref,
+                       tforce='GTT',
+                       ordtype='Limit',
+                       )
+    Cancel_Order(market=pytest.MrktID_Enacted,
+                 trader=traders[3], orderId=ordId)
+    CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                       trader=traders[3],
+                       size=10,
+                       price=10000,
+                       status='Cancelled',
+                       remaining=5,
+                       ordRef=ord_ref,
+                       tforce='GTT',
+                       ordtype='Limit',
+                       )
+
+
+def test_CancelPartiallyFilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
+                                       Market_Order_Submit, Cancel_Order,
+                                       Get_Order_ById):
+    """
+    User Submits IOC order that is PartiallyFilled.
+    User attempts to Cancel IOC order and it fails.
+    """
+    Limit_Order_Submit(market=pytest.MrktID_Enacted, size=5, price=41,
+                       side='Sell',
+                       trader=traders[2],
+                       tforce='GTC')
+
+    ord_ref = Market_Order_Submit(market=pytest.MrktID_Enacted, size=6,
+                                  side='Buy', trader=traders[3],
+                                  tforce='IOC')
+    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted, trader=traders[3],
+                               ordRef=ord_ref, size=6,
+                               status='PartiallyFilled',
+                               tforce='IOC',
+                               ordtype='Market')
+    time.sleep(2)
+    Cancel_Order(market=pytest.MrktID_Enacted,
+                 trader=traders[3], orderId=ordId)
+    time.sleep(1)
+    response = Get_Order_ById(ordId)
+    assert response.get('status') == \
+           conftest.statusDict['PartiallyFilled']['Name']
+
+
+def test_CancelPartiallyFilledGFNOrder(rp_logger, CheckOrderOnStream,
+                                       Limit_Order_Submit, Cancel_Order,
+                                       AssertMarkPrice, GetMarkPrice):
+    """
+    User submits a GFN order.
+    Order is PartiallyFilled with another order and then
+    Cancelled.
+    """
+    rp_logger.info("Step1. Submit Limit Order of type GFN")
+    ord_ref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                                 size=5,
+                                 price=11500,
+                                 side='Buy',
+                                 trader=traders[1],
+                                 tforce='GFN')
+    rp_logger.info("Step2. Check order received on stream")
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=traders[1],
+                              size=5,
+                              price=11500,
+                              status='Active',
+                              ordRef=ord_ref,
+                              tforce='GFN',
+                              ordtype='Limit') is not None
+
+    ord_ref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                                 size=25,
+                                 price=11000,
+                                 side='Sell',
+                                 trader=traders[2],
+                                 tforce='GFN')
+    rp_logger.info("Step3. Check order received on stream")
+    ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                                trader=traders[2],
+                                size=25,
+                                price=11000,
+                                remaining=20,
+                                status='Active',
+                                ordRef=ord_ref,
+                                tforce='GFN',
+                                ordtype='Limit')
+    rp_logger.info("Step4. Cancel the order")
+    Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[2],
+                 orderId=ord_id)
+    rp_logger.info("Step5. Check order is cancelled")
+    CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                       trader=traders[2],
+                       size=25,
+                       status='Cancelled',
+                       remaining=20,
+                       ordRef=ord_ref,
+                       tforce='GFN',
+                       ordtype='Limit',
+                       )
+    rp_logger.info("Step4. Check markPrice has changed")
+    AssertMarkPrice(pytest.MrktID_Enacted, '11500')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=5,
+                       price=11000,
+                       side='Buy',
+                       trader=traders[1],
+                       tforce='GFN')
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=5,
+                       price=11001,
+                       side='Sell',
+                       trader=traders[2],
+                       tforce='GFN')
+
+
+@pytest.mark.parametrize(
+    'order_param',
+    (
+            [2, 'Sell', traders[0], 'GTC',
+             'bestOfferPrice', 3000, 'bestStaticOfferPrice'],
+    ),
+    indirect=True
+)
+def test_ParkActivePeggedRefCancelled(Pegged_Order_Submit, Verify_Order,
+                                      Get_Order_ById, CheckOrderOnStream,
+                                      order_param, GetMarketData,
+                                      Limit_Order_Submit, Cancel_Order):
+    """
+    Check Active Pegged orders gets Parked when reference
+    order is Cancelled.
+    """
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=25,
+                       price=11000 + order_param[5],
+                       side='Buy',
+                       trader=traders[1],
+                       tforce='GTC',
+                       )
+    oref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                              size=30,
+                              price=25000,
+                              side='Sell',
+                              trader=traders[2],
+                              tforce='GTT',
+                              expireInSecs=60)
+    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                               trader=traders[2],
+                               size=30,
+                               side='Sell',
+                               status='Active',
+                               ordRef=oref,
+                               tforce='GTT',
+                               ordtype='Limit',
+                               )
+    expectedPrice = 25000 + order_param[5]
+
+    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
+                               size=order_param[0],
+                               side=order_param[1],
+                               trader=order_param[2],
+                               tforce=order_param[3],
+                               pegRef=order_param[4],
+                               pegOffset=order_param[5]
+                               )
+    ordId_1 = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                                 trader=order_param[2],
+                                 size=order_param[0],
+                                 side=order_param[1],
+                                 price=expectedPrice,
+                                 status='Active',
+                                 ordRef=oref,
+                                 tforce=order_param[3],
+                                 ordtype='Limit',
+                                 )
+
+    time.sleep(3)
+    Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[2],
+                 orderId=ordId)
+    time.sleep(3)
+    order = Get_Order_ById(ordId_1)
+    Verify_Order(order, marketId=pytest.MrktID_Enacted,
+                 partyId=order_param[2],
+                 size=order_param[0],
+                 side=order_param[1],
+                 price=0,
+                 status='Parked',
+                 tif=order_param[3],
+                 kind='Limit',
+                 )
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=25,
+                       price=14000,
+                       side='Sell',
+                       trader=traders[2],
+                       tforce='GTT',
+                       expireInSecs=60)
+    Cancel_Order(market=pytest.MrktID_Enacted, trader=order_param[2],
+                 orderId=ordId_1)
+    time.sleep(3)
+
+
 def test_CancelGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
                         Cancel_Order):
     """
@@ -185,35 +534,6 @@ def test_CancelCancelledOrder(CheckOrderOnStream, Limit_Order_Submit,
     time.sleep(3)
     response = Get_Order_ById(ordId)
     assert response.get('status') == conftest.statusDict['Cancelled']['Name']
-
-
-def test_CancelPartiallyFilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
-                                       Market_Order_Submit, Cancel_Order,
-                                       Get_Order_ById):
-    """
-    User Submits IOC order that is PartiallyFilled.
-    User attempts to Cancel IOC order and it fails.
-    """
-    Limit_Order_Submit(market=pytest.MrktID_Enacted, size=5, price=41,
-                       side='Sell',
-                       trader=traders[2],
-                       tforce='GTC')
-
-    ord_ref = Market_Order_Submit(market=pytest.MrktID_Enacted, size=6,
-                                  side='Buy', trader=traders[3],
-                                  tforce='IOC')
-    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted, trader=traders[3],
-                               ordRef=ord_ref, size=6,
-                               status='PartiallyFilled',
-                               tforce='IOC',
-                               ordtype='Market')
-    time.sleep(2)
-    Cancel_Order(market=pytest.MrktID_Enacted,
-                 trader=traders[3], orderId=ordId)
-    time.sleep(1)
-    response = Get_Order_ById(ordId)
-    assert response.get('status') == \
-           conftest.statusDict['PartiallyFilled']['Name']
 
 
 def test_CancelPartiallyFilledGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
@@ -398,30 +718,6 @@ def test_CancelFilledFOKOrder(Market_Order_Submit, Limit_Order_Submit,
     assert response.get('status') == conftest.statusDict['Filled']['Name']
 
 
-def test_CancelStoppedIOC(CheckOrderOnStream, Market_Order_Submit,
-                          Cancel_Order, Get_Order_ById):
-    """
-    User Submits a IOC order that is not Filled.
-    User is unable to Cancel Stopped order.
-    """
-    ord_ref = Market_Order_Submit(market=pytest.MrktID_Enacted, size=100,
-                                  side='Buy',
-                                  trader=traders[0],
-                                  tforce='IOC')
-    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                               trader=traders[0],
-                               ordRef=ord_ref,
-                               size=100,
-                               status='Stopped',
-                               tforce='IOC',
-                               ordtype='Market')
-    time.sleep(2)
-    Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[0],
-                 orderId=ordId)
-    response = Get_Order_ById(ordId)
-    assert response.get('status') == conftest.statusDict['Stopped']['Name']
-
-
 def test_CancelExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                Cancel_Order,
                                Get_Order_ById):
@@ -434,7 +730,7 @@ def test_CancelExpiredGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                                    side='Sell',
                                    trader=traders[0],
                                    tforce='GTT',
-                                   expireInSecs=4)
+                                   expireInSecs=5)
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=traders[0],
                               size=300,
@@ -538,6 +834,7 @@ def test_CancelIncorrectPartyId(Limit_Order_Submit,
     assert response.get('status') == conftest.statusDict['Active']['Name']
 
 
+@pytest.mark.skip
 def test_CheckPositionsAccountsForCancelledOrders(grpc_stub_trd_data):
     """
     Checks that the positions and
@@ -760,57 +1057,6 @@ def test_AmendCancelGTCOrder(Limit_Order_Submit, CheckOrderOnStream,
                               ordtype='Limit') is not None
 
 
-def test_CancelPartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
-                                       Cancel_Order,
-                                       ):
-    """
-    User Submits a GTT order.
-    Order is Partially Filled by another order.
-    User successfully cancels the order.
-    """
-    ord_ref = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=10,
-                                 price=10000,
-                                 side='Buy',
-                                 trader=traders[3],
-                                 tforce='GTT',
-                                 expireInSecs=120)
-    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                               trader=traders[3],
-                               size=10,
-                               price=10000, status='Active',
-                               ordRef=ord_ref,
-                               tforce='GTT',
-                               ordtype='Limit')
-    assert isinstance(ordId, str)
-    Limit_Order_Submit(market=pytest.MrktID_Enacted, size=5,
-                       price=10000, side='Sell',
-                       trader=traders[4],
-                       tforce='GTT',
-                       expireInSecs=120)
-    CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                       trader=traders[3],
-                       size=10,
-                       price=10000,
-                       status='Active',
-                       remaining=5,
-                       ordRef=ord_ref,
-                       tforce='GTT',
-                       ordtype='Limit',
-                       )
-    Cancel_Order(market=pytest.MrktID_Enacted,
-                 trader=traders[3], orderId=ordId)
-    CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                       trader=traders[3],
-                       size=10,
-                       price=10000,
-                       status='Cancelled',
-                       remaining=5,
-                       ordRef=ord_ref,
-                       tforce='GTT',
-                       ordtype='Limit',
-                       )
-
-
 @pytest.mark.parametrize(
     'order_param',
     ([[19, 10, 'Buy', traders[-1], 'GTC',
@@ -935,76 +1181,6 @@ def test_CancelAllPartyMultiMarkets(
     for i in range(0, len(jsons['orders'])):
         assert jsons['orders'][i]['status'] == conftest.statusDict.get(
             'Cancelled')['Name'], jsons['orders'][i]['id']
-
-
-def test_CancelPartiallyFilledGFNOrder(rp_logger, CheckOrderOnStream,
-                                       Limit_Order_Submit, Cancel_Order,
-                                       AssertMarkPrice, GetMarkPrice):
-    """
-    User submits a GFN order.
-    Order is PartiallyFilled with another order and then
-    Cancelled.
-    """
-    rp_logger.info("Step1. Submit Limit Order of type GFN")
-    ord_ref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                                 size=5,
-                                 price=11500,
-                                 side='Buy',
-                                 trader=traders[1],
-                                 tforce='GFN')
-    rp_logger.info("Step2. Check order received on stream")
-    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                              trader=traders[1],
-                              size=5,
-                              price=11500,
-                              status='Active',
-                              ordRef=ord_ref,
-                              tforce='GFN',
-                              ordtype='Limit') is not None
-
-    ord_ref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                                 size=25,
-                                 price=11000,
-                                 side='Sell',
-                                 trader=traders[2],
-                                 tforce='GFN')
-    rp_logger.info("Step3. Check order received on stream")
-    ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                                trader=traders[2],
-                                size=25,
-                                price=11000,
-                                remaining=20,
-                                status='Active',
-                                ordRef=ord_ref,
-                                tforce='GFN',
-                                ordtype='Limit')
-    rp_logger.info("Step4. Cancel the order")
-    Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[2],
-                 orderId=ord_id)
-    rp_logger.info("Step5. Check order is cancelled")
-    CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                       trader=traders[2],
-                       size=25,
-                       status='Cancelled',
-                       remaining=20,
-                       ordRef=ord_ref,
-                       tforce='GFN',
-                       ordtype='Limit',
-                       )
-    rp_logger.info("Step4. Check markPrice has changed")
-    AssertMarkPrice(pytest.MrktID_Enacted, '11500')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=5,
-                       price=11000,
-                       side='Buy',
-                       trader=traders[1],
-                       tforce='GFN')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=5,
-                       price=11001,
-                       side='Sell',
-                       trader=traders[2],
-                       tforce='GFN')
 
 
 @pytest.mark.parametrize(
@@ -1227,7 +1403,7 @@ def test_CancelRejectMarketOrd_InsufficientFees(
                  kind='Market')
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/3231")
+# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/3231")
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-3], 'GTC', 'bestBidPrice',
      -20, 'bestStaticBidPrice',
@@ -1273,7 +1449,7 @@ def test_CancelMultiParkedPeggedForTrader(
             f"Order: {jsons['orders'][i]}" # noqa E131
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/3231")
+# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/3231")
 @pytest.mark.parametrize("order_param", [
     (1, 'Buy', traders[-3], 'GTC', 'bestBidPrice',
      -20, 'bestStaticBidPrice',
@@ -1358,82 +1534,6 @@ def test_CancelMultiActivePeggedForTrader(
 @pytest.mark.parametrize(
     'order_param',
     (
-            [2, 'Sell', traders[0], 'GTC',
-             'bestOfferPrice', 3000, 'bestStaticOfferPrice'],
-    ),
-    indirect=True
-)
-def test_ParkActivePeggedRefCancelled(Pegged_Order_Submit, Verify_Order,
-                                      Get_Order_ById, CheckOrderOnStream,
-                                      order_param, GetMarketData,
-                                      Limit_Order_Submit, Cancel_Order):
-    """
-    Check Active Pegged orders gets Parked when reference
-    order is Cancelled.
-    """
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=25,
-                       price=11000 + order_param[5],
-                       side='Buy',
-                       trader=traders[1],
-                       tforce='GTC',
-                       )
-    oref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                              size=30,
-                              price=25000,
-                              side='Sell',
-                              trader=traders[2],
-                              tforce='GTT',
-                              expireInSecs=60)
-    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                               trader=traders[2],
-                               size=30,
-                               side='Sell',
-                               status='Active',
-                               ordRef=oref,
-                               tforce='GTT',
-                               ordtype='Limit',
-                               )
-    expectedPrice = 25000 + order_param[5]
-
-    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
-                               size=order_param[0],
-                               side=order_param[1],
-                               trader=order_param[2],
-                               tforce=order_param[3],
-                               pegRef=order_param[4],
-                               pegOffset=order_param[5]
-                               )
-    ordId_1 = CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                                 trader=order_param[2],
-                                 size=order_param[0],
-                                 side=order_param[1],
-                                 price=expectedPrice,
-                                 status='Active',
-                                 ordRef=oref,
-                                 tforce=order_param[3],
-                                 ordtype='Limit',
-                                 )
-
-    time.sleep(3)
-    Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[2],
-                 orderId=ordId)
-    time.sleep(3)
-    order = Get_Order_ById(ordId_1)
-    Verify_Order(order, marketId=pytest.MrktID_Enacted,
-                 partyId=order_param[2],
-                 size=order_param[0],
-                 side=order_param[1],
-                 price=0,
-                 status='Parked',
-                 tif=order_param[3],
-                 kind='Limit',
-                 )
-
-
-@pytest.mark.parametrize(
-    'order_param',
-    (
             [20, 'Sell', traders[0], 'GTC',
              'bestOfferPrice', 3000, 'bestStaticOfferPrice', 'Active'],
             [20, 'Buy', traders[1], 'GTC',
@@ -1503,94 +1603,6 @@ def test_CancelCancelledPegged(CheckOrderOnStream, Pegged_Order_Submit,
     time.sleep(3)
     response = Get_Order_ById(ordId)
     assert response.get('status') == conftest.statusDict['Cancelled']['Name']
-
-
-@pytest.mark.parametrize(
-    'order_param',
-    (
-            [28, 'Buy', traders[2], 'GTC',
-             'bestBidPrice', -100, 'bestStaticBidPrice'],
-    ),
-    indirect=True
-)
-@pytest.mark.asyncio
-async def test_CancelFullyFilledPeggedOrder(
-        rp_logger, grpc_stub_trd_data, CheckOrderOnStream,
-        Limit_Order_Submit, Pegged_Order_Submit,
-        AssertMarkPrice, EBusGetAllEvents, GetMarketData,
-        order_param, Cancel_Order, Get_Order_ById):
-    """
-    Pegged Orders are FullyFilled with normal orders.
-    Attempt to cancel Pegged Orders fails.
-    """
-    rp_logger.info("Step1. Submit Limit order that PartiallyFills with Pegged")
-    expireAt = None
-    if order_param[4] == 'GTT':
-        expireAt = 60
-    ref = GetMarketData(pytest.MrktID_Enacted, marketData=order_param[6])
-    if ref < 20:
-        if order_param[4] == 'midPrice' or order_param[4] == 'bestBidPrice':
-            Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                               size=10,
-                               price=1100,
-                               side=order_param[1],
-                               trader=traders[1],
-                               tforce='GTC',
-                               )
-        Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                           size=20,
-                           price=6000 - order_param[5],
-                           side='Sell',
-                           trader=traders[2],
-                           tforce='GTC',
-                           )
-        time.sleep(2)
-    oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
-                               size=order_param[0],
-                               side=order_param[1],
-                               trader=order_param[2],
-                               tforce=order_param[3],
-                               pegRef=order_param[4],
-                               pegOffset=order_param[5],
-                               expireInSecs=expireAt)
-    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                               trader=order_param[2],
-                               size=order_param[0],
-                               status='Active',
-                               ordRef=oref,
-                               tforce=order_param[3],
-                               ordtype='Limit',
-                               pegOrdRef=order_param[4],
-                               pegOrdOff=order_param[5])
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=10,
-                       price=900,
-                       side='Buy',
-                       trader=traders[2],
-                       tforce='GTC')
-    oref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                              size=48,
-                              price=800,
-                              side='Sell',
-                              trader=traders[3],
-                              tforce='GTC')
-
-    time.sleep(2)
-    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                              trader=traders[3],
-                              size=48,
-                              side='Sell',
-                              price=800,
-                              status='Filled',
-                              ordRef=oref,
-                              tforce='GTC',
-                              ordtype='Limit',
-                              ) is not None
-    Cancel_Order(market=pytest.MrktID_Enacted,
-                 trader=order_param[2], orderId=ordId)
-    time.sleep(3)
-    response = Get_Order_ById(ordId)
-    assert response.get('status') == conftest.statusDict['Filled']['Name']
 
 
 def test_CancelPartyMarketNoOrders(
