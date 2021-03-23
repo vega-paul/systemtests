@@ -1847,7 +1847,6 @@ async def test_MultiTraderLPDiffFees(
     time.sleep(5)
     # print(allevts)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    print(lp)
     lpdict = GetLPResponseData(lp)
     bsList = ['buys', 'sells']
     for bs in bsList:
@@ -1861,7 +1860,6 @@ async def test_MultiTraderLPDiffFees(
     assert GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted) == '80000'
     lp = GetLiqProvOrders(partyId=ruser_1, marketId=newMarketId)
-    print(lp)
     lpdict = GetLPResponseData(lp)
     bsList = ['buys', 'sells']
     for bs in bsList:
@@ -2458,7 +2456,7 @@ async def test_CloseOutLPWithLimitTrades(
         CheckNetworkOrder, DepositAsset, GetLiqProvOrders):
     """
     Trader has been closed out shortly after
-    providing Liquidity during Cont. Trading.
+    providing Liquidity during Cont.Trading.
     by placing Limit Orders.
     """
     ruser_1 = conftest.stringRand(10)
@@ -2604,7 +2602,6 @@ async def test_CloseOutLPWithLimitTrades(
         if i > 15:
             assert False, f"Bond acc bal: {accbal}, Exp: 1000"
     lp = GetLiqProvOrders(partyId=ruser_2, marketId=marketId)
-    print(lp)
     lpdict = GetLPResponseData(lp)
     assert '' not in lpdict.get('sells')
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
