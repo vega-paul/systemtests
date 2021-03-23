@@ -990,26 +990,20 @@ def test_FilledIOCOrder(rp_logger, CheckOrderOnStream, Limit_Order_Submit,
     User submits IOC Market order which is matched
     immediately with 2 other orders. Order is immediately Filled.
     """
-    # rp_logger.info("Step1. Submit Limit Buy GTC order")
-    # Limit_Order_Submit(market=pytest.MarketID_Enacted, size=5,
-    #                    price=180,
-    #                    side='Buy',
-    #                    trader=traders[1],
-    #                    tforce='GTC')
-    rp_logger.info("Step2. Submit Market Sell IOC order")
+    rp_logger.info("Step1. Submit Market Sell IOC order")
     ord_ref = Limit_Order_Submit(market=pytest.MarketID_Enacted,
                                  size=1,
                                  price=3000, side='Sell',
                                  trader=traders[2],
                                  tforce='IOC')
-    rp_logger.info("Step3. Check IOC order is Filled")
+    rp_logger.info("Step2. Check IOC order is Filled")
     ordId = CheckOrderOnStream(market=pytest.MarketID_Enacted,
                                trader=traders[2],
                                status='Filled',
                                tforce='IOC',
                                ordtype='Limit',
                                ordRef=ord_ref, size=1)
-    rp_logger.info("Step4. Check IOC order has traded")
+    rp_logger.info("Step3. Check IOC order has traded")
     time.sleep(2)
     assert CheckTradeByOrderId(
         direction='sell',
