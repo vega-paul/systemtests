@@ -21,7 +21,7 @@ def CheckSubMarginLevels():
                            collRelLev=None):
         for lev in marglevs:
             initm = maintm = srchlev = collev = False
-            print(lev)
+            # print(lev)
             if lev.margin_levels.asset == asset:
                 if initMargin:
                     if int(lev.margin_levels.initial_margin) == initMargin:
@@ -952,7 +952,7 @@ def GetTxfrBalListFromEBus():
                            fromAcct=None, toAcct=None):
         balList = []
         txfrEvtsList = [x for x in eventsList if x.type ==
-                        events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES]
+                        conftest.busEventTypeDict.get('Txfer')['Val']]
         if txfrEvtsList:
             for i in range(0, len(txfrEvtsList)):
                 for j in range(

@@ -3571,10 +3571,8 @@ async def test_BondSlashP(
         horizon=[5, 10], probability=[0.95, 0.99], auctExt=[6, 8],
         liqProv=liqProvDict)
 
-    bshp = [[2, 'bestBidPrice', -3],
-            [7, 'midPrice', -2]]
-    sshp = [[13, 'bestOfferPrice', 5],
-            [5, 'midPrice', 5]]
+    bshp = [[2, 'bestBidPrice', -3]]
+    sshp = [[13, 'bestOfferPrice', 6]]
     fees = ['0.01', '0.02', '0.03', '0']
     commitments = [10000, 100000, 40000, 50000]
     for party in parties[1:]:
@@ -4186,3 +4184,296 @@ async def test_MarketOrderFromLP(
             response = Get_Order_ById(ordId)
             assert response.get('status') == \
                    conftest.statusDict['Active']['Name']
+
+
+@pytest.mark.many
+@pytest.mark.asyncio
+async def test_LPFeeFactorFromMany(
+        grpc_stub_trd_data, Get_Order_ById,
+        CheckOrderOnStream, DepositAsset,
+        Limit_Order_Submit, EBusGetAllEvents,
+        NewMarket, GetMarkPrice, GetMarketData, WithdrawAsset,
+        CheckMarketData, GetLPResponseData, FindTradeInEventBus,
+        EndOpenAuction, wallet_create_auth, GetFeeFactorForMarket,
+        ProvideLiquidity, GetLiqProvOrders, GetPartyAccountBal
+):
+    """
+    Three traders provide liquidity for the same market
+    during an Opening Auction. They all supply
+    different fees.Fee that meets the target stake is used
+    for trading. As the targetStake moves LP is unable
+    to withdraw stake that would fall below the target stake.
+    """
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    conftest.walletsPubKeys[ruser] = pubKey
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=100000)
+    ruser_1 = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_1] = pubKey
+    DepositAsset(partyId=ruser_1,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=50000000)
+    ruser_2 = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_2, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_2] = pubKey
+    DepositAsset(partyId=ruser_2,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=50000000)
+    liqProvDict = dict()
+    liqProvDict['provider'] = ruser
+    liqProvDict['commitment'] = 20000
+    liqProvDict['fee'] = '0.05'
+    liqProvDict['bshape'] = [[10, 'bestBidPrice', -5],
+                             ]
+    liqProvDict['shape'] = [[10, 'bestOfferPrice', 5],
+                            ]
+    newMarketId = await NewMarket(
+        proposer=traders[2], voter=traders[2],
+        assetId=pytest.AssetID_Enacted, sgm=20.0,
+        state='Passed',
+        liqProv=liqProvDict)
+    bshape = [[10, 'bestBidPrice', -10],
+              ]
+    sshape = [[10, 'bestOfferPrice', 20],
+              ]
+    ProvideLiquidity(marketId=newMarketId, trader=ruser_1,
+                     commitment=20000, fee='0.04', buyshape=bshape,
+                     sellshape=sshape)
+    bshape = [[10, 'bestBidPrice', -10],
+              ]
+    sshape = [[10, 'bestOfferPrice', 20],
+              ]
+    ProvideLiquidity(marketId=newMarketId, trader=ruser_2,
+                     commitment=15000, fee='0.3', buyshape=bshape,
+                     sellshape=sshape)
+    EndOpenAuction(newMarketId, traders, openBook=True)
+    (Mfee, Lfee, Ifee) = GetFeeFactorForMarket(
+        newMarketId)
+    assert Lfee == 0.05, "Expected Liq. fee. factor of 0.3"
+    evtBusTypeList = [
+        conftest.busEventTypeDict.get('Trade')['Val'],
+        conftest.busEventTypeDict.get('Txfer')['Val']]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=7)
+    Limit_Order_Submit(market=newMarketId,
+                       size=5,
+                       price=1050,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC',
+                       )
+    ord_ref = Limit_Order_Submit(market=newMarketId,
+                                 size=5,
+                                 price=1040,
+                                 side='Sell',
+                                 trader=traders[1],
+                                 tforce='GTC',
+                                 )
+    ord_id = CheckOrderOnStream(market=newMarketId,
+                                trader=traders[1],
+                                size=5,
+                                price=1040, status='Filled',
+                                ordRef=ord_ref,
+                                tforce='GTC',
+                                ordtype='Limit')
+    allEvents = EBusGetAllEvents(ebus)
+    assert FindTradeInEventBus(
+        allEvents, sOrdId=ord_id, buyer=traders[0],
+        seller=traders[1],
+        price=1050, size=5, sliqFee=263)
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=7)
+    Limit_Order_Submit(market=newMarketId,
+                       size=5,
+                       price=1070,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC',
+                       )
+    ord_ref = Limit_Order_Submit(market=newMarketId,
+                                 size=5,
+                                 price=1060,
+                                 side='Sell',
+                                 trader=traders[1],
+                                 tforce='GTC',
+                                 )
+    ord_id_1 = CheckOrderOnStream(market=newMarketId,
+                                  trader=traders[1],
+                                  size=5,
+                                  price=1060, status='Filled',
+                                  ordRef=ord_ref,
+                                  tforce='GTC',
+                                  ordtype='Limit')
+    allEvents = EBusGetAllEvents(ebus)
+    assert FindTradeInEventBus(
+        allEvents, sOrdId=ord_id_1, buyer=traders[0],
+        seller=traders[1],
+        price=1070, size=5, sliqFee=1605)
+    # time.sleep(5)
+    # print(allEvents)
+    ProvideLiquidity(marketId=newMarketId, trader=ruser,
+                     commitment=1000, fee='0.15', buyshape=bshape,
+                     sellshape=sshape)
+    time.sleep(3)
+    (Mfee, Lfee, Ifee) = GetFeeFactorForMarket(
+        newMarketId)
+    assert Lfee == 0.3, "Expected Liq. fee. factor of 0.3"
+    CheckMarketData(marketId=newMarketId, sstake='55000')
+    ProvideLiquidity(marketId=newMarketId, trader=ruser_2,
+                     commitment=50000, fee='0.20', buyshape=bshape,
+                     sellshape=sshape)
+    time.sleep(3)
+    (Mfee, Lfee, Ifee) = GetFeeFactorForMarket(
+        newMarketId)
+    assert Lfee == 0.2, "Expected Liq. fee. factor of 0.2"
+    CheckMarketData(marketId=newMarketId, sstake='90000')
+    lpPartyList = GetMarketData(newMarketId, 'liqProviderParties')
+    print(lpPartyList)
+    assert len(lpPartyList) == 3, \
+        f"Expected 3 LP parties for market:{newMarketId}"
+    # # accbal = int(GetPartyAccountBal(
+    # #     ruser, 'General', pytest.AssetID_Enacted))
+    # # WithdrawAsset(trader=ruser,
+    # #               assetId=pytest.AssetID_Enacted,
+    # #               amount=accbal)
+    # ebus = await conftest.events_bus_sub(
+    #     grpc_stub_trd_data, evtBusTypeList, tmout=25)
+    # for i in range(10):
+    #     Limit_Order_Submit(market=newMarketId,
+    #                        size=5,
+    #                        price=1090 + i,
+    #                        side='Buy',
+    #                        trader=ruser,
+    #                        tforce='GTC',
+    #                        )
+    #     ord_ref = Limit_Order_Submit(market=newMarketId,
+    #                                  size=5,
+    #                                  price=1080 + i,
+    #                                  side='Sell',
+    #                                  trader=traders[1],
+    #                                  tforce='GTC',
+    #                                  )
+    #     # ord_id_1 = CheckOrderOnStream(market=newMarketId,
+    #     #                               trader=traders[1],
+    #     #                               size=5,
+    #     #                               price=1080 + i, status='Filled',
+    #     #                               ordRef=ord_ref,
+    #     #                               tforce='GTC',
+    #     #                               ordtype='Limit')
+    # allEvents = EBusGetAllEvents(ebus)
+    # print(allEvents)
+    # print(conftest.walletsPubKeys[ruser])
+    # lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
+    # lpdict = GetLPResponseData(lp)
+    # bsList = ['buys', 'sells']
+    # for bs in bsList:
+    #     for ordId in lpdict.get(bs):
+    #         if ordId != '':
+    #             response = Get_Order_ById(ordId)
+    #             assert response.get('status') == \
+    #                    conftest.statusDict['Active']['Name']
+    # assert conftest.liqProvisionDict.get('Active')['Name'] in \
+    #        lpdict.get('status')
+    # assert GetPartyAccountBal(
+    #     ruser, 'Bond', pytest.AssetID_Enacted) == '80000'
+    # lp = GetLiqProvOrders(partyId=ruser_1, marketId=newMarketId)
+    # lpdict = GetLPResponseData(lp)
+    # bsList = ['buys', 'sells']
+    # for bs in bsList:
+    #     for ordId in lpdict.get(bs):
+    #         if ordId != '':
+    #             response = Get_Order_ById(ordId)
+    #             assert response.get('status') == \
+    #                    conftest.statusDict['Active']['Name']
+    # assert conftest.liqProvisionDict.get('Active')['Name'] in \
+    #        lpdict.get('status')
+    # assert GetPartyAccountBal(
+    #     ruser_1, 'Bond', pytest.AssetID_Enacted) == '80000'
+    # lp = GetLiqProvOrders(partyId=ruser_2, marketId=newMarketId)
+    # print(lp)
+    # lpdict = GetLPResponseData(lp)
+    # bsList = ['buys', 'sells']
+    # for bs in bsList:
+    #     for ordId in lpdict.get(bs):
+    #         if ordId != '':
+    #             response = Get_Order_ById(ordId)
+    #             assert response.get('status') == \
+    #                    conftest.statusDict['Active']['Name']
+    # assert conftest.liqProvisionDict.get('Active')['Name'] in \
+    #        lpdict.get('status')
+    # assert GetPartyAccountBal(
+    #     ruser_2, 'Bond', pytest.AssetID_Enacted) == '90000'
+
+
+@pytest.mark.bond
+@pytest.mark.asyncio
+async def test_BondSlashSingleParty(
+        grpc_stub_trd_data, Get_Order_ById,
+        CheckOrderOnStream, DepositAsset,
+        Limit_Order_Submit, EBusGetAllEvents,
+        NewMarket, GetMarkPrice, GetMarketData, WithdrawAsset,
+        CheckMarketData, GetLPResponseData, FindTradeInEventBus,
+        EndOpenAuction, wallet_create_auth, GetFeeFactorForMarket,
+        ProvideLiquidity, GetLiqProvOrders, GetPartyAccountBal
+):
+    """
+    Party provides liquidity for the market
+    during an Opening Auction. Party suffers
+    bond slashing as it's unable to meet the
+    margin requirements.
+    """
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    conftest.walletsPubKeys[ruser] = pubKey
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=60000)
+    liqProvDict = dict()
+    liqProvDict['provider'] = ruser
+    liqProvDict['commitment'] = 50000
+    liqProvDict['fee'] = '0.0001'
+    liqProvDict['bshape'] = [[10, 'bestBidPrice', -5],
+                             ]
+    liqProvDict['shape'] = [[10, 'bestOfferPrice', 5],
+                            ]
+    newMarketId = await NewMarket(
+        proposer=traders[2], voter=traders[2],
+        assetId=pytest.AssetID_Enacted, sgm=20.0,
+        state='Passed',
+        liqProv=liqProvDict)
+    EndOpenAuction(newMarketId, traders, openBook=True)
+    (Mfee, Lfee, Ifee) = GetFeeFactorForMarket(
+        newMarketId)
+    print(Mfee, Lfee, Ifee)
+    mdata = GetMarketData(marketId=newMarketId)
+    print(mdata)
+    CheckMarketData(marketId=newMarketId, sstake='50000')
+    evtBusTypeList = [
+        conftest.busEventTypeDict.get('Trade')['Val'],
+        conftest.busEventTypeDict.get('Txfer')['Val']]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=15)
+    for i in range(5):
+        Limit_Order_Submit(market=newMarketId,
+                           size=5,
+                           price=1090 + i,
+                           side='Buy',
+                           trader=ruser,
+                           tforce='GTC',
+                           )
+        Limit_Order_Submit(market=newMarketId,
+                           size=5,
+                           price=1080 + i,
+                           side='Sell',
+                           trader=traders[1],
+                           tforce='GTC',
+                           )
+    allEvents = EBusGetAllEvents(ebus)
+    print(allEvents)
