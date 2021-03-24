@@ -155,6 +155,87 @@ def test_AmendNonOwnerParkedPegged(
                  orderId=ord_id)
 
 
+@pytest.mark.parametrize("param_req", [('GTC', 10, 5000, 53),
+                                       ('GTT', 10, 6000, 113)
+                                       ],
+                         indirect=True)
+@pytest.mark.asyncio
+async def test_Amend_Persistent_CheckFees(
+        grpc_stub_trd_data,
+        Amend_Order, param_req, GetFeeFactorForMarket,
+        EBusGetAllEvents, CheckOrderOnStream,
+        Limit_Order_Submit, FindTradeInEventBus,
+        GetAccBalListFromEBus, GetMarkPrice,
+        CheckMarketData):
+    """
+    GTC order is amended so that it trades.
+    Correct Fees are generated on the trade.
+    """
+    expireAt = None
+    if param_req[0] == 'GTT':
+        expireAt = 60
+    evtBusTypeList = [conftest.busEventTypeDict.get('Trade')['Val'],
+                      conftest.busEventTypeDict.get('Account')['Val']]
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=20)
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=param_req[1],
+                       price=param_req[2],
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
+    mprice = int(GetMarkPrice(marketId=pytest.MrktID_Enacted))
+    ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                                   size=param_req[1],
+                                   price=mprice,
+                                   side='Buy',
+                                   trader=traders[2],
+                                   tforce=param_req[0],
+                                   expireInSecs=expireAt)
+    ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                                trader=traders[2],
+                                size=param_req[1],
+                                price=mprice, status='Active',
+                                ordRef=ord_ref_1,
+                                tforce=param_req[0],
+                                ordtype='Limit')
+    time.sleep(3)
+    Amend_Order(market=pytest.MrktID_Enacted,
+                trader=traders[2],
+                orderId=ord_id,
+                price=param_req[2],
+                timeInForce='Unspecified'
+                )
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=traders[2],
+                              size=param_req[1],
+                              price=param_req[2],
+                              status='Filled',
+                              remaining=0,
+                              ordRef=ord_ref_1,
+                              tforce=param_req[0],
+                              ordtype='Limit',
+                              amendVer='2') is not None
+    tradeEvents = EBusGetAllEvents(ebus)
+    # print(tradeEvents)
+    (pytest.Mfee, pytest.Lfee, pytest.Ifee) = \
+        GetFeeFactorForMarket(pytest.MrktID_Enacted)
+    bmkrFee = math.ceil(float(pytest.Mfee * param_req[1] * param_req[2]))
+    binfraFee = math.ceil(float(pytest.Ifee * param_req[1] * param_req[2]))
+    bliqFee = math.ceil(float(pytest.Lfee * param_req[1] * param_req[2]))
+    assert FindTradeInEventBus(
+        tradeEvents, bOrdId=ord_id, buyer=traders[2],
+        seller=traders[1],
+        price=param_req[2], size=param_req[1],
+        bmkrFee=bmkrFee, binfraFee=binfraFee, bliqFee=bliqFee)
+    balList = GetAccBalListFromEBus(tradeEvents, asset=pytest.AssetID_Enacted,
+                                    accType='Infra'
+                                    )
+    assert param_req[3] in balList
+    CheckMarketData(marketId=pytest.MrktID_Enacted,
+                    markPrice=param_req[2])
+
+
 @pytest.mark.parametrize("order_param", [
     (100, 'Buy', traders[1], 'GTT', 'bestBidPrice', -10,
      'bestStaticBidPrice'),
