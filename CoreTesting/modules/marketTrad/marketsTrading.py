@@ -798,7 +798,7 @@ def MarketDepthStream(grpc_stub_trd_data, MarketDepthStreamCheck):
         blist = []
         try:
             for md in md_strm:
-                print(md)
+                # print(md)
                 if hasattr(md.market_depth, 'sell') and sdepth:
                     for i in range(len(md.market_depth.sell)):
                         slist.append(MarketDepthStreamCheck(
@@ -860,7 +860,7 @@ def GetFeeFactorForMarket(grpc_stub_trd_data):
                 MessageToJson(response, including_default_value_fields=True))
             for i in range(0, len(jsons['markets'])):
                 if marketId == jsons['markets'][i]['id']:
-                    print(jsons['markets'][i])
+                    # print(jsons['markets'][i])
                     mfee = jsons['markets'][i]['fees']['factors']['makerFee']
                     lfee = \
                         jsons['markets'][i]['fees']['factors']['liquidityFee']

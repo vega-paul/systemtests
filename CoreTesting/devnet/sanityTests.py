@@ -77,13 +77,13 @@ async def createWallets_topUpAccounts(grpc_stub_trd,
     #                  assetId=pytest.AssetID_Enacted,
     #                  amount=10000000)
 
-    pytest.MarketID_Enacted = await NewMarket(
-        proposer=traders[0], voter=traders[0], closeTimeOffset=601,
-        enactTimeOffset=1201, state='Passed',
-        assetId=pytest.AssetID_Enacted, ebustmout=615)
+    # pytest.MarketID_Enacted = await NewMarket(
+    #     proposer=traders[0], voter=traders[0], closeTimeOffset=601,
+    #     enactTimeOffset=1201, state='Passed',
+    #     assetId=pytest.AssetID_Enacted, ebustmout=615)
 
 
-@pytest.mark.skip
+@pytest.mark.staging
 def test_NewMarketProposal(
         wallet_create_auth, GetRandomBuiltInAssetId,
         DepositAsset, prepare_submit_new_market_proposal,
@@ -95,7 +95,7 @@ def test_NewMarketProposal(
     """
     assetId = GetERC20AssetId('tBTC')
     ref = conftest.stringRand(15)
-    pubKey = wallet_create_auth('djordje', '123')
+    pubKey = wallet_create_auth('tamlyn1', '123')
     conftest.walletsPubKeys[ref] = pubKey
     prepare_submit_new_market_proposal(ref, pubKey, assetId)
     time.sleep(3)
@@ -104,9 +104,9 @@ def test_NewMarketProposal(
     pid = r.json()['data']['proposal']['id']
     prepare_submit_vote(ref, "YES", pubKey, pid)
     subscribe_proposals()
-    time.sleep(2)
+    time.sleep(3)
     r = get_proposal_by_ref(ref)
-    assert r.json()['data']['proposal']['state'] == 'Enacted'
+    assert r.json()['data']['proposal']['state'] == 'Passed'
 
 
 @pytest.mark.skip

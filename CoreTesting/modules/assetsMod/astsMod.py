@@ -287,6 +287,7 @@ def GetERC20AssetId(grpc_stub_trd_data):
              and x['symbol'] == symbol]
         if len(erc20Asset) < 0:
             assert False, f"No ERC20 asset with symbol: {symbol}"
-        return erc20Asset[0]['ID']
+        print(erc20Asset[0])
+        return erc20Asset[0]['id']
 
     return _GetERC20AssetId

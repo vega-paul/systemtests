@@ -67,9 +67,10 @@ ENVS = {
     },
     "stagnet": {
         "grpc_node": "n03.s.vega.xyz:3002",
-        "gql_node": "https://n04.s.vega.xyz:3004/query",
+        "gql_node": "https://n03.s.vega.xyz/query",
         "walletserver": "https://wallet.s.vega.xyz",
         "faucetserver": "https://faucet.s.vega.xyz",
+        "rest_url": "http://n03.s.vega.xyz:3003",
         "walletpass": "123"
     },
     "testnet": {

@@ -151,7 +151,7 @@ def test_AmendNonOwnerParkedPegged(
                  kind='Limit'
                  )
 
-
+@pytest.mark.am
 @pytest.mark.parametrize("param_req", [('GTC', 10, 5000, 53),
                                        ('GTT', 10, 6000, 113)
                                        ],
@@ -171,11 +171,6 @@ async def test_Amend_Persistent_CheckFees(
     expireAt = None
     if param_req[0] == 'GTT':
         expireAt = 60
-    (pytest.Mfee, pytest.Lfee, pytest.Ifee) = \
-        GetFeeFactorForMarket(pytest.MrktID_Enacted)
-    bmkrFee = math.ceil(float(pytest.Mfee * param_req[1] * param_req[2]))
-    binfraFee = math.ceil(float(pytest.Ifee * param_req[1] * param_req[2]))
-    bliqFee = math.ceil(float(pytest.Lfee * param_req[1] * param_req[2]))
     evtBusTypeList = [conftest.busEventTypeDict.get('Trade')['Val'],
                       conftest.busEventTypeDict.get('Account')['Val']]
     ebus = await conftest.events_bus_sub(
@@ -220,6 +215,11 @@ async def test_Amend_Persistent_CheckFees(
                               amendVer='2') is not None
     tradeEvents = EBusGetAllEvents(ebus)
     # print(tradeEvents)
+    (pytest.Mfee, pytest.Lfee, pytest.Ifee) = \
+        GetFeeFactorForMarket(pytest.MrktID_Enacted)
+    bmkrFee = math.ceil(float(pytest.Mfee * param_req[1] * param_req[2]))
+    binfraFee = math.ceil(float(pytest.Ifee * param_req[1] * param_req[2]))
+    bliqFee = math.ceil(float(pytest.Lfee * param_req[1] * param_req[2]))
     assert FindTradeInEventBus(
         tradeEvents, bOrdId=ord_id, buyer=traders[2],
         seller=traders[1],
