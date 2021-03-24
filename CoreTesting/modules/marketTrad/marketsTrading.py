@@ -612,6 +612,11 @@ def GetMarketData(grpc_stub_trd_data):
                 return int(jsons['marketData']['staticMidPrice'])
             elif marketData == 'openInterest':
                 return int(jsons['marketData']['openInterest'])
+            elif marketData == 'liqProviderParties':
+                plist = []
+                for prov in jsons['marketData']['liquidityProviderFeeShare']:
+                    plist.append(prov['party'])
+                return plist
             else:
                 return jsons
                 # assert False, 'Market data: {} does not exist in: {}'.format(

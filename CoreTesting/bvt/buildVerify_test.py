@@ -302,7 +302,7 @@ async def test_CheckFeesAggressiveSell(
                                 ebusOrdList=ordEvts)
     assert ord_id is not None
     allEvents = EBusGetAllEvents(ebus)
-    print(allEvents)
+    # print(allEvents)
     rp_logger.info("Step4. Check MakerFee amt paid into account via stream")
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
@@ -337,6 +337,8 @@ async def test_CheckFeesAggressiveSell(
                        asset=pytest.AssetID_Enacted,
                        balance=0)
     lpPartyList = GetMarketData(pytest.MarketID_Enacted, 'liqProviderParties')
+    assert lpPartyList != [], \
+        f"No LP party for market: {pytest.MarketID_Enacted}"
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
         toAcct=lpPartyList[0])
@@ -435,6 +437,8 @@ async def test_CheckFeesAggressiveBuy(rp_logger, grpc_stub_trd_data,
                        asset=pytest.AssetID_Enacted,
                        balance=0)
     lpPartyList = GetMarketData(pytest.MarketID_Enacted, 'liqProviderParties')
+    assert lpPartyList != [], \
+        f"No LP party for market: {pytest.MarketID_Enacted}"
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
         toAcct=lpPartyList[0])
@@ -1455,7 +1459,7 @@ async def test_LiqProviderSubmission(
         toAcct=pubKey)
     lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'], 21)]
     txfrFList = [x in txfrList for x in lfeedistList]
-    assert any(txfrFList)
+    assert any(txfrFList), f"No liq. fee dist. txer of 21: {txfrList}"
     time.sleep(2)
     assert GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted,

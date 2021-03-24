@@ -141,8 +141,11 @@ def CheckMarketAcctBal(grpc_stub_trd_data):
                 if jsons['accounts'][i]['type'] == \
                         conftest.accTypeDict.get(acctype)['Name'] and \
                         jsons['accounts'][i]['asset'] == asset:
-                    assert jsons['accounts'][i]['balance'] == str(int(balance))
-                    return
+                    if jsons['accounts'][i]['balance'] == str(int(balance)):
+                        checked = True
+                        break
+            if checked:
+                break
             time.sleep(1)
         # print("MarketAccounts: ", jsons)
         assert checked, "{} account not found for market: {}".format(
