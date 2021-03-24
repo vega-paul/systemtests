@@ -1464,8 +1464,7 @@ async def test_LiqProviderSubmission(
         toAcct=pubKey)
     lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'], 21)]
     txfrFList = [x in txfrList for x in lfeedistList]
-    assert any(txfrFList), \
-        f"No liq. fee. txer of 21 for: {pubKey}, Txfers: {txfrList}"
+    assert any(txfrFList), f"No liq. fee dist. txer of 21: {txfrList}"
     time.sleep(2)
     assert GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted,
