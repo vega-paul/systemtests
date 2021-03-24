@@ -1046,7 +1046,7 @@ def EndOpenAuction(Limit_Order_Submit,
 def EndAuction(Limit_Order_Submit,
                CheckMarketData,
                EBusCheckAuctionEnd):
-    def _EndOpenAuctClearBook(marketId, traders):
+    def _EndAuction(marketId, traders):
         Limit_Order_Submit(market=marketId,
                            size=1,
                            price=1,
@@ -1060,4 +1060,4 @@ def EndAuction(Limit_Order_Submit,
                            trader=traders[1],
                            tforce='GTC')
 
-    return _EndOpenAuctClearBook
+    return _EndAuction
