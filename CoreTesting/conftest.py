@@ -1040,3 +1040,24 @@ def EndOpenAuction(Limit_Order_Submit,
                                tforce='GTC')
 
     return _EndOpenAuctClearBook
+
+
+@pytest.fixture(scope="module")
+def EndAuction(Limit_Order_Submit,
+               CheckMarketData,
+               EBusCheckAuctionEnd):
+    def _EndOpenAuctClearBook(marketId, traders):
+        Limit_Order_Submit(market=marketId,
+                           size=1,
+                           price=1,
+                           side='Buy',
+                           trader=traders[0],
+                           tforce='GTC')
+        Limit_Order_Submit(market=marketId,
+                           size=1,
+                           price=200000,
+                           side='Sell',
+                           trader=traders[1],
+                           tforce='GTC')
+
+    return _EndOpenAuctClearBook

@@ -151,7 +151,7 @@ def test_AmendNonOwnerParkedPegged(
                  kind='Limit'
                  )
 
-@pytest.mark.am
+
 @pytest.mark.parametrize("param_req", [('GTC', 10, 5000, 53),
                                        ('GTT', 10, 6000, 113)
                                        ],

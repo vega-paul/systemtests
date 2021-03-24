@@ -50,7 +50,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         rp_logger, GetActiveNetworkOrder,
         grpc_stub_trd_data, DepositAsset,
         NewAsset, NewMarket,
-        EndOpenAuction,
+        EndOpenAuction, EndAuction,
         wallet_create_auth,
         NewMarket_Proposal_Chain_Submission,
         GetFeeFactorForMarket
@@ -78,10 +78,10 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
-                 amount=1000000)
+                 amount=90000000)
     liqProvDict = dict()
     liqProvDict['provider'] = ruser
-    liqProvDict['commitment'] = 2000
+    liqProvDict['commitment'] = 390500
     liqProvDict['fee'] = '0.3'
     liqProvDict['bshape'] = [[2, 'bestBidPrice', -10],
                              ]
@@ -251,7 +251,7 @@ async def test_CheckFeesAggressiveSell(
         CheckOrderOnStream, GetFeeFactorForMarket,
         Limit_Order_Submit, CheckMarketAcctBal,
         GetTxfrBalListFromEBus, GetMarketData,
-        CheckTrade, EBusGetAllEvents,
+        CheckTrade, EBusGetAllEvents, EndAuction,
         GetMarketAcctBal, FindTradeInEventBus,
         CheckMarketData, GetInfraAccountBal,
         CheckBalTransfers):
@@ -266,8 +266,10 @@ async def test_CheckFeesAggressiveSell(
     sliqFee = math.ceil(float(pytest.Lfee * 100000 * 5))
     evtBusTypeList = [conftest.busEventTypeDict.get('Txfer')['Val'],
                       conftest.busEventTypeDict.get('Trade')['Val'],
+                      conftest.busEventTypeDict.get('MarketData')['Val'],
                       conftest.busEventTypeDict.get('Account')['Val']]
     infraFeeAccBal = GetInfraAccountBal(pytest.AssetID_Enacted)
+    EndAuction(pytest.MarketID_Enacted, traders)
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=15)
     rp_logger.info("Step1. Place Limit Buy order 5@100000 on the "
@@ -279,7 +281,8 @@ async def test_CheckFeesAggressiveSell(
                        trader=traders[0],
                        tforce='GTC')
     rp_logger.info("Step2. Place Limit Sell order 5@100000 on the "
-                   "newly Enacted market")
+                   "newly Enacted market in Cont. trading mode")
+    CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
     evtBusTypeList = [conftest.busEventTypeDict.get('Order')['Val']]
     ebus_ord = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList,
@@ -302,7 +305,8 @@ async def test_CheckFeesAggressiveSell(
                                 ebusOrdList=ordEvts)
     assert ord_id is not None
     allEvents = EBusGetAllEvents(ebus)
-    # print(allEvents)
+    print(allEvents)
+    CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
     rp_logger.info("Step4. Check MakerFee amt paid into account via stream")
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
@@ -1465,7 +1469,7 @@ async def test_LiqProviderSubmission(
         ruser, 'Bond', pytest.AssetID_Enacted,
         marketId=newMarketId) == '200000'
     assert GetPartyAccountBal(
-        ruser, 'General', pytest.AssetID_Enacted) == '49589503'
+        ruser, 'General', pytest.AssetID_Enacted) == '49589553'
     assert GetPartyAccountBal(
         ruser, 'Margin', pytest.AssetID_Enacted) == '210627'
 
