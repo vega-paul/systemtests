@@ -53,15 +53,32 @@ async def createWallets_topUpAccounts(
                  amount=1000)
     # ENACTED Asset
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    conftest.walletsPubKeys[ruser] = pubKey
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=90000000)
+    liqProvDict = dict()
+    liqProvDict['provider'] = ruser
+    liqProvDict['commitment'] = 5000000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -10],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 10],
+                            ]
     # Enacted Market
     pytest.MrktID_Enacted = await NewMarket(
         proposer=traders[0], voter=traders[1],
-        assetId=pytest.AssetID_Enacted)
+        assetId=pytest.AssetID_Enacted,
+        liqProv=liqProvDict)
 
     # Enacted Market 1
     pytest.MrktID_1_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted)
+        assetId=pytest.AssetID_Enacted,
+        liqProv=liqProvDict)
 
     for trader in traders[:9]:
         if trader not in tradersDict:
@@ -156,14 +173,15 @@ async def test_ReleaseMarginOnZeroPosSubmit(
         wallet_create_auth, grpc_stub_trd_data,
         DepositAsset, CheckOrderOnStream,
         GetPartyPosition, Limit_Order_Submit,
-        GetPartyAccountBal,
-        GetSubStreamAcc):
+        GetPartyAccountBal, EBusGetAllEvents,
+        GetSubStreamAcc, EndLiqMonAuct):
     """
     Trader has position of +20.
     Trader Submits an order which trades and brings the
     position to 0.
     Margin acc balance should be 0.
     """
+    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
@@ -182,10 +200,15 @@ async def test_ReleaseMarginOnZeroPosSubmit(
                               ordRef=ord_ref_1,
                               tforce='GTC',
                               ordtype='Limit')
+    evtBusTypeList = [conftest.busEventTypeDict.get('Order')['Val']]
+    ebus_ord = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList,
+        tmout=5)
     oref = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=1,
                               price=1410000, side='Sell',
                               trader=traders[1],
                               tforce='GTC')
+    ordEvts = EBusGetAllEvents(ebus_ord)
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=traders[1],
                               size=1,
@@ -193,15 +216,8 @@ async def test_ReleaseMarginOnZeroPosSubmit(
                               status='Filled',
                               ordRef=oref,
                               tforce='GTC',
-                              ordtype='Limit') is not None
-    # accs = await asyncio.get_event_loop(). \
-    #     run_in_executor(_executor,
-    #                     conftest.acct_sub,
-    #                     pytest.MrktID_Enacted,
-    #                     conftest.walletsPubKeys[ruser],
-    #                     pytest.AssetID_Enacted,
-    #                     'Margin',
-    #                     grpc_stub_trd_data)
+                              ordtype='Limit',
+                              ebusOrdList=ordEvts) is not None
 
     oref = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=1,
                               side='Sell',
@@ -219,13 +235,20 @@ async def test_ReleaseMarginOnZeroPosSubmit(
                        price=1410000, side='Buy',
                        trader=traders[1],
                        tforce='GTC')
-    # assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'Margin', 0), \
-    #     "Margin acc bal not set to 0"
     time.sleep(4)
+    accbal = int(GetPartyAccountBal(
+        ruser, 'Margin', pytest.AssetID_Enacted))
+    i = 0
+    while accbal != 0:
+        time.sleep(2)
+        i += 1
+        accbal = int(GetPartyAccountBal(
+            ruser, 'Margin', pytest.AssetID_Enacted,
+        ))
+        if i > 15:
+            assert False, f"Margin acc bal: {accbal}, Exp: 0"
     assert GetPartyAccountBal(
-        ruser, 'Margin', pytest.AssetID_Enacted) == '0'
-    assert GetPartyAccountBal(
-        ruser, 'General', pytest.AssetID_Enacted) == '100011280'
+        ruser, 'General', pytest.AssetID_Enacted) == '99575590'
     assert GetPartyPosition(trader=ruser, posFld='openVolume') == '0'
 
 
@@ -235,14 +258,15 @@ async def test_ReleaseMarginOnZeroPosAmend(
         DepositAsset, CheckOrderOnStream,
         GetPartyPosition, Limit_Order_Submit,
         GetPartyAccountBal,
-        GetSubStreamAcc,
-        Amend_Order):
+        GetSubStreamAcc, EBusGetAllEvents,
+        Amend_Order, EndLiqMonAuct):
     """
     Trader has position of +20.
     Trader Amends an order which trades and brings the
     position to 0.
     Margin acc balance should be 0.
     """
+
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
@@ -262,10 +286,15 @@ async def test_ReleaseMarginOnZeroPosAmend(
                               ordRef=ord_ref_1,
                               tforce='GTC',
                               ordtype='Limit') is not None
+    evtBusTypeList = [conftest.busEventTypeDict.get('Order')['Val']]
+    ebus_ord = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList,
+        tmout=5)
     oref = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=19,
                               price=25, side='Sell',
                               trader=traders[1],
                               tforce='GTC')
+    ordEvts = EBusGetAllEvents(ebus_ord)
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=traders[1],
                               size=19,
@@ -273,16 +302,8 @@ async def test_ReleaseMarginOnZeroPosAmend(
                               status='Filled',
                               ordRef=oref,
                               tforce='GTC',
-                              ordtype='Limit') is not None
-    # accs = await asyncio.get_event_loop(). \
-    #     run_in_executor(_executor,
-    #                     conftest.acct_sub,
-    #                     pytest.MrktID_Enacted,
-    #                     pubKey,
-    #                     pytest.AssetID_Enacted,
-    #                     'Margin',
-    #                     grpc_stub_trd_data)
-
+                              ordtype='Limit',
+                              ebusOrdList=ordEvts) is not None
     oref = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=19,
                               side='Sell',
                               trader=ruser,
@@ -304,14 +325,28 @@ async def test_ReleaseMarginOnZeroPosAmend(
                 orderId=ordId,
                 price=200
                 )
-    # assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'Margin', 0), \
-    #     "Margin acc bal not set to 0"
-    # time.sleep(2)
-    # ov = GetPartyPosition(trader=ruser, posFld='openVolume')
-    # print(ov)
-    time.sleep(3)
-    assert GetPartyPosition(trader=ruser, posFld='openVolume') == '0'
-    assert GetPartyAccountBal(ruser, 'Margin', pytest.AssetID_Enacted) == '0'
+    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
+    print(conftest.walletsPubKeys[ruser])
+    ppos = int(GetPartyPosition(trader=ruser, posFld='openVolume'))
+    i = 0
+    while ppos != 0:
+        time.sleep(2)
+        i += 1
+        ppos = int(GetPartyPosition(trader=ruser,
+                                    posFld='openVolume'))
+        if i > 15:
+            assert False, f"Position: {ppos}, Exp: 0"
+    accbal = int(GetPartyAccountBal(
+        ruser, 'Margin', pytest.AssetID_Enacted))
+    i = 0
+    while accbal != 0:
+        time.sleep(2)
+        i += 1
+        accbal = int(GetPartyAccountBal(
+            ruser, 'Margin', pytest.AssetID_Enacted,
+        ))
+        if i > 15:
+            assert False, f"Margin acc bal: {accbal}, Exp: 0"
 
 
 @pytest.mark.asyncio
@@ -319,10 +354,10 @@ async def test_MarginCheckFailOnExistingPos(
         wallet_create_auth, grpc_stub_trd_data,
         DepositAsset, CheckOrderOnStream,
         GetPartyPosition, Limit_Order_Submit,
-        GetPartyAccountBal,
-        GetSubStreamAcc):
+        GetPartyAccountBal, EndLiqMonAuct, Market_Order_Submit,
+        GetSubStreamAcc, EBusGetAllEvents):
     """
-    Trader has position of +20.
+    Trader has position.
     Trader Submits an order which fails due to
     margin check failure.
     Margin acc balance remain the same.
@@ -336,38 +371,39 @@ async def test_MarginCheckFailOnExistingPos(
                  assetId=pytest.AssetID_Enacted,
                  amount=10000000)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=1,
-                                   price=1410000, side='Buy',
+                                   price=141000, side='Buy',
                                    trader=ruser,
                                    tforce='GTC')
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=ruser, size=1,
-                              price=1410000,
+                              price=141000,
                               status='Active',
                               ordRef=ord_ref_1,
                               tforce='GTC',
                               ordtype='Limit')
+    # Limit_Order_Submit(market=pytest.MrktID_Enacted, size=19,
+    #                    price=25, side='Sell',
+    #                    trader=traders[1],
+    #                    tforce='GTC')
+    ebus_ord = await conftest.events_bus_sub(
+        grpc_stub_trd_data, [conftest.busEventTypeDict.get('Order')['Val']],
+        tmout=5)
     oref = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=1,
-                              price=1410000, side='Sell',
+                              price=141000, side='Sell',
                               trader=traders[1],
                               tforce='GTC')
+    ordEvts = EBusGetAllEvents(ebus_ord)
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=traders[1],
                               size=1,
-                              price=1410000,
+                              price=141000,
                               status='Filled',
                               ordRef=oref,
                               tforce='GTC',
-                              ordtype='Limit')
+                              ordtype='Limit',
+                              ebusOrdList=ordEvts)
     maccbal = int(GetPartyAccountBal(ruser, 'Margin', pytest.AssetID_Enacted))
     gaccbal = int(GetPartyAccountBal(ruser, 'General', pytest.AssetID_Enacted))
-    # accs = await asyncio.get_event_loop(). \
-    #     run_in_executor(_executor,
-    #                     conftest.acct_sub,
-    #                     pytest.MrktID_Enacted,
-    #                     conftest.walletsPubKeys[ruser],
-    #                     pytest.AssetID_Enacted,
-    #                     'Margin',
-    #                     grpc_stub_trd_data)
 
     oref = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=10000000,
                               side='Sell',
@@ -388,9 +424,20 @@ async def test_MarginCheckFailOnExistingPos(
     # time.sleep(2)
     # ov = GetPartyPosition(trader=ruser, posFld='openVolume')
     # print(ov)
-    time.sleep(3)
-    assert int(GetPartyAccountBal(ruser, 'Margin',
-                                  pytest.AssetID_Enacted)) == maccbal
+    accbal = int(GetPartyAccountBal(
+        ruser, 'Margin', pytest.AssetID_Enacted))
+    i = 0
+    while accbal != maccbal:
+        time.sleep(2)
+        i += 1
+        accbal = int(GetPartyAccountBal(
+            ruser, 'Margin', pytest.AssetID_Enacted,
+        ))
+        if i > 15:
+            assert False, f"Margin acc bal: {accbal}, Exp: 0"
+    # time.sleep(3)
+    # assert int(GetPartyAccountBal(ruser, 'Margin',
+    #                               pytest.AssetID_Enacted)) == maccbal
     assert int(GetPartyAccountBal(
         ruser, 'General', pytest.AssetID_Enacted)) == gaccbal
 
@@ -400,11 +447,12 @@ async def test_MarginLev_PartFillGTC(grpc_stub_trd_data,
                                      CheckOrderOnStream,
                                      Limit_Order_Submit,
                                      CheckSubMarginLevels,
-                                     AssertMarkPrice):
+                                     AssertMarkPrice, EndLiqMonAuct):
     """
     Tests that on PartiallyFilled(Active) order
     margin is being recalculated.
     """
+    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
     mlevs = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         conftest.marginlevs_sub,
@@ -441,22 +489,23 @@ async def test_MarginLev_PartFillGTC(grpc_stub_trd_data,
     time.sleep(2)
     AssertMarkPrice(pytest.MrktID_Enacted, '100000')
     CheckSubMarginLevels(mlevs, asset=pytest.AssetID_Enacted,
-                         maintMargin=21052,
-                         initMargin=25262,
-                         searchLev=23157,
-                         collRelLev=29472)
+                         maintMargin=171052,
+                         initMargin=205262,
+                         searchLev=188157,
+                         collRelLev=239472)
 
 
 @pytest.mark.asyncio
 async def test_RemainOne_PartFill_IOC(Market_Order_Submit,
                                       grpc_stub_trd_data,
                                       CheckOrderOnStream,
-                                      GetPartyAccountBal,
+                                      GetPartyAccountBal, EndLiqMonAuct,
                                       CheckSubMarginLevels):
     """
     Tests that on PartiallyFilled IOC order
     margin is being recalculated.
     """
+    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
     mlevs = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         conftest.marginlevs_sub,
@@ -475,18 +524,18 @@ async def test_RemainOne_PartFill_IOC(Market_Order_Submit,
                               ordRef=ord_ref,
                               size=501,
                               status='PartiallyFilled',
-                              remaining=500,
+                              remaining=499,
                               tforce='IOC',
                               ordtype='Market') is not None
 
     CheckSubMarginLevels(mlevs, asset=pytest.AssetID_Enacted,
-                         maintMargin=5530,
-                         initMargin=6636,
-                         searchLev=6083,
-                         collRelLev=7741)
-    time.sleep(2)
-    assert GetPartyAccountBal(traders[6], 'Margin',
-                              pytest.AssetID_Enacted) == '6636'
+                         maintMargin=399999,
+                         initMargin=479998,
+                         searchLev=439998,
+                         collRelLev=559998)
+    # time.sleep(2)
+    # assert GetPartyAccountBal(traders[6], 'Margin',
+    #                           pytest.AssetID_Enacted) == '3424408'
 
 
 @pytest.mark.asyncio
@@ -497,19 +546,20 @@ async def test_ReleaseMarginWashGTC(Limit_Order_Submit,
                                     CheckSubMarginLevels,
                                     GetPartyAccountBal,
                                     GetSubStreamAcc, Cancel_Order,
-                                    Verify_Order):
+                                    Verify_Order, EndLiqMonAuct):
     """
     Trader submits both Buy and Sell order
     which create a Wash Trade.
     Second Sell order is Stopped.
     Trader cancels Buy order and margin is released.
     """
-    mlevs = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.marginlevs_sub,
-                        pytest.MrktID_Enacted,
-                        conftest.walletsPubKeys[traders[7]],
-                        grpc_stub_trd_data)
+    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
+    # mlevs = await asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     conftest.marginlevs_sub,
+    #                     pytest.MrktID_Enacted,
+    #                     conftest.walletsPubKeys[traders[7]],
+    #                     grpc_stub_trd_data)
     accs = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         conftest.acct_sub,
@@ -532,11 +582,11 @@ async def test_ReleaseMarginWashGTC(Limit_Order_Submit,
                                ordRef=ord_ref_1,
                                tforce='GTC',
                                ordtype='Limit')
-    CheckSubMarginLevels(mlevs, asset=pytest.AssetID_Enacted,
-                         maintMargin=52629,
-                         initMargin=63154,
-                         searchLev=57891,
-                         collRelLev=73680)
+    # CheckSubMarginLevels(mlevs, asset=pytest.AssetID_Enacted,
+    #                      maintMargin=52629,
+    #                      initMargin=63154,
+    #                      searchLev=57891,
+    #                      collRelLev=73680)
     ord_ref_2 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                    size=10,
                                    price=38, side='Sell',
@@ -572,21 +622,24 @@ async def test_ReleaseMarginWashGTC(Limit_Order_Submit,
                               pytest.AssetID_Enacted) == '0'
 
 
+@pytest.mark.skip
 @pytest.mark.asyncio
 async def test_MultiMarketTradeMargin(grpc_stub_trd_data,
                                       CheckOrderOnStream,
                                       Limit_Order_Submit,
-                                      CheckSubMarginLevels):
+                                      CheckSubMarginLevels, EndLiqMonAuct):
     """
     Tests that margin is correctly updated when
     trader is trading across different markets.
     """
-    mlevs = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.marginlevs_sub,
-                        pytest.MrktID_Enacted,
-                        conftest.walletsPubKeys[traders[8]],
-                        grpc_stub_trd_data)
+    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
+    EndLiqMonAuct(pytest.MrktID_1_Enacted, traders)
+    # mlevs = await asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     conftest.marginlevs_sub,
+    #                     pytest.MrktID_Enacted,
+    #                     conftest.walletsPubKeys[traders[8]],
+    #                     grpc_stub_trd_data)
     mlevs_1 = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         conftest.marginlevs_sub,
@@ -623,21 +676,21 @@ async def test_MultiMarketTradeMargin(grpc_stub_trd_data,
                               ordtype='Limit') is not None
     time.sleep(2)
     # AssertMarkPrice(pytest.MrktID_Enacted, '100000')
-    CheckSubMarginLevels(mlevs, asset=pytest.AssetID_Enacted,
-                         maintMargin=21052,
-                         initMargin=25262,
-                         searchLev=23157,
-                         collRelLev=29472)
-    CheckSubMarginLevels(mlevs_1, asset=pytest.AssetID_Enacted,
-                         maintMargin=143779,
-                         initMargin=172535,
-                         searchLev=158157,
-                         collRelLev=201291)
+    # CheckSubMarginLevels(mlevs, asset=pytest.AssetID_Enacted,
+    #                      maintMargin=43,
+    #                      initMargin=51,
+    #                      searchLev=47,
+    #                      collRelLev=60)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=4, price=1000,
                        side='Sell',
                        trader=traders[6],
                        tforce='GTC')
+    CheckSubMarginLevels(mlevs_1, asset=pytest.AssetID_Enacted,
+                         maintMargin=43,
+                         initMargin=51,
+                         searchLev=47,
+                         collRelLev=60)
 
 
 def test_StoppedFOK_NonMatch(Market_Order_Submit, CheckOrderOnStream):
@@ -809,10 +862,10 @@ def test_StoppedIOC_PartialMatch(CheckOrderOnStream, Market_Order_Submit,
                                   side='Buy',
                                   trader=traders[1],
                                   tforce='IOC')
-    Market_Order_Submit(market=pytest.MrktID_Enacted, size=14,
-                        side='Sell',
-                        trader=traders[0],
-                        tforce='FOK')
+    # Market_Order_Submit(market=pytest.MrktID_Enacted, size=14,
+    #                     side='Sell',
+    #                     trader=traders[0],
+    #                     tforce='FOK')
 
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=traders[1],
@@ -889,7 +942,7 @@ async def test_InsuffMarginUnParkedPegged(
         Limit_Order_Submit, Pegged_Order_Submit,
         CheckOrderOnStream,
         GetMarketData, GetPartyAccountBal,
-        Get_Order_ByRef,
+        Get_Order_ByRef, Market_Order_Submit,
         grpc_stub_trd_data, DepositAsset,
         CheckSubMarginLevels, wallet_create_auth,
         GetSubStreamAcc, Cancel_Order,
@@ -900,6 +953,16 @@ async def test_InsuffMarginUnParkedPegged(
     Another set of orders are placed and orders become Active.
     User does not have sufficient funds for the margin.
     """
+    Market_Order_Submit(market=pytest.MrktID_Enacted,
+                        size=1,
+                        side='Sell',
+                        trader=traders[1],
+                        tforce='IOC')
+    Market_Order_Submit(market=pytest.MrktID_Enacted,
+                        size=1,
+                        side='Buy',
+                        trader=traders[0],
+                        tforce='IOC')
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     print(pubKey)
@@ -916,15 +979,15 @@ async def test_InsuffMarginUnParkedPegged(
                                pegRef='bestOfferPrice',
                                pegOffset=1000,
                                )
-    CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                       trader=ruser,
-                       size=100,
-                       status='Parked',
-                       ordRef=oref,
-                       tforce='GTC',
-                       ordtype='Limit',
-                       pegOrdRef='bestOfferPrice',
-                       pegOrdOff=1000)
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=ruser,
+                              size=100,
+                              status='Parked',
+                              ordRef=oref,
+                              tforce='GTC',
+                              ordtype='Limit',
+                              pegOrdRef='bestOfferPrice',
+                              pegOrdOff=1000) is not None
     maccbal_bef = int(GetPartyAccountBal(ruser, 'Margin',
                                          pytest.AssetID_Enacted))
     gaccbal_bef = int(GetPartyAccountBal(ruser, 'General',
@@ -947,7 +1010,7 @@ async def test_InsuffMarginUnParkedPegged(
                        pegOrdRef='bestBidPrice',
                        pegOrdOff=-1000)
     Limit_Order_Submit(market=pytest.MrktID_Enacted, size=5,
-                       price=32000,
+                       price=92000,
                        side='Buy',
                        trader=traders[5],
                        tforce='GTT',
@@ -956,14 +1019,14 @@ async def test_InsuffMarginUnParkedPegged(
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=5,
                        side='Sell',
-                       price=43000,
+                       price=93000,
                        trader=traders[0],
                        tforce='GTT',
                        expireInSecs=60)
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=ruser,
                               size=100,
-                              price=44000,
+                              price=94000,
                               side='Sell',
                               status='Rejected',
                               ordRef=oref,
@@ -975,7 +1038,7 @@ async def test_InsuffMarginUnParkedPegged(
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=ruser,
                               size=150,
-                              price=31000,
+                              price=91000,
                               side='Buy',
                               status='Rejected',
                               ordRef=oref_1,
@@ -991,12 +1054,6 @@ async def test_InsuffMarginUnParkedPegged(
                                      pytest.AssetID_Enacted))
     assert maccbal_bef == maccbal, "Margin acc. bal. should be the same"
     assert gaccbal_bef == gaccbal, "General acc. bal. should be the same"
-
-    # time.sleep(3)
-    # assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'Margin', 0), \
-    #     "Margin acc bal not set to 0"
-    # assert GetPartyAccountBal(traders[7], 'Margin',
-    #                           pytest.AssetID_Enacted) == '0'
 
 
 @pytest.mark.skip

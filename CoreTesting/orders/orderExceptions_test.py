@@ -33,7 +33,7 @@ async def createWallets_topUpAccounts(
         NewAsset, NewMarket, CheckMarketData,
         grpc_stub_trd, wallet_create_auth,
         DepositAsset, Limit_Order_Submit,
-        EndOpenAuction,
+        EndOpenAuction, EndLiqMonAuct,
         CheckFinalProposalState, EBusCheckAuctionEnd):
     tradersDict = {}
     for trader in traders:
@@ -58,10 +58,10 @@ async def createWallets_topUpAccounts(
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
-                 amount=1000000)
+                 amount=9000000)
     liqProvDict = dict()
     liqProvDict['provider'] = ruser
-    liqProvDict['commitment'] = 2000
+    liqProvDict['commitment'] = 200000
     liqProvDict['fee'] = '0.3'
     liqProvDict['bshape'] = [[2, 'bestBidPrice', -10],
                              ]
@@ -73,11 +73,13 @@ async def createWallets_topUpAccounts(
         assetId=pytest.AssetID_Enacted, enactTimeOffset=20,
         state='Passed', liqProv=liqProvDict)
     EndOpenAuction(pytest.MrktID_Enacted, traders)
+    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
     pytest.MrktID_1_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, enactTimeOffset=20,
         state='Passed', liqProv=liqProvDict)
     EndOpenAuction(pytest.MrktID_1_Enacted, traders)
+    EndLiqMonAuct(pytest.MrktID_1_Enacted, traders)
 
 
 @pytest.mark.parametrize("param_req", ([['Buy', 'GTC'],
@@ -192,13 +194,14 @@ def test_SubmitInvalidMarketIdOrder(Limit_Order_Submit,
 def test_WashGTTOrder(Limit_Order_Submit, CheckMarketAcctBal,
                       GetMarkPrice, CheckOrderOnStream,
                       GetInfraAccountBal, Get_Order_ByRef,
-                      CheckMarketData, Verify_Order):
+                      CheckMarketData, EndLiqMonAuct, Verify_Order):
     """
     Trader submits both Buy and Sell order
     trying to create a Wash Trade.
     Second Sell order is Stopped.
     """
     # mprice = GetMarkPrice(pytest.MrktID_Enacted)
+    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                    size=5,
                                    price=10000,

@@ -105,7 +105,7 @@ async def setup_AccountsMarketAsset(
                  amount=1000000)
     liqProvDict = dict()
     liqProvDict['provider'] = ruser
-    liqProvDict['commitment'] = 2000
+    liqProvDict['commitment'] = 20000
     liqProvDict['fee'] = '0.3'
     liqProvDict['bshape'] = [[2, 'bestBidPrice', -10],
                              ]

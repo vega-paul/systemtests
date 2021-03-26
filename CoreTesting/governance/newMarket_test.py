@@ -2568,7 +2568,7 @@ async def test_CloseOutMarketExpire(
         CheckMarketData, CheckMarketAcctBal,
         CheckNetworkOrder, DepositAsset):
     """
-    Trader has been closed out ad shortly after
+    Trader has been closed out and shortly after
     the market expires.
     There are funds in the Insurance pool account.
     """

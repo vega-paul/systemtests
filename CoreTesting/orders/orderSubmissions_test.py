@@ -33,7 +33,7 @@ def event_loop():
 async def createWallets_topUpAccounts(
         grpc_stub_trd,
         NewAsset,
-        NewMarket,
+        NewMarket, EndAuction,
         wallet_create_auth,
         grpc_stub_trd_data, DepositAsset,
         EndOpenAuction):
@@ -52,17 +52,17 @@ async def createWallets_topUpAccounts(
             tradersDict[trader] = pubKey
     DepositAsset(tDict=tradersDict,
                  assetId=pytest.AssetID_Enacted,
-                 amount=10000000)
+                 amount=90000000)
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
-                 amount=1000000)
+                 amount=5000000)
     liqProvDict = dict()
     liqProvDict['provider'] = ruser
-    liqProvDict['commitment'] = 2000
+    liqProvDict['commitment'] = 200000
     liqProvDict['fee'] = '0.3'
     liqProvDict['bshape'] = [[2, 'bestBidPrice', -10],
                              ]
@@ -76,6 +76,7 @@ async def createWallets_topUpAccounts(
         state='Passed', liqProv=liqProvDict)
 
     EndOpenAuction(pytest.MrktID_Enacted, traders)
+    # EndAuction(pytest.MrktID_Enacted, traders)
 
 
 @pytest.mark.parametrize(
@@ -91,12 +92,13 @@ async def test_WithdrawAllUnParkPegged(
         CheckOrderOnStream, Verify_Order, Limit_Order_Submit,
         wallet_create_auth, DepositAsset, Get_Order_ById,
         GetPartyAccountBal, WithdrawAsset, Pegged_Order_Submit,
-        grpc_stub_trd_data, GetSubStreamAcc, order_param):
+        grpc_stub_trd_data, GetSubStreamAcc, order_param,
+        EBusGetAllEvents):
     """
     Trader submits Pegged order and withdraw all the
     funds before order becomes Active. Limit order
     is placed and Pegged order is UnParked.
-    Order is Stopped.
+    Order is Rejected.
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser,
@@ -122,16 +124,16 @@ async def test_WithdrawAllUnParkPegged(
                                pegRef=order_param[4],
                                pegOffset=order_param[5]
                                )
-    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                               trader=ruser,
-                               size=order_param[0],
-                               side=order_param[1],
-                               price=0,
-                               status='Parked',
-                               ordRef=oref,
-                               tforce=order_param[3],
-                               ordtype='Limit',
-                               )
+    CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                       trader=ruser,
+                       size=order_param[0],
+                       side=order_param[1],
+                       price=0,
+                       status='Parked',
+                       ordRef=oref,
+                       tforce=order_param[3],
+                       ordtype='Limit',
+                       )
     time.sleep(3)
     bal = GetPartyAccountBal(trader=ruser,
                              accType='General',
@@ -150,6 +152,10 @@ async def test_WithdrawAllUnParkPegged(
                        tforce='GTC',
                        )
     time.sleep(3)
+    evtBusTypeList = [conftest.busEventTypeDict.get('Order')['Val']]
+    ebus_ord = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList,
+        tmout=5)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=10,
                        price=25000,
@@ -157,16 +163,20 @@ async def test_WithdrawAllUnParkPegged(
                        trader=traders[1],
                        tforce='GTC',
                        )
-    order = Get_Order_ById(ordId)
-    Verify_Order(order, marketId=pytest.MrktID_Enacted,
-                 partyId=ruser,
-                 size=order_param[0],
-                 side=order_param[1],
-                 status='Rejected',
-                 tif=order_param[3],
-                 kind='Limit',
-                 reason='MarginCheckFailed'
-                 )
+    ordEvts = EBusGetAllEvents(ebus_ord)
+    # time.sleep(3)
+    # order = Get_Order_ById(ordId)
+    CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                       trader=ruser,
+                       size=order_param[0],
+                       side=order_param[1],
+                       status='Rejected',
+                       ordRef=oref,
+                       tforce=order_param[3],
+                       ordtype='Limit',
+                       reason='MarginCheckFailed',
+                       ebusOrdList=ordEvts
+                       )
 
 
 @pytest.mark.parametrize(
@@ -180,11 +190,18 @@ async def test_WithdrawAllUnParkPegged(
 def test_ParkActiveRefExpirePegged(Pegged_Order_Submit, Verify_Order,
                                    Get_Order_ById, CheckOrderOnStream,
                                    order_param, GetMarketData,
-                                   Limit_Order_Submit):
+                                   EndAuction, Limit_Order_Submit):
     """
     Check Active Pegged orders gets Parked when reference
     order expires.
     """
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=10,
+                       price=24000,
+                       side='Buy',
+                       trader=traders[1],
+                       tforce='GTC',
+                       )
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=10,
                        price=25000,
@@ -561,11 +578,6 @@ async def test_MDepthParkUnParkFillPeggedOrder(
     selldepth = {'price': 2275, 'numberOfOrders': 1,
                  'volume': 5}
     MarketDepthStream(mdstrm, sdepth=selldepth)
-    mdstrm = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.mdepth_sub,
-                        pytest.MrktID_Enacted,
-                        grpc_stub_trd_data)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=20,
                        price=2000 + order_param[5],
@@ -587,7 +599,6 @@ async def test_MDepthParkUnParkFillPeggedOrder(
                        trader=traders[1],
                        tforce='GTC',
                        )
-    # MarketDepthStream(mdstrm)
     time.sleep(4)
     order = Get_Order_ById(ordId)
     Verify_Order(order, marketId=pytest.MrktID_Enacted,
@@ -603,18 +614,18 @@ async def test_MDepthParkUnParkFillPeggedOrder(
 
 def test_ActiveGTCOrder(rp_logger, CheckOrderOnStream,
                         Limit_Order_Submit,
-                        AssertMarkPrice,
+                        AssertMarkPrice, EndLiqMonAuct,
                         GetMarkPrice):
     """
     User can submit a GTC order.
     Order status is set to Active.
     """
-    # global evtsBusStrm
     rp_logger.info("Step1. Get current markPrice")
     mprice = GetMarkPrice(pytest.MrktID_Enacted)
     rp_logger.info("Step2. Submit Limit Order")
+    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                                   size=21,
+                                   size=10,
                                    price=22,
                                    side='Buy',
                                    trader=traders[1],
@@ -622,7 +633,7 @@ def test_ActiveGTCOrder(rp_logger, CheckOrderOnStream,
     rp_logger.info("Step3. Check order received on stream")
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=traders[1],
-                              size=21,
+                              size=10,
                               price=22,
                               status='Active',
                               ordRef=ord_ref_1,
@@ -632,7 +643,7 @@ def test_ActiveGTCOrder(rp_logger, CheckOrderOnStream,
     rp_logger.info("Step3. Check markPrice remains the same")
     AssertMarkPrice(pytest.MrktID_Enacted, mprice)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=21,
+                       size=10,
                        price=22,
                        side='Sell',
                        trader=traders[2],
@@ -640,7 +651,7 @@ def test_ActiveGTCOrder(rp_logger, CheckOrderOnStream,
 
 
 def test_RejectedGTT_InsufficientFees(CheckOrderOnStream, DepositAsset,
-                                      GetPartyAccountBal,
+                                      GetPartyAccountBal, EndLiqMonAuct,
                                       wallet_create_auth,
                                       Limit_Order_Submit):
     """
@@ -648,7 +659,7 @@ def test_RejectedGTT_InsufficientFees(CheckOrderOnStream, DepositAsset,
     sufficient funds for the fees.
     Order status is set to Rejected.
     """
-
+    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                    size=20,
                                    price=100, side='Buy',
@@ -694,42 +705,6 @@ def test_RejectedGTT_InsufficientFees(CheckOrderOnStream, DepositAsset,
                        trader=traders[0],
                        tforce='GTT',
                        expireInSecs=120)
-    # ruser_b = conftest.stringRand(10)
-    # pubKey = wallet_create_auth(ruser_b,
-    #                             conftest.good_pass)
-    # DepositAsset(partyId=ruser_b,
-    #              pubKey=pubKey,
-    #              assetId=pytest.AssetID_Enacted,
-    #              amount=1000)
-    # Limit_Order_Submit(market=pytest.MrktID_Enacted, size=50,
-    #                    price=100,
-    #                    side='Sell',
-    #                    trader=ruser_b,
-    #                    tforce='GTC')
-    # ord_ref_1 = Limit_Order_Submit(market=MarketID, size=1,
-    #                                price=75, side='Buy',
-    #                                trader=traders[5],
-    #                                tforce='GTC')
-    # assert CheckOrderOnStream(market=MarketID, trader=traders[5], size=1,
-    #                           price=75,
-    #                           status='Active',
-    #                           ordRef=ord_ref_1,
-    #                           tforce='GTC',
-    #                           ordtype='Limit') is not None
-    # ord_ref_1 = Limit_Order_Submit(market=MarketID,
-    #                                size=1,
-    #                                price=75,
-    #                                side='Sell',
-    #                                trader=traders[2],
-    #                                tforce='FOK')
-    # assert CheckOrderOnStream(market=MarketID,
-    #                           trader=traders[2],
-    #                           size=1,
-    #                           price=75,
-    #                           status='Filled',
-    #                           ordRef=ord_ref_1,
-    #                           tforce='FOK',
-    #                           ordtype='Limit') is not None
 
 
 @pytest.mark.parametrize(
@@ -738,7 +713,7 @@ def test_RejectedGTT_InsufficientFees(CheckOrderOnStream, DepositAsset,
 #
 def test_RejectedIOCFOKGTC_InSuffFees(CheckOrderOnStream, DepositAsset,
                                       order_param, GetPartyAccountBal,
-                                      wallet_create_auth,
+                                      wallet_create_auth, EndLiqMonAuct,
                                       Limit_Order_Submit):
     """
     User submits a GTC, FOK, IOC order but doesn't have
@@ -746,7 +721,7 @@ def test_RejectedIOCFOKGTC_InSuffFees(CheckOrderOnStream, DepositAsset,
     Order status is set to Rejected.
     Margin acc. goes back to 0.
     """
-
+    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                    size=100,
                                    price=100,
@@ -803,7 +778,7 @@ def test_RejectedIOCFOKGTC_InSuffFees(CheckOrderOnStream, DepositAsset,
     indirect=True)
 def test_RejectMarketOrd_InsufficientFees(
         CheckOrderOnStream, DepositAsset,
-        GetPartyAccountBal,
+        GetPartyAccountBal, EndLiqMonAuct,
         Limit_Order_Submit, Market_Order_Submit,
         wallet_create_auth, order_param,
         GetMarkPrice):
@@ -813,7 +788,7 @@ def test_RejectMarketOrd_InsufficientFees(
     Order status is set to Rejected.
     Margin acc. goes back to 0.
     """
-
+    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                    size=300,
                                    price=100, side='Buy',
@@ -916,11 +891,12 @@ def test_RejectedMarket_MarginCheckFail(CheckOrderOnStream, param_req,
 
 
 def test_FilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
-                        AssertMarkPrice):
+                        AssertMarkPrice, EndLiqMonAuct):
     """
     Submit GTC order which gets Filled
     by another order. markPrice is updated.
     """
+    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=19,
                                    price=25, side='Buy',
                                    trader=traders[5],
@@ -950,11 +926,12 @@ def test_FilledGTCOrder(CheckOrderOnStream, Limit_Order_Submit,
 
 
 def test_PartiallyFilledGTC(CheckOrderOnStream, Limit_Order_Submit,
-                            AssertMarkPrice):
+                            AssertMarkPrice, EndLiqMonAuct):
     """
     Submits a GTC order which get PartiallyFilled(Active).
     markPrice is being updated.
     """
+    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                    size=30, price=33,
                                    side='Buy',
@@ -1075,7 +1052,7 @@ def test_PartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
     by another order. markPrice is updated.
     """
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                                   size=20, price=20,
+                                   size=20, price=220,
                                    side='Buy',
                                    trader=traders[3],
                                    tforce='GTT',
@@ -1083,37 +1060,29 @@ def test_PartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=traders[3],
                               size=20,
-                              price=20,
+                              price=220,
                               status='Active',
                               ordRef=ord_ref_1,
                               tforce='GTT',
                               ordtype='Limit') is not None
     oref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                              size=50, price=20, side='Sell',
+                              size=50, price=220, side='Sell',
                               trader=traders[4],
                               tforce='GTT',
                               expireInSecs=120)
     ord_id = CheckOrderOnStream(market=pytest.MrktID_Enacted,
                                 trader=traders[4],
                                 size=50,
-                                price=20,
+                                price=220,
                                 status='Active',
                                 remaining=30,
                                 ordRef=oref,
                                 tforce='GTT',
                                 ordtype='Limit')
     time.sleep(2)
-    AssertMarkPrice(pytest.MrktID_Enacted, '20')
-    assert CheckTradeByOrderId(
-        direction='sell',
-        orderId=ord_id,
-        buyer=traders[3],
-        seller=traders[4],
-        price='20',
-        size='20'
-    )
+    AssertMarkPrice(pytest.MrktID_Enacted, '220')
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                                   size=30, price=20,
+                                   size=30, price=220,
                                    side='Buy',
                                    trader=traders[3],
                                    tforce='GTT',
@@ -1121,12 +1090,20 @@ def test_PartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=traders[3],
                               size=30,
-                              price=20,
+                              price=220,
                               side='Buy',
                               status='Filled',
                               ordRef=ord_ref_1,
                               tforce='GTT',
                               ordtype='Limit') is not None
+    assert CheckTradeByOrderId(
+        direction='sell',
+        orderId=ord_id,
+        buyer=traders[3],
+        seller=traders[4],
+        price='220',
+        size='20'
+    )
 
 
 def test_ExpirePartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
@@ -1165,7 +1142,7 @@ def test_ExpirePartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
                  partyId=traders[3],
                  size='70',
                  price='15',
-                 remaining='20',
+                 remaining='30',
                  tif='GTT',
                  status='Expired',
                  side='Buy',
@@ -1176,7 +1153,7 @@ def test_ExpirePartiallyFilledGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
         buyer=traders[3],
         seller=traders[4],
         price='15',
-        size='50'
+        size='40'
     )
 
 
@@ -2210,7 +2187,7 @@ async def test_StopActivePeggedOnCloseOut(
         Pegged_Order_Submit, CheckOrderOnStream,
         order_param, DepositAsset, GetMarketData,
         GetPartyAccountBal, grpc_stub_trd_data,
-        WithdrawAsset, GetSubStreamAcc,
+        WithdrawAsset, GetSubStreamAcc, EndLiqMonAuct,
         wallet_create_auth, AssertMarkPrice,
         Verify_Order, Get_Order_ById, Limit_Order_Submit):
     """
@@ -2222,8 +2199,10 @@ async def test_StopActivePeggedOnCloseOut(
     expireAt = None
     if order_param[2] == 'GTT':
         expireAt = 60
+
     ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[5]))
-    if ref < 20:
+    print(ref)
+    if ref < 2000:
         if order_param[3] == 'midPrice' or order_param[3] == 'bestBidPrice':
             Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                size=20,
@@ -2342,6 +2321,7 @@ async def test_StopActivePeggedOnCloseOut(
                        )
 
 
+@pytest.mark.cls
 @pytest.mark.asyncio
 async def test_WithdrawAllCloseOutPeggedOrders(
         Limit_Order_Submit,
@@ -2349,7 +2329,7 @@ async def test_WithdrawAllCloseOutPeggedOrders(
         DepositAsset, Pegged_Order_Submit,
         CheckTradesForParty, grpc_stub_trd_data,
         CheckPositionsForParty,
-        CheckTraderAcctBal,
+        CheckTraderAcctBal, EndLiqMonAuct,
         AssertMarkPrice, CheckOrderOnStream,
         AssertLastTrade, WithdrawAsset,
         wallet_create_auth, GetSubStreamAcc,
@@ -2362,6 +2342,20 @@ async def test_WithdrawAllCloseOutPeggedOrders(
     Other traders trade and the mark price goes below
     traders orders price. Traders must be closed out.
     """
+    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=5,
+                       price=90000, side='Buy',
+                       trader=traders[0],
+                       tforce='GTC'
+                       )
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=5,
+                       price=90000,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC'
+                       )
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser,
                                 conftest.good_pass)
@@ -2369,39 +2363,41 @@ async def test_WithdrawAllCloseOutPeggedOrders(
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=100000)
-    accs = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.acc_sub,
-                        '!',
-                        pubKey,
-                        pytest.AssetID_Enacted,
-                        'General',
-                        grpc_stub_trd_data)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                                   size=10, price=4000,
+                                   size=10, price=4500,
                                    side='Buy',
                                    trader=ruser,
-                                   tforce='GTT',
-                                   expireInSecs=120)
+                                   tforce='GTC',
+                                   )
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=ruser,
                               size=10,
                               side='Buy',
-                              price=4000,
+                              price=4500,
                               status='Active',
                               ordRef=ord_ref_1,
-                              tforce='GTT',
+                              tforce='GTC',
                               ordtype='Limit') is not None
-    time.sleep(1)
+    # time.sleep(1)
+    # EndLiqMonAuct(pytest.MrktID_Enacted, traders)
     bal = GetPartyAccountBal(trader=ruser,
                              accType='General',
                              asset=pytest.AssetID_Enacted)
     WithdrawAsset(trader=ruser,
                   assetId=pytest.AssetID_Enacted,
                   amount=int(bal))
-    assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 0), \
-        "General acc bal for asset: {} not set to 0".format(
-            pytest.AssetID_Enacted)
+    accbal = int(GetPartyAccountBal(
+        ruser, 'General', pytest.AssetID_Enacted))
+    i = 0
+    while accbal != 0:
+        time.sleep(1)
+        i += 1
+        accbal = int(GetPartyAccountBal(
+            ruser, 'General', pytest.AssetID_Enacted,
+        ))
+        if i > 15:
+            assert False, f"Gen acc bal: {accbal}, Exp: 0"
+
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=10, price=4000,
                        side='Buy',
@@ -2409,19 +2405,19 @@ async def test_WithdrawAllCloseOutPeggedOrders(
                        tforce='GTT',
                        expireInSecs=120)
     Limit_Order_Submit(market=pytest.MrktID_Enacted, size=10,
-                       price=4000, side='Sell',
+                       price=4500, side='Sell',
                        trader=traders[4],
                        tforce='GTT',
                        expireInSecs=120)
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted, trader=ruser,
                               size=10,
-                              price=4000,
+                              price=4500,
                               side='Buy',
                               status='Filled',
                               ordRef=ord_ref_1,
-                              tforce='GTT',
+                              tforce='GTC',
                               ordtype='Limit') is not None
-    time.sleep(3)
+    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser,
                                 conftest.good_pass)
@@ -2429,14 +2425,6 @@ async def test_WithdrawAllCloseOutPeggedOrders(
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=3200)
-    accs = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.acc_sub,
-                        '!',
-                        pubKey,
-                        pytest.AssetID_Enacted,
-                        'General',
-                        grpc_stub_trd_data)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted, size=3,
                                    price=300,
                                    side='Buy',
@@ -2461,20 +2449,30 @@ async def test_WithdrawAllCloseOutPeggedOrders(
     WithdrawAsset(trader=ruser,
                   assetId=pytest.AssetID_Enacted,
                   amount=int(bal))
-    assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 0), \
-        "General acc bal for asset: {} not set to 0".format(
-            pytest.AssetID_Enacted)
+    accbal = int(GetPartyAccountBal(
+        ruser, 'General', pytest.AssetID_Enacted))
+    i = 0
+    while accbal != 0:
+        time.sleep(1)
+        i += 1
+        accbal = int(GetPartyAccountBal(
+            ruser, 'General', pytest.AssetID_Enacted,
+        ))
+        if i > 15:
+            assert False, f"Gen acc bal: {accbal}, Exp: 0"
     ruser_4 = conftest.stringRand(10)
-    print(ruser_4)
+    print('ruser_4')
     pubKey = wallet_create_auth(ruser_4, conftest.good_pass)
+    print(pubKey)
     conftest.walletsPubKeys[ruser_4] = pubKey
     DepositAsset(partyId=ruser_4,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=500000)
     ruser_5 = conftest.stringRand(10)
-    print(ruser_5)
+    print('ruser_5')
     pubKey = wallet_create_auth(ruser_5, conftest.good_pass)
+    print(pubKey)
     conftest.walletsPubKeys[ruser_5] = pubKey
     DepositAsset(partyId=ruser_5,
                  pubKey=pubKey,
@@ -2503,6 +2501,8 @@ async def test_WithdrawAllCloseOutPeggedOrders(
                  amount=100000000)
     ruser_10 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_10, conftest.good_pass)
+    print('ruser_10')
+    print(pubKey)
     conftest.walletsPubKeys[ruser_10] = pubKey
     DepositAsset(partyId=ruser_10,
                  pubKey=pubKey,
@@ -2510,12 +2510,14 @@ async def test_WithdrawAllCloseOutPeggedOrders(
                  amount=10000000)
     ruser_11 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_11, conftest.good_pass)
+    print('ruser_11')
+    print(pubKey)
     conftest.walletsPubKeys[ruser_11] = pubKey
     DepositAsset(partyId=ruser_11,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=10000000)
-
+    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=5,
                        price=1000,

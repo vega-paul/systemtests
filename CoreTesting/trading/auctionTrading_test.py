@@ -832,7 +832,7 @@ async def test_OpenAuction_ContTrade(
         grpc_stub_trd_data,  FindTradeInEventBus,
         CheckOrderOnStream, EBusGetAllEvents,
         Limit_Order_Submit, EBusCheckAuctionEnd,
-        NewMarket, GetMarkPrice,
+        NewMarket, GetMarkPrice, EndLiqMonAuct,
         CheckMarketData, GetAccBalListFromEBus,
         GetFeeFactorForMarket,
 ):
@@ -846,12 +846,12 @@ async def test_OpenAuction_ContTrade(
         grpc_stub_trd_data, evtBusTypeList, tmout=25)
     liqProvDict = dict()
     liqProvDict['provider'] = traders[1]
-    liqProvDict['commitment'] = 200
+    liqProvDict['commitment'] = 5000
     liqProvDict['fee'] = '0.3'
     liqProvDict['bshape'] = [[2, 'bestBidPrice', -1],
-                             [7, 'midPrice', -2]]
+                             ]
     liqProvDict['shape'] = [[13, 'bestOfferPrice', 1],
-                            [5, 'midPrice', 2]]
+                            ]
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
                                   enactTimeOffset=20, state='Passed',
                                   assetId=pytest.AssetID_Enacted,
@@ -888,6 +888,7 @@ async def test_OpenAuction_ContTrade(
                        trader=traders[1],
                        tforce='GTC')
     assert EBusCheckAuctionEnd(ebus, marketId=newMarketId) is True
+    EndLiqMonAuct(newMarketId, traders)
     CheckMarketData(marketId=newMarketId, state='Continuous')
     evtBusTypeList = [conftest.busEventTypeDict.get('Account')['Val'],
                       conftest.busEventTypeDict.get('Trade')['Val']]
@@ -938,12 +939,12 @@ async def test_OpenAuction_ContTrade(
         marketId=newMarketId,
         accType='Liquidity',
         owner='*')
-    assert 2370 in liqaccbalList
+    assert 1440 in liqaccbalList
     infraaccbalList = GetAccBalListFromEBus(
         allEvents, asset=pytest.AssetID_Enacted,
         accType='Infra',
         owner='*')
-    assert 9 in infraaccbalList
+    assert 15 in infraaccbalList
 
 
 @pytest.mark.asyncio

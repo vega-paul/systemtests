@@ -21,7 +21,7 @@ def CheckSubMarginLevels():
                            collRelLev=None):
         for lev in marglevs:
             initm = maintm = srchlev = collev = False
-            # print(lev)
+            print(lev)
             if lev.margin_levels.asset == asset:
                 if initMargin:
                     if int(lev.margin_levels.initial_margin) == initMargin:
@@ -576,6 +576,35 @@ def AssertPositions(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
+def EndLiqMonAuct(grpc_stub_trd_data, EndAuction):
+    def _EndLiqMonAuct(marketId=None,
+                       traders=None
+                       ):
+        try:
+            request = trd.MarketDataByIDRequest(market_id=marketId)
+            response = grpc_stub_trd_data.MarketDataByID(request)
+            jsons = json.loads(MessageToJson(
+                response,
+                including_default_value_fields=True))
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL or \
+                    e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
+        print(jsons['marketData']['marketTradingMode'])
+        if jsons['marketData']['marketTradingMode'] == \
+                conftest.tradingModeDict.get(
+                    'MonitorAuction')['Name']:
+            EndAuction(marketId, traders)
+            time.sleep(2)
+
+    return _EndLiqMonAuct
+
+
+@pytest.fixture(scope='module')
 def GetMarketData(grpc_stub_trd_data):
     def _GetMarketData(marketId=None,
                        marketData=None
@@ -612,6 +641,8 @@ def GetMarketData(grpc_stub_trd_data):
                 return int(jsons['marketData']['staticMidPrice'])
             elif marketData == 'openInterest':
                 return int(jsons['marketData']['openInterest'])
+            elif marketData == 'marketTradMode':
+                return jsons['marketData']['marketTradingMode']
             elif marketData == 'liqProviderParties':
                 plist = []
                 for prov in jsons['marketData']['liquidityProviderFeeShare']:

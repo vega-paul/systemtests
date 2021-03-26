@@ -598,12 +598,12 @@ def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
                                     ordStream.orders[i].status == \
                                     conftest.statusDict.get(status)['Val'], \
                                     "Order status: Expected: {}," \
-                                    " Received: {}".format(
+                                    " Received: {} - {}".format(
                                         conftest.statusDict.get(
                                             status)['Name'],
                                         vega.Order.Status.Name(
-                                            ordStream.orders[i].status)
-                                    )
+                                            ordStream.orders[i].status),
+                                        ordStream.orders[i].id)
                             if ordtype:
                                 assert \
                                     ordStream.orders[i].type \

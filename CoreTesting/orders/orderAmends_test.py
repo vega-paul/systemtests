@@ -41,7 +41,7 @@ async def createWallets_topUpAccounts(
         NewMarket, GetFeeFactorForMarket,
         Vote_Registered_Proposal, GenNewWalletKey,
         DepositAsset, Limit_Order_Submit,
-        EndOpenAuction,
+        EndOpenAuction, EndAuction,
         CheckFinalProposalState, EBusCheckAuctionEnd
 ):
     tradersDict = {}
@@ -81,6 +81,7 @@ async def createWallets_topUpAccounts(
         assetId=pytest.AssetID_Enacted, enactTimeOffset=20,
         state='Passed', liqProv=liqProvDict)
     EndOpenAuction(pytest.MrktID_Enacted, traders)
+    EndAuction(pytest.MrktID_Enacted, traders)
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser,
                                 conftest.good_pass)

@@ -44,7 +44,7 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
         DepositAsset, grpc_stub_trd_data,
         EBusMarketAccounts, NewAsset, Limit_Order_Submit,
         wallet_create_auth, CheckOrderOnStream,
-        CheckMarketData, EBusCheckAuctionEnd
+        CheckMarketData, EBusCheckAuctionEnd, EndLiqMonAuct
 
 ):
     tradersDict = {}
@@ -64,7 +64,7 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
                  amount=100000000)
     liqProvDict = dict()
     liqProvDict['provider'] = traders[0]
-    liqProvDict['commitment'] = 2000
+    liqProvDict['commitment'] = 50000
     liqProvDict['fee'] = '0.3'
     liqProvDict['bshape'] = [[2, 'bestBidPrice', -10],
                              ]
@@ -113,6 +113,7 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
                        tforce='GTC')
     assert EBusCheckAuctionEnd(
         auct_ebus, marketId=pytest.MarketID_Enacted) is True
+    EndLiqMonAuct(pytest.MarketID_Enacted, traders)
     CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
 
 
