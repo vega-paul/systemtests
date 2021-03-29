@@ -2371,7 +2371,7 @@ async def test_MultiMarketCloseOutTradersBuy(
                        trader=ruser_4,
                        tforce='GTC')
     allEvents = EBusGetAllEvents(ebus)
-    print(allEvents)
+    # print(allEvents)
     # txfrList = GetTxfrBalListFromEBus(
     #     allEvents,
     #     fromAcct=conftest.walletsPubKeys[ruser_5],

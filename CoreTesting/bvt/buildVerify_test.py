@@ -93,7 +93,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         assetId=pytest.AssetID_Enacted, enactTimeOffset=20,
         state='Passed', liqProv=liqProvDict)
     EndOpenAuction(pytest.MarketID_Enacted, traders)
-    EndAuction(pytest.MarketID_Enacted, traders)
+    EndLiqMonAuct(pytest.MarketID_Enacted, traders)
 
     yield
     assert GetActiveNetworkOrder() is None
@@ -270,6 +270,7 @@ async def test_CheckFeesAggressiveSell(
                       conftest.busEventTypeDict.get('Trade')['Val'],
                       conftest.busEventTypeDict.get('MarketData')['Val'],
                       conftest.busEventTypeDict.get('Account')['Val']]
+    EndLiqMonAuct(pytest.MarketID_Enacted, traders)
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=15)
     rp_logger.info("Step1. Place Limit Buy order 5@100000 on the "
