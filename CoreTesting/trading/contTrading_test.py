@@ -687,7 +687,7 @@ async def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                                        CheckTradesForParty,
                                        CheckPositionsForParty,
                                        CheckTraderAcctBal,
-                                       AssertMarkPrice, EndLiqMonAuct,
+                                       AssertMarkPrice, EndAuction,
                                        AssertLastTrade, EBusGetAllEvents,
                                        CheckMarketAcctBal, grpc_stub_trd_data,
                                        CheckMarketData, CheckNetworkOrder):
@@ -696,7 +696,7 @@ async def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
     Other traders trade and the mark price goes below
     traders position. Trader A must be closed out.
     """
-    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
+    EndAuction(pytest.MrktID_Enacted, traders)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=5,
                        price=100,
