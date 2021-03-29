@@ -2139,14 +2139,13 @@ async def test_PeggedPassiveSell(
         bliqFee=bliqFee)
 
 
-@pytest.mark.skip("to do")
 @pytest.mark.parametrize(
     'order_param',
     (
             [[5, 'Sell', traders[6], 'GTC', 'bestOfferPrice', 1000,
               'bestStaticOfferPrice',
               5, 14000, 'Sell', traders[5], 'GFN',
-              20, 15000, 'Buy', traders[6], 'GFN',
+              10, 15000, 'Buy', traders[6], 'GFN',
               6, 14000, 'Sell', traders[5], 'GFN',
               10, 15000, 'Buy', traders[6], 'GTC'
               ]]
@@ -2163,23 +2162,15 @@ async def test_NoFillPeggedWashedTrade(
     Pegged order does not get Filled as Washed Trade would be
     be generated.
     """
-    # for i in range(len(traders)):
-    #     Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[i])
-    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                    size=1,
-    #                    price=13000,
-    #                    side='Buy',
-    #                    trader=traders[1],
-    #                    tforce='GTC',
-    #                    )
-    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                    size=15,
-    #                    price=14000,
-    #                    side='Sell',
-    #                    trader=traders[2],
-    #                    tforce='GTC',
-    #                    )
-    # time.sleep(2)
+    for i in range(len(traders)):
+        Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[i])
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=1,
+                       price=10000,
+                       side='Buy',
+                       trader=traders[1],
+                       tforce='GTC',
+                       )
     oref = Pegged_Order_Submit(market=pytest.MrktID_Enacted,
                                size=order_param[0],
                                side=order_param[1],
@@ -2187,6 +2178,13 @@ async def test_NoFillPeggedWashedTrade(
                                tforce=order_param[3],
                                pegRef=order_param[4],
                                pegOffset=order_param[5])
+    Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                       size=5,
+                       price=14000,
+                       side='Sell',
+                       trader=traders[2],
+                       tforce='GTC',
+                       )
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=order_param[7],
                        price=order_param[8],
