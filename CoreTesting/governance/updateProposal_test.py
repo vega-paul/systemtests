@@ -62,7 +62,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
                                 DepositAsset, EndOpenAuction,
                                 CheckFinalProposalState,
                                 wallet_create_auth, Limit_Order_Submit,
-                                Vote_Registered_Proposal
+                                Vote_Registered_Proposal, EndAuction
                                 ):
     """
     Setup 3 NewMarket Proposals in State: OPEN, DECLINED
@@ -79,7 +79,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
                  amount=100000000)
     liqProvDict = dict()
     liqProvDict['provider'] = traders[0]
-    liqProvDict['commitment'] = 2000
+    liqProvDict['commitment'] = 2500
     liqProvDict['fee'] = '0.3'
     liqProvDict['bshape'] = [[2, 'bestBidPrice', -10],
                              ]
@@ -90,54 +90,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, liqProv=liqProvDict)
     EndOpenAuction(pytest.MrktID_Enacted, traders)
-    # for trader in traders:
-    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
-    #     DepositAsset(partyId=trader,
-    #                  pubKey=pubKey,
-    #                  assetId=pytest.AssetID_Enacted,
-    #                  amount=100000000)
-    # evtBusTypeList = [
-    #     conftest.busEventTypeDict.get('Auction')['Val']]
-    # ebus = await conftest.events_bus_sub(
-    #     grpc_stub_trd_data, evtBusTypeList, tmout=6)
-    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                    size=5,
-    #                    price=1000,
-    #                    side='Buy',
-    #                    trader=traders[0],
-    #                    tforce='GTC')
-    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                    size=5,
-    #                    price=1000,
-    #                    side='Sell',
-    #                    trader=traders[1],
-    #                    tforce='GTC')
-    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                    size=1,
-    #                    price=900,
-    #                    side='Buy',
-    #                    trader=traders[0],
-    #                    tforce='GTC')
-    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                    size=1,
-    #                    price=2500,
-    #                    side='Sell',
-    #                    trader=traders[1],
-    #                    tforce='GTC')
-    # assert EBusCheckAuctionEnd(ebus, marketId=pytest.MrktID_Enacted) is True
-    # CheckMarketData(marketId=pytest.MrktID_Enacted, state='Continuous')
-    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                    size=1,
-    #                    price=900,
-    #                    side='Sell',
-    #                    trader=traders[1],
-    #                    tforce='GTC')
-    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                    size=1,
-    #                    price=2500,
-    #                    side='Buy',
-    #                    trader=traders[0],
-    #                    tforce='GTC')
+    EndAuction(pytest.MrktID_Enacted, traders)
 
 
 @pytest.mark.asyncio
@@ -174,6 +127,7 @@ async def test_UpdateNetParam_InfraFee(rp_logger,
     smkrFee = math.ceil(float(pytest.Mfee * 5000 * 15))
     sinfraFee = math.ceil(float(0.0011 * 5000 * 15))
     sliqFee = math.ceil(float(pytest.Lfee * 5000 * 15))
+    infrBalBeg = GetInfraAccountBal(pytest.AssetID_Enacted)
     tstrm = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         conftest.trades_subscribe_req,
@@ -208,9 +162,9 @@ async def test_UpdateNetParam_InfraFee(rp_logger,
         sinfraFee=sinfraFee,
         sliqFee=sliqFee) is True
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    assert infrBal == sinfraFee + 3, \
+    assert infrBal == sinfraFee + infrBalBeg, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infrBal,
-                                                       sinfraFee + 3)
+                                                       infrBalBeg)
     CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
                        acctype='Liquidity',
                        asset=pytest.AssetID_Enacted,

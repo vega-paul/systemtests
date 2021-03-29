@@ -1024,7 +1024,7 @@ def EndOpenAuction(Limit_Order_Submit,
                            trader=traders[1],
                            tforce='GTC')
         time.sleep(duration)
-        CheckMarketData(marketId=marketId, state='Continuous')
+        # CheckMarketData(marketId=marketId, state='Continuous')
         if not openBook:
             Limit_Order_Submit(market=marketId,
                                size=1,
@@ -1053,23 +1053,11 @@ def EndAuction(Limit_Order_Submit,
                            side='Buy',
                            trader=traders[0],
                            tforce='GTC')
-        # Limit_Order_Submit(market=marketId,
-        #                    size=1,
-        #                    price=2,
-        #                    side='Buy',
-        #                    trader=traders[0],
-        #                    tforce='GTC')
         Limit_Order_Submit(market=marketId,
                            size=1,
                            price=200000,
                            side='Sell',
                            trader=traders[1],
                            tforce='GTC')
-        # Limit_Order_Submit(market=marketId,
-        #                    size=1,
-        #                    price=200001,
-        #                    side='Sell',
-        #                    trader=traders[1],
-        #                    tforce='GTC')
 
     return _EndAuction

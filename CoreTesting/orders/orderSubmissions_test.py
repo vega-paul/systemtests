@@ -2177,6 +2177,7 @@ async def test_PartiallyFilledPeggedOrder(
                        expireInSecs=expireAt)
 
 
+@pytest.mark.skip(reason="need revisiting when liq. mon fixed")
 @pytest.mark.parametrize(
     'order_param',
     ([45, 'Buy', 'GTC', 'midPrice', -500, 'staticMidPrice'],),
@@ -2188,7 +2189,7 @@ async def test_StopActivePeggedOnCloseOut(
         order_param, DepositAsset, GetMarketData,
         GetPartyAccountBal, grpc_stub_trd_data,
         WithdrawAsset, GetSubStreamAcc, EndLiqMonAuct,
-        wallet_create_auth, AssertMarkPrice,
+        wallet_create_auth, AssertMarkPrice, Cancel_Order,
         Verify_Order, Get_Order_ById, Limit_Order_Submit):
     """
     Trader submits Active Pegged order.
@@ -2199,7 +2200,8 @@ async def test_StopActivePeggedOnCloseOut(
     expireAt = None
     if order_param[2] == 'GTT':
         expireAt = 60
-
+    for i in range(len(traders)):
+        Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[i])
     ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[5]))
     print(ref)
     if ref < 2000:
@@ -2227,14 +2229,6 @@ async def test_StopActivePeggedOnCloseOut(
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=15800)
-    accs = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.acc_sub,
-                        '!',
-                        conftest.walletsPubKeys[ruser],
-                        pytest.AssetID_Enacted,
-                        'General',
-                        grpc_stub_trd_data)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=5,
                        price=4000 + order_param[4],
@@ -2267,15 +2261,24 @@ async def test_StopActivePeggedOnCloseOut(
                                 pegOrdOff=order_param[4])
     assert ord_id is not None
     time.sleep(3)
-    bal = GetPartyAccountBal(trader=ruser,
-                             accType='General',
-                             asset=pytest.AssetID_Enacted)
-    WithdrawAsset(trader=ruser,
-                  assetId=pytest.AssetID_Enacted,
-                  amount=int(bal))
-    assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 0), \
-        "General acc bal for asset: {} not set to 0".format(
-            pytest.AssetID_Enacted)
+    bal = int(GetPartyAccountBal(trader=ruser,
+                                 accType='General',
+                                 asset=pytest.AssetID_Enacted))
+    print(conftest.walletsPubKeys[ruser])
+    if bal > 0:
+        WithdrawAsset(trader=ruser,
+                      assetId=pytest.AssetID_Enacted,
+                      amount=int(bal))
+        accbal = int(GetPartyAccountBal(
+            ruser, 'General', pytest.AssetID_Enacted))
+        i = 0
+        while accbal != 0:
+            time.sleep(1)
+            i += 1
+            accbal = int(GetPartyAccountBal(
+                ruser, 'General', pytest.AssetID_Enacted))
+            if i > 15:
+                assert False, f"General acc bal: {accbal}, Exp: 0"
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=30,
                        price=2500, side='Buy',
@@ -2321,7 +2324,7 @@ async def test_StopActivePeggedOnCloseOut(
                        )
 
 
-@pytest.mark.cls
+@pytest.mark.skip(reason="need revisiting when liq. mon fixed")
 @pytest.mark.asyncio
 async def test_WithdrawAllCloseOutPeggedOrders(
         Limit_Order_Submit,
@@ -2329,12 +2332,12 @@ async def test_WithdrawAllCloseOutPeggedOrders(
         DepositAsset, Pegged_Order_Submit,
         CheckTradesForParty, grpc_stub_trd_data,
         CheckPositionsForParty,
-        CheckTraderAcctBal, EndLiqMonAuct,
+        CheckTraderAcctBal, EndAuction,
         AssertMarkPrice, CheckOrderOnStream,
         AssertLastTrade, WithdrawAsset,
         wallet_create_auth, GetSubStreamAcc,
         CheckMarketAcctBal,
-        CheckNetworkOrder):
+        CheckNetworkOrder, Cancel_Order):
     """
     Two traders place orders and withdraw the funds before orders
     are matched.
@@ -2342,7 +2345,9 @@ async def test_WithdrawAllCloseOutPeggedOrders(
     Other traders trade and the mark price goes below
     traders orders price. Traders must be closed out.
     """
-    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
+    for i in range(len(traders)):
+        Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[i])
+    EndAuction(pytest.MrktID_Enacted, traders)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=5,
                        price=90000, side='Buy',
@@ -2417,7 +2422,6 @@ async def test_WithdrawAllCloseOutPeggedOrders(
                               ordRef=ord_ref_1,
                               tforce='GTC',
                               ordtype='Limit') is not None
-    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser,
                                 conftest.good_pass)
@@ -2517,7 +2521,7 @@ async def test_WithdrawAllCloseOutPeggedOrders(
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=10000000)
-    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
+    EndAuction(pytest.MrktID_Enacted, traders)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=5,
                        price=1000,

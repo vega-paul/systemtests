@@ -581,6 +581,7 @@ def EndLiqMonAuct(grpc_stub_trd_data, EndAuction):
                        traders=None
                        ):
         try:
+            time.sleep(2)
             request = trd.MarketDataByIDRequest(market_id=marketId)
             response = grpc_stub_trd_data.MarketDataByID(request)
             jsons = json.loads(MessageToJson(

@@ -33,7 +33,7 @@ async def createWallets_topUpAccounts(
         NewAsset, NewMarket, CheckMarketData,
         grpc_stub_trd, wallet_create_auth,
         DepositAsset, Limit_Order_Submit,
-        EndOpenAuction, EndLiqMonAuct,
+        EndOpenAuction, EndAuction,
         CheckFinalProposalState, EBusCheckAuctionEnd):
     tradersDict = {}
     for trader in traders:
@@ -73,13 +73,13 @@ async def createWallets_topUpAccounts(
         assetId=pytest.AssetID_Enacted, enactTimeOffset=20,
         state='Passed', liqProv=liqProvDict)
     EndOpenAuction(pytest.MrktID_Enacted, traders)
-    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
+    EndAuction(pytest.MrktID_Enacted, traders)
     pytest.MrktID_1_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, enactTimeOffset=20,
         state='Passed', liqProv=liqProvDict)
     EndOpenAuction(pytest.MrktID_1_Enacted, traders)
-    EndLiqMonAuct(pytest.MrktID_1_Enacted, traders)
+    EndAuction(pytest.MrktID_1_Enacted, traders)
 
 
 @pytest.mark.parametrize("param_req", ([['Buy', 'GTC'],
@@ -194,14 +194,14 @@ def test_SubmitInvalidMarketIdOrder(Limit_Order_Submit,
 def test_WashGTTOrder(Limit_Order_Submit, CheckMarketAcctBal,
                       GetMarkPrice, CheckOrderOnStream,
                       GetInfraAccountBal, Get_Order_ByRef,
-                      CheckMarketData, EndLiqMonAuct, Verify_Order):
+                      CheckMarketData, EndAuction, Verify_Order):
     """
     Trader submits both Buy and Sell order
     trying to create a Wash Trade.
     Second Sell order is Stopped.
     """
     # mprice = GetMarkPrice(pytest.MrktID_Enacted)
-    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
+    # EndAuction(pytest.MrktID_Enacted, traders)
     ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                    size=5,
                                    price=10000,
