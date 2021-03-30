@@ -762,10 +762,10 @@ oracleCondOper = {
         )},
     'GtThanEqual': {
         'Val': oracles.oracle_spec.Condition.
-        Operator.OPERATOR_GREATER_THAN_OR_EQUAL,
+            Operator.OPERATOR_GREATER_THAN_OR_EQUAL,
         'Name': oracles.oracle_spec.Condition.Operator.Name(
             oracles.oracle_spec.Condition.Operator.
-            OPERATOR_GREATER_THAN_OR_EQUAL
+                OPERATOR_GREATER_THAN_OR_EQUAL
         )},
     'LessThan': {
         'Val': oracles.oracle_spec.Condition.Operator.OPERATOR_LESS_THAN,
@@ -774,10 +774,10 @@ oracleCondOper = {
         )},
     'LessThanEqual': {
         'Val': oracles.oracle_spec.Condition.Operator.
-        OPERATOR_LESS_THAN_OR_EQUAL,
+            OPERATOR_LESS_THAN_OR_EQUAL,
         'Name': oracles.oracle_spec.Condition.Operator.Name(
             oracles.oracle_spec.Condition.Operator.
-            OPERATOR_LESS_THAN_OR_EQUAL
+                OPERATOR_LESS_THAN_OR_EQUAL
         )},
 }
 
@@ -996,8 +996,7 @@ def transfers_subscribe_req(grpc_stub_trd_data):
 
 @pytest.fixture(scope="module")
 def EndOpenAuction(Limit_Order_Submit,
-                   CheckMarketData,
-                   EBusCheckAuctionEnd):
+                   Cancel_Order):
     def _EndOpenAuctClearBook(marketId, traders, duration=12, openBook=False):
         Limit_Order_Submit(market=marketId,
                            size=5,
@@ -1024,20 +1023,19 @@ def EndOpenAuction(Limit_Order_Submit,
                            trader=traders[1],
                            tforce='GTC')
         time.sleep(duration)
-        # CheckMarketData(marketId=marketId, state='Continuous')
         if not openBook:
-            Limit_Order_Submit(market=marketId,
-                               size=1,
-                               price=900,
-                               side='Sell',
-                               trader=traders[1],
-                               tforce='GTC')
-            Limit_Order_Submit(market=marketId,
-                               size=1,
-                               price=1200,
-                               side='Buy',
-                               trader=traders[0],
-                               tforce='GTC')
+            Cancel_Order(market=marketId, trader=traders[0])
+            Cancel_Order(market=marketId, trader=traders[1])
+        #     Market_Order_Submit(market=marketId,
+        #                         size=1,
+        #                         side='Sell',
+        #                         trader=traders[1],
+        #                         tforce='IOC')
+        #     Market_Order_Submit(market=marketId,
+        #                         size=1,
+        #                         side='Buy',
+        #                         trader=traders[0],
+        #                         tforce='IOC')
 
     return _EndOpenAuctClearBook
 
