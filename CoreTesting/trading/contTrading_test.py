@@ -2273,11 +2273,11 @@ async def test_MultiMarketCloseOutTradersBuy(
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=10000000)
-    evtBusTypeList = [conftest.busEventTypeDict.get('Txfer')['Val'],
-                      conftest.busEventTypeDict.get('Trade')['Val'],
-                      conftest.busEventTypeDict.get('Account')['Val']]
-    ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList)
+    # evtBusTypeList = [conftest.busEventTypeDict.get('Txfer')['Val'],
+    #                   conftest.busEventTypeDict.get('Trade')['Val'],
+    #                   conftest.busEventTypeDict.get('Account')['Val']]
+    # ebus = await conftest.events_bus_sub(
+    #     grpc_stub_trd_data, evtBusTypeList)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=5,
                        price=1000,
@@ -2370,7 +2370,7 @@ async def test_MultiMarketCloseOutTradersBuy(
                        side='Buy',
                        trader=ruser_4,
                        tforce='GTC')
-    allEvents = EBusGetAllEvents(ebus)
+    # allEvents = EBusGetAllEvents(ebus)
     # print(allEvents)
     # txfrList = GetTxfrBalListFromEBus(
     #     allEvents,

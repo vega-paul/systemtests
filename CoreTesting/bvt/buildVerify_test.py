@@ -354,7 +354,7 @@ async def test_CheckFeesAggressiveSell(
     rp_logger.info("Step9. Check markPrice and openInterest updated")
     CheckMarketData(marketId=pytest.MarketID_Enacted,
                     markPrice=100000,
-                    openInterest=12)
+                    openInterest=10)
 
 
 @pytest.mark.asyncio
@@ -453,7 +453,7 @@ async def test_CheckFeesAggressiveBuy(rp_logger, grpc_stub_trd_data,
     assert any(txfrFList), f"No liq. fee distrib for party: {lpPartyList[0]}"
     rp_logger.info("Step8. Check markPrice and openInterest updated")
     CheckMarketData(marketId=pytest.MarketID_Enacted,
-                    markPrice=75000, openInterest=18)
+                    markPrice=75000, openInterest=16)
 
 
 @pytest.mark.asyncio

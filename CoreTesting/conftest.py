@@ -1026,16 +1026,6 @@ def EndOpenAuction(Limit_Order_Submit,
         if not openBook:
             Cancel_Order(market=marketId, trader=traders[0])
             Cancel_Order(market=marketId, trader=traders[1])
-        #     Market_Order_Submit(market=marketId,
-        #                         size=1,
-        #                         side='Sell',
-        #                         trader=traders[1],
-        #                         tforce='IOC')
-        #     Market_Order_Submit(market=marketId,
-        #                         size=1,
-        #                         side='Buy',
-        #                         trader=traders[0],
-        #                         tforce='IOC')
 
     return _EndOpenAuctClearBook
 
