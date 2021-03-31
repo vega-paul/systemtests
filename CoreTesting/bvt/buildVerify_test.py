@@ -1402,7 +1402,7 @@ async def test_LiqProviderSubmission(
         grpc_stub_trd_data,
         DepositAsset,
         Limit_Order_Submit, GetTxfrBalListFromEBus,
-        NewMarket, EndOpenAuction,
+        NewMarket, EndOpenAuction, EndAuction,
         wallet_create_auth, EBusGetAllEvents,
         CalcAssertTargetStakeForMarket, ProvideLiquidity, GetLiqProvOrders,
         GetLPResponseData, GetPartyAccountBal
@@ -1410,18 +1410,19 @@ async def test_LiqProviderSubmission(
     """
     Liquidity is provided by the party during an
     Opening Auction.
-    LP orders are created and submission is Active.
+    LP orders are created and submission is Active,
+    when market is in Cont. trading.
     """
-    evtBusTypeList = [
-        conftest.busEventTypeDict.get('Auction')['Val'],
-        conftest.busEventTypeDict.get('Account')['Val'],
-        conftest.busEventTypeDict.get('Order')['Val'],
-        conftest.busEventTypeDict.get('RiskFactor')['Val'],
-        conftest.busEventTypeDict.get('MarketData')['Val'],
-        conftest.busEventTypeDict.get('MarketCreated')['Val'],
-        conftest.busEventTypeDict.get(
-            'LiqProvision')['Val'],
-        conftest.busEventTypeDict.get('Txfer')['Val']]
+    # evtBusTypeList = [
+    #     conftest.busEventTypeDict.get('Auction')['Val'],
+    #     conftest.busEventTypeDict.get('Account')['Val'],
+    #     conftest.busEventTypeDict.get('Order')['Val'],
+    #     conftest.busEventTypeDict.get('RiskFactor')['Val'],
+    #     conftest.busEventTypeDict.get('MarketData')['Val'],
+    #     conftest.busEventTypeDict.get('MarketCreated')['Val'],
+    #     conftest.busEventTypeDict.get(
+    #         'LiqProvision')['Val'],
+    #     conftest.busEventTypeDict.get('Txfer')['Val']]
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
@@ -1429,24 +1430,25 @@ async def test_LiqProviderSubmission(
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=50000000)
-    ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=40)
+    # ebus = await conftest.events_bus_sub(
+    #     grpc_stub_trd_data, evtBusTypeList, tmout=40)
 
     liqProvDict = dict()
     liqProvDict['provider'] = ruser
-    liqProvDict['commitment'] = 200000
+    liqProvDict['commitment'] = 26000
     liqProvDict['fee'] = '0.01'
-    liqProvDict['bshape'] = [[2, 'bestBidPrice', -50],
-                             [7, 'midPrice', -50]]
-    liqProvDict['shape'] = [[13, 'bestOfferPrice', 50],
-                            [5, 'midPrice', 50]]
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -5],
+                             [7, 'midPrice', -5]]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 5],
+                            [5, 'midPrice', 5]]
     newMarketId = await NewMarket(
         proposer=traders[2], voter=traders[2],
         assetId=pytest.AssetID_Enacted, sgm=20.0,
         enactTimeOffset=20, state='Passed',
         liqProv=liqProvDict)
     EndOpenAuction(newMarketId, traders)
-    allevts = EBusGetAllEvents(ebus)
+    EndAuction(newMarketId, traders, bestBid=100, bestAsk=300)
+    # allevts = EBusGetAllEvents(ebus)
     # print(allevts)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     lpdict = GetLPResponseData(lp)
@@ -1454,25 +1456,41 @@ async def test_LiqProviderSubmission(
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
            lpdict.get('status')
     assert '' not in lpdict.get('buys')
+    assert len(lpdict.get('buys')) == len(lpdict.get('sells')) == 2
     # check marketValue proxy
     # ts = CalcAssertTargetStakeForMarket(
     #     busEvents=allevts,
     #     marketId=newMarketId)
-    txfrList = GetTxfrBalListFromEBus(
-        allevts,
-        fromAcct=pubKey,
-        toAcct=pubKey)
-    lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'], 21)]
-    txfrFList = [x in txfrList for x in lfeedistList]
-    assert any(txfrFList), f"No liq. fee dist. txer of 21: {txfrList}"
-    time.sleep(2)
+    # txfrList = GetTxfrBalListFromEBus(
+    #     allevts,
+    #     fromAcct=pubKey,
+    #     toAcct=pubKey)
+    # lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'], 21)]
+    # txfrFList = [x in txfrList for x in lfeedistList]
+    # assert any(txfrFList), f"No liq. fee dist. txer of 21: {txfrList}"
+    i = 0
+    accbal = int((GetPartyAccountBal(
+        ruser, 'General', pytest.AssetID_Enacted)))
+    while accbal != 29017083:
+        time.sleep(1)
+        i += 1
+        accbal = int((GetPartyAccountBal(
+            ruser, 'General', pytest.AssetID_Enacted)))
+        if i > 15:
+            assert False, f"General acc bal: {accbal}, Exp: 29017083"
+    i = 0
+    accbal = int((GetPartyAccountBal(
+        ruser, 'Margin', pytest.AssetID_Enacted)))
+    while accbal != 20956917:
+        time.sleep(1)
+        i += 1
+        accbal = int((GetPartyAccountBal(
+            ruser, 'Margin', pytest.AssetID_Enacted)))
+        if i > 15:
+            assert False, f"General acc bal: {accbal}, Exp: 20956917"
     assert GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted,
-        marketId=newMarketId) == '200000'
-    assert GetPartyAccountBal(
-        ruser, 'General', pytest.AssetID_Enacted) == '49589553'
-    assert GetPartyAccountBal(
-        ruser, 'Margin', pytest.AssetID_Enacted) == '210627'
+        marketId=newMarketId) == '26000'
 
 
 @pytest.mark.parametrize("order_param", [

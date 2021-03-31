@@ -762,10 +762,10 @@ oracleCondOper = {
         )},
     'GtThanEqual': {
         'Val': oracles.oracle_spec.Condition.
-            Operator.OPERATOR_GREATER_THAN_OR_EQUAL,
+        Operator.OPERATOR_GREATER_THAN_OR_EQUAL,
         'Name': oracles.oracle_spec.Condition.Operator.Name(
             oracles.oracle_spec.Condition.Operator.
-                OPERATOR_GREATER_THAN_OR_EQUAL
+            OPERATOR_GREATER_THAN_OR_EQUAL
         )},
     'LessThan': {
         'Val': oracles.oracle_spec.Condition.Operator.OPERATOR_LESS_THAN,
@@ -774,10 +774,10 @@ oracleCondOper = {
         )},
     'LessThanEqual': {
         'Val': oracles.oracle_spec.Condition.Operator.
-            OPERATOR_LESS_THAN_OR_EQUAL,
+        OPERATOR_LESS_THAN_OR_EQUAL,
         'Name': oracles.oracle_spec.Condition.Operator.Name(
             oracles.oracle_spec.Condition.Operator.
-                OPERATOR_LESS_THAN_OR_EQUAL
+            OPERATOR_LESS_THAN_OR_EQUAL
         )},
 }
 
@@ -1044,16 +1044,16 @@ def EndOpenAuction(Limit_Order_Submit,
 def EndAuction(Limit_Order_Submit,
                CheckMarketData,
                EBusCheckAuctionEnd):
-    def _EndAuction(marketId, traders):
+    def _EndAuction(marketId, traders, bestBid=1, bestAsk=200000):
         Limit_Order_Submit(market=marketId,
                            size=1,
-                           price=1,
+                           price=bestBid,
                            side='Buy',
                            trader=traders[0],
                            tforce='GTC')
         Limit_Order_Submit(market=marketId,
                            size=1,
-                           price=200000,
+                           price=bestAsk,
                            side='Sell',
                            trader=traders[1],
                            tforce='GTC')

@@ -43,9 +43,9 @@ async def createWallets_topUpAccounts(
     # ENACTED Asset
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
     # Enacted Market
-    pytest.MrktID_Enacted = await NewMarket(
-        proposer=traders[0], voter=traders[1],
-        assetId=pytest.AssetID_Enacted)
+    # pytest.MrktID_Enacted = await NewMarket(
+    #     proposer=traders[0], voter=traders[1],
+    #     assetId=pytest.AssetID_Enacted)
     for trader in traders:
         if trader not in tradersDict:
             pubKey = wallet_create_auth(trader, conftest.good_pass)

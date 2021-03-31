@@ -320,7 +320,15 @@ def test_MarketDataByID(grpc_stub_trd_data):
             marketList.append(jsons['markets'][i]['id'])
     for market in marketList:
         request = trd.MarketDataByIDRequest(market_id=market)
-        response = grpc_stub_trd_data.MarketDataByID(request)
+        try:
+            response = grpc_stub_trd_data.MarketDataByID(request)
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
         if response:
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True))
