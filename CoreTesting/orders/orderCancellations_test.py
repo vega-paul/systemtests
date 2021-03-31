@@ -41,7 +41,7 @@ async def createWallets_topUpAccounts(
         wallet_create_auth, NewAsset,
         NewMarket, DepositAsset, CheckMarketData,
         NewBuiltInAsset_Proposal_Chain_Submission,
-        Vote_Proposal_Chain_Submission,
+        Vote_Proposal_Chain_Submission, EndAuction,
         Vote_Registered_Proposal, EndOpenAuction,
         NewMarket_Proposal_Chain_Submission,
         CheckFinalProposalState, Limit_Order_Submit):
@@ -82,37 +82,43 @@ async def createWallets_topUpAccounts(
         assetId=pytest.AssetID_Enacted, enactTimeOffset=20,
         state='Passed', liqProv=liqProvDict)
     EndOpenAuction(pytest.MrktID_Enacted, traders)
-    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
+    EndAuction(pytest.MrktID_Enacted, traders)
     # Enacted Market 1
     pytest.MrktID_1_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, enactTimeOffset=20,
         state='Passed', liqProv=liqProvDict)
-    # EndOpenAuction(pytest.MrktID_1_Enacted, traders)
-    # EndLiqMonAuct(pytest.MrktID_1_Enacted, traders)
+    EndOpenAuction(pytest.MrktID_1_Enacted, traders)
+    EndAuction(pytest.MrktID_1_Enacted, traders)
     conftest.walletsPubKeys[traders[6]] = \
         binascii.hexlify(os.urandom(32)).decode('utf-8')
 
 
-def test_CancelStoppedIOC(CheckOrderOnStream, Market_Order_Submit,
-                          Cancel_Order, Get_Order_ById):
+@pytest.mark.parametrize("order_param", [
+    ('Sell', traders[0], 'IOC'), ('Buy', traders[1], 'FOK'),
+],
+                         indirect=True)
+def test_CancelOrderWashedTrade(CheckOrderOnStream, Market_Order_Submit,
+                                Cancel_Order, Get_Order_ById, order_param):
     """
-    User Submits a IOC order that is not Filled.
-    User is unable to Cancel Stopped order.
+    User Submits a order that doesn't get matched due to Wash Trade.
+    Order is Stopped and party is unable to Cancel Stopped order.
     """
-    ord_ref = Market_Order_Submit(market=pytest.MrktID_Enacted, size=100,
-                                  side='Buy',
-                                  trader=traders[0],
-                                  tforce='IOC')
+    ord_ref = Market_Order_Submit(market=pytest.MrktID_Enacted, size=1,
+                                  side=order_param[0],
+                                  trader=order_param[1],
+                                  tforce=order_param[2])
     ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                               trader=traders[0],
+                               trader=order_param[1],
+                               side=order_param[0],
                                ordRef=ord_ref,
-                               size=100,
+                               size=1,
                                status='Stopped',
-                               tforce='IOC',
+                               tforce=order_param[2],
+                               reason='SelfTrading',
                                ordtype='Market')
     time.sleep(2)
-    Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[0],
+    Cancel_Order(market=pytest.MrktID_Enacted, trader=order_param[1],
                  orderId=ordId)
     response = Get_Order_ById(ordId)
     assert response.get('status') == conftest.statusDict['Stopped']['Name']

@@ -459,8 +459,6 @@ async def test_ParkUnParkFillPeggedOrder(
             x[0]['status'] == 'STATUS_PARKED')]) == 2
     assert len([x for x in peggedOrdList if (
             x[0]['status'] == 'STATUS_ACTIVE')]) == 3
-    assert len([x for x in peggedOrdList if (
-            x[0]['status'] == 'STATUS_FILLED')]) == 1
 
 
 @pytest.mark.asyncio
@@ -1714,11 +1712,6 @@ async def test_PartiallyFilledGFNOrder(
     User submits a GFN order.
     Order is PartiallyFilled with another order.
     """
-    # global ebus
-    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ORDER]
-    # ebus = await conftest.events_bus_sub(
-    #     grpc_stub_trd_data, evtBusTypeList)
-
     rp_logger.info("Step1. Submit Limit Order of type GFN")
     ord_ref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                  size=5,
@@ -1911,7 +1904,7 @@ def test_TimeExpireActivePeggedOrder(Pegged_Order_Submit, Verify_Order,
     """
     expireAt = None
     if order_param[3] == 'GTT':
-        expireAt = 5
+        expireAt = 6
     ref = int(GetMarketData(pytest.MrktID_Enacted, marketData=order_param[6]))
     print(ref)
     if ref < 20:

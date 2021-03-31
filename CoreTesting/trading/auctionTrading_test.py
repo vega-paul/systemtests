@@ -944,7 +944,7 @@ async def test_OpenAuction_ContTrade(
         allEvents, asset=pytest.AssetID_Enacted,
         accType='Infra',
         owner='*')
-    assert 15 in infraaccbalList
+    assert 5 in infraaccbalList
 
 
 @pytest.mark.asyncio

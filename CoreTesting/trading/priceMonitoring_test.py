@@ -64,7 +64,7 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
                  amount=100000000)
     liqProvDict = dict()
     liqProvDict['provider'] = traders[0]
-    liqProvDict['commitment'] = 50000
+    liqProvDict['commitment'] = 650000
     liqProvDict['fee'] = '0.3'
     liqProvDict['bshape'] = [[2, 'bestBidPrice', -10],
                              ]
@@ -421,8 +421,8 @@ async def test_TriggerWithGTT(
          and x.auction.trigger == conftest.auctionTriggerDict.get(
         'Price')['Val']]
     assert len(a) > 0
-    ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, auct_evtBusTypeList, tmout=4)
+    # ebus = await conftest.events_bus_sub(
+    #     grpc_stub_trd_data, auct_evtBusTypeList, tmout=4)
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted, size=5, side='Sell',
         price=99000,
@@ -433,12 +433,13 @@ async def test_TriggerWithGTT(
         price=99950,
         trader=traders[0],
         tforce='GTC')
-    allevts = EBusGetAllEvents(ebus)
+    # allevts = EBusGetAllEvents(ebus)
     # print(allevts)
     assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 99475) is True
     CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
 
 
+@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/3291")
 @pytest.mark.asyncio
 async def test_TriggerWithAmendOrder(
         grpc_stub_trd_data, Pegged_Order_Submit,

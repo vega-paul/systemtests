@@ -174,14 +174,13 @@ async def test_ReleaseMarginOnZeroPosSubmit(
         DepositAsset, CheckOrderOnStream,
         GetPartyPosition, Limit_Order_Submit,
         GetPartyAccountBal, EBusGetAllEvents,
-        GetSubStreamAcc, EndLiqMonAuct):
+        GetSubStreamAcc):
     """
     Trader has position of +20.
     Trader Submits an order which trades and brings the
     position to 0.
     Margin acc balance should be 0.
     """
-    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
@@ -259,7 +258,7 @@ async def test_ReleaseMarginOnZeroPosAmend(
         GetPartyPosition, Limit_Order_Submit,
         GetPartyAccountBal,
         GetSubStreamAcc, EBusGetAllEvents,
-        Amend_Order, EndLiqMonAuct):
+        Amend_Order, EndAuction):
     """
     Trader has position of +20.
     Trader Amends an order which trades and brings the
@@ -325,7 +324,7 @@ async def test_ReleaseMarginOnZeroPosAmend(
                 orderId=ordId,
                 price=200
                 )
-    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
+    EndAuction(pytest.MrktID_Enacted, traders)
     print(conftest.walletsPubKeys[ruser])
     ppos = int(GetPartyPosition(trader=ruser, posFld='openVolume'))
     i = 0

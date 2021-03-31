@@ -681,8 +681,8 @@ def test_AmendExpPeristParkPeggedOrder(
                  orderId=ordId_1)
 
 
-@pytest.mark.parametrize("param_req", [('GTC', 10, 5000, 59),
-                                       ('GTT', 10, 6000, 119)
+@pytest.mark.parametrize("param_req", [('GTC', 10, 5000, 50),
+                                       ('GTT', 10, 6000, 110)
                                        ],
                          indirect=True)
 @pytest.mark.asyncio
