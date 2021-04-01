@@ -2076,7 +2076,6 @@ def test_SubmitEnactedGTCOrder(CheckOrderOnStream,
                               ordtype='Limit') is not None
 
 
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/3130")
 @pytest.mark.asyncio
 async def test_SubmitUnEnactedMarketGTCOrder(CheckOrderOnStream,
                                              Limit_Order_Submit,
@@ -2087,29 +2086,36 @@ async def test_SubmitUnEnactedMarketGTCOrder(CheckOrderOnStream,
     proposal market.
     Order is Rejected with Invalid Market Id.
     """
-    # evtBusTypeList = [
-    #
-    #     conftest.busEventTypeDict.get('Order')['Val']]
-    # ebus = await conftest.events_bus_sub(
-    #     grpc_stub_trd_data, evtBusTypeList, tmout=15)
-    # allevts = EBusGetAllEvents(ebus)
-    # print(allevts)
-    for val in testpropMarkets.values():
-        ord_ref_1 = Limit_Order_Submit(market=val,
-                                       size=21,
-                                       price=22,
-                                       side='Buy',
-                                       trader='pt_2',
-                                       tforce='GTC')
+    ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Declined,
+                                   size=21,
+                                   price=22,
+                                   side='Buy',
+                                   trader='pt_2',
+                                   tforce='GTC')
 
-        assert CheckOrderOnStream(market=val,
-                                  trader='pt_2',
-                                  size=21,
-                                  price=22, status='Rejected',
-                                  ordRef=ord_ref_1,
-                                  reason='InvalidMarketId',
-                                  tforce='GTC',
-                                  ordtype='Limit') is not None
+    assert CheckOrderOnStream(market=pytest.MarketID_Declined,
+                              trader='pt_2',
+                              size=21,
+                              price=22, status='Rejected',
+                              ordRef=ord_ref_1,
+                              reason='InvalidMarketId',
+                              tforce='GTC',
+                              ordtype='Limit') is not None
+    ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Open,
+                                   size=21,
+                                   price=22,
+                                   side='Buy',
+                                   trader='pt_2',
+                                   tforce='GTC')
+
+    assert CheckOrderOnStream(market=pytest.MarketID_Open,
+                              trader='pt_2',
+                              size=21,
+                              price=22, status='Rejected',
+                              ordRef=ord_ref_1,
+                              reason='MarketClosed',
+                              tforce='GTC',
+                              ordtype='Limit') is not None
 
 
 @pytest.mark.asyncio

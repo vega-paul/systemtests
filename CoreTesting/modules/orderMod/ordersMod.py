@@ -649,7 +649,8 @@ def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
                                     % ordStream.orders[i].id
                             if pegOrdRef:
                                 assert \
-                                    ordStream.orders[i].pegged_order.reference\
+                                    ordStream.orders[i]. \
+                                    pegged_order.reference \
                                     == conftest.peggOrdRef.get(
                                         pegOrdRef)['Val']
                             if pegOrdOff:
@@ -769,6 +770,7 @@ def OrderStreamCheck():
                     ordtype)['Val'] != order.type:
                 return False
         return True
+
     return _OrderStreamCheck
 
 
@@ -1130,3 +1132,22 @@ def ProvideLiquidity(grpc_stub_trd,
                                buys=bshp, ref=ref)
 
     return _ProvideLiquidity
+
+
+@pytest.fixture(scope='module')
+def CheckLPOrders(Get_Order_ById):
+    def _CheckLPOrders(lpd=None, status=None, sides='both'):
+        bsList = ['buys', 'sells']
+        if sides != 'both':
+            bsList = [sides]
+        for bs in bsList:
+            for ordId in lpd.get(bs):
+                if ordId != '':
+                    response = Get_Order_ById(ordId)
+                    if isinstance(response, dict):
+                        assert response.get('status') == \
+                               conftest.statusDict[status]['Name'], response
+                    else:
+                        assert False, f"{response} for order: {ordId}"
+
+    return _CheckLPOrders

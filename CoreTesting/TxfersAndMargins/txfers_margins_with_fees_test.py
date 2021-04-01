@@ -65,7 +65,7 @@ async def ScenarioSetup(
     # Enacted Market
     liqProvDict = dict()
     liqProvDict['provider'] = traders[0]
-    liqProvDict['commitment'] = 2000
+    liqProvDict['commitment'] = 59000000
     liqProvDict['fee'] = '0.3'
     liqProvDict['bshape'] = [[2, 'bestBidPrice', -100],
                              ]

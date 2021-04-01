@@ -499,6 +499,10 @@ orderErrorDict = {
         {'Val': vega_pb2.OrderError.ORDER_ERROR_INSUFFICIENT_ASSET_BALANCE,
          'Name': vega_pb2.OrderError.Name(
              vega_pb2.ORDER_ERROR_INSUFFICIENT_ASSET_BALANCE)},
+    'MarketClosed':
+        {'Val': vega_pb2.OrderError.ORDER_ERROR_MARKET_CLOSED,
+         'Name': vega_pb2.OrderError.Name(
+             vega_pb2.ORDER_ERROR_MARKET_CLOSED)},
 
 }
 

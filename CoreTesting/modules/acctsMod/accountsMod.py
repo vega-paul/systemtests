@@ -90,7 +90,7 @@ def GetSubStreamAcc():
             for acc in stream:
                 # print(acc)
                 if acc.account.asset == asset and \
-                        acc.account.type ==\
+                        acc.account.type == \
                         conftest.accTypeDict.get(acctype)['Val']:
                     if acc.account.balance == bal:
                         # print("Balance matches for acc: ", acc)
@@ -149,7 +149,7 @@ def CheckMarketAcctBal(grpc_stub_trd_data):
             time.sleep(1)
         # print("MarketAccounts: ", jsons)
         assert checked, "{} account not found for market: {}".format(
-          acctype, marketId
+            acctype, marketId
         )
 
     return _CheckMarketAcctBal
@@ -267,3 +267,23 @@ def GetInfraAccountBal(grpc_stub_trd_data):
             assetId)
 
     return _GetInfraAccBal
+
+
+@pytest.fixture(scope='module')
+def WaitUpdatePartyAccountBal(GetPartyAccountBal):
+    def _WaitUpdatePartyAccountBal(party=None,
+                                   accType=None,
+                                   assetId=None,
+                                   expbal=None):
+        i = 0
+        accbal = int((GetPartyAccountBal(
+            party, accType, assetId)))
+        while accbal != expbal:
+            time.sleep(1)
+            i += 1
+            accbal = int((GetPartyAccountBal(
+                party, accType, assetId)))
+            if i > 15:
+                assert False, f"General acc bal: {accbal}, Exp: {expbal}"
+
+    return _WaitUpdatePartyAccountBal
