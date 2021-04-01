@@ -297,7 +297,7 @@ async def test_TradeLPOrder(
     # print(txfrList)
     lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'], 18)]
     txfrFList = [x in txfrList for x in lfeedistList]
-    assert any(txfrFList),\
+    assert any(txfrFList), \
         f"No liq fee distrib txfer of 41 for {pubKey}, Txfers: {txfrList}"
     # time.sleep(2)
     assert GetPartyAccountBal(
@@ -2379,10 +2379,12 @@ async def test_CloseOutLPWithLimitTrades(
         assetId=pytest.AssetID_Enacted, sgm=20.0,
         enactTimeOffset=20, state='Passed',
         liqProv=liqProvDict)
-    EndOpenAuction(marketId, traders, openBook=True)
+    EndOpenAuction(marketId, traders)
     EndAuction(marketId, traders)
+    time.sleep(3)
     # ebus = await conftest.events_bus_sub(
     #     grpc_stub_trd_data, evtBusTypeList, tmout=25)
+    CheckMarketData(marketId=marketId, state='Continuous')
     Limit_Order_Submit(market=marketId,
                        size=3,
                        price=5000,
@@ -2844,14 +2846,13 @@ async def test_MarginCheckFailLPAfterUncross(
                == conftest.statusDict.get('Cancelled')['Name']
 
 
-@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/3278")
 @pytest.mark.asyncio
 async def test_CloseOutWithLPOrder(
         grpc_stub_trd_data, EndOpenAuction,
         CheckOrderOnStream, GetTxfrBalListFromEBus,
         Limit_Order_Submit, Market_Order_Submit,
-        NewMarket, GetMarkPrice, EndLiqMonAuct,
-        CheckMarketData, EBusGetAllEvents,
+        NewMarket, GetMarkPrice, GetPartyAccountBal,
+        CheckMarketData, EBusGetAllEvents, EndAuction,
         WaitMarkPriceUpdate, ProvideLiquidity, GetLiqProvOrders,
         GetLPResponseData, wallet_create_auth, DepositAsset
 ):
@@ -2871,7 +2872,7 @@ async def test_CloseOutWithLPOrder(
 
     liqProvDict = dict()
     liqProvDict['provider'] = ruser
-    liqProvDict['commitment'] = 26000
+    liqProvDict['commitment'] = 36000
     liqProvDict['fee'] = '0.01'
     liqProvDict['bshape'] = [[2, 'bestBidPrice', -5],
                              ]
@@ -2883,8 +2884,12 @@ async def test_CloseOutWithLPOrder(
         assetId=pytest.AssetID_Enacted, sgm=20.0,
         enactTimeOffset=20, state='Passed',
         liqProv=liqProvDict)
-    EndOpenAuction(newMarketId, traders, openBook=True)
-    EndLiqMonAuct(newMarketId, traders)
+    EndOpenAuction(newMarketId, traders)
+    EndAuction(newMarketId, traders, bestBid=1000, bestAsk=1100)
+    time.sleep(3)
+    CheckMarketData(marketId=newMarketId, state='Continuous')
+    lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
+    print(lp)
     ruser_1 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
     conftest.walletsPubKeys[ruser_1] = pubKey
@@ -2895,11 +2900,19 @@ async def test_CloseOutWithLPOrder(
     # ebus = await conftest.events_bus_sub(
     #     grpc_stub_trd_data, evtBusTypeList, tmout=5)
 
-    Market_Order_Submit(market=newMarketId,
-                        size=2,
-                        side='Sell',
-                        trader=ruser_1,
-                        tforce='FOK')
+    oref = Market_Order_Submit(market=newMarketId,
+                               size=2,
+                               side='Sell',
+                               trader=ruser_1,
+                               tforce='FOK')
+    assert CheckOrderOnStream(market=newMarketId,
+                              trader=ruser_1,
+                              size=2,
+                              status='Filled',
+                              ordRef=oref,
+                              tforce='FOK',
+                              ordtype='Market'
+                              ) is not None
     Limit_Order_Submit(market=newMarketId,
                        size=1,
                        price=600,
@@ -2914,7 +2927,7 @@ async def test_CloseOutWithLPOrder(
                        trader=traders[1],
                        tforce='GTC',
                        )
-    time.sleep(2)
+    time.sleep(4)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     print(lp)
     lpdict = GetLPResponseData(lp)
@@ -2922,6 +2935,10 @@ async def test_CloseOutWithLPOrder(
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
            lpdict.get('status')
     assert '' not in lpdict.get('buys')
+    assert GetPartyAccountBal(
+        ruser_1, 'General', pytest.AssetID_Enacted) == '0'
+    assert GetPartyAccountBal(
+        ruser_1, 'Margin', pytest.AssetID_Enacted) == '0'
     # allEvents = EBusGetAllEvents(ebus)
     # print(allEvents)
 
@@ -3374,7 +3391,7 @@ async def test_DeclinedMarket(
         ruser, 'General', pytest.AssetID_Enacted) == '50000000'
 
 
-@pytest.mark.skitp("WIP")
+@pytest.mark.lp
 @pytest.mark.asyncio
 async def test_BondSlashP(
         grpc_stub_trd_data,
@@ -4034,7 +4051,7 @@ async def test_MarketOrderFromLP(
                    conftest.statusDict['Active']['Name']
 
 
-@pytest.mark.many
+@pytest.mark.lp
 @pytest.mark.asyncio
 async def test_LPFeeFactorFromMany(
         grpc_stub_trd_data, Get_Order_ById,
@@ -4259,7 +4276,7 @@ async def test_LPFeeFactorFromMany(
     #     ruser_2, 'Bond', pytest.AssetID_Enacted) == '90000'
 
 
-@pytest.mark.skip("WIP")
+@pytest.mark.lp
 @pytest.mark.asyncio
 async def test_BondSlashSingleParty(
         grpc_stub_trd_data, Get_Order_ById,
