@@ -2111,10 +2111,12 @@ async def test_InsufficientCommitment(
     EndOpenAuction(newMarketId, traders)
 
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    print(lp)
     lpdict = GetLPResponseData(lp)
     assert conftest.liqProvisionDict.get('Rejected')['Name'] in \
            lpdict.get('status')
+    lpPartyList = GetMarketData(newMarketId, 'liqProviderParties')
+    assert lpPartyList == [], \
+        f"There is LP party for market: {newMarketId} : {lpPartyList}"
 
 
 @pytest.mark.asyncio

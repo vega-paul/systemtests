@@ -46,7 +46,7 @@ async def ScenarioSetup(
                      assetId='VOTE',
                      amount=1000)
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1],
-                                            maxDep=1000000000)
+                                            maxDep=10000000000)
 
     step = testScenList[0].get('Step')
     if 'Fund' in step:
@@ -101,7 +101,7 @@ async def test_Margin_Transfers_Fees_Scenario_1(
         [coreConftest.busEventTypeDict.get('Auction')['Val']])
     for testItem in testScenList[1:]:
         print("running step:", testItem.get('Step'))
-        if 'Wait Open Auction End' in testItem.get('Step'):
+        if 'Wait Auction End' in testItem.get('Step'):
             assert EBusCheckAuctionEnd(
                 eBusAuct, marketId=pytest.MrktID_Enacted) is True
         elif 'Slippage' in testItem['Step']:

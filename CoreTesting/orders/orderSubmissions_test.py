@@ -1709,8 +1709,6 @@ async def test_PartiallyFilledGFNOrder(
     User submits a GFN order.
     Order is PartiallyFilled with another order.
     """
-    EndAuction(pytest.MrktID_Enacted, traders)
-    time.sleep(4)
     rp_logger.info("Step1. Submit Limit Order of type GFN")
     ord_ref = Limit_Order_Submit(market=pytest.MrktID_Enacted,
                                  size=5,
