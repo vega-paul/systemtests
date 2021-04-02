@@ -55,7 +55,7 @@ async def ScenarioSetup(
             if 'Deposit' in act and pytest.AssetID_Enacted:
                 amount = int("".join(filter(
                     lambda d: str.isdigit(d) or
-                    d == '.', act)))
+                              d == '.', act)))
                 pubKey = wallet_create_auth(trader, conftest.good_pass)
                 conftest.walletsPubKeys[trader] = pubKey
                 DepositAsset(partyId=trader,
@@ -78,6 +78,7 @@ async def ScenarioSetup(
         sgm=2.5, mu=0, liqProv=liqProvDict)
 
 
+@pytest.mark.skip
 @pytest.mark.asyncio
 async def test_Margin_Transfers_Fees_Scenario_1(
         ReadTestCSVFile,
