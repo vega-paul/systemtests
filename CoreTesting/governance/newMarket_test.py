@@ -1035,13 +1035,13 @@ async def test_Vote_TopUpSmallDuringVote(
     evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
                       conftest.busEventTypeDict.get('Vote')['Val']]
     ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList)
+        grpc_stub_trd_data, evtBusTypeList, tmout=70)
     NewMarket_Proposal_Chain_Submission(
         trader='pt_16',
         ref=ref,
         tickSize=1,
-        closeTimeOffSec=40,
-        enactTimeOffSec=40,
+        closeTimeOffSec=60,
+        enactTimeOffSec=60,
         validTimeOffSec=1,
         ins_code='CRYPTO:GBPUSD/AUG20',
         ins_name='Aug 2020 GBP vs USD future',

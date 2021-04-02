@@ -51,7 +51,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         grpc_stub_trd_data, DepositAsset,
         NewAsset, NewMarket,
         EndOpenAuction, EndAuction,
-        wallet_create_auth,
+        wallet_create_auth, CheckMarketData,
         NewMarket_Proposal_Chain_Submission,
         GetFeeFactorForMarket, EBusGetAllEvents
 ):
@@ -94,7 +94,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         state='Passed', liqProv=liqProvDict)
     EndOpenAuction(pytest.MarketID_Enacted, traders)
     EndAuction(pytest.MarketID_Enacted, traders)
-
+    CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
     yield
     assert GetActiveNetworkOrder() is None
 
@@ -282,7 +282,6 @@ async def test_CheckFeesAggressiveSell(
                        tforce='GTC')
     rp_logger.info("Step2. Place Limit Sell order 5@100000 on the "
                    "newly Enacted market in Cont. trading mode")
-    CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
     infraFeeAccBal = GetInfraAccountBal(pytest.AssetID_Enacted)
     evtBusTypeList = [conftest.busEventTypeDict.get('Order')['Val']]
     ebus_ord = await conftest.events_bus_sub(
@@ -1400,7 +1399,7 @@ def test_SubmitPeggedOrders(rp_logger,
 @pytest.mark.asyncio
 async def test_LiqProviderSubmission(
         grpc_stub_trd_data,
-        DepositAsset,
+        DepositAsset, WaitUpdatePartyAccountBal,
         Limit_Order_Submit, GetTxfrBalListFromEBus,
         NewMarket, EndOpenAuction, EndAuction,
         wallet_create_auth, EBusGetAllEvents,
@@ -1461,33 +1460,12 @@ async def test_LiqProviderSubmission(
     # ts = CalcAssertTargetStakeForMarket(
     #     busEvents=allevts,
     #     marketId=newMarketId)
-    # txfrList = GetTxfrBalListFromEBus(
-    #     allevts,
-    #     fromAcct=pubKey,
-    #     toAcct=pubKey)
-    # lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'], 21)]
-    # txfrFList = [x in txfrList for x in lfeedistList]
-    # assert any(txfrFList), f"No liq. fee dist. txer of 21: {txfrList}"
-    i = 0
-    accbal = int((GetPartyAccountBal(
-        ruser, 'General', pytest.AssetID_Enacted)))
-    while accbal != 29017083:
-        time.sleep(1)
-        i += 1
-        accbal = int((GetPartyAccountBal(
-            ruser, 'General', pytest.AssetID_Enacted)))
-        if i > 15:
-            assert False, f"General acc bal: {accbal}, Exp: 29017083"
-    i = 0
-    accbal = int((GetPartyAccountBal(
-        ruser, 'Margin', pytest.AssetID_Enacted)))
-    while accbal != 20956917:
-        time.sleep(1)
-        i += 1
-        accbal = int((GetPartyAccountBal(
-            ruser, 'Margin', pytest.AssetID_Enacted)))
-        if i > 15:
-            assert False, f"General acc bal: {accbal}, Exp: 20956917"
+    WaitUpdatePartyAccountBal(party=ruser, accType='Margin',
+                              assetId=pytest.AssetID_Enacted,
+                              expbal=20956917)
+    WaitUpdatePartyAccountBal(party=ruser, accType='General',
+                              assetId=pytest.AssetID_Enacted,
+                              expbal=29017083)
     assert GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted,
         marketId=newMarketId) == '26000'

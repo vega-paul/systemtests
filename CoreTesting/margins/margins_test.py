@@ -174,7 +174,7 @@ async def test_ReleaseMarginOnZeroPosSubmit(
         DepositAsset, CheckOrderOnStream,
         GetPartyPosition, Limit_Order_Submit,
         GetPartyAccountBal, EBusGetAllEvents,
-        GetSubStreamAcc):
+        GetSubStreamAcc, WaitUpdatePartyAccountBal):
     """
     Trader has position of +20.
     Trader Submits an order which trades and brings the
@@ -234,20 +234,12 @@ async def test_ReleaseMarginOnZeroPosSubmit(
                        price=1410000, side='Buy',
                        trader=traders[1],
                        tforce='GTC')
-    time.sleep(4)
-    accbal = int(GetPartyAccountBal(
-        ruser, 'Margin', pytest.AssetID_Enacted))
-    i = 0
-    while accbal != 0:
-        time.sleep(2)
-        i += 1
-        accbal = int(GetPartyAccountBal(
-            ruser, 'Margin', pytest.AssetID_Enacted,
-        ))
-        if i > 15:
-            assert False, f"Margin acc bal: {accbal}, Exp: 0"
-    assert GetPartyAccountBal(
-        ruser, 'General', pytest.AssetID_Enacted) == '99575590'
+    WaitUpdatePartyAccountBal(party=ruser, accType='Margin',
+                              assetId=pytest.AssetID_Enacted,
+                              expbal=0)
+    WaitUpdatePartyAccountBal(party=ruser, accType='General',
+                              assetId=pytest.AssetID_Enacted,
+                              expbal=99575590)
     assert GetPartyPosition(trader=ruser, posFld='openVolume') == '0'
 
 
@@ -256,7 +248,7 @@ async def test_ReleaseMarginOnZeroPosAmend(
         wallet_create_auth, grpc_stub_trd_data,
         DepositAsset, CheckOrderOnStream,
         GetPartyPosition, Limit_Order_Submit,
-        GetPartyAccountBal,
+        GetPartyAccountBal, WaitUpdatePartyAccountBal,
         GetSubStreamAcc, EBusGetAllEvents,
         Amend_Order, EndAuction):
     """
@@ -335,23 +327,15 @@ async def test_ReleaseMarginOnZeroPosAmend(
                                     posFld='openVolume'))
         if i > 15:
             assert False, f"Position: {ppos}, Exp: 0"
-    accbal = int(GetPartyAccountBal(
-        ruser, 'Margin', pytest.AssetID_Enacted))
-    i = 0
-    while accbal != 0:
-        time.sleep(2)
-        i += 1
-        accbal = int(GetPartyAccountBal(
-            ruser, 'Margin', pytest.AssetID_Enacted,
-        ))
-        if i > 15:
-            assert False, f"Margin acc bal: {accbal}, Exp: 0"
+    WaitUpdatePartyAccountBal(party=ruser, accType='Margin',
+                              assetId=pytest.AssetID_Enacted,
+                              expbal=0)
 
 
 @pytest.mark.asyncio
 async def test_MarginCheckFailOnExistingPos(
         wallet_create_auth, grpc_stub_trd_data,
-        DepositAsset, CheckOrderOnStream,
+        DepositAsset, CheckOrderOnStream, WaitUpdatePartyAccountBal,
         GetPartyPosition, Limit_Order_Submit,
         GetPartyAccountBal, EndLiqMonAuct, Market_Order_Submit,
         GetSubStreamAcc, EBusGetAllEvents):
@@ -423,22 +407,12 @@ async def test_MarginCheckFailOnExistingPos(
     # time.sleep(2)
     # ov = GetPartyPosition(trader=ruser, posFld='openVolume')
     # print(ov)
-    accbal = int(GetPartyAccountBal(
-        ruser, 'Margin', pytest.AssetID_Enacted))
-    i = 0
-    while accbal != maccbal:
-        time.sleep(2)
-        i += 1
-        accbal = int(GetPartyAccountBal(
-            ruser, 'Margin', pytest.AssetID_Enacted,
-        ))
-        if i > 15:
-            assert False, f"Margin acc bal: {accbal}, Exp: 0"
-    # time.sleep(3)
-    # assert int(GetPartyAccountBal(ruser, 'Margin',
-    #                               pytest.AssetID_Enacted)) == maccbal
-    assert int(GetPartyAccountBal(
-        ruser, 'General', pytest.AssetID_Enacted)) == gaccbal
+    WaitUpdatePartyAccountBal(party=ruser, accType='Margin',
+                              assetId=pytest.AssetID_Enacted,
+                              expbal=maccbal)
+    WaitUpdatePartyAccountBal(party=ruser, accType='General',
+                              assetId=pytest.AssetID_Enacted,
+                              expbal=gaccbal)
 
 
 @pytest.mark.asyncio

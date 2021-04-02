@@ -33,8 +33,8 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
               CheckFinalProposalState, ProvideLiquidity):
     @pytest.mark.asyncio
     async def _NewMarket(proposer, voter, assetId=None,
-                         closeTimeOffset=10,
-                         enactTimeOffset=12, validTimeOffset=8,
+                         closeTimeOffset=12,
+                         enactTimeOffset=14, validTimeOffset=8,
                          ravp=0.001,
                          r=0.016, sgm=1.5, mu=0,
                          voteVal='Y', state='Enacted', horizon=None,

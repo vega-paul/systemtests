@@ -1001,7 +1001,7 @@ def transfers_subscribe_req(grpc_stub_trd_data):
 @pytest.fixture(scope="module")
 def EndOpenAuction(Limit_Order_Submit,
                    Cancel_Order):
-    def _EndOpenAuctClearBook(marketId, traders, duration=12, openBook=False):
+    def _EndOpenAuctClearBook(marketId, traders, duration=10, openBook=False):
         Limit_Order_Submit(market=marketId,
                            size=5,
                            price=1000,
@@ -1038,6 +1038,9 @@ def EndOpenAuction(Limit_Order_Submit,
 def EndAuction(Limit_Order_Submit,
                CheckMarketData,
                EBusCheckAuctionEnd):
+    """
+    Ends Liq. Mon. Auction
+    """
     def _EndAuction(marketId, traders, bestBid=1, bestAsk=200000):
         Limit_Order_Submit(market=marketId,
                            size=1,
