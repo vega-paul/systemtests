@@ -124,7 +124,7 @@ async def test_Margin_Transfers_Fees_Scenario_1(
         else:
             for trader in traders:
                 eBusMon = await coreConftest.events_bus_sub(
-                    grpc_stub_trd_data, evtBusTypeList, tmout=20)
+                    grpc_stub_trd_data, evtBusTypeList, tmout=19)
                 if trader in testItem and testItem[trader] != '':
                     print("running trader step: ",
                           trader, testItem[trader])
