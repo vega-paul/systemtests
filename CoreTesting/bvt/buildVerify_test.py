@@ -94,6 +94,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         state='Passed', liqProv=liqProvDict)
     EndOpenAuction(pytest.MarketID_Enacted, traders)
     EndAuction(pytest.MarketID_Enacted, traders)
+    time.sleep(2)
     CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
     yield
     assert GetActiveNetworkOrder() is None
