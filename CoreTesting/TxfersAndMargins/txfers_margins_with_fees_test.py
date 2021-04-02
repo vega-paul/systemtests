@@ -55,7 +55,7 @@ async def ScenarioSetup(
             if 'Deposit' in act and pytest.AssetID_Enacted:
                 amount = int("".join(filter(
                     lambda d: str.isdigit(d) or
-                              d == '.', act)))
+                    d == '.', act)))
                 pubKey = wallet_create_auth(trader, conftest.good_pass)
                 conftest.walletsPubKeys[trader] = pubKey
                 DepositAsset(partyId=trader,
