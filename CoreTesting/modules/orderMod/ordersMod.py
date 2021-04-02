@@ -603,7 +603,7 @@ def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
                                             status)['Name'],
                                         vega.Order.Status.Name(
                                             ordStream.orders[i].status),
-                                        ordStream.orders[i].id)
+                                        ordStream.orders[i])
                             if ordtype:
                                 assert \
                                     ordStream.orders[i].type \

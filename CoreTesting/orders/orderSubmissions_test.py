@@ -1730,11 +1730,11 @@ async def test_PartiallyFilledGFNOrder(
                                  size=25,
                                  price=11000,
                                  side='Sell',
-                                 trader=traders[2],
+                                 trader=traders[3],
                                  tforce='GFN')
     rp_logger.info("Step3. Check order received on stream")
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                              trader=traders[2],
+                              trader=traders[3],
                               size=25,
                               price=11000,
                               remaining=20,
@@ -1754,7 +1754,7 @@ async def test_PartiallyFilledGFNOrder(
     Market_Order_Submit(market=pytest.MrktID_Enacted,
                         size=5,
                         side='Sell',
-                        trader=traders[3],
+                        trader=traders[4],
                         tforce='IOC')
     rp_logger.info("Step5. Check order received on stream")
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
