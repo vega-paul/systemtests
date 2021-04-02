@@ -346,6 +346,7 @@ init_vegatendermint() {
       "market.margin.scalingFactors": "{\"search_level\": 1.1, \"initial_margin\": 1.2, \"collateral_release\": 1.4}",
       "market.liquidity.bondPenaltyParameter": "0.1",
       "market.liquidity.maximumLiquidityFeeFactorLevel": "0.3",
+      "market.liquidity.targetstake.triggering.ratio": "0",
       "market.liquidityProvision.shapes.maxSize": "10",
       "market.liquidity.stakeToCcySiskas": "0.2",
       "market.monitor.price.updateFrequency": "4s",
