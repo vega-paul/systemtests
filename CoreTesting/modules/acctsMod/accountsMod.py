@@ -148,8 +148,8 @@ def CheckMarketAcctBal(grpc_stub_trd_data):
                 break
             time.sleep(1)
         # print("MarketAccounts: ", jsons)
-        assert checked, "{} account not found for market: {}".format(
-            acctype, marketId
+        assert checked, "{} account bal not: {} for market: {}".format(
+            acctype, balance, marketId
         )
 
     return _CheckMarketAcctBal

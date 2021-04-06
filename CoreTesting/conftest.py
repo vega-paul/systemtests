@@ -709,6 +709,11 @@ liqProvisionDict = {
         'Name': vega_pb2.LiquidityProvision.Status.Name(
             vega_pb2.LiquidityProvision.Status.STATUS_UNDEPLOYED
         )},
+    'Pending': {
+        'Val': vega_pb2.LiquidityProvision.Status.STATUS_PENDING,
+        'Name': vega_pb2.LiquidityProvision.Status.Name(
+            vega_pb2.LiquidityProvision.Status.STATUS_PENDING
+        )},
 }
 
 oraclePropKeyType = {
@@ -1041,6 +1046,7 @@ def EndAuction(Limit_Order_Submit,
     """
     Ends Liq. Mon. Auction
     """
+
     def _EndAuction(marketId, traders, bestBid=1, bestAsk=200000):
         Limit_Order_Submit(market=marketId,
                            size=1,
