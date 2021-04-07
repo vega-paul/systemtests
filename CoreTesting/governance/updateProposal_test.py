@@ -102,8 +102,8 @@ async def test_UpdateNetParam_InfraFee(rp_logger,
                                        CheckOrderOnStream,
                                        CheckTrade, GetInfraAccountBal,
                                        GetFeeFactorForMarket,
-                                       CheckMarketAcctBal
-                                       ):
+                                       CheckMarketAcctBal,
+                                       GetMarketAcctBal):
     """
     Update of the Network Parameter Infrastructure Fees.
     Update is voted with a single Yes vote and Enacted.
@@ -123,6 +123,9 @@ async def test_UpdateNetParam_InfraFee(rp_logger,
     CheckNetworkParam('market.fee.factors.infrastructureFee', '0.0011')
     (pytest.Mfee, pytest.Lfee, pytest.Ifee) = \
         GetFeeFactorForMarket(pytest.MrktID_Enacted)
+    liqFeeAccBal = GetMarketAcctBal(marketId=pytest.MrktID_Enacted,
+                                    acctype='Liquidity',
+                                    asset=pytest.AssetID_Enacted)
     # print(pytest.Mfee, pytest.Lfee, pytest.Ifee)
     smkrFee = math.ceil(float(pytest.Mfee * 5000 * 15))
     sinfraFee = math.ceil(float(0.0011 * 5000 * 15))
@@ -161,14 +164,21 @@ async def test_UpdateNetParam_InfraFee(rp_logger,
         price=5000, size=15, smkrFee=smkrFee,
         sinfraFee=sinfraFee,
         sliqFee=sliqFee) is True
+    time.sleep(5)
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
     assert infrBal == sinfraFee + infrBalBeg, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infrBal,
                                                        infrBalBeg)
-    CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
-                       acctype='Liquidity',
-                       asset=pytest.AssetID_Enacted,
-                       balance=0)
+    currliqbal = GetMarketAcctBal(marketId=pytest.MrktID_Enacted,
+                                  acctype='Liquidity',
+                                  asset=pytest.AssetID_Enacted)
+    assert currliqbal == (liqFeeAccBal + sliqFee), \
+        "LiqfeeAcc Bal. expected: {} Got: {}".format(
+            (liqFeeAccBal + sliqFee), currliqbal)
+    # CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
+    #                    acctype='Liquidity',
+    #                    asset=pytest.AssetID_Enacted,
+    #                    balance=0)
     await UpdateNetworkParam(proposer=traders[0], voter=traders[1],
                              keyChange="market.fee.factors.infrastructureFee",
                              valChange="0.001")

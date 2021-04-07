@@ -249,10 +249,15 @@ async def test_CheckFeesAggressiveSell(
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
     assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
-    CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
-                       acctype='Liquidity',
-                       asset=pytest.AssetID_Enacted,
-                       balance='0')
+    currliqbal = GetMarketAcctBal(marketId=pytest.MrktID_Enacted,
+                                  acctype='Liquidity',
+                                  asset=pytest.AssetID_Enacted)
+    assert currliqbal == liqFeeAccBal, \
+        "LiqfeeAcc Bal. expected: {} Got: {}".format(liqFeeAccBal, currliqbal)
+    # CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
+    #                    acctype='Liquidity',
+    #                    asset=pytest.AssetID_Enacted,
+    #                    balance=liqFeeAccBal)
     new_oi = GetMarketData(pytest.MrktID_Enacted, 'openInterest')
     assert new_oi == oi + 6, 'OpenInterest mismatch'
     assert 110000 == GetMarketData(pytest.MrktID_Enacted, 'markPrice')
@@ -342,10 +347,15 @@ async def test_CheckFeesAggressiveBuy(
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
     assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
-    CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
-                       acctype='Liquidity',
-                       asset=pytest.AssetID_Enacted,
-                       balance='0')
+    currliqbal = GetMarketAcctBal(marketId=pytest.MrktID_Enacted,
+                                  acctype='Liquidity',
+                                  asset=pytest.AssetID_Enacted)
+    assert currliqbal == liqFeeAccBal, \
+        "LiqfeeAcc Bal. expected: {} Got: {}".format(liqFeeAccBal, currliqbal)
+    # CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
+    #                    acctype='Liquidity',
+    #                    asset=pytest.AssetID_Enacted,
+    #                    balance=liqFeeAccBal)
     new_oi = GetMarketData(pytest.MrktID_Enacted, 'openInterest')
     assert new_oi == oi + 4, 'OpenInterest mismatch'
     assert 120000 == GetMarketData(pytest.MrktID_Enacted, 'markPrice')
@@ -418,13 +428,18 @@ async def test_FillGTC_ToGTC(grpc_stub_trd_data, CheckOrderOnStream,
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
     assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
+    currliqbal = GetMarketAcctBal(marketId=pytest.MrktID_Enacted,
+                                  acctype='Liquidity',
+                                  asset=pytest.AssetID_Enacted)
+    assert currliqbal == liqFeeAccBal, \
+        "LiqfeeAcc Bal. expected: {} Got: {}".format(liqFeeAccBal, currliqbal)
     new_oi = GetMarketData(pytest.MrktID_Enacted, 'openInterest')
     assert new_oi == oi + 9, 'OpenInterest mismatch'
     assert 1000 == GetMarketData(pytest.MrktID_Enacted, 'markPrice')
-    CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
-                       acctype='Liquidity',
-                       asset=pytest.AssetID_Enacted,
-                       balance='0')
+    # CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
+    #                    acctype='Liquidity',
+    #                    asset=pytest.AssetID_Enacted,
+    #                    balance='0')
     # CheckMarketData(marketId=pytest.MrktID_Enacted,
     #                 markPrice=100,
     #                 openInterest=34)
@@ -494,10 +509,15 @@ async def test_FillGTT_ToGTT(CheckTrade, grpc_stub_trd_data,
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
     assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
-    CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
-                       acctype='Liquidity',
-                       asset=pytest.AssetID_Enacted,
-                       balance='0')
+    currliqbal = GetMarketAcctBal(marketId=pytest.MrktID_Enacted,
+                                  acctype='Liquidity',
+                                  asset=pytest.AssetID_Enacted)
+    assert currliqbal == liqFeeAccBal, \
+        "LiqfeeAcc Bal. expected: {} Got: {}".format(liqFeeAccBal, currliqbal)
+    # CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
+    #                    acctype='Liquidity',
+    #                    asset=pytest.AssetID_Enacted,
+    #                    balance='0')
     new_oi = GetMarketData(pytest.MrktID_Enacted, 'openInterest')
     assert new_oi == oi + 30, 'OpenInterest mismatch'
     assert 1200 == GetMarketData(pytest.MrktID_Enacted, 'markPrice')
@@ -563,10 +583,15 @@ async def test_TradeGTC_ToIOC(grpc_stub_trd_data,
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
     assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
-    CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
-                       acctype='Liquidity',
-                       asset=pytest.AssetID_Enacted,
-                       balance='0')
+    currliqbal = GetMarketAcctBal(marketId=pytest.MrktID_Enacted,
+                                  acctype='Liquidity',
+                                  asset=pytest.AssetID_Enacted)
+    assert currliqbal == liqFeeAccBal, \
+        "LiqfeeAcc Bal. expected: {} Got: {}".format(liqFeeAccBal, currliqbal)
+    # CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
+    #                    acctype='Liquidity',
+    #                    asset=pytest.AssetID_Enacted,
+    #                    balance='0')
     new_oi = GetMarketData(pytest.MrktID_Enacted, 'openInterest')
     assert new_oi == oi + 20, 'OpenInterest mismatch'
     assert 1400 == GetMarketData(pytest.MrktID_Enacted, 'markPrice')
@@ -626,10 +651,15 @@ async def test_TradeGTC_ToFOK(grpc_stub_trd_data,
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
     assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
-    CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
-                       acctype='Liquidity',
-                       asset=pytest.AssetID_Enacted,
-                       balance='0')
+    currliqbal = GetMarketAcctBal(marketId=pytest.MrktID_Enacted,
+                                  acctype='Liquidity',
+                                  asset=pytest.AssetID_Enacted)
+    assert currliqbal == liqFeeAccBal, \
+        "LiqfeeAcc Bal. expected: {} Got: {}".format(liqFeeAccBal, currliqbal)
+    # CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
+    #                    acctype='Liquidity',
+    #                    asset=pytest.AssetID_Enacted,
+    #                    balance='0')
     new_oi = GetMarketData(pytest.MrktID_Enacted, 'openInterest')
     assert new_oi == oi + 25, 'OpenInterest mismatch'
     assert 1500 == GetMarketData(pytest.MrktID_Enacted, 'markPrice')
@@ -714,9 +744,6 @@ async def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
         tforce='GTT',
         expireInSecs=120)
     time.sleep(5)
-    # CheckMarketData(marketId=pytest.MrktID_Enacted,
-    #                 markPrice=100,
-    #                 openInterest=162)
     for i in range(0, 2):
         Limit_Order_Submit(market=pytest.MrktID_Enacted,
                            size=2,
@@ -738,9 +765,6 @@ async def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                            trader=users[3],
                            tforce='GTC')
     time.sleep(5)
-    # CheckMarketData(marketId=pytest.MrktID_Enacted,
-    #                 markPrice=150,
-    #                 openInterest=158)
     Limit_Order_Submit(market=pytest.MrktID_Enacted,
                        size=25,
                        price=100,
@@ -752,13 +776,7 @@ async def test_CloseOutTraderBuyOrders(Limit_Order_Submit,
                         side='Sell',
                         trader=traders[6],
                         tforce='FOK')
-    # assert CheckBalTransfers(transferStrm, txfrRef='MarginLow',
-    #                          asset=pytest.AssetID_Enacted,
-    #                          accType='Margin', bal=31577)
-    time.sleep(3)
-    # CheckMarketData(marketId=pytest.MrktID_Enacted,
-    #                 markPrice=100,
-    #                 openInterest=183)
+    time.sleep(5)
     # assert CheckTradesForParty(partyId=traders[5],
     #                            direction='seller',
     #                            nettradeType='CloseOutGood'
@@ -1375,10 +1393,15 @@ async def test_FullyFillPosFees(grpc_stub_trd_data,
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     liqFeeAccBal += 3171
     print(liqFeeAccBal)
-    CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
-                       acctype='Liquidity',
-                       asset=pytest.AssetID_Enacted,
-                       balance='0')
+    currliqbal = GetMarketAcctBal(marketId=pytest.MrktID_Enacted,
+                                  acctype='Liquidity',
+                                  asset=pytest.AssetID_Enacted)
+    assert currliqbal == liqFeeAccBal, \
+        "LiqfeeAcc Bal. expected: {} Got: {}".format(liqFeeAccBal, currliqbal)
+    # CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
+    #                    acctype='Liquidity',
+    #                    asset=pytest.AssetID_Enacted,
+    #                    balance='0')
     new_oi = GetMarketData(pytest.MrktID_Enacted, 'openInterest')
     print(new_oi)
     assert new_oi == oi + 38, 'OpenInterest mismatch'

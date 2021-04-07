@@ -3393,7 +3393,7 @@ async def test_DeclinedMarket(
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     print(lp)
     lpdict = GetLPResponseData(lp)
-    assert conftest.liqProvisionDict.get('Undeployed')['Name'] in \
+    assert conftest.liqProvisionDict.get('Stopped')['Name'] in \
            lpdict.get('status')
     accbal = int(GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted,
@@ -3412,7 +3412,7 @@ async def test_DeclinedMarket(
 
 
 @pytest.mark.asyncio
-async def test_BondSlashP(
+async def test_BondSlashParty(
         grpc_stub_trd_data,
         DepositAsset,
         Limit_Order_Submit, GetTxfrBalListFromEBus,
@@ -3422,8 +3422,10 @@ async def test_BondSlashP(
         GetLPResponseData, GetPartyAccountBal
 ):
     """
-    Multiple parties have provided LP.
-    One party removes LP.
+    Party provides liquidity for the market
+    during an Opening Auction. Party suffers
+    bond slashing as it's unable to meet the
+    margin requirements.
     """
     # evtBusTypeList = [
     #     # conftest.busEventTypeDict.get('Trade')['Val'],
@@ -4280,9 +4282,9 @@ async def test_LPFeeFactorFromMany(
     #     ruser_2, 'Bond', pytest.AssetID_Enacted) == '90000'
 
 
-@pytest.mark.lp
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/3317")
 @pytest.mark.asyncio
-async def test_BondSlashSingleParty(
+async def test_LowCollateralLP(
         grpc_stub_trd_data, Get_Order_ById,
         CheckOrderOnStream, DepositAsset,
         Limit_Order_Submit, EBusGetAllEvents,
@@ -4292,9 +4294,9 @@ async def test_BondSlashSingleParty(
         ProvideLiquidity, GetLiqProvOrders, GetPartyAccountBal
 ):
     """
-    Party provides liquidity for the market
-    during an Opening Auction. Party suffers
-    bond slashing as it's unable to meet the
+    Two parties have provided LP.
+    One party has a very low collateral.
+    When trading occurs party is unable to meet the
     margin requirements.
     """
     ruser = conftest.stringRand(10)
@@ -4303,11 +4305,11 @@ async def test_BondSlashSingleParty(
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
-                 amount=10000)
+                 amount=1200)
     liqProvDict = dict()
     liqProvDict['provider'] = ruser
-    liqProvDict['commitment'] = 1000
-    liqProvDict['fee'] = '0.0001'
+    liqProvDict['commitment'] = 700
+    liqProvDict['fee'] = '0.000005'
     liqProvDict['bshape'] = [[10, 'bestBidPrice', -5],
                              ]
     liqProvDict['shape'] = [[10, 'bestOfferPrice', 5],
@@ -4317,29 +4319,43 @@ async def test_BondSlashSingleParty(
         assetId=pytest.AssetID_Enacted, sgm=20.0,
         state='Passed',
         liqProv=liqProvDict)
+    ruser_1 = conftest.stringRand(10)
+    pubKey_1 = wallet_create_auth(ruser_1, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_1] = pubKey_1
+    DepositAsset(partyId=ruser_1,
+                 pubKey=pubKey_1,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=90000000)
+    bshp = [[2, 'bestBidPrice', -3]]
+    sshp = [[13, 'bestOfferPrice', 6]]
+    ProvideLiquidity(marketId=newMarketId, trader=ruser_1,
+                     commitment=100000,
+                     fee='0.000001',
+                     buyshape=bshp,
+                     sellshape=sshp, ref=ruser_1)
     EndOpenAuction(newMarketId, traders, openBook=True)
     (Mfee, Lfee, Ifee) = GetFeeFactorForMarket(
         newMarketId)
     print(Mfee, Lfee, Ifee)
     mdata = GetMarketData(marketId=newMarketId)
     print(mdata)
-    CheckMarketData(marketId=newMarketId, sstake='10000')
+    CheckMarketData(marketId=newMarketId, sstake='100700')
     evtBusTypeList = [
         conftest.busEventTypeDict.get('Trade')['Val'],
         conftest.busEventTypeDict.get('Txfer')['Val']]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=15)
-    for i in range(15):
+    for i in range(25):
         Limit_Order_Submit(market=newMarketId,
                            size=5,
-                           price=1090 + i,
+                           price=880 + i,
                            side='Buy',
                            trader=traders[0],
                            tforce='GTC',
                            )
         Limit_Order_Submit(market=newMarketId,
-                           size=5,
-                           price=1080 + i,
+                           size=6,
+                           price=870 + i,
                            side='Sell',
                            trader=traders[1],
                            tforce='GTC',

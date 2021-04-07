@@ -2146,13 +2146,13 @@ async def test_HundredYesVoteProposal(grpc_stub_trd_data,
     evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
                       conftest.busEventTypeDict.get('Vote')['Val']]
     ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=160)
+        grpc_stub_trd_data, evtBusTypeList, tmout=190)
     NewMarket_Proposal_Chain_Submission(
         # errMsg='abc',
         trader='pt_1',
         ref=ref,
         tickSize=1,
-        closeTimeOffSec=150,
+        closeTimeOffSec=180,
         enactTimeOffSec=86000,
         validTimeOffSec=1,
         ins_code='CRYPTO:GBPUSD/AUG20',
@@ -2171,7 +2171,6 @@ async def test_HundredYesVoteProposal(grpc_stub_trd_data,
         stream=ebus,
         ref=ref,
         state='Open')
-    print(propId)
     for voter in voters:
         assert Vote_Proposal_Chain_Submission(None,
                                               trader=voter,

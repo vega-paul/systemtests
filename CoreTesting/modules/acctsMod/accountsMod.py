@@ -284,6 +284,7 @@ def WaitUpdatePartyAccountBal(GetPartyAccountBal):
             accbal = int((GetPartyAccountBal(
                 party, accType, assetId)))
             if i > 15:
-                assert False, f"General acc bal: {accbal}, Exp: {expbal}"
+                assert False,\
+                    f"General acc bal: {accbal}, Exp: {expbal}"
 
     return _WaitUpdatePartyAccountBal
