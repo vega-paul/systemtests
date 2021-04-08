@@ -980,10 +980,17 @@ async def test_OpenAuction_InvalidGTTOrders(
     Orders from OpenAuction are not valid orders.
     There are no trades on Uncrossing.
     """
+    liqProvDict = dict()
+    liqProvDict['commitment'] = 26000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -1],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 1],
+                            ]
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
                                   assetId=pytest.AssetID_Enacted,
-                                  enactTimeOffset=20, state='Passed'
-                                  )
+                                  enactTimeOffset=20, state='Passed',
+                                  liqProv=liqProvDict)
     CheckMarketData(marketId=newMarketId, state='OpenAuction')
 
     Limit_Order_Submit_Exception(market=newMarketId,

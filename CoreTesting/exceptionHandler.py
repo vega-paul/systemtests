@@ -26,6 +26,7 @@ def get_status_metadata(err):
 
     # get only metadata relevant to status details
     status_md = [x for x in metadata if is_status_detail(x)]
+    st = None
     if status_md:
         for md in status_md:
             st = status_pb2.Status()
@@ -35,9 +36,12 @@ def get_status_metadata(err):
             st.MergeFromString(md.value)
 
     # no details
-    if len(st.details) == 0:
+    if st is not None:
+        if hasattr(st, "details"):
+            if len(st.details) == 0:
+                return (st, None)
+    else:
         return (st, None)
-
     # st.details contains a protobuf 'any' type so it is packed
     # In order to access it from Python we have to unpack it
     unpacked = []

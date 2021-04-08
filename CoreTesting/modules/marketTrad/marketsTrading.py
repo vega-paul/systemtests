@@ -1,6 +1,7 @@
 import grpc
 import json
 import pytest
+import math
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
 from CoreTesting import conftest, exceptionHandler
@@ -595,7 +596,7 @@ def EndLiqMonAuct(grpc_stub_trd_data, EndAuction):
                 raise e
         except Exception as e:
             raise e
-        print(jsons['marketData']['marketTradingMode'])
+        # print(jsons['marketData']['marketTradingMode'])
         if jsons['marketData']['marketTradingMode'] == \
                 conftest.tradingModeDict.get(
                     'MonitorAuction')['Name']:
@@ -854,30 +855,38 @@ def MarketDepthStream(grpc_stub_trd_data, MarketDepthStreamCheck):
 @pytest.fixture(scope='module')
 def GetLiqProvOrders(grpc_stub_trd_data):
     def _GetLiqProvOrders(partyId=None, marketId=None):
-        try:
-            if partyId in conftest.walletsPubKeys:
-                request = trd.LiquidityProvisionsRequest(
-                    market=marketId,
-                    party=conftest.walletsPubKeys[partyId])
-            else:
-                assert False, "party not found in the list"
-        except Exception as e:
-            print(str(e))
-            return str(e)
-        try:
-            response = grpc_stub_trd_data.LiquidityProvisions(request)
-            jsons = json.loads(MessageToJson(
-                response,
-                including_default_value_fields=True))
-            return jsons
-        except grpc.RpcError as e:
-            if e.code() == grpc.StatusCode.INTERNAL or \
-                    e.code() == grpc.StatusCode.INVALID_ARGUMENT:
-                exceptionHandler.get_status_metadata(e)
-            else:
+        start = time.time()
+        while time.time() - start < conftest.max_wait:
+            try:
+                if partyId in conftest.walletsPubKeys:
+                    request = trd.LiquidityProvisionsRequest(
+                        market=marketId,
+                        party=conftest.walletsPubKeys[partyId])
+                else:
+                    assert False, "party not found in the list"
+            except Exception as e:
+                print(str(e))
+                return str(e)
+            try:
+                response = grpc_stub_trd_data.LiquidityProvisions(request)
+                jsons = json.loads(MessageToJson(
+                    response,
+                    including_default_value_fields=True))
+                print(jsons)
+                if jsons['liquidityProvisions']:
+                    return jsons
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.INTERNAL or \
+                        e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                    exceptionHandler.get_status_metadata(e)
+                else:
+                    raise e
+            except Exception as e:
                 raise e
-        except Exception as e:
-            raise e
+            time.sleep(2)
+        pubKey = conftest.walletsPubKeys[partyId]
+        assert False, \
+            f"No Liq. Prov for: {pubKey} on market: {marketId}"
 
     return _GetLiqProvOrders
 
@@ -1046,7 +1055,7 @@ def EBusCheckAuctionEnd(grpc_stub_trd_data):
             for evts in evtstrm:
                 subEvents = evts.events
                 for event in subEvents:
-                    print(event)
+                    # print(event)
                     if hasattr(event.auction, 'leave') and \
                             event.auction.market_id == marketId:
                         if event.auction.leave:
@@ -1157,13 +1166,13 @@ def CalcAssertTargetStakeForMarket(grpc_stub_trd_data,
         resp = GetNetworkParams()
         scalFactVal = [x['value'] for x in resp['networkParameters']
                        if x['key'] == 'market.stake.target.scalingFactor']
-        ts = round(max(rfdict.get('short'),
-                       rfdict.get('long')) * int(scalFactVal[0]) * mdDict.get(
-            'mark_price') * mdDict.get('open_interest'), 2)
+        ts = math.ceil(max(rfdict.get('short'), rfdict.get('long')) * int(
+            scalFactVal[0]) * mdDict.get('mark_price') * mdDict.get(
+            'open_interest'))
         if validate:
-            assert round(float(mdDict.get('target_stake')), 2) == ts, \
+            assert (int(mdDict.get('target_stake'))) == ts, \
                 f"Expected target stake: {ts}," \
-                f" but got: {float(mdDict.get('target_stake'))}"
+                f" but got: {mdDict.get('target_stake')}"
         return ts
 
     return _CalcTargetStakeForMarket

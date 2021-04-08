@@ -55,7 +55,6 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         NewMarket_Proposal_Chain_Submission,
         GetFeeFactorForMarket, EBusGetAllEvents
 ):
-
     tradersDict = {}
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -79,16 +78,6 @@ async def setup_BuiltIn_Asset_Market_Proposal(
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=90000000)
-    evtBusTypeList = [
-        # conftest.busEventTypeDict.get('Auction')['Val'],
-        # conftest.busEventTypeDict.get('Account')['Val'],
-        # conftest.busEventTypeDict.get('Order')['Val'],
-        # conftest.busEventTypeDict.get('RiskFactor')['Val'],
-        # conftest.busEventTypeDict.get('MarketData')['Val'],
-        # conftest.busEventTypeDict.get('MarketCreated')['Val'],
-        conftest.busEventTypeDict.get(
-            'LiqProvision')['Val'],
-        conftest.busEventTypeDict.get('Txfer')['Val']]
     liqProvDict = dict()
     liqProvDict['provider'] = ruser
     liqProvDict['commitment'] = 390500
@@ -97,8 +86,6 @@ async def setup_BuiltIn_Asset_Market_Proposal(
                              ]
     liqProvDict['shape'] = [[13, 'bestOfferPrice', 1],
                             ]
-    ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=20)
     # Enacted Market
     pytest.MarketID_Enacted = await NewMarket(
         proposer=traders[0], voter=traders[1],
@@ -106,9 +93,6 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         state='Passed', liqProv=liqProvDict)
     EndOpenAuction(pytest.MarketID_Enacted, traders)
     EndAuction(pytest.MarketID_Enacted, traders, bestBid=50000, bestAsk=100100)
-    allEvts = EBusGetAllEvents(ebus)
-    print(allEvts)
-
     time.sleep(2)
     CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
     yield
@@ -356,7 +340,7 @@ async def test_CheckFeesAggressiveSell(
     CheckMarketAcctBal(marketId=pytest.MarketID_Enacted,
                        acctype='Liquidity',
                        asset=pytest.AssetID_Enacted,
-                       balance=150000)
+                       balance=sliqFee)
     lpPartyList = GetMarketData(pytest.MarketID_Enacted, 'liqProviderParties')
     assert lpPartyList != [], \
         f"No LP party for market: {pytest.MarketID_Enacted}"
@@ -1211,10 +1195,16 @@ async def test_OpenAuction_Trade(
     rp_logger.info("Step1. Check Infra account balance ")
     infrabal = GetInfraAccountBal(pytest.AssetID_Enacted)
     rp_logger.info("Step2. Create new market")
+    liqProvDict = {}
+    liqProvDict['commitment'] = 26000
+    liqProvDict['fee'] = '0.01'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -5]]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 5]]
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
         enactTimeOffset=30, state='Passed',
-        assetId=pytest.AssetID_Enacted)
+        assetId=pytest.AssetID_Enacted,
+        liqProv=liqProvDict)
     evtBusTypeList = [conftest.busEventTypeDict.get('Trade')['Val'],
                       conftest.busEventTypeDict.get('RiskFactor')['Val'],
                       conftest.busEventTypeDict.get('MarketData')['Val']
@@ -1421,7 +1411,7 @@ def test_SubmitPeggedOrders(rp_logger,
 async def test_LiqProviderSubmission(
         grpc_stub_trd_data,
         DepositAsset, WaitUpdatePartyAccountBal,
-        Limit_Order_Submit, GetTxfrBalListFromEBus,
+        Limit_Order_Submit,
         NewMarket, EndOpenAuction, EndAuction,
         wallet_create_auth, EBusGetAllEvents,
         CalcAssertTargetStakeForMarket, ProvideLiquidity, GetLiqProvOrders,
@@ -1429,20 +1419,9 @@ async def test_LiqProviderSubmission(
 ):
     """
     Liquidity is provided by the party during an
-    Opening Auction.
-    LP orders are created and submission is Active,
-    when market is in Cont. trading.
+    Market proposal. Market is voted in and after
+    Open Auction LP orders are created and submission is Active.
     """
-    # evtBusTypeList = [
-    #     conftest.busEventTypeDict.get('Auction')['Val'],
-    #     conftest.busEventTypeDict.get('Account')['Val'],
-    #     conftest.busEventTypeDict.get('Order')['Val'],
-    #     conftest.busEventTypeDict.get('RiskFactor')['Val'],
-    #     conftest.busEventTypeDict.get('MarketData')['Val'],
-    #     conftest.busEventTypeDict.get('MarketCreated')['Val'],
-    #     conftest.busEventTypeDict.get(
-    #         'LiqProvision')['Val'],
-    #     conftest.busEventTypeDict.get('Txfer')['Val']]
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
@@ -1450,6 +1429,10 @@ async def test_LiqProviderSubmission(
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=50000000)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId='VOTE',
+                 amount=1)
     # ebus = await conftest.events_bus_sub(
     #     grpc_stub_trd_data, evtBusTypeList, tmout=40)
 
@@ -1462,7 +1445,7 @@ async def test_LiqProviderSubmission(
     liqProvDict['shape'] = [[13, 'bestOfferPrice', 5],
                             [5, 'midPrice', 5]]
     newMarketId = await NewMarket(
-        proposer=traders[2], voter=traders[2],
+        proposer=ruser, voter=traders[2],
         assetId=pytest.AssetID_Enacted, sgm=20.0,
         enactTimeOffset=20, state='Passed',
         liqProv=liqProvDict)
@@ -1471,6 +1454,7 @@ async def test_LiqProviderSubmission(
     # allevts = EBusGetAllEvents(ebus)
     # print(allevts)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
+    print(lp)
     lpdict = GetLPResponseData(lp)
     assert '' not in lpdict.get('sells')
     assert conftest.liqProvisionDict.get('Active')['Name'] in \

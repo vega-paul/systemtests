@@ -103,6 +103,10 @@ async def setup_AccountsMarketAsset(
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=90000000)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId='VOTE',
+                 amount=1000)
     liqProvDict = dict()
     liqProvDict['provider'] = ruser
     liqProvDict['commitment'] = 20000000
@@ -114,13 +118,13 @@ async def setup_AccountsMarketAsset(
 
     # Enacted Market
     pytest.MrktID_Enacted = await NewMarket(
-        proposer=traders[1], voter=traders[2],
+        proposer=ruser, voter=traders[2],
         assetId=pytest.AssetID_Enacted, liqProv=liqProvDict)
     EndOpenAuction(pytest.MrktID_Enacted, traders)
     EndAuction(pytest.MrktID_Enacted, traders)
     # Enacted Market 1
     pytest.MrktID_1_Enacted = await NewMarket(
-        proposer=traders[1], voter=traders[2],
+        proposer=ruser, voter=traders[2],
         assetId=pytest.AssetID_Enacted, liqProv=liqProvDict)
     (pytest.Mfee, pytest.Lfee, pytest.Ifee) = \
         GetFeeFactorForMarket(pytest.MrktID_Enacted)

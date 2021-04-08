@@ -574,6 +574,10 @@ proposalErrDict = {
         {'Val': gov.ProposalError.PROPOSAL_ERROR_INVALID_ASSET,
          'Name': gov.ProposalError.Name(
              gov.PROPOSAL_ERROR_INVALID_ASSET)},
+    'FailMarketInit':
+        {'Val': gov.ProposalError.PROPOSAL_ERROR_COULD_NOT_INSTANTIATE_MARKET,
+         'Name': gov.ProposalError.Name(
+             gov.PROPOSAL_ERROR_COULD_NOT_INSTANTIATE_MARKET)},
     'IncompatibleTimestamps':
         {'Val': gov.ProposalError.PROPOSAL_ERROR_INCOMPATIBLE_TIMESTAMPS,
          'Name': gov.ProposalError.Name(

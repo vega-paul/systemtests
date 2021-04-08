@@ -66,10 +66,17 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
     DepositAsset(tDict=tradersDict,
                  assetId=pytest.AssetID_Enacted,
                  amount=100000000)
+    liqProvDict = dict()
+    liqProvDict['commitment'] = 390500
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -1],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 1],
+                            ]
     pytest.MarketID_Enacted = await NewMarket(
         proposer=traders[1], voter=traders[2],
         enactTimeOffset=160, state='Passed',
-        assetId=pytest.AssetID_Enacted)
+        assetId=pytest.AssetID_Enacted, liqProv=liqProvDict)
 
 
 @pytest.mark.parametrize("param_req", ['IOC',
@@ -715,10 +722,18 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllEvents,
                       conftest.busEventTypeDict.get('RiskFactor')['Val'],
                       conftest.busEventTypeDict.get('MarketData')['Val']
                       ]
+    liqProvDict = dict()
+    liqProvDict['commitment'] = 26000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -1],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 1],
+                            ]
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
         enactTimeOffset=40, state='Passed',
-        assetId=pytest.AssetID_Enacted)
+        assetId=pytest.AssetID_Enacted,
+        liqProv=liqProvDict)
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=35)
     oref = Limit_Order_Submit(market=marketId,
@@ -829,7 +844,7 @@ async def test_OpenAuction_Trade(grpc_stub_trd_data, EBusGetAllEvents,
 
 @pytest.mark.asyncio
 async def test_OpenAuction_ContTrade(
-        grpc_stub_trd_data,  FindTradeInEventBus,
+        grpc_stub_trd_data, FindTradeInEventBus,
         CheckOrderOnStream, EBusGetAllEvents,
         Limit_Order_Submit, EBusCheckAuctionEnd,
         NewMarket, GetMarkPrice, EndLiqMonAuct,
@@ -966,10 +981,17 @@ async def test_OpenAuction_SelfTrade(
         conftest.busEventTypeDict.get('MarketData')['Val']]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList)
+    liqProvDict = dict()
+    liqProvDict['commitment'] = 26000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -1],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 1],
+                            ]
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
                                   assetId=pytest.AssetID_Enacted,
-                                  enactTimeOffset=20, state='Passed'
-                                  )
+                                  enactTimeOffset=20, state='Passed',
+                                  liqProv=liqProvDict)
     Limit_Order_Submit(market=newMarketId,
                        size=5,
                        price=2000,
@@ -1049,13 +1071,21 @@ async def test_OpenAuction_MarginCheckFail(
     Orders from OpenAuction have failed Margin check.
     There are no trades on Uncrossing
     """
+    liqProvDict = dict()
+    liqProvDict['commitment'] = 26000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -1],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 1],
+                            ]
     evtBusTypeList = [
         conftest.busEventTypeDict.get('Auction')['Val']]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList)
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
                                   assetId=pytest.AssetID_Enacted,
-                                  enactTimeOffset=30, state='Passed'
+                                  enactTimeOffset=30, state='Passed',
+                                  liqProv=liqProvDict
                                   )
     for i in range(5):
         Limit_Order_Submit(market=newMarketId,
@@ -1117,7 +1147,13 @@ async def test_WithdrawAllFundsDuringAuction(
     Orders during the Opening Auctions have been placed.
     Before the auction ends, user withdraw all the funds.
     """
-
+    liqProvDict = dict()
+    liqProvDict['commitment'] = 26000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -1],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 1],
+                            ]
     newAssetId = await NewAsset(traders[0], traders[1])
     for trader in traders[:4]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -1131,7 +1167,8 @@ async def test_WithdrawAllFundsDuringAuction(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=60)
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
                                   assetId=newAssetId,
-                                  enactTimeOffset=55, state='Passed'
+                                  enactTimeOffset=55, state='Passed',
+                                  liqProv=liqProvDict
                                   )
     Limit_Order_Submit(market=newMarketId,
                        size=5,
@@ -1233,7 +1270,6 @@ async def test_WithdrawAllFundsDuringAuction(
                        balance='0')
 
 
-# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2385")
 @pytest.mark.asyncio
 async def test_NoCloseOutInOpenAuction(rp_logger, Limit_Order_Submit,
                                        Market_Order_Submit, EBusGetAllEvents,
@@ -1299,9 +1335,17 @@ async def test_NoCloseOutInOpenAuction(rp_logger, Limit_Order_Submit,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=10000000)
+    liqProvDict = dict()
+    liqProvDict['commitment'] = 26000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -1],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 1],
+                            ]
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
                                   assetId=pytest.AssetID_Enacted,
-                                  enactTimeOffset=70, state='Passed')
+                                  enactTimeOffset=70, state='Passed',
+                                  liqProv=liqProvDict)
     CheckMarketData(marketId=newMarketId, state='OpenAuction')
     evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
                       events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
@@ -1385,16 +1429,23 @@ async def test_MultipleOpenAuction(grpc_stub_trd_data, EBusGetAllEvents,
     infrabal = GetInfraAccountBal(pytest.AssetID_Enacted)
     evtBusTypeList = [conftest.busEventTypeDict.get('Trade')['Val']]
     auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
+    liqProvDict = dict()
+    liqProvDict['commitment'] = 26000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -1],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 1],
+                            ]
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, state='Passed',
-        enactTimeOffset=80)
+        enactTimeOffset=80, liqProv=liqProvDict)
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=90)
     marketId_1 = await NewMarket(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, state='Passed',
-        enactTimeOffset=60)
+        enactTimeOffset=60, liqProv=liqProvDict)
     auct_ebus_1 = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=70)
     ebus = await conftest.events_bus_sub(
@@ -1654,10 +1705,17 @@ async def test_OpenAuction_CancelAllOrders(
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=1000000)
+    liqProvDict = dict()
+    liqProvDict['commitment'] = 26000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -1],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 1],
+                            ]
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, state='Passed',
-        enactTimeOffset=40)
+        enactTimeOffset=40, liqProv=liqProvDict)
     evtBusTypeList = [conftest.busEventTypeDict.get('RiskFactor')['Val'],
                       conftest.busEventTypeDict.get('MarketData')['Val']]
     ebus = await conftest.events_bus_sub(
@@ -1818,10 +1876,17 @@ async def test_OpenAuction_PeggedOrders(
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=1000000)
+    liqProvDict = dict()
+    liqProvDict['commitment'] = 26000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -1],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 1],
+                            ]
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, state='Passed',
-        enactTimeOffset=30)
+        enactTimeOffset=30, liqProv=liqProvDict)
     auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=22)
@@ -1918,10 +1983,17 @@ async def test_OpenAuction_AmendOrders(
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=100000000)
+    liqProvDict = dict()
+    liqProvDict['commitment'] = 26000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -1],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 1],
+                            ]
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, state='Passed',
-        enactTimeOffset=40)
+        enactTimeOffset=40, liqProv=liqProvDict)
     evtBusTypeList = [conftest.busEventTypeDict.get('RiskFactor')['Val'],
                       conftest.busEventTypeDict.get('MarketData')['Val']]
     ebus = await conftest.events_bus_sub(
@@ -2131,10 +2203,16 @@ async def test_NoFundsPeggedOrdersAuction(
     auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=45)
-    # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_ALL]
+    liqProvDict = dict()
+    liqProvDict['commitment'] = 26000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -1],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 1],
+                            ]
     newMarketId = await NewMarket(proposer=traders[1], voter=traders[2],
                                   assetId=newAssetId, state='Passed',
-                                  enactTimeOffset=35)
+                                  enactTimeOffset=35, liqProv=liqProvDict)
     for i in range(1, 5):
         Pegged_Order_Submit(market=newMarketId,
                             size=i * 10,
@@ -2228,12 +2306,18 @@ async def test_OpenAuction_MatchAll(grpc_stub_trd_data, EBusGetAllEvents,
     uncrossed generating the trades. There are no
     orders to cancel.
     """
-
+    liqProvDict = dict()
+    liqProvDict['commitment'] = 1000
+    liqProvDict['fee'] = '0.01'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -5],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 5],
+                            ]
     infrabal = GetInfraAccountBal(pytest.AssetID_Enacted)
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, state='Passed',
-        enactTimeOffset=40)
+        enactTimeOffset=40, liqProv=liqProvDict)
     for i in range(5):
         oref = Limit_Order_Submit(market=marketId,
                                   size=3 + i,
@@ -2305,10 +2389,17 @@ async def test_OpenAuct_WithdrawAllPeggedOrders(
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=1000000)
+    liqProvDict = dict()
+    liqProvDict['commitment'] = 26000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -1],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 1],
+                            ]
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, state='Passed',
-        enactTimeOffset=40)
+        enactTimeOffset=40, liqProv=liqProvDict)
     auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=42)
@@ -2409,10 +2500,17 @@ async def test_AuctPosCloseNoCollateral(
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=17000)
+    liqProvDict = dict()
+    liqProvDict['commitment'] = 26000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -1],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 1],
+                            ]
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
         assetId=pytest.AssetID_Enacted, state='Passed',
-        enactTimeOffset=20)
+        enactTimeOffset=20, liqProv=liqProvDict)
     auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=22)

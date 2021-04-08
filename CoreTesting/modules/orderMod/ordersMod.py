@@ -3,6 +3,7 @@ import grpc
 import binascii
 import os
 import json
+import time
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 from proto.api import (
@@ -1143,7 +1144,11 @@ def CheckLPOrders(Get_Order_ById):
         for bs in bsList:
             for ordId in lpd.get(bs):
                 if ordId != '':
-                    response = Get_Order_ById(ordId)
+                    try:
+                        response = Get_Order_ById(ordId)
+                    except grpc.RpcError:
+                        time.sleep(4)
+                        response = Get_Order_ById(ordId)
                     if isinstance(response, dict):
                         assert response.get('status') == \
                                conftest.statusDict[status]['Name'], response

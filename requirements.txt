@@ -34,8 +34,8 @@ filelock==3.0.12
 flake8==3.8.2
 google==2.0.3
 googleapis-common-protos==1.52.0
-grpcio==1.36.1
-grpcio-tools==1.36.1
+grpcio==1.33.2
+grpcio-tools==1.33.2
 grpclib==0.4.1
 h2==3.2.0
 hexbytes==0.2.1
@@ -91,6 +91,7 @@ pytest-xdist==2.2.1
 python-dateutil==2.8.1
 python-graphql-client==0.4.0
 pythx==1.6.1
+pytz==2021.1
 PyYAML==5.3.1
 regex==2020.10.28
 reportportal-client==5.0.6

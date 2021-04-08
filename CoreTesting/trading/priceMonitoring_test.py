@@ -63,7 +63,6 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
                  assetId=pytest.AssetID_Enacted,
                  amount=100000000)
     liqProvDict = dict()
-    liqProvDict['provider'] = traders[0]
     liqProvDict['commitment'] = 650000
     liqProvDict['fee'] = '0.3'
     liqProvDict['bshape'] = [[2, 'bestBidPrice', -10],
@@ -74,7 +73,7 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=35)
     pytest.MarketID_Enacted = await NewMarket(
-        proposer=traders[1], voter=traders[2],
+        proposer=traders[0], voter=traders[2],
         assetId=pytest.AssetID_Enacted,
         sgm=2.0, enactTimeOffset=20, state='Passed',
         liqProv=liqProvDict, horizon=[5, 10],

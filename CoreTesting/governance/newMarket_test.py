@@ -4,6 +4,7 @@ import pytest
 import asyncio
 import time
 import requests
+import pytz
 import datetime
 
 from google.protobuf.empty_pb2 import Empty
@@ -35,7 +36,12 @@ global testpropMarkets
 testpropMarkets = {}
 tradersTokenBal = {}
 _executor = ThreadPoolExecutor(200)
-
+global liqProvDict
+liqProvDict = {}
+liqProvDict['commitment'] = 26000
+liqProvDict['fee'] = '0.01'
+liqProvDict['bshape'] = [[2, 'bestBidPrice', -5]]
+liqProvDict['shape'] = [[13, 'bestOfferPrice', 5]]
 traders = ['pt_1', 'pt_2', 'pt_3', 'pt_4', 'pt_5', 'pt_6']
 users = []
 for n in range(5):
@@ -144,35 +150,47 @@ async def create_Test_Proposals(grpc_stub_trd_data,
                                 NewMarket_Proposal_Chain_Submission,
                                 Vote_Proposal_Chain_Submission,
                                 CheckFinalProposalState,
-                                Vote_Registered_Proposal
-                                ):
+                                Vote_Registered_Proposal, DepositAsset,
+                                wallet_create_auth):
     """
     Setup 3 NewMarket Proposals in State: OPEN, DECLINED
     and ENACTED
     """
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
+    tradersDict = {}
+    for trader in [traders[0], 'pt_1', 'pt_16', 'stok_1']:
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=100000000)
+    global liqProvDict
     # OPEN
     pytest.MarketID_Open = await NewMarket(
         proposer=traders[0], voter=traders[1], closeTimeOffset=50000,
         enactTimeOffset=86000,
-        assetId=pytest.AssetID_Enacted, state='Open')
+        assetId=pytest.AssetID_Enacted, state='Open',
+        liqProv=liqProvDict)
     pytest.ProposalID_Open = pytest.MarketID_Open
     # ENACTED
     pytest.MarketID_Enacted = await NewMarket(
         proposer=traders[0], voter=traders[1],
-        assetId=pytest.AssetID_Enacted)
+        assetId=pytest.AssetID_Enacted,
+        liqProv=liqProvDict)
     pytest.ProposalID_Enacted = pytest.MarketID_Enacted
 
     # DECLINED
     pytest.MarketID_Declined = await NewMarket(
         proposer=traders[0], voter=traders[1], voteVal='N',
-        assetId=pytest.AssetID_Enacted, state='Declined')
+        assetId=pytest.AssetID_Enacted, state='Declined',
+        liqProv=liqProvDict)
     pytest.ProposalID_Declined = pytest.MarketID_Declined
     # PASSED
     pytest.MarketID_Passed = await NewMarket(
         proposer=traders[0], voter=traders[1],
         enactTimeOffset=50000, state='Passed',
-        assetId=pytest.AssetID_Enacted)
+        assetId=pytest.AssetID_Enacted,
+        liqProv=liqProvDict)
     pytest.ProposalID_Passed = pytest.MarketID_Passed
     # REJECTED
     # pytest.MarketID_Rejected = await NewMarket(
@@ -200,6 +218,7 @@ async def test_Vote_N_Decline(rp_logger,
     New Market is proposed - Single No Vote
     sets the state to Declined
     """
+    global liqProvDict
     ref = conftest.stringRand(15)
     evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
                       conftest.busEventTypeDict.get('Vote')['Val']]
@@ -223,7 +242,11 @@ async def test_Vote_N_Decline(rp_logger,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     # time.sleep(3)
     rp_logger.info("Step2. Check proposal state changed"
@@ -250,6 +273,7 @@ async def test_Vote_N_Decline(rp_logger,
         state='Declined') is not None
 
 
+@pytest.mark.skip(reason="will be redundant once oracle implemented")
 @pytest.mark.asyncio
 async def test_MarketExpiryLessThanCloseTime(
         grpc_stub_trd_data, EBusGetAllEvents,
@@ -258,9 +282,10 @@ async def test_MarketExpiryLessThanCloseTime(
     Fails to create a market where maturity date for
     the market is less than closingTime duration.
     """
+    global liqProvDict
     ref = conftest.stringRand(15)
     fmt = "%Y-%m-%dT%H:%M:%SZ"
-    now = datetime.datetime.now()
+    now = pytz.utc.localize(datetime.datetime.utcnow())
     t = now + datetime.timedelta(seconds=100)
     maturity = datetime.datetime.strftime(t, fmt)
     Exception_NewMarket_Proposal(
@@ -281,7 +306,11 @@ async def test_MarketExpiryLessThanCloseTime(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     # allEvents = EBusGetAllEvents(ebus)
     # print(allEvents)
@@ -300,8 +329,9 @@ async def test_ExpiredMarketState(
     Checks the market state of the market
     that has expired.
     """
+    global liqProvDict
     fmt = "%Y-%m-%dT%H:%M:%SZ"
-    now = datetime.datetime.now()
+    now = pytz.utc.localize(datetime.datetime.utcnow())
     t = now + datetime.timedelta(seconds=20)
     maturity = datetime.datetime.strftime(t, fmt)
     ref = conftest.stringRand(15)
@@ -327,7 +357,11 @@ async def test_ExpiredMarketState(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     # time.sleep(3)
     rp_logger.info("Step2. Check proposal state changed"
@@ -366,6 +400,7 @@ async def test_NoInstrumentName(
     Fails to create a proposal for a market where
     instrument name is not specified.
     """
+    global liqProvDict
     ref = conftest.stringRand(15)
     fmt = "%Y-%m-%dT%H:%M:%SZ"
     now = datetime.datetime.now()
@@ -389,7 +424,11 @@ async def test_NoInstrumentName(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=1
+        rmodp_mu=0.1, dec=1,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
 
 
@@ -401,6 +440,7 @@ async def test_NoInstrumentCode(
     Fails to create a proposal for a market where
     instrument name is not specified.
     """
+    global liqProvDict
     ref = conftest.stringRand(15)
     fmt = "%Y-%m-%dT%H:%M:%SZ"
     now = datetime.datetime.now()
@@ -424,7 +464,11 @@ async def test_NoInstrumentCode(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=1
+        rmodp_mu=0.1, dec=1,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
 
 
@@ -438,6 +482,7 @@ async def test_Future_Expired_Reject(grpc_stub_trd_data,
     for the market is in the past.
     The proposal should be in Rejected state.
     """
+    global liqProvDict
     ref = conftest.stringRand(15)
     NewMarket_Proposal_Chain_Submission(
         trader='pt_1',
@@ -456,7 +501,11 @@ async def test_Future_Expired_Reject(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     assert CheckFinalProposalState(
         ref=ref,
@@ -464,23 +513,30 @@ async def test_Future_Expired_Reject(grpc_stub_trd_data,
         rejectReason='MaturityPassed') is not None
 
 
+@pytest.mark.skip(reason="no balance check in prepare")
 @pytest.mark.asyncio
-async def test_NewMarketERC20Asset(
+async def test_ERC20AssetFailProposal(
         grpc_stub_trd_data, GetRandomERC20AssetId,
-        Vote_Registered_Proposal, NewMarket_Proposal_Chain_Submission,
+        Vote_Registered_Proposal, Exception_NewMarket_Proposal,
         Vote_Proposal_Chain_Submission, GetNewMarketIdFromPropStream
 ):
     """
-    New Market Proposal is Enacted with the ERC20 asset.
+    New Market Proposal with ERC20 asset
+    is Declined as the proposer does not
+    have sufficient balance for the Liq Prov.
     """
-    evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
-                      conftest.busEventTypeDict.get('Vote')['Val']]
-    ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList)
+    global liqProvDict
+    # evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
+    #                   conftest.busEventTypeDict.get('Vote')['Val']]
+    # ebus = await conftest.events_bus_sub(
+    #     grpc_stub_trd_data, evtBusTypeList)
     ref = conftest.stringRand(15)
+    print(ref)
     assetId = GetRandomERC20AssetId()
-    NewMarket_Proposal_Chain_Submission(
+    print(assetId)
+    Exception_NewMarket_Proposal(
         trader='pt_1',
+        errMsg='failed to prepare a proposal',
         ref=ref,
         tickSize=1,
         closeTimeOffSec=10,
@@ -496,24 +552,28 @@ async def test_NewMarketERC20Asset(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=10,
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
-    prop_id = GetNewMarketIdFromPropStream(
-        stream=ebus,
-        ref=ref,
-        state='Open')
-    assert Vote_Proposal_Chain_Submission(None,
-                                          trader='pt_2',
-                                          propID=prop_id,
-                                          voteYN='Y')
-    assert Vote_Registered_Proposal(ebus,
-                                    trader='pt_2',
-                                    propID=prop_id,
-                                    voteYN='Y')
-    assert GetNewMarketIdFromPropStream(
-        stream=ebus,
-        ref=ref,
-        state='Enacted') is not None
+    # prop_id = GetNewMarketIdFromPropStream(
+    #     stream=ebus,
+    #     ref=ref,
+    #     state='Declined')
+    # assert Vote_Proposal_Chain_Submission(None,
+    #                                       trader='pt_2',
+    #                                       propID=prop_id,
+    #                                       voteYN='Y')
+    # assert Vote_Registered_Proposal(ebus,
+    #                                 trader='pt_2',
+    #                                 propID=prop_id,
+    #                                 voteYN='Y')
+    # assert GetNewMarketIdFromPropStream(
+    #     stream=ebus,
+    #     ref=ref,
+    #     state='Enacted') is not None
 
 
 @pytest.mark.asyncio
@@ -527,6 +587,7 @@ async def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
     New Market Proposal has 1 Yes Vote and 1 No Vote.
     Market should be in state Declined, on Enactment.
     """
+    global liqProvDict
     evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
                       conftest.busEventTypeDict.get('Vote')['Val']]
     ebus = await conftest.events_bus_sub(
@@ -550,7 +611,11 @@ async def test_Vote_YN_Proposal_Draw(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     prop_id = GetNewMarketIdFromPropStream(
         stream=ebus,
@@ -591,6 +656,7 @@ async def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
     New Market Proposal nas 2 Yes Votes and 1 No vote.
     Proposal should be Enacted by the network.
     """
+    global liqProvDict
     evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
                       conftest.busEventTypeDict.get('Vote')['Val']]
     ebus = await conftest.events_bus_sub(
@@ -613,7 +679,11 @@ async def test_Vote_YYN_Proposal_Pass(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     prop_id = GetNewMarketIdFromPropStream(
         stream=ebus,
@@ -664,11 +734,13 @@ async def test_NewMarketVOTEAssetProposal(
     Proposal is in state Open.
     It is voted with Yes votes and Enacted.
     """
+    global liqProvDict
     evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
                       conftest.busEventTypeDict.get('Vote')['Val']]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList)
     ref = conftest.stringRand(15)
+    print(ref)
     NewMarket_Proposal_Chain_Submission(
         trader='pt_1',
         ref=ref,
@@ -686,12 +758,17 @@ async def test_NewMarketVOTEAssetProposal(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=1,
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     prop_id = GetNewMarketIdFromPropStream(
         stream=ebus,
         ref=ref,
         state='Open')
+    print(prop_id)
     assert Vote_Proposal_Chain_Submission(None,
                                           trader='pt_2',
                                           propID=prop_id,
@@ -771,7 +848,6 @@ def test_GetProposalsByParty(grpc_stub_trd_data):
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
-    print(jsons)
     assert len(jsons['data']) > 0
 
 
@@ -786,7 +862,6 @@ def test_GetOpenProposalsByParty(grpc_stub_trd_data):
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(
         MessageToJson(resp, including_default_value_fields=True))
-    print(jsons)
     assert len(jsons['data']) > 0
 
 
@@ -870,6 +945,7 @@ async def test_NewMarketOpenSingleTok(grpc_stub_trd_data,
     New Market Proposal has been submitted by the party
     that has single token. Proposal is Open vor Voting..
     """
+    global liqProvDict
     ref = conftest.stringRand(15)
     evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
                       conftest.busEventTypeDict.get('Vote')['Val']]
@@ -892,7 +968,11 @@ async def test_NewMarketOpenSingleTok(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     assert GetNewMarketIdFromPropStream(
         stream=ebus,
@@ -912,6 +992,7 @@ async def test_Vote_Y_SmallHolder(grpc_stub_trd_data,
     New Market Proposal has 6 Yes Vote from small token
     funds holders. Market should be Enacted.
     """
+    global liqProvDict
     ref = conftest.stringRand(15)
     evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
                       conftest.busEventTypeDict.get('Vote')['Val']]
@@ -934,7 +1015,11 @@ async def test_Vote_Y_SmallHolder(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     prop_id = GetNewMarketIdFromPropStream(
         stream=ebus,
@@ -970,6 +1055,7 @@ async def test_Vote_Y_Medium_N_SmallHolder(
     funds holders and 3 Yes Votes from medium size holders.
     Market should be Enacted.
     """
+    global liqProvDict
     ref = conftest.stringRand(15)
     evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
                       conftest.busEventTypeDict.get('Vote')['Val']]
@@ -992,7 +1078,11 @@ async def test_Vote_Y_Medium_N_SmallHolder(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     prop_id = GetNewMarketIdFromPropStream(
         stream=ebus,
@@ -1031,6 +1121,7 @@ async def test_Vote_TopUpSmallDuringVote(
     before voting closes.
     Market should be Enacted.
     """
+    global liqProvDict
     ref = conftest.stringRand(15)
     evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
                       conftest.busEventTypeDict.get('Vote')['Val']]
@@ -1053,7 +1144,11 @@ async def test_Vote_TopUpSmallDuringVote(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     prop_id = GetNewMarketIdFromPropStream(
         stream=ebus,
@@ -1108,6 +1203,7 @@ async def test_Vote_YN_NoFunds_Proposal(
     It also has a 1 Yes Vote of the trader with no funds.
     Market should be in state Declined, on Enactment.
     """
+    global liqProvDict
     ref = conftest.stringRand(15)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
     conftest.walletsPubKeys[ref] = pubKey
@@ -1136,7 +1232,11 @@ async def test_Vote_YN_NoFunds_Proposal(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     prop_id = GetNewMarketIdFromPropStream(
         stream=ebus,
@@ -1168,6 +1268,7 @@ def test_NewMarketInvalidParty(NewMarket_Proposal_Chain_Submission,
     Submits New Market Proposal with Invalid Party.
     Proposal is not created.
     """
+    global liqProvDict
     ref = conftest.stringRand(15)
     NewMarket_Proposal_Chain_Submission(
         trader='non_exist',
@@ -1186,7 +1287,11 @@ def test_NewMarketInvalidParty(NewMarket_Proposal_Chain_Submission,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     NoProposalByRef(ref)
 
@@ -1198,6 +1303,7 @@ def test_InvalidEnactTime(Exception_NewMarket_Proposal,
     greater than enactmentTime.
     Proposal is not created.
     """
+    global liqProvDict
     ref = conftest.stringRand(15)
     Exception_NewMarket_Proposal(
         errMsg='failed to prepare a proposal',
@@ -1217,7 +1323,11 @@ def test_InvalidEnactTime(Exception_NewMarket_Proposal,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     NoProposalByRef(ref)
 
@@ -1240,8 +1350,8 @@ def test_InvalidOracle(Exception_NewMarket_Proposal,
     are not valid.
     Proposal is not created.
     """
+    global liqProvDict
     ref = conftest.stringRand(15)
-    print(ref)
     Exception_NewMarket_Proposal(
         errMsg='failed to prepare a proposal',
         trader='pt_1',
@@ -1264,7 +1374,11 @@ def test_InvalidOracle(Exception_NewMarket_Proposal,
         orclCondition=order_param[0],
         orclFilter=order_param[1],
         orclPubKeys='Ox012345',
-        orclSettlePriceProp='price.value.BTC'
+        orclSettlePriceProp='price.value.BTC',
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     NoProposalByRef(ref)
 
@@ -1276,6 +1390,7 @@ def test_NoReferenceProvided(grpc_stub_trd_data,
     is not provided.
     Proposal is in Open state.
     """
+    global liqProvDict
     req = trd.GetProposalsByPartyRequest(
         party_id=conftest.walletsPubKeys['pt_1']
     )
@@ -1302,7 +1417,11 @@ def test_NoReferenceProvided(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     time.sleep(3)
     req = trd.GetProposalsByPartyRequest(
@@ -1322,7 +1441,7 @@ def test_LargeReferenceProvided(Exception_NewMarket_Proposal):
     is very large text
     Proposal fails submission.
     """
-
+    global liqProvDict
     Exception_NewMarket_Proposal(
         trader='pt_1',
         errMsg='failed to prepare a proposal',
@@ -1341,7 +1460,11 @@ def test_LargeReferenceProvided(Exception_NewMarket_Proposal):
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
 
 
@@ -1351,6 +1474,7 @@ def test_InvalidFutureMaturity_Reject(Exception_NewMarket_Proposal):
        date is not the correct format.
        Proposal is Rejected.
        """
+    global liqProvDict
     ref = conftest.stringRand(15)
     Exception_NewMarket_Proposal(
         errMsg='failed to prepare a proposal',
@@ -1370,20 +1494,24 @@ def test_InvalidFutureMaturity_Reject(Exception_NewMarket_Proposal):
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
 
 
 def test_NoProduct_Reject(Exception_NewMarket_Proposal):
     """
-       Submits New Market Proposal where product
+       Submits New Market Proposal where product maturity date
        is not specified.
-       Proposal is Rejected.
+       Proposal cannot be submitted.
        """
-
+    global liqProvDict
     ref = conftest.stringRand(15)
     Exception_NewMarket_Proposal(
-        errMsg='failed to prepare a proposal',
+        errMsg='no product has been specified',
         trader='pt_1',
         ref=ref,
         tickSize=1,
@@ -1394,13 +1522,17 @@ def test_NoProduct_Reject(Exception_NewMarket_Proposal):
         ins_name='Aug 2020 GBP vs USD future',
         ins_base='ETH',
         ins_quote='BTC',
-        f_maturity='2021-30-12T22:59:59Z',
+        f_maturity=None,
         f_asset=pytest.AssetID_Enacted,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
 
 
@@ -1410,7 +1542,7 @@ def test_NoTradingMode_Reject(Exception_NewMarket_Proposal):
        is not specified (tickSize not specified).
        Proposal is Rejected.
        """
-
+    global liqProvDict
     ref = conftest.stringRand(15)
     Exception_NewMarket_Proposal(
         errMsg='failed to prepare a proposal',
@@ -1430,7 +1562,11 @@ def test_NoTradingMode_Reject(Exception_NewMarket_Proposal):
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
 
 
@@ -1441,7 +1577,7 @@ def test_IdenticalTimestamps_Reject(
     timestamps are valid, but all the same.
     Proposal is Rejected.
     """
-
+    global liqProvDict
     Exception_NewMarket_Proposal(
         trader='pt_1',
         errMsg='failed to prepare a proposal',
@@ -1460,7 +1596,11 @@ def test_IdenticalTimestamps_Reject(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
 
 
@@ -1470,7 +1610,7 @@ async def test_InvalidAuctionDuration(Exception_NewMarket_Proposal):
     Fails to create a market where Auction duration is
     greater than the maximum allowed
     """
-
+    global liqProvDict
     Exception_NewMarket_Proposal(
         trader='pt_1',
         errMsg='failed to prepare a proposal',
@@ -1489,7 +1629,11 @@ async def test_InvalidAuctionDuration(Exception_NewMarket_Proposal):
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
 
 
@@ -1672,6 +1816,7 @@ async def test_ProposeMarketWithdrawTokens(
     full tokens balance before closing time ends.
     Proposal is still Enacted with Yes votes.
     """
+    global liqProvDict
     evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
                       conftest.busEventTypeDict.get('Vote')['Val']]
     ref = conftest.stringRand(15)
@@ -1681,12 +1826,17 @@ async def test_ProposeMarketWithdrawTokens(
                  pubKey=pubKey,
                  assetId='VOTE',
                  amount=10)
+    DepositAsset(partyId=ref,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=1000000)
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=20)
     prop_id = await NewMarket(
         proposer=ref, voter=traders[1],
         enactTimeOffset=22,
-        assetId=pytest.AssetID_Enacted, state='Open')
+        assetId=pytest.AssetID_Enacted, state='Open',
+        liqProv=liqProvDict)
     assert Vote_Proposal_Chain_Submission(None,
                                           trader=traders[1],
                                           propID=prop_id,
@@ -1918,14 +2068,18 @@ async def test_SubmitProposalVote_Y_TaintKey(
     User  taints the key in the wallet.
     Proposal is Enacted
     """
+    global liqProvDict
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser,
                                 conftest.good_pass)
-    print(pubKey)
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId='VOTE',
                  amount=1000)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=1000000)
     evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
                       conftest.busEventTypeDict.get('Vote')['Val']]
     ebus = await conftest.events_bus_sub(
@@ -1948,7 +2102,11 @@ async def test_SubmitProposalVote_Y_TaintKey(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     prop_id = GetNewMarketIdFromPropStream(
         stream=ebus,
@@ -1981,6 +2139,7 @@ async def test_NewMarketClosedProposal(grpc_stub_trd_data,
     New Market Proposal has Closed without any Votes.
     The Proposal is Declined.
     """
+    global liqProvDict
     ref = conftest.stringRand(15)
     evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
                       conftest.busEventTypeDict.get('Vote')['Val']]
@@ -2003,7 +2162,11 @@ async def test_NewMarketClosedProposal(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     assert GetNewMarketIdFromPropStream(
         stream=ebus,
@@ -2021,6 +2184,7 @@ async def test_RejectProposalMarketExpired(
     New Market Proposal is Rejected as
     the Market Expiry date is in the past.
     """
+    global liqProvDict
     ref = conftest.stringRand(15)
     evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
                       conftest.busEventTypeDict.get('Vote')['Val']]
@@ -2043,7 +2207,11 @@ async def test_RejectProposalMarketExpired(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     assert GetNewMarketIdFromPropStream(
         stream=ebus,
@@ -2133,6 +2301,7 @@ async def test_HundredYesVoteProposal(grpc_stub_trd_data,
     Proposal is in state Open. 50 of
     Yes Votes have been casted.
     """
+    global liqProvDict
     for i in range(100):
         voters.add(conftest.stringRand(10))
     tradersDict = {}
@@ -2165,7 +2334,11 @@ async def test_HundredYesVoteProposal(grpc_stub_trd_data,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     propId = GetNewMarketIdFromPropStream(
         stream=ebus,
@@ -2203,6 +2376,7 @@ async def test_Vote_WithdrawAllDuringVote(
     before voting closes.
     Market should be Declined.
     """
+    global liqProvDict
     l_traders = ['lt_1', 'lt_2', 'lt_3']
     for trader in l_traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -2233,7 +2407,11 @@ async def test_Vote_WithdrawAllDuringVote(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     prop_id = GetNewMarketIdFromPropStream(
         stream=ebus,
@@ -2274,6 +2452,7 @@ async def test_DeclineNoMajorityStake(
     requirement from the total Token issuance.
     Market should be Declined.
     """
+    global liqProvDict
     ref = conftest.stringRand(15)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
     conftest.walletsPubKeys[ref] = pubKey
@@ -2302,7 +2481,11 @@ async def test_DeclineNoMajorityStake(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     prop_id = GetNewMarketIdFromPropStream(
         stream=ebus,
@@ -2338,6 +2521,7 @@ async def test_WithdrawYesVoteFundsDuringVote(
     have gone to 0 before voting closes.
     Market should be Enacted.
     """
+    global liqProvDict
     l_traders = ['lt_10', 'lt_20', 'lt_30', 'lt_40',
                  'lt_4', 'lt_5', 'lt_6',
                  'lt_7', 'lt_8', 'lt_9']
@@ -2370,7 +2554,11 @@ async def test_WithdrawYesVoteFundsDuringVote(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     prop_id = GetNewMarketIdFromPropStream(
         stream=ebus,
@@ -2425,6 +2613,7 @@ async def test_ExpiredMarketSubmitOrders(
     - votes Y for the expired market.
     - cancels Rejected Pegged order
     """
+    global liqProvDict
     DepositAsset(partyId='pt_2',
                  pubKey=conftest.walletsPubKeys['pt_2'],
                  assetId=pytest.AssetID_Enacted,
@@ -2433,7 +2622,7 @@ async def test_ExpiredMarketSubmitOrders(
     evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
                       conftest.busEventTypeDict.get('Vote')['Val']]
     fmt = "%Y-%m-%dT%H:%M:%SZ"
-    now = datetime.datetime.now()
+    now = pytz.utc.localize(datetime.datetime.utcnow())
     t = now + datetime.timedelta(seconds=60)
     maturity = datetime.datetime.strftime(t, fmt)
     ebus = await conftest.events_bus_sub(
@@ -2456,7 +2645,11 @@ async def test_ExpiredMarketSubmitOrders(
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
         rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5
+        rmodp_mu=0.1, dec=5,
+        cmt_amnt=liqProvDict.get('commitment'),
+        lpfee=liqProvDict.get('fee'),
+        lp_sells=liqProvDict.get('shape'),
+        lp_buys=liqProvDict.get('bshape')
     )
     # time.sleep(3)
     rp_logger.info("Step2. Check proposal state changed"
@@ -2577,6 +2770,7 @@ async def test_CloseOutMarketExpire(
     the market expires.
     There are funds in the Insurance pool account.
     """
+    global liqProvDict
     ruser_4 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_4, conftest.good_pass)
     conftest.walletsPubKeys[ruser_4] = pubKey
@@ -2622,7 +2816,8 @@ async def test_CloseOutMarketExpire(
     fmaturity = datetime.datetime.strftime(t, fmt)
     marketId = await NewMarket(
         proposer=traders[1], voter=traders[2],
-        assetId=pytest.AssetID_Enacted, maturity=fmaturity)
+        assetId=pytest.AssetID_Enacted, maturity=fmaturity,
+        liqProv=liqProvDict)
 
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList)

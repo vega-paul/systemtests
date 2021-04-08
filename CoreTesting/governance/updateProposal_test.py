@@ -78,7 +78,6 @@ async def create_Test_Proposals(grpc_stub_trd_data,
                  assetId=pytest.AssetID_Enacted,
                  amount=100000000)
     liqProvDict = dict()
-    liqProvDict['provider'] = traders[0]
     liqProvDict['commitment'] = 2500
     liqProvDict['fee'] = '0.3'
     liqProvDict['bshape'] = [[2, 'bestBidPrice', -10],
@@ -87,7 +86,7 @@ async def create_Test_Proposals(grpc_stub_trd_data,
                             ]
     # Enacted Market
     pytest.MrktID_Enacted = await NewMarket(
-        proposer=traders[1], voter=traders[2],
+        proposer=traders[0], voter=traders[2],
         assetId=pytest.AssetID_Enacted, liqProv=liqProvDict)
     EndOpenAuction(pytest.MrktID_Enacted, traders)
     EndAuction(pytest.MrktID_Enacted, traders)

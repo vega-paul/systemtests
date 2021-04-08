@@ -81,7 +81,13 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     DepositAsset(tDict=tradersDict,
                  assetId=pytest.AssetID_Enacted,
                  amount=1000000)
-
+    liqProvDict = dict()
+    liqProvDict['commitment'] = 26000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -1],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 1],
+                            ]
     # DECLINED
     pytest.AssetID_Declined = await NewAsset(traders[0], traders[1],
                                              voteVal='N', state='Declined')
@@ -98,7 +104,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     pytest.MarketID_Enacted = await NewMarket(
         proposer=traders[0], voter=traders[1],
         assetId=pytest.AssetID_Enacted, ravp=0.01,
-        sgm=0.09, mu=0.1)
+        sgm=0.09, mu=0.1, liqProv=liqProvDict)
     EndOpenAuction(pytest.MarketID_Enacted, traders)
 
 
@@ -675,6 +681,11 @@ async def test_ProposeMarket_InvalidAsset(
     User proposes a market with the Declined, Open, Passed Asset.
     Market proposal is Rejected with Invalid Asset message.
     """
+    liqProvDict = {}
+    liqProvDict['commitment'] = 26000
+    liqProvDict['fee'] = '0.01'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -5]]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 5]]
     ref = conftest.stringRand(15)
     print(ref)
     for assetidState in ['Declined', 'Passed', 'Open']:
@@ -696,7 +707,11 @@ async def test_ProposeMarket_InvalidAsset(
             rmod_tau=0.00011407711613050422,
             rmodp_r=0.016,
             rmodp_sgm=0.09,
-            rmodp_mu=0.1, dec=5
+            rmodp_mu=0.1, dec=5,
+            cmt_amnt=liqProvDict.get('commitment'),
+            lpfee=liqProvDict.get('fee'),
+            lp_sells=liqProvDict.get('shape'),
+            lp_buys=liqProvDict.get('bshape')
         )
         assert CheckFinalProposalState(ref=ref,
                                        state='Rejected',

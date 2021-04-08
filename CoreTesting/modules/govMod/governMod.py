@@ -7,6 +7,7 @@ import pytest
 import random
 import time
 import datetime
+import pytz
 from proto import (
     events_pb2 as events
 )
@@ -40,6 +41,8 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
                          voteVal='Y', state='Enacted', horizon=None,
                          probability=None, auctExt=None, ebustmout=None,
                          maturity=None, liqProv=None):
+        if liqProv is None:
+            assert False, "LP must be submitted with proposal"
         evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
                           conftest.busEventTypeDict.get('Vote')['Val']]
         if ebustmout:
@@ -75,7 +78,11 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
             rmodp_mu=mu, dec=5,
             horizon=horizon,
             probability=probability,
-            auctExt=auctExt
+            auctExt=auctExt,
+            cmt_amnt=liqProv.get('commitment'),
+            lpfee=liqProv.get('fee'),
+            lp_sells=liqProv.get('shape'),
+            lp_buys=liqProv.get('bshape')
         )
         if state == 'Rejected':
             prop_id = GetNewMarketIdFromPropStream(
@@ -89,12 +96,6 @@ def NewMarket(NewMarket_Proposal_Chain_Submission,
             state='Open')
         if state == 'Open':
             return prop_id
-        if liqProv:
-            ProvideLiquidity(marketId=prop_id, trader=liqProv.get('provider'),
-                             commitment=liqProv.get('commitment'),
-                             fee=liqProv.get('fee'),
-                             buyshape=liqProv.get('bshape'),
-                             sellshape=liqProv.get('shape'))
         assert Vote_Proposal_Chain_Submission(None,
                                               trader=voter,
                                               propID=prop_id,
@@ -241,7 +242,7 @@ def UpdateNetworkParam(UpdateNetworkParam_Chain_Submission,
 def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                                         grpc_stub_trd_data,
                                         wallet_sign_submit_tnx,
-                                        ):
+                                        LiqProOrderShapes):
     def _NewMarket_Proposal_Chain_Submission(trader,
                                              ref,
                                              tickSize,
@@ -264,8 +265,11 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                                              tmode='Continuous',
                                              horizon=None,
                                              probability=None,
-                                             auctExt=None
-                                             ):
+                                             auctExt=None,
+                                             cmt_amnt=None,
+                                             lpfee=None,
+                                             lp_sells=None,
+                                             lp_buys=None):
         tags = []
         pmTrigs = []
         pmParams = None
@@ -347,6 +351,13 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                         metadata=tags,
                         continuous=trdm,
                         price_monitoring_parameters=pmParams
+                    ),
+                    liquidity_commitment=gov.NewMarketCommitment(
+                        commitment_amount=cmt_amnt,
+                        fee=lpfee,
+                        sells=LiqProOrderShapes(lp_sells),
+                        buys=LiqProOrderShapes(lp_buys),
+                        reference=ref
                     )
 
                 )))
@@ -373,9 +384,52 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
 
 
 @pytest.fixture(scope='module')
+def FailPrepareNewMarket(
+        Exception_NewMarket_Proposal
+):
+    def _FailNewMarket(proposer, errmsg=None, assetId=None,
+                       closeTimeOffset=12,
+                       enactTimeOffset=14, validTimeOffset=8,
+                       ravp=0.001,
+                       r=0.016, sgm=1.5, mu=0,
+                       horizon=None,
+                       probability=None, auctExt=None,
+                       maturity=None, liqProv=None):
+        ref = conftest.stringRand(15)
+        print(ref)
+        Exception_NewMarket_Proposal(
+            trader=proposer,
+            errMsg=errmsg,
+            ref=ref,
+            tickSize=1,
+            closeTimeOffSec=closeTimeOffset,
+            enactTimeOffSec=enactTimeOffset,
+            validTimeOffSec=validTimeOffset,
+            ins_code='CRYPTO:GBPUSD/AUG20',
+            ins_name='Aug 2020 GBP vs USD future',
+            ins_base='GBP',
+            ins_quote='USD',
+            f_maturity=maturity,
+            f_asset=assetId,
+            rmod_ravp=ravp,
+            rmod_tau=0.00011407711613050422,
+            rmodp_r=r,
+            rmodp_sgm=sgm,
+            rmodp_mu=mu, dec=5,
+            cmt_amnt=liqProv.get('commitment'),
+            lpfee=liqProv.get('fee'),
+            lp_sells=liqProv.get('shape'),
+            lp_buys=liqProv.get('bshape'),
+            setMaturity=True
+        )
+
+    return _FailNewMarket
+
+
+@pytest.fixture(scope='module')
 def Exception_NewMarket_Proposal(grpc_stub_trd, wallet_sign_submit_tnx,
                                  grpc_stub_trd_data,
-                                 ):
+                                 LiqProOrderShapes):
     def _Exception_NewMarket_Proposal(errMsg,
                                       trader,
                                       ref,
@@ -395,13 +449,38 @@ def Exception_NewMarket_Proposal(grpc_stub_trd, wallet_sign_submit_tnx,
                                       rmodp_sgm,
                                       rmodp_mu,
                                       dec,
-                                      orclCondition=None,
-                                      orclFilter=None,
-                                      orclPubKeys=None,
-                                      orclSettlePriceProp=None
-                                      ):
+                                      orclCondition=[('100', 'Equals')],
+                                      orclFilter=[('price.BTC.value',
+                                                   'String')],
+                                      orclPubKeys='0x1234567',
+                                      orclSettlePriceProp=None,
+                                      horizon=None,
+                                      probability=None,
+                                      auctExt=None,
+                                      cmt_amnt=None,
+                                      lpfee=None,
+                                      lp_sells=None,
+                                      lp_buys=None,
+                                      setMaturity=False):
+        pmTrigs = []
+        pmParams = None
+        if horizon and probability and auctExt:
+            assert len(horizon) == len(probability) == len(auctExt)
+            for i, _ in enumerate(horizon):
+                pmTrigs.extend([mrkt.PriceMonitoringTrigger(
+                    horizon=horizon[i],
+                    probability=probability[i],
+                    auction_extension=auctExt[i])])
+            pmParams = mrkt.PriceMonitoringParameters(
+                triggers=pmTrigs
+            )
         tags = []
         tags.extend(['asset_class:fx/crypto', 'product:futures'])
+        if setMaturity:
+            fmt = "%Y-%m-%dT%H:%M:%SZ"
+            now = pytz.utc.localize(datetime.datetime.utcnow())
+            t = now + datetime.timedelta(seconds=600)
+            f_maturity = datetime.datetime.strftime(t, fmt)
         if f_maturity:
             if orclCondition:
                 condList = []
@@ -414,7 +493,7 @@ def Exception_NewMarket_Proposal(grpc_stub_trd, wallet_sign_submit_tnx,
             orclSpec = None
             if orclFilter:
                 fList = []
-                for(name, tpe) in orclFilter:
+                for (name, tpe) in orclFilter:
                     fltr = oracles.oracle_spec.Filter(
                         key=oracles.oracle_spec.PropertyKey(),
                         conditions=condList)
@@ -476,8 +555,17 @@ def Exception_NewMarket_Proposal(grpc_stub_trd, wallet_sign_submit_tnx,
                                 mu=rmodp_mu)),  # 0.1
                         decimal_places=dec,  # 5,
                         metadata=tags,
-                        continuous=mode
-                    )))
+                        continuous=mode,
+                        price_monitoring_parameters=pmParams
+                    ),
+                    liquidity_commitment=gov.NewMarketCommitment(
+                        commitment_amount=cmt_amnt,
+                        fee=lpfee,
+                        sells=LiqProOrderShapes(lp_sells),
+                        buys=LiqProOrderShapes(lp_buys),
+                        reference=ref
+                    )
+                ))
         )
         if ref:
             request.reference = ref
@@ -764,9 +852,10 @@ def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.INTERNAL or \
                     e.code() == grpc.StatusCode.INVALID_ARGUMENT:
-                exceptionHandler.get_status_metadata(e)
                 print(f"Not found on event bus - proposal ref: {ref},"
                       f" state: {state}")
+                exceptionHandler.get_status_metadata(e)
+
             else:
                 raise e
         except Exception as e:
@@ -811,30 +900,48 @@ def GetProposalByRef(grpc_stub_trd_data):
 def CheckFinalProposalState(grpc_stub_trd_data):
     def _CheckFinalProposalState(ref,
                                  state,
+                                 propId=None,
                                  partyId=None, rejectReason=None):
         start = time.time()
         while time.time() - start < conftest.max_wait:
             try:
-                req = trd.GetProposalByReferenceRequest(reference=ref)
-                resp = grpc_stub_trd_data.GetProposalByReference(req)
-                jsons = json.loads(
-                    MessageToJson(resp, including_default_value_fields=True))
-                # print(jsons)
-                # if ref:
-                assert jsons['data']['proposal']['reference'] == ref
-                assert jsons['data']['proposal']['id'] != ''
-                # if state:
-                if partyId and partyId in conftest.walletsPubKeys:
-                    assert jsons['data']['proposal']['partyId'] == \
-                           conftest.walletsPubKeys[partyId]
-                if rejectReason:
-                    assert jsons['data']['proposal']['reason'] == \
-                           conftest.proposalErrDict.get(
-                               rejectReason)['Name']
+                if propId:
+                    req = trd.GetProposalByIDRequest(proposal_id=propId)
+                    resp = grpc_stub_trd_data.GetProposalByID(req)
+                    jsons = json.loads(
+                        MessageToJson(resp,
+                                      including_default_value_fields=True))
+                    # print(jsons)
+                    assert jsons['data']['proposal']['id'] == propId
+                    if rejectReason:
+                        assert jsons['data']['proposal']['reason'] == \
+                               conftest.proposalErrDict.get(
+                                   rejectReason)['Name'], propId
+                    assert jsons['data']['proposal']['state'] \
+                           == conftest.proposalStateDict.get(state)['Name']
+                    return True
+                else:
+                    req = trd.GetProposalByReferenceRequest(reference=ref)
+                    resp = grpc_stub_trd_data.GetProposalByReference(req)
+                    jsons = json.loads(
+                        MessageToJson(resp,
+                                      including_default_value_fields=True))
+                    # print(jsons)
+                    # if ref:
+                    assert jsons['data']['proposal']['reference'] == ref
+                    assert jsons['data']['proposal']['id'] != ''
+                    # if state:
+                    if partyId and partyId in conftest.walletsPubKeys:
+                        assert jsons['data']['proposal']['partyId'] == \
+                               conftest.walletsPubKeys[partyId]
+                    if rejectReason:
+                        assert jsons['data']['proposal']['reason'] == \
+                               conftest.proposalErrDict.get(
+                                   rejectReason)['Name']
 
-                if jsons['data']['proposal']['state'] \
-                        == conftest.proposalStateDict.get(state)['Name']:
-                    return jsons['data']['proposal']['id']
+                    if jsons['data']['proposal']['state'] \
+                            == conftest.proposalStateDict.get(state)['Name']:
+                        return jsons['data']['proposal']['id']
             except grpc.RpcError as e:
                 if e.code() == grpc.StatusCode.INTERNAL:
                     # exceptionHandler.get_status_metadata(e)

@@ -57,6 +57,10 @@ async def createWallets_topUpAccounts(
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
                  amount=50000000)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId='VOTE',
+                 amount=1000)
     liqProvDict = dict()
     liqProvDict['provider'] = ruser
     liqProvDict['commitment'] = 2000000
@@ -67,7 +71,7 @@ async def createWallets_topUpAccounts(
                             ]
     # Enacted Market
     pytest.MrktID_Enacted = await NewMarket(
-        proposer=traders[0], voter=traders[1],
+        proposer=ruser, voter=traders[1],
         assetId=pytest.AssetID_Enacted, ravp=0.01,
         sgm=0.09, mu=0.1, enactTimeOffset=20,
         state='Passed', liqProv=liqProvDict)

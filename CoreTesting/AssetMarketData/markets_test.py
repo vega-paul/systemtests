@@ -56,59 +56,25 @@ async def createWallets_topUpAccounts(
     DepositAsset(tDict=tradersDict,
                  assetId=pytest.AssetID_Enacted,
                  amount=10000000)
+    liqProvDict = dict()
+    liqProvDict['commitment'] = 26000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -10],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 10],
+                            ]
     # Enacted Market
     pytest.MrktID_Enacted = await NewMarket(
         proposer=traders[0], voter=traders[1],
-        assetId=pytest.AssetID_Enacted, state='Passed')
+        assetId=pytest.AssetID_Enacted, state='Passed',
+        liqProv=liqProvDict)
     EndOpenAuction(pytest.MrktID_Enacted, traders)
     for i in range(len(traders)):
         Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[i])
-    # evtBusTypeList = [
-    #     conftest.busEventTypeDict.get('Auction')['Val']]
-    # ebus = await conftest.events_bus_sub(
-    #     grpc_stub_trd_data, evtBusTypeList, tmout=6)
-    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                    size=5,
-    #                    price=1000,
-    #                    side='Buy',
-    #                    trader=traders[0],
-    #                    tforce='GTC')
-    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                    size=5,
-    #                    price=1000,
-    #                    side='Sell',
-    #                    trader=traders[1],
-    #                    tforce='GTC')
-    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                    size=1,
-    #                    price=900,
-    #                    side='Buy',
-    #                    trader=traders[0],
-    #                    tforce='GTC')
-    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                    size=1,
-    #                    price=2500,
-    #                    side='Sell',
-    #                    trader=traders[1],
-    #                    tforce='GTC')
-    # assert EBusCheckAuctionEnd(ebus, marketId=pytest.MrktID_Enacted) is True
-    # CheckMarketData(marketId=pytest.MrktID_Enacted, state='Continuous')
-    #
-    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                    size=1,
-    #                    price=800,
-    #                    side='Sell',
-    #                    trader=traders[1],
-    #                    tforce='GTC')
-    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
-    #                    size=1,
-    #                    price=2600,
-    #                    side='Buy',
-    #                    trader=traders[0],
-    #                    tforce='GTC')
+
+    # @pytest.mark.stat
 
 
-# @pytest.mark.stat
 # def test_Statistics(GetStatistics, grpc_stub_trd_data):
 #     """
 #     Checks Core statistics.
@@ -324,6 +290,7 @@ def test_MarketDataByID(grpc_stub_trd_data):
             response = grpc_stub_trd_data.MarketDataByID(request)
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.INTERNAL:
+                print("Market: ", market)
                 exceptionHandler.get_status_metadata(e)
             else:
                 raise e
@@ -546,7 +513,7 @@ def test_MarketDepthEmptyFilledOrder(
         expireInSecs=120)
     time.sleep(4)
     buyDepth = [{'price': '1', 'numberOfOrders': '1',
-                'volume': '1'}]
+                 'volume': '1'}]
     CheckMarketDepth(marketId=pytest.MrktID_Enacted, buydepth=buyDepth)
 
 
