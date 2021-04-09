@@ -58,7 +58,11 @@ async def createWallets_topUpAccounts(
         NewBuiltInAsset_Proposal_Chain_Submission,
         CheckFinalProposalState,
         traders=['wt_1', 'wt_2', 'wt_3']):
-    # pytest.AssetID_Enacted = FindAssetId('VUSD')
+    liqProvDict = {}
+    liqProvDict['commitment'] = 26000
+    liqProvDict['fee'] = '0.01'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -5]]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 5]]
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader,
@@ -69,13 +73,7 @@ async def createWallets_topUpAccounts(
         # ENACTED Asset
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
     # Enacted Market
-    pytest.MrktID_Enacted = await NewMarket(
-        proposer=traders[0], voter=traders[1],
-        assetId=pytest.AssetID_Enacted)
-    # Enacted Market 1
-    pytest.MrktID_1_Enacted = await NewMarket(
-        proposer=traders[0], voter=traders[1],
-        assetId=pytest.AssetID_Enacted)
+
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -93,7 +91,13 @@ async def createWallets_topUpAccounts(
                          pubKey=newpubKey,
                          assetId=pytest.AssetID_Enacted,
                          amount=100000000)
-        print(trader, "-", pubKey)
+    pytest.MrktID_Enacted = await NewMarket(
+        proposer=traders[0], voter=traders[1],
+        assetId=pytest.AssetID_Enacted, liqProv=liqProvDict)
+    # Enacted Market 1
+    pytest.MrktID_1_Enacted = await NewMarket(
+        proposer=traders[0], voter=traders[1],
+        assetId=pytest.AssetID_Enacted, liqProv=liqProvDict)
 
 
 def test_Login_Wrong_Pass():
