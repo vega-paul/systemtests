@@ -908,14 +908,6 @@ async def test_ZeroCommitment(
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
-    # DepositAsset(partyId=ruser,
-    #              pubKey=pubKey,
-    #              assetId=pytest.AssetID_Enacted,
-    #              amount=500000)
-    # DepositAsset(partyId=ruser,
-    #              pubKey=pubKey,
-    #              assetId='VOTE',
-    #              amount=1000)
     liqProvDict = dict()
     liqProvDict['provider'] = ruser
     liqProvDict['commitment'] = 0
@@ -925,19 +917,6 @@ async def test_ZeroCommitment(
     FailPrepareNewMarket(proposer=ruser, assetId=pytest.AssetID_Enacted,
                          errmsg='proposal commitment amount is 0 or missing',
                          liqProv=liqProvDict)
-    # newMarketId = await NewMarket(
-    #     proposer=ruser, voter=traders[2],
-    #     assetId=pytest.AssetID_Enacted, sgm=20.0,
-    #     enactTimeOffset=20, state='Passed',
-    #     liqProv=liqProvDict)
-    # EndOpenAuction(newMarketId, traders, openBook=True)
-    # lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    # print(lp)
-    # lpdict = GetLPResponseData(lp)
-    # assert conftest.liqProvisionDict.get('Rejected')['Name'] in \
-    #        lpdict.get('status')
-    # assert GetPartyAccountBal(
-    #     ruser, 'General', pytest.AssetID_Enacted) == '500000'
 
 
 @pytest.mark.asyncio
@@ -3038,7 +3017,7 @@ async def test_CloseOutWithLPOrder(
                        )
     time.sleep(4)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    print(lp)
+    # print(lp)
     lpdict = GetLPResponseData(lp)
     assert '' not in lpdict.get('sells')
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
