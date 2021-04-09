@@ -2,6 +2,7 @@ import datetime
 import pytest
 import requests
 import time
+import pytz
 from CoreTesting import conftest
 from graphql_client import GraphQLClient
 
@@ -49,11 +50,12 @@ def rest_sign_submit_tnx(wallet_sign_tx):
 
 @pytest.fixture(scope='module')
 def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
-    def _prepare_sub_new_market_prop(ref, pubKey, assetId):
-        closingTs = (datetime.datetime.now() +
+    def _prepare_sub_new_market_prop(ref, pubKey, assetId, cmtAmnt,
+                                     fee, sells, buys):
+        closingTs = (pytz.utc.localize(datetime.datetime.utcnow()) +
                      datetime.timedelta(0, 10)).strftime(
             "%Y-%m-%dT%H:%M:%SZ")
-        enactTs = (datetime.datetime.now() +
+        enactTs = (pytz.utc.localize(datetime.datetime.utcnow()) +
                    datetime.timedelta(0, 20)).strftime(
             "%Y-%m-%dT%H:%M:%SZ")
         mutation = '''
@@ -92,6 +94,13 @@ def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
                 }
                 decimalPlaces: 5
                 priceMonitoringParameters: { }
+                commitment: {
+                commitmentAmount: "%s"
+                fee: "%s"
+                sells: %s
+                buys: %s
+                reference: "%s"
+                }
                 riskParameters: {
                   logNormal: {
                     riskAversionParameter: 0.001
@@ -108,7 +117,19 @@ def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
           }
         }
         '''
-        send_mut = mutation % (pubKey, ref, closingTs, enactTs, assetId)
+        fields = """
+        {
+            reference : %s,
+            proportion: %s,
+            offset: %s
+        }
+              """
+        B = fields % (buys.get('ref'), buys.get('prop'), buys.get('off'))
+
+        S = fields % (sells.get('ref'), sells.get('prop'), sells.get('off'))
+        send_mut = mutation % (pubKey, ref, closingTs, enactTs, assetId,
+                               cmtAmnt, fee, S, B, ref)
+        print(send_mut)
         r = requests.post(
             conftest.ENVS[conftest.ENV]['gql_node'], json={'query': send_mut})
         j = r.json()

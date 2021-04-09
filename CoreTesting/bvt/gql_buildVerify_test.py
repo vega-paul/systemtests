@@ -127,43 +127,15 @@ def test_Markets_Accounts():
             assert False, 'No assets from GraphQL query'
 
 
-def test_NewMarketProposal(
-        wallet_create_auth, GetRandomBuiltInAssetId,
-        DepositAsset, prepare_submit_new_market_proposal,
-        rest_sign_submit_tnx, subscribe_proposals,
-        prepare_submit_vote, get_proposal_by_ref):
-    """
-    Submits, votes and enacts new market proposal via Rest/GraphQL
-    """
-    assetId = GetRandomBuiltInAssetId()
-    ref = conftest.stringRand(15)
-    pubKey = wallet_create_auth(ref, conftest.good_pass)
-    conftest.walletsPubKeys[ref] = pubKey
-    DepositAsset(partyId=ref,
-                 pubKey=conftest.walletsPubKeys[ref],
-                 assetId='VOTE',
-                 amount=200)
-    prepare_submit_new_market_proposal(ref, pubKey, assetId)
-    time.sleep(3)
-    r = get_proposal_by_ref(ref)
-    assert r.json()['data']['proposal']['state'] == 'Open'
-    pid = r.json()['data']['proposal']['id']
-    prepare_submit_vote(ref, "YES", pubKey, pid)
-    subscribe_proposals()
-    time.sleep(3)
-    r = get_proposal_by_ref(ref)
-    assert r.json()['data']['proposal']['state'] == 'Passed'
-
-
 @pytest.mark.asyncio
-async def test_LiquidityProvisionSubmission(
+async def test_NewMarketProposeWithLP(
         wallet_create_auth, EndOpenAuction, GetLPResponseData,
         DepositAsset, prepare_submit_new_market_proposal,
         rest_sign_submit_tnx, subscribe_proposals, prepare_submit_lp,
         prepare_submit_vote, get_proposal_by_ref, GetLiqProvOrders,
         Limit_Order_Submit, grpc_stub_trd_data, CheckOrderOnStream):
     """
-    Makes LP submission to the newly created market.
+    Makes new market proposal with the LP submission.
     """
     ref = conftest.stringRand(15)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
@@ -176,7 +148,10 @@ async def test_LiquidityProvisionSubmission(
                  pubKey=conftest.walletsPubKeys[ref],
                  assetId='VOTE',
                  amount=100)
-    prepare_submit_new_market_proposal(ref, pubKey, pytest.AssetID_Enacted)
+    buys = {"ref": 'BestBid', "prop": "2", "off": "-50"}
+    sells = {"ref": 'BestAsk', "prop": "5", "off": "50"}
+    prepare_submit_new_market_proposal(ref, pubKey, pytest.AssetID_Enacted,
+                                       150000, 0.001, sells, buys)
     time.sleep(3)
     r = get_proposal_by_ref(ref)
     assert r.json()['data']['proposal']['state'] == 'Open'
@@ -186,10 +161,9 @@ async def test_LiquidityProvisionSubmission(
     time.sleep(3)
     r = get_proposal_by_ref(ref)
     assert r.json()['data']['proposal']['state'] == 'Passed'
-    buys = {"ref": "PEGGED_REFERENCE_BEST_BID", "prop": "2", "off": "-50"}
-    sells = {"ref": "PEGGED_REFERENCE_BEST_ASK", "prop": "5", "off": "50"}
-    prepare_submit_lp(ref, marketId=pid, amount="150000", fee="0.1",
-                      buys=buys, sells=sells)
+
+    # prepare_submit_lp(ref, marketId=pid, amount="150000", fee="0.1",
+    #                   buys=buys, sells=sells)
     EndOpenAuction(pid, traders, openBook=True)
     time.sleep(3)
     lp = GetLiqProvOrders(partyId=ref, marketId=pid)
