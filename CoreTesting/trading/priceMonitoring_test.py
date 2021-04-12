@@ -63,7 +63,7 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
                  assetId=pytest.AssetID_Enacted,
                  amount=100000000)
     liqProvDict = dict()
-    liqProvDict['commitment'] = 650000
+    liqProvDict['commitment'] = 16000000
     liqProvDict['fee'] = '0.3'
     liqProvDict['bshape'] = [[2, 'bestBidPrice', -10],
                              ]
@@ -438,7 +438,7 @@ async def test_TriggerWithGTT(
     CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
 
 
-@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/3291")
+# @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/3291")
 @pytest.mark.asyncio
 async def test_TriggerWithAmendOrder(
         grpc_stub_trd_data, Pegged_Order_Submit,
@@ -473,26 +473,30 @@ async def test_TriggerWithAmendOrder(
                                tforce='GTC',
                                ordtype='Limit',
                                )
-    Amend_Order(market=pytest.MarketID_Enacted,
-                trader=traders[3],
-                orderId=ordId,
-                price=99900
-                )
-    time.sleep(2)
-    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
-                              trader=traders[3],
-                              size=5,
-                              side='Buy',
-                              price=99900,
-                              status='Active',
-                              ordRef=oref,
-                              tforce='GTC',
-                              ordtype='Limit',
-                              ) is not None
     auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val'],
                            conftest.busEventTypeDict.get('Txfer')['Val']]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList)
+    ebus_ord = await conftest.events_bus_sub(
+        grpc_stub_trd_data, [conftest.busEventTypeDict.get('Order')['Val']],
+        tmout=6)
+    Amend_Order(market=pytest.MarketID_Enacted,
+                trader=traders[3],
+                orderId=ordId,
+                price=100100
+                )
+    ordEvts = EBusGetAllEvents(ebus_ord)
+    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                              trader=traders[3],
+                              size=5,
+                              side='Buy',
+                              price=100100,  # 99900
+                              status='Filled',
+                              ordRef=oref,
+                              tforce='GTC',
+                              ordtype='Limit',
+                              ebusOrdList=ordEvts) is not None
+
     assert EBusCheckAuctionEnd(auct_ebus,
                                marketId=pytest.MarketID_Enacted) is True
 
@@ -679,4 +683,48 @@ async def test_TriggerCloseOut(
                         pegOffset=1000,
                         expireInSecs=expireAt)
     assert EBusCheckAuctionEnd(ebus, marketId=pytest.MarketID_Enacted) is True
+    # time.sleep(3)
+    # CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
+
+
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/3342")
+@pytest.mark.asyncio
+async def test_TriggerLiqMonNoBestAsk(
+        grpc_stub_trd_data, Pegged_Order_Submit,
+        CheckOrderOnStream, EBusCheckAuctionEnd,
+        Limit_Order_Submit, WaitMarkPriceUpdate,
+        GetMarkPrice, EBusGetAllEvents,
+        CheckMarketData, GetMarketData
+):
+    """
+    Liq Mon Auction is triggered as there is no bestOffer price.
+    """
+    auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val'],
+                           conftest.busEventTypeDict.get('Txfer')['Val']]
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList)
+    Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                       size=140,
+                       price=110000,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')
+    assert EBusCheckAuctionEnd(auct_ebus,
+                               marketId=pytest.MarketID_Enacted) is True
+    # assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 100650) is True
+    time.sleep(2)
+    CheckMarketData(marketId=pytest.MarketID_Enacted, state='MonitorAuction')
+    Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                       size=145,
+                       price=95000,
+                       side='Sell',
+                       trader=traders[1],
+                       tforce='GTC')
+    time.sleep(2)
     CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
+    Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                       size=140,
+                       price=110000,
+                       side='Buy',
+                       trader=traders[0],
+                       tforce='GTC')

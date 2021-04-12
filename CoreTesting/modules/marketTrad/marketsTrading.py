@@ -1055,7 +1055,7 @@ def EBusCheckAuctionEnd(grpc_stub_trd_data):
             for evts in evtstrm:
                 subEvents = evts.events
                 for event in subEvents:
-                    # print(event)
+                    print(event)
                     if hasattr(event.auction, 'leave') and \
                             event.auction.market_id == marketId:
                         if event.auction.leave:

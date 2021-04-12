@@ -744,6 +744,7 @@ async def test_LPOpenAuctThenCont(
     CheckLPOrders(lpd=lpdict, status='Active')
 
 
+# to finish once 3282 fixed
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/3282")
 @pytest.mark.asyncio
 async def test_CloseOutLPFromLPOrders(
@@ -795,6 +796,7 @@ async def test_CloseOutLPFromLPOrders(
                      commitment=600000, fee='0.05', buyshape=bshape,
                      sellshape=sshape)
     EndOpenAuction(newMarketId, traders)
+    # EndAuction(newMarketId, traders)
     Limit_Order_Submit(market=newMarketId,
                        size=1,
                        price=1000,
@@ -820,13 +822,12 @@ async def test_CloseOutLPFromLPOrders(
                        side='Sell',
                        trader=traders[1],
                        tforce='GTC')
-    time.sleep(3)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     lpdict = GetLPResponseData(lp)
     assert conftest.liqProvisionDict.get('Cancelled')['Name'] in \
            lpdict.get('status')
-    CheckPositionsForParty(ruser, openVolume=0, unrealisedPNL=0,
-                           realisedPNL=-30195, averageEntryPrice=0)
+    # CheckPositionsForParty(ruser, openVolume=0, unrealisedPNL=0,
+    #                        realisedPNL=-30195, averageEntryPrice=0)
     assert GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted) == '0'
     assert GetPartyAccountBal(
@@ -1185,7 +1186,7 @@ async def test_DecreaseCommitSuffFunds(
     CheckLPOrders(lpd=lpdict, status='Active')
     WaitUpdatePartyAccountBal(party=ruser, accType='General',
                               assetId=pytest.AssetID_Enacted,
-                              expbal=89981518)
+                              expbal=89970612)
     WaitUpdatePartyAccountBal(party=ruser, accType='Margin',
                               assetId=pytest.AssetID_Enacted,
                               expbal=19388)
@@ -3516,6 +3517,7 @@ async def test_DeclinedMarket(
         ruser, 'General', pytest.AssetID_Enacted) == '50000000'
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/3337")
 @pytest.mark.asyncio
 async def test_BondSlashParty(
         grpc_stub_trd_data,
@@ -3533,10 +3535,6 @@ async def test_BondSlashParty(
     margin requirements.
     """
     evtBusTypeList = [
-        # conftest.busEventTypeDict.get('Trade')['Val'],
-        # conftest.busEventTypeDict.get('Auction')['Val'],
-        # conftest.busEventTypeDict.get(
-        #     'LiqProvision')['Val'],
         conftest.busEventTypeDict.get('Txfer')['Val']]
     parties = []
     for m in range(2):
@@ -3654,6 +3652,7 @@ async def test_BondSlashParty(
         allevts,
         fromAcct=pubKey)
     lfeedistList = [(conftest.txferTypeDict.get('BondSlashing')['Name'], 22)]
+    # to confirm amount once bond slashing fixed
     if txfrList:
         print(txfrList)
         txfrFList = [x in txfrList for x in lfeedistList]
