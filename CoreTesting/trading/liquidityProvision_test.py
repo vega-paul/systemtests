@@ -825,12 +825,6 @@ async def test_CloseOutLPFromLPOrders(
                        side='Sell',
                        trader=traders[1],
                        tforce='GTC')
-    # Limit_Order_Submit(market=newMarketId,
-    #                    size=35,
-    #                    price=1100,
-    #                    side='Buy',
-    #                    trader=traders[2],
-    #                    tforce='GTC')
     time.sleep(3)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     lpdict = GetLPResponseData(lp)
