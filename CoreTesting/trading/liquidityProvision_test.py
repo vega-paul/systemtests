@@ -814,11 +814,6 @@ async def test_CloseOutLPFromLPOrders(
                        price=1100,
                        trader=traders[0],
                        tforce='GTC')
-    # Market_Order_Submit(market=newMarketId,
-    #                     size=510,
-    #                     side='Sell',
-    #                     trader=traders[2],
-    #                     tforce='IOC')
     Limit_Order_Submit(market=newMarketId,
                        size=55,
                        price=850,
