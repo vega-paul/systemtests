@@ -644,6 +644,12 @@ busEventTypeDict = {
         'Name': events.BusEventType.Name(
             events.BUS_EVENT_TYPE_VOTE
         )},
+    'TxError': {
+        'Val':
+            events.BusEventType.BUS_EVENT_TYPE_TX_ERROR,
+        'Name': events.BusEventType.Name(
+            events.BUS_EVENT_TYPE_TX_ERROR
+        )},
     'Distressed': {
         'Val':
             events.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED,
