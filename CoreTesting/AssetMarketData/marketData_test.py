@@ -20,7 +20,7 @@ def pytest_configure():
 
 global mdstrm
 traders = []
-for n in range(8):
+for n in range(3):
     traders.append(conftest.stringRand(10))
 
 
@@ -35,13 +35,13 @@ def event_loop():
 @pytest.mark.asyncio
 async def createWallets_topUpAccounts(
         rp_logger, grpc_stub_trd, Limit_Order_Submit,
-        wallet_create_auth, NewAsset,
+        wallet_create_auth, NewAsset, WithdrawAsset,
         NewMarket, EndOpenAuction, Cancel_Order,
         grpc_stub_trd_data, DepositAsset,
 ):
     global mdstrm
     tradersDict = {}
-    for trader in traders[:3]:
+    for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         tradersDict[trader] = pubKey
     DepositAsset(tDict=tradersDict,
@@ -72,7 +72,41 @@ async def createWallets_topUpAccounts(
     for i in range(len(traders)):
         Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[i])
 
-    # @pytest.mark.stat
+    for trader in traders:
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        conftest.walletsPubKeys[trader] = pubKey
+        WithdrawAsset(trader=trader,
+                      assetId=pytest.AssetID_Enacted,
+                      amount=1000)
+
+
+def test_CheckDepositsForParties(GetDepositsForParty):
+    for trader in traders[3:]:
+        deposits = GetDepositsForParty(trader)
+        if not deposits:
+            assert False, \
+                "Expected deposits but found none for pubkey: {}".format(
+                    conftest.walletsPubKeys[trader])
+        else:
+            assert len(deposits) == 1
+
+            assert deposits['deposits'][0]['asset'] == pytest.AssetID_Enacted
+            assert deposits['deposits'][0]['amount'] == '10000000'
+
+
+# TO DO: verify expiry and withdrawn fields
+def test_CheckWithdrawalsForParties(GetWithdrawalsForParty):
+    for trader in traders[3:]:
+        wdrawals = GetWithdrawalsForParty(trader)
+        if not wdrawals:
+            assert False, \
+                "Expected withdrawals but found none for pubkey: {}".format(
+                    conftest.walletsPubKeys[trader])
+        else:
+            assert len(wdrawals) == 1
+            assert wdrawals['withdrawals'][0]['asset'] == \
+                   pytest.AssetID_Enacted
+            assert wdrawals['withdrawals'][0]['amount'] == '1000'
 
 
 # def test_Statistics(GetStatistics, grpc_stub_trd_data):
@@ -163,18 +197,6 @@ def test_Markets(grpc_stub_trd_data):
             assert ('settlementPriceProperty' in
                     jsons['markets'][i]['tradableInstrument']
                     ['instrument']['future']['oracleSpecBinding'])
-            # assert ('ethereumEvent'
-            #         in jsons['markets'][i]['tradableInstrument']
-            #         ['instrument']['future'])
-            # assert ('contractId' in
-            #         jsons['markets'][i]['tradableInstrument']
-            #         ['instrument']['future']['ethereumEvent'])
-            # assert ('event' in
-            #         jsons['markets'][i]['tradableInstrument']
-            #         ['instrument']['future']['ethereumEvent'])
-            # assert ('value' in
-            #         jsons['markets'][i]['tradableInstrument']
-            #         ['instrument']['future']['ethereumEvent'])
             assert ('marginCalculator' in
                     jsons['markets'][i]['tradableInstrument'])
             assert ('scalingFactors' in
@@ -366,13 +388,8 @@ def test_GetMarketsByID(grpc_stub_trd_data):
             assert ('code' in
                     jsons['market']['tradableInstrument']
                     ['instrument'])
-            # assert ('quoteName' in
-            #         jsons['market']['tradableInstrument']
-            #         ['instrument']['future'])
             assert ('metadata' in
                     jsons['market']['tradableInstrument']['instrument'])
-            # assert (int(jsons['market']['tradableInstrument']
-            #             ['instrument']['initialMarkPrice']) > 0)
             assert ('future' in
                     jsons['market']['tradableInstrument']
                     ['instrument'])
@@ -433,15 +450,36 @@ async def test_MarketDepthEmpty(
     """
     Checks MarketDepth is empty when no orders.
     """
-    mdstrm = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.mdepth_sub,
-                        pytest.MrktID_Enacted,
-                        grpc_stub_trd_data)
-    MarketDepthStream(mdstrm)
-    CheckMarketDepth(marketId=pytest.MrktID_Enacted,
-                     buydepth=[],
-                     selldepth=[])
+    CheckMarketDepth(marketId=pytest.MrktID_Enacted)
+
+
+@pytest.mark.parametrize(
+    'order_param', [['IOC'], ['FOK']],
+    indirect=True)
+def test_MarketDepthMarketOrders(
+        CheckOrderOnStream,  CheckMarketDepth,
+        Market_Order_Submit,
+        order_param,
+        GetMarkPrice):
+    """
+    User submits a Market order during an auction.
+    Orders do not remain in the market depth.
+    """
+    ord_ref_1 = Market_Order_Submit(market=pytest.MrktID_Enacted,
+                                    size=10,
+                                    side='Sell',
+                                    trader=traders[0],
+                                    tforce=order_param[0])
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=traders[0],
+                              size=10,
+                              price=0,
+                              status='Rejected',
+                              ordRef=ord_ref_1,
+                              tforce=order_param[0],
+                              ordtype='Market',
+                              ) is not None
+    CheckMarketDepth(marketId=pytest.MrktID_Enacted)
 
 
 def test_MarketDepthRejectedOrder(
@@ -469,34 +507,50 @@ def test_MarketDepthRejectedOrder(
     CheckMarketDepth(marketId=pytest.MrktID_Enacted)
 
 
-def test_MarketDepthExpiredOrder(
-        Limit_Order_Submit,
-        CheckMarketDepth):
+@pytest.mark.asyncio
+async def test_MarketDepthExpiredOrder(
+        Limit_Order_Submit, EBusGetAllEvents,
+        CheckMarketDepth, grpc_stub_trd_data,
+        CheckOrderOnStream):
     """
     MarketDepth is empty as all of the orders
     are Expired.
     """
-    Limit_Order_Submit(
+    evtBusTypeList = [conftest.busEventTypeDict.get('Order')['Val']]
+    ebus_ord = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList,
+        tmout=7)
+    oref = Limit_Order_Submit(
         market=pytest.MrktID_Enacted,
         size=15,
         price=33,
         side='Buy',
         trader=traders[0],
         tforce='GTT',
-        expireInSecs=2)
-    time.sleep(4)
+        expireInSecs=6)
+    ordEvts = EBusGetAllEvents(ebus_ord)
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=traders[0],
+                              size=15,
+                              side='Buy',
+                              status='Expired',
+                              ordRef=oref,
+                              tforce='GTT',
+                              ordtype='Limit',
+                              ebusOrdList=ordEvts
+                              ) is not None
     CheckMarketDepth(marketId=pytest.MrktID_Enacted)
 
 
-@pytest.mark.skip("broken by liq mon")
-def test_MarketDepthEmptyFilledOrder(
-        Limit_Order_Submit,
+def test_MarketDepthBuyAndSellOrders(
+        Limit_Order_Submit, Cancel_Order,
         CheckMarketDepth, EndAuction):
     """
     MarketDepth is empty as all of the orders
     are Filled.
     """
-    EndAuction(pytest.MrktID_Enacted, traders)
+    for i in range(len(traders)):
+        Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[i])
     Limit_Order_Submit(
         market=pytest.MrktID_Enacted, size=10,
         price=38,
@@ -512,12 +566,15 @@ def test_MarketDepthEmptyFilledOrder(
         tforce='GTT',
         expireInSecs=120)
     time.sleep(4)
-    buyDepth = [{'price': '1', 'numberOfOrders': '1',
-                 'volume': '1'}]
-    CheckMarketDepth(marketId=pytest.MrktID_Enacted, buydepth=buyDepth)
+    buyDepth = [{'price': '38', 'numberOfOrders': '1',
+                 'volume': '10'}]
+    sellDepth = [{'price': '38', 'numberOfOrders': '1',
+                  'volume': '10'}]
+    CheckMarketDepth(marketId=pytest.MrktID_Enacted,
+                     buydepth=buyDepth,
+                     selldepth=sellDepth)
 
 
-@pytest.mark.skip("broken by liq mon")
 def test_MarketDepthCancelOrder(Cancel_Order,
                                 CheckOrderOnStream,
                                 Limit_Order_Submit,
@@ -526,6 +583,8 @@ def test_MarketDepthCancelOrder(Cancel_Order,
     MarketDepth is empty as all of the orders
     are Cancelled.
     """
+    for i in range(len(traders)):
+        Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[i])
     ord_ref = Limit_Order_Submit(
         market=pytest.MrktID_Enacted, size=10,
         price=38,
@@ -544,22 +603,19 @@ def test_MarketDepthCancelOrder(Cancel_Order,
     assert isinstance(ordId, str)
     Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[0],
                  orderId=ordId)
-    CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                       trader=traders[0],
-                       size=10,
-                       price=38,
-                       status='Cancelled',
-                       ordRef=ord_ref,
-                       tforce='GTT',
-                       ordtype='Limit')
-    buyDepth = [{'price': '1', 'numberOfOrders': '1',
-                 'volume': '1'}]
-    CheckMarketDepth(marketId=pytest.MrktID_Enacted, buydepth=buyDepth)
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=traders[0],
+                              size=10,
+                              price=38,
+                              status='Cancelled',
+                              ordRef=ord_ref,
+                              tforce='GTT',
+                              ordtype='Limit') is not None
+    CheckMarketDepth(marketId=pytest.MrktID_Enacted)
 
 
-@pytest.mark.skip("broken by liq mon")
 def test_MarketDepthSellOnly(
-        Limit_Order_Submit,
+        Limit_Order_Submit, Cancel_Order,
         CheckMarketDepth, EndAuction):
     """
     Tests the marketdepth if there are only Sell
@@ -578,25 +634,17 @@ def test_MarketDepthSellOnly(
                   'volume': '5'}]
     CheckMarketDepth(marketId=pytest.MrktID_Enacted,
                      selldepth=sellDepth)
-    EndAuction(pytest.MrktID_Enacted, traders)
-    Limit_Order_Submit(
-        market=pytest.MrktID_Enacted,
-        size=5,
-        price=30,
-        side='Buy',
-        trader=traders[1],
-        tforce='GTT',
-        expireInSecs=120)
 
 
-@pytest.mark.skip("broken by liq mon")
 def test_MarketDepthBuyOnly(
-        Limit_Order_Submit,
+        Limit_Order_Submit, Cancel_Order,
         CheckMarketDepth, EndAuction):
     """
     Tests the marketdepth if there are only Buy
     orders in the book
     """
+    for i in range(len(traders)):
+        Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[i])
     Limit_Order_Submit(
         market=pytest.MrktID_Enacted,
         size=7,
@@ -610,23 +658,17 @@ def test_MarketDepthBuyOnly(
                  'volume': '7'}]
     CheckMarketDepth(marketId=pytest.MrktID_Enacted,
                      buydepth=buyDepth)
-    EndAuction(pytest.MrktID_Enacted, traders)
-    Limit_Order_Submit(market=pytest.MrktID_Enacted, size=7,
-                       price=29,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTT',
-                       expireInSecs=120)
 
 
-@pytest.mark.skip("broken by liq mon")
 def test_MarketDepthLevel1(
         Limit_Order_Submit,
-        CheckMarketDepth):
+        CheckMarketDepth, Cancel_Order):
     """
     Tests the marketdepth if there are both Buy
     and Sells orders in the book at the same price.
     """
+    for i in range(len(traders)):
+        Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[i])
     for i in range(0, 2):
         Limit_Order_Submit(market=pytest.MrktID_Enacted,
                            size=2,
@@ -649,29 +691,18 @@ def test_MarketDepthLevel1(
     CheckMarketDepth(marketId=pytest.MrktID_Enacted,
                      buydepth=buyDepth,
                      selldepth=sellDepth)
-    Limit_Order_Submit(market=pytest.MrktID_Enacted, size=4,
-                       price=15,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTT',
-                       expireInSecs=120)
-    Limit_Order_Submit(market=pytest.MrktID_Enacted, size=4,
-                       price=20,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTT',
-                       expireInSecs=120)
 
 
-@pytest.mark.skip("broken by liq mon")
 def test_MarketDepthLevel2(
         Limit_Order_Submit,
-        CheckMarketDepth):
+        CheckMarketDepth, Cancel_Order):
     """
     Tests the marketdepth if there are both Buy
     and Sells orders in the book in a different
     prices.
     """
+    for i in range(len(traders)):
+        Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[i])
     for i in range(1, 3):
         Limit_Order_Submit(market=pytest.MrktID_Enacted,
                            size=2,
@@ -701,65 +732,55 @@ def test_MarketDepthLevel2(
     CheckMarketDepth(marketId=pytest.MrktID_Enacted,
                      buydepth=buyDepth,
                      selldepth=sellDepth)
-    Limit_Order_Submit(market=pytest.MrktID_Enacted, size=4,
-                       price=5,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTT',
-                       expireInSecs=120)
-    Limit_Order_Submit(market=pytest.MrktID_Enacted, size=4,
-                       price=22,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTT',
-                       expireInSecs=120)
 
 
-@pytest.mark.skip("broken by liq mon")
-def test_MarketBestBid(grpc_stub_trd_data,
-                       Limit_Order_Submit):
+def test_MarketDataBestBid(grpc_stub_trd_data,
+                           Limit_Order_Submit, Cancel_Order):
     """
-       Checks for market BestBid Price and Volume.
+       Checks for market data BestBid Price and Volume.
        """
-    Limit_Order_Submit(market=pytest.MrktID_Enacted, size=15,
-                       price=11,
-                       side='Buy',
-                       trader=traders[0],
-                       tforce='GTC')
-    time.sleep(7)
+    for i in range(len(traders)):
+        Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[i])
+    for i in range(1, 11):
+        Limit_Order_Submit(market=pytest.MrktID_Enacted,
+                           size=i,
+                           price=5 * i,
+                           side='Buy',
+                           trader=traders[0],
+                           tforce='GTC')
+    time.sleep(4)
     request = trd.MarketDataByIDRequest(market_id=pytest.MrktID_Enacted)
     response = grpc_stub_trd_data.MarketDataByID(request)
     if response:
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
         # print(jsons)
-        assert jsons['marketData']['bestBidPrice'] == '11'
-        assert jsons['marketData']['bestBidVolume'] == '15'
-        # assert jsons['marketData']['midPrice'] == \
-        # str(math.floor((int(jsons['marketData']['bestBidPrice']) + int(
-        # jsons['marketData']['bestOfferPrice'])) / 2))
+        assert jsons['marketData']['bestBidPrice'] == '50'
+        assert jsons['marketData']['bestBidVolume'] == '10'
 
 
-@pytest.mark.skip("broken by liq mon")
-def test_MarketBestAsk(grpc_stub_trd_data,
-                       Limit_Order_Submit):
+def test_MarketDataBestAsk(grpc_stub_trd_data,
+                           Limit_Order_Submit, Cancel_Order):
     """
           Checks for market BestOffer Price and Volume.
           """
-    Limit_Order_Submit(market=pytest.MrktID_Enacted, size=25,
-                       price=15,
-                       side='Sell',
-                       trader=traders[1],
-                       tforce='GTC')
-    time.sleep(7)
+    for i in range(len(traders)):
+        Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[i])
+    for i in range(1, 11):
+        Limit_Order_Submit(market=pytest.MrktID_Enacted, size=i,
+                           price=10 * i,
+                           side='Sell',
+                           trader=traders[1],
+                           tforce='GTC')
+    time.sleep(4)
     request = trd.MarketDataByIDRequest(market_id=pytest.MrktID_Enacted)
     response = grpc_stub_trd_data.MarketDataByID(request)
     if response:
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
         # print(jsons)
-        assert jsons['marketData']['bestOfferPrice'] == '15'
-        assert jsons['marketData']['bestOfferVolume'] == '25'
+        assert jsons['marketData']['bestOfferPrice'] == '10'
+        assert jsons['marketData']['bestOfferVolume'] == '1'
 
 
 @pytest.mark.skip("WIP")

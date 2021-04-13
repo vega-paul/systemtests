@@ -928,7 +928,7 @@ def OrderHasAllFields():
 @pytest.fixture(scope='module')
 def OrderListHasAllFields():
     def _OrderListHasAllFields(order):
-        print(order)
+        # print(order)
         assert 'id' in order, 'No Order ID'
         assert 'marketId' in order, 'No MarketId in Order'
         assert 'partyId' in order, 'No PartyId in order'
@@ -983,7 +983,7 @@ def VegaOrder():
         vo.market_id = marketId
         vo.size = size
         vo.price = price
-        print(vo)
+        # print(vo)
         return vo
 
     return _VegaOrder

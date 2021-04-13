@@ -1474,22 +1474,6 @@ async def test_OverCommitment(
         propId=newMarketId,
         state='Rejected',
         rejectReason='FailMarketInit') is not None
-    # EndOpenAuction(newMarketId, traders)
-    # lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    # print(lp)
-    # # allevts = EBusGetAllEvents(auct_ebus)
-    # # # print(allevts)
-    # lpdict = GetLPResponseData(lp)
-    # time.sleep(5)
-    # assert GetPartyAccountBal(
-    #     ruser, 'Margin', pytest.AssetID_Enacted) == '0'
-    # assert GetPartyAccountBal(
-    #     ruser, 'General', pytest.AssetID_Enacted) == '100000'
-    # assert conftest.liqProvisionDict.get('Rejected')['Name'] in \
-    #        lpdict.get('status')
-    # check LP is Rejected
-    # check Gen balance
-    # check Bond account exists
 
 
 @pytest.mark.asyncio
@@ -1500,19 +1484,6 @@ async def test_NegativeFee(
     LP Submission with the negative fees
     LP Submission is Rejected
     """
-    # ruser = conftest.stringRand(10)
-    # pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    # conftest.walletsPubKeys[ruser] = pubKey
-    # DepositAsset(partyId=ruser,
-    #              pubKey=pubKey,
-    #              assetId=pytest.AssetID_Enacted,
-    #              amount=50000000)
-    # DepositAsset(partyId=ruser,
-    #              pubKey=pubKey,
-    #              assetId='VOTE',
-    #              amount=1000)
-    # auct_ebus = await conftest.events_bus_sub(
-    #     grpc_stub_trd_data, auct_evtBusTypeList, tmout=20)
 
     liqProvDict = dict()
     liqProvDict['commitment'] = 150000
@@ -1524,20 +1495,6 @@ async def test_NegativeFee(
     FailPrepareNewMarket(proposer=traders[0], assetId=pytest.AssetID_Enacted,
                          errmsg='invalid liquidity provision fee',
                          liqProv=liqProvDict)
-    # newMarketId = await NewMarket(
-    #     proposer=ruser, voter=traders[2],
-    #     assetId=pytest.AssetID_Enacted, sgm=20.0,
-    #     state='Passed',
-    #     liqProv=liqProvDict)
-    # EndOpenAuction(newMarketId, traders)
-    # lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    # print(lp)
-    # lpdict = GetLPResponseData(lp)
-    # time.sleep(5)
-    # assert GetPartyAccountBal(
-    #     ruser, 'General', pytest.AssetID_Enacted) == '50000000'
-    # assert conftest.liqProvisionDict.get('Rejected')['Name'] in \
-    #        lpdict.get('status')
 
 
 @pytest.mark.asyncio
@@ -1606,17 +1563,6 @@ async def test_GtThanMaxFee(
     than the network parameter max liquidity fee
     LP Submission is Rejected
     """
-    # ruser = conftest.stringRand(10)
-    # pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    # conftest.walletsPubKeys[ruser] = pubKey
-    # DepositAsset(partyId=ruser,
-    #              pubKey=pubKey,
-    #              assetId=pytest.AssetID_Enacted,
-    #              amount=50000000)
-    # DepositAsset(partyId=ruser,
-    #              pubKey=pubKey,
-    #              assetId='VOTE',
-    #              amount=1000)
 
     liqProvDict = dict()
     liqProvDict['commitment'] = 150000
@@ -1628,20 +1574,6 @@ async def test_GtThanMaxFee(
     FailPrepareNewMarket(proposer=traders[0], assetId=pytest.AssetID_Enacted,
                          errmsg='invalid liquidity provision fee',
                          liqProv=liqProvDict)
-    # newMarketId = await NewMarket(
-    #     proposer=ruser, voter=traders[2],
-    #     assetId=pytest.AssetID_Enacted, sgm=20.0,
-    #     state='Passed',
-    #     liqProv=liqProvDict)
-    # EndOpenAuction(newMarketId, traders)
-    # lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    # print(lp)
-    # lpdict = GetLPResponseData(lp)
-    # time.sleep(5)
-    # assert GetPartyAccountBal(
-    #     ruser, 'General', pytest.AssetID_Enacted) == '50000000'
-    # assert conftest.liqProvisionDict.get('Rejected')['Name'] in \
-    #        lpdict.get('status')
 
 
 @pytest.mark.asyncio

@@ -495,14 +495,15 @@ def GetActiveNetworkOrder(grpc_stub_trd, grpc_stub_trd_data):
 def MarketDepthLoop():
     def _MarketDepthLoop(jsons, depth, direction):
         for i in range(len(depth)):
-            assert jsons[direction][i]['price'] \
-                   == depth[i].get('price')
-            assert \
-                jsons[direction][i]['numberOfOrders'] \
-                == depth[i].get('numberOfOrders')
-            assert \
-                jsons[direction][i]['volume'] \
-                == depth[i].get('volume')
+            if jsons[direction]:
+                assert jsons[direction][i]['price'] \
+                       == depth[i].get('price')
+                assert \
+                    jsons[direction][i]['numberOfOrders'] \
+                    == depth[i].get('numberOfOrders')
+                assert \
+                    jsons[direction][i]['volume'] \
+                    == depth[i].get('volume')
 
     return _MarketDepthLoop
 
