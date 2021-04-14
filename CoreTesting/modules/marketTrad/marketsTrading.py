@@ -692,34 +692,42 @@ def CheckMarketData(grpc_stub_trd_data):
         try:
             request = trd.MarketDataByIDRequest(market_id=marketId)
             response = grpc_stub_trd_data.MarketDataByID(request)
+
         except Exception as e:
             print(str(e))
             return True
         if response:
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True))
-        if markPrice:
-            assert jsons['marketData']['markPrice'] == str(markPrice)
-        if bestBid:
-            assert jsons['marketData']['bestBidPrice'] == str(bestBid)
-        if bestOffer:
-            assert jsons['marketData']['bestOfferPrice'] == str(bestOffer)
-        if openInterest:
-            assert jsons['marketData']['openInterest'] == str(openInterest)
-        if state:
-            assert jsons['marketData']['marketTradingMode'] == \
-                   conftest.tradingModeDict.get(
-                       state)['Name']
-        if status:
-            assert jsons['marketData']['status'] == \
-                   conftest.tradingModeDict.get(
-                       state)['Name']
-        if sstake:
-            assert jsons['marketData']['suppliedStake'] == str(sstake)
-        if tstake:
-            assert jsons['marketData']['targetStake'] == str(tstake)
-        if mvalproxy:
-            assert jsons['marketData']['marketValueProxy'] == str(mvalproxy)
+            if jsons:
+                if markPrice:
+                    assert jsons['marketData']['markPrice'] ==\
+                           str(markPrice)
+                if bestBid:
+                    assert jsons['marketData']['bestBidPrice'] ==\
+                           str(bestBid)
+                if bestOffer:
+                    assert jsons['marketData']['bestOfferPrice'] ==\
+                           str(bestOffer)
+                if openInterest:
+                    assert jsons['marketData']['openInterest'] ==\
+                           str(openInterest)
+                if state:
+                    assert jsons['marketData']['marketTradingMode'] == \
+                           conftest.tradingModeDict.get(
+                               state)['Name']
+                if status:
+                    assert jsons['marketData']['status'] == \
+                           conftest.tradingModeDict.get(
+                               state)['Name']
+                if sstake:
+                    assert jsons['marketData']['suppliedStake'] ==\
+                           str(sstake)
+                if tstake:
+                    assert jsons['marketData']['targetStake'] == str(tstake)
+                if mvalproxy:
+                    assert jsons['marketData']['marketValueProxy'] ==\
+                           str(mvalproxy)
 
     return _CheckMarketData
 
@@ -873,7 +881,7 @@ def GetLiqProvOrders(grpc_stub_trd_data):
                 jsons = json.loads(MessageToJson(
                     response,
                     including_default_value_fields=True))
-                print(jsons)
+                # print(jsons)
                 if jsons['liquidityProvisions']:
                     return jsons
             except grpc.RpcError as e:

@@ -1411,7 +1411,7 @@ def test_SubmitPeggedOrders(rp_logger,
 async def test_LiqProviderSubmission(
         grpc_stub_trd_data,
         DepositAsset, WaitUpdatePartyAccountBal,
-        Limit_Order_Submit,
+        Limit_Order_Submit, CheckMarketData,
         NewMarket, EndOpenAuction, EndAuction,
         wallet_create_auth, EBusGetAllEvents,
         CalcAssertTargetStakeForMarket, ProvideLiquidity, GetLiqProvOrders,
@@ -1449,8 +1449,11 @@ async def test_LiqProviderSubmission(
         assetId=pytest.AssetID_Enacted, sgm=20.0,
         enactTimeOffset=20, state='Passed',
         liqProv=liqProvDict)
+    CheckMarketData(marketId=newMarketId, state='OpenAuction')
     EndOpenAuction(newMarketId, traders)
+    CheckMarketData(marketId=newMarketId, state='MonitorAuction')
     EndAuction(newMarketId, traders, bestBid=100, bestAsk=300)
+    CheckMarketData(marketId=newMarketId, state='Continuous')
     # allevts = EBusGetAllEvents(ebus)
     # print(allevts)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)

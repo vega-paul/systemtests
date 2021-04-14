@@ -8,9 +8,7 @@ import random
 import time
 import datetime
 import pytz
-from proto import (
-    events_pb2 as events
-)
+
 from proto import (
     governance as gov,
     markets as mrkt,
@@ -129,8 +127,8 @@ def NewAsset(grpc_stub_trd_data,
         ref = conftest.stringRand(15)
         print("Reference for new asset: {}".format(ref))
         sym = 'GTK'
-        evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
-                          events.BusEventType.BUS_EVENT_TYPE_VOTE]
+        evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
+                          conftest.busEventTypeDict.get('Vote')['Val']]
         ebus = await conftest.events_bus_sub(grpc_stub_trd_data,
                                              evtBusTypeList)
         NewBuiltInAsset_Proposal_Chain_Submission(
@@ -190,9 +188,9 @@ def UpdateNetworkParam(UpdateNetworkParam_Chain_Submission,
                                   voteVal='Y', state='Enacted',
                                   keyChange=None, valChange=None
                                   ):
-        evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
-                          events.BusEventType.BUS_EVENT_TYPE_VOTE,
-                          events.BusEventType.BUS_EVENT_TYPE_NETWORK_PARAMETER
+        evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
+                          conftest.busEventTypeDict.get('Vote')['Val'],
+                          conftest.busEventTypeDict.get('NetworkParam')['Val']
                           ]
         ebus = await conftest.events_bus_sub(
             grpc_stub_trd_data, evtBusTypeList)

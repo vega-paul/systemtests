@@ -685,7 +685,12 @@ busEventTypeDict = {
     'Withdrawal': {'Val': events.BusEventType.BUS_EVENT_TYPE_WITHDRAWAL,
                    'Name': events.BusEventType.Name(
                        events.BUS_EVENT_TYPE_WITHDRAWAL
-                   )}
+                   )},
+    'NetworkParam': {
+        'Val': events.BusEventType.BUS_EVENT_TYPE_NETWORK_PARAMETER,
+        'Name': events.BusEventType.Name(
+            events.BUS_EVENT_TYPE_NETWORK_PARAMETER
+        )}
 }
 
 liqProvisionDict = {
@@ -1045,6 +1050,7 @@ def EndOpenAuction(Limit_Order_Submit,
         if not openBook:
             Cancel_Order(market=marketId, trader=traders[0])
             Cancel_Order(market=marketId, trader=traders[1])
+        time.sleep(2)
 
     return _EndOpenAuctClearBook
 

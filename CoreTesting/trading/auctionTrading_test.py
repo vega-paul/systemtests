@@ -635,15 +635,15 @@ def test_Cancel_PeggedInAuction(Limit_Order_Submit, Pegged_Order_Submit,
                                pegOrdOff=order_param[5])
     Cancel_Order(market=pytest.MarketID_Enacted, trader=order_param[2],
                  orderId=ordId)
-    CheckOrderOnStream(market=pytest.MarketID_Enacted,
-                       trader=order_param[2],
-                       size=order_param[0],
-                       status='Cancelled',
-                       remaining=order_param[0],
-                       ordRef=oref,
-                       tforce=order_param[3],
-                       ordtype='Limit',
-                       )
+    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
+                              trader=order_param[2],
+                              size=order_param[0],
+                              status='Cancelled',
+                              remaining=order_param[0],
+                              ordRef=oref,
+                              tforce=order_param[3],
+                              ordtype='Limit',
+                              ) is not None
 
 
 @pytest.mark.parametrize("order_param", [
@@ -1131,8 +1131,6 @@ async def test_OpenAuction_MarginCheckFail(
         "There should be 1 trade for market: {}".format(newMarketId)
 
 
-# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2671")
-# needs checking event bus data once Elias provides permanent fix
 @pytest.mark.asyncio
 async def test_WithdrawAllFundsDuringAuction(
         grpc_stub_trd_data, CheckTrade,
@@ -2571,3 +2569,274 @@ async def test_AuctPosCloseNoCollateral(
     assert GetPartyAccountBal(ruser, 'General', pytest.AssetID_Enacted) \
            == '17000'
     assert GetPartyAccountBal(ruser, 'Margin', pytest.AssetID_Enacted) == '0'
+
+
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/3347")
+@pytest.mark.asyncio
+async def test_LiqMonAuction_NoUncrossOnGFA(
+        grpc_stub_trd_data, DepositAsset,
+        CheckOrderOnStream, wallet_create_auth,
+        Limit_Order_Submit, EBusCheckAuctionEnd,
+        GetMarkPrice, NewMarket, EndOpenAuction,
+        Cancel_Order, EBusGetAllEvents, CheckMarketData,
+        GetOrdersByParty, CalcAssertTargetStakeForMarket
+):
+    """
+    GFA Orders during the Liq Mon Auctions have been
+    placed.
+    Market is in Liq Mon auction until bestBid/Ask are set.
+    """
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    conftest.walletsPubKeys[ruser] = pubKey
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=1000000)
+    ruser_1 = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_1] = pubKey
+    DepositAsset(partyId=ruser_1,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=1000000)
+    liqProvDict = dict()
+    liqProvDict['commitment'] = 26000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -1],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 1],
+                            ]
+    marketId = await NewMarket(
+        proposer=traders[1], voter=traders[2],
+        assetId=pytest.AssetID_Enacted, state='Passed',
+        enactTimeOffset=20, liqProv=liqProvDict)
+    EndOpenAuction(marketId, traders)
+    CheckMarketData(marketId=marketId, state='MonitorAuction')
+    # evtBusTypeList = [conftest.busEventTypeDict.get('RiskFactor')['Val'],
+    #                   conftest.busEventTypeDict.get('MarketData')['Val']]
+    # ebus = await conftest.events_bus_sub(
+    #     grpc_stub_trd_data, evtBusTypeList,
+    #     marketId=marketId,
+    #     tmout=35)
+    # auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
+    # auct_ebus = await conftest.events_bus_sub(
+    #     grpc_stub_trd_data, auct_evtBusTypeList, tmout=32)
+    oref = Limit_Order_Submit(market=marketId,
+                              size=5,
+                              price=9000,
+                              side='Buy',
+                              trader=ruser,
+                              tforce='GFA')
+    assert CheckOrderOnStream(market=marketId,
+                              trader=ruser,
+                              size=5,
+                              price=9000,
+                              status='Active',
+                              ordRef=oref,
+                              tforce='GFA',
+                              ordtype='Limit') is not None
+    Limit_Order_Submit(
+        market=marketId, size=5, side='Sell',
+        price=9000,
+        trader=ruser_1,
+        tforce='GFA')
+
+    oref = Limit_Order_Submit(market=marketId,
+                              size=4,
+                              price=8000,
+                              side='Buy',
+                              trader=ruser,
+                              tforce='GFA')
+    assert CheckOrderOnStream(market=marketId,
+                              trader=ruser,
+                              size=4,
+                              price=8000,
+                              status='Active',
+                              ordRef=oref,
+                              tforce='GFA',
+                              ordtype='Limit') is not None
+    CheckMarketData(marketId=marketId, state='MonitorAuction')
+    # oref_1 = Limit_Order_Submit(
+    #     market=marketId, size=4, side='Sell',
+    #     price=8000,
+    #     trader=ruser_1,
+    #     tforce='GFA')
+    # CheckOrderOnStream(market=marketId,
+    #                    trader=ruser_1,
+    #                    size=4,
+    #                    price=8000,
+    #                    status='Active',
+    #                    ordRef=oref_1,
+    #                    tforce='GFA',
+    #                    ordtype='Limit')
+    # Limit_Order_Submit(market=marketId,
+    #                    size=4, price=3000,
+    #                    side='Buy',
+    #                    trader=ruser,
+    #                    tforce='GFA',
+    #                    )
+    #
+    # oref = Limit_Order_Submit(market=marketId,
+    #                           size=3,
+    #                           price=3000,
+    #                           side='Sell',
+    #                           trader=ruser_1,
+    #                           tforce='GFA')
+    # assert CheckOrderOnStream(
+    #     market=marketId,
+    #     trader=ruser_1,
+    #     size=3,
+    #     price=3000,
+    #     status='Active',
+    #     ordRef=oref,
+    #     tforce='GFA',
+    #     ordtype='Limit') is not None
+    # Limit_Order_Submit(
+    #     market=marketId, size=5, side='Sell',
+    #     price=10001,
+    #     trader=ruser,
+    #     tforce='GFA')
+    # Limit_Order_Submit(
+    #     market=marketId, size=5, side='Buy',
+    #     price=15001,
+    #     trader=ruser,
+    #     tforce='GFA')
+    # Cancel_Order(market=marketId, trader=ruser)
+    # Cancel_Order(market=marketId, trader=ruser_1)
+    # Limit_Order_Submit(market=marketId,
+    #                    size=5,
+    #                    price=2000,
+    #                    side='Buy',
+    #                    trader=traders[1],
+    #                    tforce='GTC')
+    # Limit_Order_Submit(market=marketId,
+    #                    size=5,
+    #                    price=5500,
+    #                    side='Sell',
+    #                    trader=traders[1],
+    #                    tforce='GTC')
+    # Limit_Order_Submit(market=marketId,
+    #                    size=5,
+    #                    price=3500,
+    #                    side='Buy',
+    #                    trader=traders[2],
+    #                    tforce='GTC')
+    # Limit_Order_Submit(market=marketId,
+    #                    size=5,
+    #                    price=2500,
+    #                    side='Sell',
+    #                    trader=traders[2],
+    #                    tforce='GTC')
+    # assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId) is True
+    # allEvents = EBusGetAllEvents(ebus)
+    # CalcAssertTargetStakeForMarket(validate=True,
+    #                                busEvents=allEvents,
+    #                                marketId=marketId)
+    # jsons = GetOrdersByParty(ruser)
+    # if not jsons['orders']:
+    #     assert False, "Expected orders but got none"
+    # for i in range(0, len(jsons['orders'])):
+    #     assert jsons['orders'][i]['status'] == conftest.statusDict.get(
+    #         'Cancelled')['Name']
+    # jsons = GetOrdersByParty(ruser_1)
+    # if not jsons['orders']:
+    #     assert False, "Expected orders but got none"
+    # for i in range(0, len(jsons['orders'])):
+    #     assert jsons['orders'][i]['status'] == conftest.statusDict.get(
+    #         'Cancelled')['Name']
+
+
+@pytest.mark.asyncio
+async def test_LiqMonAuction_SelfTrade(
+        CheckOrderOnStream, wallet_create_auth,
+        Limit_Order_Submit, DepositAsset,
+        GetTxfrBalListFromEBus, GetPartyAccountBal,
+        NewMarket, GetMarketData, grpc_stub_trd_data,
+        CheckMarketData, GetLiqProvOrders,
+        CheckLPOrders, EndOpenAuction,
+        GetLPResponseData, EBusGetAllEvents):
+    """
+    Self-trade Orders from Liq Mon Auction are matched
+    on Uncrossing
+    """
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    conftest.walletsPubKeys[ruser] = pubKey
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=5000000)
+    DepositAsset(partyId=ruser,
+                 pubKey=pubKey,
+                 assetId='VOTE',
+                 amount=1000)
+    evtBusTypeList = [
+        conftest.busEventTypeDict.get('Auction')['Val'],
+        conftest.busEventTypeDict.get('Txfer')['Val']]
+    liqProvDict = dict()
+    liqProvDict['commitment'] = 26000
+    liqProvDict['fee'] = '0.3'
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -1],
+                             ]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 1],
+                            ]
+    newMarketId = await NewMarket(proposer=ruser, voter=traders[2],
+                                  assetId=pytest.AssetID_Enacted,
+                                  enactTimeOffset=20, state='Passed',
+                                  liqProv=liqProvDict)
+    EndOpenAuction(newMarketId, traders)
+    CheckMarketData(marketId=newMarketId, state='MonitorAuction')
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=7)
+    Limit_Order_Submit(market=newMarketId,
+                       size=5,
+                       price=2000,
+                       side='Buy',
+                       trader=ruser,
+                       tforce='GTC')
+    Limit_Order_Submit(market=newMarketId,
+                       size=5,
+                       price=2000,
+                       side='Sell',
+                       trader=ruser,
+                       tforce='GTC')
+    Limit_Order_Submit(market=newMarketId,
+                       size=5,
+                       price=1900,
+                       side='Buy',
+                       trader=ruser,
+                       tforce='GTC')
+    Limit_Order_Submit(market=newMarketId,
+                       size=5,
+                       price=1950,
+                       side='Sell',
+                       trader=ruser,
+                       tforce='GTC')
+    allevts = EBusGetAllEvents(ebus)
+    print(allevts)
+    CheckMarketData(marketId=newMarketId, state='Continuous')
+    lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
+    lpdict = GetLPResponseData(lp)
+    assert '' not in lpdict.get('sells')
+    assert conftest.liqProvisionDict.get('Active')['Name'] in \
+           lpdict.get('status')
+    assert '' not in lpdict.get('buys')
+    assert len(lpdict.get('buys')) == len(lpdict.get('sells')) == 1
+    CheckLPOrders(lpd=lpdict, status='Active')
+    assert GetPartyAccountBal(
+        ruser, 'Bond', pytest.AssetID_Enacted,
+        marketId=newMarketId) == '26000'
+    lpPartyList = GetMarketData(newMarketId, 'liqProviderParties')
+    assert lpPartyList != [], \
+        f"No LP party for market: {newMarketId}"
+    txfrList = GetTxfrBalListFromEBus(
+        allevts,
+        toAcct=lpPartyList[0])
+    lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'],
+                     2964)]
+    if txfrList:
+        txfrFList = [x in txfrList for x in lfeedistList]
+    else:
+        assert False, f"No liq fee txfer for: {pubKey}"
+    assert any(txfrFList), f"No liq. fee distrib for party: {lpPartyList[0]}"
