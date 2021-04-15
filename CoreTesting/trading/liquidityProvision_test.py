@@ -1774,27 +1774,12 @@ async def test_InvalidShape(
     FailPrepareNewMarket(proposer=traders[2], assetId=pytest.AssetID_Enacted,
                          errmsg='order in buy side shape offset must be',
                          liqProv=liqProvDict)
-    # newMarketId = await NewMarket(
-    #     proposer=traders[2], voter=traders[2],
-    #     assetId=pytest.AssetID_Enacted, sgm=20.0,
-    #     enactTimeOffset=20, state='Passed',
-    #     liqProv=liqProvDict)
-    # EndOpenAuction(newMarketId, traders)
-    # lp = GetLiqProvOrders(partyId=traders[2], marketId=newMarketId)
-    # print(lp)
-    # # check status of the LP submission
-    # # check bond/gen account balances
-    # lpdict = GetLPResponseData(lp)
-    # assert conftest.liqProvisionDict.get('Rejected')['Name'] in \
-    #        lpdict.get('status')
-    # assert GetPartyAccountBal(
-    #     ruser_2, 'Bond', pytest.AssetID_Enacted) == '9000'
 
 
 @pytest.mark.asyncio
 async def test_LargeShapesProportions(
         grpc_stub_trd_data, GetLPResponseData,
-        NewMarket, wallet_create_auth,
+        NewMarket, wallet_create_auth, EndAuction,
         CheckMarketData, EndOpenAuction, EBusGetAllEvents,
         DepositAsset, ProvideLiquidity, GetLiqProvOrders
 ):
@@ -1837,9 +1822,9 @@ async def test_LargeShapesProportions(
         enactTimeOffset=20, state='Passed',
         liqProv=liqProvDict)
     EndOpenAuction(newMarketId, traders)
-
+    EndAuction(newMarketId, traders, bestBid=1000, bestAsk=1100)
+    CheckMarketData(marketId=newMarketId, state='Continuous')
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    print(lp)
     lpdict = GetLPResponseData(lp)
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
            lpdict.get('status')
@@ -1942,6 +1927,7 @@ async def test_MidPriceOnlyShape(
                        trader=traders[0],
                        tforce='GTC',
                        )
+    time.sleep(4)
     lp = GetLiqProvOrders(partyId=traders[2], marketId=newMarketId)
     print(lp)
     lpdict = GetLPResponseData(lp)
@@ -3260,7 +3246,7 @@ async def test_NoTxferFeeToInactiveLP(
                        tforce='GTC',
                        )
     allEvts = EBusGetAllEvents(ebus)
-    print(allEvts)
+    # print(allEvts)
     txfrList = GetTxfrBalListFromEBus(
         allEvts,
         toAcct=pubKey)
@@ -3796,19 +3782,20 @@ async def test_MultiPartyBondSlash(
 
 
 @pytest.mark.asyncio
-async def test_CancelPeggedDeployLP(
+async def test_CeaseCommitKeepPegged(
         grpc_stub_trd_data, Cancel_Order,
         DepositAsset, Pegged_Order_Submit, WaitUpdatePartyAccountBal,
         Limit_Order_Submit, GetTxfrBalListFromEBus,
         NewMarket, EndOpenAuction, CheckLPOrders,
-        wallet_create_auth, EBusGetAllEvents,
+        wallet_create_auth, EBusGetAllEvents, EndAuction,
         Get_Order_ById, ProvideLiquidity, GetLiqProvOrders,
         GetLPResponseData, GetPartyAccountBal, CheckMarketData
 ):
     """
     Liquidity is provided during an Opening Auction.
     Pegged order are also provided by the same party.
-    Pegged orders are then cancelled. LP is deployed.
+    Commitment is ceased. Pegged orders remain on
+    the book and the LP submission is Active.
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
@@ -3821,9 +3808,16 @@ async def test_CancelPeggedDeployLP(
                  pubKey=pubKey,
                  assetId='VOTE',
                  amount=10000)
+    ruser_1 = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
+    conftest.walletsPubKeys[ruser_1] = pubKey
+    DepositAsset(partyId=ruser_1,
+                 pubKey=pubKey,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=90000000)
     liqProvDict = dict()
     liqProvDict['provider'] = ruser
-    liqProvDict['commitment'] = 200000
+    liqProvDict['commitment'] = 100000
     liqProvDict['fee'] = '0.01'
     liqProvDict['bshape'] = [[2, 'bestBidPrice', -3],
                              ]
@@ -3851,6 +3845,10 @@ async def test_CancelPeggedDeployLP(
                         pegRef='bestOfferPrice',
                         pegOffset=5,
                         )
+    ProvideLiquidity(marketId=newMarketId, trader=ruser_1,
+                     commitment=250000, fee='0.001',
+                     buyshape=liqProvDict['bshape'],
+                     sellshape=liqProvDict['shape'])
     EndOpenAuction(newMarketId, traders, openBook=True)
     time.sleep(2)
     Limit_Order_Submit(market=newMarketId,
@@ -3881,32 +3879,33 @@ async def test_CancelPeggedDeployLP(
                        trader=traders[1],
                        tforce='GTC',
                        )
-    Cancel_Order(trader=ruser)
-    time.sleep(10)
+    EndAuction(newMarketId, traders)
+    # Cancel_Order(trader=ruser)
+    ProvideLiquidity(marketId=newMarketId, trader=ruser,
+                     commitment=0, fee='0.001',
+                     buyshape=None,
+                     sellshape=None)
+    time.sleep(5)
     CheckMarketData(marketId=newMarketId, state='Continuous')
     # allevts = EBusGetAllEvents(ebus)
     # print(allevts)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    print(lp)
     lpdict = GetLPResponseData(lp)
-    print(lpdict)
-    assert '' not in lpdict.get('sells')
-    assert conftest.liqProvisionDict.get('Active')['Name'] in \
+    assert '' in lpdict.get('sells')
+    assert conftest.liqProvisionDict.get('Cancelled')['Name'] in \
            lpdict.get('status')
-    assert '' not in lpdict.get('buys')
+    assert '' in lpdict.get('buys')
     assert GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted,
-        marketId=newMarketId) == '200000'
-    CheckLPOrders(lpd=lpdict, status='Active')
+        marketId=newMarketId) == '0'
     WaitUpdatePartyAccountBal(party=ruser, accType='General',
                               assetId=pytest.AssetID_Enacted,
-                              expbal=31126910)
+                              expbal=31326910)
     WaitUpdatePartyAccountBal(party=ruser, accType='Margin',
                               assetId=pytest.AssetID_Enacted,
-                              expbal=18673112)
+                              expbal=18673092)
 
 
-@pytest.mark.amd
 @pytest.mark.parametrize(
     'order_param',
     (

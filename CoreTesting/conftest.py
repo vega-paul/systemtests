@@ -1076,5 +1076,6 @@ def EndAuction(Limit_Order_Submit,
                            side='Sell',
                            trader=traders[1],
                            tforce='GTC')
+        time.sleep(2)
 
     return _EndAuction

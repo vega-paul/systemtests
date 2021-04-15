@@ -2813,6 +2813,18 @@ async def test_LiqMonAuction_SelfTrade(
                        side='Sell',
                        trader=ruser,
                        tforce='GTC')
+    # Limit_Order_Submit(market=newMarketId,
+    #                    size=5,
+    #                    price=2950,
+    #                    side='Sell',
+    #                    trader=ruser,
+    #                    tforce='GTC')
+    # Limit_Order_Submit(market=newMarketId,
+    #                    size=5,
+    #                    price=2900,
+    #                    side='Buy',
+    #                    trader=ruser,
+    #                    tforce='GTC')
     allevts = EBusGetAllEvents(ebus)
     print(allevts)
     CheckMarketData(marketId=newMarketId, state='Continuous')
