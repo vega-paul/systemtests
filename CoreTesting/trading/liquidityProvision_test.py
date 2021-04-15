@@ -328,7 +328,7 @@ async def test_TradeLPOrder(
     assert '' not in lpdict.get('buys')
     assert len(lpdict.get('buys')) == 1
     assert len(lpdict.get('sells')) == 1
-    CheckLPOrders(lpd=lpdict_init, status='Cancelled')
+    # CheckLPOrders(lpd=lpdict_init, status='Cancelled')
     CheckLPOrders(lpd=lpdict, status='Active')
 
 
@@ -492,7 +492,7 @@ async def test_OpenAuctLPPegged(
     assert '' not in lpdict.get('sells')
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
            lpdict.get('status')
-    assert '' in lpdict.get('buys')
+    assert '' not in lpdict.get('buys')
     # check marketValue proxy
     # ts = CalcAssertTargetStakeForMarket(
     #     busEvents=allevts,
@@ -504,7 +504,6 @@ async def test_OpenAuctLPPegged(
     # lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'], 630)]
     # txfrFList = [x in txfrList for x in lfeedistList]
     # assert any(txfrFList)
-    CheckLPOrders(lpd=lpdict, status='Active')
     WaitUpdatePartyAccountBal(party=ruser, accType='General',
                               assetId=pytest.AssetID_Enacted,
                               expbal=49172208)
@@ -514,6 +513,7 @@ async def test_OpenAuctLPPegged(
     assert GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted,
         marketId=newMarketId) == '200000'
+    CheckLPOrders(lpd=lpdict, status='Active')
 
 
 @pytest.mark.asyncio
@@ -623,10 +623,10 @@ async def test_ContLPPegged(
     liqProvDict['provider'] = ruser
     liqProvDict['commitment'] = 200000
     liqProvDict['fee'] = '0.01'
-    liqProvDict['bshape'] = [[2, 'bestBidPrice', -3],
-                             [7, 'midPrice', -5]]
-    liqProvDict['shape'] = [[13, 'bestOfferPrice', 5],
-                            [5, 'midPrice', 5]]
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -3]]
+    # [7, 'midPrice', -5]]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 5]]
+    # [5, 'midPrice', 5]]
     newMarketId = await NewMarket(
         proposer=ruser, voter=traders[2],
         assetId=pytest.AssetID_Enacted, sgm=20.0,
@@ -634,7 +634,7 @@ async def test_ContLPPegged(
         liqProv=liqProvDict)
     EndOpenAuction(newMarketId, traders, openBook=True)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    lpdict_init = GetLPResponseData(lp)
+    # lpdict_init = GetLPResponseData(lp)
     Pegged_Order_Submit(market=newMarketId,
                         size=50,
                         side='Buy',
@@ -654,14 +654,14 @@ async def test_ContLPPegged(
     assert '' not in lpdict.get('buys')
     WaitUpdatePartyAccountBal(party=ruser, accType='General',
                               assetId=pytest.AssetID_Enacted,
-                              expbal=49642470)
+                              expbal=49621870)
     WaitUpdatePartyAccountBal(party=ruser, accType='Margin',
                               assetId=pytest.AssetID_Enacted,
-                              expbal=157530)
+                              expbal=178130)
     assert GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted,
         marketId=newMarketId) == '200000'
-    CheckLPOrders(lpd=lpdict_init, status='Cancelled', sides='buys')
+    # CheckLPOrders(lpd=lpdict_init, status='Active', sides='buys')
     CheckLPOrders(lpd=lpdict, status='Active')
 
 
@@ -1840,17 +1840,6 @@ async def test_OverMaxShapesAllowed(
     per network parameter.
     LP Submission is Rejected.
     """
-    # ruser = conftest.stringRand(10)
-    # pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    # conftest.walletsPubKeys[ruser] = pubKey
-    # DepositAsset(partyId=ruser,
-    #              pubKey=pubKey,
-    #              assetId=pytest.AssetID_Enacted,
-    #              amount=50000000)
-    # DepositAsset(partyId=ruser,
-    #              pubKey=pubKey,
-    #              assetId='VOTE',
-    #              amount=1000)
     liqProvDict = dict()
     liqProvDict['commitment'] = 30000
     liqProvDict['fee'] = '0.01'
@@ -2508,11 +2497,10 @@ async def test_CancelAllOrdersMarketLiqMon(
     EndOpenAuction(newMarketId, traders)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     lpdict_init = GetLPResponseData(lp)
-    print(lp)
     Cancel_Order(market=newMarketId, trader=ruser)
     EndAuction(newMarketId, traders, bestBid=1050, bestAsk=1060)
     time.sleep(3)
-    CheckLPOrders(lpd=lpdict_init, status='Cancelled')
+    CheckLPOrders(lpd=lpdict_init, status='Active')
     WaitUpdatePartyAccountBal(party=ruser, accType='General',
                               assetId=pytest.AssetID_Enacted,
                               expbal=89771235)
@@ -2953,8 +2941,6 @@ async def test_InvalidAssetLP(
                  pubKey=pubKey,
                  assetId='VOTE',
                  amount=1000)
-    # ebus = await conftest.events_bus_sub(
-    #     grpc_stub_trd_data, evtBusTypeList, tmout=35)
 
     liqProvDict = dict()
     liqProvDict['provider'] = ruser
@@ -2974,17 +2960,6 @@ async def test_InvalidAssetLP(
         propId=newMarketId,
         state='Rejected',
         rejectReason='FailMarketInit') is not None
-    # EndOpenAuction(newMarketId, traders)
-    # # allevts = EBusGetAllEvents(ebus)
-    # # print(allevts)
-    # lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    # print(lp)
-    # lpdict = GetLPResponseData(lp)
-    # print(lpdict)
-    # assert '' in lpdict.get('sells')
-    # assert conftest.liqProvisionDict.get('Rejected')['Name'] in \
-    #        lpdict.get('status')
-    # assert '' in lpdict.get('buys')
 
 
 @pytest.mark.asyncio
@@ -3038,10 +3013,10 @@ async def test_OnlyMidPriceProbTrad(
     print(lp)
     lpdict = GetLPResponseData(lp)
     print(lpdict)
-    assert '' in lpdict.get('sells')
+    assert '' not in lpdict.get('sells')
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
            lpdict.get('status')
-    assert '' in lpdict.get('buys')
+    assert '' not in lpdict.get('buys')
     CheckLPOrders(lpd=lpdict, status='Active')
     WaitUpdatePartyAccountBal(party=ruser, accType='General',
                               assetId=pytest.AssetID_Enacted,
@@ -3054,12 +3029,12 @@ async def test_OnlyMidPriceProbTrad(
         marketId=newMarketId) == '200000'
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     lpdict = GetLPResponseData(lp)
-    assert '' in lpdict.get('sells')
+    assert '' not in lpdict.get('sells')
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
            lpdict.get('status')
-    assert '' in lpdict.get('buys')
-    assert len([x for x in lpdict.get('buys') if x != '']) == 1
-    assert len([x for x in lpdict.get('sells') if x != '']) == 1
+    assert '' not in lpdict.get('buys')
+    assert len([x for x in lpdict.get('buys') if x != '']) == 2
+    assert len([x for x in lpdict.get('sells') if x != '']) == 2
 
 
 @pytest.mark.asyncio
@@ -3257,10 +3232,10 @@ async def test_NoTxferFeeToInactiveLP(
             f"Liq Fee Distrib txfer of 22 for inactive: {pubKey} "
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     lpdict = GetLPResponseData(lp)
-    assert '' in lpdict.get('sells')
+    assert '' not in lpdict.get('sells')
     assert conftest.liqProvisionDict.get('Pending')['Name'] in \
            lpdict.get('status')
-    assert '' in lpdict.get('buys')
+    assert '' not in lpdict.get('buys')
     assert GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted,
         marketId=newMarketId) == '200000'
@@ -4021,16 +3996,14 @@ async def test_AmendCancelPeggedDeployLP(
                        trader=traders[1],
                        tforce='GTC',
                        )
-    time.sleep(2)
+    time.sleep(4)
     CheckMarketData(marketId=newMarketId, state='Continuous')
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    print(lp)
     lpdict = GetLPResponseData(lp)
-    print(lpdict)
-    assert '' in lpdict.get('sells')
+    assert '' not in lpdict.get('sells')
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
            lpdict.get('status')
-    assert '' in lpdict.get('buys')
+    assert '' not in lpdict.get('buys')
     if order_param == 'Amend':
         Amend_Order(market=newMarketId,
                     trader=ruser,
@@ -4051,9 +4024,7 @@ async def test_AmendCancelPeggedDeployLP(
         assert False, f"Invalid param: {order_param}"
     time.sleep(5)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    print(lp)
     lpdict = GetLPResponseData(lp)
-    print(lpdict)
     assert '' not in lpdict.get('sells')
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
            lpdict.get('status')
