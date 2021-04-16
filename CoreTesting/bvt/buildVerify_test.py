@@ -268,7 +268,6 @@ async def test_CheckFeesAggressiveSell(
     sliqFee = math.ceil(float(pytest.Lfee * 100000 * 5))
     evtBusTypeList = [conftest.busEventTypeDict.get('Txfer')['Val'],
                       conftest.busEventTypeDict.get('Trade')['Val'],
-                      conftest.busEventTypeDict.get('Trade')['Val'],
                       conftest.busEventTypeDict.get('MarketData')['Val'],
                       conftest.busEventTypeDict.get('Account')['Val']]
     ebus = await conftest.events_bus_sub(

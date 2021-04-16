@@ -69,7 +69,6 @@ async def createWallets_topUpAccounts(
                  amount=100000000)
     pubKey = wallet_create_auth(traders[9], conftest.good_pass)
     conftest.walletsPubKeys[traders[9]] = pubKey
-    print(traders[9], ' - ', pubKey)
     DepositAsset(partyId=traders[9],
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,

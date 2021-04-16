@@ -68,18 +68,15 @@ async def createWallets_topUpAccounts(grpc_stub_trd,
     DepositAsset(tDict=tradersDict,
                  assetId='VOTE',
                  amount=1000)
-    print(trader, " - ", conftest.walletsPubKeys[trader])
     pubKey = wallet_create_auth('nfg_1', conftest.good_pass)
     conftest.walletsPubKeys['nfg_1'] = pubKey
     DepositAsset(partyId='nfg_1',
                  pubKey=pubKey,
                  assetId='VOTE',
                  amount=0)
-    print('nfg_1', " - ", pubKey)
     tradersTokenBal[pubKey] = GetAccBalance(
         market="!", trader='nfg_1', asset="VOTE"
     )
-    print(tradersTokenBal)
 
 
 smalltraders = ['pt_7', 'pt_8', 'pt_9', 'pt_10', 'pt_11', 'pt_12']
@@ -531,9 +528,9 @@ async def test_ERC20AssetFailProposal(
     # ebus = await conftest.events_bus_sub(
     #     grpc_stub_trd_data, evtBusTypeList)
     ref = conftest.stringRand(15)
-    print(ref)
+    # print(ref)
     assetId = GetRandomERC20AssetId()
-    print(assetId)
+    # print(assetId)
     Exception_NewMarket_Proposal(
         trader='pt_1',
         errMsg='failed to prepare a proposal',

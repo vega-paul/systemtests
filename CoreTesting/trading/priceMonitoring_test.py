@@ -329,6 +329,8 @@ async def test_TriggerWithLowerBounds(
     CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
 
 
+# will break once this PR is implemented
+@pytest.mark.alert(reason="https://github.com/vegaprotocol/vega/issues/3357")
 @pytest.mark.asyncio
 async def test_TriggerWithGFN(
         grpc_stub_trd_data, Pegged_Order_Submit,
@@ -510,11 +512,12 @@ async def test_TriggerWithAmendOrder(
 )
 @pytest.mark.asyncio
 async def test_TriggerCloseOut(
-        grpc_stub_trd_data, Pegged_Order_Submit,
-        CheckOrderOnStream, EBusCheckAuctionEnd,
+        grpc_stub_trd_data, CheckTradesForParty, Pegged_Order_Submit,
+        CheckOrderOnStream, EBusCheckAuctionEnd, CheckPositionsForParty,
         Limit_Order_Submit, DepositAsset, WaitMarkPriceUpdate,
-        GetMarkPrice, EBusGetAllEvents, wallet_create_auth,
-        CheckMarketData, order_param, GetMarketData
+        GetMarkPrice, EBusGetAllEvents, wallet_create_auth, CheckNetworkOrder,
+        CheckMarketData, order_param, GetMarketData, CheckTraderAcctBal,
+        AssertMarkPrice, GetMarketAcctBal, GetTxfrBalListFromEBus
 ):
     """
     Auction is triggered and distressed trader needs to be closed out
@@ -527,8 +530,9 @@ async def test_TriggerCloseOut(
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
-                 amount=750000)
+                 amount=800000)
     CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
+
     evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val'],
                       conftest.busEventTypeDict.get('Order')['Val'],
                       ]
@@ -546,49 +550,21 @@ async def test_TriggerCloseOut(
         trader=traders[0],
         tforce='GTC')
 
-    # allevts = EBusGetAllEvents(ebus)
-    # print(allevts)
-    # Pegged_Order_Submit(market=pytest.MarketID_Enacted,
-    #                     size=3,
-    #                     side='Buy',
-    #                     trader=traders[3],
-    #                     tforce='GTC',
-    #                     pegRef='bestBidPrice',
-    #                     pegOffset=-900,
-    #                     )
     expireAt = None
-    # expireAt = 60
-    # time.sleep(3)
-    # ref = int(GetMarketData(pytest.MarketID_Enacted,
-    #                         marketData=order_param[6]))
-    # evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
-    # ebus = await conftest.events_bus_sub(
-    #     grpc_stub_trd_data, evtBusTypeList, tmout=15)
-    # if ref < 1200:
-    #     if order_param[4] == 'midPrice' or order_param[4] == 'bestBidPrice':
-    #         Limit_Order_Submit(market=pytest.MarketID_Enacted,
-    #                            size=20,
-    #                            price=5500 + order_param[5],
-    #                            side=order_param[1],
-    #                            trader=order_param[2],
-    #                            tforce='GTC',
-    #                            )
-    #     Limit_Order_Submit(market=pytest.MarketID_Enacted,
-    #                        size=20,
-    #                        price=6000 - order_param[5],
-    #                        side='Sell',
-    #                        trader=traders[2],
-    #                        tforce='GTC',
-    #                        )
-    #     time.sleep(2)
 
     allevts = EBusGetAllEvents(ebus)
-    print(allevts)
+    # print(allevts)
     a = [x for x in allevts if hasattr(x, 'auction') and
          x.auction.market_id == pytest.MarketID_Enacted
          and x.auction.trigger == conftest.auctionTriggerDict.get(
         'Price')['Val']]
     assert len(a) > 0, "Price Mon auction not started..."
+    evtBusTypeList = [conftest.busEventTypeDict.get('Trade')['Val'],
+                      conftest.busEventTypeDict.get('Order')['Val'],
+                      conftest.busEventTypeDict.get('Txfer')['Val'],
+                      ]
+    ebus_auct = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=25)
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted, size=10, side='Buy',
         price=107300,
@@ -601,7 +577,8 @@ async def test_TriggerCloseOut(
         tforce='GTC')
     # CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
     ebus = await conftest.events_bus_sub(
-             grpc_stub_trd_data, evtBusTypeList, tmout=15)
+        grpc_stub_trd_data,
+        [conftest.busEventTypeDict.get('Auction')['Val']], tmout=15)
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted, size=50, side='Buy',
         price=107500,
@@ -637,11 +614,6 @@ async def test_TriggerCloseOut(
                             pegRef=order_param[11],
                             pegOffset=order_param[12],
                             expireInSecs=expireAt)
-    # Limit_Order_Submit(
-    #     market=pytest.MarketID_Enacted, size=30, side='Sell',
-    #     price=85000,
-    #     trader=traders[1],
-    #     tforce='GTC')
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted, size=80, side='Sell',
         price=105000,
@@ -657,36 +629,6 @@ async def test_TriggerCloseOut(
         price=107000,
         trader=traders[3],
         tforce='GTC')
-    # Limit_Order_Submit(
-    #     market=pytest.MarketID_Enacted, size=120, side='Sell',
-    #     price=92000,
-    #     trader=traders[1],
-    #     tforce='GFA')
-    # Limit_Order_Submit(
-    #     market=pytest.MarketID_Enacted, size=81, side='Buy',
-    #     price=105000,
-    #     trader=traders[3],
-    #     tforce='GTC')
-    # Limit_Order_Submit(
-    #     market=pytest.MarketID_Enacted, size=4, side='Buy',
-    #     price=98000,
-    #     trader=traders[3],
-    #     tforce='GTC')
-    # Limit_Order_Submit(
-    #     market=pytest.MarketID_Enacted, size=40, side='Sell',
-    #     price=95000,
-    #     trader=traders[1],
-    #     tforce='GTC')
-    # Limit_Order_Submit(
-    #     market=pytest.MarketID_Enacted, size=90, side='Buy',
-    #     price=55000,
-    #     trader=traders[3],
-    #     tforce='GTC')
-    # Limit_Order_Submit(
-    #     market=pytest.MarketID_Enacted, size=90, side='Sell',
-    #     price=105000, #58000
-    #     trader=traders[1],
-    #     tforce='GTC')
     Pegged_Order_Submit(market=pytest.MarketID_Enacted,
                         size=100,
                         side='Buy',
@@ -705,8 +647,35 @@ async def test_TriggerCloseOut(
                         expireInSecs=expireAt)
 
     assert EBusCheckAuctionEnd(ebus, marketId=pytest.MarketID_Enacted) is True
+
+    allevts = EBusGetAllEvents(ebus_auct)
+    # print(allevts)
     time.sleep(3)
-    # CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
+    txfrList = GetTxfrBalListFromEBus(
+        allevts,
+        fromAcct=conftest.walletsPubKeys[ruser])
+
+    assert ((conftest.txferTypeDict.get('LiqPayFee')['Name'],
+             795000) in txfrList)
+    assert ((conftest.txferTypeDict.get('InfraPayFee')['Name'],
+             2650) in txfrList)
+    assert ((conftest.txferTypeDict.get('PayMakerFee')['Name'],
+             2350) in txfrList)
+    assert CheckTradesForParty(partyId=ruser,
+                               direction='buyer',
+                               nettradeType='CloseOutBad'
+                               ) == 1
+    CheckTraderAcctBal(ruser, pytest.AssetID_Enacted,
+                       'General', 0)
+    CheckTraderAcctBal(ruser, pytest.AssetID_Enacted,
+                       'Margin', 0)
+    CheckPositionsForParty(ruser, openVolume=0, unrealisedPNL=0,
+                           realisedPNL=0, averageEntryPrice=0)
+    AssertMarkPrice(pytest.MarketID_Enacted, '106000')
+    assert CheckTradesForParty(partyId=traders[3],
+                               direction='seller',
+                               nettradeType='CloseOutGood'
+                               ) == 1
 
 
 # @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/3342")

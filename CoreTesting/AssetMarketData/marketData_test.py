@@ -145,7 +145,6 @@ def test_Markets(grpc_stub_trd_data):
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
         for i in range(0, len(jsons['markets'])):
-            print(jsons['markets'][i])
             assert ('id' in jsons['markets'][i])
             assert ('tradableInstrument' in
                     jsons['markets'][i])

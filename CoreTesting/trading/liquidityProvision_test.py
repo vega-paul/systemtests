@@ -181,7 +181,6 @@ async def test_OpenAuctionLP(
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
-    print(pubKey)
     DepositAsset(partyId=ruser,
                  pubKey=pubKey,
                  assetId=pytest.AssetID_Enacted,
@@ -319,9 +318,7 @@ async def test_TradeLPOrder(
         ruser, 'Bond', pytest.AssetID_Enacted,
         marketId=newMarketId) == '37000'
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    print(lp)
     lpdict = GetLPResponseData(lp)
-    print(lpdict)
     assert '' not in lpdict.get('sells')
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
            lpdict.get('status')
@@ -403,9 +400,7 @@ async def test_OpenAuctLPGFA(
     CheckMarketData(marketId=newMarketId, state='Continuous')
     # print(allevts)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    print(lp)
     lpdict = GetLPResponseData(lp)
-    print(lpdict)
     assert '' not in lpdict.get('sells')
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
            lpdict.get('status')
@@ -708,7 +703,6 @@ async def test_LPOpenAuctThenCont(
     EndOpenAuction(newMarketId, traders, openBook=True)
     time.sleep(3)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    print(lp)
     lpdict_init = GetLPResponseData(lp)
     assert '' not in lpdict_init.get('sells')
     assert '' not in lpdict_init.get('buys')
@@ -734,7 +728,6 @@ async def test_LPOpenAuctThenCont(
                      sellshape=sshape)
     time.sleep(3)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    print(lp)
     lpdict = GetLPResponseData(lp)
     assert '' not in lpdict.get('sells')
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
@@ -956,7 +949,6 @@ async def test_CeaseLPOpenAuction(
                      sellshape=None)
     EndOpenAuction(newMarketId, traders, openBook=True)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    print(lp)
     lpdict = GetLPResponseData(lp)
     assert conftest.liqProvisionDict.get('Cancelled')['Name'] in \
            lpdict.get('status')
@@ -1346,7 +1338,6 @@ async def test_IncreaseValidCommit(
     CheckMarketData(marketId=newMarketId, sstake='41000')
     CheckMarketData(marketId=newMarketId, state='Continuous')
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    print(lp)
     lpdict_init = GetLPResponseData(lp)
     CheckLPOrders(lpd=lpdict_init, status='Active')
     ProvideLiquidity(marketId=newMarketId, trader=ruser,
@@ -1356,7 +1347,6 @@ async def test_IncreaseValidCommit(
     # allevts = EBusGetAllEvents(auct_ebus)
     # # print(allevts)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
-    print(lp)
     lpdict = GetLPResponseData(lp)
     CheckLPOrders(lpd=lpdict, status='Active')
     WaitUpdatePartyAccountBal(party=ruser, accType='General',
@@ -1646,7 +1636,6 @@ async def test_MultiTraderLPSameFees(
     assert GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted) == '200000'
     lp = GetLiqProvOrders(partyId=ruser_1, marketId=newMarketId)
-    print(lp)
     lpdict = GetLPResponseData(lp)
     CheckLPOrders(lpd=lpdict, status='Active')
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
@@ -1749,7 +1738,6 @@ async def test_MultiTraderLPDiffFees(
     assert GetPartyAccountBal(
         ruser_1, 'Bond', pytest.AssetID_Enacted) == '80000'
     lp = GetLiqProvOrders(partyId=ruser_2, marketId=newMarketId)
-    print(lp)
     lpdict = GetLPResponseData(lp)
     CheckLPOrders(lpd=lpdict, status='Active')
     assert conftest.liqProvisionDict.get('Active')['Name'] in \

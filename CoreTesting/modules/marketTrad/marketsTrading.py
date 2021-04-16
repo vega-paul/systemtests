@@ -290,7 +290,6 @@ def CheckFeesForTrade(grpc_stub_trd_data):
         request = trd.TradesByOrderRequest(order_id=orderId)
         try:
             response = grpc_stub_trd_data.TradesByOrder(request)
-            print(response)
         except grpc.RpcError as e:
             assert False, str(e)
         jsons = json.loads(MessageToJson(response,

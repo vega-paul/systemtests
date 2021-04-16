@@ -1391,23 +1391,16 @@ async def test_FullyFillPosFees(grpc_stub_trd_data,
                     unrealisedPnL=order_param[21])
     time.sleep(3)
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
-    print(infrBal)
     infraFeeAccBal += 13
     assert infrBal == infraFeeAccBal, \
         "InfrafeeAcc Bal. expected: {} Got: {}".format(infraFeeAccBal, infrBal)
     liqFeeAccBal += 3171
-    print(liqFeeAccBal)
     currliqbal = GetMarketAcctBal(marketId=pytest.MrktID_Enacted,
                                   acctype='Liquidity',
                                   asset=pytest.AssetID_Enacted)
     assert currliqbal == liqFeeAccBal, \
         "LiqfeeAcc Bal. expected: {} Got: {}".format(liqFeeAccBal, currliqbal)
-    # CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
-    #                    acctype='Liquidity',
-    #                    asset=pytest.AssetID_Enacted,
-    #                    balance='0')
     new_oi = GetMarketData(pytest.MrktID_Enacted, 'openInterest')
-    print(new_oi)
     assert new_oi == oi + 38, 'OpenInterest mismatch'
 
 
@@ -2119,7 +2112,6 @@ async def test_PeggedPassiveSell(
     """
     ref = int(GetMarketData(pytest.MrktID_Enacted,
                             marketData=order_param[6]))
-    print(ref)
     expectedPrice = ref + order_param[5]
     bmkrFee = math.ceil(float(pytest.Mfee * expectedPrice * order_param[0]))
     binfraFee = math.ceil(float(pytest.Ifee * expectedPrice * order_param[0]))
