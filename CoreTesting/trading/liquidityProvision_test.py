@@ -3865,12 +3865,13 @@ async def test_CeaseCommitKeepPegged(
     assert GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted,
         marketId=newMarketId) == '0'
+
     WaitUpdatePartyAccountBal(party=ruser, accType='General',
                               assetId=pytest.AssetID_Enacted,
                               expbal=31326910)
-    WaitUpdatePartyAccountBal(party=ruser, accType='Margin',
-                              assetId=pytest.AssetID_Enacted,
-                              expbal=18673092)
+    # WaitUpdatePartyAccountBal(party=ruser, accType='Margin',
+    #                           assetId=pytest.AssetID_Enacted,
+    #                           expbal=18673092)
 
 
 @pytest.mark.parametrize(
