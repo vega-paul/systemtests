@@ -414,7 +414,7 @@ async def test_TriggerWithGTT(
     auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val'],
                            conftest.busEventTypeDict.get('Txfer')['Val']]
     auct_ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, auct_evtBusTypeList, tmout=4)
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=6)
     allevts = EBusGetAllEvents(auct_ebus)
     # print(allevts)
     a = [x for x in allevts if hasattr(x, 'auction') and
@@ -480,7 +480,7 @@ async def test_TriggerWithAmendOrder(
         grpc_stub_trd_data, auct_evtBusTypeList)
     ebus_ord = await conftest.events_bus_sub(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get('Order')['Val']],
-        tmout=6)
+        tmout=8)
     Amend_Order(market=pytest.MarketID_Enacted,
                 trader=traders[3],
                 orderId=ordId,
@@ -678,7 +678,6 @@ async def test_TriggerCloseOut(
                                ) == 1
 
 
-# @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/3342")
 @pytest.mark.asyncio
 async def test_RemainPriceMonNoBestAsk(
         grpc_stub_trd_data, Pegged_Order_Submit,
@@ -691,19 +690,12 @@ async def test_RemainPriceMonNoBestAsk(
     Remain in the Price Mon auction as no best Ask.
     """
     CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
-    # auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val'],
-    #                        conftest.busEventTypeDict.get('Txfer')['Val']]
-    # auct_ebus = await conftest.events_bus_sub(
-    #     grpc_stub_trd_data, auct_evtBusTypeList)
     Limit_Order_Submit(market=pytest.MarketID_Enacted,
                        size=25,
                        price=107900,
                        side='Buy',
                        trader=traders[2],
                        tforce='GTC')
-    # assert EBusCheckAuctionEnd(auct_ebus,
-    #                            marketId=pytest.MarketID_Enacted) is True
-    # assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 100650) is True
     time.sleep(2)
     CheckMarketData(marketId=pytest.MarketID_Enacted, state='MonitorAuction')
     Limit_Order_Submit(market=pytest.MarketID_Enacted,
@@ -714,3 +706,9 @@ async def test_RemainPriceMonNoBestAsk(
                        tforce='GTC')
     time.sleep(2)
     CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
+    Limit_Order_Submit(market=pytest.MarketID_Enacted,
+                       size=25,
+                       price=107600,
+                       side='Buy',
+                       trader=traders[1],
+                       tforce='GTC')
