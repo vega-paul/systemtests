@@ -516,10 +516,11 @@ async def test_OpenAuctLPPegged(
     CheckLPOrders(lpd=lpdict, status='Active')
 
 
+@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/3365")
 @pytest.mark.asyncio
-async def test_OpenAuctLPPeggedGTT(
+async def test_ReplenishLPExpirePeggedGTT(
         grpc_stub_trd_data, WaitUpdatePartyAccountBal,
-        DepositAsset, Pegged_Order_Submit,
+        DepositAsset, Pegged_Order_Submit, CheckMarketData,
         Limit_Order_Submit, GetTxfrBalListFromEBus,
         NewMarket, EndOpenAuction, Get_Order_ById,
         wallet_create_auth, EBusGetAllEvents,
@@ -547,16 +548,18 @@ async def test_OpenAuctLPPeggedGTT(
     liqProvDict['provider'] = ruser
     liqProvDict['commitment'] = 200000
     liqProvDict['fee'] = '0.01'
-    liqProvDict['bshape'] = [[2, 'bestBidPrice', -50],
-                             [7, 'midPrice', -50]]
-    liqProvDict['shape'] = [[13, 'bestOfferPrice', 50],
-                            [5, 'midPrice', 50]]
+    liqProvDict['bshape'] = [[2, 'bestBidPrice', -5],
+                             [7, 'midPrice', -5]]
+    liqProvDict['shape'] = [[13, 'bestOfferPrice', 5],
+                            [5, 'midPrice', 5]]
     newMarketId = await NewMarket(
         proposer=ruser, voter=traders[2],
         assetId=pytest.AssetID_Enacted, sgm=20.0,
         enactTimeOffset=20, state='Passed',
         liqProv=liqProvDict)
     EndOpenAuction(newMarketId, traders, openBook=True)
+    print(newMarketId)
+    CheckMarketData(marketId=newMarketId, state='Continuous')
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     lpdict_init = GetLPResponseData(lp)
     Pegged_Order_Submit(market=newMarketId,
@@ -565,28 +568,28 @@ async def test_OpenAuctLPPeggedGTT(
                         trader=ruser,
                         tforce='GTT',
                         pegRef='bestBidPrice',
-                        pegOffset=-50,
-                        expireInSecs=65
+                        pegOffset=-40,
+                        expireInSecs=6
                         )
     # allevts = EBusGetAllEvents(ebus)
     # print(allevts)
-    time.sleep(6)
+    time.sleep(8)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     lpdict = GetLPResponseData(lp)
     assert '' not in lpdict.get('sells')
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
            lpdict.get('status')
     assert '' not in lpdict.get('buys')
-    CheckLPOrders(lpd=lpdict_init, status='Cancelled', sides='buys')
     WaitUpdatePartyAccountBal(party=ruser, accType='General',
                               assetId=pytest.AssetID_Enacted,
-                              expbal=49608540)
+                              expbal=49642470)
     WaitUpdatePartyAccountBal(party=ruser, accType='Margin',
                               assetId=pytest.AssetID_Enacted,
-                              expbal=191460)
+                              expbal=157530)
     assert GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted,
         marketId=newMarketId) == '200000'
+    CheckLPOrders(lpd=lpdict_init, status='Active')
 
 
 @pytest.mark.asyncio
@@ -1824,6 +1827,7 @@ async def test_LargeShapesProportions(
     EndOpenAuction(newMarketId, traders)
     EndAuction(newMarketId, traders, bestBid=1000, bestAsk=1100)
     CheckMarketData(marketId=newMarketId, state='Continuous')
+    time.sleep(3)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     lpdict = GetLPResponseData(lp)
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
@@ -1916,7 +1920,7 @@ async def test_MidPriceOnlyShape(
                        trader=traders[0],
                        tforce='GTC',
                        )
-    time.sleep(4)
+    time.sleep(5)
     lp = GetLiqProvOrders(partyId=traders[2], marketId=newMarketId)
     print(lp)
     lpdict = GetLPResponseData(lp)
@@ -3866,10 +3870,10 @@ async def test_CeaseCommitKeepPegged(
     # print(allevts)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     lpdict = GetLPResponseData(lp)
-    assert '' in lpdict.get('sells')
+    assert '' not in lpdict.get('sells')
     assert conftest.liqProvisionDict.get('Cancelled')['Name'] in \
            lpdict.get('status')
-    assert '' in lpdict.get('buys')
+    assert '' not in lpdict.get('buys')
     assert GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted,
         marketId=newMarketId) == '0'
@@ -3996,7 +4000,7 @@ async def test_AmendCancelPeggedDeployLP(
                        trader=traders[1],
                        tforce='GTC',
                        )
-    time.sleep(4)
+    time.sleep(10)
     CheckMarketData(marketId=newMarketId, state='Continuous')
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     lpdict = GetLPResponseData(lp)

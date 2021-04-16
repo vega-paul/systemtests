@@ -42,7 +42,7 @@ async def createWallets_topUpAccounts(
         wallet_create_auth, Limit_Order_Submit,
         NewAsset, NewMarket, EBusCheckAuctionEnd,
         grpc_stub_trd_data, DepositAsset,
-        EndOpenAuction):
+        EndOpenAuction, EndAuction):
     global mdstream
     tradersDict = {}
     for trader in traders[:3]:
@@ -84,10 +84,10 @@ async def createWallets_topUpAccounts(
         DepositAsset(partyId=trader,
                      pubKey=pubKey,
                      assetId=pytest.AssetID_Enacted,
-                     amount=10000000)
+                     amount=99000000)
     liqProvDict = dict()
-    liqProvDict['commitment'] = 5000000
-    liqProvDict['fee'] = '0.3'
+    liqProvDict['commitment'] = 25000000
+    liqProvDict['fee'] = '0.0001'
     liqProvDict['bshape'] = [[2, 'bestBidPrice', -10],
                              ]
     liqProvDict['shape'] = [[13, 'bestOfferPrice', 10],
@@ -104,18 +104,20 @@ async def createWallets_topUpAccounts(
         assetId=pytest.AssetID_Enacted,
         liqProv=liqProvDict)
     EndOpenAuction(pytest.MrktID_Enacted, traders)
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=800,
-                       side='Sell',
-                       trader=users[1],
-                       tforce='GTC')
-    Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                       size=1,
-                       price=2600,
-                       side='Buy',
-                       trader=users[0],
-                       tforce='GTC')
+    EndAuction(pytest.MrktID_Enacted, traders,
+               bestBid=1, bestAsk=2000000)
+    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
+    #                    size=1,
+    #                    price=800,
+    #                    side='Sell',
+    #                    trader=users[1],
+    #                    tforce='GTC')
+    # Limit_Order_Submit(market=pytest.MrktID_Enacted,
+    #                    size=1,
+    #                    price=2600,
+    #                    side='Buy',
+    #                    trader=users[0],
+    #                    tforce='GTC')
     mdstream = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         conftest.mdata_sub,
@@ -237,7 +239,7 @@ async def test_ReleaseMarginOnZeroPosSubmit(
                               expbal=0)
     WaitUpdatePartyAccountBal(party=ruser, accType='General',
                               assetId=pytest.AssetID_Enacted,
-                              expbal=99575590)
+                              expbal=100011280)
     assert GetPartyPosition(trader=ruser, posFld='openVolume') == '0'
 
 
@@ -315,7 +317,7 @@ async def test_ReleaseMarginOnZeroPosAmend(
                 price=200
                 )
     EndAuction(pytest.MrktID_Enacted, traders)
-    print(conftest.walletsPubKeys[ruser])
+
     ppos = int(GetPartyPosition(trader=ruser, posFld='openVolume'))
     i = 0
     while ppos != 0:
@@ -418,12 +420,12 @@ async def test_MarginLev_PartFillGTC(grpc_stub_trd_data,
                                      CheckOrderOnStream,
                                      Limit_Order_Submit,
                                      CheckSubMarginLevels,
-                                     AssertMarkPrice, EndLiqMonAuct):
+                                     AssertMarkPrice, EndAuction):
     """
     Tests that on PartiallyFilled(Active) order
     margin is being recalculated.
     """
-    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
+    EndAuction(pytest.MrktID_Enacted, traders)
     mlevs = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         conftest.marginlevs_sub,
@@ -460,10 +462,10 @@ async def test_MarginLev_PartFillGTC(grpc_stub_trd_data,
     time.sleep(2)
     AssertMarkPrice(pytest.MrktID_Enacted, '100000')
     CheckSubMarginLevels(mlevs, asset=pytest.AssetID_Enacted,
-                         maintMargin=171052,
-                         initMargin=205262,
-                         searchLev=188157,
-                         collRelLev=239472)
+                         maintMargin=221050,
+                         initMargin=265260,
+                         searchLev=243155,
+                         collRelLev=309470)
 
 
 @pytest.mark.asyncio
@@ -476,7 +478,7 @@ async def test_RemainOne_PartFill_IOC(Market_Order_Submit,
     Tests that on PartiallyFilled IOC order
     margin is being recalculated.
     """
-    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
+    # EndLiqMonAuct(pytest.MrktID_Enacted, traders)
     mlevs = await asyncio.get_event_loop(). \
         run_in_executor(_executor,
                         conftest.marginlevs_sub,
@@ -485,7 +487,7 @@ async def test_RemainOne_PartFill_IOC(Market_Order_Submit,
                         grpc_stub_trd_data)
 
     ord_ref = Market_Order_Submit(market=pytest.MrktID_Enacted,
-                                  size=501,
+                                  size=500,
                                   side='Sell',
                                   trader=traders[6],
                                   tforce='IOC')
@@ -493,17 +495,17 @@ async def test_RemainOne_PartFill_IOC(Market_Order_Submit,
     assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
                               trader=traders[6],
                               ordRef=ord_ref,
-                              size=501,
+                              size=500,
                               status='PartiallyFilled',
-                              remaining=499,
+                              remaining=496,
                               tforce='IOC',
                               ordtype='Market') is not None
 
     CheckSubMarginLevels(mlevs, asset=pytest.AssetID_Enacted,
-                         maintMargin=399999,
-                         initMargin=479998,
-                         searchLev=439998,
-                         collRelLev=559998)
+                         maintMargin=3199997,
+                         initMargin=3839996,
+                         searchLev=3519996,
+                         collRelLev=4479995)
     # time.sleep(2)
     # assert GetPartyAccountBal(traders[6], 'Margin',
     #                           pytest.AssetID_Enacted) == '3424408'
@@ -850,18 +852,20 @@ def test_IOC_PartialFill(CheckOrderOnStream, Market_Order_Submit,
     mpriceAft = int(GetMarketData(pytest.MrktID_Enacted,
                                   marketData='markPrice'))
     assert mpriceBef != mpriceAft, "markPrice"
-    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
+
     # conftest.orders[traders[1]].append(ord_ref)
     # AssertMarkPrice(pytest.MrktID_Enacted, '100')
 
 
-def test_RejectedIOC_MarginCheckFail(CheckOrderOnStream,
+def test_RejectedIOC_MarginCheckFail(CheckMarketData, CheckOrderOnStream,
                                      Market_Order_Submit,
-                                     GetMarketData):
+                                     GetMarketData, EndAuction):
     """
     User submits IOC Market order which is Rejected
     as it fails Margin check. markPrice is not updated.
     """
+    EndAuction(pytest.MrktID_Enacted, traders)
+    CheckMarketData(marketId=pytest.MrktID_Enacted, state='Continuous')
     mpriceBef = int(GetMarketData(pytest.MrktID_Enacted,
                                   marketData='markPrice'))
     ord_ref = Market_Order_Submit(market=pytest.MrktID_Enacted,
@@ -889,7 +893,7 @@ def test_FilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
     User submits IOC Market order which is matched
     immediately. Order is immediately Filled.
     """
-    EndLiqMonAuct(pytest.MrktID_Enacted, traders)
+    # EndLiqMonAuct(pytest.MrktID_Enacted, traders)
     Limit_Order_Submit(market=pytest.MrktID_Enacted, size=5,
                        price=15000,
                        side='Buy',
@@ -912,7 +916,6 @@ def test_FilledIOCOrder(CheckOrderOnStream, Limit_Order_Submit,
     AssertMarkPrice(pytest.MrktID_Enacted, '15000')
 
 
-@pytest.mark.insuff
 @pytest.mark.asyncio
 async def test_InsuffMarginUnParkedPegged(
         Limit_Order_Submit, Pegged_Order_Submit,
@@ -977,15 +980,15 @@ async def test_InsuffMarginUnParkedPegged(
                                  pegRef='bestBidPrice',
                                  pegOffset=-1000,
                                  )
-    CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                       trader=ruser,
-                       size=150,
-                       status='Parked',
-                       ordRef=oref_1,
-                       tforce='GTC',
-                       ordtype='Limit',
-                       pegOrdRef='bestBidPrice',
-                       pegOrdOff=-1000)
+    assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
+                              trader=ruser,
+                              size=150,
+                              status='Parked',
+                              ordRef=oref_1,
+                              tforce='GTC',
+                              ordtype='Limit',
+                              pegOrdRef='bestBidPrice',
+                              pegOrdOff=-1000) is not None
     Limit_Order_Submit(market=pytest.MrktID_Enacted, size=5,
                        price=920000,
                        side='Buy',
@@ -1191,16 +1194,14 @@ async def test_MarginCheckFailOnActivePeggedOrder(
         Limit_Order_Submit, Pegged_Order_Submit,
         CheckOrderOnStream,
         GetMarketData,
-        Get_Order_ByRef,
         grpc_stub_trd_data,
-        CheckSubMarginLevels, order_param,
-        GetSubStreamAcc, Cancel_Order,
-        Verify_Order):
+        order_param,
+        EndAuction):
     """
     Trader submits both bestBid/Offer and midPrice Pegged orders.
     Orders are Rejected as the margin check fails.
     """
-
+    EndAuction(pytest.MrktID_Enacted, traders)
     ref = int(GetMarketData(pytest.MrktID_Enacted,
                             marketData=order_param[5]))
     if ref < 20:
