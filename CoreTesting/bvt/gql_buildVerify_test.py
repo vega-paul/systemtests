@@ -82,51 +82,6 @@ def test_Assets():
             assert False, 'No assets from GraphQL query'
 
 
-def test_Markets_Accounts():
-    """
-    Checks that markets graphQl schema
-    has all of the accounts.
-    """
-    query = """
-    {
-    markets
-    {
-    accounts {
-    type
-    asset {
-    id
-        infrastructureFeeAccount{
-          balance
-        }
-      }
-      balance
-    }
-    id
-    name
-  }
-    }
-    """
-
-    r = requests.post(
-        conftest.ENVS[conftest.ENV]['gql_node'], json={'query': query})
-    json_data = json.loads(r.text)
-    # print(json_data)
-    for market in json_data['data'].get('markets'):
-        if market:
-            assert 'id' in market
-            assert 'name' in market
-            for account in market['accounts']:
-                assert 'type' in account
-                assert 'asset' in account
-                assert 'id' in account['asset']
-                assert 'infrastructureFeeAccount' in account['asset']
-                assert 'balance' in account
-                assert 'FeeLiquidity' in account['type'] or \
-                       'Insurance' in account['type']
-        else:
-            assert False, 'No assets from GraphQL query'
-
-
 @pytest.mark.asyncio
 async def test_NewMarketProposeWithLP(
         wallet_create_auth, EndOpenAuction, GetLPResponseData,
@@ -172,3 +127,48 @@ async def test_NewMarketProposeWithLP(
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
            lpdict.get('status')
     assert '' not in lpdict.get('buys')
+
+
+def test_Markets_Accounts():
+    """
+    Checks that markets graphQl schema
+    has all of the accounts.
+    """
+    query = """
+    {
+    markets
+    {
+    accounts {
+    type
+    asset {
+    id
+        infrastructureFeeAccount{
+          balance
+        }
+      }
+      balance
+    }
+    id
+    name
+  }
+    }
+    """
+
+    r = requests.post(
+        conftest.ENVS[conftest.ENV]['gql_node'], json={'query': query})
+    json_data = json.loads(r.text)
+    # print(json_data)
+    for market in json_data['data'].get('markets'):
+        if market:
+            assert 'id' in market
+            assert 'name' in market
+            for account in market['accounts']:
+                assert 'type' in account
+                assert 'asset' in account
+                assert 'id' in account['asset']
+                assert 'infrastructureFeeAccount' in account['asset']
+                assert 'balance' in account
+                assert 'FeeLiquidity' in account['type'] or \
+                       'Insurance' in account['type']
+        else:
+            assert False, 'No assets from GraphQL query'
