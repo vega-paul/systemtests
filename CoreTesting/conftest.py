@@ -81,12 +81,12 @@ ENVS = {
         "walletpass": "pZYwgGfCyH6sfsrYh77GBW4TWMpJfG"
     },
     "local": {
-        "grpc_node": "127.0.0.1:3002",
-        "rest_url": "http://127.0.0.1:3003",
-        "gql_node": "http://127.0.0.1:3004/query",
+        "grpc_node": "127.0.0.1:1002",
+        "rest_url": "http://127.0.0.1:1003",
+        "gql_node": "http://127.0.0.1:1004/query",
         "walletserver": "http://127.0.0.1:1789",
         "faucetserver": "http://127.0.0.1:1790",
-        "walletpass": "Password1$"
+        "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
     }
 }
 
