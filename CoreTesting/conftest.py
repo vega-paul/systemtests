@@ -12,6 +12,7 @@ import pytest
 import time
 from pytest_reportportal import RPLogger, RPLogHandler
 import asyncio
+import os
 
 from proto import (
     governance as gov,
@@ -81,6 +82,14 @@ ENVS = {
         "walletpass": "pZYwgGfCyH6sfsrYh77GBW4TWMpJfG"
     },
     "local": {
+        "grpc_node": "127.0.0.1:3002",
+        "rest_url": "http://127.0.0.1:3003",
+        "gql_node": "http://127.0.0.1:3004/query",
+        "walletserver": "http://127.0.0.1:1789",
+        "faucetserver": "http://127.0.0.1:1790",
+        "walletpass": "Password1$"
+    },
+    "new-local": {
         "grpc_node": "127.0.0.1:1002",
         "rest_url": "http://127.0.0.1:1003",
         "gql_node": "http://127.0.0.1:1004/query",
@@ -90,7 +99,7 @@ ENVS = {
     }
 }
 
-ENV = "local"
+ENV = os.getenv("SYSTEM_TESTS_ENV", "local")
 
 walletsPubKeys = {}
 orders = {}
