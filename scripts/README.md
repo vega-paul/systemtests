@@ -16,6 +16,12 @@ This starts a Jenkins job (pipeline) which is defined in [Jenkinsfile](../Jenkin
 
 Important: you need to have Docker installed on your computer.
 
+You might need to run:
+```bash
+docker login https://docker.pkg.github.com
+```
+And use a `Personal access tokens` with `read:packages Download packages from GitHub Package Registry` permissions.
+
 Setup:
 * You need to checkout three repositories:
  - [Vega core](https://github.com/vegaprotocol/vega),
