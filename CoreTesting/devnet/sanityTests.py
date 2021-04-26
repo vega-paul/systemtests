@@ -102,7 +102,7 @@ def test_NewMarketProposal(
     r = get_proposal_by_ref(ref)
     assert r.json()['data']['proposal']['state'] == 'Open'
     pid = r.json()['data']['proposal']['id']
-    prepare_submit_vote(ref, "YES", pubKey, pid)
+    prepare_submit_vote(ref, "Yes", pubKey, pid)
     subscribe_proposals()
     time.sleep(3)
     r = get_proposal_by_ref(ref)
