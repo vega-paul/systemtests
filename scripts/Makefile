@@ -192,6 +192,7 @@ run-tests:
 	@docker run --rm -t \
 		-u "${UID}:${GID}" \
 		-e "PYTHONPATH=/workspace" \
+		-e "SYSTEM_TESTS_ENV=new-local" \
 		-v "${SYSTEM_TETS_DIR}:/workspace" \
 		-w "/workspace" \
 		--network="host" \
