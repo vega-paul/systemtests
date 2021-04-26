@@ -2,6 +2,8 @@
 
 [![Build Status](https://drone-github.ops.vega.xyz/api/badges/vegaprotocol/system-tests/status.svg)](https://drone-github.ops.vega.xyz/vegaprotocol/system-tests)
 
+To run tests locally using dockerised-vega please read [this](scripts/README.md).
+
 Requirements for testing using gRPC:
 * `python3`
 * `pytest`
