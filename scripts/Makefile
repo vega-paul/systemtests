@@ -18,7 +18,6 @@ GID=$(shell id -g)
 DOCKER_GOCACHE ?= "${SYSTEM_TETS_DIR}/go/cache"
 export GOPATH ?= "${GOROOT}"
 
-export GOPRIVATE=code.vegaprotocol.io/quant
 export GO111MODULE=on
 
 # Input arguments
@@ -82,13 +81,6 @@ prepare-go-dirs:
 	@mkdir -p "${GOPATH}/pkg"
 	@echo "Prepare Go directories: End"
 
-.PHONY: prepare-go-get-quant
-prepare-go-get-quant:
-	@echo "Install quant dependency: Start"
-	# fetch it outside of docker
-	@go get -u code.vegaprotocol.io/quant@v0.2.0
-	@echo "Install quant dependency: End"
-
 
 .PHONY: prepare-test-docker-image
 prepare-test-docker-image:
@@ -99,11 +91,11 @@ prepare-test-docker-image:
 		"${SYSTEM_TETS_DIR}"
 	@echo "Build test docker image: End"
 
+
 .PHONY: prepare
 prepare: check \
 		 prepare-docker-pull \
 		 prepare-go-dirs \
-		 prepare-go-get-quant \
 		 prepare-test-docker-image
 
 
@@ -186,6 +178,7 @@ stop-dockerised-vega:
 		stop
 	@echo "Stop dockerised-vega: End"
 
+
 .PHONY: run-tests
 run-tests:
 	@echo "Run tests: Start"
@@ -206,6 +199,7 @@ run-tests:
 				"${TEST_DIRECTORY}"
 	@echo "See the detailed results in: ${SYSTEM_TETS_DIR}/build/test-reports/system-test-results.xml"
 	@echo "Run tests: End"
+
 
 start: start-dockerised-vega
 test: run-tests

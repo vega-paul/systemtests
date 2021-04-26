@@ -2,7 +2,6 @@ pipeline {
     agent any
 
     environment {
-        GO_QUANT_MODULE_VERSION = "v0.2.0"
         // reuse these directories between builds
         GOPATH                  = "${HOME}/persistent/dockerised-system-tests/go"
         DOCKER_GOCACHE          = "${GOPATH}/cache"
@@ -21,17 +20,6 @@ pipeline {
                 }
                 dir('system-tests') {
                     git branch: "${SYSTEM_TESTS_BRANCH}", credentialsId: 'vega-ci-bot', url: 'git@github.com:vegaprotocol/system-tests.git'
-                }
-                dir('quant') {
-                    checkout([
-                        $class: 'GitSCM',
-                        branches: [[name: "refs/tags/${GO_QUANT_MODULE_VERSION}"]],
-                        userRemoteConfigs: [[
-                            credentialsId: 'vega-ci-bot',
-                            url: 'git@github.com:vegaprotocol/quant.git'
-                        ]],
-                        depth: 1
-                    ])
                 }
                 dir('system-tests/scripts') {
                     sh label: 'Check setup', script: '''
@@ -73,10 +61,6 @@ pipeline {
                         make prepare-go-dirs
                     '''
                 }
-                sh label: 'Move quant dependency into Go location', script: '''
-                    mkdir -p "${GOPATH}/pkg/mod/code.vegaprotocol.io/quant@${GO_QUANT_MODULE_VERSION}"
-                    rsync -avc --delete --exclude ".git" ./quant/ /var/lib/jenkins/persistent/dockerised-system-tests/go/pkg/mod/code.vegaprotocol.io/quant${GO_QUANT_MODULE_VERSION}/
-                '''
             }
         }
 
