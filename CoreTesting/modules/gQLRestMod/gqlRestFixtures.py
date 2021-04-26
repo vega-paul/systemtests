@@ -149,26 +149,31 @@ def get_proposal_by_ref():
     def _get_proposal_by_ref(ref):
         query = '''
            query {
-                 proposal (reference: "%s")
-                 {
-                   yesVotes {
-                     party{
-                       id
+               proposal (reference: "%s") {
+                  votes {
+                     yes {
+                        votes {
+                           party {
+                             id
+                           }
+                           datetime
+                        }
                      }
-                     datetime
-                   }
-                   noVotes {
-                     party{
-                       id
+                     no {
+                        votes {
+                           party {
+                             id
+                           }
+                           datetime
+                        }
                      }
-                     datetime
-                   }
-                   datetime
-                   state
-                   id
-                   rejectionReason
-                 }
+                  }
+                  datetime
+                  state
+                  id
+                  rejectionReason
                }
+           }
            '''
         send_qry = query % ref
         r = requests.post(
