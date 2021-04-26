@@ -2,7 +2,7 @@
 
 SHELL := /usr/bin/env bash
 
-VEGACORE := $(GOPATH)/src/code.vegaprotocol.io/vega
+VEGACORE ?= $(GOPATH)/src/code.vegaprotocol.io/vega
 VENV := /tmp/venv-python-api-client
 
 .PHONY: default
