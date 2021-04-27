@@ -26,7 +26,7 @@ Drone CI for the `system-tests` repo:
 * Run `flake8` and a markdown spell-checker.
 * Build a docker container image and push it to https://github.com/vegaprotocol/system-tests/packages.
 
-Drone CI for the `vega` (formerly `trading-core`) repo:
+Drone CI for the `Vega` (formerly `trading-core`) repo:
 
 * Build the app (in `cmd/vega/vega`).
 * (Run many tests.)
