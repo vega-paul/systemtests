@@ -88,7 +88,7 @@ TEST_FUNCTION="test_IncreaseInvalidCommitRejected or test_IncreaseValidCommit" m
 
 ### Rebuild proto files only
 
-You don't have to `make rebuild` (which rebuilds vega core and proto files). You can run `make build-test-proto`, which will rebuild only proto files for your tests to use.
+You don't have to `make rebuild` (which rebuilds Vega core and proto files). You can run `make build-test-proto`, which will rebuild only proto files for your tests to use.
 
 ### Default test directory
 
