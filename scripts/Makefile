@@ -24,8 +24,12 @@ export GO111MODULE=on
 VALIDATOR_NODE_COUNT ?= 1
 NON_VALIDATOR_NODE_COUNT ?= 0
 DOCKERISED_VEGA_NAME ?= "system-tests"
-TEST_FUNCTION_NAME ?= ""
-TEST_DIRECTORY ?= "CoreTesting/bvt"
+ifdef TEST_FUNCTION
+	TEST_DIRECTORY ?= "CoreTesting"
+else
+	TEST_FUNCTION = ""
+	TEST_DIRECTORY ?= "CoreTesting/bvt"
+endif
 
 .PHONY: default
 default: check
@@ -44,7 +48,7 @@ check:
 	@echo "VALIDATOR_NODE_COUNT=${VALIDATOR_NODE_COUNT}"
 	@echo "NON_VALIDATOR_NODE_COUNT=${NON_VALIDATOR_NODE_COUNT}"
 	@echo "DOCKERISED_VEGA_NAME=${DOCKERISED_VEGA_NAME}"
-	@echo "TEST_FUNCTION_NAME=${TEST_FUNCTION_NAME}"
+	@echo "TEST_FUNCTION=${TEST_FUNCTION}"
 	@echo "TEST_DIRECTORY=${TEST_DIRECTORY}"
 	@echo "UID=${UID}"
 	@echo "GID=${GID}"
@@ -195,7 +199,7 @@ run-tests:
 				--instafail \
 				--dist loadfile \
 				--junitxml /workspace/build/test-reports/system-test-results.xml \
-				-k "${TEST_FUNCTION_NAME}" \
+				-k "${TEST_FUNCTION}" \
 				"${TEST_DIRECTORY}"
 	@echo "See the detailed results in: ${SYSTEM_TETS_DIR}/build/test-reports/system-test-results.xml"
 	@echo "Run tests: End"

@@ -57,7 +57,7 @@ make rebuild
 make start
 
 # Test - you can repeat this step
-export TEST_FUNCTION_NAME=""
+export TEST_FUNCTION=""
 export TEST_DIRECTORY="CoreTesting/bvt"
 make test
 
@@ -74,3 +74,22 @@ make start
 ```
 
 Explore [Makefile](Makefile) to see more configuration options.
+
+## Useful tips
+
+### Run multiple tests by name
+
+The `TEST_FUNCTION` environment variable is passed to `pytest` as `-k` argument and as which support its `matching` engine, which support these keywords: `and`, `or`, `not` and parentheses. Read more in [official docs](https://docs.pytest.org/en/stable/example/markers.html#using-k-expr-to-select-tests-based-on-their-name).
+
+Example:
+```bash
+TEST_FUNCTION="test_IncreaseInvalidCommitRejected or test_IncreaseValidCommit" make test
+```
+
+### Rebuild proto files only
+
+You don't have to `make rebuild` (which rebuilds vega core and proto files). You can run `make build-test-proto`, which will rebuild only proto files for your tests to use.
+
+### Default test directory
+
+By default `TEST_DIRECTORY` is set to `CoreTesting/bvt`. But if you specify `TEST_FUNCTION`, the default directory changes to `CoreTesting`. Note that you can use both `TEST_FUNCTION` and `TEST_DIRECTORY` at the same time; only tests matching both conditions will be run.
