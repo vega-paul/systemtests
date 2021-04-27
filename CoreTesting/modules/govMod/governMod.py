@@ -663,12 +663,12 @@ def Vote_Proposal_Chain_Submission(grpc_stub_trd,
             voteVal = conftest.proposalVoteDict.get('No')['Val']
         else:
             voteVal = conftest.proposalVoteDict.get('Unspecified')['Val']
-        request = trd.PrepareVoteRequest(vote=gov.Vote(
-            value=voteVal,
-            party_id=conftest.walletsPubKeys[trader],
-            proposal_id=propID))
+        request = trd.PrepareVoteSubmissionRequest(
+            submission=gov.VoteSubmission(
+                value=voteVal,
+                proposal_id=propID))
         # print(request)
-        response = grpc_stub_trd.PrepareVote(request)
+        response = grpc_stub_trd.PrepareVoteSubmission(request)
         # print(response)
         wallet_sign_submit_tnx(trader, response)
         # time.sleep(3)
