@@ -1344,19 +1344,18 @@ async def test_IncreaseValidCommit(
                      commitment=25500, fee='0.03', buyshape=bshape,
                      sellshape=sshape, ref="lp2")
 
-    # allevts = EBusGetAllEvents(auct_ebus)
-    # # print(allevts)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     lpdict = GetLPResponseData(lp)
     CheckLPOrders(lpd=lpdict, status='Active')
-    # WaitUpdatePartyAccountBal(party=ruser, accType='General',
-    #                           assetId=pytest.AssetID_Enacted,
-    #                           expbal=89952688)
+    WaitUpdatePartyAccountBal(party=ruser, accType='Bond',
+                              assetId=pytest.AssetID_Enacted,
+                              expbal=25500)
     # WaitUpdatePartyAccountBal(party=ruser, accType='Margin',
     #                           assetId=pytest.AssetID_Enacted,
     #                           expbal=21812)
     assert conftest.liqProvisionDict.get('Active')['Name'] in \
            lpdict.get('status')
+
     assert GetPartyAccountBal(
         ruser, 'Bond', pytest.AssetID_Enacted) == '25500'
     CheckMarketData(marketId=newMarketId, sstake='51500')
