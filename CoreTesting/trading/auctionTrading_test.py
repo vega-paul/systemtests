@@ -5,7 +5,7 @@ import math
 from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest
 from proto import (
-    events_pb2 as events
+    events
 )
 
 _executor = ThreadPoolExecutor(2)
