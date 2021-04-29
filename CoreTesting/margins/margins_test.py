@@ -1301,7 +1301,7 @@ def test_NoMarginOnParkedPeggedOrder(
                               pytest.AssetID_Enacted) == '0'
 
 
-#@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2878")
+@pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2878")
 @pytest.mark.asyncio
 async def test_PosCloseNoCollateral(
         wallet_create_auth, grpc_stub_trd_data,

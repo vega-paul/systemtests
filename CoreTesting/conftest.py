@@ -621,14 +621,16 @@ busEventTypeDict = {
         'Name': events.events.BusEventType.Name(
             events.events.BUS_EVENT_TYPE_MARKET_UPDATED
         )},
-    'MarketData': {'Val': events.events.BusEventType.BUS_EVENT_TYPE_MARKET_DATA,
-                   'Name': events.events.BusEventType.Name(
-                       events.events.BUS_EVENT_TYPE_MARKET_DATA
-                   )},
-    'MarginLevs': {'Val': events.events.BusEventType.BUS_EVENT_TYPE_MARGIN_LEVELS,
-                   'Name': events.events.BusEventType.Name(
-                       events.events.BUS_EVENT_TYPE_MARGIN_LEVELS
-                   )},
+    'MarketData': {
+        'Val': events.events.BusEventType.BUS_EVENT_TYPE_MARKET_DATA,
+        'Name': events.events.BusEventType.Name(
+            events.events.BUS_EVENT_TYPE_MARKET_DATA
+        )},
+    'MarginLevs': {
+        'Val': events.events.BusEventType.BUS_EVENT_TYPE_MARGIN_LEVELS,
+        'Name': events.events.BusEventType.Name(
+            events.events.BUS_EVENT_TYPE_MARGIN_LEVELS
+        )},
     'PositionRes': {
         'Val':
             events.events.BusEventType.BUS_EVENT_TYPE_POSITION_RESOLUTION,
@@ -669,10 +671,11 @@ busEventTypeDict = {
               'Name': events.events.BusEventType.Name(
                   events.events.BUS_EVENT_TYPE_TRADE
               )},
-    'Txfer': {'Val': events.events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
-              'Name': events.events.BusEventType.Name(
-                  events.events.BUS_EVENT_TYPE_TRANSFER_RESPONSES
-              )},
+    'Txfer': {
+        'Val': events.events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
+        'Name': events.events.BusEventType.Name(
+            events.events.BUS_EVENT_TYPE_TRANSFER_RESPONSES
+        )},
     'Order': {'Val': events.events.BusEventType.BUS_EVENT_TYPE_ORDER,
               'Name': events.events.BusEventType.Name(
                   events.events.BUS_EVENT_TYPE_ORDER
