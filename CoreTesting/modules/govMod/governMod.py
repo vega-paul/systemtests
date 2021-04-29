@@ -318,51 +318,51 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
                 tick_size=str(tickSize))
         else:
             trdm = None
-        request = trd.PrepareProposalRequest(
-            party_id=pubKey,
-            proposal=gov.ProposalTerms(
-                closing_timestamp=calendar.timegm(
-                    time.gmtime()) + closeTimeOffSec,
-                enactment_timestamp=calendar.timegm(
-                    time.gmtime()) + enactTimeOffSec,
-                validation_timestamp=calendar.timegm(
-                    time.gmtime()) + validTimeOffSec,
-                new_market=gov.NewMarket(
-                    changes=gov.NewMarketConfiguration(
-                        instrument=gov.InstrumentConfiguration(
-                            code=ins_code,  # 'CRYPTO:GBPUSD/AUG20',
-                            name=ins_name,
-                            # ins_name,  # 'Aug 2020 GBP vs USD future',
-                            # baseName=ins_base,  # 'GBP',
-                            # 'USD',
-                            future=fut),  # 'VUSD',
-                        log_normal=mrkt.LogNormalRiskModel(
-                            risk_aversion_parameter=rmod_ravp,
-                            # 0.01,
-                            tau=rmod_tau,
-                            # 0.00011407711613050422,
-                            params=mrkt.LogNormalModelParams(
-                                r=rmodp_r,  # 0.016,
-                                sigma=rmodp_sgm,  # 0.09,
-                                mu=rmodp_mu)),  # 0.1
-                        decimal_places=dec,  # 5,
-                        metadata=tags,
-                        continuous=trdm,
-                        price_monitoring_parameters=pmParams
-                    ),
-                    liquidity_commitment=gov.NewMarketCommitment(
-                        commitment_amount=cmt_amnt,
-                        fee=lpfee,
-                        sells=LiqProOrderShapes(lp_sells),
-                        buys=LiqProOrderShapes(lp_buys),
-                        reference=ref
+        request = trd.PrepareProposalSubmissionRequest(
+            submission=gov.ProposalSubmission(
+                terms=gov.ProposalTerms(
+                    closing_timestamp=calendar.timegm(
+                        time.gmtime()) + closeTimeOffSec,
+                    enactment_timestamp=calendar.timegm(
+                        time.gmtime()) + enactTimeOffSec,
+                    validation_timestamp=calendar.timegm(
+                        time.gmtime()) + validTimeOffSec,
+                    new_market=gov.NewMarket(
+                        changes=gov.NewMarketConfiguration(
+                            instrument=gov.InstrumentConfiguration(
+                                code=ins_code,  # 'CRYPTO:GBPUSD/AUG20',
+                                name=ins_name,
+                                # ins_name,  # 'Aug 2020 GBP vs USD future',
+                                # baseName=ins_base,  # 'GBP',
+                                # 'USD',
+                                future=fut),  # 'VUSD',
+                            log_normal=mrkt.LogNormalRiskModel(
+                                risk_aversion_parameter=rmod_ravp,
+                                # 0.01,
+                                tau=rmod_tau,
+                                # 0.00011407711613050422,
+                                params=mrkt.LogNormalModelParams(
+                                    r=rmodp_r,  # 0.016,
+                                    sigma=rmodp_sgm,  # 0.09,
+                                    mu=rmodp_mu)),  # 0.1
+                            decimal_places=dec,  # 5,
+                            metadata=tags,
+                            continuous=trdm,
+                            price_monitoring_parameters=pmParams
+                        ),
+                        liquidity_commitment=gov.NewMarketCommitment(
+                            commitment_amount=cmt_amnt,
+                            fee=lpfee,
+                            sells=LiqProOrderShapes(lp_sells),
+                            buys=LiqProOrderShapes(lp_buys),
+                            reference=ref
                     )
 
-                )))
+                ))))
         if ref:
-            request.reference = ref
+            request.submission.reference = ref
         try:
-            response = grpc_stub_trd.PrepareProposal(request)
+            response = grpc_stub_trd.PrepareProposalSubmission(request)
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True))
             assert jsons['blob'] != ''
@@ -971,28 +971,28 @@ def NewBuiltInAsset_Proposal_Chain_Submission(grpc_stub_trd,
         else:
             pubKey = conftest.walletsPubKeys[trader]
 
-        request = trd.PrepareProposalRequest(
-            party_id=pubKey,
-            proposal=gov.ProposalTerms(
-                closing_timestamp=calendar.timegm(
-                    time.gmtime()) + closeTimeOffSec,
-                enactment_timestamp=calendar.timegm(
-                    time.gmtime()) + enactTimeOffSec,
-                validation_timestamp=calendar.timegm(
-                    time.gmtime()) + validTimeOffSec,
-                new_asset=gov.NewAsset(
-                    changes=assets.AssetSource(
-                        builtin_asset=assets.BuiltinAsset(
-                            name=name,
-                            symbol=sym,
-                            total_supply=totalSupply,
-                            decimals=decimals,
-                            max_faucet_amount_mint=str(maxDeposit)))
+        request = trd.PrepareProposalSubmissionRequest(
+            submission = gov.ProposalSubmission(
+                terms=gov.ProposalTerms(
+                    closing_timestamp=calendar.timegm(
+                        time.gmtime()) + closeTimeOffSec,
+                    enactment_timestamp=calendar.timegm(
+                        time.gmtime()) + enactTimeOffSec,
+                    validation_timestamp=calendar.timegm(
+                        time.gmtime()) + validTimeOffSec,
+                    new_asset=gov.NewAsset(
+                        changes=assets.AssetSource(
+                            builtin_asset=assets.BuiltinAsset(
+                                name=name,
+                                symbol=sym,
+                                total_supply=totalSupply,
+                                decimals=decimals,
+                                max_faucet_amount_mint=str(maxDeposit)))
 
-                )))
+                ))))
         if ref:
-            request.reference = ref
-        response = grpc_stub_trd.PrepareProposal(request)
+            request.submission.reference = ref
+        response = grpc_stub_trd.PrepareProposalSubmission(request)
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True))
         assert jsons['blob'] != ''
