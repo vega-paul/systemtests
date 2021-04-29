@@ -8,6 +8,7 @@ from . import (
     api,
     tm,
     oracles,
+    events,
 {%- for i in imports %}
     {{ i }},
 {%- endfor %}
@@ -17,6 +18,7 @@ __all__ = [
     "api",
     "tm",
     "oracles",
+    "events",
 {%- for a in all_list %}
     "{{ a }}",
 {%- endfor %}

@@ -15,7 +15,7 @@ from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest, exceptionHandler
 from proto.api import trading as trd
 from proto import (
-    events_pb2 as events
+    events
 )
 
 

@@ -6,7 +6,7 @@ from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
 from CoreTesting import conftest, exceptionHandler
 import time
-from proto import events_pb2 as events, vega_pb2
+from proto import events, vega_pb2
 from proto.api import (
     trading as trd
 )

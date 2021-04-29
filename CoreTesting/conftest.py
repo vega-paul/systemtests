@@ -17,9 +17,9 @@ import os
 from proto import (
     governance as gov,
     vega as vega_pb2,
-    events_pb2 as events,
     markets_pb2 as markets,
-    oracles
+    oracles,
+    events
 )
 from proto.api import (
     trading as trd,
@@ -595,110 +595,110 @@ proposalErrDict = {
 
 busEventTypeDict = {
     'Unspecified': {
-        'Val': events.BusEventType.BUS_EVENT_TYPE_UNSPECIFIED,
-        'Name': events.BusEventType.Name(
-            events.BUS_EVENT_TYPE_UNSPECIFIED
+        'Val': events.events.BusEventType.BUS_EVENT_TYPE_UNSPECIFIED,
+        'Name': events.events.BusEventType.Name(
+            events.events.BUS_EVENT_TYPE_UNSPECIFIED
         )},
-    'All': {'Val': events.BusEventType.BUS_EVENT_TYPE_ALL,
-            'Name': events.BusEventType.Name(
-                events.BUS_EVENT_TYPE_ALL
+    'All': {'Val': events.events.BusEventType.BUS_EVENT_TYPE_ALL,
+            'Name': events.events.BusEventType.Name(
+                events.events.BUS_EVENT_TYPE_ALL
             )},
-    'Auction': {'Val': events.BusEventType.BUS_EVENT_TYPE_AUCTION,
-                'Name': events.BusEventType.Name(
-                    events.BUS_EVENT_TYPE_AUCTION
+    'Auction': {'Val': events.events.BusEventType.BUS_EVENT_TYPE_AUCTION,
+                'Name': events.events.BusEventType.Name(
+                    events.events.BUS_EVENT_TYPE_AUCTION
                 )},
-    'Account': {'Val': events.BusEventType.BUS_EVENT_TYPE_ACCOUNT,
-                'Name': events.BusEventType.Name(
-                    events.BUS_EVENT_TYPE_ACCOUNT
+    'Account': {'Val': events.events.BusEventType.BUS_EVENT_TYPE_ACCOUNT,
+                'Name': events.events.BusEventType.Name(
+                    events.events.BUS_EVENT_TYPE_ACCOUNT
                 )},
     'MarketCreated': {
-        'Val': events.BusEventType.BUS_EVENT_TYPE_MARKET_CREATED,
-        'Name': events.BusEventType.Name(
-            events.BUS_EVENT_TYPE_MARKET_CREATED
+        'Val': events.events.BusEventType.BUS_EVENT_TYPE_MARKET_CREATED,
+        'Name': events.events.BusEventType.Name(
+            events.events.BUS_EVENT_TYPE_MARKET_CREATED
         )},
     'MarketUpdated': {
-        'Val': events.BusEventType.BUS_EVENT_TYPE_MARKET_UPDATED,
-        'Name': events.BusEventType.Name(
-            events.BUS_EVENT_TYPE_MARKET_UPDATED
+        'Val': events.events.BusEventType.BUS_EVENT_TYPE_MARKET_UPDATED,
+        'Name': events.events.BusEventType.Name(
+            events.events.BUS_EVENT_TYPE_MARKET_UPDATED
         )},
-    'MarketData': {'Val': events.BusEventType.BUS_EVENT_TYPE_MARKET_DATA,
-                   'Name': events.BusEventType.Name(
-                       events.BUS_EVENT_TYPE_MARKET_DATA
+    'MarketData': {'Val': events.events.BusEventType.BUS_EVENT_TYPE_MARKET_DATA,
+                   'Name': events.events.BusEventType.Name(
+                       events.events.BUS_EVENT_TYPE_MARKET_DATA
                    )},
-    'MarginLevs': {'Val': events.BusEventType.BUS_EVENT_TYPE_MARGIN_LEVELS,
-                   'Name': events.BusEventType.Name(
-                       events.BUS_EVENT_TYPE_MARGIN_LEVELS
+    'MarginLevs': {'Val': events.events.BusEventType.BUS_EVENT_TYPE_MARGIN_LEVELS,
+                   'Name': events.events.BusEventType.Name(
+                       events.events.BUS_EVENT_TYPE_MARGIN_LEVELS
                    )},
     'PositionRes': {
         'Val':
-            events.BusEventType.BUS_EVENT_TYPE_POSITION_RESOLUTION,
-        'Name': events.BusEventType.Name(
-            events.BUS_EVENT_TYPE_POSITION_RESOLUTION
+            events.events.BusEventType.BUS_EVENT_TYPE_POSITION_RESOLUTION,
+        'Name': events.events.BusEventType.Name(
+            events.events.BUS_EVENT_TYPE_POSITION_RESOLUTION
         )},
     'PositionSettle': {
         'Val':
-            events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
-        'Name': events.BusEventType.Name(
-            events.BUS_EVENT_TYPE_SETTLE_POSITION
+            events.events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
+        'Name': events.events.BusEventType.Name(
+            events.events.BUS_EVENT_TYPE_SETTLE_POSITION
         )},
     'Proposal': {
         'Val':
-            events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
-        'Name': events.BusEventType.Name(
-            events.BUS_EVENT_TYPE_PROPOSAL
+            events.events.BusEventType.BUS_EVENT_TYPE_PROPOSAL,
+        'Name': events.events.BusEventType.Name(
+            events.events.BUS_EVENT_TYPE_PROPOSAL
         )},
     'Vote': {
         'Val':
-            events.BusEventType.BUS_EVENT_TYPE_VOTE,
-        'Name': events.BusEventType.Name(
-            events.BUS_EVENT_TYPE_VOTE
+            events.events.BusEventType.BUS_EVENT_TYPE_VOTE,
+        'Name': events.events.BusEventType.Name(
+            events.events.BUS_EVENT_TYPE_VOTE
         )},
     'TxError': {
         'Val':
-            events.BusEventType.BUS_EVENT_TYPE_TX_ERROR,
-        'Name': events.BusEventType.Name(
-            events.BUS_EVENT_TYPE_TX_ERROR
+            events.events.BusEventType.BUS_EVENT_TYPE_TX_ERROR,
+        'Name': events.events.BusEventType.Name(
+            events.events.BUS_EVENT_TYPE_TX_ERROR
         )},
     'Distressed': {
         'Val':
-            events.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED,
-        'Name': events.BusEventType.Name(
-            events.BUS_EVENT_TYPE_SETTLE_DISTRESSED
+            events.events.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED,
+        'Name': events.events.BusEventType.Name(
+            events.events.BUS_EVENT_TYPE_SETTLE_DISTRESSED
         )},
-    'Trade': {'Val': events.BusEventType.BUS_EVENT_TYPE_TRADE,
-              'Name': events.BusEventType.Name(
-                  events.BUS_EVENT_TYPE_TRADE
+    'Trade': {'Val': events.events.BusEventType.BUS_EVENT_TYPE_TRADE,
+              'Name': events.events.BusEventType.Name(
+                  events.events.BUS_EVENT_TYPE_TRADE
               )},
-    'Txfer': {'Val': events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
-              'Name': events.BusEventType.Name(
-                  events.BUS_EVENT_TYPE_TRANSFER_RESPONSES
+    'Txfer': {'Val': events.events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
+              'Name': events.events.BusEventType.Name(
+                  events.events.BUS_EVENT_TYPE_TRANSFER_RESPONSES
               )},
-    'Order': {'Val': events.BusEventType.BUS_EVENT_TYPE_ORDER,
-              'Name': events.BusEventType.Name(
-                  events.BUS_EVENT_TYPE_ORDER
+    'Order': {'Val': events.events.BusEventType.BUS_EVENT_TYPE_ORDER,
+              'Name': events.events.BusEventType.Name(
+                  events.events.BUS_EVENT_TYPE_ORDER
               )},
     'LiqProvision': {
-        'Val': events.BusEventType.BUS_EVENT_TYPE_LIQUIDITY_PROVISION,
-        'Name': events.BusEventType.Name(
-            events.BUS_EVENT_TYPE_LIQUIDITY_PROVISION
+        'Val': events.events.BusEventType.BUS_EVENT_TYPE_LIQUIDITY_PROVISION,
+        'Name': events.events.BusEventType.Name(
+            events.events.BUS_EVENT_TYPE_LIQUIDITY_PROVISION
         )},
     'RiskFactor': {
-        'Val': events.BusEventType.BUS_EVENT_TYPE_RISK_FACTOR,
-        'Name': events.BusEventType.Name(
-            events.BUS_EVENT_TYPE_RISK_FACTOR
+        'Val': events.events.BusEventType.BUS_EVENT_TYPE_RISK_FACTOR,
+        'Name': events.events.BusEventType.Name(
+            events.events.BUS_EVENT_TYPE_RISK_FACTOR
         )},
-    'Deposit': {'Val': events.BusEventType.BUS_EVENT_TYPE_DEPOSIT,
-                'Name': events.BusEventType.Name(
-                    events.BUS_EVENT_TYPE_DEPOSIT
+    'Deposit': {'Val': events.events.BusEventType.BUS_EVENT_TYPE_DEPOSIT,
+                'Name': events.events.BusEventType.Name(
+                    events.events.BUS_EVENT_TYPE_DEPOSIT
                 )},
-    'Withdrawal': {'Val': events.BusEventType.BUS_EVENT_TYPE_WITHDRAWAL,
-                   'Name': events.BusEventType.Name(
-                       events.BUS_EVENT_TYPE_WITHDRAWAL
+    'Withdrawal': {'Val': events.events.BusEventType.BUS_EVENT_TYPE_WITHDRAWAL,
+                   'Name': events.events.BusEventType.Name(
+                       events.events.BUS_EVENT_TYPE_WITHDRAWAL
                    )},
     'NetworkParam': {
-        'Val': events.BusEventType.BUS_EVENT_TYPE_NETWORK_PARAMETER,
-        'Name': events.BusEventType.Name(
-            events.BUS_EVENT_TYPE_NETWORK_PARAMETER
+        'Val': events.events.BusEventType.BUS_EVENT_TYPE_NETWORK_PARAMETER,
+        'Name': events.events.BusEventType.Name(
+            events.events.BUS_EVENT_TYPE_NETWORK_PARAMETER
         )}
 }
 
