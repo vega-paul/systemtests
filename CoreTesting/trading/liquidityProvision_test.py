@@ -2634,7 +2634,7 @@ async def test_CloseOutLPWithLimitTrades(
     )
     EndOpenAuction(marketId, traders)
     EndAuction(marketId, traders)
-    time.sleep(3)
+    time.sleep(20)
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=25)
     CheckMarketData(marketId=marketId, state="Continuous")
     Limit_Order_Submit(
@@ -3471,7 +3471,7 @@ async def test_FullProbTradingShape(
         tforce="GTC",
     )
     # EBusGetAllEvents(ebus)
-    time.sleep(5)
+    time.sleep(20)
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     lpdict = GetLPResponseData(lp)
     assert "" not in lpdict.get("sells")
@@ -4315,7 +4315,7 @@ async def test_CeaseCommitKeepPegged(
         buyshape=None,
         sellshape=None,
     )
-    time.sleep(5)
+    time.sleep(15)
     CheckMarketData(marketId=newMarketId, state="Continuous")
     # allevts = EBusGetAllEvents(ebus)
     # print(allevts)
@@ -4464,7 +4464,7 @@ async def test_AmendCancelPeggedDeployLP(
         trader=traders[1],
         tforce="GTC",
     )
-    time.sleep(10)
+    time.sleep(20)
     CheckMarketData(marketId=newMarketId, state="Continuous")
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     lpdict = GetLPResponseData(lp)
@@ -4586,7 +4586,7 @@ async def test_MarketOrderFromLP(
         trader=traders[1],
         tforce="GTC",
     )
-    time.sleep(15)
+    time.sleep(20)
     CheckMarketData(marketId=newMarketId, state="Continuous")
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     lpdict = GetLPResponseData(lp)
