@@ -234,8 +234,6 @@ def Cancel_Order(grpc_stub_trd, wallet_sign_submit_tnx):
             ))
         if market:
             request.cancellation.market_id = market
-        if trader:
-            request.cancellation.party_id = conftest.walletsPubKeys[trader]
         if orderId:
             request.cancellation.order_id = orderId
         response = grpc_stub_trd.PrepareCancelOrder(request)
@@ -257,13 +255,6 @@ def Exception_Order_Cancellation(grpc_stub_trd):
             ))
         if market:
             request.cancellation.market_id = market
-        if trader:
-            if trader not in conftest.walletsPubKeys:
-                request.cancellation.party_id = \
-                    binascii.hexlify(os.urandom(32)).decode('utf-8')
-                # binascii.b2a_hex(os.urandom(64))
-            else:
-                request.cancellation.party_id = conftest.walletsPubKeys[trader]
         if orderId:
             request.cancellation.order_id = orderId
         with pytest.raises(ValueError) as e_info:
