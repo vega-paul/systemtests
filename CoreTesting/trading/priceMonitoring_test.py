@@ -424,75 +424,6 @@ async def test_TriggerWithLowerBounds(
     CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
 
 
-# will break once this PR is implemented
-@pytest.mark.alert(reason="https://github.com/vegaprotocol/vega/issues/3357")
-@pytest.mark.asyncio
-async def test_TriggerWithGFN(
-    grpc_stub_trd_data,
-    Pegged_Order_Submit,
-    CheckOrderOnStream,
-    EBusCheckAuctionEnd,
-    Limit_Order_Submit,
-    WaitMarkPriceUpdate,
-    GetMarkPrice,
-    EBusGetAllEvents,
-    CheckMarketData,
-    GetMarketData,
-):
-    """
-    Auction is extended as the new trigger has been hit
-    using GFN Order.
-    """
-    # mdata = GetMarketData(pytest.MarketID_Enacted)
-    # print(mdata)
-    Limit_Order_Submit(
-        market=pytest.MarketID_Enacted,
-        size=1,
-        side="Sell",
-        price=100808,
-        trader=traders[1],
-        tforce="GFN",
-    )
-    Limit_Order_Submit(
-        market=pytest.MarketID_Enacted,
-        size=1,
-        side="Buy",
-        price=100808,
-        trader=traders[0],
-        tforce="GTC",
-    )
-    auct_evtBusTypeList = [
-        conftest.busEventTypeDict.get("Auction")["Val"],
-        conftest.busEventTypeDict.get("Txfer")["Val"],
-    ]
-    auct_ebus = await conftest.events_bus_sub(grpc_stub_trd_data, auct_evtBusTypeList)
-    # allevts = EBusGetAllEvents(auct_ebus)
-    # a = [x for x in allevts if hasattr(x, "auction") and
-    #      x.auction.marketID == pytest.MarketID_Enacted
-    #      and x.auction.trigger == conftest.auctionTriggerDict.get("Price")]
-    # assert len(a) > 0
-    Limit_Order_Submit(
-        market=pytest.MarketID_Enacted,
-        size=1,
-        side="Sell",
-        price=99555,
-        trader=traders[1],
-        tforce="GFA",
-    )
-    Limit_Order_Submit(
-        market=pytest.MarketID_Enacted,
-        size=1,
-        side="Buy",
-        price=99555,
-        trader=traders[0],
-        tforce="GFA",
-    )
-    assert EBusCheckAuctionEnd(auct_ebus, marketId=pytest.MarketID_Enacted) is True
-    assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 100650) is True
-    time.sleep(2)
-    CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
-
-
 @pytest.mark.asyncio
 async def test_TriggerWithGTT(
     grpc_stub_trd_data,
@@ -915,7 +846,6 @@ async def test_RemainPriceMonNoBestAsk(
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList,
     )
-<<<<<<< HEAD
     CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
