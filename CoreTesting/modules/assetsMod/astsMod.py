@@ -11,9 +11,6 @@ from concurrent.futures import ThreadPoolExecutor as ThreadPool
 from proto.api import (
     trading as trd
 )
-from proto import (
-    vega
-)
 from proto.commands import (
     commands as cmd
 )
