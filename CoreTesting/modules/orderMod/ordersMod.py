@@ -10,6 +10,9 @@ from proto.api import (
 )
 from proto import vega_pb2 as vega
 from CoreTesting import conftest, exceptionHandler
+from proto.commands import (
+    commands as cmd
+)
 
 
 @pytest.fixture(scope='module')
@@ -30,7 +33,7 @@ def Generic_Market_Order(grpc_stub_trd, wallet_sign_submit_tnx):
                               side, trader,
                               tforce, kind):
         req = trd.SubmitOrderRequest(
-            submission=vega.OrderSubmission(market_id=market))
+            submission=cmd.OrderSubmission(market_id=market))
         req.submission.type = conftest.orderTypeDict.get(kind)['Val']
         req.submission.time_in_force = conftest.tifDict.get(tforce)['Val']
         req.submission.side = conftest.sideDict.get(side)
@@ -56,7 +59,7 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
             market, size, side, price,
             trader, tforce, expireInSecs=None):
         request = trd.PrepareSubmitOrderRequest(
-            submission=vega.OrderSubmission(
+            submission=cmd.OrderSubmission(
                 market_id=market))
         request.submission.type = conftest.orderTypeDict.get('Limit')['Val']
         request.submission.time_in_force = conftest.tifDict.get(tforce)['Val']
@@ -96,7 +99,7 @@ def Market_Order_Submit(grpc_stub_trd, wallet_sign_submit_tnx):
                              side, trader,
                              tforce):
         req = trd.PrepareSubmitOrderRequest(
-            submission=vega.OrderSubmission(market_id=market))
+            submission=cmd.OrderSubmission(market_id=market))
         req.submission.type = conftest.orderTypeDict.get('Market')['Val']
         req.submission.time_in_force = conftest.tifDict.get(tforce)['Val']
         req.submission.side = conftest.sideDict.get(side)['Val']
@@ -123,7 +126,7 @@ def Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
             trader=None, tforce=None,
             expireInSecs=None, pegRef=None, pegOffset=None):
         request = trd.PrepareSubmitOrderRequest(
-            submission=vega.OrderSubmission(
+            submission=cmd.OrderSubmission(
                 market_id=market,
                 pegged_order=vega.PeggedOrder(
                     reference=conftest.peggOrdRef.get(pegRef)['Val'],
@@ -179,7 +182,7 @@ def Exception_Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data):
             expireInSecs=None, pegRef=None, pegOffset=None,
             errMsg=None):
         request = trd.PrepareSubmitOrderRequest(
-            submission=vega.OrderSubmission(
+            submission=cmd.OrderSubmission(
                 market_id=market,
                 pegged_order=vega.PeggedOrder(
                     reference=conftest.peggOrdRef.get(pegRef)['Val'],
@@ -230,7 +233,7 @@ def Cancel_Order(grpc_stub_trd, wallet_sign_submit_tnx):
                       trader=None,
                       orderId=None):
         request = trd.PrepareCancelOrderRequest(
-            cancellation=vega.OrderCancellation(
+            cancellation=cmd.OrderCancellation(
             ))
         if market:
             request.cancellation.market_id = market
@@ -251,7 +254,7 @@ def Exception_Order_Cancellation(grpc_stub_trd):
             market=None, trader=None,
             orderId=None, errMsg=None):
         request = trd.PrepareCancelOrderRequest(
-            cancellation=vega.OrderCancellation(
+            cancellation=cmd.OrderCancellation(
             ))
         if market:
             request.cancellation.market_id = market
@@ -283,7 +286,7 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
         else:
             pubKey = conftest.walletsPubKeys[trader]
         request = trd.PrepareSubmitOrderRequest(
-            submission=vega.OrderSubmission(market_id=market))
+            submission=cmd.OrderSubmission(market_id=market))
         request.submission.type = conftest.orderTypeDict.get('Limit')['Val']
         request.submission.time_in_force = conftest.tifDict.get(tforce)['Val']
         request.submission.side = conftest.sideDict.get(side)['Val']
@@ -331,7 +334,7 @@ def Market_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
         else:
             pubKey = conftest.walletsPubKeys[trader]
         request = trd.PrepareSubmitOrderRequest(
-            submission=vega.OrderSubmission(market_id=market))
+            submission=cmd.OrderSubmission(market_id=market))
         request.submission.type = conftest.orderTypeDict.get('Market')['Val']
         request.submission.time_in_force = conftest.tifDict.get(tforce)['Val']
         request.submission.side = conftest.sideDict.get(side)['Val']
@@ -404,7 +407,7 @@ def Amend_Order_Request(grpc_stub_trd,
         if not orderId:
             assert False, 'Order id must be specified'
         request = trd.PrepareAmendOrderRequest(
-            amendment=vega.OrderAmendment(
+            amendment=cmd.OrderAmendment(
                 party_id=conftest.walletsPubKeys[trader],
                 market_id=market,
                 order_id=orderId))
@@ -483,7 +486,7 @@ def Exception_Amend_Order(grpc_stub_trd, Amend_Order_Request,
 def PrepSub_Market_Order(grpc_stub_trd):
     def _PrepSub_Market_Order(marketId, trader):
         req = trd.PrepareSubmitOrderRequest(
-            submission=vega.OrderSubmission(market_id=marketId))
+            submission=cmd.OrderSubmission(market_id=marketId))
         req.submission.type = conftest.orderTypeDict.get('Market')['Val']
         req.submission.side = conftest.sideDict.get('Buy')['Val']
         req.submission.time_in_force = conftest.tifDict.get('FOK')['Val']
@@ -510,7 +513,7 @@ def PrepSub_Args_Order(grpc_stub_trd):
                                pegOrdOff=None,
                                errMsg=None):
         req = trd.PrepareSubmitOrderRequest(
-            submission=vega.OrderSubmission())
+            submission=cmd.OrderSubmission())
         if marketId:
             req.submission.market_id = marketId
         if ordType:

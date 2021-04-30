@@ -19,7 +19,7 @@ DESCRIPTOR = _descriptor.FileDescriptor(
   syntax='proto3',
   serialized_options=b'Z\037code.vegaprotocol.io/vega/proto',
   create_key=_descriptor._internal_create_key,
-  serialized_pb=b'\n\x18proto/chain_events.proto\x12\x04vega\"N\n\x13\x42uiltinAssetDeposit\x12\x15\n\rvega_asset_id\x18\x01 \x01(\t\x12\x10\n\x08party_id\x18\x02 \x01(\t\x12\x0e\n\x06\x61mount\x18\x03 \x01(\x04\"Q\n\x16\x42uiltinAssetWithdrawal\x12\x15\n\rvega_asset_id\x18\x01 \x01(\t\x12\x10\n\x08party_id\x18\x02 \x01(\t\x12\x0e\n\x06\x61mount\x18\x03 \x01(\x04\"\x81\x01\n\x11\x42uiltinAssetEvent\x12-\n\x07\x64\x65posit\x18\xe9\x07 \x01(\x0b\x32\x19.vega.BuiltinAssetDepositH\x00\x12\x33\n\nwithdrawal\x18\xea\x07 \x01(\x0b\x32\x1c.vega.BuiltinAssetWithdrawalH\x00\x42\x08\n\x06\x61\x63tion\"\'\n\x0e\x45RC20AssetList\x12\x15\n\rvega_asset_id\x18\x01 \x01(\t\")\n\x10\x45RC20AssetDelist\x12\x15\n\rvega_asset_id\x18\x01 \x01(\t\"o\n\x0c\x45RC20Deposit\x12\x15\n\rvega_asset_id\x18\x01 \x01(\t\x12\x1f\n\x17source_ethereum_address\x18\x02 \x01(\t\x12\x17\n\x0ftarget_party_id\x18\x03 \x01(\t\x12\x0e\n\x06\x61mount\x18\x04 \x01(\t\"b\n\x0f\x45RC20Withdrawal\x12\x15\n\rvega_asset_id\x18\x01 \x01(\t\x12\x1f\n\x17target_ethereum_address\x18\x02 \x01(\t\x12\x17\n\x0freference_nonce\x18\x03 \x01(\t\"\xe8\x01\n\nERC20Event\x12\r\n\x05index\x18\x01 \x01(\x04\x12\r\n\x05\x62lock\x18\x02 \x01(\x04\x12+\n\nasset_list\x18\xe9\x07 \x01(\x0b\x32\x14.vega.ERC20AssetListH\x00\x12/\n\x0c\x61sset_delist\x18\xea\x07 \x01(\x0b\x32\x16.vega.ERC20AssetDelistH\x00\x12&\n\x07\x64\x65posit\x18\xeb\x07 \x01(\x0b\x32\x12.vega.ERC20DepositH\x00\x12,\n\nwithdrawal\x18\xec\x07 \x01(\x0b\x32\x15.vega.ERC20WithdrawalH\x00\x42\x08\n\x06\x61\x63tion\"X\n\nBTCDeposit\x12\x15\n\rvega_asset_id\x18\x01 \x01(\t\x12\x1a\n\x12source_btc_address\x18\x02 \x01(\t\x12\x17\n\x0ftarget_party_id\x18\x03 \x01(\t\"t\n\rBTCWithdrawal\x12\x15\n\rvega_asset_id\x18\x01 \x01(\t\x12\x17\n\x0fsource_party_id\x18\x02 \x01(\t\x12\x1a\n\x12target_btc_address\x18\x03 \x01(\t\x12\x17\n\x0freference_nonce\x18\x04 \x01(\t\"\x84\x01\n\x08\x42TCEvent\x12\r\n\x05index\x18\x01 \x01(\x04\x12\r\n\x05\x62lock\x18\x02 \x01(\x04\x12$\n\x07\x64\x65posit\x18\xe9\x07 \x01(\x0b\x32\x10.vega.BTCDepositH\x00\x12*\n\nwithdrawal\x18\xea\x07 \x01(\x0b\x32\x13.vega.BTCWithdrawalH\x00\x42\x08\n\x06\x61\x63tion\"\"\n\x0f\x45thereumAddress\x12\x0f\n\x07\x61\x64\x64ress\x18\x01 \x01(\t\"!\n\x0e\x42itcoinAddress\x12\x0f\n\x07\x61\x64\x64ress\x18\x01 \x01(\t\"~\n\nIdentifier\x12\x31\n\x10\x65thereum_address\x18\x01 \x01(\x0b\x32\x15.vega.EthereumAddressH\x00\x12/\n\x0f\x62itcoin_address\x18\x02 \x01(\x0b\x32\x14.vega.BitcoinAddressH\x00\x42\x0c\n\nidentifier\",\n\x0c\x41\x64\x64Validator\x12\x1c\n\x02id\x18\x01 \x01(\x0b\x32\x10.vega.Identifier\"/\n\x0fRemoveValidator\x12\x1c\n\x02id\x18\x01 \x01(\x0b\x32\x10.vega.Identifier\"w\n\x0eValidatorEvent\x12\x11\n\tsource_id\x18\x01 \x01(\t\x12\"\n\x03\x61\x64\x64\x18\xe9\x07 \x01(\x0b\x32\x12.vega.AddValidatorH\x00\x12$\n\x02rm\x18\xea\x07 \x01(\x0b\x32\x15.vega.RemoveValidatorH\x00\x42\x08\n\x06\x61\x63tion\"\xd0\x01\n\nChainEvent\x12\r\n\x05tx_id\x18\x01 \x01(\t\x12\r\n\x05nonce\x18\x02 \x01(\x04\x12+\n\x07\x62uiltin\x18\xe9\x07 \x01(\x0b\x32\x17.vega.BuiltinAssetEventH\x00\x12\"\n\x05\x65rc20\x18\xea\x07 \x01(\x0b\x32\x10.vega.ERC20EventH\x00\x12\x1e\n\x03\x62tc\x18\xeb\x07 \x01(\x0b\x32\x0e.vega.BTCEventH\x00\x12*\n\tvalidator\x18\xec\x07 \x01(\x0b\x32\x14.vega.ValidatorEventH\x00\x42\x07\n\x05\x65ventB!Z\x1f\x63ode.vegaprotocol.io/vega/protob\x06proto3'
+  serialized_pb=b'\n\x18proto/chain_events.proto\x12\x04vega\"N\n\x13\x42uiltinAssetDeposit\x12\x15\n\rvega_asset_id\x18\x01 \x01(\t\x12\x10\n\x08party_id\x18\x02 \x01(\t\x12\x0e\n\x06\x61mount\x18\x03 \x01(\x04\"Q\n\x16\x42uiltinAssetWithdrawal\x12\x15\n\rvega_asset_id\x18\x01 \x01(\t\x12\x10\n\x08party_id\x18\x02 \x01(\t\x12\x0e\n\x06\x61mount\x18\x03 \x01(\x04\"\x81\x01\n\x11\x42uiltinAssetEvent\x12-\n\x07\x64\x65posit\x18\xe9\x07 \x01(\x0b\x32\x19.vega.BuiltinAssetDepositH\x00\x12\x33\n\nwithdrawal\x18\xea\x07 \x01(\x0b\x32\x1c.vega.BuiltinAssetWithdrawalH\x00\x42\x08\n\x06\x61\x63tion\"\'\n\x0e\x45RC20AssetList\x12\x15\n\rvega_asset_id\x18\x01 \x01(\t\")\n\x10\x45RC20AssetDelist\x12\x15\n\rvega_asset_id\x18\x01 \x01(\t\"o\n\x0c\x45RC20Deposit\x12\x15\n\rvega_asset_id\x18\x01 \x01(\t\x12\x1f\n\x17source_ethereum_address\x18\x02 \x01(\t\x12\x17\n\x0ftarget_party_id\x18\x03 \x01(\t\x12\x0e\n\x06\x61mount\x18\x04 \x01(\t\"b\n\x0f\x45RC20Withdrawal\x12\x15\n\rvega_asset_id\x18\x01 \x01(\t\x12\x1f\n\x17target_ethereum_address\x18\x02 \x01(\t\x12\x17\n\x0freference_nonce\x18\x03 \x01(\t\"\xe8\x01\n\nERC20Event\x12\r\n\x05index\x18\x01 \x01(\x04\x12\r\n\x05\x62lock\x18\x02 \x01(\x04\x12+\n\nasset_list\x18\xe9\x07 \x01(\x0b\x32\x14.vega.ERC20AssetListH\x00\x12/\n\x0c\x61sset_delist\x18\xea\x07 \x01(\x0b\x32\x16.vega.ERC20AssetDelistH\x00\x12&\n\x07\x64\x65posit\x18\xeb\x07 \x01(\x0b\x32\x12.vega.ERC20DepositH\x00\x12,\n\nwithdrawal\x18\xec\x07 \x01(\x0b\x32\x15.vega.ERC20WithdrawalH\x00\x42\x08\n\x06\x61\x63tion\"X\n\nBTCDeposit\x12\x15\n\rvega_asset_id\x18\x01 \x01(\t\x12\x1a\n\x12source_btc_address\x18\x02 \x01(\t\x12\x17\n\x0ftarget_party_id\x18\x03 \x01(\t\"t\n\rBTCWithdrawal\x12\x15\n\rvega_asset_id\x18\x01 \x01(\t\x12\x17\n\x0fsource_party_id\x18\x02 \x01(\t\x12\x1a\n\x12target_btc_address\x18\x03 \x01(\t\x12\x17\n\x0freference_nonce\x18\x04 \x01(\t\"\x84\x01\n\x08\x42TCEvent\x12\r\n\x05index\x18\x01 \x01(\x04\x12\r\n\x05\x62lock\x18\x02 \x01(\x04\x12$\n\x07\x64\x65posit\x18\xe9\x07 \x01(\x0b\x32\x10.vega.BTCDepositH\x00\x12*\n\nwithdrawal\x18\xea\x07 \x01(\x0b\x32\x13.vega.BTCWithdrawalH\x00\x42\x08\n\x06\x61\x63tion\"\"\n\x0f\x45thereumAddress\x12\x0f\n\x07\x61\x64\x64ress\x18\x01 \x01(\t\"!\n\x0e\x42itcoinAddress\x12\x0f\n\x07\x61\x64\x64ress\x18\x01 \x01(\t\"~\n\nIdentifier\x12\x31\n\x10\x65thereum_address\x18\x01 \x01(\x0b\x32\x15.vega.EthereumAddressH\x00\x12/\n\x0f\x62itcoin_address\x18\x02 \x01(\x0b\x32\x14.vega.BitcoinAddressH\x00\x42\x0c\n\nidentifier\",\n\x0c\x41\x64\x64Validator\x12\x1c\n\x02id\x18\x01 \x01(\x0b\x32\x10.vega.Identifier\"/\n\x0fRemoveValidator\x12\x1c\n\x02id\x18\x01 \x01(\x0b\x32\x10.vega.Identifier\"w\n\x0eValidatorEvent\x12\x11\n\tsource_id\x18\x01 \x01(\t\x12\"\n\x03\x61\x64\x64\x18\xe9\x07 \x01(\x0b\x32\x12.vega.AddValidatorH\x00\x12$\n\x02rm\x18\xea\x07 \x01(\x0b\x32\x15.vega.RemoveValidatorH\x00\x42\x08\n\x06\x61\x63tionB!Z\x1f\x63ode.vegaprotocol.io/vega/protob\x06proto3'
 )
 
 
@@ -775,78 +775,6 @@ _VALIDATOREVENT = _descriptor.Descriptor(
   serialized_end=1617,
 )
 
-
-_CHAINEVENT = _descriptor.Descriptor(
-  name='ChainEvent',
-  full_name='vega.ChainEvent',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='tx_id', full_name='vega.ChainEvent.tx_id', index=0,
-      number=1, type=9, cpp_type=9, label=1,
-      has_default_value=False, default_value=b"".decode('utf-8'),
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='nonce', full_name='vega.ChainEvent.nonce', index=1,
-      number=2, type=4, cpp_type=4, label=1,
-      has_default_value=False, default_value=0,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='builtin', full_name='vega.ChainEvent.builtin', index=2,
-      number=1001, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='erc20', full_name='vega.ChainEvent.erc20', index=3,
-      number=1002, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='btc', full_name='vega.ChainEvent.btc', index=4,
-      number=1003, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='validator', full_name='vega.ChainEvent.validator', index=5,
-      number=1004, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-    _descriptor.OneofDescriptor(
-      name='event', full_name='vega.ChainEvent.event',
-      index=0, containing_type=None,
-      create_key=_descriptor._internal_create_key,
-    fields=[]),
-  ],
-  serialized_start=1620,
-  serialized_end=1828,
-)
-
 _BUILTINASSETEVENT.fields_by_name['deposit'].message_type = _BUILTINASSETDEPOSIT
 _BUILTINASSETEVENT.fields_by_name['withdrawal'].message_type = _BUILTINASSETWITHDRAWAL
 _BUILTINASSETEVENT.oneofs_by_name['action'].fields.append(
@@ -897,22 +825,6 @@ _VALIDATOREVENT.fields_by_name['add'].containing_oneof = _VALIDATOREVENT.oneofs_
 _VALIDATOREVENT.oneofs_by_name['action'].fields.append(
   _VALIDATOREVENT.fields_by_name['rm'])
 _VALIDATOREVENT.fields_by_name['rm'].containing_oneof = _VALIDATOREVENT.oneofs_by_name['action']
-_CHAINEVENT.fields_by_name['builtin'].message_type = _BUILTINASSETEVENT
-_CHAINEVENT.fields_by_name['erc20'].message_type = _ERC20EVENT
-_CHAINEVENT.fields_by_name['btc'].message_type = _BTCEVENT
-_CHAINEVENT.fields_by_name['validator'].message_type = _VALIDATOREVENT
-_CHAINEVENT.oneofs_by_name['event'].fields.append(
-  _CHAINEVENT.fields_by_name['builtin'])
-_CHAINEVENT.fields_by_name['builtin'].containing_oneof = _CHAINEVENT.oneofs_by_name['event']
-_CHAINEVENT.oneofs_by_name['event'].fields.append(
-  _CHAINEVENT.fields_by_name['erc20'])
-_CHAINEVENT.fields_by_name['erc20'].containing_oneof = _CHAINEVENT.oneofs_by_name['event']
-_CHAINEVENT.oneofs_by_name['event'].fields.append(
-  _CHAINEVENT.fields_by_name['btc'])
-_CHAINEVENT.fields_by_name['btc'].containing_oneof = _CHAINEVENT.oneofs_by_name['event']
-_CHAINEVENT.oneofs_by_name['event'].fields.append(
-  _CHAINEVENT.fields_by_name['validator'])
-_CHAINEVENT.fields_by_name['validator'].containing_oneof = _CHAINEVENT.oneofs_by_name['event']
 DESCRIPTOR.message_types_by_name['BuiltinAssetDeposit'] = _BUILTINASSETDEPOSIT
 DESCRIPTOR.message_types_by_name['BuiltinAssetWithdrawal'] = _BUILTINASSETWITHDRAWAL
 DESCRIPTOR.message_types_by_name['BuiltinAssetEvent'] = _BUILTINASSETEVENT
@@ -930,7 +842,6 @@ DESCRIPTOR.message_types_by_name['Identifier'] = _IDENTIFIER
 DESCRIPTOR.message_types_by_name['AddValidator'] = _ADDVALIDATOR
 DESCRIPTOR.message_types_by_name['RemoveValidator'] = _REMOVEVALIDATOR
 DESCRIPTOR.message_types_by_name['ValidatorEvent'] = _VALIDATOREVENT
-DESCRIPTOR.message_types_by_name['ChainEvent'] = _CHAINEVENT
 _sym_db.RegisterFileDescriptor(DESCRIPTOR)
 
 BuiltinAssetDeposit = _reflection.GeneratedProtocolMessageType('BuiltinAssetDeposit', (_message.Message,), {
@@ -1051,13 +962,6 @@ ValidatorEvent = _reflection.GeneratedProtocolMessageType('ValidatorEvent', (_me
   # @@protoc_insertion_point(class_scope:vega.ValidatorEvent)
   })
 _sym_db.RegisterMessage(ValidatorEvent)
-
-ChainEvent = _reflection.GeneratedProtocolMessageType('ChainEvent', (_message.Message,), {
-  'DESCRIPTOR' : _CHAINEVENT,
-  '__module__' : 'proto.chain_events_pb2'
-  # @@protoc_insertion_point(class_scope:vega.ChainEvent)
-  })
-_sym_db.RegisterMessage(ChainEvent)
 
 
 DESCRIPTOR._options = None

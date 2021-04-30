@@ -8,6 +8,9 @@ import asyncio
 from proto import vega
 from proto.api import trading as trd
 from concurrent.futures import ThreadPoolExecutor
+from proto.commands import (
+    commands as cmd
+)
 
 _executor = ThreadPoolExecutor(20)
 
@@ -1657,7 +1660,7 @@ def test_AmendPriceTaintedKey(CheckOrderOnStream,
     wcli.taintkey(conftest.walletsPubKeys[traders[0]],
                   conftest.good_pass)
     request = trd.PrepareAmendOrderRequest(
-        amendment=vega.OrderAmendment(
+        amendment=cmd.OrderAmendment(
             party_id=conftest.walletsPubKeys[traders[0]],
             market_id=pytest.MrktID_Enacted,
             order_id=ord_id))
