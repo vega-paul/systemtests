@@ -21,6 +21,7 @@ You might need to run:
 docker login https://docker.pkg.github.com
 ```
 And use a `Personal access tokens` with `read:packages Download packages from GitHub Package Registry` permissions.
+To generate a new token, open [github token settings](https://github.com/settings/tokens), hit `Generate New Token`, and tick `read:packages` option.
 
 Setup:
 * You need to checkout three repositories:

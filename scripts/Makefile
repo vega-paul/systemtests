@@ -65,6 +65,7 @@ check:
 		echo -e "\n\tError: missing devops-infra repo.\n\tPlease checkout devops-infra into ${DEVOPS_DIR}.\n"; \
 		exit 1; \
 	fi
+	@echo "=== Check Successful ==="
 	@echo "Check local environment: End"
 
 
