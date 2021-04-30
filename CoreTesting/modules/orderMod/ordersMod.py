@@ -1060,7 +1060,7 @@ def LiqProvisionSubmission(grpc_stub_trd, wallet_sign_submit_tnx):
                          sells=None, buys=None, ref=None
                          ):
         req = trd.PrepareLiquidityProvisionRequest(
-            submission=vega.LiquidityProvisionSubmission(
+            submission=cmd.LiquidityProvisionSubmission(
                 sells=sells,
                 buys=buys,
                 reference=ref
