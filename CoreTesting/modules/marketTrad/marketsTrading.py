@@ -1080,6 +1080,29 @@ def GetRiskFactorsFromEBus():
 
     return _FindRFInEBus
 
+@pytest.fixture(scope='module')
+def EBusCheckAuctionExtension(grpc_stub_trd_data):
+    def _EBusAuctionExt(evtstrm=None, marketId=None, reason=None):
+        try:
+            for evts in evtstrm:
+                subEvents = evts.events
+                for event in subEvents:
+                    print(event)
+                    if hasattr(event.auction, 'leave'):
+                        continue
+                    if event.auction.market_id == marketId:
+                        if reason is None:
+                            assert event.auction.extension_trigger not in [conftest.auctionTriggerDict['Unspecified']['Val']], "Non-start/stop auction event without specified reason"
+                        else:
+                            assert event.auction.extension_trigger == conftest.auctionTriggerDict[reason]['Val'], "Auction extension triggered by {} instead of {}".format(event.auction.extension_trigger, reason)
+            assert False, "no auction extension event"
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                return "Not received auction end for market: {}".format(
+                    marketId
+                )
+
+    return _EBusAuctionExt
 
 @pytest.fixture(scope="module")
 def EBusCheckAuctionEnd(grpc_stub_trd_data):

@@ -906,10 +906,16 @@ async def test_RemainPriceMonNoBestAsk(
     EBusGetAllEvents,
     CheckMarketData,
     GetMarketData,
+    EBusCheckAuctionExtension,
 ):
     """
     Remain in the Price Mon auction as no best Ask.
     """
+    auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList,
+    )
+<<<<<<< HEAD
     CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
@@ -919,8 +925,10 @@ async def test_RemainPriceMonNoBestAsk(
         trader=traders[2],
         tforce="GTC",
     )
-    time.sleep(2)
+    # ensure we've entered auction
     CheckMarketData(marketId=pytest.MarketID_Enacted, state="MonitorAuction")
+    # wait for the auction to get extended
+    EBusCheckAuctionExtension(auct_ebus, marketId=pytest.MarketID_Enacted)
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
         size=5,
@@ -929,8 +937,6 @@ async def test_RemainPriceMonNoBestAsk(
         trader=traders[1],
         tforce="GTC",
     )
-    time.sleep(2)
-    CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
         size=25,
@@ -939,3 +945,5 @@ async def test_RemainPriceMonNoBestAsk(
         trader=traders[1],
         tforce="GTC",
     )
+    # wait for auction to end
+    EBusCheckAuctionEnd(auct_ebus, marketId=pytest.MarketID_Enacted)
