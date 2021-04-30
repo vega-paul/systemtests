@@ -2634,7 +2634,7 @@ async def test_CloseOutLPWithLimitTrades(
     )
     EndOpenAuction(marketId, traders)
     EndAuction(marketId, traders)
-    time.sleep(20)
+    time.sleep(15)
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=25)
     CheckMarketData(marketId=marketId, state="Continuous")
     Limit_Order_Submit(
