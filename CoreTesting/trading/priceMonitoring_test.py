@@ -715,7 +715,7 @@ async def test_TriggerCloseOut(
         conftest.busEventTypeDict.get("Auction")["Val"],
         conftest.busEventTypeDict.get("Order")["Val"],
     ]
-    ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=10)
+    ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=20)
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
         size=15,
@@ -772,7 +772,7 @@ async def test_TriggerCloseOut(
     )
     # CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
     ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, [conftest.busEventTypeDict.get("Auction")["Val"]], tmout=15
+        grpc_stub_trd_data, [conftest.busEventTypeDict.get("Auction")["Val"]], tmout=20
     )
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
