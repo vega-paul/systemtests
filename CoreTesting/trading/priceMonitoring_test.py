@@ -306,7 +306,7 @@ async def test_TriggerWithMarketOrder(
         market=pytest.MarketID_Enacted,
         size=1,
         side="Sell",
-        price=100448,
+        price=100150,
         trader=traders[1],
         tforce="GTC",
     )
@@ -314,7 +314,7 @@ async def test_TriggerWithMarketOrder(
         market=pytest.MarketID_Enacted,
         size=1,
         side="Buy",
-        price=100448,
+        price=100150,
         trader=traders[0],
         tforce="GTC",
     )
@@ -323,7 +323,7 @@ async def test_TriggerWithMarketOrder(
         market=pytest.MarketID_Enacted,
         size=2,
         side="Buy",
-        price=100213,
+        price=95000,
         trader=traders[0],
         tforce="GTC",
     )
@@ -336,23 +336,24 @@ async def test_TriggerWithMarketOrder(
         tforce="GTC",
     )
 
-    time.sleep(2)
-    Market_Order_Submit(
+    # triggered a price monitoring auction
+    ref = Market_Order_Submit(
         market=pytest.MarketID_Enacted,
         size=3,
         side="Sell",
         trader=traders[1],
         tforce="FOK",
     )
-    auct_evtBusTypeList = [
-        conftest.busEventTypeDict.get("Auction")["Val"],
-        conftest.busEventTypeDict.get("Txfer")["Val"],
-    ]
-    auct_ebus = await conftest.events_bus_sub(grpc_stub_trd_data, auct_evtBusTypeList)
-    assert EBusCheckAuctionEnd(auct_ebus, marketId=pytest.MarketID_Enacted) is True
-    # allevts = EBusGetAllEvents(auct_ebus)
-    # print(allevts)
-    time.sleep(2)
+    assert CheckOrderOnStream(
+        market=pytest.MarketID_Enacted,
+        trader=traders[1],
+        size=3,
+        side="Sell",
+        status="Stopped",
+        tforce="FOK",
+        ordtype="Market",
+        ordRef=ref,
+    ) is not None
 
 
 @pytest.mark.asyncio
@@ -466,9 +467,9 @@ async def test_TriggerWithGFN(
     ]
     auct_ebus = await conftest.events_bus_sub(grpc_stub_trd_data, auct_evtBusTypeList)
     # allevts = EBusGetAllEvents(auct_ebus)
-    # a = [x for x in allevts if hasattr(x, 'auction') and
+    # a = [x for x in allevts if hasattr(x, "auction") and
     #      x.auction.marketID == pytest.MarketID_Enacted
-    #      and x.auction.trigger == conftest.auctionTriggerDict.get('Price')]
+    #      and x.auction.trigger == conftest.auctionTriggerDict.get("Price")]
     # assert len(a) > 0
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
@@ -723,7 +724,7 @@ async def test_TriggerCloseOut(
         trader=traders[1],
         tforce="GTC",
     )
-    # CheckMarketData(marketId=pytest.MarketID_Enacted, state='MonitorAuction')
+    # CheckMarketData(marketId=pytest.MarketID_Enacted, state="MonitorAuction")
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
         size=10,
@@ -769,7 +770,7 @@ async def test_TriggerCloseOut(
         trader=traders[1],
         tforce="GTC",
     )
-    # CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
+    # CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Auction")["Val"]], tmout=15
     )
@@ -781,13 +782,13 @@ async def test_TriggerCloseOut(
         trader=ruser,
         tforce="GTC",
     )
-    # CheckMarketData(marketId=pytest.MarketID_Enacted, state='Continuous')
+    # CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
     # allevts = EBusGetAllEvents(auct_ebus)
     # print(allevts)
-    # a = [x for x in allevts if hasattr(x, 'auction') and
+    # a = [x for x in allevts if hasattr(x, "auction") and
     #      x.auction.market_id == pytest.MarketID_Enacted
     #      and x.auction.trigger == conftest.auctionTriggerDict.get(
-    #     'Price')['Val']]
+    #     "Price")["Val"]]
     # assert len(a) > 0
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
