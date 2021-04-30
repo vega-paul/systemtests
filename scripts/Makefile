@@ -23,13 +23,19 @@ export GO111MODULE=on
 # Input arguments
 VALIDATOR_NODE_COUNT ?= 1
 NON_VALIDATOR_NODE_COUNT ?= 0
-DOCKERISED_VEGA_NAME ?= "system-tests"
 ifdef TEST_FUNCTION
 	TEST_DIRECTORY ?= "CoreTesting"
 else
 	TEST_FUNCTION = ""
 	TEST_DIRECTORY ?= "CoreTesting/bvt"
 endif
+
+# Jenkins
+EXECUTOR_NUMBER ?= "0"
+
+DOCKERISED_VEGA_NAME ?= "system-tests-$(EXECUTOR_NUMBER)"
+SYSTEM_TESTS_ENV = "dockerised-vega-$(EXECUTOR_NUMBER)"
+DOCKERISED_VEGA_PORTBASE = $(shell expr $(EXECUTOR_NUMBER) \* 1000 + 1000 )
 
 .PHONY: default
 default: check
@@ -47,9 +53,12 @@ check:
 	@echo "GO111MODULE=${GO111MODULE}"
 	@echo "VALIDATOR_NODE_COUNT=${VALIDATOR_NODE_COUNT}"
 	@echo "NON_VALIDATOR_NODE_COUNT=${NON_VALIDATOR_NODE_COUNT}"
+	@echo "EXECUTOR_NUMBER=${EXECUTOR_NUMBER}"
 	@echo "DOCKERISED_VEGA_NAME=${DOCKERISED_VEGA_NAME}"
+	@echo "DOCKERISED_VEGA_PORTBASE=${DOCKERISED_VEGA_PORTBASE}"
 	@echo "TEST_FUNCTION=${TEST_FUNCTION}"
 	@echo "TEST_DIRECTORY=${TEST_DIRECTORY}"
+	@echo "SYSTEM_TESTS_ENV=${SYSTEM_TESTS_ENV}"
 	@echo "UID=${UID}"
 	@echo "GID=${GID}"
 
@@ -168,7 +177,7 @@ start-dockerised-vega:
 		--prefix "${DOCKERISED_VEGA_NAME}" \
 		--vega-version local \
 		--genesis "${SYSTEM_TETS_DIR}/docker/zero-genesis.json" \
-		--portbase 1000 \
+		--portbase "${DOCKERISED_VEGA_PORTBASE}" \
 		--nonvalidators "${NON_VALIDATOR_NODE_COUNT}" \
 		--validators "${VALIDATOR_NODE_COUNT}" \
 		start
@@ -190,7 +199,7 @@ run-tests:
 	@docker run --rm -t \
 		-u "${UID}:${GID}" \
 		-e "PYTHONPATH=/workspace" \
-		-e "SYSTEM_TESTS_ENV=new-local" \
+		-e "SYSTEM_TESTS_ENV=${SYSTEM_TESTS_ENV}" \
 		-v "${SYSTEM_TETS_DIR}:/workspace" \
 		-w "/workspace" \
 		--network="host" \
