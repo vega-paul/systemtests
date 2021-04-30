@@ -1259,40 +1259,6 @@ async def test_Vote_YN_NoFunds_Proposal(
         state='Declined') is not None
 
 
-def test_NewMarketInvalidParty(NewMarket_Proposal_Chain_Submission,
-                               grpc_stub_trd_data, NoProposalByRef):
-    """
-    Submits New Market Proposal with Invalid Party.
-    Proposal is not created.
-    """
-    global liqProvDict
-    ref = conftest.stringRand(15)
-    NewMarket_Proposal_Chain_Submission(
-        trader='non_exist',
-        ref=ref,
-        tickSize=1,
-        closeTimeOffSec=500000,
-        enactTimeOffSec=860000,
-        validTimeOffSec=1,
-        ins_code='CRYPTO:GBPUSD/AUG20',
-        ins_name='Aug 2020 GBP vs USD future',
-        ins_base='GBP',
-        ins_quote='USD',
-        f_maturity='2021-12-30T22:59:59Z',
-        f_asset=pytest.AssetID_Enacted,
-        rmod_ravp=0.01,
-        rmod_tau=0.00011407711613050422,
-        rmodp_r=0.016,
-        rmodp_sgm=0.09,
-        rmodp_mu=0.1, dec=5,
-        cmt_amnt=liqProvDict.get('commitment'),
-        lpfee=liqProvDict.get('fee'),
-        lp_sells=liqProvDict.get('shape'),
-        lp_buys=liqProvDict.get('bshape')
-    )
-    NoProposalByRef(ref)
-
-
 def test_InvalidEnactTime(Exception_NewMarket_Proposal,
                           NoProposalByRef):
     """

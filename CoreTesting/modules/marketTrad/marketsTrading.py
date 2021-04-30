@@ -937,7 +937,7 @@ def GetAccBalListFromEBus():
                               ):
         balList = []
         accEvtsList = [x for x in eventsList if x.type ==
-                       events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
+                       events.events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
         if accEvtsList:
             for i in range(0, len(accEvtsList)):
                 # print(accEvtsList[i])

@@ -1345,9 +1345,10 @@ async def test_NoCloseOutInOpenAuction(rp_logger, Limit_Order_Submit,
                                   enactTimeOffset=70, state='Passed',
                                   liqProv=liqProvDict)
     CheckMarketData(marketId=newMarketId, state='OpenAuction')
-    evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
-                      events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
-                      events.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED]
+    evtBusTypeList = [
+        events.events.BusEventType.BUS_EVENT_TYPE_TRANSFER_RESPONSES,
+        events.events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
+        events.events.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED]
     ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList)
     Limit_Order_Submit(market=newMarketId,
