@@ -642,7 +642,6 @@ def test_CancelOrderTaintedKey(grpc_stub_trd,
                   conftest.good_pass)
     request = trd.PrepareCancelOrderRequest(
         cancellation=cmd.OrderCancellation(
-            party_id=conftest.walletsPubKeys['wt_1'],
             market_id=pytest.MrktID_Enacted,
             order_id=ordId))
     response = grpc_stub_trd.PrepareCancelOrder(request)
