@@ -2,9 +2,7 @@ import pytest
 import requests
 import json
 import grpc
-import binascii
 import time
-import os
 from CoreTesting import conftest
 from concurrent.futures import ThreadPoolExecutor as ThreadPool
 
@@ -182,12 +180,6 @@ def WithdrawAsset(grpc_stub_trd, GetPartyAccountBal,
                        invalidWithdraw=None):
         request = trd.PrepareWithdrawRequest(
             withdraw=cmd.WithdrawSubmission())
-        if trader:
-            if trader in conftest.walletsPubKeys:
-                request.withdraw.party_id = conftest.walletsPubKeys[trader]
-            else:
-                request.withdraw.party_id = \
-                    binascii.b2a_hex(os.urandom(64)).decode('ascii')
         if assetId:
             request.withdraw.asset = assetId
         if amount:
@@ -216,9 +208,6 @@ def ExceptionWithdrawAsset(grpc_stub_trd):
                                 errMsg=None):
         request = trd.PrepareWithdrawRequest(
             withdraw=cmd.WithdrawSubmission())
-        if trader:
-            if trader in conftest.walletsPubKeys:
-                request.withdraw.party_id = conftest.walletsPubKeys[trader]
         if assetId:
             request.withdraw.asset = assetId
         if amount:
