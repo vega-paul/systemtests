@@ -11,6 +11,9 @@ from google.protobuf.json_format import MessageToJson
 from CoreTesting import conftest
 from proto import vega
 from proto.api import trading as trd
+from proto.commands import (
+    commands as cmd
+)
 
 _executor = ThreadPoolExecutor(20)
 
@@ -638,8 +641,7 @@ def test_CancelOrderTaintedKey(grpc_stub_trd,
     wcli.taintkey(conftest.walletsPubKeys['wt_1'],
                   conftest.good_pass)
     request = trd.PrepareCancelOrderRequest(
-        cancellation=vega.OrderCancellation(
-            party_id=conftest.walletsPubKeys['wt_1'],
+        cancellation=cmd.OrderCancellation(
             market_id=pytest.MrktID_Enacted,
             order_id=ordId))
     response = grpc_stub_trd.PrepareCancelOrder(request)

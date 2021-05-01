@@ -888,31 +888,6 @@ def test_CheckPositionsAccountsForCancelledOrders(grpc_stub_trd_data):
         assert False
 
 
-def test_CancelNoPubKey(Limit_Order_Submit,
-                        CheckOrderOnStream,
-                        Exception_Order_Cancellation):
-    """
-    Unable to Cancel order if Party ID not specified.
-    """
-    ord_ref_1 = Limit_Order_Submit(market=pytest.MrktID_Enacted,
-                                   size=19,
-                                   price=25, side='Buy',
-                                   trader=traders[0],
-                                   tforce='GTC')
-    ordId = CheckOrderOnStream(market=pytest.MrktID_Enacted,
-                               trader=traders[0],
-                               size=19,
-                               price=25,
-                               status='Active',
-                               ordRef=ord_ref_1,
-                               tforce='GTC',
-                               ordtype='Limit')
-    assert isinstance(ordId, str)
-    Exception_Order_Cancellation(market=pytest.MrktID_Enacted,
-                                 trader=None,
-                                 orderId=ordId, errMsg="cancel order failure")
-
-
 def test_CancelNoMarketId(Limit_Order_Submit,
                           CheckOrderOnStream,
                           Exception_Order_Cancellation):

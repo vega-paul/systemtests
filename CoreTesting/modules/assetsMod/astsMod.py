@@ -11,8 +11,8 @@ from concurrent.futures import ThreadPoolExecutor as ThreadPool
 from proto.api import (
     trading as trd
 )
-from proto import (
-    vega
+from proto.commands import (
+    commands as cmd
 )
 from google.protobuf.json_format import MessageToJson
 import random
@@ -181,7 +181,7 @@ def WithdrawAsset(grpc_stub_trd, GetPartyAccountBal,
                        amount=None,
                        invalidWithdraw=None):
         request = trd.PrepareWithdrawRequest(
-            withdraw=vega.WithdrawSubmission())
+            withdraw=cmd.WithdrawSubmission())
         if trader:
             if trader in conftest.walletsPubKeys:
                 request.withdraw.party_id = conftest.walletsPubKeys[trader]
@@ -215,7 +215,7 @@ def ExceptionWithdrawAsset(grpc_stub_trd):
                                 amount=None,
                                 errMsg=None):
         request = trd.PrepareWithdrawRequest(
-            withdraw=vega.WithdrawSubmission())
+            withdraw=cmd.WithdrawSubmission())
         if trader:
             if trader in conftest.walletsPubKeys:
                 request.withdraw.party_id = conftest.walletsPubKeys[trader]

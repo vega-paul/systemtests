@@ -10,8 +10,12 @@ import pytz
 from proto import (
     governance as gov,
     markets as mrkt,
-    vega, assets, oracles
+    vega, assets, oracles,
 )
+from proto.commands import (
+    commands as cmd
+)
+
 from google.protobuf.json_format import MessageToJson
 from proto.api import (
     trading as trd
@@ -313,7 +317,7 @@ def NewMarket_Proposal_Chain_Submission(grpc_stub_trd,
         else:
             trdm = None
         request = trd.PrepareProposalSubmissionRequest(
-            submission=gov.ProposalSubmission(
+            submission=cmd.ProposalSubmission(
                 terms=gov.ProposalTerms(
                     closing_timestamp=calendar.timegm(
                         time.gmtime()) + closeTimeOffSec,
@@ -518,7 +522,7 @@ def Exception_NewMarket_Proposal(grpc_stub_trd, wallet_sign_submit_tnx,
         else:
             mode = None
         request = trd.PrepareProposalSubmissionRequest(
-            submission=gov.ProposalSubmission(
+            submission=cmd.ProposalSubmission(
                 terms=gov.ProposalTerms(
                     closing_timestamp=calendar.timegm(
                         time.gmtime()) + closeTimeOffSec,
@@ -596,7 +600,7 @@ def UpdateNetworkParam_Chain_Submission(grpc_stub_trd,
                                            ):
 
         request = trd.PrepareProposalSubmissionRequest(
-            submission=gov.ProposalSubmission(
+            submission=cmd.ProposalSubmission(
                 terms=gov.ProposalTerms(
                     closing_timestamp=calendar.timegm(
                         time.gmtime()) + closeTimeOffSec,
@@ -646,7 +650,7 @@ def Vote_Proposal_Chain_Submission(grpc_stub_trd,
         else:
             voteVal = conftest.proposalVoteDict.get('Unspecified')['Val']
         request = trd.PrepareVoteSubmissionRequest(
-            submission=gov.VoteSubmission(
+            submission=cmd.VoteSubmission(
                 value=voteVal,
                 proposal_id=propID))
         # print(request)
@@ -949,7 +953,7 @@ def NewBuiltInAsset_Proposal_Chain_Submission(grpc_stub_trd,
                                             maxDeposit,
                                             ):
         request = trd.PrepareProposalSubmissionRequest(
-            submission=gov.ProposalSubmission(
+            submission=cmd.ProposalSubmission(
                 terms=gov.ProposalTerms(
                     closing_timestamp=calendar.timegm(
                         time.gmtime()) + closeTimeOffSec,
@@ -996,7 +1000,7 @@ def NewERC20Asset_Proposal_Chain_Submission(grpc_stub_trd,
                                             maxDeposit,
                                             ):
         request = trd.PrepareProposalSubmissionRequest(
-            submission=gov.ProposalSubmission(
+            submission=cmd.ProposalSubmission(
                 terms=gov.ProposalTerms(
                     closing_timestamp=calendar.timegm(
                         time.gmtime()) + closeTimeOffSec,
@@ -1040,7 +1044,7 @@ def Exception_NewBuiltInAsset_Proposal(grpc_stub_trd,
                                     maxDeposit=None
                                     ):
         request = trd.PrepareProposalSubmissionRequest(
-            submission=gov.ProposalSubmission(
+            submission=cmd.ProposalSubmission(
                 terms=gov.ProposalTerms(
                     closing_timestamp=calendar.timegm(
                         time.gmtime()) + closeTimeOffSec,
