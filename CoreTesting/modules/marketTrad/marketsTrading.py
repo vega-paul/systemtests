@@ -1099,7 +1099,7 @@ def EBusCheckAuctionExtension(grpc_stub_trd_data):
                             ), "unspecified trigger auction event"
                         else:
                             trig = conftest.auctionTriggerDict[reason]['Val']
-                            assert event.auction.extension_trigger == rig
+                            assert event.auction.extension_trigger == trig
             assert False, "no auction extension event"
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
