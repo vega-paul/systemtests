@@ -1,13 +1,11 @@
-from . import (
-    orderMod,
-    walletMod,
-    govMod,
-    marketTrad,
-    acctsMod,
-    assetsMod,
-    gQLRestMod
-)
+from . import orderMod, walletMod, govMod, marketTrad, acctsMod, assetsMod, gQLRestMod
 
-__all__ = ["orderMod", "walletMod", "govMod",
-           "marketTrad", "acctsMod", "assetsMod",
-           "gQLRestMod"]
+__all__ = [
+    "orderMod",
+    "walletMod",
+    "govMod",
+    "marketTrad",
+    "acctsMod",
+    "assetsMod",
+    "gQLRestMod",
+]

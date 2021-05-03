@@ -8,11 +8,7 @@ from graphql_client import GraphQLClient
 
 
 class RestClient(object):
-
-    def __init__(
-            self,
-            url: str
-    ):
+    def __init__(self, url: str):
         self.token = ""
         self.url = url
 
@@ -22,43 +18,36 @@ class RestClient(object):
         """
         Sign a transaction.
         """
-        req = {
-            "tx": {
-                "tx": tx,
-                "sig": signature
-            }
-        }
+        req = {"tx": {"tx": tx, "sig": signature}}
 
         url = "{}/transaction".format(self.url)
         return self._httpsession.post(url, json=req)
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope="module")
 def rest_sign_submit_tnx(wallet_sign_tx):
     def _rest_sign_submit_tnx(trader, blob):
         # Sign the tx
-        resp = wallet_sign_tx(trader, conftest.good_pass,
-                              blob,
-                              conftest.walletsPubKeys[trader])
+        resp = wallet_sign_tx(
+            trader, conftest.good_pass, blob, conftest.walletsPubKeys[trader]
+        )
         rc = RestClient(conftest.ENVS[conftest.ENV]["rest_url"])
-        response = rc.submit_tnx(resp["tx"],
-                                 resp["sig"])
-        assert response.json().get('success')
+        response = rc.submit_tnx(resp["tx"], resp["sig"])
+        assert response.json().get("success")
 
     return _rest_sign_submit_tnx
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope="module")
 def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
-    def _prepare_sub_new_market_prop(ref, pubKey, assetId, cmtAmnt,
-                                     fee, sells, buys):
-        closingTs = (pytz.utc.localize(datetime.datetime.utcnow()) +
-                     datetime.timedelta(0, 10)).strftime(
-            "%Y-%m-%dT%H:%M:%SZ")
-        enactTs = (pytz.utc.localize(datetime.datetime.utcnow()) +
-                   datetime.timedelta(0, 20)).strftime(
-            "%Y-%m-%dT%H:%M:%SZ")
-        mutation = '''
+    def _prepare_sub_new_market_prop(ref, pubKey, assetId, cmtAmnt, fee, sells, buys):
+        closingTs = (
+            pytz.utc.localize(datetime.datetime.utcnow()) + datetime.timedelta(0, 10)
+        ).strftime("%Y-%m-%dT%H:%M:%SZ")
+        enactTs = (
+            pytz.utc.localize(datetime.datetime.utcnow()) + datetime.timedelta(0, 20)
+        ).strftime("%Y-%m-%dT%H:%M:%SZ")
+        mutation = """
         mutation {
           prepareProposal(
             partyId: "%s"
@@ -116,7 +105,7 @@ def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
             blob
           }
         }
-        '''
+        """
         fields = """
         {
             reference : %s,
@@ -124,19 +113,30 @@ def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
             offset: %s
         }
               """
-        B = fields % (buys.get('ref'), buys.get('prop'), buys.get('off'))
+        B = fields % (buys.get("ref"), buys.get("prop"), buys.get("off"))
 
-        S = fields % (sells.get('ref'), sells.get('prop'), sells.get('off'))
-        send_mut = mutation % (pubKey, ref, closingTs, enactTs, assetId,
-                               cmtAmnt, fee, S, B, ref)
+        S = fields % (sells.get("ref"), sells.get("prop"), sells.get("off"))
+        send_mut = mutation % (
+            pubKey,
+            ref,
+            closingTs,
+            enactTs,
+            assetId,
+            cmtAmnt,
+            fee,
+            S,
+            B,
+            ref,
+        )
         print(send_mut)
         r = requests.post(
-            conftest.ENVS[conftest.ENV]['gql_node'], json={'query': send_mut})
+            conftest.ENVS[conftest.ENV]["gql_node"], json={"query": send_mut}
+        )
         j = r.json()
         if "errors" in j:
             raise Exception(j["errors"])
 
-        blob = j["data"]['prepareProposal']['blob']
+        blob = j["data"]["prepareProposal"]["blob"]
         if blob:
             rest_sign_submit_tnx(ref, blob)
         return r.json()
@@ -144,10 +144,10 @@ def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
     return _prepare_sub_new_market_prop
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope="module")
 def get_proposal_by_ref():
     def _get_proposal_by_ref(ref):
-        query = '''
+        query = """
            query {
                proposal (reference: "%s") {
                   votes {
@@ -174,20 +174,20 @@ def get_proposal_by_ref():
                   rejectionReason
                }
            }
-           '''
+           """
         send_qry = query % ref
         r = requests.post(
-            conftest.ENVS[conftest.ENV]['gql_node'],
-            json={'query': send_qry})
+            conftest.ENVS[conftest.ENV]["gql_node"], json={"query": send_qry}
+        )
         return r
 
     return _get_proposal_by_ref
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope="module")
 def prepare_submit_vote(rest_sign_submit_tnx):
     def _prepare_vote(trader, voteval, pubKey, prop_id):
-        mutation = '''
+        mutation = """
             mutation {
               prepareVote (value: %s,
                            partyId: "%s",
@@ -195,17 +195,17 @@ def prepare_submit_vote(rest_sign_submit_tnx):
               )
               { blob }
         }
-            '''
+            """
         send_mut = mutation % (voteval, pubKey, prop_id)
         r = requests.post(
-            conftest.ENVS[conftest.ENV]['gql_node'], json={'query': send_mut})
-        rest_sign_submit_tnx(trader, r.json()["data"].get(
-            'prepareVote').get('blob'))
+            conftest.ENVS[conftest.ENV]["gql_node"], json={"query": send_mut}
+        )
+        rest_sign_submit_tnx(trader, r.json()["data"].get("prepareVote").get("blob"))
 
     return _prepare_vote
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope="module")
 def prepare_submit_lp(rest_sign_submit_tnx):
     def _prepare_lp(trader, marketId, amount, fee, buys, sells):
         payload = """ {
@@ -219,39 +219,43 @@ def prepare_submit_lp(rest_sign_submit_tnx):
                  "proportion": "%s", "offset": "%s"}]
                }
         } """
-        send_payload = payload % (marketId, amount, fee, buys.get('ref'),
-                                  buys.get('prop'), buys.get('off'),
-                                  sells.get('ref'),
-                                  sells.get('prop'), sells.get('off'))
+        send_payload = payload % (
+            marketId,
+            amount,
+            fee,
+            buys.get("ref"),
+            buys.get("prop"),
+            buys.get("off"),
+            sells.get("ref"),
+            sells.get("prop"),
+            sells.get("off"),
+        )
         # print(send_payload)
-        liqprov = '/liquidity-provisions/prepare/submit'
-        rurl = conftest.ENVS[conftest.ENV]['rest_url'] + liqprov
+        liqprov = "/liquidity-provisions/prepare/submit"
+        rurl = conftest.ENVS[conftest.ENV]["rest_url"] + liqprov
 
         # print(rurl)
-        r = requests.post(
-            rurl, data=send_payload)
+        r = requests.post(rurl, data=send_payload)
         # json.dumps(
         # print(r.json())
-        rest_sign_submit_tnx(trader, r.json().get('blob'))
+        rest_sign_submit_tnx(trader, r.json().get("blob"))
 
     return _prepare_lp
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope="module")
 def subscribe_proposals(rest_sign_submit_tnx):
     def _subscribe_proposals():
-        url = 'ws://' + \
-              conftest.ENVS[conftest.ENV]['gql_node'].replace('http://', '')
+        url = "ws://" + conftest.ENVS[conftest.ENV]["gql_node"].replace("http://", "")
         ws = GraphQLClient(url)
 
         def callback(_id, data):
             # print(f"data: {data}")
-            if data['payload']['data']['proposals'] is not None:
-                assert data['payload']['data']['proposals']['id'] is not None
-                assert data['payload']['data']['proposals']['reference'] \
-                       is not None
+            if data["payload"]["data"]["proposals"] is not None:
+                assert data["payload"]["data"]["proposals"]["id"] is not None
+                assert data["payload"]["data"]["proposals"]["reference"] is not None
 
-        sub = '''
+        sub = """
         subscription {
             proposals {
                 id
@@ -267,7 +271,7 @@ def subscribe_proposals(rest_sign_submit_tnx):
                 }
             }
         }
-            '''
+            """
         sub_id = ws.subscribe(sub, callback=callback)
         time.sleep(8)
         ws.stop_subscribe(sub_id)

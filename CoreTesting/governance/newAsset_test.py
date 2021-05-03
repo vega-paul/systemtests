@@ -20,99 +20,111 @@ def pytest_configure():
 
 
 def get_test_asset_id(state):
-    if state == 'Declined':
+    if state == "Declined":
         return pytest.AssetID_Declined
-    if state == 'Open':
+    if state == "Open":
         return pytest.AssetID_Open
-    if state == 'Passed':
+    if state == "Passed":
         return pytest.AssetID_Passed
-    if state == 'Rejected':
+    if state == "Rejected":
         pytest.AssetID_Rejected
     return None
 
 
 def pytest_namespace():
-    return {'AssetID_Enacted': None,
-            'AssetID_Declined': None,
-            'AssetID_Open': None,
-            'AssetID_Passed': None,
-            'AssetID_Rejected': None,
-            'MarketID_Enacted': None,
-            'ProposalID_Enacted': None
-            }
+    return {
+        "AssetID_Enacted": None,
+        "AssetID_Declined": None,
+        "AssetID_Open": None,
+        "AssetID_Passed": None,
+        "AssetID_Rejected": None,
+        "MarketID_Enacted": None,
+        "ProposalID_Enacted": None,
+    }
 
 
 def trades_subscribe_req(marketId, pubKey, grpc_stub_trd_data):
-    trd_sub_req = trd.TradesSubscribeRequest(
-        market_id=marketId, party_id=pubKey)
-    return grpc_stub_trd_data.TradesSubscribe(
-        trd_sub_req, timeout=15)
+    trd_sub_req = trd.TradesSubscribeRequest(market_id=marketId, party_id=pubKey)
+    return grpc_stub_trd_data.TradesSubscribe(trd_sub_req, timeout=15)
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope="module")
 def event_loop():
     loop = asyncio.get_event_loop()
     yield loop
     loop.close()
 
 
-@pytest.fixture(scope='module', autouse=True)
+@pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def setup_BuiltIn_Asset_Market_Proposal(
-        rp_logger,
-        grpc_stub_trd_data, DepositAsset,
-        NewAsset, NewMarket,
-        wallet_create_auth, Limit_Order_Submit,
-        EndOpenAuction
+    rp_logger,
+    grpc_stub_trd_data,
+    DepositAsset,
+    NewAsset,
+    NewMarket,
+    wallet_create_auth,
+    Limit_Order_Submit,
+    EndOpenAuction,
 ):
     tradersDict = {}
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         tradersDict[trader] = pubKey
-    DepositAsset(tDict=tradersDict,
-                 assetId='VOTE',
-                 amount=1000)
+    DepositAsset(tDict=tradersDict, assetId="VOTE", amount=1000)
     # ENACTED Asset
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
     for trader in traders:
         if trader not in tradersDict:
             pubKey = wallet_create_auth(trader, conftest.good_pass)
             tradersDict[trader] = pubKey
-    DepositAsset(tDict=tradersDict,
-                 assetId=pytest.AssetID_Enacted,
-                 amount=1000000)
+    DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=1000000)
     liqProvDict = dict()
-    liqProvDict['commitment'] = 26000
-    liqProvDict['fee'] = '0.3'
-    liqProvDict['bshape'] = [[2, 'bestBidPrice', -1],
-                             ]
-    liqProvDict['shape'] = [[13, 'bestOfferPrice', 1],
-                            ]
+    liqProvDict["commitment"] = 26000
+    liqProvDict["fee"] = "0.3"
+    liqProvDict["bshape"] = [
+        [2, "bestBidPrice", -1],
+    ]
+    liqProvDict["shape"] = [
+        [13, "bestOfferPrice", 1],
+    ]
     # DECLINED
-    pytest.AssetID_Declined = await NewAsset(traders[0], traders[1],
-                                             voteVal='N', state='Declined')
+    pytest.AssetID_Declined = await NewAsset(
+        traders[0], traders[1], voteVal="N", state="Declined"
+    )
 
     # PASSED
-    pytest.AssetID_Passed = await NewAsset(traders[0], traders[1],
-                                           enactTimeOffset=35000,
-                                           voteVal='Y', state='Passed')
+    pytest.AssetID_Passed = await NewAsset(
+        traders[0], traders[1], enactTimeOffset=35000, voteVal="Y", state="Passed"
+    )
     #
-    pytest.AssetID_Open = await NewAsset(traders[0], traders[1],
-                                         closeTimeOffset=35000,
-                                         enactTimeOffset=36000,
-                                         voteVal='Y', state='Open')
+    pytest.AssetID_Open = await NewAsset(
+        traders[0],
+        traders[1],
+        closeTimeOffset=35000,
+        enactTimeOffset=36000,
+        voteVal="Y",
+        state="Open",
+    )
     pytest.MarketID_Enacted = await NewMarket(
-        proposer=traders[0], voter=traders[1],
-        assetId=pytest.AssetID_Enacted, ravp=0.01,
-        sgm=0.09, mu=0.1, liqProv=liqProvDict)
+        proposer=traders[0],
+        voter=traders[1],
+        assetId=pytest.AssetID_Enacted,
+        ravp=0.01,
+        sgm=0.09,
+        mu=0.1,
+        liqProv=liqProvDict,
+    )
     EndOpenAuction(pytest.MarketID_Enacted, traders)
 
 
 def test_NewAssetProposalNoGovTokens(
-        wallet_create_auth, grpc_stub_trd_data,
-        DepositAsset,
-        NewBuiltInAsset_Proposal_Chain_Submission,
-        NoProposalByRef):
+    wallet_create_auth,
+    grpc_stub_trd_data,
+    DepositAsset,
+    NewBuiltInAsset_Proposal_Chain_Submission,
+    NoProposalByRef,
+):
     """
     New Asset Proposal has been submitted by the party
     that has 0 Gov Tokens. Proposal is not created.
@@ -120,10 +132,7 @@ def test_NewAssetProposalNoGovTokens(
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
-    DepositAsset(partyId=ruser,
-                 pubKey=pubKey,
-                 assetId='VOTE',
-                 amount=0)
+    DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=0)
     ref = conftest.stringRand(15)
     NewBuiltInAsset_Proposal_Chain_Submission(
         trader=ruser,
@@ -131,29 +140,26 @@ def test_NewAssetProposalNoGovTokens(
         closeTimeOffSec=30,
         enactTimeOffSec=35,
         validTimeOffSec=20,
-        name='PyTest Token',
-        sym='SYM',
-        totalSupply='100000000000',
+        name="PyTest Token",
+        sym="SYM",
+        totalSupply="100000000000",
         decimals=5,
-        maxDeposit=100000000
+        maxDeposit=100000000,
     )
     NoProposalByRef(ref)
 
 
-def test_Deposit_BuiltIn_Asset(rp_logger,
-                               wallet_create_auth, DepositAsset):
+def test_Deposit_BuiltIn_Asset(rp_logger, wallet_create_auth, DepositAsset):
     """
     Deposit funds of the newly created (Enacted) Asset
     """
     ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser,
-                                conftest.good_pass)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
     rp_logger.info("Step1. Deposit 200 for the Enacted Asset - GTK")
-    DepositAsset(partyId=ruser,
-                 pubKey=pubKey,
-                 assetId=pytest.AssetID_Enacted,
-                 amount=200)
+    DepositAsset(
+        partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=200
+    )
 
 
 def test_Deposit_BuiltIn_Asset_NegAmt(wallet_create_auth, DepositAsset):
@@ -161,13 +167,11 @@ def test_Deposit_BuiltIn_Asset_NegAmt(wallet_create_auth, DepositAsset):
     Deposit negative amount funds of the newly created (Enacted) Asset
     """
     ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser,
-                                conftest.good_pass)
-    response = DepositAsset(partyId=ruser,
-                            pubKey=pubKey,
-                            assetId=pytest.AssetID_Enacted,
-                            amount=-200)
-    assert '-200' in response
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    response = DepositAsset(
+        partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=-200
+    )
+    assert "-200" in response
 
 
 def test_Deposit_BuiltIn_AmtGreatMaxDep(wallet_create_auth, DepositAsset):
@@ -175,21 +179,19 @@ def test_Deposit_BuiltIn_AmtGreatMaxDep(wallet_create_auth, DepositAsset):
     Deposit funds greater than maxDeposit the newly created (Enacted) Asset
     """
     ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser,
-                                conftest.good_pass)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
-    response = DepositAsset(partyId=ruser,
-                            pubKey=pubKey,
-                            assetId=pytest.AssetID_Enacted,
-                            invalidDeposit=True,
-                            amount=100000001)
-    assert 'amount request exceed maximal amount of' in response
+    response = DepositAsset(
+        partyId=ruser,
+        pubKey=pubKey,
+        assetId=pytest.AssetID_Enacted,
+        invalidDeposit=True,
+        amount=100000001,
+    )
+    assert "amount request exceed maximal amount of" in response
 
 
-def test_Deposit_NotEnactedAsset(
-        wallet_create_auth,
-        DepositAsset
-):
+def test_Deposit_NotEnactedAsset(wallet_create_auth, DepositAsset):
     """
     User tries to deposit the Declined, Open, Passed Asset.
     Asset deposit is Rejected with Invalid Asset message.
@@ -197,246 +199,212 @@ def test_Deposit_NotEnactedAsset(
     ref = conftest.stringRand(15)
     print(ref)
     ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser,
-                                conftest.good_pass)
-    for assetidState in ['Declined', 'Passed', 'Open']:
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    for assetidState in ["Declined", "Passed", "Open"]:
         assetid = get_test_asset_id(assetidState)
 
         conftest.walletsPubKeys[ruser] = pubKey
-        response = DepositAsset(partyId=ruser,
-                                pubKey=pubKey,
-                                assetId=assetid,
-                                invalidDeposit=True,
-                                amount=100)
-        assert 'asset was not found' in response
+        response = DepositAsset(
+            partyId=ruser,
+            pubKey=pubKey,
+            assetId=assetid,
+            invalidDeposit=True,
+            amount=100,
+        )
+        assert "asset was not found" in response
 
 
-def test_Deposit_InvalidAssetId(wallet_create_auth,
-                                DepositAsset,
-                                ExceptionWithdrawAsset):
+def test_Deposit_InvalidAssetId(
+    wallet_create_auth, DepositAsset, ExceptionWithdrawAsset
+):
     """
     BuiltInAsset - Fail to Deposit funds with Invalid Asset Id
     """
     ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser,
-                                conftest.good_pass)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
-    response = DepositAsset(partyId=ruser,
-                            pubKey=pubKey,
-                            assetId=binascii.b2a_hex(
-                                os.urandom(64)).decode('ascii'),
-                            invalidDeposit=True,
-                            amount=100)
-    assert 'asset was not found' in response
+    response = DepositAsset(
+        partyId=ruser,
+        pubKey=pubKey,
+        assetId=binascii.b2a_hex(os.urandom(64)).decode("ascii"),
+        invalidDeposit=True,
+        amount=100,
+    )
+    assert "asset was not found" in response
 
 
 @pytest.mark.asyncio
-async def test_Withdraw_Enacted_BuiltIn_Asset(grpc_stub_trd_data,
-                                              wallet_create_auth,
-                                              GetSubStreamAcc, WithdrawAsset,
-                                              DepositAsset):
+async def test_Withdraw_Enacted_BuiltIn_Asset(
+    grpc_stub_trd_data, wallet_create_auth, GetSubStreamAcc, WithdrawAsset, DepositAsset
+):
     """
     Withdraw funds of the newly created (Enacted) Asset
     """
     ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser,
-                                conftest.good_pass)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
-    accs = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.acc_sub,
-                        '!',
-                        conftest.walletsPubKeys[ruser],
-                        pytest.AssetID_Enacted,
-                        'General',
-                        grpc_stub_trd_data)
-    DepositAsset(partyId=ruser,
-                 pubKey=pubKey,
-                 assetId=pytest.AssetID_Enacted,
-                 amount=200)
-    assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 200) \
-           is True, "General acc bal for asset: {} not set to 200".format(
-        pytest.AssetID_Enacted)
-    WithdrawAsset(trader=ruser,
-                  assetId=pytest.AssetID_Enacted,
-                  amount=100)
-    assert GetSubStreamAcc(accs, pytest.AssetID_Enacted, 'General', 100) \
-           is True, "General acc bal for asset: {} not set to 100".format(
-        pytest.AssetID_Enacted)
+    accs = await asyncio.get_event_loop().run_in_executor(
+        _executor,
+        conftest.acc_sub,
+        "!",
+        conftest.walletsPubKeys[ruser],
+        pytest.AssetID_Enacted,
+        "General",
+        grpc_stub_trd_data,
+    )
+    DepositAsset(
+        partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=200
+    )
+    assert (
+        GetSubStreamAcc(accs, pytest.AssetID_Enacted, "General", 200) is True
+    ), "General acc bal for asset: {} not set to 200".format(pytest.AssetID_Enacted)
+    WithdrawAsset(trader=ruser, assetId=pytest.AssetID_Enacted, amount=100)
+    assert (
+        GetSubStreamAcc(accs, pytest.AssetID_Enacted, "General", 100) is True
+    ), "General acc bal for asset: {} not set to 100".format(pytest.AssetID_Enacted)
 
 
 @pytest.mark.asyncio
-async def test_Withdraw_VOTE_BuiltIn_Asset(grpc_stub_trd_data,
-                                           wallet_create_auth,
-                                           DepositAsset,
-                                           GetSubStreamAcc,
-                                           WithdrawAsset):
+async def test_Withdraw_VOTE_BuiltIn_Asset(
+    grpc_stub_trd_data, wallet_create_auth, DepositAsset, GetSubStreamAcc, WithdrawAsset
+):
     """
     Withdraw funds of the VOTE Asset
     """
     ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser,
-                                conftest.good_pass)
-    accs = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.acc_sub,
-                        '!',
-                        pubKey,
-                        'VOTE',
-                        'General',
-                        grpc_stub_trd_data)
-    DepositAsset(partyId=ruser,
-                 pubKey=pubKey,
-                 assetId='VOTE',
-                 amount=100)
-    assert GetSubStreamAcc(accs, 'VOTE', 'General', 100) \
-           is True, "General acc bal for asset VOTE not set to 100"
-    WithdrawAsset(trader=ruser,
-                  assetId='VOTE',
-                  amount=100)
-    assert GetSubStreamAcc(accs, 'VOTE', 'General', 0) is True, \
-        "General acc bal for asset: VOTE not set to 0"
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    accs = await asyncio.get_event_loop().run_in_executor(
+        _executor, conftest.acc_sub, "!", pubKey, "VOTE", "General", grpc_stub_trd_data
+    )
+    DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=100)
+    assert (
+        GetSubStreamAcc(accs, "VOTE", "General", 100) is True
+    ), "General acc bal for asset VOTE not set to 100"
+    WithdrawAsset(trader=ruser, assetId="VOTE", amount=100)
+    assert (
+        GetSubStreamAcc(accs, "VOTE", "General", 0) is True
+    ), "General acc bal for asset: VOTE not set to 0"
 
 
-def test_Withdraw_NoFundsBuiltIn_Asset(wallet_create_auth,
-                                       WithdrawAsset,
-                                       GetPartyAccountBal,
-                                       GetRandomBuiltInAssetId):
+def test_Withdraw_NoFundsBuiltIn_Asset(
+    wallet_create_auth, WithdrawAsset, GetPartyAccountBal, GetRandomBuiltInAssetId
+):
     """
     Fail to withdraw funds of the random BuiltIn Asset where
     account balance is 0.
     """
     ruser = conftest.stringRand(10)
     assetId = GetRandomBuiltInAssetId()
-    pubKey = wallet_create_auth(ruser,
-                                conftest.good_pass)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
-    WithdrawAsset(trader=ruser,
-                  assetId=assetId,
-                  amount=100,
-                  invalidWithdraw=True)
-    assert GetPartyAccountBal(
-        ruser, 'General', assetId) is None
+    WithdrawAsset(trader=ruser, assetId=assetId, amount=100, invalidWithdraw=True)
+    assert GetPartyAccountBal(ruser, "General", assetId) is None
 
 
-def test_Withdraw_InvalidAssetId(wallet_create_auth,
-                                 ExceptionWithdrawAsset):
+def test_Withdraw_InvalidAssetId(wallet_create_auth, ExceptionWithdrawAsset):
     """
     BuiltInAsset - Fail to Withdraw funds with Invalid Asset Id
     """
     ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser,
-                                conftest.good_pass)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
-    ExceptionWithdrawAsset(trader=ruser,
-                           assetId=binascii.b2a_hex(
-                               os.urandom(64)).decode('ascii'),
-                           amount=100)
+    ExceptionWithdrawAsset(
+        trader=ruser,
+        assetId=binascii.b2a_hex(os.urandom(64)).decode("ascii"),
+        amount=100,
+    )
 
 
 @pytest.mark.asyncio
-async def test_Withdraw_Max_BuiltInAsset(grpc_stub_trd_data,
-                                         wallet_create_auth,
-                                         WithdrawAsset,
-                                         DepositAsset,
-                                         GetSubStreamAcc):
+async def test_Withdraw_Max_BuiltInAsset(
+    grpc_stub_trd_data, wallet_create_auth, WithdrawAsset, DepositAsset, GetSubStreamAcc
+):
     """
     Deposit and Withdraw max amounts from the Enacted asset
     """
     ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser,
-                                conftest.good_pass)
-    accs = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        conftest.acc_sub,
-                        '!',
-                        pubKey,
-                        pytest.AssetID_Enacted,
-                        'General',
-                        grpc_stub_trd_data)
-    DepositAsset(partyId=ruser,
-                 pubKey=pubKey,
-                 assetId=pytest.AssetID_Enacted,
-                 amount=100000000)
-    assert GetSubStreamAcc(
-        accs, pytest.AssetID_Enacted, 'General', 100000000) is True, \
-        "General acc bal for asset: {} not set to 100000000".format(
-            pytest.AssetID_Enacted)
-    WithdrawAsset(trader=ruser,
-                  assetId=pytest.AssetID_Enacted,
-                  amount=100000000)
-    assert GetSubStreamAcc(
-        accs, pytest.AssetID_Enacted, 'General', 0) is True, \
-        "General acc bal for asset: {} not set to 0".format(
-            pytest.AssetID_Enacted)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    accs = await asyncio.get_event_loop().run_in_executor(
+        _executor,
+        conftest.acc_sub,
+        "!",
+        pubKey,
+        pytest.AssetID_Enacted,
+        "General",
+        grpc_stub_trd_data,
+    )
+    DepositAsset(
+        partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
+    )
+    assert (
+        GetSubStreamAcc(accs, pytest.AssetID_Enacted, "General", 100000000) is True
+    ), "General acc bal for asset: {} not set to 100000000".format(
+        pytest.AssetID_Enacted
+    )
+    WithdrawAsset(trader=ruser, assetId=pytest.AssetID_Enacted, amount=100000000)
+    assert (
+        GetSubStreamAcc(accs, pytest.AssetID_Enacted, "General", 0) is True
+    ), "General acc bal for asset: {} not set to 0".format(pytest.AssetID_Enacted)
 
 
-def test_Withdraw_GtThanMax_BuiltInAsset(wallet_create_auth,
-                                         WithdrawAsset,
-                                         DepositAsset,
-                                         GetPartyAccountBal,
-                                         ):
+def test_Withdraw_GtThanMax_BuiltInAsset(
+    wallet_create_auth,
+    WithdrawAsset,
+    DepositAsset,
+    GetPartyAccountBal,
+):
     """
     Deposit max amounts for the Enacted asset.
     Withdraw maxamount + 1 for the same asset.
     """
     ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser,
-                                conftest.good_pass)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
     print(pubKey)
-    DepositAsset(partyId=ruser,
-                 pubKey=pubKey,
-                 assetId=pytest.AssetID_Enacted,
-                 amount=100000000)
-    WithdrawAsset(trader=ruser,
-                  assetId=pytest.AssetID_Enacted,
-                  amount=100000001)
-    assert GetPartyAccountBal(ruser, 'General',
-                              pytest.AssetID_Enacted) == '100000000'
+    DepositAsset(
+        partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
+    )
+    WithdrawAsset(trader=ruser, assetId=pytest.AssetID_Enacted, amount=100000001)
+    assert GetPartyAccountBal(ruser, "General", pytest.AssetID_Enacted) == "100000000"
 
 
-def test_Withdraw_NegativeAmt(wallet_create_auth,
-                              ExceptionWithdrawAsset,
-                              GetRandomBuiltInAssetId):
+def test_Withdraw_NegativeAmt(
+    wallet_create_auth, ExceptionWithdrawAsset, GetRandomBuiltInAssetId
+):
     """
     BuiltInAsset - Fail to Withdraw funds with Invalid Amount
     """
     assetId = GetRandomBuiltInAssetId()
     ruser = conftest.stringRand(10)
-    wallet_create_auth(ruser,
-                       conftest.good_pass)
-    assert ExceptionWithdrawAsset(trader=ruser,
-                                  assetId=assetId,
-                                  amount=-100) == \
-           'Value out of range: -100'
+    wallet_create_auth(ruser, conftest.good_pass)
+    assert (
+        ExceptionWithdrawAsset(trader=ruser, assetId=assetId, amount=-100)
+        == "Value out of range: -100"
+    )
 
 
 @pytest.mark.asyncio
 async def test_Withdraw_Declined_BuiltIn(
-        wallet_create_auth,
-        WithdrawAsset, GetAccBalance):
+    wallet_create_auth, WithdrawAsset, GetAccBalance
+):
     """
     Proposal for the Asset is Declined.
     User attempts to Withdraw asset and it fails.
     """
 
     ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser,
-                                conftest.good_pass)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
-    WithdrawAsset(trader=ruser,
-                  assetId=pytest.AssetID_Declined,
-                  amount=100,
-                  invalidWithdraw=True)
-    assert GetAccBalance(market='!',
-                         trader=ruser,
-                         asset=pytest.AssetID_Declined) is None
+    WithdrawAsset(
+        trader=ruser, assetId=pytest.AssetID_Declined, amount=100, invalidWithdraw=True
+    )
+    assert (
+        GetAccBalance(market="!", trader=ruser, asset=pytest.AssetID_Declined) is None
+    )
 
 
 @pytest.mark.asyncio
 async def test_Withdraws_Passed_Builtin(
-        wallet_create_auth,
-        WithdrawAsset, GetAccBalance
+    wallet_create_auth, WithdrawAsset, GetAccBalance
 ):
     """
     Withdraw funds of the newly created Asset
@@ -445,20 +413,14 @@ async def test_Withdraws_Passed_Builtin(
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(traders[2], conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
-    WithdrawAsset(trader=ruser,
-                  assetId=pytest.AssetID_Passed,
-                  amount=100,
-                  invalidWithdraw=True)
-    assert GetAccBalance(market='!',
-                         trader=ruser,
-                         asset=pytest.AssetID_Passed) is None
+    WithdrawAsset(
+        trader=ruser, assetId=pytest.AssetID_Passed, amount=100, invalidWithdraw=True
+    )
+    assert GetAccBalance(market="!", trader=ruser, asset=pytest.AssetID_Passed) is None
 
 
 @pytest.mark.asyncio
-async def test_Withdraws_Open_Builtin(
-        wallet_create_auth,
-        WithdrawAsset, GetAccBalance
-):
+async def test_Withdraws_Open_Builtin(wallet_create_auth, WithdrawAsset, GetAccBalance):
     """
     Deposit funds of the newly created Asset
     that is in state Open. Funds cannot be withdrawn.
@@ -466,17 +428,14 @@ async def test_Withdraws_Open_Builtin(
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(traders[2], conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
-    WithdrawAsset(trader=ruser,
-                  assetId=pytest.AssetID_Open,
-                  amount=100,
-                  invalidWithdraw=True)
-    assert GetAccBalance(market='!',
-                         trader=ruser,
-                         asset=pytest.AssetID_Open) is None
+    WithdrawAsset(
+        trader=ruser, assetId=pytest.AssetID_Open, amount=100, invalidWithdraw=True
+    )
+    assert GetAccBalance(market="!", trader=ruser, asset=pytest.AssetID_Open) is None
 
 
 def test_ProposeBuiltIn_Asset_NoSymbol(
-        Exception_NewBuiltInAsset_Proposal,
+    Exception_NewBuiltInAsset_Proposal,
 ):
     """
     Reject Proposal for BuiltinAsset with no Symbol.
@@ -484,20 +443,18 @@ def test_ProposeBuiltIn_Asset_NoSymbol(
     Exception_NewBuiltInAsset_Proposal(
         trader=traders[0],
         ref=conftest.stringRand(15),
-        errMsg='failed to prepare a proposal',
+        errMsg="failed to prepare a proposal",
         closeTimeOffSec=7,
         enactTimeOffSec=10,
         validTimeOffSec=20,
-        name='George Token 2',
-        totalSupply='1000000000',
+        name="George Token 2",
+        totalSupply="1000000000",
         decimals=5,
-        maxDeposit=1000
+        maxDeposit=1000,
     )
 
 
-def test_ProposeBuiltIn_Asset_NoName(
-        Exception_NewBuiltInAsset_Proposal
-):
+def test_ProposeBuiltIn_Asset_NoName(Exception_NewBuiltInAsset_Proposal):
     """
     Reject Proposal for BuiltinAsset with no Name.
     """
@@ -505,40 +462,36 @@ def test_ProposeBuiltIn_Asset_NoName(
     Exception_NewBuiltInAsset_Proposal(
         trader=traders[0],
         ref=conftest.stringRand(15),
-        errMsg='failed to prepare a proposal',
+        errMsg="failed to prepare a proposal",
         closeTimeOffSec=7,
         enactTimeOffSec=10,
         validTimeOffSec=20,
-        sym='ABC',
-        totalSupply='1000000000',
+        sym="ABC",
+        totalSupply="1000000000",
         decimals=5,
-        maxDeposit=1000
+        maxDeposit=1000,
     )
 
 
-def test_ProposeBuiltIn_Asset_NoTotalSupply(
-        Exception_NewBuiltInAsset_Proposal
-):
+def test_ProposeBuiltIn_Asset_NoTotalSupply(Exception_NewBuiltInAsset_Proposal):
     """
-        Reject Proposal for BuiltinAsset with no TotalSupply
+    Reject Proposal for BuiltinAsset with no TotalSupply
     """
     Exception_NewBuiltInAsset_Proposal(
         trader=traders[0],
         ref=conftest.stringRand(15),
-        errMsg='failed to prepare a proposal',
+        errMsg="failed to prepare a proposal",
         closeTimeOffSec=7,
         enactTimeOffSec=10,
         validTimeOffSec=20,
-        sym='ABC',
-        name='George Token 3',
+        sym="ABC",
+        name="George Token 3",
         decimals=5,
-        maxDeposit=1000
+        maxDeposit=1000,
     )
 
 
-def test_ProposeBuiltIn_Asset_NoDecimals(
-        Exception_NewBuiltInAsset_Proposal
-):
+def test_ProposeBuiltIn_Asset_NoDecimals(Exception_NewBuiltInAsset_Proposal):
     """
     Reject Proposal for BuiltinAsset with no Decimals
     """
@@ -546,20 +499,18 @@ def test_ProposeBuiltIn_Asset_NoDecimals(
     Exception_NewBuiltInAsset_Proposal(
         trader=traders[0],
         ref=conftest.stringRand(15),
-        errMsg='failed to prepare a proposal',
+        errMsg="failed to prepare a proposal",
         closeTimeOffSec=7,
         enactTimeOffSec=10,
         validTimeOffSec=20,
-        sym='ABC',
-        name='George Token 3',
-        totalSupply='1000000000',
-        maxDeposit=1000
+        sym="ABC",
+        name="George Token 3",
+        totalSupply="1000000000",
+        maxDeposit=1000,
     )
 
 
-def test_ProposeBuiltIn_NegativeDecimals(
-        Exception_NewBuiltInAsset_Proposal
-):
+def test_ProposeBuiltIn_NegativeDecimals(Exception_NewBuiltInAsset_Proposal):
     """
     Reject Proposal for BuiltinAsset where Decimals is Negative
     """
@@ -567,21 +518,19 @@ def test_ProposeBuiltIn_NegativeDecimals(
     Exception_NewBuiltInAsset_Proposal(
         trader=traders[0],
         ref=conftest.stringRand(15),
-        errMsg='failed to prepare a proposal',
+        errMsg="failed to prepare a proposal",
         closeTimeOffSec=7,
         enactTimeOffSec=10,
         validTimeOffSec=20,
-        sym='ABC',
-        name='George Token 3',
-        totalSupply='1000000000',
+        sym="ABC",
+        name="George Token 3",
+        totalSupply="1000000000",
         decimals=-5,
-        maxDeposit=1000
+        maxDeposit=1000,
     )
 
 
-def test_ProposeBuiltIn_MaxFaucetAmtZero(
-        Exception_NewBuiltInAsset_Proposal
-):
+def test_ProposeBuiltIn_MaxFaucetAmtZero(Exception_NewBuiltInAsset_Proposal):
     """
     Reject Proposal for BuiltinAsset where maxFaucetAmountMint is 0
     """
@@ -589,64 +538,63 @@ def test_ProposeBuiltIn_MaxFaucetAmtZero(
     Exception_NewBuiltInAsset_Proposal(
         trader=traders[0],
         ref=conftest.stringRand(15),
-        errMsg='failed to prepare a proposal',
+        errMsg="failed to prepare a proposal",
         closeTimeOffSec=7,
         enactTimeOffSec=10,
         validTimeOffSec=20,
-        sym='ABD',
-        name='George Token 4',
-        totalSupply='1000000000',
+        sym="ABD",
+        name="George Token 4",
+        totalSupply="1000000000",
         decimals=5,
-        maxDeposit=0
+        maxDeposit=0,
     )
 
 
 @pytest.mark.skip("WIP")
 @pytest.mark.asyncio
 async def test_ProposeBuiltInAssetAlreadyEnacted(
-        Vote_Registered_Proposal, grpc_stub_trd_data,
-        Vote_Proposal_Chain_Submission,
-        NewBuiltInAsset_Proposal_Chain_Submission):
+    Vote_Registered_Proposal,
+    grpc_stub_trd_data,
+    Vote_Proposal_Chain_Submission,
+    NewBuiltInAsset_Proposal_Chain_Submission,
+):
     """
-        Reject Proposal for BuiltinAsset which is identical
-        to one that is already Enacted.
+    Reject Proposal for BuiltinAsset which is identical
+    to one that is already Enacted.
     """
     ref = conftest.stringRand(15)
     print(ref)
-    sym = 'GTK'
+    sym = "GTK"
     NewBuiltInAsset_Proposal_Chain_Submission(
         trader=traders[0],
         ref=ref,
         closeTimeOffSec=30,
         enactTimeOffSec=35,
         validTimeOffSec=20,
-        name='George Token',
+        name="George Token",
         sym=sym,
-        totalSupply='100000000000',
+        totalSupply="100000000000",
         decimals=5,
-        maxDeposit=100000000
+        maxDeposit=100000000,
     )
 
     prop_id = None
-    vstrm = await asyncio.get_event_loop() \
-        .run_in_executor(_executor,
-                         conftest.party_votes_sub,
-                         conftest.walletsPubKeys[traders[1]],
-                         grpc_stub_trd_data)
-    assert Vote_Proposal_Chain_Submission(None,
-                                          trader=traders[1],
-                                          propID=prop_id,
-                                          voteYN='Y')
-    assert Vote_Registered_Proposal(vstrm,
-                                    trader=traders[1],
-                                    propID=prop_id,
-                                    voteYN='Y')
+    vstrm = await asyncio.get_event_loop().run_in_executor(
+        _executor,
+        conftest.party_votes_sub,
+        conftest.walletsPubKeys[traders[1]],
+        grpc_stub_trd_data,
+    )
+    assert Vote_Proposal_Chain_Submission(
+        None, trader=traders[1], propID=prop_id, voteYN="Y"
+    )
+    assert Vote_Registered_Proposal(
+        vstrm, trader=traders[1], propID=prop_id, voteYN="Y"
+    )
 
 
 @pytest.mark.asyncio
-async def test_CloseLessThanValidTimestamp(
-        Exception_NewBuiltInAsset_Proposal
-):
+async def test_CloseLessThanValidTimestamp(Exception_NewBuiltInAsset_Proposal):
     """
     Create new builtin Asset in which
     closingTimestamp is less than
@@ -655,40 +603,39 @@ async def test_CloseLessThanValidTimestamp(
     """
     ref = conftest.stringRand(15)
     print(ref)
-    sym = 'GTG'
+    sym = "GTG"
 
     Exception_NewBuiltInAsset_Proposal(
         trader=traders[0],
         ref=conftest.stringRand(15),
-        errMsg='failed to prepare a proposal',
+        errMsg="failed to prepare a proposal",
         closeTimeOffSec=10,
         enactTimeOffSec=35,
         validTimeOffSec=20,
-        name='George Token 2',
+        name="George Token 2",
         sym=sym,
-        totalSupply='1000000000',
+        totalSupply="1000000000",
         decimals=5,
-        maxDeposit=1000
+        maxDeposit=1000,
     )
 
 
 @pytest.mark.asyncio
 async def test_ProposeMarket_InvalidAsset(
-        NewMarket_Proposal_Chain_Submission,
-        CheckFinalProposalState
+    NewMarket_Proposal_Chain_Submission, CheckFinalProposalState
 ):
     """
     User proposes a market with the Declined, Open, Passed Asset.
     Market proposal is Rejected with Invalid Asset message.
     """
     liqProvDict = {}
-    liqProvDict['commitment'] = 26000
-    liqProvDict['fee'] = '0.01'
-    liqProvDict['bshape'] = [[2, 'bestBidPrice', -5]]
-    liqProvDict['shape'] = [[13, 'bestOfferPrice', 5]]
+    liqProvDict["commitment"] = 26000
+    liqProvDict["fee"] = "0.01"
+    liqProvDict["bshape"] = [[2, "bestBidPrice", -5]]
+    liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
     ref = conftest.stringRand(15)
     print(ref)
-    for assetidState in ['Declined', 'Passed', 'Open']:
+    for assetidState in ["Declined", "Passed", "Open"]:
         assetid = get_test_asset_id(assetidState)
         NewMarket_Proposal_Chain_Submission(
             trader=traders[0],
@@ -697,146 +644,180 @@ async def test_ProposeMarket_InvalidAsset(
             closeTimeOffSec=10,
             enactTimeOffSec=15,
             validTimeOffSec=1,
-            ins_code='CRYPTO:GBPUSD/AUG20',
-            ins_name='Aug 2020 GBP vs USD future',
-            ins_base='GBP',
-            ins_quote='USD',
-            f_maturity='2021-12-30T22:59:59Z',
+            ins_code="CRYPTO:GBPUSD/AUG20",
+            ins_name="Aug 2020 GBP vs USD future",
+            ins_base="GBP",
+            ins_quote="USD",
+            f_maturity="2021-12-30T22:59:59Z",
             f_asset=assetid,
             rmod_ravp=0.01,
             rmod_tau=0.00011407711613050422,
             rmodp_r=0.016,
             rmodp_sgm=0.09,
-            rmodp_mu=0.1, dec=5,
-            cmt_amnt=liqProvDict.get('commitment'),
-            lpfee=liqProvDict.get('fee'),
-            lp_sells=liqProvDict.get('shape'),
-            lp_buys=liqProvDict.get('bshape')
+            rmodp_mu=0.1,
+            dec=5,
+            cmt_amnt=liqProvDict.get("commitment"),
+            lpfee=liqProvDict.get("fee"),
+            lp_sells=liqProvDict.get("shape"),
+            lp_buys=liqProvDict.get("bshape"),
         )
-        assert CheckFinalProposalState(ref=ref,
-                                       state='Rejected',
-                                       partyId=traders[0],
-                                       rejectReason="InvalidAsset") \
-               is not None
+        assert (
+            CheckFinalProposalState(
+                ref=ref,
+                state="Rejected",
+                partyId=traders[0],
+                rejectReason="InvalidAsset",
+            )
+            is not None
+        )
 
 
-def test_SubmitOrder_NewMarket_New_Asset(CheckOrderOnStream,
-                                         Limit_Order_Submit,
-                                         DepositAsset):
+def test_SubmitOrder_NewMarket_New_Asset(
+    CheckOrderOnStream, Limit_Order_Submit, DepositAsset
+):
     """
     A Limit order has been submitted on a newly Enacted market
     using newly Enacted Asset.
     """
-    DepositAsset(partyId=traders[1],
-                 pubKey=conftest.walletsPubKeys[traders[1]],
-                 assetId=pytest.AssetID_Enacted,
-                 amount=1000)
-    ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                                   size=5,
-                                   price=75,
-                                   side='Buy',
-                                   trader=traders[1],
-                                   tforce='GTC')
-    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
-                              trader=traders[1],
-                              size=5,
-                              price=75, status='Active',
-                              ordRef=ord_ref_1,
-                              tforce='GTC',
-                              ordtype='Limit') is not None
+    DepositAsset(
+        partyId=traders[1],
+        pubKey=conftest.walletsPubKeys[traders[1]],
+        assetId=pytest.AssetID_Enacted,
+        amount=1000,
+    )
+    ord_ref_1 = Limit_Order_Submit(
+        market=pytest.MarketID_Enacted,
+        size=5,
+        price=75,
+        side="Buy",
+        trader=traders[1],
+        tforce="GTC",
+    )
+    assert (
+        CheckOrderOnStream(
+            market=pytest.MarketID_Enacted,
+            trader=traders[1],
+            size=5,
+            price=75,
+            status="Active",
+            ordRef=ord_ref_1,
+            tforce="GTC",
+            ordtype="Limit",
+        )
+        is not None
+    )
 
 
 @pytest.mark.asyncio
 async def test_Trade_NewMarket_New_Asset(
-        grpc_stub_trd_data, CheckOrderOnStream,
-        wallet_create_auth, Limit_Order_Submit,
-        CheckTrade, DepositAsset):
+    grpc_stub_trd_data,
+    CheckOrderOnStream,
+    wallet_create_auth,
+    Limit_Order_Submit,
+    CheckTrade,
+    DepositAsset,
+):
     """
     A Limit Buy order has been submitted on a newly Enacted Market
     using newly Enacted Asset. Another Sell order generates a trade.
     """
     ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser,
-                                conftest.good_pass)
-    DepositAsset(partyId=ruser,
-                 pubKey=pubKey,
-                 assetId=pytest.AssetID_Enacted,
-                 amount=100000000)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    DepositAsset(
+        partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
+    )
     ruser_2 = conftest.stringRand(10)
-    pubKey_2 = wallet_create_auth(ruser_2,
-                                  conftest.good_pass)
-    DepositAsset(partyId=ruser_2,
-                 pubKey=pubKey_2,
-                 assetId=pytest.AssetID_Enacted,
-                 amount=100000000)
-    tstrm = await asyncio.get_event_loop(). \
-        run_in_executor(_executor,
-                        trades_subscribe_req,
-                        pytest.MarketID_Enacted,
-                        conftest.walletsPubKeys[ruser],
-                        grpc_stub_trd_data)
-    ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                                   size=5,
-                                   price=2000,
-                                   side='Buy',
-                                   trader=ruser,
-                                   tforce='GTC')
-    ord_id = CheckOrderOnStream(market=pytest.MarketID_Enacted,
-                                trader=ruser,
-                                size=5,
-                                price=2000, status='Active',
-                                ordRef=ord_ref_1,
-                                tforce='GTC',
-                                ordtype='Limit')
+    pubKey_2 = wallet_create_auth(ruser_2, conftest.good_pass)
+    DepositAsset(
+        partyId=ruser_2,
+        pubKey=pubKey_2,
+        assetId=pytest.AssetID_Enacted,
+        amount=100000000,
+    )
+    tstrm = await asyncio.get_event_loop().run_in_executor(
+        _executor,
+        trades_subscribe_req,
+        pytest.MarketID_Enacted,
+        conftest.walletsPubKeys[ruser],
+        grpc_stub_trd_data,
+    )
+    ord_ref_1 = Limit_Order_Submit(
+        market=pytest.MarketID_Enacted,
+        size=5,
+        price=2000,
+        side="Buy",
+        trader=ruser,
+        tforce="GTC",
+    )
+    ord_id = CheckOrderOnStream(
+        market=pytest.MarketID_Enacted,
+        trader=ruser,
+        size=5,
+        price=2000,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTC",
+        ordtype="Limit",
+    )
     assert ord_id is not None
-    Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                       size=5,
-                       price=2000,
-                       side='Sell',
-                       trader=ruser_2,
-                       tforce='GTC')
+    Limit_Order_Submit(
+        market=pytest.MarketID_Enacted,
+        size=5,
+        price=2000,
+        side="Sell",
+        trader=ruser_2,
+        tforce="GTC",
+    )
     assert CheckTrade(
-        tstrm, bOrdId=ord_id, buyer=ruser,
-        seller=ruser_2, price=2000, size=5)
+        tstrm, bOrdId=ord_id, buyer=ruser, seller=ruser_2, price=2000, size=5
+    )
     # time.sleep(2)
     # AssertMarkPrice(MarketID, '33')
 
 
-def test_CancelOrder_NewMarket_New_Asset(CheckOrderOnStream,
-                                         Limit_Order_Submit,
-                                         wallet_create_auth,
-                                         Cancel_Order, DepositAsset):
+def test_CancelOrder_NewMarket_New_Asset(
+    CheckOrderOnStream,
+    Limit_Order_Submit,
+    wallet_create_auth,
+    Cancel_Order,
+    DepositAsset,
+):
     """
     A Limit order has been submitted and then Cancelled
     on a newly Enacted market using newly Enacted Asset.
     """
     ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser,
-                                conftest.good_pass)
-    DepositAsset(partyId=ruser,
-                 pubKey=pubKey,
-                 assetId=pytest.AssetID_Enacted,
-                 amount=1000000)
-    ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted,
-                                   size=5,
-                                   price=750,
-                                   side='Buy',
-                                   trader=ruser,
-                                   tforce='GTC')
-    ordId = CheckOrderOnStream(market=pytest.MarketID_Enacted,
-                               trader=ruser,
-                               size=5,
-                               price=750, status='Active',
-                               ordRef=ord_ref_1,
-                               tforce='GTC',
-                               ordtype='Limit')
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    DepositAsset(
+        partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000000
+    )
+    ord_ref_1 = Limit_Order_Submit(
+        market=pytest.MarketID_Enacted,
+        size=5,
+        price=750,
+        side="Buy",
+        trader=ruser,
+        tforce="GTC",
+    )
+    ordId = CheckOrderOnStream(
+        market=pytest.MarketID_Enacted,
+        trader=ruser,
+        size=5,
+        price=750,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTC",
+        ordtype="Limit",
+    )
     assert isinstance(ordId, str)
-    Cancel_Order(market=pytest.MarketID_Enacted,
-                 trader=ruser, orderId=ordId)
-    assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
-                              trader=ruser,
-                              size=5,
-                              price=750, status='Cancelled',
-                              ordRef=ord_ref_1,
-                              tforce='GTC',
-                              ordtype='Limit')
+    Cancel_Order(market=pytest.MarketID_Enacted, trader=ruser, orderId=ordId)
+    assert CheckOrderOnStream(
+        market=pytest.MarketID_Enacted,
+        trader=ruser,
+        size=5,
+        price=750,
+        status="Cancelled",
+        ordRef=ord_ref_1,
+        tforce="GTC",
+        ordtype="Limit",
+    )
