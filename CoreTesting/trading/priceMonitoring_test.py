@@ -25,7 +25,7 @@ def get_test_asset_id(state):
     if state == "Passed":
         return pytest.AssetID_Passed
     if state == "Rejected":
-        pytest.AssetID_Rejected
+        return pytest.AssetID_Rejected
     return None
 
 
