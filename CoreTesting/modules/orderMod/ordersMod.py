@@ -29,22 +29,16 @@ def orders_subscribe_req(grpc_stub_trd_data):
 
 @pytest.fixture(scope='module')
 def Generic_Market_Order(grpc_stub_trd, wallet_sign_submit_tnx):
-    def _Generic_Market_Order(market, size,
-                              side, trader,
-                              tforce, kind):
-        req = trd.SubmitOrderRequest(
-            submission=cmd.OrderSubmission(market_id=market))
+    def _Generic_Market_Order(market, size, side, trader, tforce, kind):
+        req = trd.SubmitOrderRequest(submission=cmd.OrderSubmission(market_id=market))
         req.submission.type = conftest.orderTypeDict.get(kind)['Val']
         req.submission.time_in_force = conftest.tifDict.get(tforce)['Val']
         req.submission.side = conftest.sideDict.get(side)
-        req.submission.party_id = conftest.walletsPubKeys[trader]
         req.submission.size = size
         response = grpc_stub_trd.PrepareSubmitOrder(req)
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True))
+        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         assert (jsons['blob'] != '')
-        assert jsons['submitId'] != '', \
-            'No submitID for order: %s' % jsons
+        assert jsons['submitId'] != '', 'No submitID for order: %s' % jsons
         ord_ref = jsons['submitId']
         wallet_sign_submit_tnx(trader, response)
         return ord_ref
@@ -53,38 +47,25 @@ def Generic_Market_Order(grpc_stub_trd, wallet_sign_submit_tnx):
 
 
 @pytest.fixture(scope='module')
-def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
-                       wallet_sign_submit_tnx):
-    def _Limit_Order_Submit(
-            market, size, side, price,
-            trader, tforce, expireInSecs=None):
-        request = trd.PrepareSubmitOrderRequest(
-            submission=cmd.OrderSubmission(
-                market_id=market))
+def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_tnx):
+    def _Limit_Order_Submit(market, size, side, price, trader, tforce, expireInSecs=None):
+        request = trd.PrepareSubmitOrderRequest(submission=cmd.OrderSubmission(market_id=market))
         request.submission.type = conftest.orderTypeDict.get('Limit')['Val']
         request.submission.time_in_force = conftest.tifDict.get(tforce)['Val']
         request.submission.side = conftest.sideDict.get(side)['Val']
         request.submission.size = size
         request.submission.price = price
-        request.submission.party_id = conftest.walletsPubKeys[trader]
-        # print(walletsPubKeys[trader])
         if expireInSecs:
             if isinstance(expireInSecs, int):
-                request.submission.expires_at = int(
-                    grpc_stub_trd_data.GetVegaTime(
-                        Empty()).timestamp) + int(expireInSecs) \
-                                                * 1000000000
+                request.submission.expires_at = int(grpc_stub_trd_data.GetVegaTime(Empty()).timestamp) + int(
+                    expireInSecs) * 1000000000
                 # 120000000000
             else:
                 request.submission.expires_at = int(expireInSecs)
-            # print(request.submission.expiresAt)
         response = grpc_stub_trd.PrepareSubmitOrder(request)
-        jsons = json.loads(
-            MessageToJson(response,
-                          including_default_value_fields=True))
+        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         assert (jsons['blob'] != '')
-        assert jsons['submitId'] != '', \
-            'No submitID for order: %s' % jsons
+        assert jsons['submitId'] != '', 'No submitID for order: %s' % jsons
         ord_ref = jsons['submitId']
         wallet_sign_submit_tnx(trader, response)
         f"Submitted order with ref: {ord_ref}"
@@ -95,19 +76,14 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
 
 @pytest.fixture(scope='module')
 def Market_Order_Submit(grpc_stub_trd, wallet_sign_submit_tnx):
-    def _Market_Order_Submit(market, size,
-                             side, trader,
-                             tforce):
-        req = trd.PrepareSubmitOrderRequest(
-            submission=cmd.OrderSubmission(market_id=market))
+    def _Market_Order_Submit(market, size, side, trader, tforce):
+        req = trd.PrepareSubmitOrderRequest(submission=cmd.OrderSubmission(market_id=market))
         req.submission.type = conftest.orderTypeDict.get('Market')['Val']
         req.submission.time_in_force = conftest.tifDict.get(tforce)['Val']
         req.submission.side = conftest.sideDict.get(side)['Val']
-        req.submission.party_id = conftest.walletsPubKeys[trader]
         req.submission.size = size
         response = grpc_stub_trd.PrepareSubmitOrder(req)
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True))
+        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         assert (jsons['blob'] != '')
         assert jsons['submitId'] != '', \
             'No submitID for order: %s' % jsons
@@ -119,10 +95,9 @@ def Market_Order_Submit(grpc_stub_trd, wallet_sign_submit_tnx):
 
 
 @pytest.fixture(scope='module')
-def Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
-                        wallet_sign_submit_tnx):
+def Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_tnx):
     def _Pegged_Order_Submit(
-            market=None, size=None, side=None, price=None,
+            market=None, size=None, side=None,
             trader=None, tforce=None,
             expireInSecs=None, pegRef=None, pegOffset=None):
         request = trd.PrepareSubmitOrderRequest(
@@ -135,9 +110,6 @@ def Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
         request.submission.time_in_force = conftest.tifDict.get(tforce)['Val']
         request.submission.side = conftest.sideDict.get(side)['Val']
         request.submission.size = size
-        # request.submission.price = price
-        request.submission.party_id = conftest.walletsPubKeys[trader]
-        # print(walletsPubKeys[trader])
         if expireInSecs:
             if isinstance(expireInSecs, int):
                 request.submission.expires_at = int(
@@ -147,26 +119,18 @@ def Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
                 # 120000000000
             else:
                 request.submission.expires_at = int(expireInSecs)
-        # request.submission.peggedOrder = vega.PeggedOrder()
-        # request.submission.peggedOrder.reference =
-        # conftest.peggOrdRef.get(pegRef)
-        # request.submission.peggedOrder.offset = int(pegOffset)
         try:
             response = grpc_stub_trd.PrepareSubmitOrder(request)
-            jsons = json.loads(
-                MessageToJson(response,
-                              including_default_value_fields=True))
+            jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         except grpc.RpcError as e:
-            if e.code() == grpc.StatusCode.INTERNAL or \
-                    e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+            if e.code() == grpc.StatusCode.INTERNAL or e.code() == grpc.StatusCode.INVALID_ARGUMENT:
                 exceptionHandler.get_status_metadata(e)
             else:
                 raise e
         except Exception as e:
             raise e
         assert (jsons['blob'] != '')
-        assert jsons['submitId'] != '', \
-            'No submitID for order: %s' % jsons
+        assert jsons['submitId'] != '', 'No submitID for order: %s' % jsons
         ord_ref = jsons['submitId']
         wallet_sign_submit_tnx(trader, response)
         return ord_ref
@@ -178,7 +142,7 @@ def Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data,
 def Exception_Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data):
     def _Exception_Pegged_Order_Submit(
             market=None, size=None, side=None,
-            trader=None, tforce=None, ordType=None,
+            tforce=None, ordType=None,
             expireInSecs=None, pegRef=None, pegOffset=None,
             errMsg=None):
         request = trd.PrepareSubmitOrderRequest(
@@ -198,16 +162,9 @@ def Exception_Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data):
                 side)['Val']
         if size:
             request.submission.size = size
-        # request.submission.price = price
-        if trader:
-            request.submission.party_id = conftest.walletsPubKeys[trader]
-        # print(walletsPubKeys[trader])
         if expireInSecs:
             if isinstance(expireInSecs, int):
-                request.submission.expires_at = int(
-                    grpc_stub_trd_data.GetVegaTime(
-                        Empty()).timestamp) + int(expireInSecs) \
-                                                * 1000000000
+                request.submission.expires_at = int(grpc_stub_trd_data.GetVegaTime(Empty()).timestamp) + int(expireInSecs) * 1000000000
                 # 120000000000
             else:
                 request.submission.expires_at = int(expireInSecs)
@@ -215,8 +172,7 @@ def Exception_Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data):
             try:
                 grpc_stub_trd.PrepareSubmitOrder(request)
             except grpc.RpcError as e:
-                if e.code() == grpc.StatusCode.INTERNAL or \
-                        e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                if e.code() == grpc.StatusCode.INTERNAL or e.code() == grpc.StatusCode.INVALID_ARGUMENT:
                     exceptionHandler.get_status_metadata(e)
                 else:
                     raise e
@@ -229,20 +185,14 @@ def Exception_Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data):
 
 @pytest.fixture(scope='module')
 def Cancel_Order(grpc_stub_trd, wallet_sign_submit_tnx):
-    def _Cancel_Order(market=None,
-                      trader=None,
-                      orderId=None):
-        request = trd.PrepareCancelOrderRequest(
-            cancellation=cmd.OrderCancellation(
-            ))
+    def _Cancel_Order(market=None, trader=None, orderId=None):
+        request = trd.PrepareCancelOrderRequest(cancellation=cmd.OrderCancellation())
         if market:
             request.cancellation.market_id = market
         if orderId:
             request.cancellation.order_id = orderId
         response = grpc_stub_trd.PrepareCancelOrder(request)
-        json.loads(
-            MessageToJson(response,
-                          including_default_value_fields=True))
+        json.loads(MessageToJson(response, including_default_value_fields=True))
         wallet_sign_submit_tnx(trader, response)
 
     return _Cancel_Order
@@ -264,8 +214,7 @@ def Exception_Order_Cancellation(grpc_stub_trd):
             try:
                 grpc_stub_trd.PrepareCancelOrder(request)
             except grpc.RpcError as e:
-                if e.code() == grpc.StatusCode.INTERNAL or \
-                        e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                if e.code() == grpc.StatusCode.INTERNAL or e.code() == grpc.StatusCode.INVALID_ARGUMENT:
                     exceptionHandler.get_status_metadata(e)
                 else:
                     raise e
@@ -278,15 +227,8 @@ def Exception_Order_Cancellation(grpc_stub_trd):
 
 @pytest.fixture(scope='module')
 def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
-    def _Limit_Order_Submit_Exception(
-            market, size, side, price,
-            trader, tforce, errMsg=None, expireInSecs=None):
-        if trader not in conftest.walletsPubKeys:
-            pubKey = binascii.hexlify(os.urandom(32)).decode('utf-8')
-        else:
-            pubKey = conftest.walletsPubKeys[trader]
-        request = trd.PrepareSubmitOrderRequest(
-            submission=cmd.OrderSubmission(market_id=market))
+    def _Limit_Order_Submit_Exception(market, size, side, price, tforce, errMsg=None, expireInSecs=None):
+        request = trd.PrepareSubmitOrderRequest(submission=cmd.OrderSubmission(market_id=market))
         request.submission.type = conftest.orderTypeDict.get('Limit')['Val']
         request.submission.time_in_force = conftest.tifDict.get(tforce)['Val']
         request.submission.side = conftest.sideDict.get(side)['Val']
@@ -295,70 +237,45 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
             request.submission.price = price
         except ValueError as e:
             return str(e)
-        request.submission.party_id = pubKey
         if expireInSecs:
             request.submission.expires_at = int(
                 grpc_stub_trd_data.GetVegaTime(Empty()).timestamp) \
                                             + int(expireInSecs) \
                                             * 1000000000  # 120000000000
-        if trader not in conftest.walletsPubKeys:
-            response = grpc_stub_trd.PrepareSubmitOrder(request)
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True))
-            assert jsons['submitId'] != ''
-            return jsons['submitId']
-        else:
-            with pytest.raises(ValueError) as e_info:
-                try:
-                    grpc_stub_trd.PrepareSubmitOrder(request)
-                except grpc.RpcError as e:
-                    if e.code() == grpc.StatusCode.INTERNAL or \
-                            e.code() == grpc.StatusCode.INVALID_ARGUMENT:
-                        exceptionHandler.get_status_metadata(e)
-                    else:
-                        raise e
-                except Exception as e:
+        with pytest.raises(ValueError) as e_info:
+            try:
+                grpc_stub_trd.PrepareSubmitOrder(request)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.INTERNAL or e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                    exceptionHandler.get_status_metadata(e)
+                else:
                     raise e
-            assert errMsg in str(e_info.value)
+            except Exception as e:
+                raise e
+        assert errMsg in str(e_info.value)
 
     return _Limit_Order_Submit_Exception
 
 
 @pytest.fixture(scope='module')
 def Market_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
-    def _Market_Order_Submit_Exception(
-            market, size, side,
-            trader, tforce, errMsg=None):
-        if trader not in conftest.walletsPubKeys:
-            pubKey = binascii.hexlify(os.urandom(32)).decode('utf-8')
-        else:
-            pubKey = conftest.walletsPubKeys[trader]
-        request = trd.PrepareSubmitOrderRequest(
-            submission=cmd.OrderSubmission(market_id=market))
+    def _Market_Order_Submit_Exception(market, size, side, tforce, errMsg=None):
+        request = trd.PrepareSubmitOrderRequest(submission=cmd.OrderSubmission(market_id=market))
         request.submission.type = conftest.orderTypeDict.get('Market')['Val']
         request.submission.time_in_force = conftest.tifDict.get(tforce)['Val']
         request.submission.side = conftest.sideDict.get(side)['Val']
         request.submission.size = size
-        request.submission.party_if = pubKey
-        if trader not in conftest.walletsPubKeys:
-            response = grpc_stub_trd.PrepareSubmitOrder(request)
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True))
-            assert jsons['submitId'] != ''
-            return jsons['submitId']
-        else:
-            with pytest.raises(ValueError) as e_info:
-                try:
-                    grpc_stub_trd.PrepareSubmitOrder(request)
-                except grpc.RpcError as e:
-                    if e.code() == grpc.StatusCode.INTERNAL or \
-                            e.code() == grpc.StatusCode.INVALID_ARGUMENT:
-                        exceptionHandler.get_status_metadata(e)
-                    else:
-                        raise e
-                except Exception as e:
+        with pytest.raises(ValueError) as e_info:
+            try:
+                grpc_stub_trd.PrepareSubmitOrder(request)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.INTERNAL or e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+                    exceptionHandler.get_status_metadata(e)
+                else:
                     raise e
-            assert errMsg in str(e_info.value)
+            except Exception as e:
+                raise e
+        assert errMsg in str(e_info.value)
 
     return _Market_Order_Submit_Exception
 
@@ -484,17 +401,14 @@ def Exception_Amend_Order(grpc_stub_trd, Amend_Order_Request,
 
 @pytest.fixture(scope='module')
 def PrepSub_Market_Order(grpc_stub_trd):
-    def _PrepSub_Market_Order(marketId, trader):
-        req = trd.PrepareSubmitOrderRequest(
-            submission=cmd.OrderSubmission(market_id=marketId))
+    def _PrepSub_Market_Order(marketId):
+        req = trd.PrepareSubmitOrderRequest(submission=cmd.OrderSubmission(market_id=marketId))
         req.submission.type = conftest.orderTypeDict.get('Market')['Val']
         req.submission.side = conftest.sideDict.get('Buy')['Val']
         req.submission.time_in_force = conftest.tifDict.get('FOK')['Val']
-        req.submission.party_id = conftest.walletsPubKeys[trader]
         req.submission.size = 10
         response = grpc_stub_trd.PrepareSubmitOrder(req)
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True))
+        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         assert (jsons['blob'] != '')
         return response
 
@@ -644,7 +558,7 @@ def CheckOrderOnStream(orders_subscribe_req, grpc_stub_trd_data,
                             if pegOrdRef:
                                 assert \
                                     ordStream.orders[i]. \
-                                    pegged_order.reference \
+                                        pegged_order.reference \
                                     == conftest.peggOrdRef.get(
                                         pegOrdRef)['Val']
                             if pegOrdOff:

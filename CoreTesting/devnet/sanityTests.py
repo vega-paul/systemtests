@@ -6,7 +6,6 @@ import asyncio
 import time
 import random
 
-
 _executor = ThreadPoolExecutor(200)
 
 traders = ['djordje', 'tamlyn1', 'tamlyn2', 'tamlyn3', 'tamlyn4',
@@ -170,13 +169,13 @@ User submits IOC and FOK Market order.
     ([2, 'Buy', traders[4], 'FOK'], [1, 'Sell', traders[3], 'FOK']),
     indirect=True
 )
-def test_MarketOrderSubmissions(Market_Order_Submit,
-                                order_param):
-    Market_Order_Submit(market=pytest.MarketID_Enacted,
-                        size=order_param[0],
-                        side=order_param[1],
-                        trader=order_param[2],
-                        tforce=order_param[3])
+def test_MarketOrderSubmissions(Market_Order_Submit, order_param):
+    Market_Order_Submit(
+        market=pytest.MarketID_Enacted,
+        size=order_param[0],
+        side=order_param[1],
+        trader=order_param[2],
+        tforce=order_param[3])
 
 
 '''

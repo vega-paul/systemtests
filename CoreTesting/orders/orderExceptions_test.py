@@ -96,7 +96,6 @@ def test_SubmitInvalidGTCOrder(Limit_Order_Submit_Exception,
     """
     Limit_Order_Submit_Exception(market=pytest.MrktID_Enacted, size=21,
                                  price=22, side=param_req[0],
-                                 trader=traders[0],
                                  tforce=param_req[1],
                                  expireInSecs=120,
                                  errMsg="non GTT order with expiry")
@@ -118,7 +117,6 @@ def test_SubmitZeroPriceGTCOrder(Limit_Order_Submit_Exception,
         market=pytest.MrktID_Enacted,
         size=21,
         price=0, side=param_req[0],
-        trader=traders[0],
         tforce=param_req[1],
         errMsg="invalid limit order (missing required price")
 
@@ -138,7 +136,6 @@ def test_SubmitZeroSizeGTCOrder(Limit_Order_Submit_Exception,
     """
     Limit_Order_Submit_Exception(market=pytest.MrktID_Enacted, size=0,
                                  price=100, side=param_req[0],
-                                 trader=traders[0],
                                  tforce=param_req[1],
                                  errMsg="order validation failed")
 
@@ -156,7 +153,6 @@ def test_SubmitZeroExpireGTTOrder(Limit_Order_Submit_Exception,
     Limit_Order_Submit_Exception(market=pytest.MrktID_Enacted, size=10,
                                  price=38,
                                  side=param_req,
-                                 trader=traders[0],
                                  tforce='GTT',
                                  expireInSecs=0,
                                  errMsg="invalid expiration datetime")
@@ -366,9 +362,7 @@ def test_SubmitNegativePriceLimitOrder(Limit_Order_Submit_Exception,
            Limit_Order_Submit_Exception(market=pytest.MrktID_Enacted,
                                         size=21, price=-1,
                                         side=param_req,
-                                        trader=traders[0],
-                                        tforce='GTC'
-                                        )
+                                        tforce='GTC')
 
 
 @pytest.mark.parametrize(
@@ -996,28 +990,24 @@ async def test_OpenAuction_InvalidGTTOrders(
     Limit_Order_Submit_Exception(market=newMarketId,
                                  size=5,
                                  price=22000, side='Buy',
-                                 trader=traders[0],
                                  tforce='GFA',
                                  expireInSecs=120,
                                  errMsg="non GTT order with expiry")
     Limit_Order_Submit_Exception(market=newMarketId,
                                  size=5,
                                  price=22000, side='Buy',
-                                 trader=traders[0],
                                  tforce='GFN',
                                  expireInSecs=120,
                                  errMsg="non GTT order with expiry")
     Limit_Order_Submit_Exception(market=newMarketId,
                                  size=5,
                                  price=22000, side='Buy',
-                                 trader=traders[0],
                                  tforce='IOC',
                                  expireInSecs=120,
                                  errMsg="non GTT order with expiry")
     Limit_Order_Submit_Exception(market=newMarketId,
                                  size=5,
                                  price=22000, side='Buy',
-                                 trader=traders[0],
                                  tforce='FOK',
                                  expireInSecs=120,
                                  errMsg="non GTT order with expiry")
@@ -1073,7 +1063,6 @@ def test_SubmitInvalidPreparePeggedOrders(
         market=pytest.MrktID_Enacted,
         size=order_param[0],
         side=order_param[1],
-        trader=order_param[2],
         tforce=order_param[3],
         pegRef=order_param[4],
         pegOffset=order_param[5],
