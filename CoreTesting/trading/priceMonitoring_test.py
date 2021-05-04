@@ -310,7 +310,7 @@ async def test_TriggerWithMarketOrder(
         trader=traders[1],
         tforce="GTC",
     )
-    Limit_Order_Submit(
+    ref = Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
         size=1,
         side="Buy",
@@ -318,6 +318,17 @@ async def test_TriggerWithMarketOrder(
         trader=traders[0],
         tforce="GTC",
     )
+    # ensure the orders are on stream, and are crossed
+    assert CheckOrderOnStream(
+        market=pytest.MarketID_Enacted,
+        trader=traders[0],
+        size=1,
+        side="Buy",
+        status="Filled",
+        tforce="GTC",
+        ordtype="Limit",
+        ordRef=ref,
+    ) is not None
     CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
@@ -394,7 +405,9 @@ async def test_TriggerWithLowerBounds(
         trader=traders[0],
         tforce="GTC",
     )
-    CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
+    # this check made no sense -> we're triggering auction here
+    # why would we expect to see a market in continuous trading mode?
+    # CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
     assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 100292) is True
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
@@ -441,8 +454,8 @@ async def test_TriggerWithGTT(
     Auction is extended as the new trigger has been hit
     using GTT Order.
     """
-    # mdata = GetMarketData(pytest.MarketID_Enacted)
-    # print(mdata)
+    mdata = GetMarketData(pytest.MarketID_Enacted)
+    print(mdata)
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
         size=1,
@@ -560,7 +573,7 @@ async def test_TriggerWithAmendOrder(
     ]
     auct_ebus = await conftest.events_bus_sub(grpc_stub_trd_data, auct_evtBusTypeList)
     ebus_ord = await conftest.events_bus_sub(
-        grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=8
+        grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=15
     )
     Amend_Order(
         market=pytest.MarketID_Enacted, trader=traders[3], orderId=ordId, price=100100
@@ -842,7 +855,7 @@ async def test_RemainPriceMonNoBestAsk(
     """
     Remain in the Price Mon auction as no best Ask.
     """
-    auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
+    auct_evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList,
     )
