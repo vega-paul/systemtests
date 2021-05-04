@@ -578,9 +578,10 @@ def CheckOrderOnStream(
                                     ordStream.orders[i],
                                 )
                             elif status:
+                                stat = conftest.statusDict.get(status)['Val']
                                 if ordStream.orders[i].status != stat:
-                                    # we're looking for a specific status, not always the first
-                                    # event for this order
+                                    # we're looking for a specific status,
+                                    # now always the first event for this order
                                     continue
                                 else:
                                     # The status matches, just assert true
