@@ -375,7 +375,6 @@ def Amend_Order_Request(grpc_stub_trd, grpc_stub_trd_data, AddSubVegaTime):
             assert False, "Order id must be specified"
         request = trd.PrepareAmendOrderRequest(
             amendment=cmd.OrderAmendment(
-                party_id=conftest.walletsPubKeys[trader],
                 market_id=market,
                 order_id=orderId,
             )

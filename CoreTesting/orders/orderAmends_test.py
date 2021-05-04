@@ -2165,7 +2165,6 @@ def test_AmendPriceTaintedKey(
     wcli.taintkey(conftest.walletsPubKeys[traders[0]], conftest.good_pass)
     request = trd.PrepareAmendOrderRequest(
         amendment=cmd.OrderAmendment(
-            party_id=conftest.walletsPubKeys[traders[0]],
             market_id=pytest.MrktID_Enacted,
             order_id=ord_id,
         )

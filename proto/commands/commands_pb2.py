@@ -23,7 +23,11 @@ DESCRIPTOR = _descriptor.FileDescriptor(
   syntax='proto3',
   serialized_options=b'Z+code.vegaprotocol.io/vega/proto/commands/v1',
   create_key=_descriptor._internal_create_key,
+<<<<<<< HEAD
   serialized_pb=b'\n\x1dproto/commands/commands.proto\x12\x10vega.commands.v1\x1a\x16proto/governance.proto\x1a\x10proto/vega.proto\x1a\x1egoogle/protobuf/wrappers.proto\x1a\x36github.com/mwitkow/go-proto-validators/validator.proto\"\x8b\x02\n\x0fOrderSubmission\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\r\n\x05price\x18\x02 \x01(\x04\x12\x14\n\x04size\x18\x03 \x01(\x04\x42\x06\xe2\xdf\x1f\x02\x10\x00\x12\x18\n\x04side\x18\x04 \x01(\x0e\x32\n.vega.Side\x12.\n\rtime_in_force\x18\x05 \x01(\x0e\x32\x17.vega.Order.TimeInForce\x12\x12\n\nexpires_at\x18\x06 \x01(\x03\x12\x1e\n\x04type\x18\x07 \x01(\x0e\x32\x10.vega.Order.Type\x12\x11\n\treference\x18\x08 \x01(\t\x12\'\n\x0cpegged_order\x18\t \x01(\x0b\x32\x11.vega.PeggedOrder\"8\n\x11OrderCancellation\x12\x10\n\x08order_id\x18\x01 \x01(\t\x12\x11\n\tmarket_id\x18\x02 \x01(\t\"\xc1\x02\n\x0eOrderAmendment\x12\x18\n\x08order_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x18\n\x08party_id\x18\x02 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x11\n\tmarket_id\x18\x03 \x01(\t\x12\x1a\n\x05price\x18\x04 \x01(\x0b\x32\x0b.vega.Price\x12\x12\n\nsize_delta\x18\x05 \x01(\x03\x12#\n\nexpires_at\x18\x06 \x01(\x0b\x32\x0f.vega.Timestamp\x12.\n\rtime_in_force\x18\x07 \x01(\x0e\x32\x17.vega.Order.TimeInForce\x12\x32\n\rpegged_offset\x18\x08 \x01(\x0b\x32\x1b.google.protobuf.Int64Value\x12/\n\x10pegged_reference\x18\t \x01(\x0e\x32\x15.vega.PeggedReference\"\xbd\x01\n\x1cLiquidityProvisionSubmission\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x19\n\x11\x63ommitment_amount\x18\x02 \x01(\x04\x12\x0b\n\x03\x66\x65\x65\x18\x03 \x01(\t\x12#\n\x05sells\x18\x04 \x03(\x0b\x32\x14.vega.LiquidityOrder\x12\"\n\x04\x62uys\x18\x05 \x03(\x0b\x32\x14.vega.LiquidityOrder\x12\x11\n\treference\x18\x06 \x01(\t\"S\n\x12WithdrawSubmission\x12\x0e\n\x06\x61mount\x18\x01 \x01(\x04\x12\r\n\x05\x61sset\x18\x02 \x01(\t\x12\x1e\n\x03\x65xt\x18\x03 \x01(\x0b\x32\x11.vega.WithdrawExt\"S\n\x12ProposalSubmission\x12\x11\n\treference\x18\x01 \x01(\t\x12*\n\x05terms\x18\x02 \x01(\x0b\x32\x13.vega.ProposalTermsB\x06\xe2\xdf\x1f\x02 \x01\"N\n\x0eVoteSubmission\x12\x1b\n\x0bproposal_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x1f\n\x05value\x18\x02 \x01(\x0e\x32\x10.vega.Vote.ValueB-Z+code.vegaprotocol.io/vega/proto/commands/v1b\x06proto3'
+=======
+  serialized_pb=b'\n\x1dproto/commands/commands.proto\x12\x10vega.commands.v1\x1a\x16proto/governance.proto\x1a\x10proto/vega.proto\x1a\x1egoogle/protobuf/wrappers.proto\x1a\x36github.com/mwitkow/go-proto-validators/validator.proto\"\xb9\x02\n\x0fOrderSubmission\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x00\x12\x19\n\tmarket_id\x18\x02 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x18\n\x08party_id\x18\x03 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\r\n\x05price\x18\x04 \x01(\x04\x12\x14\n\x04size\x18\x05 \x01(\x04\x42\x06\xe2\xdf\x1f\x02\x10\x00\x12\x18\n\x04side\x18\x06 \x01(\x0e\x32\n.vega.Side\x12.\n\rtime_in_force\x18\x07 \x01(\x0e\x32\x17.vega.Order.TimeInForce\x12\x12\n\nexpires_at\x18\x08 \x01(\x03\x12\x1e\n\x04type\x18\t \x01(\x0e\x32\x10.vega.Order.Type\x12\x11\n\treference\x18\n \x01(\t\x12\'\n\x0cpegged_order\x18\x0b \x01(\x0b\x32\x11.vega.PeggedOrder\"8\n\x11OrderCancellation\x12\x10\n\x08order_id\x18\x01 \x01(\t\x12\x11\n\tmarket_id\x18\x02 \x01(\t\"\xa7\x02\n\x0eOrderAmendment\x12\x18\n\x08order_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x11\n\tmarket_id\x18\x02 \x01(\t\x12\x1a\n\x05price\x18\x03 \x01(\x0b\x32\x0b.vega.Price\x12\x12\n\nsize_delta\x18\x04 \x01(\x03\x12#\n\nexpires_at\x18\x05 \x01(\x0b\x32\x0f.vega.Timestamp\x12.\n\rtime_in_force\x18\x06 \x01(\x0e\x32\x17.vega.Order.TimeInForce\x12\x32\n\rpegged_offset\x18\x07 \x01(\x0b\x32\x1b.google.protobuf.Int64Value\x12/\n\x10pegged_reference\x18\x08 \x01(\x0e\x32\x15.vega.PeggedReference\"\xbd\x01\n\x1cLiquidityProvisionSubmission\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x19\n\x11\x63ommitment_amount\x18\x02 \x01(\x04\x12\x0b\n\x03\x66\x65\x65\x18\x03 \x01(\t\x12#\n\x05sells\x18\x04 \x03(\x0b\x32\x14.vega.LiquidityOrder\x12\"\n\x04\x62uys\x18\x05 \x03(\x0b\x32\x14.vega.LiquidityOrder\x12\x11\n\treference\x18\x06 \x01(\t\"S\n\x12WithdrawSubmission\x12\x0e\n\x06\x61mount\x18\x01 \x01(\x04\x12\r\n\x05\x61sset\x18\x02 \x01(\t\x12\x1e\n\x03\x65xt\x18\x03 \x01(\x0b\x32\x11.vega.WithdrawExt\"S\n\x12ProposalSubmission\x12\x11\n\treference\x18\x01 \x01(\t\x12*\n\x05terms\x18\x02 \x01(\x0b\x32\x13.vega.ProposalTermsB\x06\xe2\xdf\x1f\x02 \x01\"N\n\x0eVoteSubmission\x12\x1b\n\x0bproposal_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x1f\n\x05value\x18\x02 \x01(\x0e\x32\x10.vega.Vote.ValueB-Z+code.vegaprotocol.io/vega/proto/commands/v1b\x06proto3'
+>>>>>>> abe1610... remove party IDs from the OrderAmendment payloads
   ,
   dependencies=[proto_dot_governance__pb2.DESCRIPTOR,proto_dot_vega__pb2.DESCRIPTOR,google_dot_protobuf_dot_wrappers__pb2.DESCRIPTOR,github_dot_com_dot_mwitkow_dot_go__proto__validators_dot_validator__pb2.DESCRIPTOR,])
 
@@ -173,57 +177,50 @@ _ORDERAMENDMENT = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='party_id', full_name='vega.commands.v1.OrderAmendment.party_id', index=1,
+      name='market_id', full_name='vega.commands.v1.OrderAmendment.market_id', index=1,
       number=2, type=9, cpp_type=9, label=1,
       has_default_value=False, default_value=b"".decode('utf-8'),
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
-      serialized_options=b'\342\337\037\002X\001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='market_id', full_name='vega.commands.v1.OrderAmendment.market_id', index=2,
-      number=3, type=9, cpp_type=9, label=1,
-      has_default_value=False, default_value=b"".decode('utf-8'),
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='price', full_name='vega.commands.v1.OrderAmendment.price', index=3,
-      number=4, type=11, cpp_type=10, label=1,
+      name='price', full_name='vega.commands.v1.OrderAmendment.price', index=2,
+      number=3, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='size_delta', full_name='vega.commands.v1.OrderAmendment.size_delta', index=4,
-      number=5, type=3, cpp_type=2, label=1,
+      name='size_delta', full_name='vega.commands.v1.OrderAmendment.size_delta', index=3,
+      number=4, type=3, cpp_type=2, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='expires_at', full_name='vega.commands.v1.OrderAmendment.expires_at', index=5,
-      number=6, type=11, cpp_type=10, label=1,
+      name='expires_at', full_name='vega.commands.v1.OrderAmendment.expires_at', index=4,
+      number=5, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='time_in_force', full_name='vega.commands.v1.OrderAmendment.time_in_force', index=6,
-      number=7, type=14, cpp_type=8, label=1,
+      name='time_in_force', full_name='vega.commands.v1.OrderAmendment.time_in_force', index=5,
+      number=6, type=14, cpp_type=8, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='pegged_offset', full_name='vega.commands.v1.OrderAmendment.pegged_offset', index=7,
-      number=8, type=11, cpp_type=10, label=1,
+      name='pegged_offset', full_name='vega.commands.v1.OrderAmendment.pegged_offset', index=6,
+      number=7, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='pegged_reference', full_name='vega.commands.v1.OrderAmendment.pegged_reference', index=8,
-      number=9, type=14, cpp_type=8, label=1,
+      name='pegged_reference', full_name='vega.commands.v1.OrderAmendment.pegged_reference', index=7,
+      number=8, type=14, cpp_type=8, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
@@ -240,8 +237,13 @@ _ORDERAMENDMENT = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
+<<<<<<< HEAD
   serialized_start=510,
   serialized_end=831,
+=======
+  serialized_start=556,
+  serialized_end=851,
+>>>>>>> abe1610... remove party IDs from the OrderAmendment payloads
 )
 
 
@@ -307,8 +309,13 @@ _LIQUIDITYPROVISIONSUBMISSION = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
+<<<<<<< HEAD
   serialized_start=834,
   serialized_end=1023,
+=======
+  serialized_start=854,
+  serialized_end=1043,
+>>>>>>> abe1610... remove party IDs from the OrderAmendment payloads
 )
 
 
@@ -353,8 +360,13 @@ _WITHDRAWSUBMISSION = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
+<<<<<<< HEAD
   serialized_start=1025,
   serialized_end=1108,
+=======
+  serialized_start=1045,
+  serialized_end=1128,
+>>>>>>> abe1610... remove party IDs from the OrderAmendment payloads
 )
 
 
@@ -392,8 +404,13 @@ _PROPOSALSUBMISSION = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
+<<<<<<< HEAD
   serialized_start=1110,
   serialized_end=1193,
+=======
+  serialized_start=1130,
+  serialized_end=1213,
+>>>>>>> abe1610... remove party IDs from the OrderAmendment payloads
 )
 
 
@@ -431,8 +448,13 @@ _VOTESUBMISSION = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
+<<<<<<< HEAD
   serialized_start=1195,
   serialized_end=1273,
+=======
+  serialized_start=1215,
+  serialized_end=1293,
+>>>>>>> abe1610... remove party IDs from the OrderAmendment payloads
 )
 
 _ORDERSUBMISSION.fields_by_name['side'].enum_type = proto_dot_vega__pb2._SIDE
@@ -512,7 +534,6 @@ DESCRIPTOR._options = None
 _ORDERSUBMISSION.fields_by_name['market_id']._options = None
 _ORDERSUBMISSION.fields_by_name['size']._options = None
 _ORDERAMENDMENT.fields_by_name['order_id']._options = None
-_ORDERAMENDMENT.fields_by_name['party_id']._options = None
 _LIQUIDITYPROVISIONSUBMISSION.fields_by_name['market_id']._options = None
 _PROPOSALSUBMISSION.fields_by_name['terms']._options = None
 _VOTESUBMISSION.fields_by_name['proposal_id']._options = None
