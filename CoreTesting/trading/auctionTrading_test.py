@@ -191,7 +191,6 @@ def test_SubmitNetworkOrderType(PrepSub_Args_Order):
         marketId=pytest.MarketID_Enacted,
         size=20,
         side="Buy",
-        trader=traders[0],
         tif="GTC",
         ordType="Network",
         errMsg="unauthorized order type",

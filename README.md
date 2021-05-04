@@ -60,6 +60,16 @@ docker run --rm -ti \
 		-z
 ```
 
+## Format code
+
+This project uses `flake8` as a linter and `black` a code formatter.
+
+Format python file as follow:
+
+```sh
+find . -type d \( -name venv -o -name proto \) -prune -false -o -name '*.py' | xargs black
+```
+
 ### Script arguments
 
 * `-d dirglob` Run pytest on directories that match `dirglob` (as recognised by `find -name 'dirglob'`). The default is `CoreTesting`.

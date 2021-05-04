@@ -2424,7 +2424,6 @@ def test_SubmitInvalidTiFs(CheckOrderOnStream, PrepSub_Args_Order, Limit_Order_S
         marketId=pytest.MrktID_Enacted,
         size=10,
         side="Buy",
-        trader=traders[0],
         ordType="Market",
         tif="GFA",
         errMsg="invalid time in force for market order",

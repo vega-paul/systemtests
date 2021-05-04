@@ -668,7 +668,6 @@ def test_PrepSubMrktOrder_NoMarketId(PrepSub_Args_Order):
         marketId=None,
         size=10,
         side="Buy",
-        trader=traders[1],
         ordType="Market",
         tif="FOK",
         errMsg=" value '' must not be an empty string",
@@ -684,7 +683,6 @@ def test_PrepSubMrktOrder_NoSize(PrepSub_Args_Order, param_req):
         marketId=pytest.MrktID_Enacted,
         size=None,
         side="Buy",
-        trader=traders[1],
         ordType="Market",
         tif=param_req,
         errMsg="order validation failed:"
@@ -702,26 +700,9 @@ def test_PrepSubMrktOrder_NegSize(PrepSub_Args_Order, param_req):
         marketId=pytest.MrktID_Enacted,
         size=-5,
         side="Buy",
-        trader=traders[1],
         ordType="Market",
         tif=param_req,
         errMsg="Value out of range: -5",
-    )
-
-
-@pytest.mark.parametrize("param_req", ["IOC", "FOK"], indirect=True)
-def test_PrepSubMrktOrder_NoTrader(PrepSub_Args_Order, param_req):
-    """
-    Submitting a Market order with no Trader
-    """
-    PrepSub_Args_Order(
-        marketId=pytest.MrktID_Enacted,
-        size=10,
-        side="Buy",
-        trader=None,
-        ordType="Market",
-        tif=param_req,
-        errMsg="invalid field PartyId:" " value '' must not be an empty string",
     )
 
 
@@ -735,7 +716,6 @@ def test_PrepSubOrder_NoTiF(PrepSub_Args_Order, param_req):
         marketId=pytest.MrktID_Enacted,
         size=10,
         side="Buy",
-        trader=traders[1],
         ordType=param_req,
         tif=None,
         errMsg="no value has been set for the time in force",
@@ -752,7 +732,6 @@ def test_PrepSubMrktOrder_InvalidTiF(PrepSub_Args_Order, param_req):
         marketId=pytest.MrktID_Enacted,
         size=10,
         side="Buy",
-        trader=traders[1],
         ordType="Market",
         tif=param_req,
         errMsg="invalid",
@@ -769,7 +748,6 @@ def test_PrepSubOrder_UnspecifiedTiF(PrepSub_Args_Order, param_req):
         marketId=pytest.MrktID_Enacted,
         size=10,
         side="Buy",
-        trader=traders[1],
         ordType=param_req,
         tif="Unspecified",
         errMsg="no value",
@@ -793,7 +771,6 @@ def test_SubmitInvalidOrderType(PrepSub_Args_Order, param_req):
         marketId=pytest.MrktID_Enacted,
         size=20,
         side="Buy",
-        trader=traders[0],
         tif=param_req,
         ordType="Unspecified",
         errMsg="no value has been set for the type",
@@ -817,7 +794,6 @@ def test_SubmitInvalidSideType(PrepSub_Args_Order, param_req):
         marketId=pytest.MrktID_Enacted,
         size=20,
         side="Unspecified",
-        trader=traders[0],
         tif=param_req,
         ordType="Market",
         errMsg="no value has been set for the side",
@@ -833,7 +809,6 @@ def test_SubmitNetworkOrderType(PrepSub_Args_Order):
         marketId=pytest.MrktID_Enacted,
         size=20,
         side="Buy",
-        trader=traders[0],
         tif="GTC",
         ordType="Network",
         errMsg="unauthorized order type",
@@ -849,7 +824,6 @@ def test_SubmitManyInvalidArgs(PrepSub_Args_Order):
         marketId=pytest.MrktID_Enacted,
         size=20,
         side="Unspecified",
-        trader=traders[0],
         tif="Unspecified",
         ordType="Network",
         errMsg="no value has been set for the side",
@@ -864,7 +838,6 @@ def test_SubmitOrderNoSide(PrepSub_Args_Order):
     PrepSub_Args_Order(
         marketId=pytest.MrktID_Enacted,
         size=20,
-        trader=traders[0],
         tif="GTC",
         ordType="Limit",
         errMsg="no value has been set for the side",

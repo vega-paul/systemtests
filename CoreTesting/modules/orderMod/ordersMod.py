@@ -477,7 +477,6 @@ def PrepSub_Market_Order(grpc_stub_trd):
 def PrepSub_Args_Order(grpc_stub_trd):
     def _PrepSub_BadArgs_Order(
         marketId=None,
-        trader=None,
         ordType=None,
         side=None,
         size=None,
@@ -497,8 +496,6 @@ def PrepSub_Args_Order(grpc_stub_trd):
         if tif:
             req.submission.time_in_force = conftest.tifDict.get(tif)["Val"]
             # vega_pb2.Order.TimeInForce.FOK
-        if trader:
-            req.submission.party_id = conftest.walletsPubKeys[trader]
         if size:
             try:
                 req.submission.size = size
@@ -562,10 +559,7 @@ def CheckOrderOnStream(
             try:
                 ords_sub = orders_subscribe_req(market, conftest.walletsPubKeys[trader])
                 for ordStream in ords_sub:
-                    # print(dir(ordStream))
                     for i in range(0, len(ordStream.orders)):
-                        # print("Order is: ", ordStream.orders[i])
-                        # print("Ref is:", ordRef)
                         if ordStream.orders[i].reference == ordRef:
                             if amendVer:
                                 if ordStream.orders[i].version != int(amendVer):
@@ -646,14 +640,7 @@ def CheckOrderOnStream(
                     order = Get_Order_ByRef(ordRef)
                     if order:
                         if "id" in order:
-                            if (
-                                size
-                                and price
-                                and tforce
-                                and status
-                                and side
-                                and ordtype
-                            ):
+                            if size and price and tforce and status and side and ordtype:
                                 Verify_Order(
                                     order,
                                     id=order["id"],
@@ -676,7 +663,6 @@ def CheckOrderOnStream(
                         )
         else:
             for i in range(0, len(ebusOrdList)):
-                # print(ebusOrdList[i].order)
                 if ebusOrdList[i].order.reference == ordRef:
                     if OrderStreamCheck(
                         ebusOrdList[i].order,
@@ -697,13 +683,7 @@ def CheckOrderOnStream(
                     ):
                         return ebusOrdList[i].order.id
             return None
-        # break
-        # assert False,\
-        #     "Order ref.: {} not found on the stream".format(ordRef)
-        # break
-
         return None
-
     return _CheckOrderOnStream
 
 

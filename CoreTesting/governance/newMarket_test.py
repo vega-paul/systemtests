@@ -2134,7 +2134,8 @@ def test_SubmitEnactedGTCOrder(CheckOrderOnStream, Limit_Order_Submit, DepositAs
     )
 
 
-@pytest.mark.asyncio
+@pytest.mark.skip
+# Skip because we no longer return an order event when order submission fails
 async def test_SubmitUnEnactedMarketGTCOrder(
     CheckOrderOnStream, Limit_Order_Submit, EBusGetAllEvents, grpc_stub_trd_data
 ):
@@ -2484,6 +2485,8 @@ async def test_WithdrawYesVoteFundsDuringVote(
     )
 
 
+# Skip because we no longer return an order event when order submission fails
+@pytest.mark.skip
 @pytest.mark.parametrize(
     "order_param",
     ([20, "Sell", "pt_2", "GTC", "bestOfferPrice", 3000, "bestStaticOfferPrice"],),
