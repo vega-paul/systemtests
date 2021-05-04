@@ -555,7 +555,6 @@ def CheckOrderOnStream(
     ):
         if not ordRef:
             assert False, "Order ref must be supplied"
-        stat = conftest.statusDict.get(status)['Val']
         if ebusOrdList is None:
             try:
                 ords_sub = orders_subscribe_req(market, conftest.walletsPubKeys[trader])
@@ -570,9 +569,9 @@ def CheckOrderOnStream(
                                     ordStream.orders[i].updated_at != ""
                                 ), "Order updatedAt not set"
                             if first and status:
+                                stat = conftest.statusDict.get(status)['Val']
                                 assert (
-                                    ordStream.orders[i].status
-                                    == conftest.statusDict.get(status)["Val"]
+                                    ordStream.orders[i].status == stat
                                 ), "Order status: Expected: {}," " Received: {} - {}".format(
                                     conftest.statusDict.get(status)["Name"],
                                     vega.Order.Status.Name(ordStream.orders[i].status),
