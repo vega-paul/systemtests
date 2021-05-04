@@ -328,6 +328,7 @@ async def test_TriggerWithMarketOrder(
         tforce="GTC",
         ordtype="Limit",
         ordRef=ref,
+        first=False,
     ) is not None
     CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
     Limit_Order_Submit(
