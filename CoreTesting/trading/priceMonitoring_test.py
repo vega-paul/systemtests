@@ -394,7 +394,7 @@ async def test_TriggerWithLowerBounds(
         market=pytest.MarketID_Enacted,
         size=1,
         side="Sell",
-        price=100292,
+        price=100150,
         trader=traders[1],
         tforce="GTC",
     )
@@ -402,14 +402,14 @@ async def test_TriggerWithLowerBounds(
         market=pytest.MarketID_Enacted,
         size=1,
         side="Buy",
-        price=100292,
+        price=100150,
         trader=traders[0],
         tforce="GTC",
     )
     # this check made no sense -> we're triggering auction here
     # why would we expect to see a market in continuous trading mode?
     # CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
-    assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 100292) is True
+    assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 100150) is True
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
         size=1,
@@ -428,7 +428,6 @@ async def test_TriggerWithLowerBounds(
     )
     auct_evtBusTypeList = [
         conftest.busEventTypeDict.get("Auction")["Val"],
-        conftest.busEventTypeDict.get("Txfer")["Val"],
     ]
     auct_ebus = await conftest.events_bus_sub(grpc_stub_trd_data, auct_evtBusTypeList)
     assert EBusCheckAuctionEnd(auct_ebus, marketId=pytest.MarketID_Enacted) is True
