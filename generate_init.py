@@ -55,11 +55,7 @@ def main():
         + [f"{f}_pb2_grpc as {f}_grpc" for f in pb2_grpc_files]
     )
     all_list = sorted(pb2_files + [f"{f}_grpc" for f in pb2_grpc_files])
-    print(
-        jinja2.Template(templ).render(
-            {"imports": imports, "all_list": all_list}
-        )
-    )
+    print(jinja2.Template(templ).render({"imports": imports, "all_list": all_list}))
 
 
 if __name__ == "__main__":

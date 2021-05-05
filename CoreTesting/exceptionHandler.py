@@ -53,8 +53,7 @@ def get_status_metadata(err):
 
 
 def unpack_details(grpc_detail):
-    """Unpack a grpc status detail field (which is a protobuf 'any' type).
-    """
+    """Unpack a grpc status detail field (which is a protobuf 'any' type)."""
     if grpc_detail.Is(error_details_pb2.BadRequest.DESCRIPTOR):
         val = error_details_pb2.BadRequest()
         grpc_detail.Unpack(val)

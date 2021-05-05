@@ -12,33 +12,21 @@ from typing import Any, Dict, List
 from google.protobuf.json_format import MessageToJson
 from CoreTesting import conftest
 
-from proto import (
-    vega as vega_pb2
-)
-from proto.api import (
-    trading as trd
-)
+from proto import vega as vega_pb2
+from proto.api import trading as trd
 
 
 def random_metadata() -> List[Dict[str, str]]:
     return [
         {
-            "key": "".join(
-                random.choice(string.ascii_uppercase)
-                for i in range(10)),
-            "value": "".join(
-                random.choice(string.ascii_lowercase)
-                for i in range(10))
+            "key": "".join(random.choice(string.ascii_uppercase) for i in range(10)),
+            "value": "".join(random.choice(string.ascii_lowercase) for i in range(10)),
         }
     ]
 
 
 class WalletClient(object):
-
-    def __init__(
-            self,
-            url: str
-    ):
+    def __init__(self, url: str):
         self.token = ""
         self.url = url
 
@@ -49,20 +37,13 @@ class WalletClient(object):
             raise Exception("not logged in")
         return {"Authorization": "Bearer " + self.token}
 
-    def create(
-            self,
-            walletname: str,
-            passphrase: str
-    ) -> requests.Response:
+    def create(self, walletname: str, passphrase: str) -> requests.Response:
         """
         Create a wallet using a wallet name and a passphrase. If a wallet
         already exists, the action fails. Otherwise, a JWT (json web token) is
         returned.
         """
-        req = {
-            "wallet": walletname,
-            "passphrase": passphrase
-        }
+        req = {"wallet": walletname, "passphrase": passphrase}
         url = "{}/api/v1/wallets".format(self.url)
         r = self._httpsession.post(url, json=req)
         if r.status_code != 200:
@@ -71,20 +52,13 @@ class WalletClient(object):
             self.token = r.json()["token"]
         return r
 
-    def login(
-            self,
-            walletname: str,
-            passphrase: str
-    ) -> requests.Response:
+    def login(self, walletname: str, passphrase: str) -> requests.Response:
         """
         Log in to an existing wallet. If the wallet does not exist, or if the
         passphrase is incorrect, the action fails. Otherwise, a JWN (json web
         token) is returned.
         """
-        req = {
-            "wallet": walletname,
-            "passphrase": passphrase
-        }
+        req = {"wallet": walletname, "passphrase": passphrase}
         url = "{}/api/v1/auth/token".format(self.url)
         r = self._httpsession.post(url, json=req)
         if r.status_code == 200:
@@ -104,10 +78,7 @@ class WalletClient(object):
             self.token = ""
         return r
 
-    def getkey(
-            self,
-            pubKey: str
-    ) -> requests.Response:
+    def getkey(self, pubKey: str) -> requests.Response:
         """
         Get keypair information (excluding private key).
 
@@ -116,19 +87,13 @@ class WalletClient(object):
         url = "{}/api/v1/keys/{}".format(self.url, pubKey)
         return self._httpsession.get(url, headers=self._header())
 
-    def taintkey(
-            self,
-            pubKey: str,
-            passphrase: str
-    ) -> requests.Response:
+    def taintkey(self, pubKey: str, passphrase: str) -> requests.Response:
         """
         Label a keypair as tainted.
 
         pubKey must be a hex-encoded string.
         """
-        req = {
-            "passphrase": passphrase
-        }
+        req = {"passphrase": passphrase}
         url = "{}/api/v1/keys/{}/taint".format(self.url, pubKey)
         return self._httpsession.put(url, headers=self._header(), json=req)
 
@@ -140,17 +105,12 @@ class WalletClient(object):
         return self._httpsession.get(url, headers=self._header())
 
     def generatekey(
-            self,
-            passphrase: str,
-            metadata: List[Dict[str, str]]
+        self, passphrase: str, metadata: List[Dict[str, str]]
     ) -> requests.Response:
         """
         Generate a new keypair with the given metadata.
         """
-        req = {
-            "passphrase": passphrase,
-            "meta": metadata
-        }
+        req = {"passphrase": passphrase, "meta": metadata}
         url = "{}/api/v1/keys".format(self.url)
         return self._httpsession.post(url, headers=self._header(), json=req)
 
@@ -163,19 +123,12 @@ class WalletClient(object):
 
         pubKey must be a hex-encoded string.
         """
-        req = {
-            "tx": tx,
-            "pubKey": pubKey,
-            "propagate": False
-        }
+        req = {"tx": tx, "pubKey": pubKey, "propagate": False}
         url = "{}/api/v1/messages".format(self.url)
         return self._httpsession.post(url, headers=self._header(), json=req)
 
     def updatekeymetadata(
-            self,
-            pubKey: str,
-            passphrase: str,
-            metadata: List[Dict[str, str]]
+        self, pubKey: str, passphrase: str, metadata: List[Dict[str, str]]
     ) -> requests.Response:
         """
         Update the metadata for a keypair. Any existing metadata is removed,
@@ -183,15 +136,12 @@ class WalletClient(object):
 
         pubKey must be a hex-encoded string.
         """
-        req = {
-            "passphrase": passphrase,
-            "meta": metadata
-        }
+        req = {"passphrase": passphrase, "meta": metadata}
         url = "{}/api/v1/keys/{}/metadata".format(self.url, pubKey)
         return self._httpsession.put(url, headers=self._header(), json=req)
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope="module")
 def wallet_sign_tx():
     def _wallet_sign_tx(wname, wpass, tnx, pubKey):
         wallet = WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
@@ -209,7 +159,7 @@ def wallet_sign_tx():
     return _wallet_sign_tx
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope="module")
 def wallet_create_auth():
     def _wallet_create_auth(wname, wpass):
         wallet = WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
@@ -233,34 +183,37 @@ def wallet_create_auth():
             r = wallet.generatekey(wpass, [])
             if r.status_code != 200:
                 sys.exit("Failed to generate keypair")
-            pubKey = r.json()["key"].get('pub')
+            pubKey = r.json()["key"].get("pub")
             # print(r.json())
         else:
             # one or more keypairs. use the zeroth one.
-            pubKey = keypairs[0]['pub']
+            pubKey = keypairs[0]["pub"]
         return pubKey
 
     return _wallet_create_auth
 
 
-@pytest.fixture(scope='module')
-def wallet_sign_submit_tnx(grpc_stub_trd,
-                           wallet_sign_tx):
+@pytest.fixture(scope="module")
+def wallet_sign_submit_tnx(grpc_stub_trd, wallet_sign_tx):
     def _wallet_sign_submit_tnx(trader, prep_resp):
         # Sign the tx
-        resp = wallet_sign_tx(trader, conftest.good_pass,
-                              base64.b64encode(prep_resp.blob).decode("ascii"),
-                              conftest.walletsPubKeys[trader])
+        resp = wallet_sign_tx(
+            trader,
+            conftest.good_pass,
+            base64.b64encode(prep_resp.blob).decode("ascii"),
+            conftest.walletsPubKeys[trader],
+        )
         # print(resp)
-        if 'sig' in resp:
+        if "sig" in resp:
             # Submit the signed transaction
             req = trd.SubmitTransactionRequest(
                 tx=vega_pb2.SignedBundle(
                     tx=base64.b64decode(resp["tx"]),
                     sig=vega_pb2.Signature(
-                        sig=base64.b64decode(resp["sig"].get('sig')),
-                        algo=resp["sig"].get('algo'),
-                        version=resp["sig"].get('version'))
+                        sig=base64.b64decode(resp["sig"].get("sig")),
+                        algo=resp["sig"].get("algo"),
+                        version=resp["sig"].get("version"),
+                    )
                     #  pubKey=binascii.unhexlify(resp["pubKey"])
                 )
             )
@@ -271,34 +224,35 @@ def wallet_sign_submit_tnx(grpc_stub_trd,
             if not response.success:
                 assert False
         except grpc.RpcError as e:
-            if e.code() == grpc.StatusCode.INTERNAL or \
-                    e.code() == grpc.StatusCode.INVALID_ARGUMENT:
+            if (
+                e.code() == grpc.StatusCode.INTERNAL
+                or e.code() == grpc.StatusCode.INVALID_ARGUMENT
+            ):
                 exceptionHandler.get_status_metadata(e)
             else:
                 raise e
         except Exception as e:
             raise e
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True))
-        assert jsons.get('success')
+        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+        assert jsons.get("success")
 
     return _wallet_sign_submit_tnx
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope="module")
 def GenNewWalletKey(grpc_stub_trd):
     def _GenNewWalletKey(trader):
         wcli = WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
         wcli.login(trader, conftest.good_pass)
         meta = random_metadata()
         r = wcli.generatekey(conftest.good_pass, meta)
-        conftest.walletsPubKeys[trader] = r.json()["key"].get('pub')
+        conftest.walletsPubKeys[trader] = r.json()["key"].get("pub")
         return conftest.walletsPubKeys[trader]
 
     return _GenNewWalletKey
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope="module")
 def AddWalletFunds(grpc_stub_trd, wallet_create_auth):
     def _AddWalletFunds(trader):
         pubKey = wallet_create_auth(trader, conftest.good_pass)

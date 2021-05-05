@@ -9,29 +9,32 @@ for n in range(2):
     traders.append(conftest.stringRand(10))
 
 
-@pytest.fixture(scope='module', autouse=True)
+@pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def setup_AccountsMarketAsset(
-        rp_logger, grpc_stub_trd_data, Limit_Order_Submit,
-        wallet_create_auth, CheckMarketData,
-        NewMarket, GetActiveNetworkOrder,
-        GetFeeFactorForMarket, DepositAsset,
-        NewAsset, EBusCheckAuctionEnd):
+    rp_logger,
+    grpc_stub_trd_data,
+    Limit_Order_Submit,
+    wallet_create_auth,
+    CheckMarketData,
+    NewMarket,
+    GetActiveNetworkOrder,
+    GetFeeFactorForMarket,
+    DepositAsset,
+    NewAsset,
+    EBusCheckAuctionEnd,
+):
     tradersDict = {}
     for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         tradersDict[trader] = pubKey
-    DepositAsset(tDict=tradersDict,
-                 assetId='VOTE',
-                 amount=100)
+    DepositAsset(tDict=tradersDict, assetId="VOTE", amount=100)
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
     for trader in traders:
         if trader not in tradersDict:
             pubKey = wallet_create_auth(trader, conftest.good_pass)
             tradersDict[trader] = pubKey
-    DepositAsset(tDict=tradersDict,
-                 assetId=pytest.AssetID_Enacted,
-                 amount=50000000)
+    DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=50000000)
 
 
 def test_Assets():
@@ -62,60 +65,71 @@ def test_Assets():
         }
     }
     """
-    r = requests.post(
-        conftest.ENVS[conftest.ENV]['gql_node'], json={'query': query})
+    r = requests.post(conftest.ENVS[conftest.ENV]["gql_node"], json={"query": query})
     json_data = json.loads(r.text)
     # print(json_data)
-    for asset in json_data['data'].get('assets'):
+    for asset in json_data["data"].get("assets"):
         if asset:
-            assert 'id' in asset, asset
-            assert 'name' in asset, asset
-            assert 'symbol' in asset, asset
-            assert 'totalSupply' in asset, asset
-            assert 'decimals' in asset, asset
-            if 'contractAddress' not in asset['source']:
-                assert 'name' in asset['source'], asset
-                assert 'symbol' in asset['source'], asset
-                assert 'totalSupply' in asset['source'], asset
-                assert 'decimals' in asset['source'], asset
+            assert "id" in asset, asset
+            assert "name" in asset, asset
+            assert "symbol" in asset, asset
+            assert "totalSupply" in asset, asset
+            assert "decimals" in asset, asset
+            if "contractAddress" not in asset["source"]:
+                assert "name" in asset["source"], asset
+                assert "symbol" in asset["source"], asset
+                assert "totalSupply" in asset["source"], asset
+                assert "decimals" in asset["source"], asset
         else:
-            assert False, 'No assets from GraphQL query'
+            assert False, "No assets from GraphQL query"
 
 
 @pytest.mark.asyncio
 async def test_NewMarketProposeWithLP(
-        wallet_create_auth, EndOpenAuction, GetLPResponseData,
-        DepositAsset, prepare_submit_new_market_proposal,
-        rest_sign_submit_tnx, subscribe_proposals, prepare_submit_lp,
-        prepare_submit_vote, get_proposal_by_ref, GetLiqProvOrders,
-        Limit_Order_Submit, grpc_stub_trd_data, CheckOrderOnStream):
+    wallet_create_auth,
+    EndOpenAuction,
+    GetLPResponseData,
+    DepositAsset,
+    prepare_submit_new_market_proposal,
+    rest_sign_submit_tnx,
+    subscribe_proposals,
+    prepare_submit_lp,
+    prepare_submit_vote,
+    get_proposal_by_ref,
+    GetLiqProvOrders,
+    Limit_Order_Submit,
+    grpc_stub_trd_data,
+    CheckOrderOnStream,
+):
     """
     Makes new market proposal with the LP submission.
     """
     ref = conftest.stringRand(15)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
     conftest.walletsPubKeys[ref] = pubKey
-    DepositAsset(partyId=ref,
-                 pubKey=conftest.walletsPubKeys[ref],
-                 assetId=pytest.AssetID_Enacted,
-                 amount=2000000)
-    DepositAsset(partyId=ref,
-                 pubKey=conftest.walletsPubKeys[ref],
-                 assetId='VOTE',
-                 amount=100)
-    buys = {"ref": 'BestBid', "prop": "2", "off": "-50"}
-    sells = {"ref": 'BestAsk', "prop": "5", "off": "50"}
-    prepare_submit_new_market_proposal(ref, pubKey, pytest.AssetID_Enacted,
-                                       150000, 0.001, sells, buys)
+    DepositAsset(
+        partyId=ref,
+        pubKey=conftest.walletsPubKeys[ref],
+        assetId=pytest.AssetID_Enacted,
+        amount=2000000,
+    )
+    DepositAsset(
+        partyId=ref, pubKey=conftest.walletsPubKeys[ref], assetId="VOTE", amount=100
+    )
+    buys = {"ref": "BestBid", "prop": "2", "off": "-50"}
+    sells = {"ref": "BestAsk", "prop": "5", "off": "50"}
+    prepare_submit_new_market_proposal(
+        ref, pubKey, pytest.AssetID_Enacted, 150000, 0.001, sells, buys
+    )
     time.sleep(3)
     r = get_proposal_by_ref(ref)
-    assert r.json()['data']['proposal']['state'] == 'Open'
-    pid = r.json()['data']['proposal']['id']
+    assert r.json()["data"]["proposal"]["state"] == "Open"
+    pid = r.json()["data"]["proposal"]["id"]
     prepare_submit_vote(ref, "Yes", pubKey, pid)
     subscribe_proposals()
     time.sleep(3)
     r = get_proposal_by_ref(ref)
-    assert r.json()['data']['proposal']['state'] == 'Passed'
+    assert r.json()["data"]["proposal"]["state"] == "Passed"
 
     # prepare_submit_lp(ref, marketId=pid, amount="150000", fee="0.1",
     #                   buys=buys, sells=sells)
@@ -123,10 +137,9 @@ async def test_NewMarketProposeWithLP(
     time.sleep(3)
     lp = GetLiqProvOrders(partyId=ref, marketId=pid)
     lpdict = GetLPResponseData(lp)
-    assert '' not in lpdict.get('sells')
-    assert conftest.liqProvisionDict.get('Active')['Name'] in \
-           lpdict.get('status')
-    assert '' not in lpdict.get('buys')
+    assert "" not in lpdict.get("sells")
+    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
+    assert "" not in lpdict.get("buys")
 
 
 def test_Markets_Accounts():
@@ -154,21 +167,21 @@ def test_Markets_Accounts():
     }
     """
 
-    r = requests.post(
-        conftest.ENVS[conftest.ENV]['gql_node'], json={'query': query})
+    r = requests.post(conftest.ENVS[conftest.ENV]["gql_node"], json={"query": query})
     json_data = json.loads(r.text)
     # print(json_data)
-    for market in json_data['data'].get('markets'):
+    for market in json_data["data"].get("markets"):
         if market:
-            assert 'id' in market
-            assert 'name' in market
-            for account in market['accounts']:
-                assert 'type' in account
-                assert 'asset' in account
-                assert 'id' in account['asset']
-                assert 'infrastructureFeeAccount' in account['asset']
-                assert 'balance' in account
-                assert 'FeeLiquidity' in account['type'] or \
-                       'Insurance' in account['type']
+            assert "id" in market
+            assert "name" in market
+            for account in market["accounts"]:
+                assert "type" in account
+                assert "asset" in account
+                assert "id" in account["asset"]
+                assert "infrastructureFeeAccount" in account["asset"]
+                assert "balance" in account
+                assert (
+                    "FeeLiquidity" in account["type"] or "Insurance" in account["type"]
+                )
         else:
-            assert False, 'No assets from GraphQL query'
+            assert False, "No assets from GraphQL query"
