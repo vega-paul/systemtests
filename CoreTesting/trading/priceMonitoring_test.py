@@ -543,7 +543,7 @@ async def test_TriggerWithAmendOrder(
         market=pytest.MarketID_Enacted,
         size=3,
         side="Sell",
-        price=99850,
+        price=99840,
         trader=traders[1],
         tforce="GTC",
     )
