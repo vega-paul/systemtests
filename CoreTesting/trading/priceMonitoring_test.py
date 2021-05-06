@@ -414,7 +414,7 @@ async def test_TriggerWithLowerBounds(
         market=pytest.MarketID_Enacted,
         size=1,
         side="Sell",
-        price=100650,
+        price=100160,
         trader=traders[1],
         tforce="GTC",
     )
@@ -422,7 +422,7 @@ async def test_TriggerWithLowerBounds(
         market=pytest.MarketID_Enacted,
         size=1,
         side="Buy",
-        price=100650,
+        price=100160,
         trader=traders[0],
         tforce="GTC",
     )
@@ -433,7 +433,7 @@ async def test_TriggerWithLowerBounds(
     assert EBusCheckAuctionEnd(auct_ebus, marketId=pytest.MarketID_Enacted) is True
     # allevts = EBusGetAllEvents(auct_ebus)
     # print(allevts)
-    assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 100650) is True
+    assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 100160) is True
     CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
 
 
@@ -455,12 +455,11 @@ async def test_TriggerWithGTT(
     using GTT Order.
     """
     mdata = GetMarketData(pytest.MarketID_Enacted)
-    print(mdata)
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
         size=1,
         side="Sell",
-        price=100807,
+        price=100150,
         trader=traders[1],
         tforce="GTC",
     )
@@ -468,7 +467,7 @@ async def test_TriggerWithGTT(
         market=pytest.MarketID_Enacted,
         size=1,
         side="Buy",
-        price=100807,
+        price=100150,
         trader=traders[0],
         tforce="GTC",
     )
@@ -476,7 +475,7 @@ async def test_TriggerWithGTT(
         market=pytest.MarketID_Enacted,
         size=2,
         side="Sell",
-        price=99457,
+        price=99770,
         trader=traders[2],
         expireInSecs=6,
         tforce="GTT",
