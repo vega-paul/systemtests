@@ -569,7 +569,7 @@ def CheckOrderOnStream(
                                     ordStream.orders[i].updated_at != ""
                                 ), "Order updatedAt not set"
                             if first and status:
-                                stat = conftest.statusDict.get(status)['Val']
+                                stat = conftest.statusDict.get(status)["Val"]
                                 assert (
                                     ordStream.orders[i].status == stat
                                 ), "Order status: Expected: {}," " Received: {} - {}".format(
@@ -578,7 +578,7 @@ def CheckOrderOnStream(
                                     ordStream.orders[i],
                                 )
                             elif status:
-                                stat = conftest.statusDict.get(status)['Val']
+                                stat = conftest.statusDict.get(status)["Val"]
                                 if ordStream.orders[i].status != stat:
                                     # we're looking for a specific status,
                                     # now always the first event for this order
