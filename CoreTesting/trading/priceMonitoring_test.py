@@ -368,6 +368,7 @@ async def test_TriggerWithMarketOrder(
     ) is not None
 
 
+@pytest.mark.skip(reason="replaced with integration test")
 @pytest.mark.asyncio
 async def test_TriggerWithLowerBounds(
     grpc_stub_trd_data,
@@ -443,6 +444,7 @@ async def test_TriggerWithLowerBounds(
     CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
 
 
+@pytest.mark.skip(reason="replaced with integration test")
 @pytest.mark.asyncio
 async def test_TriggerWithGTT(
     grpc_stub_trd_data,
@@ -522,6 +524,7 @@ async def test_TriggerWithGTT(
     CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
 
 
+@pytest.mark.skip(reason="replaced with integration test")
 @pytest.mark.asyncio
 async def test_TriggerWithAmendOrder(
     grpc_stub_trd_data,
@@ -599,7 +602,7 @@ async def test_TriggerWithAmendOrder(
     assert EBusCheckAuctionEnd(auct_ebus, marketId=pytest.MarketID_Enacted) is True
 
 
-@pytest.mark.skip(reason="inconsistent behaviour")
+@pytest.mark.skip(reason="inconsistent behaviour, replaced with integration test")
 @pytest.mark.parametrize(
     "order_param",
     (
