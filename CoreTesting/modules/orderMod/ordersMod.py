@@ -551,6 +551,7 @@ def CheckOrderOnStream(
         pegOrdRef=None,
         pegOrdOff=None,
         ebusOrdList=None,
+        first=True,
     ):
         if not ordRef:
             assert False, "Order ref must be supplied"
@@ -567,15 +568,24 @@ def CheckOrderOnStream(
                                 assert (
                                     ordStream.orders[i].updated_at != ""
                                 ), "Order updatedAt not set"
-                            if status:
+                            if first and status:
+                                stat = conftest.statusDict.get(status)["Val"]
                                 assert (
-                                    ordStream.orders[i].status
-                                    == conftest.statusDict.get(status)["Val"]
+                                    ordStream.orders[i].status == stat
                                 ), "Order status: Expected: {}," " Received: {} - {}".format(
                                     conftest.statusDict.get(status)["Name"],
                                     vega.Order.Status.Name(ordStream.orders[i].status),
                                     ordStream.orders[i],
                                 )
+                            elif status:
+                                stat = conftest.statusDict.get(status)["Val"]
+                                if ordStream.orders[i].status != stat:
+                                    # we're looking for a specific status,
+                                    # now always the first event for this order
+                                    continue
+                                else:
+                                    # The status matches, just assert true
+                                    assert True
                             if ordtype:
                                 assert (
                                     ordStream.orders[i].type
