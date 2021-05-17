@@ -5,9 +5,25 @@ pipeline {
         // reuse these directories between builds
         GOPATH                  = "${HOME}/persistent/dockerised-system-tests/go"
         DOCKER_GOCACHE          = "${GOPATH}/cache"
+        GITHUB_TOKEN_STATUS     = credentials('github-token-status-update')
     }
 
     stages {
+
+        stage('GitHub: Set PR status to pending') {
+            when {
+                expression { params.GITHUB_PR_STATUS_HREF }
+            }
+            steps {
+                sh label: 'GitHub: Set PR status to pending', script: '''
+                curl "${GITHUB_PR_STATUS_HREF}" \
+                    -H "Content-Type: application/json" \
+                    -H "Authorization: token ${GITHUB_TOKEN_STATUS}" \
+                    -X POST \
+                    -d "{\\"state\\": \\"pending\\",\\"context\\": \\"jenkins/system-tests\\", \\"description\\": \\"bvt system-tests\\", \\"target_url\\": \\"${BUILD_URL}/console\\"}"
+                '''
+            }
+        }
 
         stage('Check out and prepare code') {
             steps {
@@ -31,7 +47,7 @@ pipeline {
 
         stage('Pull docker container images') {
             steps {
-                withCredentials([usernamePassword(credentialsId: 'github-pull-packages', usernameVariable: 'USERNAME', passwordVariable: 'PASSWORD')]) {
+                withCredentials([usernamePassword(credentialsId: 'vega-ci-bot-token-jenkins', usernameVariable: 'USERNAME', passwordVariable: 'PASSWORD')]) {
                     sh label: 'Log in to a Docker registry', script: '''
                         echo ${PASSWORD} | docker login -u ${USERNAME} --password-stdin docker.pkg.github.com
                     '''
@@ -120,6 +136,32 @@ pipeline {
                 }
             }
             junit 'system-tests/build/test-reports/*.xml'
+        }
+        success {
+            script {
+                if (params.GITHUB_PR_STATUS_HREF) {
+                    sh label: 'GitHub: Set PR status to SUCCESS', script: '''
+                    curl "${GITHUB_PR_STATUS_HREF}" \
+                        -H "Content-Type: application/json" \
+                        -H "Authorization: token ${GITHUB_TOKEN_STATUS}" \
+                        -X POST \
+                        -d "{\\"state\\": \\"success\\",\\"context\\": \\"jenkins/system-tests\\", \\"description\\": \\"bvt system-tests\\", \\"target_url\\": \\"${BUILD_URL}\\"}"
+                    '''
+                }
+            }
+        }
+        failure {
+            script {
+                if (params.GITHUB_PR_STATUS_HREF) {
+                    sh label: 'GitHub: Set PR status to FAILED', script: '''
+                    curl "${GITHUB_PR_STATUS_HREF}" \
+                        -H "Content-Type: application/json" \
+                        -H "Authorization: token ${GITHUB_TOKEN_STATUS}" \
+                        -X POST \
+                        -d "{\\"state\\": \\"pending\\",\\"context\\": \\"jenkins/system-tests\\", \\"description\\": \\"bvt system-tests\\", \\"target_url\\": \\"${BUILD_URL}/console\\"}"
+                    '''
+                }
+            }
         }
     }
 }
