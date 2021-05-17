@@ -158,7 +158,7 @@ pipeline {
                         -H "Content-Type: application/json" \
                         -H "Authorization: token ${GITHUB_TOKEN_STATUS}" \
                         -X POST \
-                        -d "{\\"state\\": \\"pending\\",\\"context\\": \\"jenkins/system-tests\\", \\"description\\": \\"bvt system-tests\\", \\"target_url\\": \\"${BUILD_URL}/console\\"}"
+                        -d "{\\"state\\": \\"failure\\",\\"context\\": \\"jenkins/system-tests\\", \\"description\\": \\"bvt system-tests\\", \\"target_url\\": \\"${BUILD_URL}/console\\"}"
                     '''
                 }
             }
