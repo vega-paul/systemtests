@@ -49,18 +49,18 @@ def party_votes_sub(pubKey, grpc_stub_trd_data):
 @pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def createWallets_topUpAccounts(
-        rp_logger,
-        grpc_stub_trd,
-        NewAsset,
-        grpc_stub_trd_data,
-        NewMarket,
-        wallet_create_auth,
-        Vote_Proposal_Chain_Submission,
-        DepositAsset,
-        GenNewWalletKey,
-        NewBuiltInAsset_Proposal_Chain_Submission,
-        CheckFinalProposalState,
-        traders=["wt_1", "wt_2", "wt_3"],
+    rp_logger,
+    grpc_stub_trd,
+    NewAsset,
+    grpc_stub_trd_data,
+    NewMarket,
+    wallet_create_auth,
+    Vote_Proposal_Chain_Submission,
+    DepositAsset,
+    GenNewWalletKey,
+    NewBuiltInAsset_Proposal_Chain_Submission,
+    CheckFinalProposalState,
+    traders=["wt_1", "wt_2", "wt_3"],
 ):
     liqProvDict = {}
     liqProvDict["commitment"] = 26000
@@ -497,7 +497,7 @@ def test_SignTnxDifferentMarket(wallet_sign_tx, PrepSub_Market_Order, grpc_stub_
 
 
 def test_SignTnxTaintKeySubmit(
-        grpc_stub_trd, PrepSub_Market_Order, DepositAsset, GenNewWalletKey
+    grpc_stub_trd, PrepSub_Market_Order, DepositAsset, GenNewWalletKey
 ):
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     wcli.login("wt_1", conftest.good_pass)
@@ -535,12 +535,12 @@ def test_SignTnxTaintKeySubmit(
 
 
 def test_CancelOrderTaintedKey(
-        grpc_stub_trd,
-        Limit_Order_Submit,
-        CheckOrderOnStream,
-        DepositAsset,
-        GetPartyAccountBal,
-        GenNewWalletKey,
+    grpc_stub_trd,
+    Limit_Order_Submit,
+    CheckOrderOnStream,
+    DepositAsset,
+    GetPartyAccountBal,
+    GenNewWalletKey,
 ):
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     wcli.login("wt_1", conftest.good_pass)

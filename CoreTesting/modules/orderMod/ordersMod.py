@@ -1,11 +1,13 @@
-import pytest
-import grpc
 import json
+
+import grpc
+import pytest
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
-from proto.api import trading as trd
-from proto import vega_pb2 as vega
+
 from CoreTesting import conftest, exceptionHandler
+from proto import vega_pb2 as vega
+from proto.api import trading as trd
 from proto.commands import commands as cmd
 
 
@@ -27,11 +29,8 @@ def Generic_Market_Order(grpc_stub_trd, wallet_sign_submit_tnx):
         req.submission.time_in_force = conftest.tifDict.get(tforce)["Val"]
         req.submission.side = conftest.sideDict.get(side)
         req.submission.size = size
-        response = grpc_stub_trd.PrepareSubmitOrder(req)
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        assert jsons["blob"] != ""
-        assert jsons["submitId"] != "", "No submitID for order: %s" % jsons
-        ord_ref = jsons["submitId"]
+        response = prepare_submit_order(grpc_stub_trd, req)
+        ord_ref = ensure_order_submit_id(to_json(response))
         wallet_sign_submit_tnx(trader, response)
         return ord_ref
 
@@ -60,11 +59,8 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_tnx
                 # 120000000000
             else:
                 request.submission.expires_at = int(expireInSecs)
-        response = grpc_stub_trd.PrepareSubmitOrder(request)
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        assert jsons["blob"] != ""
-        assert jsons["submitId"] != "", "No submitID for order: %s" % jsons
-        ord_ref = jsons["submitId"]
+        response = prepare_submit_order(grpc_stub_trd, request)
+        ord_ref = ensure_order_submit_id(to_json(response))
         wallet_sign_submit_tnx(trader, response)
         f"Submitted order with ref: {ord_ref}"
         return ord_ref
@@ -82,11 +78,8 @@ def Market_Order_Submit(grpc_stub_trd, wallet_sign_submit_tnx):
         req.submission.time_in_force = conftest.tifDict.get(tforce)["Val"]
         req.submission.side = conftest.sideDict.get(side)["Val"]
         req.submission.size = size
-        response = grpc_stub_trd.PrepareSubmitOrder(req)
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        assert jsons["blob"] != ""
-        assert jsons["submitId"] != "", "No submitID for order: %s" % jsons
-        ord_ref = jsons["submitId"]
+        response = prepare_submit_order(grpc_stub_trd, req)
+        ord_ref = ensure_order_submit_id(to_json(response))
         wallet_sign_submit_tnx(trader, response)
         return ord_ref
 
@@ -127,24 +120,8 @@ def Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_tn
                 # 120000000000
             else:
                 request.submission.expires_at = int(expireInSecs)
-        try:
-            response = grpc_stub_trd.PrepareSubmitOrder(request)
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True)
-            )
-        except grpc.RpcError as e:
-            if (
-                e.code() == grpc.StatusCode.INTERNAL
-                or e.code() == grpc.StatusCode.INVALID_ARGUMENT
-            ):
-                exceptionHandler.get_status_metadata(e)
-            else:
-                raise e
-        except Exception as e:
-            raise e
-        assert jsons["blob"] != ""
-        assert jsons["submitId"] != "", "No submitID for order: %s" % jsons
-        ord_ref = jsons["submitId"]
+        response = prepare_submit_order(grpc_stub_trd, request)
+        ord_ref = ensure_order_submit_id(to_json(response))
         wallet_sign_submit_tnx(trader, response)
         return ord_ref
 
@@ -190,20 +167,7 @@ def Exception_Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data):
                 # 120000000000
             else:
                 request.submission.expires_at = int(expireInSecs)
-        with pytest.raises(ValueError) as e_info:
-            try:
-                grpc_stub_trd.PrepareSubmitOrder(request)
-            except grpc.RpcError as e:
-                if (
-                    e.code() == grpc.StatusCode.INTERNAL
-                    or e.code() == grpc.StatusCode.INVALID_ARGUMENT
-                ):
-                    exceptionHandler.get_status_metadata(e)
-                else:
-                    raise e
-            except Exception as e:
-                raise e
-        assert errMsg in str(e_info.value)
+        assert_error(errMsg, lambda: prepare_submit_order(grpc_stub_trd, request))
 
     return _Exception_Pegged_Order_Submit
 
@@ -217,7 +181,6 @@ def Cancel_Order(grpc_stub_trd, wallet_sign_submit_tnx):
         if orderId:
             request.cancellation.order_id = orderId
         response = grpc_stub_trd.PrepareCancelOrder(request)
-        json.loads(MessageToJson(response, including_default_value_fields=True))
         wallet_sign_submit_tnx(trader, response)
 
     return _Cancel_Order
@@ -233,20 +196,7 @@ def Exception_Order_Cancellation(grpc_stub_trd):
             request.cancellation.market_id = market
         if orderId:
             request.cancellation.order_id = orderId
-        with pytest.raises(ValueError) as e_info:
-            try:
-                grpc_stub_trd.PrepareCancelOrder(request)
-            except grpc.RpcError as e:
-                if (
-                    e.code() == grpc.StatusCode.INTERNAL
-                    or e.code() == grpc.StatusCode.INVALID_ARGUMENT
-                ):
-                    exceptionHandler.get_status_metadata(e)
-                else:
-                    raise e
-            except Exception as e:
-                raise e
-        assert errMsg in str(e_info.value)
+        assert_error(errMsg, lambda: prepare_submit_order(grpc_stub_trd, request))
 
     return _Exception_Order_Cancellation
 
@@ -272,20 +222,7 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
                 int(grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
                 + int(expireInSecs) * 1000000000
             )  # 120000000000
-        with pytest.raises(ValueError) as e_info:
-            try:
-                grpc_stub_trd.PrepareSubmitOrder(request)
-            except grpc.RpcError as e:
-                if (
-                    e.code() == grpc.StatusCode.INTERNAL
-                    or e.code() == grpc.StatusCode.INVALID_ARGUMENT
-                ):
-                    exceptionHandler.get_status_metadata(e)
-                else:
-                    raise e
-            except Exception as e:
-                raise e
-        assert errMsg in str(e_info.value)
+        assert_error(errMsg, lambda: prepare_submit_order(grpc_stub_trd, request))
 
     return _Limit_Order_Submit_Exception
 
@@ -300,20 +237,7 @@ def Market_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
         request.submission.time_in_force = conftest.tifDict.get(tforce)["Val"]
         request.submission.side = conftest.sideDict.get(side)["Val"]
         request.submission.size = size
-        with pytest.raises(ValueError) as e_info:
-            try:
-                grpc_stub_trd.PrepareSubmitOrder(request)
-            except grpc.RpcError as e:
-                if (
-                    e.code() == grpc.StatusCode.INTERNAL
-                    or e.code() == grpc.StatusCode.INVALID_ARGUMENT
-                ):
-                    exceptionHandler.get_status_metadata(e)
-                else:
-                    raise e
-            except Exception as e:
-                raise e
-        assert errMsg in str(e_info.value)
+        assert_error(errMsg, lambda: prepare_submit_order(grpc_stub_trd, request))
 
     return _Market_Order_Submit_Exception
 
@@ -342,18 +266,8 @@ def Amend_Order(grpc_stub_trd, Amend_Order_Request, wallet_sign_submit_tnx):
             pOff=pegOff,
             pRef=pegRef,
         )
-        try:
-            response = grpc_stub_trd.PrepareAmendOrder(request)
-            json.loads(MessageToJson(response, including_default_value_fields=True))
-            wallet_sign_submit_tnx(trader, response)
-        except ValueError as e:
-            return str(e)
-        except grpc.RpcError as e:
-            if (
-                e.code() == grpc.StatusCode.INTERNAL
-                or e.code() == grpc.StatusCode.INVALID_ARGUMENT
-            ):
-                exceptionHandler.get_status_metadata(e)
+        response = prepare_amend_order(grpc_stub_trd, request)
+        wallet_sign_submit_tnx(trader, response)
 
     return _Amend_Order
 
@@ -389,11 +303,6 @@ def Amend_Order_Request(grpc_stub_trd, grpc_stub_trd_data, AddSubVegaTime):
         if timeInForce:
             request.amendment.time_in_force = conftest.tifDict.get(timeInForce)["Val"]
         if expireInSecs:
-            # if expireInSecs == 0:
-            #     request.amendment.expiresAt.value = 0
-            # else:
-            #     newexpirytime = AddSubVegaTime(expireInSecs)
-            #     print(newexpirytime)
             request.amendment.expires_at.value = int(expireInSecs)
         if pOff:
             request.amendment.pegged_offset.value = pOff
@@ -432,24 +341,9 @@ def Exception_Amend_Order(grpc_stub_trd, Amend_Order_Request, wallet_sign_tx):
         if isinstance(request, str):
             assert errMsg in request
             return
-        # request.amendment.price.value = price
-        with pytest.raises(ValueError) as e_info:
-            try:
-                response = grpc_stub_trd.PrepareAmendOrder(request)
-                json.loads(MessageToJson(response, including_default_value_fields=True))
-                # print(json_resp)
-                # assert json_resp == 'abc'
-            except grpc.RpcError as e:
-                if (
-                    e.code() == grpc.StatusCode.INTERNAL
-                    or e.code() == grpc.StatusCode.INVALID_ARGUMENT
-                ):
-                    exceptionHandler.get_status_metadata(e)
-                else:
-                    raise e
-            except Exception as e:
-                raise e
-        assert errMsg in str(e_info.value)
+        assert_error(
+            errMsg, lambda: to_json(prepare_amend_order(grpc_stub_trd, request))
+        )
 
     return _Exception_Amend_Order
 
@@ -464,8 +358,8 @@ def PrepSub_Market_Order(grpc_stub_trd):
         req.submission.side = conftest.sideDict.get("Buy")["Val"]
         req.submission.time_in_force = conftest.tifDict.get("FOK")["Val"]
         req.submission.size = 10
-        response = grpc_stub_trd.PrepareSubmitOrder(req)
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+        response = prepare_submit_order(grpc_stub_trd, req)
+        jsons = to_json(response)
         assert jsons["blob"] != ""
         return response
 
@@ -507,20 +401,7 @@ def PrepSub_Args_Order(grpc_stub_trd):
                 offset=int(pegOrdOff),
             )
             req.submission.pegged_order = peggedOrder
-        with pytest.raises(ValueError) as e_info:
-            try:
-                grpc_stub_trd.PrepareSubmitOrder(req)
-            except grpc.RpcError as e:
-                if (
-                    e.code() == grpc.StatusCode.INTERNAL
-                    or e.code() == grpc.StatusCode.INVALID_ARGUMENT
-                ):
-                    exceptionHandler.get_status_metadata(e)
-                else:
-                    raise e
-            except Exception as e:
-                raise e
-        assert errMsg in str(e_info.value)
+        assert_error(errMsg, lambda: prepare_submit_order(grpc_stub_trd, req))
 
     return _PrepSub_BadArgs_Order
 
@@ -649,7 +530,14 @@ def CheckOrderOnStream(
                     order = Get_Order_ByRef(ordRef)
                     if order:
                         if "id" in order:
-                            if size and price and tforce and status and side and ordtype:
+                            if (
+                                size
+                                and price
+                                and tforce
+                                and status
+                                and side
+                                and ordtype
+                            ):
                                 Verify_Order(
                                     order,
                                     id=order["id"],
@@ -693,6 +581,7 @@ def CheckOrderOnStream(
                         return ebusOrdList[i].order.id
             return None
         return None
+
     return _CheckOrderOnStream
 
 
@@ -767,25 +656,10 @@ def OrderStreamCheck():
 
 @pytest.fixture(scope="module")
 def Get_Order_ByRef(grpc_stub_trd_data):
-    def _Get_Order_ByRef(ref_id, errMsg=None):
+    def _Get_Order_ByRef(ref_id):
         request = trd.OrderByReferenceRequest(reference=str(ref_id))
-        try:
-            response = grpc_stub_trd_data.OrderByReference(request)
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True)
-            )
-            # print(jsons)
-            return jsons.get("order")
-        except grpc.RpcError as e:
-            with pytest.raises(ValueError) as e_info:
-                if (
-                    e.code() == grpc.StatusCode.INTERNAL
-                    or e.code() == grpc.StatusCode.INVALID_ARGUMENT
-                ):
-                    exceptionHandler.get_status_metadata(e)
-                else:
-                    raise e
-                assert errMsg in str(e_info.value)
+        jsons = to_json(orders_by_ref(grpc_stub_trd_data, request))
+        return jsons.get("order")
 
     return _Get_Order_ByRef
 
@@ -807,10 +681,8 @@ def Verify_Order(grpc_stub_trd, grpc_stub_trd_data):
         reason=None,
         version=None,
     ):
-        # order = orderDict['order']
         if "order" in order:
             order = order["order"]
-        # print(order)
         if id:
             assert order["id"] == id, "Order ID mismatch"
         if marketId:
@@ -866,15 +738,9 @@ def Verify_Order(grpc_stub_trd, grpc_stub_trd_data):
 def Get_Order_ById(grpc_stub_trd_data):
     def _Get_Order_ById(orderId, ver=0):
         request = trd.OrderByIDRequest(order_id=str(orderId), version=ver)
-        try:
-            response = grpc_stub_trd_data.OrderByID(request)
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True)
-            )
-            # print(jsons)
-            return jsons["order"]
-        except grpc.RpcError as e:
-            return str(e)
+        response = order_by_id(grpc_stub_trd_data, request)
+        jsons = to_json(response)
+        return jsons["order"]
 
     return _Get_Order_ById
 
@@ -883,15 +749,7 @@ def Get_Order_ById(grpc_stub_trd_data):
 def OrderVersions_ById(grpc_stub_trd_data):
     def _OrderVersions_ById(orderId):
         request = trd.OrderVersionsByIDRequest(order_id=str(orderId))
-        try:
-            response = grpc_stub_trd_data.OrderVersionsByID(request)
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True)
-            )
-            # print(jsons)
-            return jsons
-        except grpc.RpcError as e:
-            return str(e)
+        return to_json(order_version_by_id(grpc_stub_trd_data, request))
 
     return _OrderVersions_ById
 
@@ -899,7 +757,6 @@ def OrderVersions_ById(grpc_stub_trd_data):
 @pytest.fixture(scope="module")
 def OrderHasAllFields():
     def _OrderHasAllFields(order):
-        # print(order)
         assert order["order"].get("id"), "No Order ID"
         assert order["order"].get("marketId"), "No MarketId in Order"
         assert order["order"].get("partyId"), "No PartyId in order"
@@ -942,9 +799,7 @@ def OrderListHasAllFields():
 def GetOrdersByParty(grpc_stub_trd_data):
     def _GetOrdsByParty(party_id):
         request = trd.OrdersByPartyRequest(party_id=conftest.walletsPubKeys[party_id])
-        response = grpc_stub_trd_data.OrdersByParty(request)
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        return jsons
+        return to_json(orders_by_party(grpc_stub_trd_data, request))
 
     return _GetOrdsByParty
 
@@ -988,23 +843,7 @@ def VegaOrder():
 def EstimateOrderFees(grpc_stub_trd_data):
     def _EstimateFees(order):
         request = trd.EstimateFeeRequest(order=order)
-        try:
-            response = grpc_stub_trd_data.EstimateFee(request)
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True)
-            )
-            print(jsons)
-            return jsons
-        except grpc.RpcError as e:
-            if (
-                e.code() == grpc.StatusCode.INTERNAL
-                or e.code() == grpc.StatusCode.INVALID_ARGUMENT
-            ):
-                exceptionHandler.get_status_metadata(e)
-            else:
-                raise e
-        except Exception as e:
-            raise e
+        return to_json(estimate_fee(grpc_stub_trd_data, request))
 
     return _EstimateFees
 
@@ -1013,23 +852,7 @@ def EstimateOrderFees(grpc_stub_trd_data):
 def EstimateOrderMargins(grpc_stub_trd_data):
     def _EstimateMargins(order):
         request = trd.EstimateMarginRequest(order=order)
-        try:
-            response = grpc_stub_trd_data.EstimateMargin(request)
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True)
-            )
-            # print(jsons)
-            return jsons
-        except grpc.RpcError as e:
-            if (
-                e.code() == grpc.StatusCode.INTERNAL
-                or e.code() == grpc.StatusCode.INVALID_ARGUMENT
-            ):
-                exceptionHandler.get_status_metadata(e)
-            else:
-                raise e
-        except Exception as e:
-            raise e
+        return to_json(estimate_margin(grpc_stub_trd_data, request))
 
     return _EstimateMargins
 
@@ -1081,26 +904,9 @@ def LiqProvisionSubmission(grpc_stub_trd, wallet_sign_submit_tnx):
             req.submission.fee = fee
         if commitAmt:
             req.submission.commitment_amount = commitAmt
-        try:
-            response = grpc_stub_trd.PrepareLiquidityProvision(req)
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True)
-            )
-        except grpc.RpcError as e:
-            if (
-                e.code() == grpc.StatusCode.INTERNAL
-                or e.code() == grpc.StatusCode.INVALID_ARGUMENT
-            ):
-                exceptionHandler.get_status_metadata(e)
-            else:
-                raise e
-        except Exception as e:
-            raise e
+        response = prepare_liquidity_provision(grpc_stub_trd, req)
+        jsons = to_json(response)
         assert jsons["blob"] != ""
-        # print(jsons)
-        # assert jsons['submitID'] != '', \
-        #    'No submitID for order: %s' % jsons
-        # ord_ref = jsons['submitID']
         wallet_sign_submit_tnx(trader, response)
 
     return _LiqProvisionSub
@@ -1160,12 +966,7 @@ def CheckLPOrders(Get_Order_ById):
         for bs in bsList:
             for ordId in lpd.get(bs):
                 if ordId != "":
-                    try:
-                        response = Get_Order_ById(ordId)
-                    except grpc.RpcError:
-                        # time.sleep(4)
-                        # response = Get_Order_ById(ordId)
-                        print(f" LP order: {ordId} not found/deployed")
+                    response = catch_rpc_error(lambda: Get_Order_ById(ordId))
                     if isinstance(response, dict):
                         assert (
                             response.get("status")
@@ -1173,3 +974,72 @@ def CheckLPOrders(Get_Order_ById):
                         ), response
 
     return _CheckLPOrders
+
+
+def order_version_by_id(grpc_stub, req):
+    return catch_rpc_error(lambda: grpc_stub.OrderVersionsByID(req))
+
+
+def estimate_fee(grpc_stub, req):
+    return catch_rpc_error(lambda: grpc_stub.EstimateFee(req))
+
+
+def estimate_margin(grpc_stub, req):
+    return catch_rpc_error(lambda: grpc_stub.EstimateMargin(req))
+
+
+def prepare_liquidity_provision(grpc_stub, req):
+    return catch_rpc_error(lambda: grpc_stub.PrepareLiquidityProvision(req))
+
+
+def prepare_submit_order(grpc_stub, req):
+    return catch_rpc_error(lambda: grpc_stub.PrepareSubmitOrder(req))
+
+
+def prepare_cancel_order(grpc_stub, req):
+    return catch_rpc_error(lambda: grpc_stub.PrepareCancelOrder(req))
+
+
+def prepare_amend_order(grpc_stub, req):
+    return catch_rpc_error(lambda: grpc_stub.PrepareAmendOrder(req))
+
+
+def order_by_id(grpc_stub, req):
+    return catch_rpc_error(lambda: grpc_stub.OrderByID(req))
+
+
+def orders_by_party(grpc_stub, req):
+    return catch_rpc_error(lambda: grpc_stub.OrdersByParty(req))
+
+
+def orders_by_ref(grpc_stub, req):
+    return catch_rpc_error(lambda: grpc_stub.OrderByReference(req))
+
+
+def to_json(payload):
+    return json.loads(MessageToJson(payload, including_default_value_fields=True))
+
+
+def catch_rpc_error(func):
+    try:
+        return func()
+    except grpc.RpcError as e:
+        if (
+            e.code() == grpc.StatusCode.INTERNAL
+            or e.code() == grpc.StatusCode.INVALID_ARGUMENT
+        ):
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+
+
+def ensure_order_submit_id(payload):
+    assert payload["blob"] != ""
+    assert payload["submitId"] != "", "No submitID for order: %s" % payload
+    return payload["submitId"]
+
+
+def assert_error(msg, func):
+    with pytest.raises(ValueError) as e_info:
+        func()
+    assert msg in str(e_info.value)
