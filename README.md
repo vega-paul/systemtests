@@ -64,7 +64,7 @@ docker run --rm -ti \
 
 This project uses `flake8` as a linter and `black` a code formatter.
 
-Format python file as follow:
+Format python file as follows:
 
 ```sh
 find . -type d \( -name venv -o -name proto \) -prune -false -o -name '*.py' | xargs black

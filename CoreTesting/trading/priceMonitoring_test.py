@@ -319,17 +319,20 @@ async def test_TriggerWithMarketOrder(
         tforce="GTC",
     )
     # ensure the orders are on stream, and are crossed
-    assert CheckOrderOnStream(
-        market=pytest.MarketID_Enacted,
-        trader=traders[0],
-        size=1,
-        side="Buy",
-        status="Filled",
-        tforce="GTC",
-        ordtype="Limit",
-        ordRef=ref,
-        first=False,
-    ) is not None
+    assert (
+        CheckOrderOnStream(
+            market=pytest.MarketID_Enacted,
+            trader=traders[0],
+            size=1,
+            side="Buy",
+            status="Filled",
+            tforce="GTC",
+            ordtype="Limit",
+            ordRef=ref,
+            first=False,
+        )
+        is not None
+    )
     CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
@@ -356,16 +359,19 @@ async def test_TriggerWithMarketOrder(
         trader=traders[1],
         tforce="FOK",
     )
-    assert CheckOrderOnStream(
-        market=pytest.MarketID_Enacted,
-        trader=traders[1],
-        size=3,
-        side="Sell",
-        status="Stopped",
-        tforce="FOK",
-        ordtype="Market",
-        ordRef=ref,
-    ) is not None
+    assert (
+        CheckOrderOnStream(
+            market=pytest.MarketID_Enacted,
+            trader=traders[1],
+            size=3,
+            side="Sell",
+            status="Stopped",
+            tforce="FOK",
+            ordtype="Market",
+            ordRef=ref,
+        )
+        is not None
+    )
 
 
 @pytest.mark.skip(reason="replaced with integration test")
@@ -437,10 +443,13 @@ async def test_TriggerWithLowerBounds(
     # ensure the mark price is what we expect it to be
     assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 100160) is True
     # make sure we received an auction end event
-    assert EBusCheckAuctionEnd(
-        auct_ebus,
-        marketId=pytest.MarketID_Enacted,
-    ) is True
+    assert (
+        EBusCheckAuctionEnd(
+            auct_ebus,
+            marketId=pytest.MarketID_Enacted,
+        )
+        is True
+    )
     CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
 
 
@@ -481,7 +490,7 @@ async def test_TriggerWithGTT(
     )
 
     # set up the event stream for auction events
-    auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
+    auct_evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
     auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data,
         auct_evtBusTypeList,
@@ -517,10 +526,13 @@ async def test_TriggerWithGTT(
     # wait for auction to end at new price level, this will take ~15 sec
     assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 99475) is True
     # make sure we received an auction end event
-    assert EBusCheckAuctionEnd(
-        auct_ebus,
-        marketId=pytest.MarketID_Enacted,
-    ) is True
+    assert (
+        EBusCheckAuctionEnd(
+            auct_ebus,
+            marketId=pytest.MarketID_Enacted,
+        )
+        is True
+    )
     CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
 
 
@@ -862,7 +874,8 @@ async def test_RemainPriceMonNoBestAsk(
     """
     auct_evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
     auct_ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, auct_evtBusTypeList,
+        grpc_stub_trd_data,
+        auct_evtBusTypeList,
     )
     CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
     Limit_Order_Submit(
