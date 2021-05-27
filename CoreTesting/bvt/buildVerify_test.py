@@ -271,6 +271,7 @@ async def test_Withdraw_Enacted_BuiltIn_Asset(
             assert False, f"General acc bal: {accbal}, Exp: 100"
 
 
+@pytest.mark.skip(reason="Needs to be replaced with integration test")
 @pytest.mark.asyncio
 async def test_CheckFeesAggressiveSell(
     rp_logger,
@@ -405,6 +406,7 @@ async def test_CheckFeesAggressiveSell(
     CheckMarketData(marketId=pytest.MarketID_Enacted, markPrice=100000, openInterest=10)
 
 
+@pytest.mark.skip(reason="Needs to be replaced with integration test")
 @pytest.mark.asyncio
 async def test_CheckFeesAggressiveBuy(
     rp_logger,
@@ -531,6 +533,7 @@ async def test_CheckFeesAggressiveBuy(
     CheckMarketData(marketId=pytest.MarketID_Enacted, markPrice=75000, openInterest=16)
 
 
+@pytest.mark.skip(reason="Needs to be replaced with integration test")
 @pytest.mark.asyncio
 async def test_MultiCloseOutTradersBuy(
     rp_logger,
