@@ -742,6 +742,7 @@ async def test_MultiCloseOutTradersBuy(
     )
 
 
+@pytest.mark.skip(reason="Needs to be replaced with integration test")
 def test_RejectedGTT_InsufficientFees(
     CheckOrderOnStream,
     DepositAsset,
@@ -819,6 +820,7 @@ def test_RejectedGTT_InsufficientFees(
     )
 
 
+@pytest.mark.skip(reason="Needs to be replaced with integration test")
 def test_PartiallyFilledGTC(
     rp_logger, CheckOrderOnStream, Limit_Order_Submit, AssertMarkPrice
 ):
@@ -875,6 +877,7 @@ def test_PartiallyFilledGTC(
     AssertMarkPrice(pytest.MarketID_Enacted, "3000")
 
 
+@pytest.mark.skip(reason="Needs to be replaced with integration test")
 def test_ExpiredGTTOrder(
     rp_logger,
     CheckOrderOnStream,
@@ -1701,6 +1704,7 @@ def test_SubmitPeggedOrders(
     )
 
 
+@pytest.mark.skip(reason="Needs to be replaced with integration test")
 @pytest.mark.asyncio
 async def test_LiqProviderSubmission(
     grpc_stub_trd_data,
