@@ -1189,7 +1189,7 @@ def test_FilledIOCOrder(
             orderId=ordId,
             buyer=traders[0],
             seller=traders[2],
-            price="3000",
+            price="50000",
             size="1",
         )
         is not None
