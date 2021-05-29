@@ -1195,7 +1195,8 @@ def test_FilledIOCOrder(
         is not None
     )
     rp_logger.info("Step4. Check markPrice is updated")
-    AssertMarkPrice(pytest.MarketID_Enacted, "3000")
+    # best bid on book is 50k
+    AssertMarkPrice(pytest.MarketID_Enacted, "50000")
 
 
 def test_CancelGTCOrder(
