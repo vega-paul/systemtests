@@ -43,25 +43,21 @@ def test_Assets():
     has the correct structure.
     """
     query = """{
-        assets
-        {
-        id
-        name
-        symbol
-        source
-        {
-          ... on BuiltinAsset {
-            name
-        symbol
-            totalSupply
-        decimals
+        assets {
+          id
+          name
+          symbol
+          minLpStake
+          source {
+            ... on BuiltinAsset {
+              maxFaucetAmountMint
+            }
+            ... on ERC20 {
+              contractAddress
+            }
           }
-          ... on ERC20 {
-            contractAddress
-          }
-        }
-        totalSupply
-        decimals
+          totalSupply
+          decimals
         }
     }
     """
@@ -75,11 +71,9 @@ def test_Assets():
             assert "symbol" in asset, asset
             assert "totalSupply" in asset, asset
             assert "decimals" in asset, asset
+            assert "minLpStake" in asset, asset
             if "contractAddress" not in asset["source"]:
-                assert "name" in asset["source"], asset
-                assert "symbol" in asset["source"], asset
-                assert "totalSupply" in asset["source"], asset
-                assert "decimals" in asset["source"], asset
+                assert "maxFaucetAmountMint" in asset["source"], asset
         else:
             assert False, "No assets from GraphQL query"
 

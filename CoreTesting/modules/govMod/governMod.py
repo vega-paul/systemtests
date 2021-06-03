@@ -1011,12 +1011,13 @@ def NewBuiltInAsset_Proposal_Chain_Submission(
                     validation_timestamp=calendar.timegm(time.gmtime())
                     + validTimeOffSec,
                     new_asset=gov.NewAsset(
-                        changes=assets.AssetSource(
+                        changes=assets.AssetDetails(
+                            name=name,
+                            symbol=sym,
+                            total_supply=totalSupply,
+                            decimals=decimals,
+                            min_lp_stake="1",
                             builtin_asset=assets.BuiltinAsset(
-                                name=name,
-                                symbol=sym,
-                                total_supply=totalSupply,
-                                decimals=decimals,
                                 max_faucet_amount_mint=str(maxDeposit),
                             )
                         )
