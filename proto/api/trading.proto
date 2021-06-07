@@ -7,8 +7,8 @@ import "proto/markets.proto";
 import "proto/governance.proto";
 import "proto/assets.proto";
 import "proto/events/events.proto";
-import "proto/oracles/oracle_spec.proto";
-import "proto/oracles/oracle_data.proto";
+import "proto/oracles/spec.proto";
+import "proto/oracles/data.proto";
 import "proto/commands/commands.proto";
 import "proto/commands/validator_commands.proto";
 

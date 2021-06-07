@@ -303,18 +303,18 @@ def NewMarket_Proposal_Chain_Submission(
             pmParams = mrkt.PriceMonitoringParameters(triggers=pmTrigs)
         tags.extend(["asset_class:fx/crypto", "product:futures"])
         if product == "Future":
-            cond = oracles.oracle_spec.Condition(
+            cond = oracles.spec.Condition(
                 value="100", operator=conftest.oracleCondOper.get("Equals")["Val"]
             )
-            fltr = oracles.oracle_spec.Filter(
-                key=oracles.oracle_spec.PropertyKey(), conditions=[cond]
+            fltr = oracles.spec.Filter(
+                key=oracles.spec.PropertyKey(), conditions=[cond]
             )
             fltr.key.name = "price.BTC.value"
             fltr.key.type = conftest.oraclePropKeyType.get("String")["Val"]
             fltrs = [fltr]
             if ref is None:
                 ref = "0x123456"
-            orclSpec = oracles.oracle_spec.OracleSpecConfiguration(
+            orclSpec = oracles.spec.OracleSpecConfiguration(
                 pub_keys=[ref], filters=fltrs
             )
             bindings = mrkt.OracleSpecToFutureBinding()
@@ -517,7 +517,7 @@ def Exception_NewMarket_Proposal(
             if orclCondition:
                 condList = []
                 for (val, oper) in orclCondition:
-                    cond = oracles.oracle_spec.Condition(
+                    cond = oracles.spec.Condition(
                         value=val, operator=conftest.oracleCondOper.get(oper)["Val"]
                     )
                     condList.append(cond)
@@ -526,15 +526,15 @@ def Exception_NewMarket_Proposal(
             if orclFilter:
                 fList = []
                 for (name, tpe) in orclFilter:
-                    fltr = oracles.oracle_spec.Filter(
-                        key=oracles.oracle_spec.PropertyKey(), conditions=condList
+                    fltr = oracles.spec.Filter(
+                        key=oracles.spec.PropertyKey(), conditions=condList
                     )
                     fltr.key.name = name
                     fltr.key.type = conftest.oraclePropKeyType.get(tpe)["Val"]
                     fList.append(fltr)
                 fltrs = fList
             if fltrs:
-                orclSpec = oracles.oracle_spec.OracleSpecConfiguration(
+                orclSpec = oracles.spec.OracleSpecConfiguration(
                     pub_keys=[orclPubKeys], filters=fltrs
                 )
             bindings = mrkt.OracleSpecToFutureBinding()
@@ -542,7 +542,7 @@ def Exception_NewMarket_Proposal(
                 orclSettlePriceProp = "price.BTC.value"
             bindings.settlement_price_property = orclSettlePriceProp
             if orclSpec is None:
-                orclSpec = oracles.oracle_spec.OracleSpecConfiguration(
+                orclSpec = oracles.spec.OracleSpecConfiguration(
                     pub_keys=[ref], filters=None
                 )
             fut = gov.FutureProduct(

@@ -57,7 +57,7 @@ proto:
 		>"$(PYTHON_GENERATED_DIR)/proto/api/__init__.py"
 	@echo -e 'from . import replay_pb2 as replay\nfrom . import replay_pb2_grpc as replay_grpc\n\n__all__ = ["replay", "replay_grpc"]' \
 		>"$(PYTHON_GENERATED_DIR)/proto/tm/__init__.py"
-	@echo -e 'from . import oracle_spec_pb2 as oracle_spec\nfrom . import oracle_spec_pb2_grpc as oracle_spec_grpc\nfrom . import oracle_data_pb2 as oracle_data\nfrom . import oracle_data_pb2_grpc as oracle_data_grpc\n\n__all__ = ["oracle_spec", "oracle_spec_grpc", "oracle_data", "oracle_data_grpc"]' \
+	@echo -e 'from . import spec_pb2 as spec\nfrom . import spec_pb2_grpc as spec_grpc\nfrom . import data_pb2 as data\nfrom . import data_pb2_grpc as data_grpc\n\n__all__ = ["spec", "spec_grpc", "data", "data_grpc"]' \
 	>"$(PYTHON_GENERATED_DIR)/proto/oracles/__init__.py"
 	@echo -e 'from . import validator_commands_pb2 as validator_commands\nfrom . import validator_commands_pb2_grpc as validator_commands_grpc\nfrom . import oracles_pb2 as oracles\nfrom . import oracles_pb2_grpc as oracles_grpc\nfrom . import commands_pb2 as commands\nfrom . import commands_pb2_grpc as commands_grpc\n\n__all__ = ["oracles", "oracles_grpc", "commands", "commands_grpc", "validator_commands", "validator_commands_grpc"]' \
 	>"$(PYTHON_GENERATED_DIR)/proto/commands/__init__.py"
