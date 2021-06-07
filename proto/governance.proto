@@ -8,7 +8,7 @@ import "github.com/mwitkow/go-proto-validators/validator.proto";
 import "proto/markets.proto";
 import "proto/vega.proto";
 import "proto/assets.proto";
-import "proto/oracles/oracle_spec.proto";
+import "proto/oracles/spec.proto";
 
 // Future product configuration
 message FutureProduct {
@@ -194,6 +194,8 @@ message Proposal {
   ProposalTerms terms = 6 [(validator.field) = {msg_exists: true}];
   // A reason for the current state of the proposal, this may be set in case of REJECTED and FAILED statuses
   ProposalError reason = 7;
+  // The detailed error associated to the reason.
+  string error_details = 8;
 }
 
 // A list of possible errors that can cause a proposal to be in state rejected or failed
@@ -261,6 +263,10 @@ enum ProposalError {
   PROPOSAL_ERROR_INVALID_SHAPE = 29;
   // Market proposal invalid risk parameter
   PROPOSAL_ERROR_INVALID_RISK_PARAMETER = 30;
+  // Proposal was declined because vote didn't reach the majority thershold required
+  PROPOSAL_ERROR_MAJORITY_THRESHOLD_NOT_REACHED = 31;
+  // Proposal declined because the participation threshold was not reached
+  PROPOSAL_ERROR_PARTICIPATION_THRESHOLD_NOT_REACHED = 32;
 }
 
 // Governance vote

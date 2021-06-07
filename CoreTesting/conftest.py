@@ -890,104 +890,104 @@ liqProvisionDict = {
 
 oraclePropKeyType = {
     "Unspecified": {
-        "Val": oracles.oracle_spec.PropertyKey.Type.TYPE_UNSPECIFIED,
-        "Name": oracles.oracle_spec.PropertyKey.Type.Name(
-            oracles.oracle_spec.PropertyKey.Type.TYPE_UNSPECIFIED
+        "Val": oracles.spec.PropertyKey.Type.TYPE_UNSPECIFIED,
+        "Name": oracles.spec.PropertyKey.Type.Name(
+            oracles.spec.PropertyKey.Type.TYPE_UNSPECIFIED
         ),
     },
     "Empty": {
-        "Val": oracles.oracle_spec.PropertyKey.Type.TYPE_EMPTY,
-        "Name": oracles.oracle_spec.PropertyKey.Type.Name(
-            oracles.oracle_spec.PropertyKey.Type.TYPE_EMPTY
+        "Val": oracles.spec.PropertyKey.Type.TYPE_EMPTY,
+        "Name": oracles.spec.PropertyKey.Type.Name(
+            oracles.spec.PropertyKey.Type.TYPE_EMPTY
         ),
     },
     "Integer": {
-        "Val": oracles.oracle_spec.PropertyKey.Type.TYPE_INTEGER,
-        "Name": oracles.oracle_spec.PropertyKey.Type.Name(
-            oracles.oracle_spec.PropertyKey.Type.TYPE_INTEGER
+        "Val": oracles.spec.PropertyKey.Type.TYPE_INTEGER,
+        "Name": oracles.spec.PropertyKey.Type.Name(
+            oracles.spec.PropertyKey.Type.TYPE_INTEGER
         ),
     },
     "String": {
-        "Val": oracles.oracle_spec.PropertyKey.Type.TYPE_STRING,
-        "Name": oracles.oracle_spec.PropertyKey.Type.Name(
-            oracles.oracle_spec.PropertyKey.Type.TYPE_STRING
+        "Val": oracles.spec.PropertyKey.Type.TYPE_STRING,
+        "Name": oracles.spec.PropertyKey.Type.Name(
+            oracles.spec.PropertyKey.Type.TYPE_STRING
         ),
     },
     "Boolean": {
-        "Val": oracles.oracle_spec.PropertyKey.Type.TYPE_BOOLEAN,
-        "Name": oracles.oracle_spec.PropertyKey.Type.Name(
-            oracles.oracle_spec.PropertyKey.Type.TYPE_BOOLEAN
+        "Val": oracles.spec.PropertyKey.Type.TYPE_BOOLEAN,
+        "Name": oracles.spec.PropertyKey.Type.Name(
+            oracles.spec.PropertyKey.Type.TYPE_BOOLEAN
         ),
     },
     "Decimal": {
-        "Val": oracles.oracle_spec.PropertyKey.Type.TYPE_DECIMAL,
-        "Name": oracles.oracle_spec.PropertyKey.Type.Name(
-            oracles.oracle_spec.PropertyKey.Type.TYPE_DECIMAL
+        "Val": oracles.spec.PropertyKey.Type.TYPE_DECIMAL,
+        "Name": oracles.spec.PropertyKey.Type.Name(
+            oracles.spec.PropertyKey.Type.TYPE_DECIMAL
         ),
     },
     "Timestamp": {
-        "Val": oracles.oracle_spec.PropertyKey.Type.TYPE_TIMESTAMP,
-        "Name": oracles.oracle_spec.PropertyKey.Type.Name(
-            oracles.oracle_spec.PropertyKey.Type.TYPE_TIMESTAMP
+        "Val": oracles.spec.PropertyKey.Type.TYPE_TIMESTAMP,
+        "Name": oracles.spec.PropertyKey.Type.Name(
+            oracles.spec.PropertyKey.Type.TYPE_TIMESTAMP
         ),
     },
 }
 oracleCondOper = {
     "Unspecified": {
-        "Val": oracles.oracle_spec.Condition.Operator.OPERATOR_UNSPECIFIED,
-        "Name": oracles.oracle_spec.Condition.Operator.Name(
-            oracles.oracle_spec.Condition.Operator.OPERATOR_UNSPECIFIED
+        "Val": oracles.spec.Condition.Operator.OPERATOR_UNSPECIFIED,
+        "Name": oracles.spec.Condition.Operator.Name(
+            oracles.spec.Condition.Operator.OPERATOR_UNSPECIFIED
         ),
     },
     "Equals": {
-        "Val": oracles.oracle_spec.Condition.Operator.OPERATOR_EQUALS,
-        "Name": oracles.oracle_spec.Condition.Operator.Name(
-            oracles.oracle_spec.Condition.Operator.OPERATOR_EQUALS
+        "Val": oracles.spec.Condition.Operator.OPERATOR_EQUALS,
+        "Name": oracles.spec.Condition.Operator.Name(
+            oracles.spec.Condition.Operator.OPERATOR_EQUALS
         ),
     },
     "GtThan": {
-        "Val": oracles.oracle_spec.Condition.Operator.OPERATOR_GREATER_THAN,
-        "Name": oracles.oracle_spec.Condition.Operator.Name(
-            oracles.oracle_spec.Condition.Operator.OPERATOR_GREATER_THAN
+        "Val": oracles.spec.Condition.Operator.OPERATOR_GREATER_THAN,
+        "Name": oracles.spec.Condition.Operator.Name(
+            oracles.spec.Condition.Operator.OPERATOR_GREATER_THAN
         ),
     },
     "GtThanEqual": {
-        "Val": oracles.oracle_spec.Condition.Operator.OPERATOR_GREATER_THAN_OR_EQUAL,
-        "Name": oracles.oracle_spec.Condition.Operator.Name(
-            oracles.oracle_spec.Condition.Operator.OPERATOR_GREATER_THAN_OR_EQUAL
+        "Val": oracles.spec.Condition.Operator.OPERATOR_GREATER_THAN_OR_EQUAL,
+        "Name": oracles.spec.Condition.Operator.Name(
+            oracles.spec.Condition.Operator.OPERATOR_GREATER_THAN_OR_EQUAL
         ),
     },
     "LessThan": {
-        "Val": oracles.oracle_spec.Condition.Operator.OPERATOR_LESS_THAN,
-        "Name": oracles.oracle_spec.Condition.Operator.Name(
-            oracles.oracle_spec.Condition.Operator.OPERATOR_LESS_THAN
+        "Val": oracles.spec.Condition.Operator.OPERATOR_LESS_THAN,
+        "Name": oracles.spec.Condition.Operator.Name(
+            oracles.spec.Condition.Operator.OPERATOR_LESS_THAN
         ),
     },
     "LessThanEqual": {
-        "Val": oracles.oracle_spec.Condition.Operator.OPERATOR_LESS_THAN_OR_EQUAL,
-        "Name": oracles.oracle_spec.Condition.Operator.Name(
-            oracles.oracle_spec.Condition.Operator.OPERATOR_LESS_THAN_OR_EQUAL
+        "Val": oracles.spec.Condition.Operator.OPERATOR_LESS_THAN_OR_EQUAL,
+        "Name": oracles.spec.Condition.Operator.Name(
+            oracles.spec.Condition.Operator.OPERATOR_LESS_THAN_OR_EQUAL
         ),
     },
 }
 
 oracleSpecStatus = {
     "Unspecified": {
-        "Val": oracles.oracle_spec.OracleSpec.Status.STATUS_UNSPECIFIED,
-        "Name": oracles.oracle_spec.OracleSpec.Status.Name(
-            oracles.oracle_spec.OracleSpec.Status.STATUS_UNSPECIFIED
+        "Val": oracles.spec.OracleSpec.Status.STATUS_UNSPECIFIED,
+        "Name": oracles.spec.OracleSpec.Status.Name(
+            oracles.spec.OracleSpec.Status.STATUS_UNSPECIFIED
         ),
     },
     "Active": {
-        "Val": oracles.oracle_spec.OracleSpec.Status.STATUS_ACTIVE,
-        "Name": oracles.oracle_spec.OracleSpec.Status.Name(
-            oracles.oracle_spec.OracleSpec.Status.STATUS_ACTIVE
+        "Val": oracles.spec.OracleSpec.Status.STATUS_ACTIVE,
+        "Name": oracles.spec.OracleSpec.Status.Name(
+            oracles.spec.OracleSpec.Status.STATUS_ACTIVE
         ),
     },
     "Deactivated": {
-        "Val": oracles.oracle_spec.OracleSpec.Status.STATUS_DEACTIVATED,
-        "Name": oracles.oracle_spec.OracleSpec.Status.Name(
-            oracles.oracle_spec.OracleSpec.Status.STATUS_DEACTIVATED
+        "Val": oracles.spec.OracleSpec.Status.STATUS_DEACTIVATED,
+        "Name": oracles.spec.OracleSpec.Status.Name(
+            oracles.spec.OracleSpec.Status.STATUS_DEACTIVATED
         ),
     },
 }
