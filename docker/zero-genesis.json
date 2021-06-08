@@ -1,16 +1,18 @@
 {
     "app_state": {
       "assets": {
-        "Builtins": {
-          "VOTE": {
-            "decimals": 5,
-            "max_faucet_amount_mint": "100000",
-            "name": "VOTE",
-            "symbol": "VOTE",
-            "total_supply": "1000000"
+	"VOTE": {
+          "name": "VOTE",
+          "symbol": "VOTE",
+          "total_supply": "1000000",
+          "decimals": 5,
+          "min_lp_stake": "1",
+          "source": {
+	    "builtin_asset": {
+	      "max_faucet_amount_mint": "100000"
+	    }
           }
-        },
-        "ERC20": {}
+	}
       },
       "network": {
         "ReplayAttackThreshold": 30

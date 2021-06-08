@@ -204,7 +204,7 @@ def GetRandomBuiltInAssetId(grpc_stub_trd_data):
         while i <= 10:
             ri = random.randint(0, len(jsons.get("assets")) - 1)
             if "assets" in jsons:
-                if "builtinAsset" in jsons["assets"][ri]["source"]:
+                if "builtinAsset" in jsons["assets"][ri]["details"]:
                     return jsons["assets"][ri]["id"]
             else:
                 assert False, "Unable to get list of Vega Assets"
@@ -220,7 +220,7 @@ def GetRandomERC20AssetId(grpc_stub_trd_data):
         request = trd.AssetsRequest()
         response = grpc_stub_trd_data.Assets(request)
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        erc20Assets = [x for x in jsons.get("assets") if "erc20" in x["source"]]
+        erc20Assets = [x for x in jsons.get("assets") if "erc20" in x["details"]]
         if len(erc20Assets) < 0:
             assert False, "No ERC20 assets"
         ri = random.randint(0, len(erc20Assets))
@@ -240,7 +240,7 @@ def GetERC20AssetId(grpc_stub_trd_data):
         erc20Asset = [
             x
             for x in jsons.get("assets")
-            if "erc20" in x["source"] and x["symbol"] == symbol
+            if "erc20" in x["details"] and x["symbol"] == symbol
         ]
         if len(erc20Asset) < 0:
             assert False, f"No ERC20 asset with symbol: {symbol}"

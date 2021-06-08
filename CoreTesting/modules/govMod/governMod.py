@@ -1011,12 +1011,13 @@ def NewBuiltInAsset_Proposal_Chain_Submission(
                     validation_timestamp=calendar.timegm(time.gmtime())
                     + validTimeOffSec,
                     new_asset=gov.NewAsset(
-                        changes=assets.AssetSource(
+                        changes=assets.AssetDetails(
+                            name=name,
+                            symbol=sym,
+                            total_supply=totalSupply,
+                            decimals=decimals,
+                            min_lp_stake="1",
                             builtin_asset=assets.BuiltinAsset(
-                                name=name,
-                                symbol=sym,
-                                total_supply=totalSupply,
-                                decimals=decimals,
                                 max_faucet_amount_mint=str(maxDeposit),
                             )
                         )
@@ -1110,22 +1111,22 @@ def Exception_NewBuiltInAsset_Proposal(
                     validation_timestamp=calendar.timegm(time.gmtime())
                     + validTimeOffSec,
                     new_asset=gov.NewAsset(
-                        changes=assets.AssetSource(builtin_asset=assets.BuiltinAsset())
+                        changes=assets.AssetDetails(builtin_asset=assets.BuiltinAsset())
                     ),
                 )
             )
         )
         if name:
-            request.submission.terms.new_asset.changes.builtin_asset.name = name
+            request.submission.terms.new_asset.changes.name = name
         if sym:
-            request.submission.terms.new_asset.changes.builtin_asset.symbol = sym
+            request.submission.terms.new_asset.changes.symbol = sym
         if totalSupply:
-            request.submission.terms.new_asset.changes.builtin_asset.total_supply = (
+            request.submission.terms.new_asset.changes.total_supply = (
                 totalSupply
             )
         if decimals:
             try:
-                request.submission.terms.new_asset.changes.builtin_asset.decimals = (
+                request.submission.terms.new_asset.changes.decimals = (
                     decimals
                 )
             except ValueError:
