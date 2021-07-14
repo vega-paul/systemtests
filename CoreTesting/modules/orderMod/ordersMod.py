@@ -1,4 +1,5 @@
 import json
+import uuid
 
 import grpc
 import pytest
@@ -38,30 +39,37 @@ def Generic_Market_Order(grpc_stub_trd, wallet_sign_submit_tnx):
 
 
 @pytest.fixture(scope="module")
-def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_tnx):
+def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_txn_v2):
     def _Limit_Order_Submit(
         market, size, side, price, trader, tforce, expireInSecs=None
     ):
-        request = trd.PrepareSubmitOrderRequest(
-            submission=cmd.OrderSubmission(market_id=market)
-        )
-        request.submission.type = conftest.orderTypeDict.get("Limit")["Val"]
-        request.submission.time_in_force = conftest.tifDict.get(tforce)["Val"]
-        request.submission.side = conftest.sideDict.get(side)["Val"]
-        request.submission.size = size
-        request.submission.price = price
+        pubkey = conftest.walletsPubKeys[trader]
+        ord_ref = f"{pubkey}-{uuid.uuid4()}"
+        expiresAt = 0
         if expireInSecs:
             if isinstance(expireInSecs, int):
-                request.submission.expires_at = (
+                expiresAt = (
                     int(grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
                     + int(expireInSecs) * 1000000000
                 )
-                # 120000000000
             else:
-                request.submission.expires_at = int(expireInSecs)
-        response = prepare_submit_order(grpc_stub_trd, request)
-        ord_ref = ensure_order_submit_id(to_json(response))
-        wallet_sign_submit_tnx(trader, response)
+                expiresAt = int(expireInSecs)
+
+        req = {
+            "orderSubmission": {
+                "marketId": market,
+                "price": price,
+                "size": size,
+                "side": conftest.sideDict.get(side)["Val"],
+                "timeInForce": conftest.tifDict.get(tforce)["Val"],
+                "expiresAt": expiresAt,
+                "type": conftest.orderTypeDict.get("Limit")["Val"],
+                "reference": ord_ref,
+            }
+        }
+
+        err = wallet_sign_submit_txn_v2(trader, req)
+        print(err)
         f"Submitted order with ref: {ord_ref}"
         return ord_ref
 
