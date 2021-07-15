@@ -29,7 +29,7 @@ def Generic_Market_Order(grpc_stub_trd, wallet_sign_submit_tnx):
         pubkey = conftest.walletsPubKeys[trader]
         ord_ref = f"{pubkey}-{uuid.uuid4()}"
 
-        submission = cmd.OrderSubmission(market_id=market))
+        submission = cmd.OrderSubmission(market_id=market)
         submission.type = conftest.orderTypeDict.get(kind)["Val"]
         submission.time_in_force = conftest.tifDict.get(tforce)["Val"]
         submission.side = conftest.sideDict.get(side)
