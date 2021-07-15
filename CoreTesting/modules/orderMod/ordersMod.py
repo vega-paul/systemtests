@@ -40,7 +40,7 @@ def Generic_Market_Order(grpc_stub_trd, wallet_sign_submit_tnx):
             'orderSubmission': MessageToDict(submission, including_default_value_fields=True)
         }
 
-        wallet_sign_submit_tnx(trader, req)
+        wallet_sign_submit_txn_v2(trader, req)
         return ord_ref
 
     return _Generic_Market_Order
@@ -100,7 +100,7 @@ def Market_Order_Submit(grpc_stub_trd, wallet_sign_submit_tnx):
         req = {
             'orderSubmission': MessageToDict(submission, including_default_value_fields=True)
         }
-        wallet_sign_submit_tnx(trader, req)
+        wallet_sign_submit_txn_v2(trader, req)
 
         return ord_ref
 
@@ -146,7 +146,7 @@ def Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_tn
         req = {
             'orderSubmission': MessageToDict(submission, including_default_value_fields=True)
         }
-        wallet_sign_submit_tnx(trader, req)
+        wallet_sign_submit_txn_v2(trader, req)
         return ord_ref
 
     return _Pegged_Order_Submit
@@ -208,7 +208,7 @@ def Cancel_Order(grpc_stub_trd, wallet_sign_submit_tnx):
         req = {
             'orderCancellation': MessageToDict(cancellation, including_default_value_fields=True)
         }
-        wallet_sign_submit_tnx(trader, req)
+        wallet_sign_submit_txn_v2(trader, req)
 
     return _Cancel_Order
 
@@ -297,7 +297,7 @@ def Amend_Order(grpc_stub_trd, Amend_Order_Request, wallet_sign_submit_tnx):
         req = {
             'orderAmendment': MessageToDict(amend, including_default_value_fields=True)
         }
-        wallet_sign_submit_tnx(trader, req)
+        wallet_sign_submit_txn_v2(trader, req)
 
     return _Amend_Order
 
