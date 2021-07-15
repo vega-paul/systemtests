@@ -254,7 +254,7 @@ def UpdateNetworkParam(
 
 @pytest.fixture(scope="module")
 def NewMarket_Proposal_Chain_Submission(
-    grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_tnx, LiqProOrderShapes
+    grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_txn_v2, LiqProOrderShapes
 ):
     def _NewMarket_Proposal_Chain_Submission(
         trader,
@@ -388,7 +388,9 @@ def NewMarket_Proposal_Chain_Submission(
             assert jsons["blob"] != ""
             if trader not in conftest.walletsPubKeys:
                 trader = random.choice(list(conftest.walletsPubKeys.keys()))
-            wallet_sign_submit_tnx(trader, response)
+            del jsons['blob']
+            jsons['voteSubmission'] = jsons.pop('submission')
+            wallet_sign_submit_txn_v2(trader, jsons)
         except grpc.RpcError as e:
             if (
                 e.code() == grpc.StatusCode.INTERNAL
@@ -456,7 +458,7 @@ def FailPrepareNewMarket(Exception_NewMarket_Proposal):
 
 @pytest.fixture(scope="module")
 def Exception_NewMarket_Proposal(
-    grpc_stub_trd, wallet_sign_submit_tnx, grpc_stub_trd_data, LiqProOrderShapes
+    grpc_stub_trd, wallet_sign_submit_txn_v2, grpc_stub_trd_data, LiqProOrderShapes
 ):
     def _Exception_NewMarket_Proposal(
         errMsg,
@@ -636,7 +638,7 @@ def Exception_NewMarket_Proposal(
 def UpdateNetworkParam_Chain_Submission(
     grpc_stub_trd,
     grpc_stub_trd_data,
-    wallet_sign_submit_tnx,
+    wallet_sign_submit_txn_v2,
 ):
     def _NetworkParameter_Chain_Submission(
         trader, ref, closeTimeOffSec, enactTimeOffSec, validTimeOffSec, key, val
@@ -666,7 +668,7 @@ def UpdateNetworkParam_Chain_Submission(
             assert jsons["blob"] != ""
             if trader not in conftest.walletsPubKeys:
                 trader = random.choice(list(conftest.walletsPubKeys.keys()))
-            wallet_sign_submit_tnx(trader, response)
+            wallet_sign_submit_txn_v2(trader, response)
         except grpc.RpcError as e:
             if (
                 e.code() == grpc.StatusCode.INTERNAL
@@ -685,7 +687,7 @@ def UpdateNetworkParam_Chain_Submission(
 def Vote_Proposal_Chain_Submission(
     grpc_stub_trd,
     grpc_stub_trd_data,
-    wallet_sign_submit_tnx,
+    wallet_sign_submit_txn_v2,
     CheckVoteForProposalId,
     Vote_Registered_Proposal,
 ):
@@ -701,8 +703,11 @@ def Vote_Proposal_Chain_Submission(
         )
         # print(request)
         response = grpc_stub_trd.PrepareVoteSubmission(request)
+        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         # print(response)
-        wallet_sign_submit_tnx(trader, response)
+        del jsons['blob']
+        jsons['voteSubmission'] = jsons.pop('submission')
+        wallet_sign_submit_txn_v2(trader, jsons)
         # time.sleep(3)
         if vstrm is None:
             return True
@@ -713,7 +718,7 @@ def Vote_Proposal_Chain_Submission(
 
 @pytest.fixture(scope="module")
 def Vote_Registered_Proposal(
-    grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_tnx, CheckVoteForProposalId
+    grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_txn_v2, CheckVoteForProposalId
 ):
     def _Vote_Registered_Proposal(vstrm, trader, propID, voteYN):
         if voteYN.lower() == "y":
@@ -988,7 +993,7 @@ def CheckFinalProposalState(grpc_stub_trd_data):
 def NewBuiltInAsset_Proposal_Chain_Submission(
     grpc_stub_trd,
     grpc_stub_trd_data,
-    wallet_sign_submit_tnx,
+    wallet_sign_submit_txn_v2,
 ):
     def _NewAsset_Proposal_Chain_Submission(
         trader,
@@ -1032,7 +1037,10 @@ def NewBuiltInAsset_Proposal_Chain_Submission(
         assert jsons["blob"] != ""
         if trader not in conftest.walletsPubKeys:
             trader = random.choice(list(conftest.walletsPubKeys.keys()))
-        wallet_sign_submit_tnx(trader, response)
+        del jsons['blob']
+        jsons['proposalSubmission'] = jsons.pop('submission')
+        err = wallet_sign_submit_txn_v2(trader, jsons)
+        print(err)
         print("New asset proposal signed and submitted")
 
     return _NewAsset_Proposal_Chain_Submission
@@ -1042,7 +1050,7 @@ def NewBuiltInAsset_Proposal_Chain_Submission(
 def NewERC20Asset_Proposal_Chain_Submission(
     grpc_stub_trd,
     grpc_stub_trd_data,
-    wallet_sign_submit_tnx,
+    wallet_sign_submit_txn_v2,
 ):
     def _NewAsset_Proposal_Chain_Submission(
         trader,
@@ -1077,7 +1085,7 @@ def NewERC20Asset_Proposal_Chain_Submission(
         assert jsons["blob"] != ""
         if trader not in conftest.walletsPubKeys:
             trader = random.choice(list(conftest.walletsPubKeys.keys()))
-        wallet_sign_submit_tnx(trader, response)
+        wallet_sign_submit_txn_v2(trader, response)
         print("New asset proposal signed and submitted")
 
     return _NewAsset_Proposal_Chain_Submission
@@ -1087,7 +1095,7 @@ def NewERC20Asset_Proposal_Chain_Submission(
 def Exception_NewBuiltInAsset_Proposal(
     grpc_stub_trd,
     grpc_stub_trd_data,
-    wallet_sign_submit_tnx,
+    wallet_sign_submit_txn_v2,
 ):
     def _ExceptionNewAsset_Proposal(
         trader=None,

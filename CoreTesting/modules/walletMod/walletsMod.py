@@ -218,12 +218,14 @@ def wallet_sign_submit_txn_v2():
             return r.text
         else:
             r = wallet.signtx_v2(req, conftest.walletsPubKeys[trader])
+
             if r.status_code != 200:
                 # sys.exit("Failed to sign tx")
                 return r.text
             return r.json()
 
     return _wallet_sign_submit_txn_v2
+
 
 @pytest.fixture(scope="module")
 def wallet_sign_submit_tnx(grpc_stub_trd, wallet_sign_tx):
