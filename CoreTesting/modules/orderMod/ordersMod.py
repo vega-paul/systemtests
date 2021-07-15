@@ -25,14 +25,21 @@ def orders_subscribe_req(grpc_stub_trd_data):
 @pytest.fixture(scope="module")
 def Generic_Market_Order(grpc_stub_trd, wallet_sign_submit_tnx):
     def _Generic_Market_Order(market, size, side, trader, tforce, kind):
-        req = trd.SubmitOrderRequest(submission=cmd.OrderSubmission(market_id=market))
-        req.submission.type = conftest.orderTypeDict.get(kind)["Val"]
-        req.submission.time_in_force = conftest.tifDict.get(tforce)["Val"]
-        req.submission.side = conftest.sideDict.get(side)
-        req.submission.size = size
-        response = prepare_submit_order(grpc_stub_trd, req)
-        ord_ref = ensure_order_submit_id(to_json(response))
-        wallet_sign_submit_tnx(trader, response)
+        # setup the reference
+        pubkey = conftest.walletsPubKeys[trader]
+        ord_ref = f"{pubkey}-{uuid.uuid4()}"
+
+        submission = cmd.OrderSubmission(market_id=market))
+        submission.type = conftest.orderTypeDict.get(kind)["Val"]
+        submission.time_in_force = conftest.tifDict.get(tforce)["Val"]
+        submission.side = conftest.sideDict.get(side)
+        submission.size = size
+        submission.reference = ord_ref
+        req = {
+            'orderSubmission': MessageToDict(submission, including_default_value_fields=True)
+        }
+
+        wallet_sign_submit_tnx(trader, req)
         return ord_ref
 
     return _Generic_Market_Order
