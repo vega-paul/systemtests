@@ -133,6 +133,7 @@ def Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_tx
         submission.time_in_force = conftest.tifDict.get(tforce)["Val"]
         submission.side = conftest.sideDict.get(side)["Val"]
         submission.size = size
+        submission.reference = ord_ref
         if expireInSecs:
             if isinstance(expireInSecs, int):
                 submission.expires_at = (
