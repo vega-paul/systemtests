@@ -90,7 +90,7 @@ def Market_Order_Submit(grpc_stub_trd, wallet_sign_submit_txn_v2):
         pubkey = conftest.walletsPubKeys[trader]
         ord_ref = f"{pubkey}-{uuid.uuid4()}"
 
-        submission=cmd.OrderSubmission(market_id=market)
+        submission = cmd.OrderSubmission(market_id=market)
         submission.type = conftest.orderTypeDict.get("Market")["Val"]
         submission.time_in_force = conftest.tifDict.get(tforce)["Val"]
         submission.side = conftest.sideDict.get(side)["Val"]
@@ -122,13 +122,13 @@ def Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_tx
         pubkey = conftest.walletsPubKeys[trader]
         ord_ref = f"{pubkey}-{uuid.uuid4()}"
 
-        submission=cmd.OrderSubmission(market_id=market)
+        submission = cmd.OrderSubmission(market_id=market)
         submission.type = conftest.orderTypeDict.get("Limit")["Val"]
         submission.time_in_force = conftest.tifDict.get(tforce)["Val"]
         submission.side = conftest.sideDict.get(side)["Val"]
         submission.size = size
         submission.reference = ord_ref
-        submission.pegged_order.reference=conftest.peggOrdRef.get(pegRef)["Val"]
+        submission.pegged_order.reference = conftest.peggOrdRef.get(pegRef)["Val"]
         submission.pegged_order.offset = int(pegOffset)
 
         if expireInSecs:
@@ -197,7 +197,7 @@ def Exception_Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data):
 @pytest.fixture(scope="module")
 def Cancel_Order(grpc_stub_trd, wallet_sign_submit_txn_v2):
     def _Cancel_Order(market=None, trader=None, orderId=None):
-        cancellation=cmd.OrderCancellation()
+        cancellation = cmd.OrderCancellation()
         if market:
             cancellation.market_id = market
         if orderId:

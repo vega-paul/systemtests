@@ -335,7 +335,7 @@ def NewMarket_Proposal_Chain_Submission(
         else:
             trdm = None
 
-        submission=cmd.ProposalSubmission(
+        submission = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
                 enactment_timestamp=calendar.timegm(time.gmtime())
@@ -557,7 +557,7 @@ def Exception_NewMarket_Proposal(
             mode = mrkt.ContinuousTrading(tick_size=str(tickSize))
         else:
             mode = None
-        submission=cmd.ProposalSubmission(
+        submission = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
                 enactment_timestamp=calendar.timegm(time.gmtime())
@@ -632,7 +632,7 @@ def UpdateNetworkParam_Chain_Submission(
         trader, ref, closeTimeOffSec, enactTimeOffSec, validTimeOffSec, key, val
     ):
 
-        submission=cmd.ProposalSubmission(
+        submission = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
                 enactment_timestamp=calendar.timegm(time.gmtime())
@@ -682,7 +682,7 @@ def Vote_Proposal_Chain_Submission(
         else:
             voteVal = conftest.proposalVoteDict.get("Unspecified")["Val"]
 
-        submission=cmd.VoteSubmission(value=voteVal, proposal_id=propID)
+        submission = cmd.VoteSubmission(value=voteVal, proposal_id=propID)
         req = {
             'voteSubmission': MessageToDict(submission, including_default_value_fields=True)
         }
@@ -985,7 +985,7 @@ def NewBuiltInAsset_Proposal_Chain_Submission(
         decimals,
         maxDeposit,
     ):
-        submission=cmd.ProposalSubmission(
+        submission = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
                 enactment_timestamp=calendar.timegm(time.gmtime())
@@ -1065,7 +1065,7 @@ def NewERC20Asset_Proposal_Chain_Submission(
         if trader not in conftest.walletsPubKeys:
             trader = random.choice(list(conftest.walletsPubKeys.keys()))
 
-        wallet_sign_submit_txn_v2(trader, response)
+        wallet_sign_submit_txn_v2(trader, req)
         print("New asset proposal signed and submitted")
 
     return _NewAsset_Proposal_Chain_Submission
