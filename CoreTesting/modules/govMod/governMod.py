@@ -632,31 +632,26 @@ def UpdateNetworkParam_Chain_Submission(
         trader, ref, closeTimeOffSec, enactTimeOffSec, validTimeOffSec, key, val
     ):
 
-        request = trd.PrepareProposalSubmissionRequest(
-            submission=cmd.ProposalSubmission(
-                terms=gov.ProposalTerms(
-                    closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
-                    enactment_timestamp=calendar.timegm(time.gmtime())
-                    + enactTimeOffSec,
-                    validation_timestamp=calendar.timegm(time.gmtime())
-                    + validTimeOffSec,
-                    update_network_parameter=gov.UpdateNetworkParameter(
-                        changes=vega.NetworkParameter(key=key, value=val)
-                    ),
-                )
+        submission=cmd.ProposalSubmission(
+            terms=gov.ProposalTerms(
+                closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
+                enactment_timestamp=calendar.timegm(time.gmtime())
+                + enactTimeOffSec,
+                validation_timestamp=calendar.timegm(time.gmtime())
+                + validTimeOffSec,
+                update_network_parameter=gov.UpdateNetworkParameter(
+                    changes=vega.NetworkParameter(key=key, value=val)
+                ),
             )
         )
+
         if ref:
-            request.submission.reference = ref
+            submission.reference = ref
         try:
-            response = grpc_stub_trd.PrepareProposalSubmission(request)
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True)
-            )
-            assert jsons["blob"] != ""
-            if trader not in conftest.walletsPubKeys:
-                trader = random.choice(list(conftest.walletsPubKeys.keys()))
-            wallet_sign_submit_txn_v2(trader, response)
+            req = {
+                'proposalSubmission': MessageToDict(submission, including_default_value_fields=True)
+            }
+            wallet_sign_submit_txn_v2(trader, req)
         except grpc.RpcError as e:
             if (
                 e.code() == grpc.StatusCode.INTERNAL
@@ -686,17 +681,12 @@ def Vote_Proposal_Chain_Submission(
             voteVal = conftest.proposalVoteDict.get("No")["Val"]
         else:
             voteVal = conftest.proposalVoteDict.get("Unspecified")["Val"]
-        request = trd.PrepareVoteSubmissionRequest(
-            submission=cmd.VoteSubmission(value=voteVal, proposal_id=propID)
-        )
-        # print(request)
-        response = grpc_stub_trd.PrepareVoteSubmission(request)
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        # print(response)
-        del jsons['blob']
-        jsons['voteSubmission'] = jsons.pop('submission')
-        wallet_sign_submit_txn_v2(trader, jsons)
-        # time.sleep(3)
+
+        submission=cmd.VoteSubmission(value=voteVal, proposal_id=propID)
+        req = {
+            'voteSubmission': MessageToDict(submission, including_default_value_fields=True)
+        }
+        wallet_sign_submit_txn_v2(trader, req)
         if vstrm is None:
             return True
         return Vote_Registered_Proposal(vstrm, trader, propID, voteYN)
