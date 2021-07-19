@@ -107,7 +107,7 @@ prepare-test-docker-image:
 
 
 .PHONY: prepare
-prepare: check \
+prepare: check \f
 		 prepare-docker-pull \
 		 prepare-go-dirs \
 		 prepare-test-docker-image

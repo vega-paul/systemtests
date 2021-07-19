@@ -30,7 +30,7 @@ pytest_plugins = (
     "CoreTesting.modules.marketTrad.marketsTrading",
     "CoreTesting.modules.acctsMod.accountsMod",
     "CoreTesting.modules.assetsMod.astsMod",
-    "CoreTesting.modules.gQLRestMod.gqlRestFixtures",
+    "CoreTesting.modules.gQLRestMod.gqlRestFixtures"
 )
 
 _executor = ThreadPoolExecutor(20)

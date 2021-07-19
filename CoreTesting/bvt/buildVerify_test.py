@@ -106,7 +106,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     assert GetActiveNetworkOrder() is None
 
 
-def test_Markets_pw(rp_logger, grpc_stub_trd_data):
+def test_Markets(rp_logger, grpc_stub_trd_data):
     """
     Gets all the markets and checks that
     data structure is as expected.
