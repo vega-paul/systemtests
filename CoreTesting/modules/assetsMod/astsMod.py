@@ -8,7 +8,10 @@ from concurrent.futures import ThreadPoolExecutor as ThreadPool
 
 from proto.api import trading as trd
 from proto.commands import commands as cmd
+
 from google.protobuf.json_format import MessageToJson
+from google.protobuf.json_format import MessageToDict
+
 import random
 
 
@@ -152,20 +155,22 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
 
 
 @pytest.fixture(scope="module")
-def WithdrawAsset(grpc_stub_trd, GetPartyAccountBal, wallet_sign_submit_tnx):
+def WithdrawAsset(grpc_stub_trd, GetPartyAccountBal, wallet_sign_submit_txn_v2):
     def _WithdrawAsset(trader=None, assetId=None, amount=None, invalidWithdraw=None):
-        request = trd.PrepareWithdrawRequest(withdraw=cmd.WithdrawSubmission())
+        withdraw = cmd.WithdrawSubmission()
         if assetId:
-            request.withdraw.asset = assetId
+            withdraw.asset = assetId
         if amount:
-            request.withdraw.amount = amount
-        request.withdraw.ext.erc20.receiver_address = (
+            withdraw.amount = amount
+        withdraw.ext.erc20.receiver_address = (
             "0xb8e34B54399348ea8bA32016E2882BD1b2356C87"
         )
-        response = grpc_stub_trd.PrepareWithdraw(request)
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        assert jsons["blob"] != "", "gRPC call - PrepareWithdraw failed"
-        wallet_sign_submit_tnx(trader, response)
+
+        req = {
+            'withdrawSubmission': MessageToDict(withdraw, including_default_value_fields=True)
+        }
+        wallet_sign_submit_txn_v2(trader, req)
+
         if invalidWithdraw:
             return
         time.sleep(2)

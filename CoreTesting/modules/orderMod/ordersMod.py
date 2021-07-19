@@ -1,9 +1,11 @@
 import json
+import uuid
 
 import grpc
 import pytest
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
+from google.protobuf.json_format import MessageToDict
 
 from CoreTesting import conftest, exceptionHandler
 from proto import vega_pb2 as vega
@@ -22,46 +24,60 @@ def orders_subscribe_req(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope="module")
-def Generic_Market_Order(grpc_stub_trd, wallet_sign_submit_tnx):
+def Generic_Market_Order(grpc_stub_trd, wallet_sign_submit_txn_v2):
     def _Generic_Market_Order(market, size, side, trader, tforce, kind):
-        req = trd.SubmitOrderRequest(submission=cmd.OrderSubmission(market_id=market))
-        req.submission.type = conftest.orderTypeDict.get(kind)["Val"]
-        req.submission.time_in_force = conftest.tifDict.get(tforce)["Val"]
-        req.submission.side = conftest.sideDict.get(side)
-        req.submission.size = size
-        response = prepare_submit_order(grpc_stub_trd, req)
-        ord_ref = ensure_order_submit_id(to_json(response))
-        wallet_sign_submit_tnx(trader, response)
+        # setup the reference
+        pubkey = conftest.walletsPubKeys[trader]
+        ord_ref = f"{pubkey}-{uuid.uuid4()}"
+
+        submission = cmd.OrderSubmission(market_id=market)
+        submission.type = conftest.orderTypeDict.get(kind)["Val"]
+        submission.time_in_force = conftest.tifDict.get(tforce)["Val"]
+        submission.side = conftest.sideDict.get(side)
+        submission.size = size
+        submission.reference = ord_ref
+        req = {
+            'orderSubmission': MessageToDict(submission, including_default_value_fields=True)
+        }
+
+        wallet_sign_submit_txn_v2(trader, req)
         return ord_ref
 
     return _Generic_Market_Order
 
 
 @pytest.fixture(scope="module")
-def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_tnx):
+def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_txn_v2):
     def _Limit_Order_Submit(
         market, size, side, price, trader, tforce, expireInSecs=None
     ):
-        request = trd.PrepareSubmitOrderRequest(
-            submission=cmd.OrderSubmission(market_id=market)
-        )
-        request.submission.type = conftest.orderTypeDict.get("Limit")["Val"]
-        request.submission.time_in_force = conftest.tifDict.get(tforce)["Val"]
-        request.submission.side = conftest.sideDict.get(side)["Val"]
-        request.submission.size = size
-        request.submission.price = price
+        pubkey = conftest.walletsPubKeys[trader]
+        ord_ref = f"{pubkey}-{uuid.uuid4()}"
+        expiresAt = 0
         if expireInSecs:
             if isinstance(expireInSecs, int):
-                request.submission.expires_at = (
+                expiresAt = (
                     int(grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
                     + int(expireInSecs) * 1000000000
                 )
-                # 120000000000
             else:
-                request.submission.expires_at = int(expireInSecs)
-        response = prepare_submit_order(grpc_stub_trd, request)
-        ord_ref = ensure_order_submit_id(to_json(response))
-        wallet_sign_submit_tnx(trader, response)
+                expiresAt = int(expireInSecs)
+
+        req = {
+            "orderSubmission": {
+                "marketId": market,
+                "price": price,
+                "size": size,
+                "side": conftest.sideDict.get(side)["Val"],
+                "timeInForce": conftest.tifDict.get(tforce)["Val"],
+                "expiresAt": expiresAt,
+                "type": conftest.orderTypeDict.get("Limit")["Val"],
+                "reference": ord_ref,
+            }
+        }
+
+        err = wallet_sign_submit_txn_v2(trader, req)
+        print(err)
         f"Submitted order with ref: {ord_ref}"
         return ord_ref
 
@@ -69,25 +85,30 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_tnx
 
 
 @pytest.fixture(scope="module")
-def Market_Order_Submit(grpc_stub_trd, wallet_sign_submit_tnx):
+def Market_Order_Submit(grpc_stub_trd, wallet_sign_submit_txn_v2):
     def _Market_Order_Submit(market, size, side, trader, tforce):
-        req = trd.PrepareSubmitOrderRequest(
-            submission=cmd.OrderSubmission(market_id=market)
-        )
-        req.submission.type = conftest.orderTypeDict.get("Market")["Val"]
-        req.submission.time_in_force = conftest.tifDict.get(tforce)["Val"]
-        req.submission.side = conftest.sideDict.get(side)["Val"]
-        req.submission.size = size
-        response = prepare_submit_order(grpc_stub_trd, req)
-        ord_ref = ensure_order_submit_id(to_json(response))
-        wallet_sign_submit_tnx(trader, response)
+        pubkey = conftest.walletsPubKeys[trader]
+        ord_ref = f"{pubkey}-{uuid.uuid4()}"
+
+        submission = cmd.OrderSubmission(market_id=market)
+        submission.type = conftest.orderTypeDict.get("Market")["Val"]
+        submission.time_in_force = conftest.tifDict.get(tforce)["Val"]
+        submission.side = conftest.sideDict.get(side)["Val"]
+        submission.size = size
+        submission.reference = ord_ref
+
+        req = {
+            'orderSubmission': MessageToDict(submission, including_default_value_fields=True)
+        }
+        wallet_sign_submit_txn_v2(trader, req)
+
         return ord_ref
 
     return _Market_Order_Submit
 
 
 @pytest.fixture(scope="module")
-def Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_tnx):
+def Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_txn_v2):
     def _Pegged_Order_Submit(
         market=None,
         size=None,
@@ -98,31 +119,32 @@ def Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_tn
         pegRef=None,
         pegOffset=None,
     ):
-        request = trd.PrepareSubmitOrderRequest(
-            submission=cmd.OrderSubmission(
-                market_id=market,
-                pegged_order=vega.PeggedOrder(
-                    reference=conftest.peggOrdRef.get(pegRef)["Val"],
-                    offset=int(pegOffset),
-                ),
-            )
-        )
-        request.submission.type = conftest.orderTypeDict.get("Limit")["Val"]
-        request.submission.time_in_force = conftest.tifDict.get(tforce)["Val"]
-        request.submission.side = conftest.sideDict.get(side)["Val"]
-        request.submission.size = size
+        pubkey = conftest.walletsPubKeys[trader]
+        ord_ref = f"{pubkey}-{uuid.uuid4()}"
+
+        submission = cmd.OrderSubmission(market_id=market)
+        submission.type = conftest.orderTypeDict.get("Limit")["Val"]
+        submission.time_in_force = conftest.tifDict.get(tforce)["Val"]
+        submission.side = conftest.sideDict.get(side)["Val"]
+        submission.size = size
+        submission.reference = ord_ref
+        submission.pegged_order.reference = conftest.peggOrdRef.get(pegRef)["Val"]
+        submission.pegged_order.offset = int(pegOffset)
+
         if expireInSecs:
             if isinstance(expireInSecs, int):
-                request.submission.expires_at = (
+                submission.expires_at = (
                     int(grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
                     + int(expireInSecs) * 1000000000
                 )
                 # 120000000000
             else:
-                request.submission.expires_at = int(expireInSecs)
-        response = prepare_submit_order(grpc_stub_trd, request)
-        ord_ref = ensure_order_submit_id(to_json(response))
-        wallet_sign_submit_tnx(trader, response)
+                submission.expires_at = int(expireInSecs)
+
+        req = {
+            'orderSubmission': MessageToDict(submission, including_default_value_fields=True)
+        }
+        wallet_sign_submit_txn_v2(trader, req)
         return ord_ref
 
     return _Pegged_Order_Submit
@@ -173,15 +195,18 @@ def Exception_Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data):
 
 
 @pytest.fixture(scope="module")
-def Cancel_Order(grpc_stub_trd, wallet_sign_submit_tnx):
+def Cancel_Order(grpc_stub_trd, wallet_sign_submit_txn_v2):
     def _Cancel_Order(market=None, trader=None, orderId=None):
-        request = trd.PrepareCancelOrderRequest(cancellation=cmd.OrderCancellation())
+        cancellation = cmd.OrderCancellation()
         if market:
-            request.cancellation.market_id = market
+            cancellation.market_id = market
         if orderId:
-            request.cancellation.order_id = orderId
-        response = grpc_stub_trd.PrepareCancelOrder(request)
-        wallet_sign_submit_tnx(trader, response)
+            cancellation.order_id = orderId
+
+        req = {
+            'orderCancellation': MessageToDict(cancellation, including_default_value_fields=True)
+        }
+        wallet_sign_submit_txn_v2(trader, req)
 
     return _Cancel_Order
 
@@ -243,7 +268,7 @@ def Market_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
 
 
 @pytest.fixture(scope="module")
-def Amend_Order(grpc_stub_trd, Amend_Order_Request, wallet_sign_submit_tnx):
+def Amend_Order(grpc_stub_trd, Amend_Order_Request, wallet_sign_submit_txn_v2):
     def _Amend_Order(
         market,
         trader,
@@ -255,7 +280,7 @@ def Amend_Order(grpc_stub_trd, Amend_Order_Request, wallet_sign_submit_tnx):
         pegOff=None,
         pegRef=None,
     ):
-        request = Amend_Order_Request(
+        amend = Amend_Order_Request(
             market=market,
             trader=trader,
             orderId=orderId,
@@ -266,8 +291,11 @@ def Amend_Order(grpc_stub_trd, Amend_Order_Request, wallet_sign_submit_tnx):
             pOff=pegOff,
             pRef=pegRef,
         )
-        response = prepare_amend_order(grpc_stub_trd, request)
-        wallet_sign_submit_tnx(trader, response)
+
+        req = {
+            'orderAmendment': MessageToDict(amend, including_default_value_fields=True)
+        }
+        wallet_sign_submit_txn_v2(trader, req)
 
     return _Amend_Order
 
@@ -287,28 +315,29 @@ def Amend_Order_Request(grpc_stub_trd, grpc_stub_trd_data, AddSubVegaTime):
     ):
         if not orderId:
             assert False, "Order id must be specified"
-        request = trd.PrepareAmendOrderRequest(
-            amendment=cmd.OrderAmendment(
-                market_id=market,
-                order_id=orderId,
-            )
+
+        amendment = cmd.OrderAmendment(
+            market_id=market,
+            order_id=orderId,
         )
+
         if price:
             try:
-                request.amendment.price.value = price
+                amendment.price.value = price
             except ValueError as e:
                 return str(e)
         if sizeDelta:
-            request.amendment.size_delta = sizeDelta
+            amendment.size_delta = sizeDelta
         if timeInForce:
-            request.amendment.time_in_force = conftest.tifDict.get(timeInForce)["Val"]
+            amendment.time_in_force = conftest.tifDict.get(timeInForce)["Val"]
         if expireInSecs:
-            request.amendment.expires_at.value = int(expireInSecs)
+            amendment.expires_at.value = int(expireInSecs)
         if pOff:
-            request.amendment.pegged_offset.value = pOff
+            amendment.pegged_offset.value = pOff
         if pRef:
-            request.amendment.pegged_reference = conftest.peggOrdRef.get(pRef)["Val"]
-        return request
+            amendment.pegged_reference = conftest.peggOrdRef.get(pRef)["Val"]
+
+        return amendment
 
     return _Amend_Order_Request
 

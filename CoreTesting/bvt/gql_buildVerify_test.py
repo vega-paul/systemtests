@@ -78,6 +78,7 @@ def test_Assets():
             assert False, "No assets from GraphQL query"
 
 
+@pytest.mark.skip("no prepare with graphql anymore")
 @pytest.mark.asyncio
 async def test_NewMarketProposeWithLP(
     wallet_create_auth,
@@ -136,6 +137,7 @@ async def test_NewMarketProposeWithLP(
     assert "" not in lpdict.get("buys")
 
 
+@pytest.mark.skip("does not work as no market is previously created...")
 def test_Markets_Accounts():
     """
     Checks that markets graphQl schema

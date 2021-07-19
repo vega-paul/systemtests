@@ -17,6 +17,7 @@ from proto import (
 from proto.commands import commands as cmd
 
 from google.protobuf.json_format import MessageToJson
+from google.protobuf.json_format import MessageToDict
 from proto.api import trading as trd
 from CoreTesting import conftest, exceptionHandler
 from concurrent.futures import ThreadPoolExecutor
@@ -254,7 +255,7 @@ def UpdateNetworkParam(
 
 @pytest.fixture(scope="module")
 def NewMarket_Proposal_Chain_Submission(
-    grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_tnx, LiqProOrderShapes
+    grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_txn_v2, LiqProOrderShapes
 ):
     def _NewMarket_Proposal_Chain_Submission(
         trader,
@@ -333,62 +334,59 @@ def NewMarket_Proposal_Chain_Submission(
             trdm = mrkt.ContinuousTrading(tick_size=str(tickSize))
         else:
             trdm = None
-        request = trd.PrepareProposalSubmissionRequest(
-            submission=cmd.ProposalSubmission(
-                terms=gov.ProposalTerms(
-                    closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
-                    enactment_timestamp=calendar.timegm(time.gmtime())
-                    + enactTimeOffSec,
-                    validation_timestamp=calendar.timegm(time.gmtime())
-                    + validTimeOffSec,
-                    new_market=gov.NewMarket(
-                        changes=gov.NewMarketConfiguration(
-                            instrument=gov.InstrumentConfiguration(
-                                code=ins_code,  # 'CRYPTO:GBPUSD/AUG20',
-                                name=ins_name,
-                                # ins_name,  # 'Aug 2020 GBP vs USD future',
-                                # baseName=ins_base,  # 'GBP',
-                                # 'USD',
-                                future=fut,
-                            ),  # 'VUSD',
-                            log_normal=mrkt.LogNormalRiskModel(
-                                risk_aversion_parameter=rmod_ravp,
-                                # 0.01,
-                                tau=rmod_tau,
-                                # 0.00011407711613050422,
-                                params=mrkt.LogNormalModelParams(
-                                    r=rmodp_r,  # 0.016,
-                                    sigma=rmodp_sgm,  # 0.09,
-                                    mu=rmodp_mu,
-                                ),
-                            ),  # 0.1
-                            decimal_places=dec,  # 5,
-                            metadata=tags,
-                            continuous=trdm,
-                            price_monitoring_parameters=pmParams,
-                        ),
-                        liquidity_commitment=gov.NewMarketCommitment(
-                            commitment_amount=cmt_amnt,
-                            fee=lpfee,
-                            sells=LiqProOrderShapes(lp_sells),
-                            buys=LiqProOrderShapes(lp_buys),
-                            reference=ref,
-                        ),
+
+        submission = cmd.ProposalSubmission(
+            terms=gov.ProposalTerms(
+                closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
+                enactment_timestamp=calendar.timegm(time.gmtime())
+                + enactTimeOffSec,
+                validation_timestamp=calendar.timegm(time.gmtime())
+                + validTimeOffSec,
+                new_market=gov.NewMarket(
+                    changes=gov.NewMarketConfiguration(
+                        instrument=gov.InstrumentConfiguration(
+                            code=ins_code,  # 'CRYPTO:GBPUSD/AUG20',
+                            name=ins_name,
+                            # ins_name,  # 'Aug 2020 GBP vs USD future',
+                            # baseName=ins_base,  # 'GBP',
+                            # 'USD',
+                            future=fut,
+                        ),  # 'VUSD',
+                        log_normal=mrkt.LogNormalRiskModel(
+                            risk_aversion_parameter=rmod_ravp,
+                            # 0.01,
+                            tau=rmod_tau,
+                            # 0.00011407711613050422,
+                            params=mrkt.LogNormalModelParams(
+                                r=rmodp_r,  # 0.016,
+                                sigma=rmodp_sgm,  # 0.09,
+                                mu=rmodp_mu,
+                            ),
+                        ),  # 0.1
+                        decimal_places=dec,  # 5,
+                        metadata=tags,
+                        continuous=trdm,
+                        price_monitoring_parameters=pmParams,
                     ),
-                )
+                    liquidity_commitment=gov.NewMarketCommitment(
+                        commitment_amount=cmt_amnt,
+                        fee=lpfee,
+                        sells=LiqProOrderShapes(lp_sells),
+                        buys=LiqProOrderShapes(lp_buys),
+                        reference=ref,
+                    ),
+                ),
             )
         )
+
         if ref:
-            request.submission.reference = ref
+            submission.reference = ref
         try:
-            response = grpc_stub_trd.PrepareProposalSubmission(request)
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True)
-            )
-            assert jsons["blob"] != ""
-            if trader not in conftest.walletsPubKeys:
-                trader = random.choice(list(conftest.walletsPubKeys.keys()))
-            wallet_sign_submit_tnx(trader, response)
+            req = {
+                'proposalSubmission': MessageToDict(submission, including_default_value_fields=True),
+            }
+            err = wallet_sign_submit_txn_v2(trader, req)
+            print(err)
         except grpc.RpcError as e:
             if (
                 e.code() == grpc.StatusCode.INTERNAL
@@ -456,7 +454,7 @@ def FailPrepareNewMarket(Exception_NewMarket_Proposal):
 
 @pytest.fixture(scope="module")
 def Exception_NewMarket_Proposal(
-    grpc_stub_trd, wallet_sign_submit_tnx, grpc_stub_trd_data, LiqProOrderShapes
+    grpc_stub_trd, wallet_sign_submit_txn_v2, grpc_stub_trd_data, LiqProOrderShapes
 ):
     def _Exception_NewMarket_Proposal(
         errMsg,
@@ -559,64 +557,56 @@ def Exception_NewMarket_Proposal(
             mode = mrkt.ContinuousTrading(tick_size=str(tickSize))
         else:
             mode = None
-        request = trd.PrepareProposalSubmissionRequest(
-            submission=cmd.ProposalSubmission(
-                terms=gov.ProposalTerms(
-                    closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
-                    enactment_timestamp=calendar.timegm(time.gmtime())
-                    + enactTimeOffSec,
-                    validation_timestamp=calendar.timegm(time.gmtime())
-                    + validTimeOffSec,
-                    new_market=gov.NewMarket(
-                        changes=gov.NewMarketConfiguration(
-                            instrument=gov.InstrumentConfiguration(
-                                code=ins_code,  # 'CRYPTO:GBPUSD/AUG20',
-                                name=ins_name,  # 'Aug 2020 GBP vs USD future',
-                                future=fut,
+        submission = cmd.ProposalSubmission(
+            terms=gov.ProposalTerms(
+                closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
+                enactment_timestamp=calendar.timegm(time.gmtime())
+                + enactTimeOffSec,
+                validation_timestamp=calendar.timegm(time.gmtime())
+                + validTimeOffSec,
+                new_market=gov.NewMarket(
+                    changes=gov.NewMarketConfiguration(
+                        instrument=gov.InstrumentConfiguration(
+                            code=ins_code,  # 'CRYPTO:GBPUSD/AUG20',
+                            name=ins_name,  # 'Aug 2020 GBP vs USD future',
+                            future=fut,
+                        ),
+                        log_normal=mrkt.LogNormalRiskModel(
+                            risk_aversion_parameter=rmod_ravp,
+                            # 0.01,
+                            tau=rmod_tau,
+                            # 0.00011407711613050422,
+                            params=mrkt.LogNormalModelParams(
+                                r=rmodp_r,  # 0.016,
+                                sigma=rmodp_sgm,  # 0.09,
+                                mu=rmodp_mu,
                             ),
-                            log_normal=mrkt.LogNormalRiskModel(
-                                risk_aversion_parameter=rmod_ravp,
-                                # 0.01,
-                                tau=rmod_tau,
-                                # 0.00011407711613050422,
-                                params=mrkt.LogNormalModelParams(
-                                    r=rmodp_r,  # 0.016,
-                                    sigma=rmodp_sgm,  # 0.09,
-                                    mu=rmodp_mu,
-                                ),
-                            ),  # 0.1
-                            decimal_places=dec,  # 5,
-                            metadata=tags,
-                            continuous=mode,
-                            price_monitoring_parameters=pmParams,
-                        ),
-                        liquidity_commitment=gov.NewMarketCommitment(
-                            commitment_amount=cmt_amnt,
-                            fee=lpfee,
-                            sells=LiqProOrderShapes(lp_sells),
-                            buys=LiqProOrderShapes(lp_buys),
-                            reference=ref,
-                        ),
+                        ),  # 0.1
+                        decimal_places=dec,  # 5,
+                        metadata=tags,
+                        continuous=mode,
+                        price_monitoring_parameters=pmParams,
                     ),
-                )
+                    liquidity_commitment=gov.NewMarketCommitment(
+                        commitment_amount=cmt_amnt,
+                        fee=lpfee,
+                        sells=LiqProOrderShapes(lp_sells),
+                        buys=LiqProOrderShapes(lp_buys),
+                        reference=ref,
+                    ),
+                ),
             )
         )
+
         if ref:
-            request.submission.reference = ref
-        # try:
-        #     response = grpc_stub_trd.PrepareProposal(request)
-        # except grpc.RpcError as e:
-        #     if e.code() == grpc.StatusCode.INTERNAL or \
-        #             e.code() == grpc.StatusCode.INVALID_ARGUMENT:
-        #         exceptionHandler.get_status_metadata(e)
-        #     else:
-        #         raise e
-        # except Exception as e:
-        #     raise e
-        # wallet_sign_submit_tnx(trader, response)
+            submission.reference = ref
         with pytest.raises(ValueError) as e_info:
             try:
-                grpc_stub_trd.PrepareProposalSubmission(request)
+                req = {
+                    'proposalSubmission': MessageToDict(submission),
+                }
+                err = wallet_sign_submit_txn_v2(trader, req)
+                print(err)
             except grpc.RpcError as e:
                 if (
                     e.code() == grpc.StatusCode.INTERNAL
@@ -636,37 +626,32 @@ def Exception_NewMarket_Proposal(
 def UpdateNetworkParam_Chain_Submission(
     grpc_stub_trd,
     grpc_stub_trd_data,
-    wallet_sign_submit_tnx,
+    wallet_sign_submit_txn_v2,
 ):
     def _NetworkParameter_Chain_Submission(
         trader, ref, closeTimeOffSec, enactTimeOffSec, validTimeOffSec, key, val
     ):
 
-        request = trd.PrepareProposalSubmissionRequest(
-            submission=cmd.ProposalSubmission(
-                terms=gov.ProposalTerms(
-                    closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
-                    enactment_timestamp=calendar.timegm(time.gmtime())
-                    + enactTimeOffSec,
-                    validation_timestamp=calendar.timegm(time.gmtime())
-                    + validTimeOffSec,
-                    update_network_parameter=gov.UpdateNetworkParameter(
-                        changes=vega.NetworkParameter(key=key, value=val)
-                    ),
-                )
+        submission = cmd.ProposalSubmission(
+            terms=gov.ProposalTerms(
+                closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
+                enactment_timestamp=calendar.timegm(time.gmtime())
+                + enactTimeOffSec,
+                validation_timestamp=calendar.timegm(time.gmtime())
+                + validTimeOffSec,
+                update_network_parameter=gov.UpdateNetworkParameter(
+                    changes=vega.NetworkParameter(key=key, value=val)
+                ),
             )
         )
+
         if ref:
-            request.submission.reference = ref
+            submission.reference = ref
         try:
-            response = grpc_stub_trd.PrepareProposalSubmission(request)
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True)
-            )
-            assert jsons["blob"] != ""
-            if trader not in conftest.walletsPubKeys:
-                trader = random.choice(list(conftest.walletsPubKeys.keys()))
-            wallet_sign_submit_tnx(trader, response)
+            req = {
+                'proposalSubmission': MessageToDict(submission, including_default_value_fields=True)
+            }
+            wallet_sign_submit_txn_v2(trader, req)
         except grpc.RpcError as e:
             if (
                 e.code() == grpc.StatusCode.INTERNAL
@@ -685,7 +670,7 @@ def UpdateNetworkParam_Chain_Submission(
 def Vote_Proposal_Chain_Submission(
     grpc_stub_trd,
     grpc_stub_trd_data,
-    wallet_sign_submit_tnx,
+    wallet_sign_submit_txn_v2,
     CheckVoteForProposalId,
     Vote_Registered_Proposal,
 ):
@@ -696,14 +681,12 @@ def Vote_Proposal_Chain_Submission(
             voteVal = conftest.proposalVoteDict.get("No")["Val"]
         else:
             voteVal = conftest.proposalVoteDict.get("Unspecified")["Val"]
-        request = trd.PrepareVoteSubmissionRequest(
-            submission=cmd.VoteSubmission(value=voteVal, proposal_id=propID)
-        )
-        # print(request)
-        response = grpc_stub_trd.PrepareVoteSubmission(request)
-        # print(response)
-        wallet_sign_submit_tnx(trader, response)
-        # time.sleep(3)
+
+        submission = cmd.VoteSubmission(value=voteVal, proposal_id=propID)
+        req = {
+            'voteSubmission': MessageToDict(submission, including_default_value_fields=True)
+        }
+        wallet_sign_submit_txn_v2(trader, req)
         if vstrm is None:
             return True
         return Vote_Registered_Proposal(vstrm, trader, propID, voteYN)
@@ -713,7 +696,7 @@ def Vote_Proposal_Chain_Submission(
 
 @pytest.fixture(scope="module")
 def Vote_Registered_Proposal(
-    grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_tnx, CheckVoteForProposalId
+    grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_txn_v2, CheckVoteForProposalId
 ):
     def _Vote_Registered_Proposal(vstrm, trader, propID, voteYN):
         if voteYN.lower() == "y":
@@ -988,7 +971,7 @@ def CheckFinalProposalState(grpc_stub_trd_data):
 def NewBuiltInAsset_Proposal_Chain_Submission(
     grpc_stub_trd,
     grpc_stub_trd_data,
-    wallet_sign_submit_tnx,
+    wallet_sign_submit_txn_v2,
 ):
     def _NewAsset_Proposal_Chain_Submission(
         trader,
@@ -1002,37 +985,40 @@ def NewBuiltInAsset_Proposal_Chain_Submission(
         decimals,
         maxDeposit,
     ):
-        request = trd.PrepareProposalSubmissionRequest(
-            submission=cmd.ProposalSubmission(
-                terms=gov.ProposalTerms(
-                    closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
-                    enactment_timestamp=calendar.timegm(time.gmtime())
-                    + enactTimeOffSec,
-                    validation_timestamp=calendar.timegm(time.gmtime())
-                    + validTimeOffSec,
-                    new_asset=gov.NewAsset(
-                        changes=assets.AssetDetails(
-                            name=name,
-                            symbol=sym,
-                            total_supply=totalSupply,
-                            decimals=decimals,
-                            min_lp_stake="1",
-                            builtin_asset=assets.BuiltinAsset(
-                                max_faucet_amount_mint=str(maxDeposit),
-                            )
+        submission = cmd.ProposalSubmission(
+            terms=gov.ProposalTerms(
+                closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
+                enactment_timestamp=calendar.timegm(time.gmtime())
+                + enactTimeOffSec,
+                validation_timestamp=calendar.timegm(time.gmtime())
+                + validTimeOffSec,
+                new_asset=gov.NewAsset(
+                    changes=assets.AssetDetails(
+                        name=name,
+                        symbol=sym,
+                        total_supply=totalSupply,
+                        decimals=decimals,
+                        min_lp_stake="1",
+                        builtin_asset=assets.BuiltinAsset(
+                            max_faucet_amount_mint=str(maxDeposit),
                         )
-                    ),
-                )
+                    )
+                ),
             )
         )
+
         if ref:
-            request.submission.reference = ref
-        response = grpc_stub_trd.PrepareProposalSubmission(request)
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        assert jsons["blob"] != ""
+            submission.reference = ref
+
+        req = {
+            'proposalSubmission': MessageToDict(submission, including_default_value_fields=True)
+        }
+
         if trader not in conftest.walletsPubKeys:
             trader = random.choice(list(conftest.walletsPubKeys.keys()))
-        wallet_sign_submit_tnx(trader, response)
+
+        err = wallet_sign_submit_txn_v2(trader, req)
+        print(err)
         print("New asset proposal signed and submitted")
 
     return _NewAsset_Proposal_Chain_Submission
@@ -1042,7 +1028,7 @@ def NewBuiltInAsset_Proposal_Chain_Submission(
 def NewERC20Asset_Proposal_Chain_Submission(
     grpc_stub_trd,
     grpc_stub_trd_data,
-    wallet_sign_submit_tnx,
+    wallet_sign_submit_txn_v2,
 ):
     def _NewAsset_Proposal_Chain_Submission(
         trader,
@@ -1056,28 +1042,30 @@ def NewERC20Asset_Proposal_Chain_Submission(
         decimals,
         maxDeposit,
     ):
-        request = trd.PrepareProposalSubmissionRequest(
-            submission=cmd.ProposalSubmission(
-                terms=gov.ProposalTerms(
-                    closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
-                    enactment_timestamp=calendar.timegm(time.gmtime())
-                    + enactTimeOffSec,
-                    validation_timestamp=calendar.timegm(time.gmtime())
-                    + validTimeOffSec,
-                    new_asset=gov.NewAsset(
-                        changes=assets.AssetSource(erc20=assets.ERC20(contract=""))
-                    ),
-                )
+        submission = cmd.ProposalSubmission(
+            terms=gov.ProposalTerms(
+                closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
+                enactment_timestamp=calendar.timegm(time.gmtime())
+                + enactTimeOffSec,
+                validation_timestamp=calendar.timegm(time.gmtime())
+                + validTimeOffSec,
+                new_asset=gov.NewAsset(
+                    changes=assets.AssetSource(erc20=assets.ERC20(contract=""))
+                ),
             )
         )
+
         if ref:
-            request.submission.reference = ref
-        response = grpc_stub_trd.PrepareProposalSubmission(request)
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        assert jsons["blob"] != ""
+            submission.reference = ref
+
+        req = {
+            'proposalSubmission': MessageToDict(submission, including_default_value_fields=True)
+        }
+
         if trader not in conftest.walletsPubKeys:
             trader = random.choice(list(conftest.walletsPubKeys.keys()))
-        wallet_sign_submit_tnx(trader, response)
+
+        wallet_sign_submit_txn_v2(trader, req)
         print("New asset proposal signed and submitted")
 
     return _NewAsset_Proposal_Chain_Submission
@@ -1087,7 +1075,7 @@ def NewERC20Asset_Proposal_Chain_Submission(
 def Exception_NewBuiltInAsset_Proposal(
     grpc_stub_trd,
     grpc_stub_trd_data,
-    wallet_sign_submit_tnx,
+    wallet_sign_submit_txn_v2,
 ):
     def _ExceptionNewAsset_Proposal(
         trader=None,

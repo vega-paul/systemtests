@@ -127,6 +127,15 @@ class WalletClient(object):
         url = "{}/api/v1/messages".format(self.url)
         return self._httpsession.post(url, headers=self._header(), json=req)
 
+    def signtx_v2(self, req, pubKey) -> requests.Response:
+        """
+        Sign and submit a transaction.
+
+        pubKey must be a hex-encoded string.
+        """
+        url = "{}/api/v1/command".format(self.url)
+        return self._httpsession.post(url, headers=self._header(), json=req)
+
     def updatekeymetadata(
         self, pubKey: str, passphrase: str, metadata: List[Dict[str, str]]
     ) -> requests.Response:
@@ -191,6 +200,31 @@ def wallet_create_auth():
         return pubKey
 
     return _wallet_create_auth
+
+
+@pytest.fixture(scope="module")
+def wallet_sign_submit_txn_v2():
+    def _wallet_sign_submit_txn_v2(trader, req):
+        req["propagate"] = True
+        req["pubKey"] = conftest.walletsPubKeys[trader]
+
+        print(req)
+
+        passw = conftest.good_pass
+        wallet = WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+        r = wallet.login(trader, passw)
+        if r.status_code != 200:
+            # sys.exit("Failed to login")
+            return r.text
+        else:
+            r = wallet.signtx_v2(req, conftest.walletsPubKeys[trader])
+
+            if r.status_code != 200:
+                # sys.exit("Failed to sign tx")
+                return r.text
+            return r.json()
+
+    return _wallet_sign_submit_txn_v2
 
 
 @pytest.fixture(scope="module")
