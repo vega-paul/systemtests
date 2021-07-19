@@ -78,6 +78,7 @@ def test_Assets():
             assert False, "No assets from GraphQL query"
 
 
+@pytest.mark.skip("no prepare with graphql anymore")
 @pytest.mark.asyncio
 async def test_NewMarketProposeWithLP(
     wallet_create_auth,
