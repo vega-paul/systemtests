@@ -311,22 +311,35 @@ def NewMarket_Proposal_Chain_Submission(
                 key=oracles.spec.PropertyKey(), conditions=[cond]
             )
             fltr.key.name = "price.BTC.value"
-            fltr.key.type = conftest.oraclePropKeyType.get("String")["Val"]
+            fltr.key.type = conftest.oraclePropKeyType.get("Integer")["Val"]
             fltrs = [fltr]
             if ref is None:
                 ref = "0x123456"
-            orclSpec = oracles.spec.OracleSpecConfiguration(
+            orclSpecForSettlementPrice = oracles.spec.OracleSpecConfiguration(
                 pub_keys=[ref], filters=fltrs
+            )
+            cond2 = oracles.spec.Condition(
+                value="True", operator=conftest.oracleCondOper.get("Equals")["Val"]
+            )
+            fltr2 = oracles.spec.Filter(
+                key=oracles.spec.PropertyKey(), conditions=[cond2]
+            )
+            fltr2.key.name = "trading.termination"
+            fltr2.key.type = conftest.oraclePropKeyType.get("Boolean")["Val"]
+            fltrs2 = [fltr2]
+            orclSpecForTradingTermination = oracles.spec.OracleSpecConfiguration(
+                pub_keys=[ref], filters=fltrs2
             )
             bindings = mrkt.OracleSpecToFutureBinding()
             bindings.settlement_price_property = "price.BTC.value"
+            bindings.trading_termination_property = "trading.termination"
             fut = gov.FutureProduct(
                 maturity=f_maturity,
-                # '2020-08-30T22:59:59Z',
                 settlement_asset=f_asset,
                 quote_name=ins_quote,
-                oracle_spec=orclSpec,
                 oracle_spec_binding=bindings,
+                oracle_spec_for_settlement_price=orclSpecForSettlementPrice,
+                oracle_spec_for_trading_termination=orclSpecForTradingTermination
             )
         else:
             fut = None

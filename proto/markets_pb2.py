@@ -21,7 +21,7 @@ DESCRIPTOR = _descriptor.FileDescriptor(
   syntax='proto3',
   serialized_options=b'Z\037code.vegaprotocol.io/vega/proto',
   create_key=_descriptor._internal_create_key,
-  serialized_pb=b'\n\x13proto/markets.proto\x12\x04vega\x1a\x36github.com/mwitkow/go-proto-validators/validator.proto\x1a\x18proto/oracles/spec.proto\"3\n\x0f\x41uctionDuration\x12\x10\n\x08\x64uration\x18\x01 \x01(\x03\x12\x0e\n\x06volume\x18\x02 \x01(\x04\"&\n\x11\x43ontinuousTrading\x12\x11\n\ttick_size\x18\x01 \x01(\t\"J\n\x0f\x44iscreteTrading\x12$\n\x0b\x64uration_ns\x18\x01 \x01(\x03\x42\x0f\xe2\xdf\x1f\x0b\x10\x00\x18\x80\x80\x88\xba\x90\xad\xcd\x04\x12\x11\n\ttick_size\x18\x02 \x01(\t\"\xb3\x01\n\x06\x46uture\x12\x10\n\x08maturity\x18\x01 \x01(\t\x12\x18\n\x10settlement_asset\x18\x02 \x01(\t\x12\x12\n\nquote_name\x18\x04 \x01(\t\x12+\n\x0boracle_spec\x18\x05 \x01(\x0b\x32\x16.oracles.v1.OracleSpec\x12<\n\x13oracle_spec_binding\x18\x06 \x01(\x0b\x32\x1f.vega.OracleSpecToFutureBinding\">\n\x19OracleSpecToFutureBinding\x12!\n\x19settlement_price_property\x18\x01 \x01(\t\"\"\n\x12InstrumentMetadata\x12\x0c\n\x04tags\x18\x01 \x03(\t\"\x8b\x01\n\nInstrument\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0c\n\x04\x63ode\x18\x02 \x01(\t\x12\x0c\n\x04name\x18\x03 \x01(\t\x12*\n\x08metadata\x18\x04 \x01(\x0b\x32\x18.vega.InstrumentMetadata\x12\x1e\n\x06\x66uture\x18\x64 \x01(\x0b\x32\x0c.vega.FutureH\x00\x42\t\n\x07product\"n\n\x12LogNormalRiskModel\x12\x1f\n\x17risk_aversion_parameter\x18\x01 \x01(\x01\x12\x0b\n\x03tau\x18\x02 \x01(\x01\x12*\n\x06params\x18\x03 \x01(\x0b\x32\x1a.vega.LogNormalModelParams\"<\n\x14LogNormalModelParams\x12\n\n\x02mu\x18\x01 \x01(\x01\x12\t\n\x01r\x18\x02 \x01(\x01\x12\r\n\x05sigma\x18\x03 \x01(\x01\":\n\x0fSimpleRiskModel\x12\'\n\x06params\x18\x01 \x01(\x0b\x32\x17.vega.SimpleModelParams\"\xc0\x01\n\x11SimpleModelParams\x12\x13\n\x0b\x66\x61\x63tor_long\x18\x01 \x01(\x01\x12\x14\n\x0c\x66\x61\x63tor_short\x18\x02 \x01(\x01\x12\"\n\x0bmax_move_up\x18\x03 \x01(\x01\x42\r\xe2\xdf\x1f\tI\x00\x00\x00\x00\x00\x00\x00\x00\x12$\n\rmin_move_down\x18\x04 \x01(\x01\x42\r\xe2\xdf\x1f\tQ\x00\x00\x00\x00\x00\x00\x00\x00\x12\x36\n\x16probability_of_trading\x18\x05 \x01(\x01\x42\x16\xe2\xdf\x1f\x12I\x00\x00\x00\x00\x00\x00\x00\x00Q\x00\x00\x00\x00\x00\x00\xf0?\"Z\n\x0eScalingFactors\x12\x14\n\x0csearch_level\x18\x01 \x01(\x01\x12\x16\n\x0einitial_margin\x18\x02 \x01(\x01\x12\x1a\n\x12\x63ollateral_release\x18\x03 \x01(\x01\"A\n\x10MarginCalculator\x12-\n\x0fscaling_factors\x18\x01 \x01(\x0b\x32\x14.vega.ScalingFactors\"\xea\x01\n\x12TradableInstrument\x12$\n\ninstrument\x18\x01 \x01(\x0b\x32\x10.vega.Instrument\x12\x31\n\x11margin_calculator\x18\x02 \x01(\x0b\x32\x16.vega.MarginCalculator\x12\x39\n\x15log_normal_risk_model\x18\x64 \x01(\x0b\x32\x18.vega.LogNormalRiskModelH\x00\x12\x32\n\x11simple_risk_model\x18\x65 \x01(\x0b\x32\x15.vega.SimpleRiskModelH\x00\x42\x0c\n\nrisk_model\"R\n\nFeeFactors\x12\x11\n\tmaker_fee\x18\x01 \x01(\t\x12\x1a\n\x12infrastructure_fee\x18\x02 \x01(\t\x12\x15\n\rliquidity_fee\x18\x03 \x01(\t\")\n\x04\x46\x65\x65s\x12!\n\x07\x66\x61\x63tors\x18\x01 \x01(\x0b\x32\x10.vega.FeeFactors\"\x81\x01\n\x16PriceMonitoringTrigger\x12\x17\n\x07horizon\x18\x01 \x01(\x03\x42\x06\xe2\xdf\x1f\x02\x10\x00\x12+\n\x0bprobability\x18\x02 \x01(\x01\x42\x16\xe2\xdf\x1f\x12\x31\x00\x00\x00\x00\x00\x00\x00\x00\x39\x00\x00\x00\x00\x00\x00\xf0?\x12!\n\x11\x61uction_extension\x18\x03 \x01(\x03\x42\x06\xe2\xdf\x1f\x02\x10\x00\"K\n\x19PriceMonitoringParameters\x12.\n\x08triggers\x18\x01 \x03(\x0b\x32\x1c.vega.PriceMonitoringTrigger\"h\n\x17PriceMonitoringSettings\x12\x33\n\nparameters\x18\x01 \x01(\x0b\x32\x1f.vega.PriceMonitoringParameters\x12\x18\n\x10update_frequency\x18\x02 \x01(\x03\"\xaa\x01\n\x1dLiquidityMonitoringParameters\x12<\n\x17target_stake_parameters\x18\x01 \x01(\x0b\x32\x1b.vega.TargetStakeParameters\x12\x30\n\x10triggering_ratio\x18\x02 \x01(\x01\x42\x16\xe2\xdf\x1f\x12I\x00\x00\x00\x00\x00\x00\x00\x00Q\x00\x00\x00\x00\x00\x00\xf0?\x12\x19\n\x11\x61uction_extension\x18\x03 \x01(\x03\"[\n\x15TargetStakeParameters\x12\x1b\n\x0btime_window\x18\x01 \x01(\x03\x42\x06\xe2\xdf\x1f\x02\x10\x00\x12%\n\x0escaling_factor\x18\x02 \x01(\x01\x42\r\xe2\xdf\x1f\t1\x00\x00\x00\x00\x00\x00\x00\x00\"\xc1\x07\n\x06Market\x12\n\n\x02id\x18\x01 \x01(\t\x12\x35\n\x13tradable_instrument\x18\x02 \x01(\x0b\x32\x18.vega.TradableInstrument\x12\x16\n\x0e\x64\x65\x63imal_places\x18\x03 \x01(\x04\x12\x18\n\x04\x66\x65\x65s\x18\x04 \x01(\x0b\x32\n.vega.Fees\x12.\n\x0fopening_auction\x18\x05 \x01(\x0b\x32\x15.vega.AuctionDuration\x12-\n\ncontinuous\x18\x64 \x01(\x0b\x32\x17.vega.ContinuousTradingH\x00\x12)\n\x08\x64iscrete\x18\x65 \x01(\x0b\x32\x15.vega.DiscreteTradingH\x00\x12@\n\x19price_monitoring_settings\x18\x06 \x01(\x0b\x32\x1d.vega.PriceMonitoringSettings\x12L\n\x1fliquidity_monitoring_parameters\x18\x07 \x01(\x0b\x32#.vega.LiquidityMonitoringParameters\x12.\n\x0ctrading_mode\x18\x08 \x01(\x0e\x32\x18.vega.Market.TradingMode\x12!\n\x05state\x18\t \x01(\x0e\x32\x12.vega.Market.State\x12\x31\n\x11market_timestamps\x18\n \x01(\x0b\x32\x16.vega.MarketTimestamps\"\xd8\x01\n\x05State\x12\x15\n\x11STATE_UNSPECIFIED\x10\x00\x12\x12\n\x0eSTATE_PROPOSED\x10\x01\x12\x12\n\x0eSTATE_REJECTED\x10\x02\x12\x11\n\rSTATE_PENDING\x10\x03\x12\x13\n\x0fSTATE_CANCELLED\x10\x04\x12\x10\n\x0cSTATE_ACTIVE\x10\x05\x12\x13\n\x0fSTATE_SUSPENDED\x10\x06\x12\x10\n\x0cSTATE_CLOSED\x10\x07\x12\x1c\n\x18STATE_TRADING_TERMINATED\x10\x08\x12\x11\n\rSTATE_SETTLED\x10\t\"\xaf\x01\n\x0bTradingMode\x12\x1c\n\x18TRADING_MODE_UNSPECIFIED\x10\x00\x12\x1b\n\x17TRADING_MODE_CONTINUOUS\x10\x01\x12\x1e\n\x1aTRADING_MODE_BATCH_AUCTION\x10\x02\x12 \n\x1cTRADING_MODE_OPENING_AUCTION\x10\x03\x12#\n\x1fTRADING_MODE_MONITORING_AUCTION\x10\x04\x42\x15\n\x13trading_mode_config\"R\n\x10MarketTimestamps\x12\x10\n\x08proposed\x18\x01 \x01(\x03\x12\x0f\n\x07pending\x18\x02 \x01(\x03\x12\x0c\n\x04open\x18\x03 \x01(\x03\x12\r\n\x05\x63lose\x18\x04 \x01(\x03\x42!Z\x1f\x63ode.vegaprotocol.io/vega/protob\x06proto3'
+  serialized_pb=b'\n\x13proto/markets.proto\x12\x04vega\x1a\x36github.com/mwitkow/go-proto-validators/validator.proto\x1a\x18proto/oracles/spec.proto\"3\n\x0f\x41uctionDuration\x12\x10\n\x08\x64uration\x18\x01 \x01(\x03\x12\x0e\n\x06volume\x18\x02 \x01(\x04\"&\n\x11\x43ontinuousTrading\x12\x11\n\ttick_size\x18\x01 \x01(\t\"J\n\x0f\x44iscreteTrading\x12$\n\x0b\x64uration_ns\x18\x01 \x01(\x03\x42\x0f\xe2\xdf\x1f\x0b\x10\x00\x18\x80\x80\x88\xba\x90\xad\xcd\x04\x12\x11\n\ttick_size\x18\x02 \x01(\t\"\x8d\x02\n\x06\x46uture\x12\x10\n\x08maturity\x18\x01 \x01(\t\x12\x18\n\x10settlement_asset\x18\x02 \x01(\t\x12\x12\n\nquote_name\x18\x04 \x01(\t\x12@\n oracle_spec_for_settlement_price\x18\x05 \x01(\x0b\x32\x16.oracles.v1.OracleSpec\x12\x43\n#oracle_spec_for_trading_termination\x18\x06 \x01(\x0b\x32\x16.oracles.v1.OracleSpec\x12<\n\x13oracle_spec_binding\x18\x07 \x01(\x0b\x32\x1f.vega.OracleSpecToFutureBinding\"d\n\x19OracleSpecToFutureBinding\x12!\n\x19settlement_price_property\x18\x01 \x01(\t\x12$\n\x1ctrading_termination_property\x18\x02 \x01(\t\"\"\n\x12InstrumentMetadata\x12\x0c\n\x04tags\x18\x01 \x03(\t\"\x8b\x01\n\nInstrument\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0c\n\x04\x63ode\x18\x02 \x01(\t\x12\x0c\n\x04name\x18\x03 \x01(\t\x12*\n\x08metadata\x18\x04 \x01(\x0b\x32\x18.vega.InstrumentMetadata\x12\x1e\n\x06\x66uture\x18\x64 \x01(\x0b\x32\x0c.vega.FutureH\x00\x42\t\n\x07product\"n\n\x12LogNormalRiskModel\x12\x1f\n\x17risk_aversion_parameter\x18\x01 \x01(\x01\x12\x0b\n\x03tau\x18\x02 \x01(\x01\x12*\n\x06params\x18\x03 \x01(\x0b\x32\x1a.vega.LogNormalModelParams\"<\n\x14LogNormalModelParams\x12\n\n\x02mu\x18\x01 \x01(\x01\x12\t\n\x01r\x18\x02 \x01(\x01\x12\r\n\x05sigma\x18\x03 \x01(\x01\":\n\x0fSimpleRiskModel\x12\'\n\x06params\x18\x01 \x01(\x0b\x32\x17.vega.SimpleModelParams\"\xc0\x01\n\x11SimpleModelParams\x12\x13\n\x0b\x66\x61\x63tor_long\x18\x01 \x01(\x01\x12\x14\n\x0c\x66\x61\x63tor_short\x18\x02 \x01(\x01\x12\"\n\x0bmax_move_up\x18\x03 \x01(\x01\x42\r\xe2\xdf\x1f\tI\x00\x00\x00\x00\x00\x00\x00\x00\x12$\n\rmin_move_down\x18\x04 \x01(\x01\x42\r\xe2\xdf\x1f\tQ\x00\x00\x00\x00\x00\x00\x00\x00\x12\x36\n\x16probability_of_trading\x18\x05 \x01(\x01\x42\x16\xe2\xdf\x1f\x12I\x00\x00\x00\x00\x00\x00\x00\x00Q\x00\x00\x00\x00\x00\x00\xf0?\"Z\n\x0eScalingFactors\x12\x14\n\x0csearch_level\x18\x01 \x01(\x01\x12\x16\n\x0einitial_margin\x18\x02 \x01(\x01\x12\x1a\n\x12\x63ollateral_release\x18\x03 \x01(\x01\"A\n\x10MarginCalculator\x12-\n\x0fscaling_factors\x18\x01 \x01(\x0b\x32\x14.vega.ScalingFactors\"\xea\x01\n\x12TradableInstrument\x12$\n\ninstrument\x18\x01 \x01(\x0b\x32\x10.vega.Instrument\x12\x31\n\x11margin_calculator\x18\x02 \x01(\x0b\x32\x16.vega.MarginCalculator\x12\x39\n\x15log_normal_risk_model\x18\x64 \x01(\x0b\x32\x18.vega.LogNormalRiskModelH\x00\x12\x32\n\x11simple_risk_model\x18\x65 \x01(\x0b\x32\x15.vega.SimpleRiskModelH\x00\x42\x0c\n\nrisk_model\"R\n\nFeeFactors\x12\x11\n\tmaker_fee\x18\x01 \x01(\t\x12\x1a\n\x12infrastructure_fee\x18\x02 \x01(\t\x12\x15\n\rliquidity_fee\x18\x03 \x01(\t\")\n\x04\x46\x65\x65s\x12!\n\x07\x66\x61\x63tors\x18\x01 \x01(\x0b\x32\x10.vega.FeeFactors\"\x81\x01\n\x16PriceMonitoringTrigger\x12\x17\n\x07horizon\x18\x01 \x01(\x03\x42\x06\xe2\xdf\x1f\x02\x10\x00\x12+\n\x0bprobability\x18\x02 \x01(\x01\x42\x16\xe2\xdf\x1f\x12\x31\x00\x00\x00\x00\x00\x00\x00\x00\x39\x00\x00\x00\x00\x00\x00\xf0?\x12!\n\x11\x61uction_extension\x18\x03 \x01(\x03\x42\x06\xe2\xdf\x1f\x02\x10\x00\"K\n\x19PriceMonitoringParameters\x12.\n\x08triggers\x18\x01 \x03(\x0b\x32\x1c.vega.PriceMonitoringTrigger\"h\n\x17PriceMonitoringSettings\x12\x33\n\nparameters\x18\x01 \x01(\x0b\x32\x1f.vega.PriceMonitoringParameters\x12\x18\n\x10update_frequency\x18\x02 \x01(\x03\"\xaa\x01\n\x1dLiquidityMonitoringParameters\x12<\n\x17target_stake_parameters\x18\x01 \x01(\x0b\x32\x1b.vega.TargetStakeParameters\x12\x30\n\x10triggering_ratio\x18\x02 \x01(\x01\x42\x16\xe2\xdf\x1f\x12I\x00\x00\x00\x00\x00\x00\x00\x00Q\x00\x00\x00\x00\x00\x00\xf0?\x12\x19\n\x11\x61uction_extension\x18\x03 \x01(\x03\"[\n\x15TargetStakeParameters\x12\x1b\n\x0btime_window\x18\x01 \x01(\x03\x42\x06\xe2\xdf\x1f\x02\x10\x00\x12%\n\x0escaling_factor\x18\x02 \x01(\x01\x42\r\xe2\xdf\x1f\t1\x00\x00\x00\x00\x00\x00\x00\x00\"\xc1\x07\n\x06Market\x12\n\n\x02id\x18\x01 \x01(\t\x12\x35\n\x13tradable_instrument\x18\x02 \x01(\x0b\x32\x18.vega.TradableInstrument\x12\x16\n\x0e\x64\x65\x63imal_places\x18\x03 \x01(\x04\x12\x18\n\x04\x66\x65\x65s\x18\x04 \x01(\x0b\x32\n.vega.Fees\x12.\n\x0fopening_auction\x18\x05 \x01(\x0b\x32\x15.vega.AuctionDuration\x12-\n\ncontinuous\x18\x64 \x01(\x0b\x32\x17.vega.ContinuousTradingH\x00\x12)\n\x08\x64iscrete\x18\x65 \x01(\x0b\x32\x15.vega.DiscreteTradingH\x00\x12@\n\x19price_monitoring_settings\x18\x06 \x01(\x0b\x32\x1d.vega.PriceMonitoringSettings\x12L\n\x1fliquidity_monitoring_parameters\x18\x07 \x01(\x0b\x32#.vega.LiquidityMonitoringParameters\x12.\n\x0ctrading_mode\x18\x08 \x01(\x0e\x32\x18.vega.Market.TradingMode\x12!\n\x05state\x18\t \x01(\x0e\x32\x12.vega.Market.State\x12\x31\n\x11market_timestamps\x18\n \x01(\x0b\x32\x16.vega.MarketTimestamps\"\xd8\x01\n\x05State\x12\x15\n\x11STATE_UNSPECIFIED\x10\x00\x12\x12\n\x0eSTATE_PROPOSED\x10\x01\x12\x12\n\x0eSTATE_REJECTED\x10\x02\x12\x11\n\rSTATE_PENDING\x10\x03\x12\x13\n\x0fSTATE_CANCELLED\x10\x04\x12\x10\n\x0cSTATE_ACTIVE\x10\x05\x12\x13\n\x0fSTATE_SUSPENDED\x10\x06\x12\x10\n\x0cSTATE_CLOSED\x10\x07\x12\x1c\n\x18STATE_TRADING_TERMINATED\x10\x08\x12\x11\n\rSTATE_SETTLED\x10\t\"\xaf\x01\n\x0bTradingMode\x12\x1c\n\x18TRADING_MODE_UNSPECIFIED\x10\x00\x12\x1b\n\x17TRADING_MODE_CONTINUOUS\x10\x01\x12\x1e\n\x1aTRADING_MODE_BATCH_AUCTION\x10\x02\x12 \n\x1cTRADING_MODE_OPENING_AUCTION\x10\x03\x12#\n\x1fTRADING_MODE_MONITORING_AUCTION\x10\x04\x42\x15\n\x13trading_mode_config\"R\n\x10MarketTimestamps\x12\x10\n\x08proposed\x18\x01 \x01(\x03\x12\x0f\n\x07pending\x18\x02 \x01(\x03\x12\x0c\n\x04open\x18\x03 \x01(\x03\x12\r\n\x05\x63lose\x18\x04 \x01(\x03\x42!Z\x1f\x63ode.vegaprotocol.io/vega/protob\x06proto3'
   ,
   dependencies=[github_dot_com_dot_mwitkow_dot_go__proto__validators_dot_validator__pb2.DESCRIPTOR,proto_dot_oracles_dot_spec__pb2.DESCRIPTOR,])
 
@@ -87,8 +87,8 @@ _MARKET_STATE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=2782,
-  serialized_end=2998,
+  serialized_start=2910,
+  serialized_end=3126,
 )
 _sym_db.RegisterEnumDescriptor(_MARKET_STATE)
 
@@ -127,8 +127,8 @@ _MARKET_TRADINGMODE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=3001,
-  serialized_end=3176,
+  serialized_start=3129,
+  serialized_end=3304,
 )
 _sym_db.RegisterEnumDescriptor(_MARKET_TRADINGMODE)
 
@@ -273,15 +273,22 @@ _FUTURE = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='oracle_spec', full_name='vega.Future.oracle_spec', index=3,
+      name='oracle_spec_for_settlement_price', full_name='vega.Future.oracle_spec_for_settlement_price', index=3,
       number=5, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='oracle_spec_binding', full_name='vega.Future.oracle_spec_binding', index=4,
+      name='oracle_spec_for_trading_termination', full_name='vega.Future.oracle_spec_for_trading_termination', index=4,
       number=6, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='oracle_spec_binding', full_name='vega.Future.oracle_spec_binding', index=5,
+      number=7, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
@@ -299,7 +306,7 @@ _FUTURE = _descriptor.Descriptor(
   oneofs=[
   ],
   serialized_start=281,
-  serialized_end=460,
+  serialized_end=550,
 )
 
 
@@ -318,6 +325,13 @@ _ORACLESPECTOFUTUREBINDING = _descriptor.Descriptor(
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='trading_termination_property', full_name='vega.OracleSpecToFutureBinding.trading_termination_property', index=1,
+      number=2, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
   ],
   extensions=[
   ],
@@ -330,8 +344,8 @@ _ORACLESPECTOFUTUREBINDING = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=462,
-  serialized_end=524,
+  serialized_start=552,
+  serialized_end=652,
 )
 
 
@@ -362,8 +376,8 @@ _INSTRUMENTMETADATA = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=526,
-  serialized_end=560,
+  serialized_start=654,
+  serialized_end=688,
 )
 
 
@@ -427,8 +441,8 @@ _INSTRUMENT = _descriptor.Descriptor(
       create_key=_descriptor._internal_create_key,
     fields=[]),
   ],
-  serialized_start=563,
-  serialized_end=702,
+  serialized_start=691,
+  serialized_end=830,
 )
 
 
@@ -473,8 +487,8 @@ _LOGNORMALRISKMODEL = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=704,
-  serialized_end=814,
+  serialized_start=832,
+  serialized_end=942,
 )
 
 
@@ -519,8 +533,8 @@ _LOGNORMALMODELPARAMS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=816,
-  serialized_end=876,
+  serialized_start=944,
+  serialized_end=1004,
 )
 
 
@@ -551,8 +565,8 @@ _SIMPLERISKMODEL = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=878,
-  serialized_end=936,
+  serialized_start=1006,
+  serialized_end=1064,
 )
 
 
@@ -611,8 +625,8 @@ _SIMPLEMODELPARAMS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=939,
-  serialized_end=1131,
+  serialized_start=1067,
+  serialized_end=1259,
 )
 
 
@@ -657,8 +671,8 @@ _SCALINGFACTORS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1133,
-  serialized_end=1223,
+  serialized_start=1261,
+  serialized_end=1351,
 )
 
 
@@ -689,8 +703,8 @@ _MARGINCALCULATOR = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1225,
-  serialized_end=1290,
+  serialized_start=1353,
+  serialized_end=1418,
 )
 
 
@@ -747,8 +761,8 @@ _TRADABLEINSTRUMENT = _descriptor.Descriptor(
       create_key=_descriptor._internal_create_key,
     fields=[]),
   ],
-  serialized_start=1293,
-  serialized_end=1527,
+  serialized_start=1421,
+  serialized_end=1655,
 )
 
 
@@ -793,8 +807,8 @@ _FEEFACTORS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1529,
-  serialized_end=1611,
+  serialized_start=1657,
+  serialized_end=1739,
 )
 
 
@@ -825,8 +839,8 @@ _FEES = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1613,
-  serialized_end=1654,
+  serialized_start=1741,
+  serialized_end=1782,
 )
 
 
@@ -871,8 +885,8 @@ _PRICEMONITORINGTRIGGER = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1657,
-  serialized_end=1786,
+  serialized_start=1785,
+  serialized_end=1914,
 )
 
 
@@ -903,8 +917,8 @@ _PRICEMONITORINGPARAMETERS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1788,
-  serialized_end=1863,
+  serialized_start=1916,
+  serialized_end=1991,
 )
 
 
@@ -942,8 +956,8 @@ _PRICEMONITORINGSETTINGS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1865,
-  serialized_end=1969,
+  serialized_start=1993,
+  serialized_end=2097,
 )
 
 
@@ -988,8 +1002,8 @@ _LIQUIDITYMONITORINGPARAMETERS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1972,
-  serialized_end=2142,
+  serialized_start=2100,
+  serialized_end=2270,
 )
 
 
@@ -1027,8 +1041,8 @@ _TARGETSTAKEPARAMETERS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2144,
-  serialized_end=2235,
+  serialized_start=2272,
+  serialized_end=2363,
 )
 
 
@@ -1143,8 +1157,8 @@ _MARKET = _descriptor.Descriptor(
       create_key=_descriptor._internal_create_key,
     fields=[]),
   ],
-  serialized_start=2238,
-  serialized_end=3199,
+  serialized_start=2366,
+  serialized_end=3327,
 )
 
 
@@ -1196,11 +1210,12 @@ _MARKETTIMESTAMPS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3201,
-  serialized_end=3283,
+  serialized_start=3329,
+  serialized_end=3411,
 )
 
-_FUTURE.fields_by_name['oracle_spec'].message_type = proto_dot_oracles_dot_spec__pb2._ORACLESPEC
+_FUTURE.fields_by_name['oracle_spec_for_settlement_price'].message_type = proto_dot_oracles_dot_spec__pb2._ORACLESPEC
+_FUTURE.fields_by_name['oracle_spec_for_trading_termination'].message_type = proto_dot_oracles_dot_spec__pb2._ORACLESPEC
 _FUTURE.fields_by_name['oracle_spec_binding'].message_type = _ORACLESPECTOFUTUREBINDING
 _INSTRUMENT.fields_by_name['metadata'].message_type = _INSTRUMENTMETADATA
 _INSTRUMENT.fields_by_name['future'].message_type = _FUTURE
