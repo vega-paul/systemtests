@@ -145,38 +145,73 @@ def test_Markets(rp_logger, grpc_stub_trd_data):
                 in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"]
             )
             assert (
-                "oracleSpec"
+                "oracleSpecForSettlementPrice"
+                in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"]
+            )
+            assert (
+                "oracleSpecForTradingTermination"
                 in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"]
             )
             assert (
                 "id"
                 in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpec"
+                    "oracleSpecForSettlementPrice"
                 ]
             )
             assert (
                 "pubKeys"
                 in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpec"
+                    "oracleSpecForSettlementPrice"
                 ]
             )
             assert (
                 "filters"
                 in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpec"
+                    "oracleSpecForSettlementPrice"
                 ]
             )
             assert (
                 "conditions"
                 in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpec"
+                    "oracleSpecForSettlementPrice"
                 ]["filters"][0]
             )
             assert (
                 "key"
                 in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"][
-                    "oracleSpec"
+                    "oracleSpecForSettlementPrice"
                 ]["filters"][0]
+            )
+
+            assert (
+                    "id"
+                    in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"][
+                        "oracleSpecForTradingTermination"
+                    ]
+            )
+            assert (
+                    "pubKeys"
+                    in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"][
+                        "oracleSpecForTradingTermination"
+                    ]
+            )
+            assert (
+                    "filters"
+                    in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"][
+                        "oracleSpecForTradingTermination"
+                    ]
+            )
+            assert (
+                    "conditions"
+                    in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"][
+                        "oracleSpecForTradingTermination"
+                    ]["filters"][0]
+            )
+            assert (
+                    "key"
+                    in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"][
+                        "oracleSpecForTradingTermination"
+                    ]["filters"][0]
             )
             assert (
                 "oracleSpecBinding"
@@ -187,6 +222,12 @@ def test_Markets(rp_logger, grpc_stub_trd_data):
                 in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"][
                     "oracleSpecBinding"
                 ]
+            )
+            assert (
+                    "tradingTerminationProperty"
+                    in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"][
+                        "oracleSpecBinding"
+                    ]
             )
             assert "marginCalculator" in jsons["markets"][i]["tradableInstrument"]
             assert (
