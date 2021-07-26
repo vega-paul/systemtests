@@ -32,7 +32,7 @@ pipeline {
                 retry(3) {
                     cleanWs()
                     dir('devops-infra') {
-                        git branch: 'master', credentialsId: 'vega-ci-bot', url: 'git@github.com:vegaprotocol/devops-infra.git'
+                        git branch: "${DEVOPS_INFRA_BRANCH}", credentialsId: 'vega-ci-bot', url: 'git@github.com:vegaprotocol/devops-infra.git'
                     }
                     dir('vega') {
                         git branch: "${VEGA_CORE_BRANCH}", credentialsId: 'vega-ci-bot', url: 'git@github.com:vegaprotocol/vega.git'
