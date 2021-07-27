@@ -3,6 +3,7 @@
 SHELL := /usr/bin/env bash
 
 VEGACORE ?= $(GOPATH)/src/code.vegaprotocol.io/vega
+PROTOS ?= $(GOPATH)/src/code.vegaprotocol.io/protos
 VENV := /tmp/venv-python-api-client
 
 .PHONY: default
@@ -10,16 +11,15 @@ default: help
 
 .PHONY: preproto
 preproto:
+	@if test -z "$(PROTOS)" ; then echo "Please set PROTOS" ; exit 1 ; fi
 	@if test -z "$(VEGACORE)" ; then echo "Please set VEGACORE" ; exit 1 ; fi
 	@rm -rf proto && mkdir proto
-	@mkdir -p proto && find "$(VEGACORE)"/proto -maxdepth 1 -name '*.proto' -exec cp '{}' proto/ ';'
-	@mkdir -p proto/api && find "$(VEGACORE)"/proto/api -maxdepth 1 -name '*.proto' -exec cp '{}' proto/api/ ';'
-	@mkdir -p proto/tm && find "$(VEGACORE)"/proto/tm -maxdepth 1 -name '*.proto' -exec cp '{}' proto/tm/ ';'
-	@mkdir -p proto/oracles && find "$(VEGACORE)"/proto/oracles/v1 -maxdepth 1 -name '*.proto' -exec cp '{}' proto/oracles/ ';'
-	@mkdir -p proto/events && find "$(VEGACORE)"/proto/events/v1 -maxdepth 1 -name '*.proto' -exec cp '{}' proto/events/ ';'
-	@mkdir -p proto/commands && find "$(VEGACORE)"/proto/commands/v1 -maxdepth 1 -name '*.proto' -exec cp '{}' proto/commands/ ';'
-	@mkdir -p external/github.com/mwitkow/go-proto-validators && find "$(VEGACORE)"/vendor/github.com/mwitkow/go-proto-validators \
-	 -maxdepth 1 -name '*.proto' -exec cp '{}' external/github.com/mwitkow/go-proto-validators ';'
+	@mkdir -p proto && find "$(PROTOS)"/vega -maxdepth 1 -name '*.proto' -exec cp '{}' proto/ ';'
+	@mkdir -p proto/api && find "$(PROTOS)"/vega/api -maxdepth 1 -name '*.proto' -exec cp '{}' proto/api/ ';'
+	@mkdir -p proto/tm && find "$(PROTOS)"/vega/tm -maxdepth 1 -name '*.proto' -exec cp '{}' proto/tm/ ';'
+	@mkdir -p proto/oracles && find "$(PROTOS)"/vega/oracles/v1 -maxdepth 1 -name '*.proto' -exec cp '{}' proto/oracles/ ';'
+	@mkdir -p proto/events && find "$(PROTOS)"/vega/events/v1 -maxdepth 1 -name '*.proto' -exec cp '{}' proto/events/ ';'
+	@mkdir -p proto/commands && find "$(PROTOS)"/vega/commands/v1 -maxdepth 1 -name '*.proto' -exec cp '{}' proto/commands/ ';'
 	@find proto -name '*.proto' -print0 | xargs -0 sed --in-place -re 's#[ \t]+$$##'
 	@find proto -name '*.proto' -print0 | xargs -0 sed --in-place -e 's#^import "\(\w\+.proto\)"#import "proto/\1"#'
 	@find proto -name '*.proto' -print0 | xargs -0 sed --in-place -e 's#^import "oracles\/v1\/\(.*.proto\)"#import "proto/oracles/\1"#'

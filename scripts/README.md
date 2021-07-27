@@ -24,8 +24,9 @@ And use a `Personal access tokens` with `read:packages Download packages from Gi
 To generate a new token, open [github token settings](https://github.com/settings/tokens), hit `Generate New Token`, and tick `read:packages` option.
 
 Setup:
-* You need to checkout three repositories:
+* You need to checkout four repositories:
  - [Vega core](https://github.com/vegaprotocol/vega),
+ - [core protos](https://github.com/vegaprotocol/protos),
  - [devops-infra](https://github.com/vegaprotocol/devops-infra/),
  - [system-tests](https://github.com/vegaprotocol/system-tests/).
 * All three repositories needs to be in the same directory, i.e.:
@@ -34,6 +35,7 @@ $ ls -lah [my-src-dir]
 drwxr-xr-x   devops-infra
 drwxr-xr-x   system-tests
 drwxr-xr-x   vega
+drwxr-xr-x   protos
 ```
 
 To run tests:

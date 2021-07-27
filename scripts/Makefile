@@ -9,6 +9,7 @@ WORK_DIR=$(shell cd "$(PWD)/../.." && pwd)
 
 SYSTEM_TETS_DIR="${WORK_DIR}/system-tests"
 VEGA_CORE_DIR="${WORK_DIR}/vega"
+PROTOS_DIR="${WORK_DIR}/protos"
 DEVOPS_DIR="${WORK_DIR}/devops-infra"
 
 UID=$(shell id -u)
@@ -19,6 +20,7 @@ DOCKER_GOCACHE ?= "${SYSTEM_TETS_DIR}/go/cache"
 export GOPATH ?= "${GOROOT}"
 
 export GO111MODULE=on
+export CGO_ENABLED=0
 
 # Input arguments
 VALIDATOR_NODE_COUNT ?= 1
@@ -51,6 +53,7 @@ check:
 	@echo "GOPATH=${GOPATH}"
 	@echo "GOPRIVATE=${GOPRIVATE}"
 	@echo "GO111MODULE=${GO111MODULE}"
+	@echo "CGO_ENABLED=${CGO_ENABLED}"
 	@echo "VALIDATOR_NODE_COUNT=${VALIDATOR_NODE_COUNT}"
 	@echo "NON_VALIDATOR_NODE_COUNT=${NON_VALIDATOR_NODE_COUNT}"
 	@echo "EXECUTOR_NUMBER=${EXECUTOR_NUMBER}"
@@ -146,9 +149,11 @@ build-test-proto:
 	@docker run --rm -t \
 		-u "${UID}:${GID}" \
 		-e "VEGACORE=/workspace/vega" \
+		-e "PROTOS=/workspace/protos" \
 		-e "HOME=/tmp" \
 		-v "${SYSTEM_TETS_DIR}:/workspace/system-tests" \
 		-v "${VEGA_CORE_DIR}:/workspace/vega" \
+		-v "${PROTOS_DIR}:/workspace/protos" \
 		-w "/workspace/system-tests" \
 		system-tests:local \
 			bash -c "make preproto && make proto"
