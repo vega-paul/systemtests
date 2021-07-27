@@ -37,6 +37,9 @@ pipeline {
                     dir('vega') {
                         git branch: "${VEGA_CORE_BRANCH}", credentialsId: 'vega-ci-bot', url: 'git@github.com:vegaprotocol/vega.git'
                     }
+                    dir('protos') {
+                        git branch: "develop", credentialsId: 'vega-ci-bot', url: 'git@github.com:vegaprotocol/protos.git'
+                    }
                     dir('system-tests') {
                         git branch: "${SYSTEM_TESTS_BRANCH}", credentialsId: 'vega-ci-bot', url: 'git@github.com:vegaprotocol/system-tests.git'
                     }
