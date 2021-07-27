@@ -17,9 +17,9 @@ DESCRIPTOR = _descriptor.FileDescriptor(
   name='proto/oracles/data.proto',
   package='oracles.v1',
   syntax='proto3',
-  serialized_options=b'Z*code.vegaprotocol.io/vega/proto/oracles/v1',
+  serialized_options=b'Z+code.vegaprotocol.io/protos/vega/oracles/v1',
   create_key=_descriptor._internal_create_key,
-  serialized_pb=b'\n\x18proto/oracles/data.proto\x12\noracles.v1\"r\n\nOracleData\x12\x10\n\x08pub_keys\x18\x01 \x03(\t\x12\"\n\x04\x64\x61ta\x18\x02 \x03(\x0b\x32\x14.oracles.v1.Property\x12\x18\n\x10matched_spec_ids\x18\x03 \x03(\t\x12\x14\n\x0c\x62roadcast_at\x18\x04 \x01(\x03\"\'\n\x08Property\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\tB,Z*code.vegaprotocol.io/vega/proto/oracles/v1b\x06proto3'
+  serialized_pb=b'\n\x18proto/oracles/data.proto\x12\noracles.v1\"r\n\nOracleData\x12\x10\n\x08pub_keys\x18\x01 \x03(\t\x12\"\n\x04\x64\x61ta\x18\x02 \x03(\x0b\x32\x14.oracles.v1.Property\x12\x18\n\x10matched_spec_ids\x18\x03 \x03(\t\x12\x14\n\x0c\x62roadcast_at\x18\x04 \x01(\x03\"\'\n\x08Property\x12\x0c\n\x04name\x18\x01 \x01(\t\x12\r\n\x05value\x18\x02 \x01(\tB-Z+code.vegaprotocol.io/protos/vega/oracles/v1b\x06proto3'
 )
 
 
