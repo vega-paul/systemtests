@@ -11,7 +11,8 @@ default: help
 
 .PHONY: preproto
 preproto:
-	@if test -z "$(PROTOS)" ; then echo "Please set VEGACORE" ; exit 1 ; fi
+	@if test -z "$(PROTOS)" ; then echo "Please set PROTOS" ; exit 1 ; fi
+	@if test -z "$(VEGACORE)" ; then echo "Please set VEGACORE" ; exit 1 ; fi
 	@rm -rf proto && mkdir proto
 	@mkdir -p proto && find "$(PROTOS)"/vega -maxdepth 1 -name '*.proto' -exec cp '{}' proto/ ';'
 	@mkdir -p proto/api && find "$(PROTOS)"/vega/api -maxdepth 1 -name '*.proto' -exec cp '{}' proto/api/ ';'
