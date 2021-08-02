@@ -26,7 +26,7 @@ preproto:
 	@find proto -name '*.proto' -print0 | xargs -0 sed --in-place -e 's#^import "oracles\/v1\/\(.*.proto\)"#import "proto/oracles/\1"#'
 	@find proto -name '*.proto' -print0 | xargs -0 sed --in-place -e 's#^import "events\/v1\/\(.*.proto\)"#import "proto/events/\1"#'
 	@find proto -name '*.proto' -print0 | xargs -0 sed --in-place -e 's#^import "commands\/v1\/\(.*.proto\)"#import "proto/commands/\1"#'
-	@(cd $(VEGACORE) grep protos go.mod | awk 'match($$0, /[^ -]([a-z0-9]+)$$/, arr) { print arr[1]}') > proto/from.txt
+	@(cd $(VEGACORE) && grep protos go.mod | awk 'match($$0, /[^ -]([a-z0-9]+)$$/, arr) { print arr[1]}') > proto/from.txt
 	#@(cd "$(VEGACORE)" && git describe --tags) >proto/from.txt
 
 PYTHON_GENERATED_DIR := .
