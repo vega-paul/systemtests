@@ -11,21 +11,23 @@ default: help
 
 .PHONY: preproto
 preproto:
+	@(cd $(VEGACORE) && grep protos go.mod 
 	@if test -z "$(PROTOS)" ; then echo "Please set PROTOS" ; exit 1 ; fi
 	@if test -z "$(VEGACORE)" ; then echo "Please set VEGACORE" ; exit 1 ; fi
 	@rm -rf proto && mkdir proto
-	@mkdir -p proto && find "$(PROTOS)"/vega -maxdepth 1 -name '*.proto' -exec cp '{}' proto/ ';'
-	@mkdir -p proto/api && find "$(PROTOS)"/vega/api -maxdepth 1 -name '*.proto' -exec cp '{}' proto/api/ ';'
-	@mkdir -p proto/tm && find "$(PROTOS)"/vega/tm -maxdepth 1 -name '*.proto' -exec cp '{}' proto/tm/ ';'
-	@mkdir -p proto/oracles && find "$(PROTOS)"/vega/oracles/v1 -maxdepth 1 -name '*.proto' -exec cp '{}' proto/oracles/ ';'
-	@mkdir -p proto/events && find "$(PROTOS)"/vega/events/v1 -maxdepth 1 -name '*.proto' -exec cp '{}' proto/events/ ';'
-	@mkdir -p proto/commands && find "$(PROTOS)"/vega/commands/v1 -maxdepth 1 -name '*.proto' -exec cp '{}' proto/commands/ ';'
+	@mkdir -p proto && find "$(PROTOS)"/sources/vega -maxdepth 1 -name '*.proto' -exec cp '{}' proto/ ';'
+	@mkdir -p proto/api && find "$(PROTOS)"/sources/vega/api -maxdepth 1 -name '*.proto' -exec cp '{}' proto/api/ ';'
+	@mkdir -p proto/tm && find "$(PROTOS)"/sources/vega/tm -maxdepth 1 -name '*.proto' -exec cp '{}' proto/tm/ ';'
+	@mkdir -p proto/oracles && find "$(PROTOS)"/sources/vega/oracles/v1 -maxdepth 1 -name '*.proto' -exec cp '{}' proto/oracles/ ';'
+	@mkdir -p proto/events && find "$(PROTOS)"/sources/vega/events/v1 -maxdepth 1 -name '*.proto' -exec cp '{}' proto/events/ ';'
+	@mkdir -p proto/commands && find "$(PROTOS)"/sources/vega/commands/v1 -maxdepth 1 -name '*.proto' -exec cp '{}' proto/commands/ ';'
 	@find proto -name '*.proto' -print0 | xargs -0 sed --in-place -re 's#[ \t]+$$##'
 	@find proto -name '*.proto' -print0 | xargs -0 sed --in-place -e 's#^import "\(\w\+.proto\)"#import "proto/\1"#'
 	@find proto -name '*.proto' -print0 | xargs -0 sed --in-place -e 's#^import "oracles\/v1\/\(.*.proto\)"#import "proto/oracles/\1"#'
 	@find proto -name '*.proto' -print0 | xargs -0 sed --in-place -e 's#^import "events\/v1\/\(.*.proto\)"#import "proto/events/\1"#'
 	@find proto -name '*.proto' -print0 | xargs -0 sed --in-place -e 's#^import "commands\/v1\/\(.*.proto\)"#import "proto/commands/\1"#'
-	@(cd "$(VEGACORE)" && git describe --tags) >proto/from.txt
+	@(cd $(VEGACORE) && grep protos go.mod | awk 'match($$0, /[^ -]([a-z0-9]+)$$/, arr) { print arr[1]}') > proto/from.txt
+	#@(cd "$(VEGACORE)" && git describe --tags) >proto/from.txt
 
 PYTHON_GENERATED_DIR := .
 
