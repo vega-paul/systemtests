@@ -11,7 +11,6 @@ default: help
 
 .PHONY: preproto
 preproto:
-	@(cd $(VEGACORE) && grep protos go.mod 
 	@if test -z "$(PROTOS)" ; then echo "Please set PROTOS" ; exit 1 ; fi
 	@if test -z "$(VEGACORE)" ; then echo "Please set VEGACORE" ; exit 1 ; fi
 	@rm -rf proto && mkdir proto
