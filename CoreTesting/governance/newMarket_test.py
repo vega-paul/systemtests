@@ -751,7 +751,7 @@ def test_GetAllProposals(grpc_stub_trd_data):
     gpe = Empty()
     resp = grpc_stub_trd_data.GetProposals(gpe)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
-    print(jsons)
+    print(jsons["data"])
     assert len(jsons["data"]) > 0
 
 
@@ -782,11 +782,11 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 @pytest.mark.parametrize(
     "param_req",
     [
-        conftest.proposalStateDict.get("Enacted")["Val"],
-        conftest.proposalStateDict.get("Open")["Val"],
-        conftest.proposalStateDict.get("Declined")["Val"],
-        conftest.proposalStateDict.get("Rejected")["Val"],
-        conftest.proposalStateDict.get("Passed")["Val"],
+        # conftest.proposalStateDict.get("Enacted")["Val"],
+        # conftest.proposalStateDict.get("Open")["Val"],
+        # conftest.proposalStateDict.get("Declined")["Val"],
+        conftest.proposalStateDict.get("Rejected")["Val"]
+        # conftest.proposalStateDict.get("Passed")["Val"],
     ],
     # gov.Proposal.State.FAILED],
     indirect=True,
@@ -799,6 +799,7 @@ def test_GetNewMarketProposals(grpc_stub_trd_data, param_req):
     req.select_in_state.value = param_req
     resp = grpc_stub_trd_data.GetNewMarketProposals(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
+    print (param_req)
     assert len(jsons["data"]) > 0
 
 
@@ -1116,9 +1117,10 @@ async def test_Vote_TopUpSmallDuringVote(
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
         lp_sells=liqProvDict.get("shape"),
-        lp_buys=liqProvDict.get("bshape"),
+        lp_buys=liqProvDict.get("bshape"),..
     )
     prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
+    assert prop_id is not None, "Proposal is None!"
     votersList = [
         ("pt_7", "Y"),
         ("pt_8", "Y"),
