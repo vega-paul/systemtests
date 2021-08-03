@@ -2,7 +2,7 @@
 """Client and server classes corresponding to protobuf-defined services."""
 import grpc
 
-from proto.vega.api import trading_pb2 as proto_dot_vega_dot_api_dot_trading__pb2
+from . import trading_pb2 as proto_dot_vega_dot_api_dot_trading__pb2
 
 
 class TradingServiceStub(object):

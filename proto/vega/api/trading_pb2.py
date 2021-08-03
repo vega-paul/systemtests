@@ -11,10 +11,10 @@ from google.protobuf import symbol_database as _symbol_database
 _sym_db = _symbol_database.Default()
 
 
-from proto.vega import vega_pb2 as proto_dot_vega_dot_vega__pb2
-from proto.vega import markets_pb2 as proto_dot_vega_dot_markets__pb2
-from proto.vega import governance_pb2 as proto_dot_vega_dot_governance__pb2
-from proto.vega import assets_pb2 as proto_dot_vega_dot_assets__pb2
+from .. import vega_pb2 as proto_dot_vega_dot_vega__pb2
+from .. import markets_pb2 as proto_dot_vega_dot_markets__pb2
+from .. import governance_pb2 as proto_dot_vega_dot_governance__pb2
+from .. import assets_pb2 as proto_dot_vega_dot_assets__pb2
 from proto.vega.events import events_pb2 as proto_dot_vega_dot_events_dot_events__pb2
 from proto.vega.oracles import spec_pb2 as proto_dot_vega_dot_oracles_dot_spec__pb2
 from proto.vega.oracles import data_pb2 as proto_dot_vega_dot_oracles_dot_data__pb2

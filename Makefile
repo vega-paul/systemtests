@@ -52,7 +52,7 @@ proto:
 		"$(PYTHON_GENERATED_DIR)/proto/vega/"*.py
 	@sed --in-place \
 		-e 's#^from proto.vega import#from .. import#' \
-		-e 's#^from proto.api import#from . import#' \
+		-e 's#^from proto.vega.api import#from . import#' \
 		"$(PYTHON_GENERATED_DIR)/proto/vega/api"/*.py
 	@echo -e 'from . import trading_pb2 as trading\nfrom . import trading_pb2_grpc as trading_grpc\n\n__all__ = ["trading", "trading_grpc"]' \
 		>"$(PYTHON_GENERATED_DIR)/proto/vega/api/__init__.py"
@@ -65,8 +65,8 @@ proto:
 	@echo -e 'from . import events_pb2 as events\nfrom . import events_pb2_grpc as events_grpc\n\n__all__ = ["events", "events_grpc"]' \
 	>"$(PYTHON_GENERATED_DIR)/proto/vega/events/__init__.py"
 	@touch "$(PYTHON_GENERATED_DIR)/__init__.py" "$(PYTHON_GENERATED_DIR)/proto/__init__.py"
-	@mv "$(PYTHON_GENERATED_DIR)/github/com/mwitkow/go_proto_validators/validator_pb2.py" "$(PYTHON_GENERATED_DIR)/proto/mwitkow_goprotovalidators_validator_pb2.py"
-	@mv "$(PYTHON_GENERATED_DIR)/github.com/mwitkow/go_proto_validators/validator_pb2_grpc.py" "$(PYTHON_GENERATED_DIR)/proto/mwitkow_goprotovalidators_validator_pb2_grpc.py"
+	@mv "$(PYTHON_GENERATED_DIR)/github/com/mwitkow/go_proto_validators/validator_pb2.py" "$(PYTHON_GENERATED_DIR)/proto/vega/mwitkow_goprotovalidators_validator_pb2.py"
+	@mv "$(PYTHON_GENERATED_DIR)/github.com/mwitkow/go_proto_validators/validator_pb2_grpc.py" "$(PYTHON_GENERATED_DIR)/proto/vega/mwitkow_goprotovalidators_validator_pb2_grpc.py"
 	@sed --in-place \
 		-e 's#^from github.com.mwitkow.go_proto_validators import validator_pb2 as#from . import mwitkow_goprotovalidators_validator_pb2 as#' \
 		"$(PYTHON_GENERATED_DIR)/proto/vega"/*.py

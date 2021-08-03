@@ -13,9 +13,9 @@ _sym_db = _symbol_database.Default()
 
 
 from . import mwitkow_goprotovalidators_validator_pb2 as github_dot_com_dot_mwitkow_dot_go__proto__validators_dot_validator__pb2
-from proto.vega import markets_pb2 as proto_dot_vega_dot_markets__pb2
-from proto.vega import vega_pb2 as proto_dot_vega_dot_vega__pb2
-from proto.vega import assets_pb2 as proto_dot_vega_dot_assets__pb2
+from . import markets_pb2 as proto_dot_vega_dot_markets__pb2
+from . import vega_pb2 as proto_dot_vega_dot_vega__pb2
+from . import assets_pb2 as proto_dot_vega_dot_assets__pb2
 from proto.vega.oracles import spec_pb2 as proto_dot_vega_dot_oracles_dot_spec__pb2
 
 
