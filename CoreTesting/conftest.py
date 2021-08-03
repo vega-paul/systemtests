@@ -14,14 +14,14 @@ from pytest_reportportal import RPLogger, RPLogHandler
 import asyncio
 import os
 
-from proto import (
+from proto.vega import (
     governance as gov,
     vega as vega_pb2,
     markets_pb2 as markets,
     oracles,
     events,
 )
-from proto.api import trading as trd, trading_grpc
+from proto.vega.api import trading as trd, trading_grpc
 
 pytest_plugins = (
     "CoreTesting.modules.orderMod.ordersMod",

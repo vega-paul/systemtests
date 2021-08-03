@@ -6,8 +6,8 @@ from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
 from CoreTesting import conftest, exceptionHandler
 import time
-from proto import events, vega_pb2
-from proto.api import trading as trd
+from proto.vega import events, vega_pb2
+from proto.vega.api import trading as trd
 
 
 @pytest.fixture(scope="module")

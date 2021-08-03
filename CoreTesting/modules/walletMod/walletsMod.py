@@ -12,8 +12,8 @@ from typing import Any, Dict, List
 from google.protobuf.json_format import MessageToJson
 from CoreTesting import conftest
 
-from proto import vega as vega_pb2
-from proto.api import trading as trd
+from proto.vega import vega as vega_pb2
+from proto.vega.api import trading as trd
 
 
 def random_metadata() -> List[Dict[str, str]]:
