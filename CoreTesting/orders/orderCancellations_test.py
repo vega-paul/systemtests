@@ -8,7 +8,7 @@ from google.protobuf.json_format import MessageToJson
 from concurrent.futures import ThreadPoolExecutor
 
 from CoreTesting import conftest
-from proto.api import trading as trd
+from proto.vega.api import trading as trd
 
 _executor = ThreadPoolExecutor(20)
 

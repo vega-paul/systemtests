@@ -1,7 +1,7 @@
 import pytest
 import csv
 from CoreTesting import conftest as coreConftest
-from proto import (
+from proto.vega import (
     vega as vega_pb2,
 )
 
