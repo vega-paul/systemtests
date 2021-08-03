@@ -5,10 +5,10 @@ option go_package = "code.vegaprotocol.io/protos/vega";
 
 import "github.com/mwitkow/go-proto-validators/validator.proto";
 
-import "proto/markets.proto";
-import "proto/vega.proto";
-import "proto/assets.proto";
-import "proto/oracles/spec.proto";
+import "proto/vega/markets.proto";
+import "proto/vega/vega.proto";
+import "proto/vega/assets.proto";
+import "proto/vega/oracles/spec.proto";
 
 // Future product configuration
 message FutureProduct {

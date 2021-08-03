@@ -3,14 +3,14 @@ syntax = "proto3";
 package vega.events.v1;
 option go_package = "code.vegaprotocol.io/protos/vega/events/v1";
 
-import "proto/markets.proto";
-import "proto/assets.proto";
-import "proto/governance.proto";
-import "proto/vega.proto";
-import "proto/oracles/spec.proto";
-import "proto/oracles/data.proto";
-import "proto/commands/commands.proto";
-import "proto/commands/validator_commands.proto";
+import "proto/vega/markets.proto";
+import "proto/vega/assets.proto";
+import "proto/vega/governance.proto";
+import "proto/vega/vega.proto";
+import "proto/vega/oracles/spec.proto";
+import "proto/vega/oracles/data.proto";
+import "proto/vega/commands/commands.proto";
+import "proto/vega/commands/validator_commands.proto";
 
 // MarketEvent - the common denominator for all market events
 // interface has a method to return a string for logging

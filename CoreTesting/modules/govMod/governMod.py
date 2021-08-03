@@ -7,18 +7,18 @@ import time
 import datetime
 import pytz
 
-from proto import (
+from proto.vega import (
     governance as gov,
     markets as mrkt,
     vega,
     assets,
     oracles,
 )
-from proto.commands import commands as cmd
+from proto.vega.commands import commands as cmd
 
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.json_format import MessageToDict
-from proto.api import trading as trd
+from proto.vega.api import trading as trd
 from CoreTesting import conftest, exceptionHandler
 from concurrent.futures import ThreadPoolExecutor
 
