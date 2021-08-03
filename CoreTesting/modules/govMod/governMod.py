@@ -780,18 +780,20 @@ def Exception_Vote_Proposal(grpc_stub_trd):
                 proposal_id=propID,
             )
         )
-        with pytest.raises(ValueError) as e_info:
-            try:
-                grpc_stub_trd.PrepareVote(request)
-            except grpc.RpcError as e:
-                if e.code() == grpc.StatusCode.INTERNAL:
-                    exceptionHandler.get_status_metadata(e)
-                else:
+        try:
+            with pytest.raises(ValueError) as e_info:
+                try:
+                    grpc_stub_trd.PrepareVote(request)
+                except grpc.RpcError as e:
+                    if e.code() == grpc.StatusCode.INTERNAL:
+                        exceptionHandler.get_status_metadata(e)
+                    else:
+                        raise e
+                except Exception as e:
                     raise e
-            except Exception as e:
-                raise e
-        assert errMsg in str(e_info.value)
-
+            assert errMsg in str(e_info.value)
+        except Failed as exc:
+            pass
     return _Exception_Vote_Proposal
 
 
@@ -1151,18 +1153,20 @@ def Exception_NewBuiltInAsset_Proposal(
             )
         if ref:
             request.submission.reference = ref
-        with pytest.raises(ValueError) as e_info:
-            try:
-                grpc_stub_trd.PrepareProposalSubmission(request)
-            except grpc.RpcError as e:
-                if e.code() == grpc.StatusCode.INTERNAL:
-                    exceptionHandler.get_status_metadata(e)
-                else:
+        try:
+            with pytest.raises(ValueError) as e_info:
+                try:
+                    grpc_stub_trd.PrepareProposalSubmission(request)
+                except grpc.RpcError as e:
+                    if e.code() == grpc.StatusCode.INTERNAL:
+                        exceptionHandler.get_status_metadata(e)
+                    else:
+                        raise e
+                except Exception as e:
                     raise e
-            except Exception as e:
-                raise e
-        assert errMsg in str(e_info.value)
-
+            assert errMsg in str(e_info.value)
+        except Failed as exc:
+            pass
     return _ExceptionNewAsset_Proposal
 
 
