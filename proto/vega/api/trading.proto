@@ -2,16 +2,16 @@ syntax = "proto3";
 
 option go_package = "code.vegaprotocol.io/protos/vega/api";
 
-import "proto/vega.proto";
-import "proto/markets.proto";
-import "proto/governance.proto";
-import "proto/assets.proto";
-import "proto/events/events.proto";
-import "proto/oracles/spec.proto";
-import "proto/oracles/data.proto";
-import "proto/commands/commands.proto";
-import "proto/commands/transaction.proto";
-import "proto/commands/validator_commands.proto";
+import "proto/vega/vega.proto";
+import "proto/vega/markets.proto";
+import "proto/vega/governance.proto";
+import "proto/vega/assets.proto";
+import "proto/vega/events/events.proto";
+import "proto/vega/oracles/spec.proto";
+import "proto/vega/oracles/data.proto";
+import "proto/vega/commands/commands.proto";
+import "proto/vega/commands/transaction.proto";
+import "proto/vega/commands/validator_commands.proto";
 
 package api.v1;
 
