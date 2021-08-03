@@ -73,6 +73,10 @@ check:
 		echo -e "\n\tError: missing vega core repo.\n\tPlease checkout vega core into ${VEGA_CORE_DIR}.\n"; \
 		exit 1; \
 	fi
+	@if [ ! -d "${PROTOS_DIR}" ]; then \
+		echo -e "\n\tError: missing protos repo.\n\tPlease checkout protos into ${PROTOS_DIR}.\n"; \
+		exit 1; \
+	fi
 	@if [ ! -d "${DEVOPS_DIR}" ]; then \
 		echo -e "\n\tError: missing devops-infra repo.\n\tPlease checkout devops-infra into ${DEVOPS_DIR}.\n"; \
 		exit 1; \
