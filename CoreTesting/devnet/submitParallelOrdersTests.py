@@ -2,7 +2,7 @@ import time
 import pytest
 import asyncio
 from CoreTesting import conftest
-from proto.api import trading as trd
+from proto.vega.api import trading as trd
 from concurrent.futures import ThreadPoolExecutor
 
 MarketID = "VHSRA2G5MDFKREFJ5TOAGHZBBDGCYS67"

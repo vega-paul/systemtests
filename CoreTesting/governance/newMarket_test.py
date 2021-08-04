@@ -13,8 +13,8 @@ from CoreTesting.modules.walletMod import walletsMod as Wallet
 from concurrent.futures import ThreadPoolExecutor
 
 from CoreTesting import conftest, exceptionHandler
-from proto.api import trading as trd
-from proto import events
+from proto.vega.api import trading as trd
+from proto.vega import events
 
 
 def pytest_configure():
@@ -1117,7 +1117,7 @@ async def test_Vote_TopUpSmallDuringVote(
         cmt_amnt=liqProvDict.get("commitment"),
         lpfee=liqProvDict.get("fee"),
         lp_sells=liqProvDict.get("shape"),
-        lp_buys=liqProvDict.get("bshape"),..
+        lp_buys=liqProvDict.get("bshape"),
     )
     prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
     assert prop_id is not None, "Proposal is None!"
@@ -2259,6 +2259,7 @@ async def test_HundredYesVoteProposal(
     assert GetVoteCountForProposalId(propId=propId, vote="no") == 0
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/3829")
 @pytest.mark.asyncio
 async def test_Vote_WithdrawAllDuringVote(
     grpc_stub_trd_data,
@@ -2394,7 +2395,7 @@ async def test_DeclineNoMajorityStake(
         GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Declined") is not None
     )
 
-
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/3829")
 @pytest.mark.asyncio
 async def test_WithdrawYesVoteFundsDuringVote(
     grpc_stub_trd_data,

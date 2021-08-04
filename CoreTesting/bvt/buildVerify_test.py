@@ -1,6 +1,6 @@
 from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest
-from proto.api import trading as trd
+from proto.vega.api import trading as trd
 import grpc
 import asyncio
 from google.protobuf.empty_pb2 import Empty

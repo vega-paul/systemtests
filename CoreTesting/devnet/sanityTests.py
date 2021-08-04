@@ -1,6 +1,6 @@
 import pytest
 from CoreTesting import conftest
-from proto.api import trading as trd
+from proto.vega.api import trading as trd
 from concurrent.futures import ThreadPoolExecutor
 import asyncio
 import time

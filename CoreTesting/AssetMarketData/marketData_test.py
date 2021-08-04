@@ -6,7 +6,7 @@ import asyncio
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 from CoreTesting import conftest, exceptionHandler
-from proto.api import trading as trd
+from proto.vega.api import trading as trd
 from concurrent.futures import ThreadPoolExecutor
 
 _executor = ThreadPoolExecutor(2)

@@ -29,7 +29,7 @@ __all__ = [
 
 
 def main():
-    p = "proto/"
+    p = "proto/vega"
     exclude_pb2 = [
         "mwitkow_goprotovalidators_validator_pb2.py",
     ]
