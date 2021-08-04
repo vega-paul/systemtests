@@ -7,10 +7,10 @@ SHELL := /usr/bin/env bash
 #       this limitation is caused by docker volume mapping
 WORK_DIR=$(shell cd "$(PWD)/../.." && pwd)
 
-SYSTEM_TETS_DIR="${WORK_DIR}/system-tests"
-VEGA_CORE_DIR="${WORK_DIR}/vega"
-PROTOS_DIR="${WORK_DIR}/protos"
-DEVOPS_DIR="${WORK_DIR}/devops-infra"
+SYSTEM_TETS_DIR ?= "${WORK_DIR}/system-tests"
+VEGA_CORE_DIR ?= "${WORK_DIR}/vega"
+PROTOS_DIR ?= "${WORK_DIR}/protos"
+DEVOPS_DIR ?= "${WORK_DIR}/devops-infra"
 
 UID=$(shell id -u)
 GID=$(shell id -g)
@@ -33,11 +33,10 @@ else
 endif
 
 # Jenkins
-EXECUTOR_NUMBER ?= "0"
+SYSTEM_TESTS_PORTBASE ?= 1000
+SYSTEM_TESTS_DOCKER_IMAGE_TAG ?= "local"
 
-DOCKERISED_VEGA_NAME ?= "system-tests-$(EXECUTOR_NUMBER)"
-SYSTEM_TESTS_ENV = "dockerised-vega-$(EXECUTOR_NUMBER)"
-DOCKERISED_VEGA_PORTBASE = $(shell expr $(EXECUTOR_NUMBER) \* 1000 + 1000 )
+DOCKERISED_VEGA_NAME ?= "st-$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
 
 .PHONY: default
 default: check
@@ -56,12 +55,11 @@ check:
 	@echo "CGO_ENABLED=${CGO_ENABLED}"
 	@echo "VALIDATOR_NODE_COUNT=${VALIDATOR_NODE_COUNT}"
 	@echo "NON_VALIDATOR_NODE_COUNT=${NON_VALIDATOR_NODE_COUNT}"
-	@echo "EXECUTOR_NUMBER=${EXECUTOR_NUMBER}"
 	@echo "DOCKERISED_VEGA_NAME=${DOCKERISED_VEGA_NAME}"
-	@echo "DOCKERISED_VEGA_PORTBASE=${DOCKERISED_VEGA_PORTBASE}"
+	@echo "SYSTEM_TESTS_PORTBASE=${SYSTEM_TESTS_PORTBASE}"
+	@echo "SYSTEM_TESTS_DOCKER_IMAGE_TAG=${SYSTEM_TESTS_DOCKER_IMAGE_TAG}"
 	@echo "TEST_FUNCTION=${TEST_FUNCTION}"
 	@echo "TEST_DIRECTORY=${TEST_DIRECTORY}"
-	@echo "SYSTEM_TESTS_ENV=${SYSTEM_TESTS_ENV}"
 	@echo "UID=${UID}"
 	@echo "GID=${GID}"
 
@@ -108,7 +106,7 @@ prepare-test-docker-image:
 	@echo "Build test docker image: Start"
 	@docker build \
 		-f "${SYSTEM_TETS_DIR}/docker/test.dockerfile" \
-		-t "system-tests:local" \
+		-t "system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
 		"${SYSTEM_TETS_DIR}"
 	@echo "Build test docker image: End"
 
@@ -143,7 +141,7 @@ build-vega-core-docker-image:
 	@find "${VEGA_CORE_DIR}/cmd" -maxdepth 1 -and -not -name cmd | sed -e "s#^${VEGA_CORE_DIR}/cmd/##" | while read -r app ; do \
 		cp -a "${VEGA_CORE_DIR}/cmd/$${app}/$${app}" ${VEGA_CORE_DIR}/docker/bin/ || exit 1 ; \
 	done
-	@docker build -t "docker.pkg.github.com/vegaprotocol/vega/vega:local" "${VEGA_CORE_DIR}/docker"
+	@docker build -t "docker.pkg.github.com/vegaprotocol/vega/vega:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" "${VEGA_CORE_DIR}/docker"
 	@echo "Build vega core docker image: End"
 
 
@@ -159,7 +157,7 @@ build-test-proto:
 		-v "${VEGA_CORE_DIR}:/workspace/vega" \
 		-v "${PROTOS_DIR}:/workspace/protos" \
 		-w "/workspace/system-tests" \
-		system-tests:local \
+		"system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
 			bash -c "make preproto && make proto"
 	@echo "Build test proto: End"
 
@@ -184,9 +182,9 @@ start-dockerised-vega:
 	@echo "non-validators count: ${NON_VALIDATOR_NODE_COUNT}"
 	@"${DEVOPS_DIR}/scripts/dockerisedvega.sh" \
 		--prefix "${DOCKERISED_VEGA_NAME}" \
-		--vega-version local \
+		--vega-version "${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
 		--genesis "${SYSTEM_TETS_DIR}/docker/zero-genesis.json" \
-		--portbase "${DOCKERISED_VEGA_PORTBASE}" \
+		--portbase "${SYSTEM_TESTS_PORTBASE}" \
 		--nonvalidators "${NON_VALIDATOR_NODE_COUNT}" \
 		--validators "${VALIDATOR_NODE_COUNT}" \
 		start
@@ -208,11 +206,11 @@ run-tests:
 	@docker run --rm -t \
 		-u "${UID}:${GID}" \
 		-e "PYTHONPATH=/workspace" \
-		-e "SYSTEM_TESTS_ENV=${SYSTEM_TESTS_ENV}" \
+		-e "SYSTEM_TESTS_PORTBASE=${SYSTEM_TESTS_PORTBASE}" \
 		-v "${SYSTEM_TETS_DIR}:/workspace" \
 		-w "/workspace" \
 		--network="host" \
-		system-tests:local \
+		"system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
 			pytest -v \
 				-n auto \
 				--instafail \
