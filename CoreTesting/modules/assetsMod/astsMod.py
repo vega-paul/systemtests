@@ -6,8 +6,8 @@ import time
 from CoreTesting import conftest
 from concurrent.futures import ThreadPoolExecutor as ThreadPool
 
-from proto.api import trading as trd
-from proto.commands import commands as cmd
+from proto.vega.api import trading as trd
+from proto.vega.commands import commands as cmd
 
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.json_format import MessageToDict

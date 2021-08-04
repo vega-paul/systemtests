@@ -4,7 +4,7 @@ import time
 import math
 from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest
-from proto import events
+from proto.vega import events
 
 _executor = ThreadPoolExecutor(2)
 traders = []

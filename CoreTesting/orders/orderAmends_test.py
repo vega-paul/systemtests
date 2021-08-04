@@ -5,9 +5,9 @@ from CoreTesting.modules.walletMod import walletsMod as Wallet
 import time
 import math
 import asyncio
-from proto.api import trading as trd
+from proto.vega.api import trading as trd
 from concurrent.futures import ThreadPoolExecutor
-from proto.commands import commands as cmd
+from proto.vega.commands import commands as cmd
 
 _executor = ThreadPoolExecutor(20)
 

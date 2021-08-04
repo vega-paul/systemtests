@@ -8,9 +8,9 @@ from google.protobuf.json_format import MessageToJson
 from google.protobuf.json_format import MessageToDict
 
 from CoreTesting import conftest, exceptionHandler
-from proto import vega_pb2 as vega
-from proto.api import trading as trd
-from proto.commands import commands as cmd
+from proto.vega import vega_pb2 as vega
+from proto.vega.api import trading as trd
+from proto.vega.commands import commands as cmd
 
 
 @pytest.fixture(scope="module")
