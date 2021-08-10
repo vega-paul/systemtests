@@ -34,7 +34,7 @@ pytest_plugins = (
 )
 
 _executor = ThreadPoolExecutor(20)
-max_wait = 200
+max_wait = 10
 
 
 @pytest.fixture(scope="module")
@@ -1228,18 +1228,18 @@ def EndAuction(Limit_Order_Submit, CheckMarketData, EBusCheckAuctionEnd):
     def _EndAuction(marketId, traders, bestBid=1, bestAsk=200000):
         Limit_Order_Submit(
             market=marketId,
-            size=1,
+            size=1000,
             price=bestBid,
             side="Buy",
-            trader=traders[0],
+            trader=traders[2],
             tforce="GTC",
         )
         Limit_Order_Submit(
             market=marketId,
-            size=1,
+            size=10,
             price=bestAsk,
             side="Sell",
-            trader=traders[1],
+            trader=traders[2],
             tforce="GTC",
         )
         time.sleep(2)

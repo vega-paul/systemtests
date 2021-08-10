@@ -17,7 +17,7 @@ from proto.vega.commands import commands as cmd
 def orders_subscribe_req(grpc_stub_trd_data):
     def _orders_subscribe_req(market, pubKey):
         orders_sub_req = trd.OrdersSubscribeRequest(market_id=market, party_id=pubKey)
-        ord_subs = grpc_stub_trd_data.OrdersSubscribe(orders_sub_req, timeout=20)
+        ord_subs = grpc_stub_trd_data.OrdersSubscribe(orders_sub_req, timeout=100)
         return ord_subs
 
     return _orders_subscribe_req
@@ -590,23 +590,24 @@ def CheckOrderOnStream(
         else:
             for i in range(0, len(ebusOrdList)):
                 if ebusOrdList[i].order.reference == ordRef:
-                    if OrderStreamCheck(
+                    chk_ord_match = OrderStreamCheck(
                         ebusOrdList[i].order,
                         market,
                         trader,
-                        status=None,
-                        tforce=None,
-                        ordtype=None,
-                        price=None,
-                        size=None,
-                        side=None,
-                        remaining=None,
-                        reason=None,
-                        expiresAt=None,
-                        amendVer=None,
-                        pegOrdRef=None,
-                        pegOrdOff=None,
-                    ):
+                        status,
+                        tforce,
+                        ordtype,
+                        price,
+                        size,
+                        side,
+                        remaining,
+                        reason,
+                        expiresAt,
+                        amendVer,
+                        pegOrdRef,
+                        pegOrdOff,
+                    )
+                    if chk_ord_match:
                         return ebusOrdList[i].order.id
             return None
         return None
@@ -620,18 +621,18 @@ def OrderStreamCheck():
         order,
         market,
         trader,
-        status=None,
-        tforce=None,
-        ordtype=None,
-        price=None,
-        size=None,
-        side=None,
-        remaining=None,
-        reason=None,
-        expiresAt=None,
-        amendVer=None,
-        pegOrdRef=None,
-        pegOrdOff=None,
+        status,
+        tforce,
+        ordtype,
+        price,
+        size,
+        side,
+        remaining,
+        reason,
+        expiresAt,
+        amendVer,
+        pegOrdRef,
+        pegOrdOff,
     ):
         if market:
             if market != order.market_id:
@@ -655,7 +656,7 @@ def OrderStreamCheck():
             if conftest.orderErrorDict.get(reason)["Val"] != order.reason:
                 return False
         if status:
-            if conftest.statusDict.get(status)["Name"] != order.status:
+            if conftest.statusDict.get(status)["Val"] != order.status:
                 return False
         if price:
             if price != order.price:
@@ -667,7 +668,7 @@ def OrderStreamCheck():
             if pegOrdOff != order.pegged_order.offset:
                 return False
         if pegOrdRef:
-            if pegOrdRef != conftest.peggOrdRef.get(pegOrdRef)["Val"]:
+            if conftest.peggOrdRef.get(pegOrdRef)["Val"] != order.pegged_order.reference:
                 return False
         if amendVer:
             if int(amendVer) != order.version:
