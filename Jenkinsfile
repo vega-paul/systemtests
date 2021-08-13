@@ -176,7 +176,7 @@ pipeline {
             parallel {
                 stage('Docker Pull') {
                     // Speed up execution by pulling already built image
-                    when { expression { env.VEGA_CORE_BRANCH == 'develop'} }
+                    when { expression { params.VEGA_CORE_BRANCH == 'develop'} }
                     environment {
                         DOCKER_IMAGE_NAME_DEVELOP = "docker.pkg.github.com/vegaprotocol/vega/vega:develop"
                     }
@@ -194,7 +194,7 @@ pipeline {
                 }
                 stage('Build Vega Core') {
                     // There is unlikely a docker image for this branch, so we need to compile and build it
-                    when { expression { env.VEGA_CORE_BRANCH != 'develop'} }
+                    when { expression { params.VEGA_CORE_BRANCH != 'develop'} }
                     options { retry(3) }
                     steps {
                         dir('system-tests/scripts') {
