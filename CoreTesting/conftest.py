@@ -789,7 +789,7 @@ busEventTypeDict = {
         "Val": events.events.BusEventType.BUS_EVENT_TYPE_VOTE,
         "Name": events.events.BusEventType.Name(events.events.BUS_EVENT_TYPE_VOTE),
     },
-    "TxError": {
+    "TxErrEvent": {
         "Val": events.events.BusEventType.BUS_EVENT_TYPE_TX_ERROR,
         "Name": events.events.BusEventType.Name(events.events.BUS_EVENT_TYPE_TX_ERROR),
     },
@@ -1140,7 +1140,7 @@ def mdepth_sub(marketId, grpc_stub_trd_data):
 
 @pytest.mark.asyncio
 async def events_bus_sub(
-    grpc_stub_trd_data, evts, marketId=None, trader=None, bsize=0, tmout=60
+    grpc_stub_trd_data, evts, marketId=None, trader=None, bsize=0, tmout=100
 ):
     send_queue = queue.SimpleQueue()
     try:
@@ -1245,3 +1245,16 @@ def EndAuction(Limit_Order_Submit, CheckMarketData, EBusCheckAuctionEnd):
         time.sleep(2)
 
     return _EndAuction
+
+
+@pytest.fixture(scope="module")
+def CancelAllOrders(GetOrdersByParty, Cancel_Order):
+    def _cancelAllOrders(traders, trader_id):
+        for t in range(9):
+            if trader_id and traders[t] != trader_id:
+                continue
+            t_orders = GetOrdersByParty(traders[t])
+            for i in range(0, len(t_orders["orders"])):
+                id = t_orders["orders"][i]["id"]
+                Cancel_Order(market=pytest.MrktID_Enacted, orderId=id, trader=traders[t])
+    return _cancelAllOrders

@@ -30,46 +30,11 @@ DESCRIPTOR = _descriptor.FileDescriptor(
   syntax='proto3',
   serialized_options=b'Z$code.vegaprotocol.io/protos/vega/api',
   create_key=_descriptor._internal_create_key,
-  serialized_pb=b'\n\x1cproto/vega/api/trading.proto\x12\x06\x61pi.v1\x1a\x15proto/vega/vega.proto\x1a\x18proto/vega/markets.proto\x1a\x1bproto/vega/governance.proto\x1a\x17proto/vega/assets.proto\x1a\x1eproto/vega/events/events.proto\x1a\x1dproto/vega/oracles/spec.proto\x1a\x1dproto/vega/oracles/data.proto\x1a\"proto/vega/commands/commands.proto\x1a%proto/vega/commands/transaction.proto\x1a,proto/vega/commands/validator_commands.proto\x1a\x36github.com/mwitkow/go-proto-validators/validator.proto\"k\n\x1aPropagateChainEventRequest\x12)\n\x03\x65vt\x18\x01 \x01(\x0b\x32\x1c.vega.commands.v1.ChainEvent\x12\x0f\n\x07pub_key\x18\x02 \x01(\t\x12\x11\n\tsignature\x18\x03 \x01(\x0c\".\n\x1bPropagateChainEventResponse\x12\x0f\n\x07success\x18\x01 \x01(\x08\"\xbd\x01\n\x18SubmitTransactionRequest\x12\x1e\n\x02tx\x18\x01 \x01(\x0b\x32\x12.vega.SignedBundle\x12\x33\n\x04type\x18\x02 \x01(\x0e\x32%.api.v1.SubmitTransactionRequest.Type\"L\n\x04Type\x12\x14\n\x10TYPE_UNSPECIFIED\x10\x00\x12\x0e\n\nTYPE_ASYNC\x10\x01\x12\r\n\tTYPE_SYNC\x10\x02\x12\x0f\n\x0bTYPE_COMMIT\x10\x03\",\n\x19SubmitTransactionResponse\x12\x0f\n\x07success\x18\x01 \x01(\x08\"\xcc\x01\n\x1aSubmitTransactionV2Request\x12)\n\x02tx\x18\x01 \x01(\x0b\x32\x1d.vega.commands.v1.Transaction\x12\x35\n\x04type\x18\x02 \x01(\x0e\x32\'.api.v1.SubmitTransactionV2Request.Type\"L\n\x04Type\x12\x14\n\x10TYPE_UNSPECIFIED\x10\x00\x12\x0e\n\nTYPE_ASYNC\x10\x01\x12\r\n\tTYPE_SYNC\x10\x02\x12\x0f\n\x0bTYPE_COMMIT\x10\x03\".\n\x1bSubmitTransactionV2Response\x12\x0f\n\x07success\x18\x01 \x01(\x08\"P\n\x16PrepareWithdrawRequest\x12\x36\n\x08withdraw\x18\x01 \x01(\x0b\x32$.vega.commands.v1.WithdrawSubmission\"\'\n\x17PrepareWithdrawResponse\x12\x0c\n\x04\x62lob\x18\x01 \x01(\x0c\"=\n\x1aPrepareSubmitOrderResponse\x12\x0c\n\x04\x62lob\x18\x01 \x01(\x0c\x12\x11\n\tsubmit_id\x18\x02 \x01(\t\"*\n\x1aPrepareCancelOrderResponse\x12\x0c\n\x04\x62lob\x18\x01 \x01(\x0c\")\n\x19PrepareAmendOrderResponse\x12\x0c\n\x04\x62lob\x18\x01 \x01(\x0c\"R\n\x19PrepareSubmitOrderRequest\x12\x35\n\nsubmission\x18\x01 \x01(\x0b\x32!.vega.commands.v1.OrderSubmission\"V\n\x19PrepareCancelOrderRequest\x12\x39\n\x0c\x63\x61ncellation\x18\x01 \x01(\x0b\x32#.vega.commands.v1.OrderCancellation\"O\n\x18PrepareAmendOrderRequest\x12\x33\n\tamendment\x18\x01 \x01(\x0b\x32 .vega.commands.v1.OrderAmendment\"\x0f\n\rAssetsRequest\"-\n\x0e\x41ssetsResponse\x12\x1b\n\x06\x61ssets\x18\x01 \x03(\x0b\x32\x0b.vega.Asset\"&\n\x10\x41ssetByIDRequest\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"/\n\x11\x41ssetByIDResponse\x12\x1a\n\x05\x61sset\x18\x01 \x01(\x0b\x32\x0b.vega.Asset\"7\n!GetNodeSignaturesAggregateRequest\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"Y\n\"GetNodeSignaturesAggregateResponse\x12\x33\n\nsignatures\x18\x01 \x03(\x0b\x32\x1f.vega.commands.v1.NodeSignature\"<\n\x15OptionalProposalState\x12#\n\x05value\x18\x01 \x01(\x0e\x32\x14.vega.Proposal.State\"M\n\x13GetProposalsRequest\x12\x36\n\x0fselect_in_state\x18\x01 \x01(\x0b\x32\x1d.api.v1.OptionalProposalState\":\n\x14GetProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"n\n\x1aGetProposalsByPartyRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x36\n\x0fselect_in_state\x18\x02 \x01(\x0b\x32\x1d.api.v1.OptionalProposalState\"A\n\x1bGetProposalsByPartyResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"2\n\x16GetVotesByPartyRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"4\n\x17GetVotesByPartyResponse\x12\x19\n\x05votes\x18\x01 \x03(\x0b\x32\n.vega.Vote\"V\n\x1cGetNewMarketProposalsRequest\x12\x36\n\x0fselect_in_state\x18\x01 \x01(\x0b\x32\x1d.api.v1.OptionalProposalState\"C\n\x1dGetNewMarketProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"t\n\x1fGetUpdateMarketProposalsRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x36\n\x0fselect_in_state\x18\x02 \x01(\x0b\x32\x1d.api.v1.OptionalProposalState\"F\n GetUpdateMarketProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"^\n$GetNetworkParametersProposalsRequest\x12\x36\n\x0fselect_in_state\x18\x01 \x01(\x0b\x32\x1d.api.v1.OptionalProposalState\"K\n%GetNetworkParametersProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"U\n\x1bGetNewAssetProposalsRequest\x12\x36\n\x0fselect_in_state\x18\x01 \x01(\x0b\x32\x1d.api.v1.OptionalProposalState\"B\n\x1cGetNewAssetProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"5\n\x16GetProposalByIDRequest\x12\x1b\n\x0bproposal_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"=\n\x17GetProposalByIDResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x01(\x0b\x32\x14.vega.GovernanceData\":\n\x1dGetProposalByReferenceRequest\x12\x19\n\treference\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"D\n\x1eGetProposalByReferenceResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x01(\x0b\x32\x14.vega.GovernanceData\"\x1a\n\x18ObserveGovernanceRequest\"?\n\x19ObserveGovernanceResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x01(\x0b\x32\x14.vega.GovernanceData\"8\n\x1cObservePartyProposalsRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"C\n\x1dObservePartyProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x01(\x0b\x32\x14.vega.GovernanceData\":\n\x1bObserveProposalVotesRequest\x12\x1b\n\x0bproposal_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"8\n\x1cObserveProposalVotesResponse\x12\x18\n\x04vote\x18\x01 \x01(\x0b\x32\n.vega.Vote\"4\n\x18ObservePartyVotesRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"5\n\x19ObservePartyVotesResponse\x12\x18\n\x04vote\x18\x01 \x01(\x0b\x32\n.vega.Vote\"K\n\x1cMarginLevelsSubscribeRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x11\n\tmarket_id\x18\x02 \x01(\t\"J\n\x1dMarginLevelsSubscribeResponse\x12)\n\rmargin_levels\x18\x01 \x01(\x0b\x32\x12.vega.MarginLevels\"B\n\x13MarginLevelsRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x11\n\tmarket_id\x18\x02 \x01(\t\"A\n\x14MarginLevelsResponse\x12)\n\rmargin_levels\x18\x01 \x03(\x0b\x32\x12.vega.MarginLevels\"0\n\x1bMarketsDataSubscribeRequest\x12\x11\n\tmarket_id\x18\x01 \x01(\t\"E\n\x1cMarketsDataSubscribeResponse\x12%\n\x0bmarket_data\x18\x01 \x01(\x0b\x32\x10.vega.MarketData\"2\n\x15MarketDataByIDRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"?\n\x16MarketDataByIDResponse\x12%\n\x0bmarket_data\x18\x01 \x01(\x0b\x32\x10.vega.MarketData\"\x14\n\x12MarketsDataRequest\"=\n\x13MarketsDataResponse\x12&\n\x0cmarkets_data\x18\x01 \x03(\x0b\x32\x10.vega.MarketData\"-\n\x10LastTradeRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"/\n\x11LastTradeResponse\x12\x1a\n\x05trade\x18\x01 \x01(\x0b\x32\x0b.vega.Trade\".\n\x11MarketByIDRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"2\n\x12MarketByIDResponse\x12\x1c\n\x06market\x18\x01 \x01(\x0b\x32\x0c.vega.Market\",\n\x10PartyByIDRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"/\n\x11PartyByIDResponse\x12\x1a\n\x05party\x18\x01 \x01(\x0b\x32\x0b.vega.Party\"\x10\n\x0ePartiesRequest\"/\n\x0fPartiesResponse\x12\x1c\n\x07parties\x18\x01 \x03(\x0b\x32\x0b.vega.Party\"c\n\x14TradesByPartyRequest\x12\x10\n\x08party_id\x18\x01 \x01(\t\x12\x11\n\tmarket_id\x18\x02 \x01(\t\x12&\n\npagination\x18\x03 \x01(\x0b\x32\x12.api.v1.Pagination\"4\n\x15TradesByPartyResponse\x12\x1b\n\x06trades\x18\x01 \x03(\x0b\x32\x0b.vega.Trade\"(\n\x14TradesByOrderRequest\x12\x10\n\x08order_id\x18\x01 \x01(\t\"4\n\x15TradesByOrderResponse\x12\x1b\n\x06trades\x18\x01 \x03(\x0b\x32\x0b.vega.Trade\"o\n\x18\x41\x63\x63ountsSubscribeRequest\x12\x11\n\tmarket_id\x18\x01 \x01(\t\x12\x10\n\x08party_id\x18\x02 \x01(\t\x12\r\n\x05\x61sset\x18\x03 \x01(\t\x12\x1f\n\x04type\x18\x04 \x01(\x0e\x32\x11.vega.AccountType\";\n\x19\x41\x63\x63ountsSubscribeResponse\x12\x1e\n\x07\x61\x63\x63ount\x18\x01 \x01(\x0b\x32\r.vega.Account\"=\n\x16OrdersSubscribeRequest\x12\x11\n\tmarket_id\x18\x01 \x01(\t\x12\x10\n\x08party_id\x18\x02 \x01(\t\"=\n\x16TradesSubscribeRequest\x12\x11\n\tmarket_id\x18\x01 \x01(\t\x12\x10\n\x08party_id\x18\x02 \x01(\t\"V\n\x17\x43\x61ndlesSubscribeRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12 \n\x08interval\x18\x02 \x01(\x0e\x32\x0e.vega.Interval\"8\n\x18\x43\x61ndlesSubscribeResponse\x12\x1c\n\x06\x63\x61ndle\x18\x01 \x01(\x0b\x32\x0c.vega.Candle\"8\n\x1bMarketDepthSubscribeRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"G\n\x1cMarketDepthSubscribeResponse\x12\'\n\x0cmarket_depth\x18\x01 \x01(\x0b\x32\x11.vega.MarketDepth\"?\n\"MarketDepthUpdatesSubscribeRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"N\n#MarketDepthUpdatesSubscribeResponse\x12\'\n\x06update\x18\x01 \x01(\x0b\x32\x17.vega.MarketDepthUpdate\"@\n\x19PositionsSubscribeRequest\x12\x10\n\x08party_id\x18\x01 \x01(\t\x12\x11\n\tmarket_id\x18\x02 \x01(\t\">\n\x1aPositionsSubscribeResponse\x12 \n\x08position\x18\x01 \x01(\x0b\x32\x0e.vega.Position\"Z\n\x15OrdersByMarketRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12&\n\npagination\x18\x02 \x01(\x0b\x32\x12.api.v1.Pagination\"5\n\x16OrdersByMarketResponse\x12\x1b\n\x06orders\x18\x01 \x03(\x0b\x32\x0b.vega.Order\"X\n\x14OrdersByPartyRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12&\n\npagination\x18\x02 \x01(\x0b\x32\x12.api.v1.Pagination\"4\n\x15OrdersByPartyResponse\x12\x1b\n\x06orders\x18\x01 \x03(\x0b\x32\x0b.vega.Order\"P\n\x19OrderByMarketAndIDRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x18\n\x08order_id\x18\x02 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"8\n\x1aOrderByMarketAndIDResponse\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\"4\n\x17OrderByReferenceRequest\x12\x19\n\treference\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"6\n\x18OrderByReferenceResponse\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\"\x10\n\x0eMarketsRequest\"0\n\x0fMarketsResponse\x12\x1d\n\x07markets\x18\x01 \x03(\x0b\x32\x0c.vega.Market\"n\n\x0e\x43\x61ndlesRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x1f\n\x0fsince_timestamp\x18\x02 \x01(\x03\x42\x06\xe2\xdf\x1f\x02\x10\x00\x12 \n\x08interval\x18\x03 \x01(\x0e\x32\x0e.vega.Interval\"0\n\x0f\x43\x61ndlesResponse\x12\x1d\n\x07\x63\x61ndles\x18\x01 \x03(\x0b\x32\x0c.vega.Candle\"B\n\x12MarketDepthRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x11\n\tmax_depth\x18\x02 \x01(\x04\"\xa1\x01\n\x13MarketDepthResponse\x12\x11\n\tmarket_id\x18\x01 \x01(\t\x12\x1d\n\x03\x62uy\x18\x02 \x03(\x0b\x32\x10.vega.PriceLevel\x12\x1e\n\x04sell\x18\x03 \x03(\x0b\x32\x10.vega.PriceLevel\x12\x1f\n\nlast_trade\x18\x04 \x01(\x0b\x32\x0b.vega.Trade\x12\x17\n\x0fsequence_number\x18\x05 \x01(\x04\"Z\n\x15TradesByMarketRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12&\n\npagination\x18\x02 \x01(\x0b\x32\x12.api.v1.Pagination\"5\n\x16TradesByMarketResponse\x12\x1b\n\x06trades\x18\x01 \x03(\x0b\x32\x0b.vega.Trade\"F\n\x17PositionsByPartyRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x11\n\tmarket_id\x18\x02 \x01(\t\"=\n\x18PositionsByPartyResponse\x12!\n\tpositions\x18\x01 \x03(\x0b\x32\x0e.vega.Position\"\x14\n\x12GetVegaTimeRequest\"(\n\x13GetVegaTimeResponse\x12\x11\n\ttimestamp\x18\x01 \x01(\x03\"=\n\nPagination\x12\x0c\n\x04skip\x18\x01 \x01(\x04\x12\r\n\x05limit\x18\x02 \x01(\x04\x12\x12\n\ndescending\x18\x03 \x01(\x08\"6\n\x17OrdersSubscribeResponse\x12\x1b\n\x06orders\x18\x01 \x03(\x0b\x32\x0b.vega.Order\"6\n\x17TradesSubscribeResponse\x12\x1b\n\x06trades\x18\x01 \x03(\x0b\x32\x0b.vega.Trade\"#\n!TransferResponsesSubscribeRequest\"N\n\"TransferResponsesSubscribeResponse\x12(\n\x08response\x18\x01 \x01(\x0b\x32\x16.vega.TransferResponse\"k\n\x14PartyAccountsRequest\x12\x10\n\x08party_id\x18\x01 \x01(\t\x12\x11\n\tmarket_id\x18\x02 \x01(\t\x12\x1f\n\x04type\x18\x03 \x01(\x0e\x32\x11.vega.AccountType\x12\r\n\x05\x61sset\x18\x04 \x01(\t\"8\n\x15PartyAccountsResponse\x12\x1f\n\x08\x61\x63\x63ounts\x18\x01 \x03(\x0b\x32\r.vega.Account\"9\n\x15MarketAccountsRequest\x12\x11\n\tmarket_id\x18\x01 \x01(\t\x12\r\n\x05\x61sset\x18\x02 \x01(\t\"9\n\x16MarketAccountsResponse\x12\x1f\n\x08\x61\x63\x63ounts\x18\x01 \x03(\x0b\x32\r.vega.Account\"1\n FeeInfrastructureAccountsRequest\x12\r\n\x05\x61sset\x18\x01 \x01(\t\"D\n!FeeInfrastructureAccountsResponse\x12\x1f\n\x08\x61\x63\x63ounts\x18\x01 \x03(\x0b\x32\r.vega.Account\"\\\n PrepareProposalSubmissionRequest\x12\x38\n\nsubmission\x18\x01 \x01(\x0b\x32$.vega.commands.v1.ProposalSubmission\"k\n!PrepareProposalSubmissionResponse\x12\x0c\n\x04\x62lob\x18\x01 \x01(\x0c\x12\x38\n\nsubmission\x18\x02 \x01(\x0b\x32$.vega.commands.v1.ProposalSubmission\"\\\n\x1cPrepareVoteSubmissionRequest\x12<\n\nsubmission\x18\x01 \x01(\x0b\x32 .vega.commands.v1.VoteSubmissionB\x06\xe2\xdf\x1f\x02 \x01\"c\n\x1dPrepareVoteSubmissionResponse\x12\x0c\n\x04\x62lob\x18\x01 \x01(\x0c\x12\x34\n\nsubmission\x18\x02 \x01(\x0b\x32 .vega.commands.v1.VoteSubmission\"n\n PrepareLiquidityProvisionRequest\x12J\n\nsubmission\x18\x01 \x01(\x0b\x32..vega.commands.v1.LiquidityProvisionSubmissionB\x06\xe2\xdf\x1f\x02 \x01\"1\n!PrepareLiquidityProvisionResponse\x12\x0c\n\x04\x62lob\x18\x01 \x01(\x0c\"=\n\x10OrderByIDRequest\x12\x18\n\x08order_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02 \x01\x12\x0f\n\x07version\x18\x02 \x01(\x04\"/\n\x11OrderByIDResponse\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\"\\\n\x18OrderVersionsByIDRequest\x12\x18\n\x08order_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02 \x01\x12&\n\npagination\x18\x02 \x01(\x0b\x32\x12.api.v1.Pagination\"8\n\x19OrderVersionsByIDResponse\x12\x1b\n\x06orders\x18\x01 \x03(\x0b\x32\x0b.vega.Order\"0\n\x12\x45stimateFeeRequest\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\"-\n\x13\x45stimateFeeResponse\x12\x16\n\x03\x66\x65\x65\x18\x02 \x01(\x0b\x32\t.vega.Fee\"3\n\x15\x45stimateMarginRequest\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\"C\n\x16\x45stimateMarginResponse\x12)\n\rmargin_levels\x18\x02 \x01(\x0b\x32\x12.vega.MarginLevels\"}\n\x16ObserveEventBusRequest\x12*\n\x04type\x18\x01 \x03(\x0e\x32\x1c.vega.events.v1.BusEventType\x12\x11\n\tmarket_id\x18\x02 \x01(\t\x12\x10\n\x08party_id\x18\x03 \x01(\t\x12\x12\n\nbatch_size\x18\x04 \x01(\x03\"C\n\x17ObserveEventBusResponse\x12(\n\x06\x65vents\x18\x01 \x03(\x0b\x32\x18.vega.events.v1.BusEvent\"\x13\n\x11StatisticsRequest\":\n\x12StatisticsResponse\x12$\n\nstatistics\x18\x01 \x01(\x0b\x32\x10.vega.Statistics\".\n\x12WithdrawalsRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"<\n\x13WithdrawalsResponse\x12%\n\x0bwithdrawals\x18\x01 \x03(\x0b\x32\x10.vega.Withdrawal\"\'\n\x11WithdrawalRequest\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\":\n\x12WithdrawalResponse\x12$\n\nwithdrawal\x18\x01 \x01(\x0b\x32\x10.vega.Withdrawal\"?\n\x1e\x45RC20WithdrawalApprovalRequest\x12\x1d\n\rwithdrawal_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"z\n\x1f\x45RC20WithdrawalApprovalResponse\x12\x14\n\x0c\x61sset_source\x18\x01 \x01(\t\x12\x0e\n\x06\x61mount\x18\x02 \x01(\t\x12\x0e\n\x06\x65xpiry\x18\x03 \x01(\x03\x12\r\n\x05nonce\x18\x04 \x01(\t\x12\x12\n\nsignatures\x18\x05 \x01(\t\"+\n\x0f\x44\x65positsRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"3\n\x10\x44\x65positsResponse\x12\x1f\n\x08\x64\x65posits\x18\x01 \x03(\x0b\x32\r.vega.Deposit\"$\n\x0e\x44\x65positRequest\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"1\n\x0f\x44\x65positResponse\x12\x1e\n\x07\x64\x65posit\x18\x01 \x01(\x0b\x32\r.vega.Deposit\"\x1a\n\x18NetworkParametersRequest\"O\n\x19NetworkParametersResponse\x12\x32\n\x12network_parameters\x18\x01 \x03(\x0b\x32\x16.vega.NetworkParameter\";\n\x1aLiquidityProvisionsRequest\x12\x0e\n\x06market\x18\x01 \x01(\t\x12\r\n\x05party\x18\x02 \x01(\t\"U\n\x1bLiquidityProvisionsResponse\x12\x36\n\x14liquidity_provisions\x18\x01 \x03(\x0b\x32\x18.vega.LiquidityProvision\"\'\n\x11OracleSpecRequest\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"A\n\x12OracleSpecResponse\x12+\n\x0boracle_spec\x18\x01 \x01(\x0b\x32\x16.oracles.v1.OracleSpec\"\x14\n\x12OracleSpecsRequest\"C\n\x13OracleSpecsResponse\x12,\n\x0coracle_specs\x18\x01 \x03(\x0b\x32\x16.oracles.v1.OracleSpec\"-\n\x17OracleDataBySpecRequest\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"G\n\x18OracleDataBySpecResponse\x12+\n\x0boracle_data\x18\x01 \x03(\x0b\x32\x16.oracles.v1.OracleData\"\x18\n\x16LastBlockHeightRequest\")\n\x17LastBlockHeightResponse\x12\x0e\n\x06height\x18\x01 \x01(\x04\x32\xdc\x07\n\x0eTradingService\x12[\n\x12PrepareSubmitOrder\x12!.api.v1.PrepareSubmitOrderRequest\x1a\".api.v1.PrepareSubmitOrderResponse\x12[\n\x12PrepareCancelOrder\x12!.api.v1.PrepareCancelOrderRequest\x1a\".api.v1.PrepareCancelOrderResponse\x12X\n\x11PrepareAmendOrder\x12 .api.v1.PrepareAmendOrderRequest\x1a!.api.v1.PrepareAmendOrderResponse\x12R\n\x0fPrepareWithdraw\x12\x1e.api.v1.PrepareWithdrawRequest\x1a\x1f.api.v1.PrepareWithdrawResponse\x12X\n\x11SubmitTransaction\x12 .api.v1.SubmitTransactionRequest\x1a!.api.v1.SubmitTransactionResponse\x12^\n\x13SubmitTransactionV2\x12\".api.v1.SubmitTransactionV2Request\x1a#.api.v1.SubmitTransactionV2Response\x12p\n\x19PrepareProposalSubmission\x12(.api.v1.PrepareProposalSubmissionRequest\x1a).api.v1.PrepareProposalSubmissionResponse\x12\x64\n\x15PrepareVoteSubmission\x12$.api.v1.PrepareVoteSubmissionRequest\x1a%.api.v1.PrepareVoteSubmissionResponse\x12^\n\x13PropagateChainEvent\x12\".api.v1.PropagateChainEventRequest\x1a#.api.v1.PropagateChainEventResponse\x12p\n\x19PrepareLiquidityProvision\x12(.api.v1.PrepareLiquidityProvisionRequest\x1a).api.v1.PrepareLiquidityProvisionResponse2\xaf+\n\x12TradingDataService\x12O\n\x0eMarketAccounts\x12\x1d.api.v1.MarketAccountsRequest\x1a\x1e.api.v1.MarketAccountsResponse\x12L\n\rPartyAccounts\x12\x1c.api.v1.PartyAccountsRequest\x1a\x1d.api.v1.PartyAccountsResponse\x12p\n\x19\x46\x65\x65InfrastructureAccounts\x12(.api.v1.FeeInfrastructureAccountsRequest\x1a).api.v1.FeeInfrastructureAccountsResponse\x12:\n\x07\x43\x61ndles\x12\x16.api.v1.CandlesRequest\x1a\x17.api.v1.CandlesResponse\x12O\n\x0eMarketDataByID\x12\x1d.api.v1.MarketDataByIDRequest\x1a\x1e.api.v1.MarketDataByIDResponse\x12\x46\n\x0bMarketsData\x12\x1a.api.v1.MarketsDataRequest\x1a\x1b.api.v1.MarketsDataResponse\x12\x43\n\nMarketByID\x12\x19.api.v1.MarketByIDRequest\x1a\x1a.api.v1.MarketByIDResponse\x12\x46\n\x0bMarketDepth\x12\x1a.api.v1.MarketDepthRequest\x1a\x1b.api.v1.MarketDepthResponse\x12:\n\x07Markets\x12\x16.api.v1.MarketsRequest\x1a\x17.api.v1.MarketsResponse\x12[\n\x12OrderByMarketAndID\x12!.api.v1.OrderByMarketAndIDRequest\x1a\".api.v1.OrderByMarketAndIDResponse\x12U\n\x10OrderByReference\x12\x1f.api.v1.OrderByReferenceRequest\x1a .api.v1.OrderByReferenceResponse\x12O\n\x0eOrdersByMarket\x12\x1d.api.v1.OrdersByMarketRequest\x1a\x1e.api.v1.OrdersByMarketResponse\x12L\n\rOrdersByParty\x12\x1c.api.v1.OrdersByPartyRequest\x1a\x1d.api.v1.OrdersByPartyResponse\x12@\n\tOrderByID\x12\x18.api.v1.OrderByIDRequest\x1a\x19.api.v1.OrderByIDResponse\x12X\n\x11OrderVersionsByID\x12 .api.v1.OrderVersionsByIDRequest\x1a!.api.v1.OrderVersionsByIDResponse\x12I\n\x0cMarginLevels\x12\x1b.api.v1.MarginLevelsRequest\x1a\x1c.api.v1.MarginLevelsResponse\x12:\n\x07Parties\x12\x16.api.v1.PartiesRequest\x1a\x17.api.v1.PartiesResponse\x12@\n\tPartyByID\x12\x18.api.v1.PartyByIDRequest\x1a\x19.api.v1.PartyByIDResponse\x12U\n\x10PositionsByParty\x12\x1f.api.v1.PositionsByPartyRequest\x1a .api.v1.PositionsByPartyResponse\x12@\n\tLastTrade\x12\x18.api.v1.LastTradeRequest\x1a\x19.api.v1.LastTradeResponse\x12O\n\x0eTradesByMarket\x12\x1d.api.v1.TradesByMarketRequest\x1a\x1e.api.v1.TradesByMarketResponse\x12L\n\rTradesByOrder\x12\x1c.api.v1.TradesByOrderRequest\x1a\x1d.api.v1.TradesByOrderResponse\x12L\n\rTradesByParty\x12\x1c.api.v1.TradesByPartyRequest\x1a\x1d.api.v1.TradesByPartyResponse\x12I\n\x0cGetProposals\x12\x1b.api.v1.GetProposalsRequest\x1a\x1c.api.v1.GetProposalsResponse\x12^\n\x13GetProposalsByParty\x12\".api.v1.GetProposalsByPartyRequest\x1a#.api.v1.GetProposalsByPartyResponse\x12R\n\x0fGetVotesByParty\x12\x1e.api.v1.GetVotesByPartyRequest\x1a\x1f.api.v1.GetVotesByPartyResponse\x12\x64\n\x15GetNewMarketProposals\x12$.api.v1.GetNewMarketProposalsRequest\x1a%.api.v1.GetNewMarketProposalsResponse\x12m\n\x18GetUpdateMarketProposals\x12\'.api.v1.GetUpdateMarketProposalsRequest\x1a(.api.v1.GetUpdateMarketProposalsResponse\x12|\n\x1dGetNetworkParametersProposals\x12,.api.v1.GetNetworkParametersProposalsRequest\x1a-.api.v1.GetNetworkParametersProposalsResponse\x12\x61\n\x14GetNewAssetProposals\x12#.api.v1.GetNewAssetProposalsRequest\x1a$.api.v1.GetNewAssetProposalsResponse\x12R\n\x0fGetProposalByID\x12\x1e.api.v1.GetProposalByIDRequest\x1a\x1f.api.v1.GetProposalByIDResponse\x12g\n\x16GetProposalByReference\x12%.api.v1.GetProposalByReferenceRequest\x1a&.api.v1.GetProposalByReferenceResponse\x12Z\n\x11ObserveGovernance\x12 .api.v1.ObserveGovernanceRequest\x1a!.api.v1.ObserveGovernanceResponse0\x01\x12\x66\n\x15ObservePartyProposals\x12$.api.v1.ObservePartyProposalsRequest\x1a%.api.v1.ObservePartyProposalsResponse0\x01\x12Z\n\x11ObservePartyVotes\x12 .api.v1.ObservePartyVotesRequest\x1a!.api.v1.ObservePartyVotesResponse0\x01\x12\x63\n\x14ObserveProposalVotes\x12#.api.v1.ObserveProposalVotesRequest\x1a$.api.v1.ObserveProposalVotesResponse0\x01\x12V\n\x0fObserveEventBus\x12\x1e.api.v1.ObserveEventBusRequest\x1a\x1f.api.v1.ObserveEventBusResponse(\x01\x30\x01\x12\x43\n\nStatistics\x12\x19.api.v1.StatisticsRequest\x1a\x1a.api.v1.StatisticsResponse\x12R\n\x0fLastBlockHeight\x12\x1e.api.v1.LastBlockHeightRequest\x1a\x1f.api.v1.LastBlockHeightResponse\x12\x46\n\x0bGetVegaTime\x12\x1a.api.v1.GetVegaTimeRequest\x1a\x1b.api.v1.GetVegaTimeResponse\x12Z\n\x11\x41\x63\x63ountsSubscribe\x12 .api.v1.AccountsSubscribeRequest\x1a!.api.v1.AccountsSubscribeResponse0\x01\x12W\n\x10\x43\x61ndlesSubscribe\x12\x1f.api.v1.CandlesSubscribeRequest\x1a .api.v1.CandlesSubscribeResponse0\x01\x12\x66\n\x15MarginLevelsSubscribe\x12$.api.v1.MarginLevelsSubscribeRequest\x1a%.api.v1.MarginLevelsSubscribeResponse0\x01\x12\x63\n\x14MarketDepthSubscribe\x12#.api.v1.MarketDepthSubscribeRequest\x1a$.api.v1.MarketDepthSubscribeResponse0\x01\x12x\n\x1bMarketDepthUpdatesSubscribe\x12*.api.v1.MarketDepthUpdatesSubscribeRequest\x1a+.api.v1.MarketDepthUpdatesSubscribeResponse0\x01\x12\x63\n\x14MarketsDataSubscribe\x12#.api.v1.MarketsDataSubscribeRequest\x1a$.api.v1.MarketsDataSubscribeResponse0\x01\x12T\n\x0fOrdersSubscribe\x12\x1e.api.v1.OrdersSubscribeRequest\x1a\x1f.api.v1.OrdersSubscribeResponse0\x01\x12]\n\x12PositionsSubscribe\x12!.api.v1.PositionsSubscribeRequest\x1a\".api.v1.PositionsSubscribeResponse0\x01\x12T\n\x0fTradesSubscribe\x12\x1e.api.v1.TradesSubscribeRequest\x1a\x1f.api.v1.TradesSubscribeResponse0\x01\x12u\n\x1aTransferResponsesSubscribe\x12).api.v1.TransferResponsesSubscribeRequest\x1a*.api.v1.TransferResponsesSubscribeResponse0\x01\x12s\n\x1aGetNodeSignaturesAggregate\x12).api.v1.GetNodeSignaturesAggregateRequest\x1a*.api.v1.GetNodeSignaturesAggregateResponse\x12@\n\tAssetByID\x12\x18.api.v1.AssetByIDRequest\x1a\x19.api.v1.AssetByIDResponse\x12\x37\n\x06\x41ssets\x12\x15.api.v1.AssetsRequest\x1a\x16.api.v1.AssetsResponse\x12\x46\n\x0b\x45stimateFee\x12\x1a.api.v1.EstimateFeeRequest\x1a\x1b.api.v1.EstimateFeeResponse\x12O\n\x0e\x45stimateMargin\x12\x1d.api.v1.EstimateMarginRequest\x1a\x1e.api.v1.EstimateMarginResponse\x12j\n\x17\x45RC20WithdrawalApproval\x12&.api.v1.ERC20WithdrawalApprovalRequest\x1a\'.api.v1.ERC20WithdrawalApprovalResponse\x12\x43\n\nWithdrawal\x12\x19.api.v1.WithdrawalRequest\x1a\x1a.api.v1.WithdrawalResponse\x12\x46\n\x0bWithdrawals\x12\x1a.api.v1.WithdrawalsRequest\x1a\x1b.api.v1.WithdrawalsResponse\x12:\n\x07\x44\x65posit\x12\x16.api.v1.DepositRequest\x1a\x17.api.v1.DepositResponse\x12=\n\x08\x44\x65posits\x12\x17.api.v1.DepositsRequest\x1a\x18.api.v1.DepositsResponse\x12X\n\x11NetworkParameters\x12 .api.v1.NetworkParametersRequest\x1a!.api.v1.NetworkParametersResponse\x12^\n\x13LiquidityProvisions\x12\".api.v1.LiquidityProvisionsRequest\x1a#.api.v1.LiquidityProvisionsResponse\x12\x43\n\nOracleSpec\x12\x19.api.v1.OracleSpecRequest\x1a\x1a.api.v1.OracleSpecResponse\x12\x46\n\x0bOracleSpecs\x12\x1a.api.v1.OracleSpecsRequest\x1a\x1b.api.v1.OracleSpecsResponse\x12U\n\x10OracleDataBySpec\x12\x1f.api.v1.OracleDataBySpecRequest\x1a .api.v1.OracleDataBySpecResponseB&Z$code.vegaprotocol.io/protos/vega/apib\x06proto3'
+  serialized_pb=b'\n\x1cproto/vega/api/trading.proto\x12\x06\x61pi.v1\x1a\x15proto/vega/vega.proto\x1a\x18proto/vega/markets.proto\x1a\x1bproto/vega/governance.proto\x1a\x17proto/vega/assets.proto\x1a\x1eproto/vega/events/events.proto\x1a\x1dproto/vega/oracles/spec.proto\x1a\x1dproto/vega/oracles/data.proto\x1a\"proto/vega/commands/commands.proto\x1a%proto/vega/commands/transaction.proto\x1a,proto/vega/commands/validator_commands.proto\x1a\x36github.com/mwitkow/go-proto-validators/validator.proto\"k\n\x1aPropagateChainEventRequest\x12)\n\x03\x65vt\x18\x01 \x01(\x0b\x32\x1c.vega.commands.v1.ChainEvent\x12\x0f\n\x07pub_key\x18\x02 \x01(\t\x12\x11\n\tsignature\x18\x03 \x01(\x0c\".\n\x1bPropagateChainEventResponse\x12\x0f\n\x07success\x18\x01 \x01(\x08\"\xcc\x01\n\x1aSubmitTransactionV2Request\x12)\n\x02tx\x18\x01 \x01(\x0b\x32\x1d.vega.commands.v1.Transaction\x12\x35\n\x04type\x18\x02 \x01(\x0e\x32\'.api.v1.SubmitTransactionV2Request.Type\"L\n\x04Type\x12\x14\n\x10TYPE_UNSPECIFIED\x10\x00\x12\x0e\n\nTYPE_ASYNC\x10\x01\x12\r\n\tTYPE_SYNC\x10\x02\x12\x0f\n\x0bTYPE_COMMIT\x10\x03\".\n\x1bSubmitTransactionV2Response\x12\x0f\n\x07success\x18\x01 \x01(\x08\"\x0f\n\rAssetsRequest\"-\n\x0e\x41ssetsResponse\x12\x1b\n\x06\x61ssets\x18\x01 \x03(\x0b\x32\x0b.vega.Asset\"&\n\x10\x41ssetByIDRequest\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"/\n\x11\x41ssetByIDResponse\x12\x1a\n\x05\x61sset\x18\x01 \x01(\x0b\x32\x0b.vega.Asset\"7\n!GetNodeSignaturesAggregateRequest\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"Y\n\"GetNodeSignaturesAggregateResponse\x12\x33\n\nsignatures\x18\x01 \x03(\x0b\x32\x1f.vega.commands.v1.NodeSignature\"<\n\x15OptionalProposalState\x12#\n\x05value\x18\x01 \x01(\x0e\x32\x14.vega.Proposal.State\"M\n\x13GetProposalsRequest\x12\x36\n\x0fselect_in_state\x18\x01 \x01(\x0b\x32\x1d.api.v1.OptionalProposalState\":\n\x14GetProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"n\n\x1aGetProposalsByPartyRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x36\n\x0fselect_in_state\x18\x02 \x01(\x0b\x32\x1d.api.v1.OptionalProposalState\"A\n\x1bGetProposalsByPartyResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"2\n\x16GetVotesByPartyRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"4\n\x17GetVotesByPartyResponse\x12\x19\n\x05votes\x18\x01 \x03(\x0b\x32\n.vega.Vote\"V\n\x1cGetNewMarketProposalsRequest\x12\x36\n\x0fselect_in_state\x18\x01 \x01(\x0b\x32\x1d.api.v1.OptionalProposalState\"C\n\x1dGetNewMarketProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"t\n\x1fGetUpdateMarketProposalsRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x36\n\x0fselect_in_state\x18\x02 \x01(\x0b\x32\x1d.api.v1.OptionalProposalState\"F\n GetUpdateMarketProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"^\n$GetNetworkParametersProposalsRequest\x12\x36\n\x0fselect_in_state\x18\x01 \x01(\x0b\x32\x1d.api.v1.OptionalProposalState\"K\n%GetNetworkParametersProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"U\n\x1bGetNewAssetProposalsRequest\x12\x36\n\x0fselect_in_state\x18\x01 \x01(\x0b\x32\x1d.api.v1.OptionalProposalState\"B\n\x1cGetNewAssetProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x14.vega.GovernanceData\"5\n\x16GetProposalByIDRequest\x12\x1b\n\x0bproposal_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"=\n\x17GetProposalByIDResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x01(\x0b\x32\x14.vega.GovernanceData\":\n\x1dGetProposalByReferenceRequest\x12\x19\n\treference\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"D\n\x1eGetProposalByReferenceResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x01(\x0b\x32\x14.vega.GovernanceData\"\x1a\n\x18ObserveGovernanceRequest\"?\n\x19ObserveGovernanceResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x01(\x0b\x32\x14.vega.GovernanceData\"8\n\x1cObservePartyProposalsRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"C\n\x1dObservePartyProposalsResponse\x12\"\n\x04\x64\x61ta\x18\x01 \x01(\x0b\x32\x14.vega.GovernanceData\":\n\x1bObserveProposalVotesRequest\x12\x1b\n\x0bproposal_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"8\n\x1cObserveProposalVotesResponse\x12\x18\n\x04vote\x18\x01 \x01(\x0b\x32\n.vega.Vote\"4\n\x18ObservePartyVotesRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"5\n\x19ObservePartyVotesResponse\x12\x18\n\x04vote\x18\x01 \x01(\x0b\x32\n.vega.Vote\"K\n\x1cMarginLevelsSubscribeRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x11\n\tmarket_id\x18\x02 \x01(\t\"J\n\x1dMarginLevelsSubscribeResponse\x12)\n\rmargin_levels\x18\x01 \x01(\x0b\x32\x12.vega.MarginLevels\"B\n\x13MarginLevelsRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x11\n\tmarket_id\x18\x02 \x01(\t\"A\n\x14MarginLevelsResponse\x12)\n\rmargin_levels\x18\x01 \x03(\x0b\x32\x12.vega.MarginLevels\"0\n\x1bMarketsDataSubscribeRequest\x12\x11\n\tmarket_id\x18\x01 \x01(\t\"E\n\x1cMarketsDataSubscribeResponse\x12%\n\x0bmarket_data\x18\x01 \x01(\x0b\x32\x10.vega.MarketData\"2\n\x15MarketDataByIDRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"?\n\x16MarketDataByIDResponse\x12%\n\x0bmarket_data\x18\x01 \x01(\x0b\x32\x10.vega.MarketData\"\x14\n\x12MarketsDataRequest\"=\n\x13MarketsDataResponse\x12&\n\x0cmarkets_data\x18\x01 \x03(\x0b\x32\x10.vega.MarketData\"-\n\x10LastTradeRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"/\n\x11LastTradeResponse\x12\x1a\n\x05trade\x18\x01 \x01(\x0b\x32\x0b.vega.Trade\".\n\x11MarketByIDRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"2\n\x12MarketByIDResponse\x12\x1c\n\x06market\x18\x01 \x01(\x0b\x32\x0c.vega.Market\",\n\x10PartyByIDRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"/\n\x11PartyByIDResponse\x12\x1a\n\x05party\x18\x01 \x01(\x0b\x32\x0b.vega.Party\"\x10\n\x0ePartiesRequest\"/\n\x0fPartiesResponse\x12\x1c\n\x07parties\x18\x01 \x03(\x0b\x32\x0b.vega.Party\"c\n\x14TradesByPartyRequest\x12\x10\n\x08party_id\x18\x01 \x01(\t\x12\x11\n\tmarket_id\x18\x02 \x01(\t\x12&\n\npagination\x18\x03 \x01(\x0b\x32\x12.api.v1.Pagination\"4\n\x15TradesByPartyResponse\x12\x1b\n\x06trades\x18\x01 \x03(\x0b\x32\x0b.vega.Trade\"(\n\x14TradesByOrderRequest\x12\x10\n\x08order_id\x18\x01 \x01(\t\"4\n\x15TradesByOrderResponse\x12\x1b\n\x06trades\x18\x01 \x03(\x0b\x32\x0b.vega.Trade\"o\n\x18\x41\x63\x63ountsSubscribeRequest\x12\x11\n\tmarket_id\x18\x01 \x01(\t\x12\x10\n\x08party_id\x18\x02 \x01(\t\x12\r\n\x05\x61sset\x18\x03 \x01(\t\x12\x1f\n\x04type\x18\x04 \x01(\x0e\x32\x11.vega.AccountType\";\n\x19\x41\x63\x63ountsSubscribeResponse\x12\x1e\n\x07\x61\x63\x63ount\x18\x01 \x01(\x0b\x32\r.vega.Account\"=\n\x16OrdersSubscribeRequest\x12\x11\n\tmarket_id\x18\x01 \x01(\t\x12\x10\n\x08party_id\x18\x02 \x01(\t\"=\n\x16TradesSubscribeRequest\x12\x11\n\tmarket_id\x18\x01 \x01(\t\x12\x10\n\x08party_id\x18\x02 \x01(\t\"V\n\x17\x43\x61ndlesSubscribeRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12 \n\x08interval\x18\x02 \x01(\x0e\x32\x0e.vega.Interval\"8\n\x18\x43\x61ndlesSubscribeResponse\x12\x1c\n\x06\x63\x61ndle\x18\x01 \x01(\x0b\x32\x0c.vega.Candle\"8\n\x1bMarketDepthSubscribeRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"G\n\x1cMarketDepthSubscribeResponse\x12\'\n\x0cmarket_depth\x18\x01 \x01(\x0b\x32\x11.vega.MarketDepth\"?\n\"MarketDepthUpdatesSubscribeRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"N\n#MarketDepthUpdatesSubscribeResponse\x12\'\n\x06update\x18\x01 \x01(\x0b\x32\x17.vega.MarketDepthUpdate\"@\n\x19PositionsSubscribeRequest\x12\x10\n\x08party_id\x18\x01 \x01(\t\x12\x11\n\tmarket_id\x18\x02 \x01(\t\">\n\x1aPositionsSubscribeResponse\x12 \n\x08position\x18\x01 \x01(\x0b\x32\x0e.vega.Position\"Z\n\x15OrdersByMarketRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12&\n\npagination\x18\x02 \x01(\x0b\x32\x12.api.v1.Pagination\"5\n\x16OrdersByMarketResponse\x12\x1b\n\x06orders\x18\x01 \x03(\x0b\x32\x0b.vega.Order\"X\n\x14OrdersByPartyRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12&\n\npagination\x18\x02 \x01(\x0b\x32\x12.api.v1.Pagination\"4\n\x15OrdersByPartyResponse\x12\x1b\n\x06orders\x18\x01 \x03(\x0b\x32\x0b.vega.Order\"P\n\x19OrderByMarketAndIDRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x18\n\x08order_id\x18\x02 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"8\n\x1aOrderByMarketAndIDResponse\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\"4\n\x17OrderByReferenceRequest\x12\x19\n\treference\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"6\n\x18OrderByReferenceResponse\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\"\x10\n\x0eMarketsRequest\"0\n\x0fMarketsResponse\x12\x1d\n\x07markets\x18\x01 \x03(\x0b\x32\x0c.vega.Market\"n\n\x0e\x43\x61ndlesRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x1f\n\x0fsince_timestamp\x18\x02 \x01(\x03\x42\x06\xe2\xdf\x1f\x02\x10\x00\x12 \n\x08interval\x18\x03 \x01(\x0e\x32\x0e.vega.Interval\"0\n\x0f\x43\x61ndlesResponse\x12\x1d\n\x07\x63\x61ndles\x18\x01 \x03(\x0b\x32\x0c.vega.Candle\"B\n\x12MarketDepthRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x11\n\tmax_depth\x18\x02 \x01(\x04\"\xa1\x01\n\x13MarketDepthResponse\x12\x11\n\tmarket_id\x18\x01 \x01(\t\x12\x1d\n\x03\x62uy\x18\x02 \x03(\x0b\x32\x10.vega.PriceLevel\x12\x1e\n\x04sell\x18\x03 \x03(\x0b\x32\x10.vega.PriceLevel\x12\x1f\n\nlast_trade\x18\x04 \x01(\x0b\x32\x0b.vega.Trade\x12\x17\n\x0fsequence_number\x18\x05 \x01(\x04\"Z\n\x15TradesByMarketRequest\x12\x19\n\tmarket_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12&\n\npagination\x18\x02 \x01(\x0b\x32\x12.api.v1.Pagination\"5\n\x16TradesByMarketResponse\x12\x1b\n\x06trades\x18\x01 \x03(\x0b\x32\x0b.vega.Trade\"F\n\x17PositionsByPartyRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x11\n\tmarket_id\x18\x02 \x01(\t\"=\n\x18PositionsByPartyResponse\x12!\n\tpositions\x18\x01 \x03(\x0b\x32\x0e.vega.Position\"\x14\n\x12GetVegaTimeRequest\"(\n\x13GetVegaTimeResponse\x12\x11\n\ttimestamp\x18\x01 \x01(\x03\"=\n\nPagination\x12\x0c\n\x04skip\x18\x01 \x01(\x04\x12\r\n\x05limit\x18\x02 \x01(\x04\x12\x12\n\ndescending\x18\x03 \x01(\x08\"6\n\x17OrdersSubscribeResponse\x12\x1b\n\x06orders\x18\x01 \x03(\x0b\x32\x0b.vega.Order\"6\n\x17TradesSubscribeResponse\x12\x1b\n\x06trades\x18\x01 \x03(\x0b\x32\x0b.vega.Trade\"#\n!TransferResponsesSubscribeRequest\"N\n\"TransferResponsesSubscribeResponse\x12(\n\x08response\x18\x01 \x01(\x0b\x32\x16.vega.TransferResponse\"k\n\x14PartyAccountsRequest\x12\x10\n\x08party_id\x18\x01 \x01(\t\x12\x11\n\tmarket_id\x18\x02 \x01(\t\x12\x1f\n\x04type\x18\x03 \x01(\x0e\x32\x11.vega.AccountType\x12\r\n\x05\x61sset\x18\x04 \x01(\t\"8\n\x15PartyAccountsResponse\x12\x1f\n\x08\x61\x63\x63ounts\x18\x01 \x03(\x0b\x32\r.vega.Account\"9\n\x15MarketAccountsRequest\x12\x11\n\tmarket_id\x18\x01 \x01(\t\x12\r\n\x05\x61sset\x18\x02 \x01(\t\"9\n\x16MarketAccountsResponse\x12\x1f\n\x08\x61\x63\x63ounts\x18\x01 \x03(\x0b\x32\r.vega.Account\"1\n FeeInfrastructureAccountsRequest\x12\r\n\x05\x61sset\x18\x01 \x01(\t\"D\n!FeeInfrastructureAccountsResponse\x12\x1f\n\x08\x61\x63\x63ounts\x18\x01 \x03(\x0b\x32\r.vega.Account\"=\n\x10OrderByIDRequest\x12\x18\n\x08order_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02 \x01\x12\x0f\n\x07version\x18\x02 \x01(\x04\"/\n\x11OrderByIDResponse\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\"\\\n\x18OrderVersionsByIDRequest\x12\x18\n\x08order_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02 \x01\x12&\n\npagination\x18\x02 \x01(\x0b\x32\x12.api.v1.Pagination\"8\n\x19OrderVersionsByIDResponse\x12\x1b\n\x06orders\x18\x01 \x03(\x0b\x32\x0b.vega.Order\"0\n\x12\x45stimateFeeRequest\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\"-\n\x13\x45stimateFeeResponse\x12\x16\n\x03\x66\x65\x65\x18\x02 \x01(\x0b\x32\t.vega.Fee\"3\n\x15\x45stimateMarginRequest\x12\x1a\n\x05order\x18\x01 \x01(\x0b\x32\x0b.vega.Order\"C\n\x16\x45stimateMarginResponse\x12)\n\rmargin_levels\x18\x02 \x01(\x0b\x32\x12.vega.MarginLevels\"}\n\x16ObserveEventBusRequest\x12*\n\x04type\x18\x01 \x03(\x0e\x32\x1c.vega.events.v1.BusEventType\x12\x11\n\tmarket_id\x18\x02 \x01(\t\x12\x10\n\x08party_id\x18\x03 \x01(\t\x12\x12\n\nbatch_size\x18\x04 \x01(\x03\"C\n\x17ObserveEventBusResponse\x12(\n\x06\x65vents\x18\x01 \x03(\x0b\x32\x18.vega.events.v1.BusEvent\"\x13\n\x11StatisticsRequest\":\n\x12StatisticsResponse\x12$\n\nstatistics\x18\x01 \x01(\x0b\x32\x10.vega.Statistics\".\n\x12WithdrawalsRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"<\n\x13WithdrawalsResponse\x12%\n\x0bwithdrawals\x18\x01 \x03(\x0b\x32\x10.vega.Withdrawal\"\'\n\x11WithdrawalRequest\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\":\n\x12WithdrawalResponse\x12$\n\nwithdrawal\x18\x01 \x01(\x0b\x32\x10.vega.Withdrawal\"?\n\x1e\x45RC20WithdrawalApprovalRequest\x12\x1d\n\rwithdrawal_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"z\n\x1f\x45RC20WithdrawalApprovalResponse\x12\x14\n\x0c\x61sset_source\x18\x01 \x01(\t\x12\x0e\n\x06\x61mount\x18\x02 \x01(\t\x12\x0e\n\x06\x65xpiry\x18\x03 \x01(\x03\x12\r\n\x05nonce\x18\x04 \x01(\t\x12\x12\n\nsignatures\x18\x05 \x01(\t\"+\n\x0f\x44\x65positsRequest\x12\x18\n\x08party_id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"3\n\x10\x44\x65positsResponse\x12\x1f\n\x08\x64\x65posits\x18\x01 \x03(\x0b\x32\r.vega.Deposit\"$\n\x0e\x44\x65positRequest\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"1\n\x0f\x44\x65positResponse\x12\x1e\n\x07\x64\x65posit\x18\x01 \x01(\x0b\x32\r.vega.Deposit\"\x1a\n\x18NetworkParametersRequest\"O\n\x19NetworkParametersResponse\x12\x32\n\x12network_parameters\x18\x01 \x03(\x0b\x32\x16.vega.NetworkParameter\";\n\x1aLiquidityProvisionsRequest\x12\x0e\n\x06market\x18\x01 \x01(\t\x12\r\n\x05party\x18\x02 \x01(\t\"U\n\x1bLiquidityProvisionsResponse\x12\x36\n\x14liquidity_provisions\x18\x01 \x03(\x0b\x32\x18.vega.LiquidityProvision\"\'\n\x11OracleSpecRequest\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"A\n\x12OracleSpecResponse\x12+\n\x0boracle_spec\x18\x01 \x01(\x0b\x32\x16.oracles.v1.OracleSpec\"\x14\n\x12OracleSpecsRequest\"C\n\x13OracleSpecsResponse\x12,\n\x0coracle_specs\x18\x01 \x03(\x0b\x32\x16.oracles.v1.OracleSpec\"-\n\x17OracleDataBySpecRequest\x12\x12\n\x02id\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"G\n\x18OracleDataBySpecResponse\x12+\n\x0boracle_data\x18\x01 \x03(\x0b\x32\x16.oracles.v1.OracleData\"\x18\n\x16LastBlockHeightRequest\")\n\x17LastBlockHeightResponse\x12\x0e\n\x06height\x18\x01 \x01(\x04\x32\xd0\x01\n\x0eTradingService\x12^\n\x13SubmitTransactionV2\x12\".api.v1.SubmitTransactionV2Request\x1a#.api.v1.SubmitTransactionV2Response\x12^\n\x13PropagateChainEvent\x12\".api.v1.PropagateChainEventRequest\x1a#.api.v1.PropagateChainEventResponse2\xaf+\n\x12TradingDataService\x12O\n\x0eMarketAccounts\x12\x1d.api.v1.MarketAccountsRequest\x1a\x1e.api.v1.MarketAccountsResponse\x12L\n\rPartyAccounts\x12\x1c.api.v1.PartyAccountsRequest\x1a\x1d.api.v1.PartyAccountsResponse\x12p\n\x19\x46\x65\x65InfrastructureAccounts\x12(.api.v1.FeeInfrastructureAccountsRequest\x1a).api.v1.FeeInfrastructureAccountsResponse\x12:\n\x07\x43\x61ndles\x12\x16.api.v1.CandlesRequest\x1a\x17.api.v1.CandlesResponse\x12O\n\x0eMarketDataByID\x12\x1d.api.v1.MarketDataByIDRequest\x1a\x1e.api.v1.MarketDataByIDResponse\x12\x46\n\x0bMarketsData\x12\x1a.api.v1.MarketsDataRequest\x1a\x1b.api.v1.MarketsDataResponse\x12\x43\n\nMarketByID\x12\x19.api.v1.MarketByIDRequest\x1a\x1a.api.v1.MarketByIDResponse\x12\x46\n\x0bMarketDepth\x12\x1a.api.v1.MarketDepthRequest\x1a\x1b.api.v1.MarketDepthResponse\x12:\n\x07Markets\x12\x16.api.v1.MarketsRequest\x1a\x17.api.v1.MarketsResponse\x12[\n\x12OrderByMarketAndID\x12!.api.v1.OrderByMarketAndIDRequest\x1a\".api.v1.OrderByMarketAndIDResponse\x12U\n\x10OrderByReference\x12\x1f.api.v1.OrderByReferenceRequest\x1a .api.v1.OrderByReferenceResponse\x12O\n\x0eOrdersByMarket\x12\x1d.api.v1.OrdersByMarketRequest\x1a\x1e.api.v1.OrdersByMarketResponse\x12L\n\rOrdersByParty\x12\x1c.api.v1.OrdersByPartyRequest\x1a\x1d.api.v1.OrdersByPartyResponse\x12@\n\tOrderByID\x12\x18.api.v1.OrderByIDRequest\x1a\x19.api.v1.OrderByIDResponse\x12X\n\x11OrderVersionsByID\x12 .api.v1.OrderVersionsByIDRequest\x1a!.api.v1.OrderVersionsByIDResponse\x12I\n\x0cMarginLevels\x12\x1b.api.v1.MarginLevelsRequest\x1a\x1c.api.v1.MarginLevelsResponse\x12:\n\x07Parties\x12\x16.api.v1.PartiesRequest\x1a\x17.api.v1.PartiesResponse\x12@\n\tPartyByID\x12\x18.api.v1.PartyByIDRequest\x1a\x19.api.v1.PartyByIDResponse\x12U\n\x10PositionsByParty\x12\x1f.api.v1.PositionsByPartyRequest\x1a .api.v1.PositionsByPartyResponse\x12@\n\tLastTrade\x12\x18.api.v1.LastTradeRequest\x1a\x19.api.v1.LastTradeResponse\x12O\n\x0eTradesByMarket\x12\x1d.api.v1.TradesByMarketRequest\x1a\x1e.api.v1.TradesByMarketResponse\x12L\n\rTradesByOrder\x12\x1c.api.v1.TradesByOrderRequest\x1a\x1d.api.v1.TradesByOrderResponse\x12L\n\rTradesByParty\x12\x1c.api.v1.TradesByPartyRequest\x1a\x1d.api.v1.TradesByPartyResponse\x12I\n\x0cGetProposals\x12\x1b.api.v1.GetProposalsRequest\x1a\x1c.api.v1.GetProposalsResponse\x12^\n\x13GetProposalsByParty\x12\".api.v1.GetProposalsByPartyRequest\x1a#.api.v1.GetProposalsByPartyResponse\x12R\n\x0fGetVotesByParty\x12\x1e.api.v1.GetVotesByPartyRequest\x1a\x1f.api.v1.GetVotesByPartyResponse\x12\x64\n\x15GetNewMarketProposals\x12$.api.v1.GetNewMarketProposalsRequest\x1a%.api.v1.GetNewMarketProposalsResponse\x12m\n\x18GetUpdateMarketProposals\x12\'.api.v1.GetUpdateMarketProposalsRequest\x1a(.api.v1.GetUpdateMarketProposalsResponse\x12|\n\x1dGetNetworkParametersProposals\x12,.api.v1.GetNetworkParametersProposalsRequest\x1a-.api.v1.GetNetworkParametersProposalsResponse\x12\x61\n\x14GetNewAssetProposals\x12#.api.v1.GetNewAssetProposalsRequest\x1a$.api.v1.GetNewAssetProposalsResponse\x12R\n\x0fGetProposalByID\x12\x1e.api.v1.GetProposalByIDRequest\x1a\x1f.api.v1.GetProposalByIDResponse\x12g\n\x16GetProposalByReference\x12%.api.v1.GetProposalByReferenceRequest\x1a&.api.v1.GetProposalByReferenceResponse\x12Z\n\x11ObserveGovernance\x12 .api.v1.ObserveGovernanceRequest\x1a!.api.v1.ObserveGovernanceResponse0\x01\x12\x66\n\x15ObservePartyProposals\x12$.api.v1.ObservePartyProposalsRequest\x1a%.api.v1.ObservePartyProposalsResponse0\x01\x12Z\n\x11ObservePartyVotes\x12 .api.v1.ObservePartyVotesRequest\x1a!.api.v1.ObservePartyVotesResponse0\x01\x12\x63\n\x14ObserveProposalVotes\x12#.api.v1.ObserveProposalVotesRequest\x1a$.api.v1.ObserveProposalVotesResponse0\x01\x12V\n\x0fObserveEventBus\x12\x1e.api.v1.ObserveEventBusRequest\x1a\x1f.api.v1.ObserveEventBusResponse(\x01\x30\x01\x12\x43\n\nStatistics\x12\x19.api.v1.StatisticsRequest\x1a\x1a.api.v1.StatisticsResponse\x12R\n\x0fLastBlockHeight\x12\x1e.api.v1.LastBlockHeightRequest\x1a\x1f.api.v1.LastBlockHeightResponse\x12\x46\n\x0bGetVegaTime\x12\x1a.api.v1.GetVegaTimeRequest\x1a\x1b.api.v1.GetVegaTimeResponse\x12Z\n\x11\x41\x63\x63ountsSubscribe\x12 .api.v1.AccountsSubscribeRequest\x1a!.api.v1.AccountsSubscribeResponse0\x01\x12W\n\x10\x43\x61ndlesSubscribe\x12\x1f.api.v1.CandlesSubscribeRequest\x1a .api.v1.CandlesSubscribeResponse0\x01\x12\x66\n\x15MarginLevelsSubscribe\x12$.api.v1.MarginLevelsSubscribeRequest\x1a%.api.v1.MarginLevelsSubscribeResponse0\x01\x12\x63\n\x14MarketDepthSubscribe\x12#.api.v1.MarketDepthSubscribeRequest\x1a$.api.v1.MarketDepthSubscribeResponse0\x01\x12x\n\x1bMarketDepthUpdatesSubscribe\x12*.api.v1.MarketDepthUpdatesSubscribeRequest\x1a+.api.v1.MarketDepthUpdatesSubscribeResponse0\x01\x12\x63\n\x14MarketsDataSubscribe\x12#.api.v1.MarketsDataSubscribeRequest\x1a$.api.v1.MarketsDataSubscribeResponse0\x01\x12T\n\x0fOrdersSubscribe\x12\x1e.api.v1.OrdersSubscribeRequest\x1a\x1f.api.v1.OrdersSubscribeResponse0\x01\x12]\n\x12PositionsSubscribe\x12!.api.v1.PositionsSubscribeRequest\x1a\".api.v1.PositionsSubscribeResponse0\x01\x12T\n\x0fTradesSubscribe\x12\x1e.api.v1.TradesSubscribeRequest\x1a\x1f.api.v1.TradesSubscribeResponse0\x01\x12u\n\x1aTransferResponsesSubscribe\x12).api.v1.TransferResponsesSubscribeRequest\x1a*.api.v1.TransferResponsesSubscribeResponse0\x01\x12s\n\x1aGetNodeSignaturesAggregate\x12).api.v1.GetNodeSignaturesAggregateRequest\x1a*.api.v1.GetNodeSignaturesAggregateResponse\x12@\n\tAssetByID\x12\x18.api.v1.AssetByIDRequest\x1a\x19.api.v1.AssetByIDResponse\x12\x37\n\x06\x41ssets\x12\x15.api.v1.AssetsRequest\x1a\x16.api.v1.AssetsResponse\x12\x46\n\x0b\x45stimateFee\x12\x1a.api.v1.EstimateFeeRequest\x1a\x1b.api.v1.EstimateFeeResponse\x12O\n\x0e\x45stimateMargin\x12\x1d.api.v1.EstimateMarginRequest\x1a\x1e.api.v1.EstimateMarginResponse\x12j\n\x17\x45RC20WithdrawalApproval\x12&.api.v1.ERC20WithdrawalApprovalRequest\x1a\'.api.v1.ERC20WithdrawalApprovalResponse\x12\x43\n\nWithdrawal\x12\x19.api.v1.WithdrawalRequest\x1a\x1a.api.v1.WithdrawalResponse\x12\x46\n\x0bWithdrawals\x12\x1a.api.v1.WithdrawalsRequest\x1a\x1b.api.v1.WithdrawalsResponse\x12:\n\x07\x44\x65posit\x12\x16.api.v1.DepositRequest\x1a\x17.api.v1.DepositResponse\x12=\n\x08\x44\x65posits\x12\x17.api.v1.DepositsRequest\x1a\x18.api.v1.DepositsResponse\x12X\n\x11NetworkParameters\x12 .api.v1.NetworkParametersRequest\x1a!.api.v1.NetworkParametersResponse\x12^\n\x13LiquidityProvisions\x12\".api.v1.LiquidityProvisionsRequest\x1a#.api.v1.LiquidityProvisionsResponse\x12\x43\n\nOracleSpec\x12\x19.api.v1.OracleSpecRequest\x1a\x1a.api.v1.OracleSpecResponse\x12\x46\n\x0bOracleSpecs\x12\x1a.api.v1.OracleSpecsRequest\x1a\x1b.api.v1.OracleSpecsResponse\x12U\n\x10OracleDataBySpec\x12\x1f.api.v1.OracleDataBySpecRequest\x1a .api.v1.OracleDataBySpecResponseB&Z$code.vegaprotocol.io/protos/vega/apib\x06proto3'
   ,
   dependencies=[proto_dot_vega_dot_vega__pb2.DESCRIPTOR,proto_dot_vega_dot_markets__pb2.DESCRIPTOR,proto_dot_vega_dot_governance__pb2.DESCRIPTOR,proto_dot_vega_dot_assets__pb2.DESCRIPTOR,proto_dot_vega_dot_events_dot_events__pb2.DESCRIPTOR,proto_dot_vega_dot_oracles_dot_spec__pb2.DESCRIPTOR,proto_dot_vega_dot_oracles_dot_data__pb2.DESCRIPTOR,proto_dot_vega_dot_commands_dot_commands__pb2.DESCRIPTOR,proto_dot_vega_dot_commands_dot_transaction__pb2.DESCRIPTOR,proto_dot_vega_dot_commands_dot_validator__commands__pb2.DESCRIPTOR,github_dot_com_dot_mwitkow_dot_go__proto__validators_dot_validator__pb2.DESCRIPTOR,])
 
 
-
-_SUBMITTRANSACTIONREQUEST_TYPE = _descriptor.EnumDescriptor(
-  name='Type',
-  full_name='api.v1.SubmitTransactionRequest.Type',
-  filename=None,
-  file=DESCRIPTOR,
-  create_key=_descriptor._internal_create_key,
-  values=[
-    _descriptor.EnumValueDescriptor(
-      name='TYPE_UNSPECIFIED', index=0, number=0,
-      serialized_options=None,
-      type=None,
-      create_key=_descriptor._internal_create_key),
-    _descriptor.EnumValueDescriptor(
-      name='TYPE_ASYNC', index=1, number=1,
-      serialized_options=None,
-      type=None,
-      create_key=_descriptor._internal_create_key),
-    _descriptor.EnumValueDescriptor(
-      name='TYPE_SYNC', index=2, number=2,
-      serialized_options=None,
-      type=None,
-      create_key=_descriptor._internal_create_key),
-    _descriptor.EnumValueDescriptor(
-      name='TYPE_COMMIT', index=3, number=3,
-      serialized_options=None,
-      type=None,
-      create_key=_descriptor._internal_create_key),
-  ],
-  containing_type=None,
-  serialized_options=None,
-  serialized_start=685,
-  serialized_end=761,
-)
-_sym_db.RegisterEnumDescriptor(_SUBMITTRANSACTIONREQUEST_TYPE)
 
 _SUBMITTRANSACTIONV2REQUEST_TYPE = _descriptor.EnumDescriptor(
   name='Type',
@@ -101,8 +66,8 @@ _SUBMITTRANSACTIONV2REQUEST_TYPE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=685,
-  serialized_end=761,
+  serialized_start=700,
+  serialized_end=776,
 )
 _sym_db.RegisterEnumDescriptor(_SUBMITTRANSACTIONV2REQUEST_TYPE)
 
@@ -185,78 +150,6 @@ _PROPAGATECHAINEVENTRESPONSE = _descriptor.Descriptor(
 )
 
 
-_SUBMITTRANSACTIONREQUEST = _descriptor.Descriptor(
-  name='SubmitTransactionRequest',
-  full_name='api.v1.SubmitTransactionRequest',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='tx', full_name='api.v1.SubmitTransactionRequest.tx', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='type', full_name='api.v1.SubmitTransactionRequest.type', index=1,
-      number=2, type=14, cpp_type=8, label=1,
-      has_default_value=False, default_value=0,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-    _SUBMITTRANSACTIONREQUEST_TYPE,
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=572,
-  serialized_end=761,
-)
-
-
-_SUBMITTRANSACTIONRESPONSE = _descriptor.Descriptor(
-  name='SubmitTransactionResponse',
-  full_name='api.v1.SubmitTransactionResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='success', full_name='api.v1.SubmitTransactionResponse.success', index=0,
-      number=1, type=8, cpp_type=7, label=1,
-      has_default_value=False, default_value=False,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=763,
-  serialized_end=807,
-)
-
-
 _SUBMITTRANSACTIONV2REQUEST = _descriptor.Descriptor(
   name='SubmitTransactionV2Request',
   full_name='api.v1.SubmitTransactionV2Request',
@@ -292,8 +185,8 @@ _SUBMITTRANSACTIONV2REQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=810,
-  serialized_end=1014,
+  serialized_start=572,
+  serialized_end=776,
 )
 
 
@@ -324,271 +217,8 @@ _SUBMITTRANSACTIONV2RESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1016,
-  serialized_end=1062,
-)
-
-
-_PREPAREWITHDRAWREQUEST = _descriptor.Descriptor(
-  name='PrepareWithdrawRequest',
-  full_name='api.v1.PrepareWithdrawRequest',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='withdraw', full_name='api.v1.PrepareWithdrawRequest.withdraw', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=1064,
-  serialized_end=1144,
-)
-
-
-_PREPAREWITHDRAWRESPONSE = _descriptor.Descriptor(
-  name='PrepareWithdrawResponse',
-  full_name='api.v1.PrepareWithdrawResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='blob', full_name='api.v1.PrepareWithdrawResponse.blob', index=0,
-      number=1, type=12, cpp_type=9, label=1,
-      has_default_value=False, default_value=b"",
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=1146,
-  serialized_end=1185,
-)
-
-
-_PREPARESUBMITORDERRESPONSE = _descriptor.Descriptor(
-  name='PrepareSubmitOrderResponse',
-  full_name='api.v1.PrepareSubmitOrderResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='blob', full_name='api.v1.PrepareSubmitOrderResponse.blob', index=0,
-      number=1, type=12, cpp_type=9, label=1,
-      has_default_value=False, default_value=b"",
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='submit_id', full_name='api.v1.PrepareSubmitOrderResponse.submit_id', index=1,
-      number=2, type=9, cpp_type=9, label=1,
-      has_default_value=False, default_value=b"".decode('utf-8'),
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=1187,
-  serialized_end=1248,
-)
-
-
-_PREPARECANCELORDERRESPONSE = _descriptor.Descriptor(
-  name='PrepareCancelOrderResponse',
-  full_name='api.v1.PrepareCancelOrderResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='blob', full_name='api.v1.PrepareCancelOrderResponse.blob', index=0,
-      number=1, type=12, cpp_type=9, label=1,
-      has_default_value=False, default_value=b"",
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=1250,
-  serialized_end=1292,
-)
-
-
-_PREPAREAMENDORDERRESPONSE = _descriptor.Descriptor(
-  name='PrepareAmendOrderResponse',
-  full_name='api.v1.PrepareAmendOrderResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='blob', full_name='api.v1.PrepareAmendOrderResponse.blob', index=0,
-      number=1, type=12, cpp_type=9, label=1,
-      has_default_value=False, default_value=b"",
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=1294,
-  serialized_end=1335,
-)
-
-
-_PREPARESUBMITORDERREQUEST = _descriptor.Descriptor(
-  name='PrepareSubmitOrderRequest',
-  full_name='api.v1.PrepareSubmitOrderRequest',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='submission', full_name='api.v1.PrepareSubmitOrderRequest.submission', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=1337,
-  serialized_end=1419,
-)
-
-
-_PREPARECANCELORDERREQUEST = _descriptor.Descriptor(
-  name='PrepareCancelOrderRequest',
-  full_name='api.v1.PrepareCancelOrderRequest',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='cancellation', full_name='api.v1.PrepareCancelOrderRequest.cancellation', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=1421,
-  serialized_end=1507,
-)
-
-
-_PREPAREAMENDORDERREQUEST = _descriptor.Descriptor(
-  name='PrepareAmendOrderRequest',
-  full_name='api.v1.PrepareAmendOrderRequest',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='amendment', full_name='api.v1.PrepareAmendOrderRequest.amendment', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=1509,
-  serialized_end=1588,
+  serialized_start=778,
+  serialized_end=824,
 )
 
 
@@ -612,8 +242,8 @@ _ASSETSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1590,
-  serialized_end=1605,
+  serialized_start=826,
+  serialized_end=841,
 )
 
 
@@ -644,8 +274,8 @@ _ASSETSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1607,
-  serialized_end=1652,
+  serialized_start=843,
+  serialized_end=888,
 )
 
 
@@ -676,8 +306,8 @@ _ASSETBYIDREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1654,
-  serialized_end=1692,
+  serialized_start=890,
+  serialized_end=928,
 )
 
 
@@ -708,8 +338,8 @@ _ASSETBYIDRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1694,
-  serialized_end=1741,
+  serialized_start=930,
+  serialized_end=977,
 )
 
 
@@ -740,8 +370,8 @@ _GETNODESIGNATURESAGGREGATEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1743,
-  serialized_end=1798,
+  serialized_start=979,
+  serialized_end=1034,
 )
 
 
@@ -772,8 +402,8 @@ _GETNODESIGNATURESAGGREGATERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1800,
-  serialized_end=1889,
+  serialized_start=1036,
+  serialized_end=1125,
 )
 
 
@@ -804,8 +434,8 @@ _OPTIONALPROPOSALSTATE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1891,
-  serialized_end=1951,
+  serialized_start=1127,
+  serialized_end=1187,
 )
 
 
@@ -836,8 +466,8 @@ _GETPROPOSALSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1953,
-  serialized_end=2030,
+  serialized_start=1189,
+  serialized_end=1266,
 )
 
 
@@ -868,8 +498,8 @@ _GETPROPOSALSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2032,
-  serialized_end=2090,
+  serialized_start=1268,
+  serialized_end=1326,
 )
 
 
@@ -907,8 +537,8 @@ _GETPROPOSALSBYPARTYREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2092,
-  serialized_end=2202,
+  serialized_start=1328,
+  serialized_end=1438,
 )
 
 
@@ -939,8 +569,8 @@ _GETPROPOSALSBYPARTYRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2204,
-  serialized_end=2269,
+  serialized_start=1440,
+  serialized_end=1505,
 )
 
 
@@ -971,8 +601,8 @@ _GETVOTESBYPARTYREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2271,
-  serialized_end=2321,
+  serialized_start=1507,
+  serialized_end=1557,
 )
 
 
@@ -1003,8 +633,8 @@ _GETVOTESBYPARTYRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2323,
-  serialized_end=2375,
+  serialized_start=1559,
+  serialized_end=1611,
 )
 
 
@@ -1035,8 +665,8 @@ _GETNEWMARKETPROPOSALSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2377,
-  serialized_end=2463,
+  serialized_start=1613,
+  serialized_end=1699,
 )
 
 
@@ -1067,8 +697,8 @@ _GETNEWMARKETPROPOSALSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2465,
-  serialized_end=2532,
+  serialized_start=1701,
+  serialized_end=1768,
 )
 
 
@@ -1106,8 +736,8 @@ _GETUPDATEMARKETPROPOSALSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2534,
-  serialized_end=2650,
+  serialized_start=1770,
+  serialized_end=1886,
 )
 
 
@@ -1138,8 +768,8 @@ _GETUPDATEMARKETPROPOSALSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2652,
-  serialized_end=2722,
+  serialized_start=1888,
+  serialized_end=1958,
 )
 
 
@@ -1170,8 +800,8 @@ _GETNETWORKPARAMETERSPROPOSALSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2724,
-  serialized_end=2818,
+  serialized_start=1960,
+  serialized_end=2054,
 )
 
 
@@ -1202,8 +832,8 @@ _GETNETWORKPARAMETERSPROPOSALSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2820,
-  serialized_end=2895,
+  serialized_start=2056,
+  serialized_end=2131,
 )
 
 
@@ -1234,8 +864,8 @@ _GETNEWASSETPROPOSALSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2897,
-  serialized_end=2982,
+  serialized_start=2133,
+  serialized_end=2218,
 )
 
 
@@ -1266,8 +896,8 @@ _GETNEWASSETPROPOSALSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2984,
-  serialized_end=3050,
+  serialized_start=2220,
+  serialized_end=2286,
 )
 
 
@@ -1298,8 +928,8 @@ _GETPROPOSALBYIDREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3052,
-  serialized_end=3105,
+  serialized_start=2288,
+  serialized_end=2341,
 )
 
 
@@ -1330,8 +960,8 @@ _GETPROPOSALBYIDRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3107,
-  serialized_end=3168,
+  serialized_start=2343,
+  serialized_end=2404,
 )
 
 
@@ -1362,8 +992,8 @@ _GETPROPOSALBYREFERENCEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3170,
-  serialized_end=3228,
+  serialized_start=2406,
+  serialized_end=2464,
 )
 
 
@@ -1394,8 +1024,8 @@ _GETPROPOSALBYREFERENCERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3230,
-  serialized_end=3298,
+  serialized_start=2466,
+  serialized_end=2534,
 )
 
 
@@ -1419,8 +1049,8 @@ _OBSERVEGOVERNANCEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3300,
-  serialized_end=3326,
+  serialized_start=2536,
+  serialized_end=2562,
 )
 
 
@@ -1451,8 +1081,8 @@ _OBSERVEGOVERNANCERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3328,
-  serialized_end=3391,
+  serialized_start=2564,
+  serialized_end=2627,
 )
 
 
@@ -1483,8 +1113,8 @@ _OBSERVEPARTYPROPOSALSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3393,
-  serialized_end=3449,
+  serialized_start=2629,
+  serialized_end=2685,
 )
 
 
@@ -1515,8 +1145,8 @@ _OBSERVEPARTYPROPOSALSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3451,
-  serialized_end=3518,
+  serialized_start=2687,
+  serialized_end=2754,
 )
 
 
@@ -1547,8 +1177,8 @@ _OBSERVEPROPOSALVOTESREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3520,
-  serialized_end=3578,
+  serialized_start=2756,
+  serialized_end=2814,
 )
 
 
@@ -1579,8 +1209,8 @@ _OBSERVEPROPOSALVOTESRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3580,
-  serialized_end=3636,
+  serialized_start=2816,
+  serialized_end=2872,
 )
 
 
@@ -1611,8 +1241,8 @@ _OBSERVEPARTYVOTESREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3638,
-  serialized_end=3690,
+  serialized_start=2874,
+  serialized_end=2926,
 )
 
 
@@ -1643,8 +1273,8 @@ _OBSERVEPARTYVOTESRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3692,
-  serialized_end=3745,
+  serialized_start=2928,
+  serialized_end=2981,
 )
 
 
@@ -1682,8 +1312,8 @@ _MARGINLEVELSSUBSCRIBEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3747,
-  serialized_end=3822,
+  serialized_start=2983,
+  serialized_end=3058,
 )
 
 
@@ -1714,8 +1344,8 @@ _MARGINLEVELSSUBSCRIBERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3824,
-  serialized_end=3898,
+  serialized_start=3060,
+  serialized_end=3134,
 )
 
 
@@ -1753,8 +1383,8 @@ _MARGINLEVELSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3900,
-  serialized_end=3966,
+  serialized_start=3136,
+  serialized_end=3202,
 )
 
 
@@ -1785,8 +1415,8 @@ _MARGINLEVELSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3968,
-  serialized_end=4033,
+  serialized_start=3204,
+  serialized_end=3269,
 )
 
 
@@ -1817,8 +1447,8 @@ _MARKETSDATASUBSCRIBEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4035,
-  serialized_end=4083,
+  serialized_start=3271,
+  serialized_end=3319,
 )
 
 
@@ -1849,8 +1479,8 @@ _MARKETSDATASUBSCRIBERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4085,
-  serialized_end=4154,
+  serialized_start=3321,
+  serialized_end=3390,
 )
 
 
@@ -1881,8 +1511,8 @@ _MARKETDATABYIDREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4156,
-  serialized_end=4206,
+  serialized_start=3392,
+  serialized_end=3442,
 )
 
 
@@ -1913,8 +1543,8 @@ _MARKETDATABYIDRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4208,
-  serialized_end=4271,
+  serialized_start=3444,
+  serialized_end=3507,
 )
 
 
@@ -1938,8 +1568,8 @@ _MARKETSDATAREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4273,
-  serialized_end=4293,
+  serialized_start=3509,
+  serialized_end=3529,
 )
 
 
@@ -1970,8 +1600,8 @@ _MARKETSDATARESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4295,
-  serialized_end=4356,
+  serialized_start=3531,
+  serialized_end=3592,
 )
 
 
@@ -2002,8 +1632,8 @@ _LASTTRADEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4358,
-  serialized_end=4403,
+  serialized_start=3594,
+  serialized_end=3639,
 )
 
 
@@ -2034,8 +1664,8 @@ _LASTTRADERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4405,
-  serialized_end=4452,
+  serialized_start=3641,
+  serialized_end=3688,
 )
 
 
@@ -2066,8 +1696,8 @@ _MARKETBYIDREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4454,
-  serialized_end=4500,
+  serialized_start=3690,
+  serialized_end=3736,
 )
 
 
@@ -2098,8 +1728,8 @@ _MARKETBYIDRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4502,
-  serialized_end=4552,
+  serialized_start=3738,
+  serialized_end=3788,
 )
 
 
@@ -2130,8 +1760,8 @@ _PARTYBYIDREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4554,
-  serialized_end=4598,
+  serialized_start=3790,
+  serialized_end=3834,
 )
 
 
@@ -2162,8 +1792,8 @@ _PARTYBYIDRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4600,
-  serialized_end=4647,
+  serialized_start=3836,
+  serialized_end=3883,
 )
 
 
@@ -2187,8 +1817,8 @@ _PARTIESREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4649,
-  serialized_end=4665,
+  serialized_start=3885,
+  serialized_end=3901,
 )
 
 
@@ -2219,8 +1849,8 @@ _PARTIESRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4667,
-  serialized_end=4714,
+  serialized_start=3903,
+  serialized_end=3950,
 )
 
 
@@ -2265,8 +1895,8 @@ _TRADESBYPARTYREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4716,
-  serialized_end=4815,
+  serialized_start=3952,
+  serialized_end=4051,
 )
 
 
@@ -2297,8 +1927,8 @@ _TRADESBYPARTYRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4817,
-  serialized_end=4869,
+  serialized_start=4053,
+  serialized_end=4105,
 )
 
 
@@ -2329,8 +1959,8 @@ _TRADESBYORDERREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4871,
-  serialized_end=4911,
+  serialized_start=4107,
+  serialized_end=4147,
 )
 
 
@@ -2361,8 +1991,8 @@ _TRADESBYORDERRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4913,
-  serialized_end=4965,
+  serialized_start=4149,
+  serialized_end=4201,
 )
 
 
@@ -2414,8 +2044,8 @@ _ACCOUNTSSUBSCRIBEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4967,
-  serialized_end=5078,
+  serialized_start=4203,
+  serialized_end=4314,
 )
 
 
@@ -2446,8 +2076,8 @@ _ACCOUNTSSUBSCRIBERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5080,
-  serialized_end=5139,
+  serialized_start=4316,
+  serialized_end=4375,
 )
 
 
@@ -2485,8 +2115,8 @@ _ORDERSSUBSCRIBEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5141,
-  serialized_end=5202,
+  serialized_start=4377,
+  serialized_end=4438,
 )
 
 
@@ -2524,8 +2154,8 @@ _TRADESSUBSCRIBEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5204,
-  serialized_end=5265,
+  serialized_start=4440,
+  serialized_end=4501,
 )
 
 
@@ -2563,8 +2193,8 @@ _CANDLESSUBSCRIBEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5267,
-  serialized_end=5353,
+  serialized_start=4503,
+  serialized_end=4589,
 )
 
 
@@ -2595,8 +2225,8 @@ _CANDLESSUBSCRIBERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5355,
-  serialized_end=5411,
+  serialized_start=4591,
+  serialized_end=4647,
 )
 
 
@@ -2627,8 +2257,8 @@ _MARKETDEPTHSUBSCRIBEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5413,
-  serialized_end=5469,
+  serialized_start=4649,
+  serialized_end=4705,
 )
 
 
@@ -2659,8 +2289,8 @@ _MARKETDEPTHSUBSCRIBERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5471,
-  serialized_end=5542,
+  serialized_start=4707,
+  serialized_end=4778,
 )
 
 
@@ -2691,8 +2321,8 @@ _MARKETDEPTHUPDATESSUBSCRIBEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5544,
-  serialized_end=5607,
+  serialized_start=4780,
+  serialized_end=4843,
 )
 
 
@@ -2723,8 +2353,8 @@ _MARKETDEPTHUPDATESSUBSCRIBERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5609,
-  serialized_end=5687,
+  serialized_start=4845,
+  serialized_end=4923,
 )
 
 
@@ -2762,8 +2392,8 @@ _POSITIONSSUBSCRIBEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5689,
-  serialized_end=5753,
+  serialized_start=4925,
+  serialized_end=4989,
 )
 
 
@@ -2794,8 +2424,8 @@ _POSITIONSSUBSCRIBERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5755,
-  serialized_end=5817,
+  serialized_start=4991,
+  serialized_end=5053,
 )
 
 
@@ -2833,8 +2463,8 @@ _ORDERSBYMARKETREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5819,
-  serialized_end=5909,
+  serialized_start=5055,
+  serialized_end=5145,
 )
 
 
@@ -2865,8 +2495,8 @@ _ORDERSBYMARKETRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5911,
-  serialized_end=5964,
+  serialized_start=5147,
+  serialized_end=5200,
 )
 
 
@@ -2904,8 +2534,8 @@ _ORDERSBYPARTYREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5966,
-  serialized_end=6054,
+  serialized_start=5202,
+  serialized_end=5290,
 )
 
 
@@ -2936,8 +2566,8 @@ _ORDERSBYPARTYRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6056,
-  serialized_end=6108,
+  serialized_start=5292,
+  serialized_end=5344,
 )
 
 
@@ -2975,8 +2605,8 @@ _ORDERBYMARKETANDIDREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6110,
-  serialized_end=6190,
+  serialized_start=5346,
+  serialized_end=5426,
 )
 
 
@@ -3007,8 +2637,8 @@ _ORDERBYMARKETANDIDRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6192,
-  serialized_end=6248,
+  serialized_start=5428,
+  serialized_end=5484,
 )
 
 
@@ -3039,8 +2669,8 @@ _ORDERBYREFERENCEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6250,
-  serialized_end=6302,
+  serialized_start=5486,
+  serialized_end=5538,
 )
 
 
@@ -3071,8 +2701,8 @@ _ORDERBYREFERENCERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6304,
-  serialized_end=6358,
+  serialized_start=5540,
+  serialized_end=5594,
 )
 
 
@@ -3096,8 +2726,8 @@ _MARKETSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6360,
-  serialized_end=6376,
+  serialized_start=5596,
+  serialized_end=5612,
 )
 
 
@@ -3128,8 +2758,8 @@ _MARKETSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6378,
-  serialized_end=6426,
+  serialized_start=5614,
+  serialized_end=5662,
 )
 
 
@@ -3174,8 +2804,8 @@ _CANDLESREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6428,
-  serialized_end=6538,
+  serialized_start=5664,
+  serialized_end=5774,
 )
 
 
@@ -3206,8 +2836,8 @@ _CANDLESRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6540,
-  serialized_end=6588,
+  serialized_start=5776,
+  serialized_end=5824,
 )
 
 
@@ -3245,8 +2875,8 @@ _MARKETDEPTHREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6590,
-  serialized_end=6656,
+  serialized_start=5826,
+  serialized_end=5892,
 )
 
 
@@ -3305,8 +2935,8 @@ _MARKETDEPTHRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6659,
-  serialized_end=6820,
+  serialized_start=5895,
+  serialized_end=6056,
 )
 
 
@@ -3344,8 +2974,8 @@ _TRADESBYMARKETREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6822,
-  serialized_end=6912,
+  serialized_start=6058,
+  serialized_end=6148,
 )
 
 
@@ -3376,8 +3006,8 @@ _TRADESBYMARKETRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6914,
-  serialized_end=6967,
+  serialized_start=6150,
+  serialized_end=6203,
 )
 
 
@@ -3415,8 +3045,8 @@ _POSITIONSBYPARTYREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6969,
-  serialized_end=7039,
+  serialized_start=6205,
+  serialized_end=6275,
 )
 
 
@@ -3447,8 +3077,8 @@ _POSITIONSBYPARTYRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7041,
-  serialized_end=7102,
+  serialized_start=6277,
+  serialized_end=6338,
 )
 
 
@@ -3472,8 +3102,8 @@ _GETVEGATIMEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7104,
-  serialized_end=7124,
+  serialized_start=6340,
+  serialized_end=6360,
 )
 
 
@@ -3504,8 +3134,8 @@ _GETVEGATIMERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7126,
-  serialized_end=7166,
+  serialized_start=6362,
+  serialized_end=6402,
 )
 
 
@@ -3550,8 +3180,8 @@ _PAGINATION = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7168,
-  serialized_end=7229,
+  serialized_start=6404,
+  serialized_end=6465,
 )
 
 
@@ -3582,8 +3212,8 @@ _ORDERSSUBSCRIBERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7231,
-  serialized_end=7285,
+  serialized_start=6467,
+  serialized_end=6521,
 )
 
 
@@ -3614,8 +3244,8 @@ _TRADESSUBSCRIBERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7287,
-  serialized_end=7341,
+  serialized_start=6523,
+  serialized_end=6577,
 )
 
 
@@ -3639,8 +3269,8 @@ _TRANSFERRESPONSESSUBSCRIBEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7343,
-  serialized_end=7378,
+  serialized_start=6579,
+  serialized_end=6614,
 )
 
 
@@ -3671,8 +3301,8 @@ _TRANSFERRESPONSESSUBSCRIBERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7380,
-  serialized_end=7458,
+  serialized_start=6616,
+  serialized_end=6694,
 )
 
 
@@ -3724,8 +3354,8 @@ _PARTYACCOUNTSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7460,
-  serialized_end=7567,
+  serialized_start=6696,
+  serialized_end=6803,
 )
 
 
@@ -3756,8 +3386,8 @@ _PARTYACCOUNTSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7569,
-  serialized_end=7625,
+  serialized_start=6805,
+  serialized_end=6861,
 )
 
 
@@ -3795,8 +3425,8 @@ _MARKETACCOUNTSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7627,
-  serialized_end=7684,
+  serialized_start=6863,
+  serialized_end=6920,
 )
 
 
@@ -3827,8 +3457,8 @@ _MARKETACCOUNTSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7686,
-  serialized_end=7743,
+  serialized_start=6922,
+  serialized_end=6979,
 )
 
 
@@ -3859,8 +3489,8 @@ _FEEINFRASTRUCTUREACCOUNTSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7745,
-  serialized_end=7794,
+  serialized_start=6981,
+  serialized_end=7030,
 )
 
 
@@ -3891,214 +3521,8 @@ _FEEINFRASTRUCTUREACCOUNTSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=7796,
-  serialized_end=7864,
-)
-
-
-_PREPAREPROPOSALSUBMISSIONREQUEST = _descriptor.Descriptor(
-  name='PrepareProposalSubmissionRequest',
-  full_name='api.v1.PrepareProposalSubmissionRequest',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='submission', full_name='api.v1.PrepareProposalSubmissionRequest.submission', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=7866,
-  serialized_end=7958,
-)
-
-
-_PREPAREPROPOSALSUBMISSIONRESPONSE = _descriptor.Descriptor(
-  name='PrepareProposalSubmissionResponse',
-  full_name='api.v1.PrepareProposalSubmissionResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='blob', full_name='api.v1.PrepareProposalSubmissionResponse.blob', index=0,
-      number=1, type=12, cpp_type=9, label=1,
-      has_default_value=False, default_value=b"",
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='submission', full_name='api.v1.PrepareProposalSubmissionResponse.submission', index=1,
-      number=2, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=7960,
-  serialized_end=8067,
-)
-
-
-_PREPAREVOTESUBMISSIONREQUEST = _descriptor.Descriptor(
-  name='PrepareVoteSubmissionRequest',
-  full_name='api.v1.PrepareVoteSubmissionRequest',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='submission', full_name='api.v1.PrepareVoteSubmissionRequest.submission', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=b'\342\337\037\002 \001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=8069,
-  serialized_end=8161,
-)
-
-
-_PREPAREVOTESUBMISSIONRESPONSE = _descriptor.Descriptor(
-  name='PrepareVoteSubmissionResponse',
-  full_name='api.v1.PrepareVoteSubmissionResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='blob', full_name='api.v1.PrepareVoteSubmissionResponse.blob', index=0,
-      number=1, type=12, cpp_type=9, label=1,
-      has_default_value=False, default_value=b"",
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='submission', full_name='api.v1.PrepareVoteSubmissionResponse.submission', index=1,
-      number=2, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=8163,
-  serialized_end=8262,
-)
-
-
-_PREPARELIQUIDITYPROVISIONREQUEST = _descriptor.Descriptor(
-  name='PrepareLiquidityProvisionRequest',
-  full_name='api.v1.PrepareLiquidityProvisionRequest',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='submission', full_name='api.v1.PrepareLiquidityProvisionRequest.submission', index=0,
-      number=1, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=b'\342\337\037\002 \001', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=8264,
-  serialized_end=8374,
-)
-
-
-_PREPARELIQUIDITYPROVISIONRESPONSE = _descriptor.Descriptor(
-  name='PrepareLiquidityProvisionResponse',
-  full_name='api.v1.PrepareLiquidityProvisionResponse',
-  filename=None,
-  file=DESCRIPTOR,
-  containing_type=None,
-  create_key=_descriptor._internal_create_key,
-  fields=[
-    _descriptor.FieldDescriptor(
-      name='blob', full_name='api.v1.PrepareLiquidityProvisionResponse.blob', index=0,
-      number=1, type=12, cpp_type=9, label=1,
-      has_default_value=False, default_value=b"",
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-  ],
-  extensions=[
-  ],
-  nested_types=[],
-  enum_types=[
-  ],
-  serialized_options=None,
-  is_extendable=False,
-  syntax='proto3',
-  extension_ranges=[],
-  oneofs=[
-  ],
-  serialized_start=8376,
-  serialized_end=8425,
+  serialized_start=7032,
+  serialized_end=7100,
 )
 
 
@@ -4136,8 +3560,8 @@ _ORDERBYIDREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8427,
-  serialized_end=8488,
+  serialized_start=7102,
+  serialized_end=7163,
 )
 
 
@@ -4168,8 +3592,8 @@ _ORDERBYIDRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8490,
-  serialized_end=8537,
+  serialized_start=7165,
+  serialized_end=7212,
 )
 
 
@@ -4207,8 +3631,8 @@ _ORDERVERSIONSBYIDREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8539,
-  serialized_end=8631,
+  serialized_start=7214,
+  serialized_end=7306,
 )
 
 
@@ -4239,8 +3663,8 @@ _ORDERVERSIONSBYIDRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8633,
-  serialized_end=8689,
+  serialized_start=7308,
+  serialized_end=7364,
 )
 
 
@@ -4271,8 +3695,8 @@ _ESTIMATEFEEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8691,
-  serialized_end=8739,
+  serialized_start=7366,
+  serialized_end=7414,
 )
 
 
@@ -4303,8 +3727,8 @@ _ESTIMATEFEERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8741,
-  serialized_end=8786,
+  serialized_start=7416,
+  serialized_end=7461,
 )
 
 
@@ -4335,8 +3759,8 @@ _ESTIMATEMARGINREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8788,
-  serialized_end=8839,
+  serialized_start=7463,
+  serialized_end=7514,
 )
 
 
@@ -4367,8 +3791,8 @@ _ESTIMATEMARGINRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8841,
-  serialized_end=8908,
+  serialized_start=7516,
+  serialized_end=7583,
 )
 
 
@@ -4420,8 +3844,8 @@ _OBSERVEEVENTBUSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=8910,
-  serialized_end=9035,
+  serialized_start=7585,
+  serialized_end=7710,
 )
 
 
@@ -4452,8 +3876,8 @@ _OBSERVEEVENTBUSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9037,
-  serialized_end=9104,
+  serialized_start=7712,
+  serialized_end=7779,
 )
 
 
@@ -4477,8 +3901,8 @@ _STATISTICSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9106,
-  serialized_end=9125,
+  serialized_start=7781,
+  serialized_end=7800,
 )
 
 
@@ -4509,8 +3933,8 @@ _STATISTICSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9127,
-  serialized_end=9185,
+  serialized_start=7802,
+  serialized_end=7860,
 )
 
 
@@ -4541,8 +3965,8 @@ _WITHDRAWALSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9187,
-  serialized_end=9233,
+  serialized_start=7862,
+  serialized_end=7908,
 )
 
 
@@ -4573,8 +3997,8 @@ _WITHDRAWALSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9235,
-  serialized_end=9295,
+  serialized_start=7910,
+  serialized_end=7970,
 )
 
 
@@ -4605,8 +4029,8 @@ _WITHDRAWALREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9297,
-  serialized_end=9336,
+  serialized_start=7972,
+  serialized_end=8011,
 )
 
 
@@ -4637,8 +4061,8 @@ _WITHDRAWALRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9338,
-  serialized_end=9396,
+  serialized_start=8013,
+  serialized_end=8071,
 )
 
 
@@ -4669,8 +4093,8 @@ _ERC20WITHDRAWALAPPROVALREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9398,
-  serialized_end=9461,
+  serialized_start=8073,
+  serialized_end=8136,
 )
 
 
@@ -4729,8 +4153,8 @@ _ERC20WITHDRAWALAPPROVALRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9463,
-  serialized_end=9585,
+  serialized_start=8138,
+  serialized_end=8260,
 )
 
 
@@ -4761,8 +4185,8 @@ _DEPOSITSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9587,
-  serialized_end=9630,
+  serialized_start=8262,
+  serialized_end=8305,
 )
 
 
@@ -4793,8 +4217,8 @@ _DEPOSITSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9632,
-  serialized_end=9683,
+  serialized_start=8307,
+  serialized_end=8358,
 )
 
 
@@ -4825,8 +4249,8 @@ _DEPOSITREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9685,
-  serialized_end=9721,
+  serialized_start=8360,
+  serialized_end=8396,
 )
 
 
@@ -4857,8 +4281,8 @@ _DEPOSITRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9723,
-  serialized_end=9772,
+  serialized_start=8398,
+  serialized_end=8447,
 )
 
 
@@ -4882,8 +4306,8 @@ _NETWORKPARAMETERSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9774,
-  serialized_end=9800,
+  serialized_start=8449,
+  serialized_end=8475,
 )
 
 
@@ -4914,8 +4338,8 @@ _NETWORKPARAMETERSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9802,
-  serialized_end=9881,
+  serialized_start=8477,
+  serialized_end=8556,
 )
 
 
@@ -4953,8 +4377,8 @@ _LIQUIDITYPROVISIONSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9883,
-  serialized_end=9942,
+  serialized_start=8558,
+  serialized_end=8617,
 )
 
 
@@ -4985,8 +4409,8 @@ _LIQUIDITYPROVISIONSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=9944,
-  serialized_end=10029,
+  serialized_start=8619,
+  serialized_end=8704,
 )
 
 
@@ -5017,8 +4441,8 @@ _ORACLESPECREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=10031,
-  serialized_end=10070,
+  serialized_start=8706,
+  serialized_end=8745,
 )
 
 
@@ -5049,8 +4473,8 @@ _ORACLESPECRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=10072,
-  serialized_end=10137,
+  serialized_start=8747,
+  serialized_end=8812,
 )
 
 
@@ -5074,8 +4498,8 @@ _ORACLESPECSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=10139,
-  serialized_end=10159,
+  serialized_start=8814,
+  serialized_end=8834,
 )
 
 
@@ -5106,8 +4530,8 @@ _ORACLESPECSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=10161,
-  serialized_end=10228,
+  serialized_start=8836,
+  serialized_end=8903,
 )
 
 
@@ -5138,8 +4562,8 @@ _ORACLEDATABYSPECREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=10230,
-  serialized_end=10275,
+  serialized_start=8905,
+  serialized_end=8950,
 )
 
 
@@ -5170,8 +4594,8 @@ _ORACLEDATABYSPECRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=10277,
-  serialized_end=10348,
+  serialized_start=8952,
+  serialized_end=9023,
 )
 
 
@@ -5195,8 +4619,8 @@ _LASTBLOCKHEIGHTREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=10350,
-  serialized_end=10374,
+  serialized_start=9025,
+  serialized_end=9049,
 )
 
 
@@ -5227,21 +4651,14 @@ _LASTBLOCKHEIGHTRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=10376,
-  serialized_end=10417,
+  serialized_start=9051,
+  serialized_end=9092,
 )
 
 _PROPAGATECHAINEVENTREQUEST.fields_by_name['evt'].message_type = proto_dot_vega_dot_commands_dot_validator__commands__pb2._CHAINEVENT
-_SUBMITTRANSACTIONREQUEST.fields_by_name['tx'].message_type = proto_dot_vega_dot_vega__pb2._SIGNEDBUNDLE
-_SUBMITTRANSACTIONREQUEST.fields_by_name['type'].enum_type = _SUBMITTRANSACTIONREQUEST_TYPE
-_SUBMITTRANSACTIONREQUEST_TYPE.containing_type = _SUBMITTRANSACTIONREQUEST
 _SUBMITTRANSACTIONV2REQUEST.fields_by_name['tx'].message_type = proto_dot_vega_dot_commands_dot_transaction__pb2._TRANSACTION
 _SUBMITTRANSACTIONV2REQUEST.fields_by_name['type'].enum_type = _SUBMITTRANSACTIONV2REQUEST_TYPE
 _SUBMITTRANSACTIONV2REQUEST_TYPE.containing_type = _SUBMITTRANSACTIONV2REQUEST
-_PREPAREWITHDRAWREQUEST.fields_by_name['withdraw'].message_type = proto_dot_vega_dot_commands_dot_commands__pb2._WITHDRAWSUBMISSION
-_PREPARESUBMITORDERREQUEST.fields_by_name['submission'].message_type = proto_dot_vega_dot_commands_dot_commands__pb2._ORDERSUBMISSION
-_PREPARECANCELORDERREQUEST.fields_by_name['cancellation'].message_type = proto_dot_vega_dot_commands_dot_commands__pb2._ORDERCANCELLATION
-_PREPAREAMENDORDERREQUEST.fields_by_name['amendment'].message_type = proto_dot_vega_dot_commands_dot_commands__pb2._ORDERAMENDMENT
 _ASSETSRESPONSE.fields_by_name['assets'].message_type = proto_dot_vega_dot_assets__pb2._ASSET
 _ASSETBYIDRESPONSE.fields_by_name['asset'].message_type = proto_dot_vega_dot_assets__pb2._ASSET
 _GETNODESIGNATURESAGGREGATERESPONSE.fields_by_name['signatures'].message_type = proto_dot_vega_dot_commands_dot_validator__commands__pb2._NODESIGNATURE
@@ -5306,11 +4723,6 @@ _PARTYACCOUNTSREQUEST.fields_by_name['type'].enum_type = proto_dot_vega_dot_vega
 _PARTYACCOUNTSRESPONSE.fields_by_name['accounts'].message_type = proto_dot_vega_dot_vega__pb2._ACCOUNT
 _MARKETACCOUNTSRESPONSE.fields_by_name['accounts'].message_type = proto_dot_vega_dot_vega__pb2._ACCOUNT
 _FEEINFRASTRUCTUREACCOUNTSRESPONSE.fields_by_name['accounts'].message_type = proto_dot_vega_dot_vega__pb2._ACCOUNT
-_PREPAREPROPOSALSUBMISSIONREQUEST.fields_by_name['submission'].message_type = proto_dot_vega_dot_commands_dot_commands__pb2._PROPOSALSUBMISSION
-_PREPAREPROPOSALSUBMISSIONRESPONSE.fields_by_name['submission'].message_type = proto_dot_vega_dot_commands_dot_commands__pb2._PROPOSALSUBMISSION
-_PREPAREVOTESUBMISSIONREQUEST.fields_by_name['submission'].message_type = proto_dot_vega_dot_commands_dot_commands__pb2._VOTESUBMISSION
-_PREPAREVOTESUBMISSIONRESPONSE.fields_by_name['submission'].message_type = proto_dot_vega_dot_commands_dot_commands__pb2._VOTESUBMISSION
-_PREPARELIQUIDITYPROVISIONREQUEST.fields_by_name['submission'].message_type = proto_dot_vega_dot_commands_dot_commands__pb2._LIQUIDITYPROVISIONSUBMISSION
 _ORDERBYIDRESPONSE.fields_by_name['order'].message_type = proto_dot_vega_dot_vega__pb2._ORDER
 _ORDERVERSIONSBYIDREQUEST.fields_by_name['pagination'].message_type = _PAGINATION
 _ORDERVERSIONSBYIDRESPONSE.fields_by_name['orders'].message_type = proto_dot_vega_dot_vega__pb2._ORDER
@@ -5332,18 +4744,8 @@ _ORACLESPECSRESPONSE.fields_by_name['oracle_specs'].message_type = proto_dot_veg
 _ORACLEDATABYSPECRESPONSE.fields_by_name['oracle_data'].message_type = proto_dot_vega_dot_oracles_dot_data__pb2._ORACLEDATA
 DESCRIPTOR.message_types_by_name['PropagateChainEventRequest'] = _PROPAGATECHAINEVENTREQUEST
 DESCRIPTOR.message_types_by_name['PropagateChainEventResponse'] = _PROPAGATECHAINEVENTRESPONSE
-DESCRIPTOR.message_types_by_name['SubmitTransactionRequest'] = _SUBMITTRANSACTIONREQUEST
-DESCRIPTOR.message_types_by_name['SubmitTransactionResponse'] = _SUBMITTRANSACTIONRESPONSE
 DESCRIPTOR.message_types_by_name['SubmitTransactionV2Request'] = _SUBMITTRANSACTIONV2REQUEST
 DESCRIPTOR.message_types_by_name['SubmitTransactionV2Response'] = _SUBMITTRANSACTIONV2RESPONSE
-DESCRIPTOR.message_types_by_name['PrepareWithdrawRequest'] = _PREPAREWITHDRAWREQUEST
-DESCRIPTOR.message_types_by_name['PrepareWithdrawResponse'] = _PREPAREWITHDRAWRESPONSE
-DESCRIPTOR.message_types_by_name['PrepareSubmitOrderResponse'] = _PREPARESUBMITORDERRESPONSE
-DESCRIPTOR.message_types_by_name['PrepareCancelOrderResponse'] = _PREPARECANCELORDERRESPONSE
-DESCRIPTOR.message_types_by_name['PrepareAmendOrderResponse'] = _PREPAREAMENDORDERRESPONSE
-DESCRIPTOR.message_types_by_name['PrepareSubmitOrderRequest'] = _PREPARESUBMITORDERREQUEST
-DESCRIPTOR.message_types_by_name['PrepareCancelOrderRequest'] = _PREPARECANCELORDERREQUEST
-DESCRIPTOR.message_types_by_name['PrepareAmendOrderRequest'] = _PREPAREAMENDORDERREQUEST
 DESCRIPTOR.message_types_by_name['AssetsRequest'] = _ASSETSREQUEST
 DESCRIPTOR.message_types_by_name['AssetsResponse'] = _ASSETSRESPONSE
 DESCRIPTOR.message_types_by_name['AssetByIDRequest'] = _ASSETBYIDREQUEST
@@ -5442,12 +4844,6 @@ DESCRIPTOR.message_types_by_name['MarketAccountsRequest'] = _MARKETACCOUNTSREQUE
 DESCRIPTOR.message_types_by_name['MarketAccountsResponse'] = _MARKETACCOUNTSRESPONSE
 DESCRIPTOR.message_types_by_name['FeeInfrastructureAccountsRequest'] = _FEEINFRASTRUCTUREACCOUNTSREQUEST
 DESCRIPTOR.message_types_by_name['FeeInfrastructureAccountsResponse'] = _FEEINFRASTRUCTUREACCOUNTSRESPONSE
-DESCRIPTOR.message_types_by_name['PrepareProposalSubmissionRequest'] = _PREPAREPROPOSALSUBMISSIONREQUEST
-DESCRIPTOR.message_types_by_name['PrepareProposalSubmissionResponse'] = _PREPAREPROPOSALSUBMISSIONRESPONSE
-DESCRIPTOR.message_types_by_name['PrepareVoteSubmissionRequest'] = _PREPAREVOTESUBMISSIONREQUEST
-DESCRIPTOR.message_types_by_name['PrepareVoteSubmissionResponse'] = _PREPAREVOTESUBMISSIONRESPONSE
-DESCRIPTOR.message_types_by_name['PrepareLiquidityProvisionRequest'] = _PREPARELIQUIDITYPROVISIONREQUEST
-DESCRIPTOR.message_types_by_name['PrepareLiquidityProvisionResponse'] = _PREPARELIQUIDITYPROVISIONRESPONSE
 DESCRIPTOR.message_types_by_name['OrderByIDRequest'] = _ORDERBYIDREQUEST
 DESCRIPTOR.message_types_by_name['OrderByIDResponse'] = _ORDERBYIDRESPONSE
 DESCRIPTOR.message_types_by_name['OrderVersionsByIDRequest'] = _ORDERVERSIONSBYIDREQUEST
@@ -5498,20 +4894,6 @@ PropagateChainEventResponse = _reflection.GeneratedProtocolMessageType('Propagat
   })
 _sym_db.RegisterMessage(PropagateChainEventResponse)
 
-SubmitTransactionRequest = _reflection.GeneratedProtocolMessageType('SubmitTransactionRequest', (_message.Message,), {
-  'DESCRIPTOR' : _SUBMITTRANSACTIONREQUEST,
-  '__module__' : 'proto.vega.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.SubmitTransactionRequest)
-  })
-_sym_db.RegisterMessage(SubmitTransactionRequest)
-
-SubmitTransactionResponse = _reflection.GeneratedProtocolMessageType('SubmitTransactionResponse', (_message.Message,), {
-  'DESCRIPTOR' : _SUBMITTRANSACTIONRESPONSE,
-  '__module__' : 'proto.vega.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.SubmitTransactionResponse)
-  })
-_sym_db.RegisterMessage(SubmitTransactionResponse)
-
 SubmitTransactionV2Request = _reflection.GeneratedProtocolMessageType('SubmitTransactionV2Request', (_message.Message,), {
   'DESCRIPTOR' : _SUBMITTRANSACTIONV2REQUEST,
   '__module__' : 'proto.vega.api.trading_pb2'
@@ -5525,62 +4907,6 @@ SubmitTransactionV2Response = _reflection.GeneratedProtocolMessageType('SubmitTr
   # @@protoc_insertion_point(class_scope:api.v1.SubmitTransactionV2Response)
   })
 _sym_db.RegisterMessage(SubmitTransactionV2Response)
-
-PrepareWithdrawRequest = _reflection.GeneratedProtocolMessageType('PrepareWithdrawRequest', (_message.Message,), {
-  'DESCRIPTOR' : _PREPAREWITHDRAWREQUEST,
-  '__module__' : 'proto.vega.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareWithdrawRequest)
-  })
-_sym_db.RegisterMessage(PrepareWithdrawRequest)
-
-PrepareWithdrawResponse = _reflection.GeneratedProtocolMessageType('PrepareWithdrawResponse', (_message.Message,), {
-  'DESCRIPTOR' : _PREPAREWITHDRAWRESPONSE,
-  '__module__' : 'proto.vega.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareWithdrawResponse)
-  })
-_sym_db.RegisterMessage(PrepareWithdrawResponse)
-
-PrepareSubmitOrderResponse = _reflection.GeneratedProtocolMessageType('PrepareSubmitOrderResponse', (_message.Message,), {
-  'DESCRIPTOR' : _PREPARESUBMITORDERRESPONSE,
-  '__module__' : 'proto.vega.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareSubmitOrderResponse)
-  })
-_sym_db.RegisterMessage(PrepareSubmitOrderResponse)
-
-PrepareCancelOrderResponse = _reflection.GeneratedProtocolMessageType('PrepareCancelOrderResponse', (_message.Message,), {
-  'DESCRIPTOR' : _PREPARECANCELORDERRESPONSE,
-  '__module__' : 'proto.vega.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareCancelOrderResponse)
-  })
-_sym_db.RegisterMessage(PrepareCancelOrderResponse)
-
-PrepareAmendOrderResponse = _reflection.GeneratedProtocolMessageType('PrepareAmendOrderResponse', (_message.Message,), {
-  'DESCRIPTOR' : _PREPAREAMENDORDERRESPONSE,
-  '__module__' : 'proto.vega.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareAmendOrderResponse)
-  })
-_sym_db.RegisterMessage(PrepareAmendOrderResponse)
-
-PrepareSubmitOrderRequest = _reflection.GeneratedProtocolMessageType('PrepareSubmitOrderRequest', (_message.Message,), {
-  'DESCRIPTOR' : _PREPARESUBMITORDERREQUEST,
-  '__module__' : 'proto.vega.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareSubmitOrderRequest)
-  })
-_sym_db.RegisterMessage(PrepareSubmitOrderRequest)
-
-PrepareCancelOrderRequest = _reflection.GeneratedProtocolMessageType('PrepareCancelOrderRequest', (_message.Message,), {
-  'DESCRIPTOR' : _PREPARECANCELORDERREQUEST,
-  '__module__' : 'proto.vega.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareCancelOrderRequest)
-  })
-_sym_db.RegisterMessage(PrepareCancelOrderRequest)
-
-PrepareAmendOrderRequest = _reflection.GeneratedProtocolMessageType('PrepareAmendOrderRequest', (_message.Message,), {
-  'DESCRIPTOR' : _PREPAREAMENDORDERREQUEST,
-  '__module__' : 'proto.vega.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareAmendOrderRequest)
-  })
-_sym_db.RegisterMessage(PrepareAmendOrderRequest)
 
 AssetsRequest = _reflection.GeneratedProtocolMessageType('AssetsRequest', (_message.Message,), {
   'DESCRIPTOR' : _ASSETSREQUEST,
@@ -6268,48 +5594,6 @@ FeeInfrastructureAccountsResponse = _reflection.GeneratedProtocolMessageType('Fe
   })
 _sym_db.RegisterMessage(FeeInfrastructureAccountsResponse)
 
-PrepareProposalSubmissionRequest = _reflection.GeneratedProtocolMessageType('PrepareProposalSubmissionRequest', (_message.Message,), {
-  'DESCRIPTOR' : _PREPAREPROPOSALSUBMISSIONREQUEST,
-  '__module__' : 'proto.vega.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareProposalSubmissionRequest)
-  })
-_sym_db.RegisterMessage(PrepareProposalSubmissionRequest)
-
-PrepareProposalSubmissionResponse = _reflection.GeneratedProtocolMessageType('PrepareProposalSubmissionResponse', (_message.Message,), {
-  'DESCRIPTOR' : _PREPAREPROPOSALSUBMISSIONRESPONSE,
-  '__module__' : 'proto.vega.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareProposalSubmissionResponse)
-  })
-_sym_db.RegisterMessage(PrepareProposalSubmissionResponse)
-
-PrepareVoteSubmissionRequest = _reflection.GeneratedProtocolMessageType('PrepareVoteSubmissionRequest', (_message.Message,), {
-  'DESCRIPTOR' : _PREPAREVOTESUBMISSIONREQUEST,
-  '__module__' : 'proto.vega.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareVoteSubmissionRequest)
-  })
-_sym_db.RegisterMessage(PrepareVoteSubmissionRequest)
-
-PrepareVoteSubmissionResponse = _reflection.GeneratedProtocolMessageType('PrepareVoteSubmissionResponse', (_message.Message,), {
-  'DESCRIPTOR' : _PREPAREVOTESUBMISSIONRESPONSE,
-  '__module__' : 'proto.vega.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareVoteSubmissionResponse)
-  })
-_sym_db.RegisterMessage(PrepareVoteSubmissionResponse)
-
-PrepareLiquidityProvisionRequest = _reflection.GeneratedProtocolMessageType('PrepareLiquidityProvisionRequest', (_message.Message,), {
-  'DESCRIPTOR' : _PREPARELIQUIDITYPROVISIONREQUEST,
-  '__module__' : 'proto.vega.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareLiquidityProvisionRequest)
-  })
-_sym_db.RegisterMessage(PrepareLiquidityProvisionRequest)
-
-PrepareLiquidityProvisionResponse = _reflection.GeneratedProtocolMessageType('PrepareLiquidityProvisionResponse', (_message.Message,), {
-  'DESCRIPTOR' : _PREPARELIQUIDITYPROVISIONRESPONSE,
-  '__module__' : 'proto.vega.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.PrepareLiquidityProvisionResponse)
-  })
-_sym_db.RegisterMessage(PrepareLiquidityProvisionResponse)
-
 OrderByIDRequest = _reflection.GeneratedProtocolMessageType('OrderByIDRequest', (_message.Message,), {
   'DESCRIPTOR' : _ORDERBYIDREQUEST,
   '__module__' : 'proto.vega.api.trading_pb2'
@@ -6579,8 +5863,6 @@ _CANDLESREQUEST.fields_by_name['since_timestamp']._options = None
 _MARKETDEPTHREQUEST.fields_by_name['market_id']._options = None
 _TRADESBYMARKETREQUEST.fields_by_name['market_id']._options = None
 _POSITIONSBYPARTYREQUEST.fields_by_name['party_id']._options = None
-_PREPAREVOTESUBMISSIONREQUEST.fields_by_name['submission']._options = None
-_PREPARELIQUIDITYPROVISIONREQUEST.fields_by_name['submission']._options = None
 _ORDERBYIDREQUEST.fields_by_name['order_id']._options = None
 _ORDERVERSIONSBYIDREQUEST.fields_by_name['order_id']._options = None
 _WITHDRAWALSREQUEST.fields_by_name['party_id']._options = None
@@ -6598,63 +5880,13 @@ _TRADINGSERVICE = _descriptor.ServiceDescriptor(
   index=0,
   serialized_options=None,
   create_key=_descriptor._internal_create_key,
-  serialized_start=10420,
-  serialized_end=11408,
+  serialized_start=9095,
+  serialized_end=9303,
   methods=[
-  _descriptor.MethodDescriptor(
-    name='PrepareSubmitOrder',
-    full_name='api.v1.TradingService.PrepareSubmitOrder',
-    index=0,
-    containing_service=None,
-    input_type=_PREPARESUBMITORDERREQUEST,
-    output_type=_PREPARESUBMITORDERRESPONSE,
-    serialized_options=None,
-    create_key=_descriptor._internal_create_key,
-  ),
-  _descriptor.MethodDescriptor(
-    name='PrepareCancelOrder',
-    full_name='api.v1.TradingService.PrepareCancelOrder',
-    index=1,
-    containing_service=None,
-    input_type=_PREPARECANCELORDERREQUEST,
-    output_type=_PREPARECANCELORDERRESPONSE,
-    serialized_options=None,
-    create_key=_descriptor._internal_create_key,
-  ),
-  _descriptor.MethodDescriptor(
-    name='PrepareAmendOrder',
-    full_name='api.v1.TradingService.PrepareAmendOrder',
-    index=2,
-    containing_service=None,
-    input_type=_PREPAREAMENDORDERREQUEST,
-    output_type=_PREPAREAMENDORDERRESPONSE,
-    serialized_options=None,
-    create_key=_descriptor._internal_create_key,
-  ),
-  _descriptor.MethodDescriptor(
-    name='PrepareWithdraw',
-    full_name='api.v1.TradingService.PrepareWithdraw',
-    index=3,
-    containing_service=None,
-    input_type=_PREPAREWITHDRAWREQUEST,
-    output_type=_PREPAREWITHDRAWRESPONSE,
-    serialized_options=None,
-    create_key=_descriptor._internal_create_key,
-  ),
-  _descriptor.MethodDescriptor(
-    name='SubmitTransaction',
-    full_name='api.v1.TradingService.SubmitTransaction',
-    index=4,
-    containing_service=None,
-    input_type=_SUBMITTRANSACTIONREQUEST,
-    output_type=_SUBMITTRANSACTIONRESPONSE,
-    serialized_options=None,
-    create_key=_descriptor._internal_create_key,
-  ),
   _descriptor.MethodDescriptor(
     name='SubmitTransactionV2',
     full_name='api.v1.TradingService.SubmitTransactionV2',
-    index=5,
+    index=0,
     containing_service=None,
     input_type=_SUBMITTRANSACTIONV2REQUEST,
     output_type=_SUBMITTRANSACTIONV2RESPONSE,
@@ -6662,42 +5894,12 @@ _TRADINGSERVICE = _descriptor.ServiceDescriptor(
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
-    name='PrepareProposalSubmission',
-    full_name='api.v1.TradingService.PrepareProposalSubmission',
-    index=6,
-    containing_service=None,
-    input_type=_PREPAREPROPOSALSUBMISSIONREQUEST,
-    output_type=_PREPAREPROPOSALSUBMISSIONRESPONSE,
-    serialized_options=None,
-    create_key=_descriptor._internal_create_key,
-  ),
-  _descriptor.MethodDescriptor(
-    name='PrepareVoteSubmission',
-    full_name='api.v1.TradingService.PrepareVoteSubmission',
-    index=7,
-    containing_service=None,
-    input_type=_PREPAREVOTESUBMISSIONREQUEST,
-    output_type=_PREPAREVOTESUBMISSIONRESPONSE,
-    serialized_options=None,
-    create_key=_descriptor._internal_create_key,
-  ),
-  _descriptor.MethodDescriptor(
     name='PropagateChainEvent',
     full_name='api.v1.TradingService.PropagateChainEvent',
-    index=8,
+    index=1,
     containing_service=None,
     input_type=_PROPAGATECHAINEVENTREQUEST,
     output_type=_PROPAGATECHAINEVENTRESPONSE,
-    serialized_options=None,
-    create_key=_descriptor._internal_create_key,
-  ),
-  _descriptor.MethodDescriptor(
-    name='PrepareLiquidityProvision',
-    full_name='api.v1.TradingService.PrepareLiquidityProvision',
-    index=9,
-    containing_service=None,
-    input_type=_PREPARELIQUIDITYPROVISIONREQUEST,
-    output_type=_PREPARELIQUIDITYPROVISIONRESPONSE,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),
@@ -6714,8 +5916,8 @@ _TRADINGDATASERVICE = _descriptor.ServiceDescriptor(
   index=1,
   serialized_options=None,
   create_key=_descriptor._internal_create_key,
-  serialized_start=11411,
-  serialized_end=16962,
+  serialized_start=9306,
+  serialized_end=14857,
   methods=[
   _descriptor.MethodDescriptor(
     name='MarketAccounts',

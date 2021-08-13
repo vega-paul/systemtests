@@ -20,33 +20,26 @@ def CheckSubMarginLevels():
         searchLev=None,
         collRelLev=None,
     ):
+
+        initm = maintm = srchlev = collev = False
         for lev in marglevs:
-            initm = maintm = srchlev = collev = False
-            # print(lev)
-            if lev.margin_levels.asset == asset:
-                if initMargin:
-                    if int(lev.margin_levels.initial_margin) == initMargin:
-                        initm = True
-                if maintMargin:
-                    if int(lev.margin_levels.maintenance_margin) == maintMargin:
-                        maintm = True
-                if searchLev:
-                    if int(lev.margin_levels.search_level) == searchLev:
-                        srchlev = True
-                if collRelLev:
-                    if int(lev.margin_levels.collateral_release_level) == collRelLev:
-                        collev = True
-                if initm and maintm and srchlev and collev:
-                    return True
-                elif initm:
-                    return True
-                elif maintm:
-                    return True
-                elif collev:
-                    return True
-                elif srchlev:
-                    return True
-        return False
+            margin = marglevs[lev]
+            if 'initMargin' in lev:
+                if int(margin) == initMargin:
+                    initm = True
+            if 'maintenanceMargin' in lev:
+                if int(margin) == maintMargin:
+                    maintm = True
+            if 'searchLevel' in lev:
+                if int(margin) == searchLev:
+                    srchlev = True
+            if 'collateralReleaseLevel' in lev:
+                if int(margin) == collRelLev:
+                    collev = True
+        if initm and maintm and srchlev and collev:
+            return True
+        else:
+            return False
 
     return _CheckMarginLevels
 
@@ -586,7 +579,7 @@ def EndLiqMonAuct(grpc_stub_trd_data, EndAuction):
 @pytest.fixture(scope="module")
 def GetMarketData(grpc_stub_trd_data):
     def _GetMarketData(marketId=None, marketData=None):
-        time.sleep(2)
+        # time.sleep(2)
         try:
             request = trd.MarketDataByIDRequest(market_id=marketId)
             response = grpc_stub_trd_data.MarketDataByID(request)
