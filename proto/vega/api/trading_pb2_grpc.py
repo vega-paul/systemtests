@@ -14,112 +14,23 @@ class TradingServiceStub(object):
         Args:
             channel: A grpc.Channel.
         """
-        self.PrepareSubmitOrder = channel.unary_unary(
-                '/api.v1.TradingService/PrepareSubmitOrder',
-                request_serializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareSubmitOrderRequest.SerializeToString,
-                response_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareSubmitOrderResponse.FromString,
-                )
-        self.PrepareCancelOrder = channel.unary_unary(
-                '/api.v1.TradingService/PrepareCancelOrder',
-                request_serializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareCancelOrderRequest.SerializeToString,
-                response_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareCancelOrderResponse.FromString,
-                )
-        self.PrepareAmendOrder = channel.unary_unary(
-                '/api.v1.TradingService/PrepareAmendOrder',
-                request_serializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareAmendOrderRequest.SerializeToString,
-                response_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareAmendOrderResponse.FromString,
-                )
-        self.PrepareWithdraw = channel.unary_unary(
-                '/api.v1.TradingService/PrepareWithdraw',
-                request_serializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareWithdrawRequest.SerializeToString,
-                response_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareWithdrawResponse.FromString,
-                )
-        self.SubmitTransaction = channel.unary_unary(
-                '/api.v1.TradingService/SubmitTransaction',
-                request_serializer=proto_dot_vega_dot_api_dot_trading__pb2.SubmitTransactionRequest.SerializeToString,
-                response_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.SubmitTransactionResponse.FromString,
-                )
         self.SubmitTransactionV2 = channel.unary_unary(
                 '/api.v1.TradingService/SubmitTransactionV2',
                 request_serializer=proto_dot_vega_dot_api_dot_trading__pb2.SubmitTransactionV2Request.SerializeToString,
                 response_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.SubmitTransactionV2Response.FromString,
-                )
-        self.PrepareProposalSubmission = channel.unary_unary(
-                '/api.v1.TradingService/PrepareProposalSubmission',
-                request_serializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareProposalSubmissionRequest.SerializeToString,
-                response_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareProposalSubmissionResponse.FromString,
-                )
-        self.PrepareVoteSubmission = channel.unary_unary(
-                '/api.v1.TradingService/PrepareVoteSubmission',
-                request_serializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareVoteSubmissionRequest.SerializeToString,
-                response_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareVoteSubmissionResponse.FromString,
                 )
         self.PropagateChainEvent = channel.unary_unary(
                 '/api.v1.TradingService/PropagateChainEvent',
                 request_serializer=proto_dot_vega_dot_api_dot_trading__pb2.PropagateChainEventRequest.SerializeToString,
                 response_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.PropagateChainEventResponse.FromString,
                 )
-        self.PrepareLiquidityProvision = channel.unary_unary(
-                '/api.v1.TradingService/PrepareLiquidityProvision',
-                request_serializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareLiquidityProvisionRequest.SerializeToString,
-                response_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareLiquidityProvisionResponse.FromString,
-                )
 
 
 class TradingServiceServicer(object):
     """Missing associated documentation comment in .proto file."""
 
-    def PrepareSubmitOrder(self, request, context):
-        """Prepare a submit order request
-        """
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
-
-    def PrepareCancelOrder(self, request, context):
-        """Prepare a cancel order request
-        """
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
-
-    def PrepareAmendOrder(self, request, context):
-        """Prepare an amend order request
-        """
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
-
-    def PrepareWithdraw(self, request, context):
-        """Request a withdrawal
-        """
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
-
-    def SubmitTransaction(self, request, context):
-        """Submit a signed transaction
-        """
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
-
     def SubmitTransactionV2(self, request, context):
         """Submit a signed transaction (v2)
-        """
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
-
-    def PrepareProposalSubmission(self, request, context):
-        """Prepare a governance proposal
-        """
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
-
-    def PrepareVoteSubmission(self, request, context):
-        """Prepare a governance vote
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -132,65 +43,18 @@ class TradingServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def PrepareLiquidityProvision(self, request, context):
-        """Prepare a liquidity provision request
-        """
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
-
 
 def add_TradingServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
-            'PrepareSubmitOrder': grpc.unary_unary_rpc_method_handler(
-                    servicer.PrepareSubmitOrder,
-                    request_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareSubmitOrderRequest.FromString,
-                    response_serializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareSubmitOrderResponse.SerializeToString,
-            ),
-            'PrepareCancelOrder': grpc.unary_unary_rpc_method_handler(
-                    servicer.PrepareCancelOrder,
-                    request_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareCancelOrderRequest.FromString,
-                    response_serializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareCancelOrderResponse.SerializeToString,
-            ),
-            'PrepareAmendOrder': grpc.unary_unary_rpc_method_handler(
-                    servicer.PrepareAmendOrder,
-                    request_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareAmendOrderRequest.FromString,
-                    response_serializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareAmendOrderResponse.SerializeToString,
-            ),
-            'PrepareWithdraw': grpc.unary_unary_rpc_method_handler(
-                    servicer.PrepareWithdraw,
-                    request_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareWithdrawRequest.FromString,
-                    response_serializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareWithdrawResponse.SerializeToString,
-            ),
-            'SubmitTransaction': grpc.unary_unary_rpc_method_handler(
-                    servicer.SubmitTransaction,
-                    request_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.SubmitTransactionRequest.FromString,
-                    response_serializer=proto_dot_vega_dot_api_dot_trading__pb2.SubmitTransactionResponse.SerializeToString,
-            ),
             'SubmitTransactionV2': grpc.unary_unary_rpc_method_handler(
                     servicer.SubmitTransactionV2,
                     request_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.SubmitTransactionV2Request.FromString,
                     response_serializer=proto_dot_vega_dot_api_dot_trading__pb2.SubmitTransactionV2Response.SerializeToString,
             ),
-            'PrepareProposalSubmission': grpc.unary_unary_rpc_method_handler(
-                    servicer.PrepareProposalSubmission,
-                    request_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareProposalSubmissionRequest.FromString,
-                    response_serializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareProposalSubmissionResponse.SerializeToString,
-            ),
-            'PrepareVoteSubmission': grpc.unary_unary_rpc_method_handler(
-                    servicer.PrepareVoteSubmission,
-                    request_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareVoteSubmissionRequest.FromString,
-                    response_serializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareVoteSubmissionResponse.SerializeToString,
-            ),
             'PropagateChainEvent': grpc.unary_unary_rpc_method_handler(
                     servicer.PropagateChainEvent,
                     request_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.PropagateChainEventRequest.FromString,
                     response_serializer=proto_dot_vega_dot_api_dot_trading__pb2.PropagateChainEventResponse.SerializeToString,
-            ),
-            'PrepareLiquidityProvision': grpc.unary_unary_rpc_method_handler(
-                    servicer.PrepareLiquidityProvision,
-                    request_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareLiquidityProvisionRequest.FromString,
-                    response_serializer=proto_dot_vega_dot_api_dot_trading__pb2.PrepareLiquidityProvisionResponse.SerializeToString,
             ),
     }
     generic_handler = grpc.method_handlers_generic_handler(
@@ -201,91 +65,6 @@ def add_TradingServiceServicer_to_server(servicer, server):
  # This class is part of an EXPERIMENTAL API.
 class TradingService(object):
     """Missing associated documentation comment in .proto file."""
-
-    @staticmethod
-    def PrepareSubmitOrder(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            insecure=False,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingService/PrepareSubmitOrder',
-            proto_dot_vega_dot_api_dot_trading__pb2.PrepareSubmitOrderRequest.SerializeToString,
-            proto_dot_vega_dot_api_dot_trading__pb2.PrepareSubmitOrderResponse.FromString,
-            options, channel_credentials,
-            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
-
-    @staticmethod
-    def PrepareCancelOrder(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            insecure=False,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingService/PrepareCancelOrder',
-            proto_dot_vega_dot_api_dot_trading__pb2.PrepareCancelOrderRequest.SerializeToString,
-            proto_dot_vega_dot_api_dot_trading__pb2.PrepareCancelOrderResponse.FromString,
-            options, channel_credentials,
-            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
-
-    @staticmethod
-    def PrepareAmendOrder(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            insecure=False,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingService/PrepareAmendOrder',
-            proto_dot_vega_dot_api_dot_trading__pb2.PrepareAmendOrderRequest.SerializeToString,
-            proto_dot_vega_dot_api_dot_trading__pb2.PrepareAmendOrderResponse.FromString,
-            options, channel_credentials,
-            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
-
-    @staticmethod
-    def PrepareWithdraw(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            insecure=False,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingService/PrepareWithdraw',
-            proto_dot_vega_dot_api_dot_trading__pb2.PrepareWithdrawRequest.SerializeToString,
-            proto_dot_vega_dot_api_dot_trading__pb2.PrepareWithdrawResponse.FromString,
-            options, channel_credentials,
-            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
-
-    @staticmethod
-    def SubmitTransaction(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            insecure=False,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingService/SubmitTransaction',
-            proto_dot_vega_dot_api_dot_trading__pb2.SubmitTransactionRequest.SerializeToString,
-            proto_dot_vega_dot_api_dot_trading__pb2.SubmitTransactionResponse.FromString,
-            options, channel_credentials,
-            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
     @staticmethod
     def SubmitTransactionV2(request,
@@ -305,40 +84,6 @@ class TradingService(object):
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
     @staticmethod
-    def PrepareProposalSubmission(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            insecure=False,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingService/PrepareProposalSubmission',
-            proto_dot_vega_dot_api_dot_trading__pb2.PrepareProposalSubmissionRequest.SerializeToString,
-            proto_dot_vega_dot_api_dot_trading__pb2.PrepareProposalSubmissionResponse.FromString,
-            options, channel_credentials,
-            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
-
-    @staticmethod
-    def PrepareVoteSubmission(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            insecure=False,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingService/PrepareVoteSubmission',
-            proto_dot_vega_dot_api_dot_trading__pb2.PrepareVoteSubmissionRequest.SerializeToString,
-            proto_dot_vega_dot_api_dot_trading__pb2.PrepareVoteSubmissionResponse.FromString,
-            options, channel_credentials,
-            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
-
-    @staticmethod
     def PropagateChainEvent(request,
             target,
             options=(),
@@ -352,23 +97,6 @@ class TradingService(object):
         return grpc.experimental.unary_unary(request, target, '/api.v1.TradingService/PropagateChainEvent',
             proto_dot_vega_dot_api_dot_trading__pb2.PropagateChainEventRequest.SerializeToString,
             proto_dot_vega_dot_api_dot_trading__pb2.PropagateChainEventResponse.FromString,
-            options, channel_credentials,
-            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
-
-    @staticmethod
-    def PrepareLiquidityProvision(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            insecure=False,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingService/PrepareLiquidityProvision',
-            proto_dot_vega_dot_api_dot_trading__pb2.PrepareLiquidityProvisionRequest.SerializeToString,
-            proto_dot_vega_dot_api_dot_trading__pb2.PrepareLiquidityProvisionResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 

@@ -301,10 +301,16 @@ def test_Withdraw_NoFundsBuiltIn_Asset(
     assert GetPartyAccountBal(ruser, "General", assetId) is None
 
 
-def test_Withdraw_InvalidAssetId(wallet_create_auth, ExceptionWithdrawAsset):
+@pytest.mark.asyncio
+async def test_Withdraw_InvalidAssetId(wallet_create_auth, ExceptionWithdrawAsset, grpc_stub_trd_data, EBusGetAllEvents):
     """
     BuiltInAsset - Fail to Withdraw funds with Invalid Asset Id
     """
+
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, [conftest.busEventTypeDict.get("TxErrEvent")["Val"]], tmout=15
+    )
+
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
@@ -313,7 +319,8 @@ def test_Withdraw_InvalidAssetId(wallet_create_auth, ExceptionWithdrawAsset):
         assetId=binascii.b2a_hex(os.urandom(64)).decode("ascii"),
         amount=100,
     )
-
+    evts = EBusGetAllEvents(ebus)
+    return
 
 @pytest.mark.asyncio
 async def test_Withdraw_Max_BuiltInAsset(
