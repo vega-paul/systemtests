@@ -255,7 +255,8 @@ def GetERC20AssetId(grpc_stub_trd_data):
         erc20Asset = [
             x
             for x in jsons.get("assets")
-            if "erc20" in x["details"] and x["symbol"] == symbol
+            # if "erc20" in x["details"] and x["symbol"] == symbol
+            if x['details']['symbol'] == symbol and "erc20" in x.get("details", {})
         ]
         if len(erc20Asset) < 0:
             assert False, f"No ERC20 asset with symbol: {symbol}"
