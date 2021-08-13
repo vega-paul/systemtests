@@ -131,6 +131,18 @@ ENVS = {
 }
 
 ENV = os.getenv("SYSTEM_TESTS_ENV", "local")
+port_base = os.getenv("SYSTEM_TESTS_PORTBASE")
+if port_base:
+    port_base = int(port_base)
+    ENV = "custom"
+    ENVS["custom"] = {
+        "grpc_node": f"127.0.0.1:{port_base + 2}",
+        "rest_url": f"http://127.0.0.1:{port_base + 3}",
+        "gql_node": f"http://127.0.0.1:{port_base + 4}/query",
+        "walletserver": f"http://127.0.0.1:{port_base + 789}",
+        "faucetserver": f"http://127.0.0.1:{port_base + 790}",
+        "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
+    }
 
 walletsPubKeys = {}
 orders = {}
