@@ -217,7 +217,7 @@ run-tests:
 				--dist loadfile \
 				--junitxml /workspace/build/test-reports/system-test-results.xml \
 				-k "${TEST_FUNCTION}" \
-				"${TEST_DIRECTORY}"
+				${TEST_DIRECTORY}
 	@echo "See the detailed results in: ${SYSTEM_TETS_DIR}/build/test-reports/system-test-results.xml"
 	@echo "Run tests: End"
 
