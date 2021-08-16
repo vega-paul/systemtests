@@ -308,7 +308,7 @@ async def test_Withdraw_InvalidAssetId(wallet_create_auth, ExceptionWithdrawAsse
     """
 
     ebus = await conftest.events_bus_sub(
-        grpc_stub_trd_data, [conftest.busEventTypeDict.get("TxErrEvent")["Val"]], tmout=15
+        grpc_stub_trd_data, [conftest.busEventTypeDict.get("TxErrEvent")["Val"]], tmout=30
     )
 
     ruser = conftest.stringRand(10)
@@ -353,12 +353,15 @@ async def test_Withdraw_Max_BuiltInAsset(
         GetSubStreamAcc(accs, pytest.AssetID_Enacted, "General", 0) is True
     ), "General acc bal for asset: {} not set to 0".format(pytest.AssetID_Enacted)
 
+@pytest.mark.asyncio
 
 def test_Withdraw_GtThanMax_BuiltInAsset(
     wallet_create_auth,
     WithdrawAsset,
     DepositAsset,
     GetPartyAccountBal,
+    EBusGetAllEvents,
+    grpc_stub_trd_data
 ):
     """
     Deposit max amounts for the Enacted asset.
@@ -367,11 +370,18 @@ def test_Withdraw_GtThanMax_BuiltInAsset(
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     print(pubKey)
+
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, [conftest.busEventTypeDict.get("TxErrEvent")["Val"]], tmout=30
+    )
+
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
     )
     WithdrawAsset(trader=ruser, assetId=pytest.AssetID_Enacted, amount=100000001)
     assert GetPartyAccountBal(ruser, "General", pytest.AssetID_Enacted) == "100000000"
+    evts = EBusGetAllEvents(ebus)
+    return
 
 
 def test_Withdraw_NegativeAmt(
