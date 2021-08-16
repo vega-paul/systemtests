@@ -2,7 +2,7 @@ import pytest
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest
-from proto.api import trading as trd
+from proto.vega.api import trading as trd
 import binascii
 import os
 
@@ -301,10 +301,16 @@ def test_Withdraw_NoFundsBuiltIn_Asset(
     assert GetPartyAccountBal(ruser, "General", assetId) is None
 
 
-def test_Withdraw_InvalidAssetId(wallet_create_auth, ExceptionWithdrawAsset):
+@pytest.mark.asyncio
+async def test_Withdraw_InvalidAssetId(wallet_create_auth, ExceptionWithdrawAsset, grpc_stub_trd_data, EBusGetAllEvents):
     """
     BuiltInAsset - Fail to Withdraw funds with Invalid Asset Id
     """
+
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, [conftest.busEventTypeDict.get("TxErrEvent")["Val"]], tmout=30
+    )
+
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubKey
@@ -313,7 +319,8 @@ def test_Withdraw_InvalidAssetId(wallet_create_auth, ExceptionWithdrawAsset):
         assetId=binascii.b2a_hex(os.urandom(64)).decode("ascii"),
         amount=100,
     )
-
+    evts = EBusGetAllEvents(ebus)
+    return
 
 @pytest.mark.asyncio
 async def test_Withdraw_Max_BuiltInAsset(
@@ -346,12 +353,15 @@ async def test_Withdraw_Max_BuiltInAsset(
         GetSubStreamAcc(accs, pytest.AssetID_Enacted, "General", 0) is True
     ), "General acc bal for asset: {} not set to 0".format(pytest.AssetID_Enacted)
 
+@pytest.mark.asyncio
 
 def test_Withdraw_GtThanMax_BuiltInAsset(
     wallet_create_auth,
     WithdrawAsset,
     DepositAsset,
     GetPartyAccountBal,
+    EBusGetAllEvents,
+    grpc_stub_trd_data
 ):
     """
     Deposit max amounts for the Enacted asset.
@@ -360,11 +370,18 @@ def test_Withdraw_GtThanMax_BuiltInAsset(
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     print(pubKey)
+
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, [conftest.busEventTypeDict.get("TxErrEvent")["Val"]], tmout=30
+    )
+
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
     )
     WithdrawAsset(trader=ruser, assetId=pytest.AssetID_Enacted, amount=100000001)
     assert GetPartyAccountBal(ruser, "General", pytest.AssetID_Enacted) == "100000000"
+    evts = EBusGetAllEvents(ebus)
+    return
 
 
 def test_Withdraw_NegativeAmt(

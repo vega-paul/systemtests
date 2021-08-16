@@ -181,6 +181,7 @@ start-dockerised-vega:
 	@echo "validators count: ${VALIDATOR_NODE_COUNT}"
 	@echo "non-validators count: ${NON_VALIDATOR_NODE_COUNT}"
 	@"${DEVOPS_DIR}/scripts/dockerisedvega.sh" \
+        --vega-loglevel "${LOG_LEVEL}" \
 		--prefix "${DOCKERISED_VEGA_NAME}" \
 		--vega-version "${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
 		--genesis "${SYSTEM_TETS_DIR}/docker/zero-genesis.json" \

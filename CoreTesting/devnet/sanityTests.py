@@ -88,6 +88,7 @@ async def createWallets_topUpAccounts(
     #     assetId=pytest.AssetID_Enacted, ebustmout=615)
 
 
+@pytest.mark.skip(reason='sanity')
 @pytest.mark.staging
 def test_NewMarketProposal(
     wallet_create_auth,
@@ -107,7 +108,8 @@ def test_NewMarketProposal(
     ref = conftest.stringRand(15)
     pubKey = wallet_create_auth("tamlyn1", "123")
     conftest.walletsPubKeys[ref] = pubKey
-    prepare_submit_new_market_proposal(ref, pubKey, assetId)
+
+    prepare_submit_new_market_proposal(ref, pubKey, assetId, cmtAmnt, fee, sells, buys)
     time.sleep(3)
     r = get_proposal_by_ref(ref)
     assert r.json()["data"]["proposal"]["state"] == "Open"
@@ -119,7 +121,7 @@ def test_NewMarketProposal(
     assert r.json()["data"]["proposal"]["state"] == "Passed"
 
 
-@pytest.mark.skip
+@pytest.mark.skip(reason='sanity')
 def test_LimitGTCAboveMark(
     CheckOrderOnStream,
     Limit_Order_Submit,
@@ -154,7 +156,7 @@ Order is received on the stream.
 """
 
 
-@pytest.mark.skip
+@pytest.mark.skip(reason='sanity')
 def test_LimitGTCBelowMark(
     CheckOrderOnStream,
     Limit_Order_Submit,
@@ -211,7 +213,7 @@ Result: Order has a new Price
 """
 
 
-@pytest.mark.skip
+@pytest.mark.skip(reason='sanity')
 def test_PriceOrderAmendment(
     CheckOrderOnStream,
     Limit_Order_Submit,
@@ -282,7 +284,7 @@ Result: Order has a status of Cancelled
 """
 
 
-@pytest.mark.skip
+@pytest.mark.skip(reason='sanity')
 def test_OrderCancellation(
     CheckOrderOnStream, Limit_Order_Submit, Cancel_Order, GetMarkPrice
 ):
@@ -321,6 +323,7 @@ def test_OrderCancellation(
     )
 
 
+@pytest.mark.skip(reason='sanity')
 @pytest.mark.open
 @pytest.mark.asyncio
 async def test_OpenAuction_Orders(Limit_Order_Submit, Pegged_Order_Submit):
@@ -456,6 +459,7 @@ async def test_OpenAuction_Orders(Limit_Order_Submit, Pegged_Order_Submit):
     )
 
 
+@pytest.mark.skip(reason='sanity')
 @pytest.mark.stag
 def test_PeggedSubmit(grpc_stub_trd_data, Limit_Order_Submit, Pegged_Order_Submit):
     # try:
