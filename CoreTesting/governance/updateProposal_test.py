@@ -131,6 +131,15 @@ async def test_UpdateNetParam_InfraFee(
         keyChange="market.fee.factors.infrastructureFee",
         valChange="0.0011",
     )
+    await UpdateNetworkParam(
+        proposer=traders[0],
+        voter=traders[1],
+        enactTimeOffset=7,
+        closeTimeOffset=7,
+        valTimeOffset=6,
+        keyChange="market.liquidity.providers.fee.distributionTimeStep",
+        valChange="1h",
+    )
     time.sleep(3)
     rp_logger.info("Step2. Check that network param has been updated")
     CheckNetworkParam("market.fee.factors.infrastructureFee", "0.0011")
@@ -180,6 +189,7 @@ async def test_UpdateNetParam_InfraFee(
         ordRef=ord_ref,
         tforce="GTC",
         ordtype="Limit",
+        side="Sell"
     )
     assert ord_id is not None
     assert (
@@ -221,7 +231,15 @@ async def test_UpdateNetParam_InfraFee(
         keyChange="market.fee.factors.infrastructureFee",
         valChange="0.001",
     )
-
+    await UpdateNetworkParam(
+        proposer=traders[0],
+        voter=traders[1],
+        enactTimeOffset=7,
+        closeTimeOffset=7,
+        valTimeOffset=6,
+        keyChange="market.liquidity.providers.fee.distributionTimeStep",
+        valChange="0s",
+    )
 
 @pytest.mark.asyncio
 async def test_UpdateNetParam_ScalingFactor(

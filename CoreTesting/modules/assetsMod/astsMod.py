@@ -180,21 +180,31 @@ def WithdrawAsset(grpc_stub_trd, GetPartyAccountBal, wallet_sign_submit_txn_v2):
 
 
 @pytest.fixture(scope="module")
-def ExceptionWithdrawAsset(grpc_stub_trd):
+def ExceptionWithdrawAsset(grpc_stub_trd, wallet_sign_submit_txn_v2):
     def _ExceptionWithdrawAsset(trader=None, assetId=None, amount=None, errMsg=None):
-        request = trd.PrepareWithdrawRequest(withdraw=cmd.WithdrawSubmission())
+
+        request = cmd.WithdrawSubmission()
+
+        # request = trd.PrepareWithdrawRequest(withdraw=cmd.WithdrawSubmission())
         if assetId:
-            request.withdraw.asset = assetId
+            request.asset = assetId
         if amount:
             try:
-                request.withdraw.amount = amount
+                request.amount = amount
             except ValueError as e:
                 return str(e)
-        try:
-            grpc_stub_trd.PrepareWithdraw(request)
-        except grpc.RpcError as e:
-            print(str(e))
-            assert errMsg in str(e)
+        req = {
+            'withdrawSubmission': MessageToDict(request, including_default_value_fields=True)
+        }
+        resp = wallet_sign_submit_txn_v2(trader, req)
+
+        # listen to bus for invalid event
+
+        # try:
+        #
+        # except grpc.RpcError as e:
+        #     print(str(e))
+        #     assert errMsg in str(e)
 
     return _ExceptionWithdrawAsset
 
@@ -245,7 +255,8 @@ def GetERC20AssetId(grpc_stub_trd_data):
         erc20Asset = [
             x
             for x in jsons.get("assets")
-            if "erc20" in x["details"] and x["symbol"] == symbol
+            # if "erc20" in x["details"] and x["symbol"] == symbol
+            if x['details']['symbol'] == symbol and "erc20" in x.get("details", {})
         ]
         if len(erc20Asset) < 0:
             assert False, f"No ERC20 asset with symbol: {symbol}"

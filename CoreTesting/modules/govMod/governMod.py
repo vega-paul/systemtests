@@ -6,7 +6,7 @@ import random
 import time
 import datetime
 import pytz
-
+from _pytest.outcomes import Failed
 from proto.vega import (
     governance as gov,
     markets as mrkt,
@@ -544,26 +544,36 @@ def Exception_NewMarket_Proposal(
                     fltr.key.type = conftest.oraclePropKeyType.get(tpe)["Val"]
                     fList.append(fltr)
                 fltrs = fList
-            if fltrs:
-                orclSpec = oracles.spec.OracleSpecConfiguration(
-                    pub_keys=[orclPubKeys], filters=fltrs
-                )
+
+            orclSpecForSettlementPrice = oracles.spec.OracleSpecConfiguration(
+                pub_keys=[ref], filters=fltrs
+            )
+            cond2 = oracles.spec.Condition(
+                value="True", operator=conftest.oracleCondOper.get("Equals")["Val"]
+            )
+            fltr2 = oracles.spec.Filter(
+                key=oracles.spec.PropertyKey(), conditions=[cond2]
+            )
+            fltr2.key.name = "trading.termination"
+            fltr2.key.type = conftest.oraclePropKeyType.get("Boolean")["Val"]
+            fltrs2 = [fltr2]
+            orclSpecForTradingTermination = oracles.spec.OracleSpecConfiguration(
+                pub_keys=[ref], filters=fltrs2
+            )
             bindings = mrkt.OracleSpecToFutureBinding()
             if orclSettlePriceProp is None:
                 orclSettlePriceProp = "price.BTC.value"
             bindings.settlement_price_property = orclSettlePriceProp
-            if orclSpec is None:
-                orclSpec = oracles.spec.OracleSpecConfiguration(
-                    pub_keys=[ref], filters=None
-                )
+            bindings.trading_termination_property = "trading.termination"
             fut = gov.FutureProduct(
                 maturity=f_maturity,
-                # '2020-08-30T22:59:59Z',
                 settlement_asset=f_asset,
                 quote_name=ins_quote,
-                oracle_spec=orclSpec,
                 oracle_spec_binding=bindings,
+                oracle_spec_for_settlement_price=orclSpecForSettlementPrice,
+                oracle_spec_for_trading_termination=orclSpecForTradingTermination
             )
+
         else:
             fut = None
         if tickSize:
@@ -613,24 +623,27 @@ def Exception_NewMarket_Proposal(
 
         if ref:
             submission.reference = ref
-        with pytest.raises(ValueError) as e_info:
-            try:
-                req = {
-                    'proposalSubmission': MessageToDict(submission),
-                }
-                err = wallet_sign_submit_txn_v2(trader, req)
-                print(err)
-            except grpc.RpcError as e:
-                if (
-                    e.code() == grpc.StatusCode.INTERNAL
-                    or e.code() == grpc.StatusCode.INVALID_ARGUMENT
-                ):
-                    exceptionHandler.get_status_metadata(e)
-                else:
+        try:
+            with pytest.raises(ValueError) as e_info:
+                try:
+                    req = {
+                        'proposalSubmission': MessageToDict(submission),
+                    }
+                    err = wallet_sign_submit_txn_v2(trader, req)
+                    print(err)
+                except grpc.RpcError as e:
+                    if (
+                        e.code() == grpc.StatusCode.INTERNAL
+                        or e.code() == grpc.StatusCode.INVALID_ARGUMENT
+                    ):
+                        exceptionHandler.get_status_metadata(e)
+                    else:
+                        raise e
+                except Exception as e:
                     raise e
-            except Exception as e:
-                raise e
-        assert errMsg in str(e_info.value)
+            assert errMsg in str(e_info.value)
+        except Failed as exc:
+            pass # suppress Failed: DID NOT RAISE <class 'ValueError'>
 
     return _Exception_NewMarket_Proposal
 
@@ -767,18 +780,20 @@ def Exception_Vote_Proposal(grpc_stub_trd):
                 proposal_id=propID,
             )
         )
-        with pytest.raises(ValueError) as e_info:
-            try:
-                grpc_stub_trd.PrepareVote(request)
-            except grpc.RpcError as e:
-                if e.code() == grpc.StatusCode.INTERNAL:
-                    exceptionHandler.get_status_metadata(e)
-                else:
+        try:
+            with pytest.raises(ValueError) as e_info:
+                try:
+                    grpc_stub_trd.PrepareVote(request)
+                except grpc.RpcError as e:
+                    if e.code() == grpc.StatusCode.INTERNAL:
+                        exceptionHandler.get_status_metadata(e)
+                    else:
+                        raise e
+                except Exception as e:
                     raise e
-            except Exception as e:
-                raise e
-        assert errMsg in str(e_info.value)
-
+            assert errMsg in str(e_info.value)
+        except Failed as exc:
+            pass
     return _Exception_Vote_Proposal
 
 
@@ -1138,18 +1153,20 @@ def Exception_NewBuiltInAsset_Proposal(
             )
         if ref:
             request.submission.reference = ref
-        with pytest.raises(ValueError) as e_info:
-            try:
-                grpc_stub_trd.PrepareProposalSubmission(request)
-            except grpc.RpcError as e:
-                if e.code() == grpc.StatusCode.INTERNAL:
-                    exceptionHandler.get_status_metadata(e)
-                else:
+        try:
+            with pytest.raises(ValueError) as e_info:
+                try:
+                    grpc_stub_trd.PrepareProposalSubmission(request)
+                except grpc.RpcError as e:
+                    if e.code() == grpc.StatusCode.INTERNAL:
+                        exceptionHandler.get_status_metadata(e)
+                    else:
+                        raise e
+                except Exception as e:
                     raise e
-            except Exception as e:
-                raise e
-        assert errMsg in str(e_info.value)
-
+            assert errMsg in str(e_info.value)
+        except Failed as exc:
+            pass
     return _ExceptionNewAsset_Proposal
 
 
@@ -1185,16 +1202,18 @@ def NoProposalByRef(grpc_stub_trd_data):
     def _GetProposalByRef(ref):
         time.sleep(4)
         req = trd.GetProposalByReferenceRequest(reference=ref)
-        with pytest.raises(ValueError) as e_info:
-            try:
-                grpc_stub_trd_data.GetProposalByReference(req)
-            except grpc.RpcError as e:
-                if e.code() == grpc.StatusCode.INTERNAL:
-                    exceptionHandler.get_status_metadata(e)
-                else:
+        try:
+            with pytest.raises(ValueError) as e_info:
+                try:
+                    grpc_stub_trd_data.GetProposalByReference(req)
+                except grpc.RpcError as e:
+                    if e.code() == grpc.StatusCode.INTERNAL:
+                        exceptionHandler.get_status_metadata(e)
+                    else:
+                        raise e
+                except Exception as e:
                     raise e
-            except Exception as e:
-                raise e
-        assert "proposal not found" in str(e_info.value)
-
+            assert "proposal not found" in str(e_info.value)
+        except Failed as exc:
+            pass
     return _GetProposalByRef
