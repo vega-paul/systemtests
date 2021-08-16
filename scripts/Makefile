@@ -38,6 +38,8 @@ SYSTEM_TESTS_DOCKER_IMAGE_TAG ?= "local"
 
 DOCKERISED_VEGA_NAME ?= "st-$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
 
+VEGA_LOG_LEVEL ?= Info
+
 .PHONY: default
 default: check
 
@@ -62,6 +64,7 @@ check:
 	@echo "TEST_DIRECTORY=${TEST_DIRECTORY}"
 	@echo "UID=${UID}"
 	@echo "GID=${GID}"
+	@echo "VEGA_LOG_LEVEL=${VEGA_LOG_LEVEL}"
 
 	@if [ ! -d "${SYSTEM_TETS_DIR}" ]; then \
 		echo -e "\n\tError: missing system-tests repo.\n\tPlease checkout system-tests into ${SYSTEM_TETS_DIR}.\n"; \
@@ -181,7 +184,7 @@ start-dockerised-vega:
 	@echo "validators count: ${VALIDATOR_NODE_COUNT}"
 	@echo "non-validators count: ${NON_VALIDATOR_NODE_COUNT}"
 	@"${DEVOPS_DIR}/scripts/dockerisedvega.sh" \
-        --vega-loglevel "${LOG_LEVEL}" \
+		--vega-loglevel "${VEGA_LOG_LEVEL}" \
 		--prefix "${DOCKERISED_VEGA_NAME}" \
 		--vega-version "${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
 		--genesis "${SYSTEM_TETS_DIR}/docker/zero-genesis.json" \
