@@ -218,8 +218,8 @@ start-dockerised-vega:
 	@"${DEVOPS_DIR}/scripts/dockerisedvega.sh" \
 		--vega-loglevel "${VEGA_LOG_LEVEL}" \
 		--prefix "${DOCKERISED_VEGA_NAME}" \
-		--vega-version "${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
-		--datanode-version "${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
+		--vega-version "${VEGA_CORE_IMAGE_TAG}" \
+		--datanode-version "${DATA_NODE_IMAGE_TAG}" \
 		--genesis "${SYSTEM_TETS_DIR}/docker/zero-genesis.json" \
 		--portbase "${SYSTEM_TESTS_PORTBASE}" \
 		--nonvalidators "${NON_VALIDATOR_NODE_COUNT}" \
