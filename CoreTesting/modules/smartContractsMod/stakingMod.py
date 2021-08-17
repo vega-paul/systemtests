@@ -62,47 +62,103 @@ def web3_instance(contract_address, contract_abi):
 
 
 @pytest.fixture(scope="module")
-def ECR20Deposit():
+def ECR20Deposit(mintToken, approveTransaction, depositAssetToWallet, getTokenWalletBalance):
     def _ECR20Deposit(
             bridge_contract,
             token_contract,
-            trader_public_key
+            wallet_public_key
     ):
 
         token_instance, token_address_checksum = web3_instance(token_contract[0], token_contract[1])
         bridge_instance, bridge_contract_address = web3_instance(bridge_contract[0], bridge_contract[1] )
 
-        # Get balance of account [0] wallet created by ganache
         accounts = w3.eth.get_accounts()
-        balance = token_instance.functions.balanceOf(accounts[0]).call()
-        if balance > 0:
-            #  minting tokens into local wallet
-            r = token_instance.functions.faucet().transact({'from': accounts[0]})
-            time.sleep(2)
-            # replace sleep with loop/try catch on receitp content
-            result = w3.eth.getTransactionReceipt(r)
 
-        # get balance of from account
-        new_balance = token_instance.functions.balanceOf(accounts[0]).call()
+        # Get balance of account [0] wallet created by ganache
+        token_balance = getTokenWalletBalance(token_instance, accounts)
+        if token_balance == 0:
+            #  minting tokens into local wallet
+            mintToken(token_instance, accounts[0])
+
+        # get new balance of from on chain token wallet
+        updated_token_balance = getTokenWalletBalance(token_instance, accounts)
+        assert updated_token_balance > token_balance, "Token balance has not been increased via mint"
 
         # use token contract to approve the bridge to spend
-
-        ar = token_instance.functions.approve(bridge_contract_address, new_balance).transact({'from': accounts[0]})
-        time.sleep(2)
+        approveTransaction(token_instance, bridge_contract_address, updated_token_balance, accounts)
 
         # use bridge contract instance to deposit tokens
-        dr = bridge_instance.functions.deposit_asset(token_address_checksum,new_balance, trader_public_key).transact({'from': accounts[0]})
-        time.sleep(2)
-        deposit_receipt = w3.eth.getTransactionReceipt(dr)
+        deposit_receipt = depositAssetToWallet(bridge_instance, token_address_checksum, updated_token_balance, wallet_public_key, accounts)
 
         # check final balance on token instance for from account
-        final_balance = token_instance.functions.balanceOf(accounts[0]).call()
+        final_token_balance = getTokenWalletBalance(token_instance, accounts)
         logs = bridge_instance.events.Asset_Deposited().processReceipt(deposit_receipt)
         logs_args = logs[0].get("args")
         asset_source = logs_args["asset_source"]
         from_user_address = logs_args["user_address"]
         to_vega_public_key = bytearray(logs[0].get("args")["vega_public_key"]).hex()
 
+        assert final_token_balance == token_balance, "Account token balance has not been reduced"
+        return asset_source, from_user_address, to_vega_public_key
     return _ECR20Deposit
 
+
+@pytest.fixture(scope="module")
+def mintToken():
+    def _mintToken(token_instance, originator_wallet):
+        balance = token_instance.functions.balanceOf(originator_wallet).call()
+        if balance == 0:
+            #  minting tokens into onchain wallet
+            txn_hash = token_instance.functions.faucet().transact({'from': originator_wallet})
+            txn_receipt = None
+            count = 0
+            while txn_receipt is None and (count < 30):
+                try:
+                    txn_receipt = w3.eth.getTransactionReceipt(txn_hash)
+                except:
+                    continue
+                time.sleep(1)
+
+    return _mintToken
+
+
+@pytest.fixture(scope="module")
+def approveTransaction():
+    def _approveTransaction(token_instance, bridge_contract_address, new_balance, accounts):
+        approve_hash = token_instance.functions.approve(bridge_contract_address, new_balance).transact(
+            {'from': accounts[0]})
+        approve_receipt = None
+        count = 0
+        while approve_receipt is None and (count < 30):
+            try:
+                approve_receipt = w3.eth.getTransactionReceipt(approve_hash)
+            except:
+                continue
+            time.sleep(1)
+    return _approveTransaction
+
+
+@pytest.fixture(scope="module")
+def depositAssetToWallet():
+    def _depositAssetToWallet(bridge_instance, token_address_checksum, new_balance, wallet_public_key, accounts):
+        txn_hash = bridge_instance.functions.deposit_asset(token_address_checksum, new_balance, wallet_public_key).transact(
+            {'from': accounts[0]})
+        deposit_receipt = None
+        count = 0
+        while deposit_receipt is None and (count < 30):
+            try:
+                deposit_receipt = w3.eth.getTransactionReceipt(txn_hash)
+            except:
+                continue
+            time.sleep(1)
+        return deposit_receipt
+    return _depositAssetToWallet
+
+
+@pytest.fixture(scope="module")
+def getTokenWalletBalance():
+    def _getTokenWalletBalance(token_instance, accounts):
+        balance = token_instance.functions.balanceOf(accounts[0]).call()
+        return balance
+    return _getTokenWalletBalance
 
