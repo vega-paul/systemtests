@@ -7,10 +7,11 @@ pipeline {
     }
     parameters {
         string(name: 'VEGA_CORE_BRANCH', defaultValue: 'develop', description: 'Git branch name of the vegaprotocol/vega repository')
+        string(name: 'DATA_NODE_BRANCH', defaultValue: 'develop', description: 'Git branch name of the vegaprotocol/data-node repository')
         string(name: 'DEVOPS_INFRA_BRANCH', defaultValue: 'master', description: 'Git branch name of the vegaprotocol/devops-infra repository')
         string(name: 'PROTOS_BRANCH', defaultValue: 'develop', description: 'Git branch name of the vegaprotocol/protos repository')
         string(name: 'SYSTEM_TESTS_VALIDATOR_NODE_COUNT', defaultValue: '1', description: 'Number of validator nodes when running system-tests')
-        string(name: 'SYSTEM_TESTS_NON_VALIDATOR_NODE_COUNT', defaultValue: '0', description: 'Number of non-validator nodes when running system-tests')
+        string(name: 'SYSTEM_TESTS_NON_VALIDATOR_NODE_COUNT', defaultValue: '1', description: 'Number of non-validator nodes when running system-tests')
         string(name: 'SYSTEM_TESTS_TEST_FUNCTION', defaultValue: '', description: 'Run only a tests with a specified function name. This is actually a "pytest -k $TEST_FUNCTION_NAME" command-line argument, see more: https://docs.pytest.org/en/stable/usage.html')
         string(name: 'SYSTEM_TESTS_TEST_DIRECTORY', defaultValue: '', description: 'Run tests from files in this directory and all sub-directories')
     }
@@ -22,11 +23,14 @@ pipeline {
         // Reason: it is used by system-tests for hostnames in dockerised vega, and
         //         there is a limit of 64 characters for hostname
         DOCKER_IMAGE_TAG_LOCAL = "st-${ env.JOB_BASE_NAME.replaceAll('[^A-Za-z0-9\\._]','-') }-${BUILD_NUMBER}-${EXECUTOR_NUMBER}"
-        DOCKER_IMAGE_NAME_LOCAL = "docker.pkg.github.com/vegaprotocol/vega/vega:${DOCKER_IMAGE_TAG_LOCAL}"
+        DOCKER_IMAGE_VEGA_CORE_LOCAL = "docker.pkg.github.com/vegaprotocol/vega/vega:${DOCKER_IMAGE_TAG_LOCAL}"
+        DOCKER_IMAGE_DATA_NODE_LOCAL = "docker.pkg.github.com/vegaprotocol/data-node/data-node:${DOCKER_IMAGE_TAG_LOCAL}"
 
         // Used by system-tests/scripts/Makefile
         SYSTEM_TESTS_PORTBASE = "${ Integer.parseInt(env.EXECUTOR_NUMBER) * 1000 + 1000}"
         SYSTEM_TESTS_DOCKER_IMAGE_TAG = "${DOCKER_IMAGE_TAG_LOCAL}"
+        VEGA_CORE_IMAGE_TAG = "${DOCKER_IMAGE_TAG_LOCAL}"
+        DATA_NODE_IMAGE_TAG = "${DOCKER_IMAGE_TAG_LOCAL}"
         VALIDATOR_NODE_COUNT = "${params.SYSTEM_TESTS_VALIDATOR_NODE_COUNT}"
         NON_VALIDATOR_NODE_COUNT = "${params.SYSTEM_TESTS_NON_VALIDATOR_NODE_COUNT}"
         TEST_FUNCTION = "${params.SYSTEM_TESTS_TEST_FUNCTION}"
@@ -51,6 +55,14 @@ pipeline {
                     steps {
                         dir('vega') {
                             git branch: "${params.VEGA_CORE_BRANCH}", credentialsId: 'vega-ci-bot', url: 'git@github.com:vegaprotocol/vega.git'
+                        }
+                    }
+                }
+                stage('data-node') {
+                    options { retry(3) }
+                    steps {
+                        dir('data-node') {
+                            git branch: "${params.DATA_NODE_BRANCH}", credentialsId: 'vega-ci-bot', url: 'git@github.com:vegaprotocol/data-node.git'
                         }
                     }
                 }
@@ -171,24 +183,24 @@ pipeline {
             }
         }
 
-        stage('Get Vega Core') {
+        stage('Get Vega Core & Data-Node') {
             when { expression { ! env.TEST_DIRECTORY.isEmpty() } }
             parallel {
-                stage('Docker Pull') {
+                stage('Docker Pull Vega Core') {
                     // Speed up execution by pulling already built image
                     when { expression { params.VEGA_CORE_BRANCH == 'develop'} }
                     environment {
-                        DOCKER_IMAGE_NAME_DEVELOP = "docker.pkg.github.com/vegaprotocol/vega/vega:develop"
+                        DOCKER_IMAGE_VEGA_CORE_DEVELOP = "docker.pkg.github.com/vegaprotocol/vega/vega:develop"
                     }
                     options { retry(3) }
                     steps {
                         withDockerRegistry([credentialsId: 'github-vega-ci-bot-artifacts', url: "https://docker.pkg.github.com"]) {
                             sh label: 'Pull latest develop image', script: '''
-                                docker pull "${DOCKER_IMAGE_NAME_DEVELOP}"
+                                docker pull "${DOCKER_IMAGE_VEGA_CORE_DEVELOP}"
                             '''
                         }
                         sh label: 'Tag latest develop to be used by system-tests', script: '''
-                            docker image tag "${DOCKER_IMAGE_NAME_DEVELOP}" "${DOCKER_IMAGE_NAME_LOCAL}"
+                            docker image tag "${DOCKER_IMAGE_VEGA_CORE_DEVELOP}" "${DOCKER_IMAGE_VEGA_CORE_LOCAL}"
                         '''
                     }
                 }
@@ -203,6 +215,39 @@ pipeline {
                             '''
                             sh label: 'Build vega core container', script: '''
                                 make build-vega-core-docker-image
+                            '''
+                        }
+                    }
+                }
+                stage('Docker Pull Data-Node') {
+                    // Speed up execution by pulling already built image
+                    when { expression { params.DATA_NODE_BRANCH == 'develop'} }
+                    environment {
+                        DOCKER_IMAGE_DATA_NODE_DEVELOP = "docker.pkg.github.com/vegaprotocol/data-node/data-node:develop"
+                    }
+                    options { retry(3) }
+                    steps {
+                        withDockerRegistry([credentialsId: 'github-vega-ci-bot-artifacts', url: "https://docker.pkg.github.com"]) {
+                            sh label: 'Pull latest develop image', script: '''
+                                docker pull "${DOCKER_IMAGE_DATA_NODE_DEVELOP}"
+                            '''
+                        }
+                        sh label: 'Tag latest develop to be used by system-tests', script: '''
+                            docker image tag "${DOCKER_IMAGE_DATA_NODE_DEVELOP}" "${DOCKER_IMAGE_DATA_NODE_LOCAL}"
+                        '''
+                    }
+                }
+                stage('Build Data-Node') {
+                    // There is unlikely a docker image for this branch, so we need to compile and build it
+                    when { expression { params.DATA_NODE_BRANCH != 'develop'} }
+                    options { retry(3) }
+                    steps {
+                        dir('system-tests/scripts') {
+                            sh label: 'Build data-node app', script: '''
+                                make build-data-node
+                            '''
+                            sh label: 'Build data-node container', script: '''
+                                make build-data-node-docker-image
                             '''
                         }
                     }
@@ -264,7 +309,7 @@ pipeline {
                 slackSend(channel: "#qa-notify", color: "good", message: ":white_check_mark: ${SLACK_MESSAGE} (${currentBuild.durationString.minus(' and counting')})")
             }
         }
-        failure {
+        unsuccessful {
             retry(3) {
                 slackSend(channel: "#qa-notify", color: "danger", message: ":red_circle: ${SLACK_MESSAGE} (${currentBuild.durationString.minus(' and counting')})")
             }
@@ -277,7 +322,8 @@ pipeline {
                     '''
                 }
                 sh label: 'Clean docker images', script: '''#!/bin/bash -e
-                    [ -z "$(docker images -q "${DOCKER_IMAGE_NAME_LOCAL}")" ] || docker rmi "${DOCKER_IMAGE_NAME_LOCAL}"
+                    [ -z "$(docker images -q "${DOCKER_IMAGE_VEGA_CORE_LOCAL}")" ] || docker rmi "${DOCKER_IMAGE_VEGA_CORE_LOCAL}"
+                    [ -z "$(docker images -q "${DOCKER_IMAGE_DATA_NODE_LOCAL}")" ] || docker rmi "${DOCKER_IMAGE_DATA_NODE_LOCAL}"
                 '''
             }
         }
