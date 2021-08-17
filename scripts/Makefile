@@ -39,6 +39,8 @@ endif
 # Jenkins
 SYSTEM_TESTS_PORTBASE ?= 1000
 SYSTEM_TESTS_DOCKER_IMAGE_TAG ?= "local"
+VEGA_CORE_IMAGE_TAG ?= "$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
+DATA_NODE_IMAGE_TAG ?= "$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
 
 DOCKERISED_VEGA_NAME ?= "st-$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
 
@@ -68,6 +70,8 @@ check:
 	@echo "DOCKERISED_VEGA_NAME=${DOCKERISED_VEGA_NAME}"
 	@echo "SYSTEM_TESTS_PORTBASE=${SYSTEM_TESTS_PORTBASE}"
 	@echo "SYSTEM_TESTS_DOCKER_IMAGE_TAG=${SYSTEM_TESTS_DOCKER_IMAGE_TAG}"
+	@echo "VEGA_CORE_IMAGE_TAG=${VEGA_CORE_IMAGE_TAG}"
+	@echo "DATA_NODE_IMAGE_TAG=${DATA_NODE_IMAGE_TAG}"
 	@echo "TEST_FUNCTION=${TEST_FUNCTION}"
 	@echo "TEST_DIRECTORY=${TEST_DIRECTORY}"
 	@echo "UID=${UID}"
@@ -149,8 +153,8 @@ build-vega-core-docker-image:
 	@rm -rf "${VEGA_CORE_DIR}/docker/bin"
 	@mkdir -p "${VEGA_CORE_DIR}/docker/bin"
 	@cp "${VEGA_CORE_DIR}/cmd/vega/vega-linux-amd64" "${VEGA_CORE_DIR}/docker/bin/vega"
-	@docker build -t "docker.pkg.github.com/vegaprotocol/vega/vega:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" "${VEGA_CORE_DIR}/docker"
-	@docker run --rm --entrypoint "" "docker.pkg.github.com/vegaprotocol/vega/vega:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" vega version
+	@docker build -t "docker.pkg.github.com/vegaprotocol/vega/vega:${VEGA_CORE_IMAGE_TAG}" "${VEGA_CORE_DIR}/docker"
+	@docker run --rm --entrypoint "" "docker.pkg.github.com/vegaprotocol/vega/vega:${VEGA_CORE_IMAGE_TAG}" vega version
 	@echo "Build vega core docker image: End"
 
 
@@ -167,8 +171,8 @@ build-data-node-docker-image:
 	@rm -rf "${DATA_NODE_DIR}/docker/bin"
 	@mkdir -p "${DATA_NODE_DIR}/docker/bin"
 	@cp "${DATA_NODE_DIR}/cmd/data-node/data-node-linux-amd64" "${DATA_NODE_DIR}/docker/bin/data-node"
-	@docker build -t "docker.pkg.github.com/vegaprotocol/data-node/data-node:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" "${DATA_NODE_DIR}/docker"
-	@docker run --rm "docker.pkg.github.com/vegaprotocol/data-node/data-node:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" version
+	@docker build -t "docker.pkg.github.com/vegaprotocol/data-node/data-node:${DATA_NODE_IMAGE_TAG}" "${DATA_NODE_DIR}/docker"
+	@docker run --rm "docker.pkg.github.com/vegaprotocol/data-node/data-node:${DATA_NODE_IMAGE_TAG}" version
 	@echo "Build data-node docker image: End"
 
 
