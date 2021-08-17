@@ -144,6 +144,7 @@ build-vega-core:
 		-e "CGO_ENABLED=0" \
 		-e "GOOS=linux" \
 		-e "GOARCH=amd64" \
+		-e "GOPROXY=${GOPROXY}" \
 		-v "${DOCKER_GOCACHE}:/go/cache" \
 		-v "${GOPATH}/pkg:/go/pkg" \
 		-v "${VEGA_CORE_DIR}:/workspace" \
@@ -175,6 +176,7 @@ build-data-node:
 		-e "CGO_ENABLED=0" \
 		-e "GOOS=linux" \
 		-e "GOARCH=amd64" \
+		-e "GOPROXY=${GOPROXY}" \
 		-v "${DOCKER_GOCACHE}:/go/cache" \
 		-v "${GOPATH}/pkg:/go/pkg" \
 		-v "${DATA_NODE_DIR}:/workspace" \
