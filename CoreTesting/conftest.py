@@ -1240,18 +1240,18 @@ def EndAuction(Limit_Order_Submit, CheckMarketData, EBusCheckAuctionEnd):
     def _EndAuction(marketId, traders, bestBid=1, bestAsk=200000):
         Limit_Order_Submit(
             market=marketId,
-            size=1000,
+            size=1,
             price=bestBid,
             side="Buy",
-            trader=traders[2],
+            trader=traders[0],
             tforce="GTC",
         )
         Limit_Order_Submit(
             market=marketId,
-            size=10,
+            size=1,
             price=bestAsk,
             side="Sell",
-            trader=traders[2],
+            trader=traders[1],
             tforce="GTC",
         )
         time.sleep(2)
