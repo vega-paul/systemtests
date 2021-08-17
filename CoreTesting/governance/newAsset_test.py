@@ -354,8 +354,7 @@ async def test_Withdraw_Max_BuiltInAsset(
     ), "General acc bal for asset: {} not set to 0".format(pytest.AssetID_Enacted)
 
 @pytest.mark.asyncio
-
-def test_Withdraw_GtThanMax_BuiltInAsset(
+async def test_Withdraw_GtThanMax_BuiltInAsset(
     wallet_create_auth,
     WithdrawAsset,
     DepositAsset,

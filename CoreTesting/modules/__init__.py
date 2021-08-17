@@ -1,4 +1,4 @@
-from . import orderMod, walletMod, govMod, marketTrad, acctsMod, assetsMod, gQLRestMod
+from . import orderMod, walletMod, govMod, marketTrad, acctsMod, assetsMod, gQLRestMod, smartContractsMod
 
 __all__ = [
     "orderMod",
@@ -8,4 +8,5 @@ __all__ = [
     "acctsMod",
     "assetsMod",
     "gQLRestMod",
+    "smartContractsMod"
 ]
