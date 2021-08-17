@@ -9,6 +9,7 @@ WORK_DIR=$(shell cd "$(PWD)/../.." && pwd)
 
 SYSTEM_TETS_DIR ?= "${WORK_DIR}/system-tests"
 VEGA_CORE_DIR ?= "${WORK_DIR}/vega"
+DATA_NODE_DIR ?= "${WORK_DIR}/data-node"
 PROTOS_DIR ?= "${WORK_DIR}/protos"
 DEVOPS_DIR ?= "${WORK_DIR}/devops-infra"
 
@@ -24,7 +25,7 @@ export CGO_ENABLED=0
 
 # Input arguments
 VALIDATOR_NODE_COUNT ?= 1
-NON_VALIDATOR_NODE_COUNT ?= 0
+NON_VALIDATOR_NODE_COUNT ?= 1
 ifdef TEST_FUNCTION
 	TEST_DIRECTORY ?= "CoreTesting"
 else
@@ -35,6 +36,8 @@ endif
 # Jenkins
 SYSTEM_TESTS_PORTBASE ?= 1000
 SYSTEM_TESTS_DOCKER_IMAGE_TAG ?= "local"
+VEGA_CORE_IMAGE_TAG ?= "$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
+DATA_NODE_IMAGE_TAG ?= "local"
 
 DOCKERISED_VEGA_NAME ?= "st-$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
 
@@ -49,6 +52,7 @@ check:
 	@echo "WORK_DIR=${WORK_DIR}"
 	@echo "SYSTEM_TETS_DIR=${SYSTEM_TETS_DIR}"
 	@echo "VEGA_CORE_DIR=${VEGA_CORE_DIR}"
+	@echo "DATA_NODE_DIR=${DATA_NODE_DIR}"
 	@echo "DEVOPS_DIR=${DEVOPS_DIR}"
 	@echo "DOCKER_GOCACHE=${DOCKER_GOCACHE}"
 	@echo "GOPATH=${GOPATH}"
@@ -60,6 +64,8 @@ check:
 	@echo "DOCKERISED_VEGA_NAME=${DOCKERISED_VEGA_NAME}"
 	@echo "SYSTEM_TESTS_PORTBASE=${SYSTEM_TESTS_PORTBASE}"
 	@echo "SYSTEM_TESTS_DOCKER_IMAGE_TAG=${SYSTEM_TESTS_DOCKER_IMAGE_TAG}"
+	@echo "VEGA_CORE_IMAGE_TAG=${VEGA_CORE_IMAGE_TAG}"
+	@echo "DATA_NODE_IMAGE_TAG=${DATA_NODE_IMAGE_TAG}"
 	@echo "TEST_FUNCTION=${TEST_FUNCTION}"
 	@echo "TEST_DIRECTORY=${TEST_DIRECTORY}"
 	@echo "UID=${UID}"
@@ -72,6 +78,10 @@ check:
 	fi
 	@if [ ! -d "${VEGA_CORE_DIR}" ]; then \
 		echo -e "\n\tError: missing vega core repo.\n\tPlease checkout vega core into ${VEGA_CORE_DIR}.\n"; \
+		exit 1; \
+	fi
+	@if [ ! -d "${DATA_NODE_DIR}" ]; then \
+		echo -e "\n\tError: missing data-node repo.\n\tPlease checkout data-node into ${DATA_NODE_DIR}.\n"; \
 		exit 1; \
 	fi
 	@if [ ! -d "${PROTOS_DIR}" ]; then \
@@ -130,6 +140,10 @@ build-vega-core:
 	@docker run --rm -t \
 		-u "${UID}:${GID}" \
 		-e "GOCACHE=/go/cache" \
+		-e "GO111MODULE=on" \
+		-e "CGO_ENABLED=0" \
+		-e "GOOS=linux" \
+		-e "GOARCH=amd64" \
 		-v "${DOCKER_GOCACHE}:/go/cache" \
 		-v "${GOPATH}/pkg:/go/pkg" \
 		-v "${VEGA_CORE_DIR}:/workspace" \
@@ -147,8 +161,37 @@ build-vega-core-docker-image:
 	@find "${VEGA_CORE_DIR}/cmd" -maxdepth 1 -and -not -name cmd | sed -e "s#^${VEGA_CORE_DIR}/cmd/##" | while read -r app ; do \
 		cp -a "${VEGA_CORE_DIR}/cmd/$${app}/$${app}" ${VEGA_CORE_DIR}/docker/bin/ || exit 1 ; \
 	done
-	@docker build -t "docker.pkg.github.com/vegaprotocol/vega/vega:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" "${VEGA_CORE_DIR}/docker"
+	@docker build -t "docker.pkg.github.com/vegaprotocol/vega/vega:${VEGA_CORE_IMAGE_TAG}" "${VEGA_CORE_DIR}/docker"
 	@echo "Build vega core docker image: End"
+
+
+.PHONY: build-data-node
+build-data-node:
+	@echo "Build data-node: Start"
+	@docker run --rm -t \
+		-u "${UID}:${GID}" \
+		-e "GOCACHE=/go/cache" \
+		-e "GO111MODULE=on" \
+		-e "CGO_ENABLED=0" \
+		-e "GOOS=linux" \
+		-e "GOARCH=amd64" \
+		-v "${DOCKER_GOCACHE}:/go/cache" \
+		-v "${GOPATH}/pkg:/go/pkg" \
+		-v "${DATA_NODE_DIR}:/workspace" \
+		-w "/workspace" \
+		docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline:latest \
+			go build -o ./cmd/data-node/data-node ./cmd/data-node
+	@echo "Build data-node: End"
+
+
+.PHONY: build-data-node-docker-image
+build-data-node-docker-image:
+	@echo "Build data-node docker image: Start"
+	@rm -rf "${DATA_NODE_DIR}/docker/bin"
+	@mkdir -p "${DATA_NODE_DIR}/docker/bin"
+	@cp "${DATA_NODE_DIR}/cmd/data-node/data-node" "${DATA_NODE_DIR}/docker/bin"
+	@docker build -t "docker.pkg.github.com/vegaprotocol/data-node/data-node:${DATA_NODE_IMAGE_TAG}" "${DATA_NODE_DIR}/docker"
+	@echo "Build data-node docker image: End"
 
 
 .PHONY: build-test-proto
@@ -172,13 +215,17 @@ build-test-proto:
 build: check \
 		 build-vega-core \
 		 build-vega-core-docker-image \
+		 build-data-node \
+		 build-data-node-docker-image \
 		 build-test-proto
 
 
 .PHONY: rebuild
 rebuild: check \
 		 build-vega-core \
-		 build-vega-core-docker-image
+		 build-vega-core-docker-image \
+		 build-data-node \
+		 build-data-node-docker-image
 
 
 .PHONY: start-dockerised-vega
@@ -189,7 +236,8 @@ start-dockerised-vega:
 	@"${DEVOPS_DIR}/scripts/dockerisedvega.sh" \
 		--vega-loglevel "${VEGA_LOG_LEVEL}" \
 		--prefix "${DOCKERISED_VEGA_NAME}" \
-		--vega-version "${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
+		--vega-version "${VEGA_CORE_IMAGE_TAG}" \
+		--datanode-version "${DATA_NODE_IMAGE_TAG}" \
 		--genesis "${SYSTEM_TETS_DIR}/docker/zero-genesis.json" \
 		--portbase "${SYSTEM_TESTS_PORTBASE}" \
 		--nonvalidators "${NON_VALIDATOR_NODE_COUNT}" \
