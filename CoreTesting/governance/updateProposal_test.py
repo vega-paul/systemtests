@@ -444,3 +444,39 @@ async def test_UpdateMaxAuctionDuration(
     ]
     assert int((auctList[0][1] - auctList[0][0]) / 1000000000) < 25
     CheckMarketData(marketId=newMarketId, state="Continuous")
+
+
+@pytest.mark.asyncio
+async def test_UpdateEpochDuration(
+    UpdateNetworkParam,
+    EBusGetAllEvents,
+    CheckNetworkParam,
+    grpc_stub_trd_data,
+):
+    """
+    Epoc length network param is updated
+    Check on chain events
+    """
+
+    evtBusTypeList = [conftest.busEventTypeDict.get("EpochUpdate")["Val"]]
+    ebus_epoch = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=15
+    )
+
+    await UpdateNetworkParam(
+        proposer=traders[0],
+        voter=traders[1],
+        keyChange="validators.epoch.length",
+        valChange="20s",
+    )
+
+    time.sleep(5)
+    CheckNetworkParam("validators.epoch.length", "20s")
+
+    epochEvts = EBusGetAllEvents(ebus_epoch)
+
+
+
+    return
+
+

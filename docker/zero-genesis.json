@@ -18,7 +18,7 @@
         "ReplayAttackThreshold": 30
       },
       "network_parameters": {
-
+        "validators.epoch.length": "24h",
         "governance.proposal.asset.maxClose": "8760h0m0s",
         "governance.proposal.asset.maxEnact": "8760h0m0s",
         "governance.proposal.asset.minClose": "5s",
