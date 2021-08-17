@@ -93,6 +93,9 @@ prepare-docker-pull:
 	@docker pull docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline:latest
 	@docker pull docker.pkg.github.com/vegaprotocol/devops-infra/geth:1.9.25
 	@docker pull docker.pkg.github.com/vegaprotocol/devops-infra/dlv:1.5.0
+	@"${DEVOPS_DIR}/scripts/dockerisedvega.sh" pull
+	@docker pull docker.pkg.github.com/vegaprotocol/vega/vega:develop
+	@docker pull docker.pkg.github.com/vegaprotocol/data-node/data-node:develop
 	@echo "Pull docker images: End"
 
 
