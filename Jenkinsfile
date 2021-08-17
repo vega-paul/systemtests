@@ -186,27 +186,7 @@ pipeline {
         stage('Get Vega Core & Data-Node') {
             when { expression { ! env.TEST_DIRECTORY.isEmpty() } }
             parallel {
-                stage('Docker Pull Vega Core') {
-                    // Speed up execution by pulling already built image
-                    when { expression { params.VEGA_CORE_BRANCH == 'develop'} }
-                    environment {
-                        DOCKER_IMAGE_VEGA_CORE_DEVELOP = "docker.pkg.github.com/vegaprotocol/vega/vega:develop"
-                    }
-                    options { retry(3) }
-                    steps {
-                        withDockerRegistry([credentialsId: 'github-vega-ci-bot-artifacts', url: "https://docker.pkg.github.com"]) {
-                            sh label: 'Pull latest develop image', script: '''
-                                docker pull "${DOCKER_IMAGE_VEGA_CORE_DEVELOP}"
-                            '''
-                        }
-                        sh label: 'Tag latest develop to be used by system-tests', script: '''
-                            docker image tag "${DOCKER_IMAGE_VEGA_CORE_DEVELOP}" "${DOCKER_IMAGE_VEGA_CORE_LOCAL}"
-                        '''
-                    }
-                }
                 stage('Build Vega Core') {
-                    // There is unlikely a docker image for this branch, so we need to compile and build it
-                    when { expression { params.VEGA_CORE_BRANCH != 'develop'} }
                     options { retry(3) }
                     steps {
                         dir('system-tests/scripts') {
@@ -219,27 +199,7 @@ pipeline {
                         }
                     }
                 }
-                stage('Docker Pull Data-Node') {
-                    // Speed up execution by pulling already built image
-                    when { expression { params.DATA_NODE_BRANCH == 'develop'} }
-                    environment {
-                        DOCKER_IMAGE_DATA_NODE_DEVELOP = "docker.pkg.github.com/vegaprotocol/data-node/data-node:develop"
-                    }
-                    options { retry(3) }
-                    steps {
-                        withDockerRegistry([credentialsId: 'github-vega-ci-bot-artifacts', url: "https://docker.pkg.github.com"]) {
-                            sh label: 'Pull latest develop image', script: '''
-                                docker pull "${DOCKER_IMAGE_DATA_NODE_DEVELOP}"
-                            '''
-                        }
-                        sh label: 'Tag latest develop to be used by system-tests', script: '''
-                            docker image tag "${DOCKER_IMAGE_DATA_NODE_DEVELOP}" "${DOCKER_IMAGE_DATA_NODE_LOCAL}"
-                        '''
-                    }
-                }
                 stage('Build Data-Node') {
-                    // There is unlikely a docker image for this branch, so we need to compile and build it
-                    when { expression { params.DATA_NODE_BRANCH != 'develop'} }
                     options { retry(3) }
                     steps {
                         dir('system-tests/scripts') {

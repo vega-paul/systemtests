@@ -20,8 +20,11 @@ GID=$(shell id -g)
 DOCKER_GOCACHE ?= "${SYSTEM_TETS_DIR}/go/cache"
 export GOPATH ?= "${GOROOT}"
 
+# always compile for docker containers
 export GO111MODULE=on
 export CGO_ENABLED=0
+export GOOS=linux
+export GOARCH=amd64
 
 # Input arguments
 VALIDATOR_NODE_COUNT ?= 1
@@ -37,7 +40,7 @@ endif
 SYSTEM_TESTS_PORTBASE ?= 1000
 SYSTEM_TESTS_DOCKER_IMAGE_TAG ?= "local"
 VEGA_CORE_IMAGE_TAG ?= "$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
-DATA_NODE_IMAGE_TAG ?= "local"
+DATA_NODE_IMAGE_TAG ?= "$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
 
 DOCKERISED_VEGA_NAME ?= "st-$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
 
@@ -59,6 +62,9 @@ check:
 	@echo "GOPRIVATE=${GOPRIVATE}"
 	@echo "GO111MODULE=${GO111MODULE}"
 	@echo "CGO_ENABLED=${CGO_ENABLED}"
+	@echo "GOOS=${GOOS}"
+	@echo "GOARCH=${GOARCH}"
+	@echo "GOPROXY=${GOPROXY}"
 	@echo "VALIDATOR_NODE_COUNT=${VALIDATOR_NODE_COUNT}"
 	@echo "NON_VALIDATOR_NODE_COUNT=${NON_VALIDATOR_NODE_COUNT}"
 	@echo "DOCKERISED_VEGA_NAME=${DOCKERISED_VEGA_NAME}"
@@ -137,20 +143,7 @@ prepare: check \
 .PHONY: build-vega-core
 build-vega-core:
 	@echo "Build vega core: Start"
-	@docker run --rm -t \
-		-u "${UID}:${GID}" \
-		-e "GOCACHE=/go/cache" \
-		-e "GO111MODULE=on" \
-		-e "CGO_ENABLED=0" \
-		-e "GOOS=linux" \
-		-e "GOARCH=amd64" \
-		-e "GOPROXY=${GOPROXY}" \
-		-v "${DOCKER_GOCACHE}:/go/cache" \
-		-v "${GOPATH}/pkg:/go/pkg" \
-		-v "${VEGA_CORE_DIR}:/workspace" \
-		-w "/workspace" \
-		docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline:latest \
-			make build
+	@cd "${VEGA_CORE_DIR}" && go build -o ./cmd/vega/vega-linux-amd64 ./cmd/vega
 	@echo "Build vega core: End"
 
 
@@ -159,30 +152,16 @@ build-vega-core-docker-image:
 	@echo "Build vega core docker image: Start"
 	@rm -rf "${VEGA_CORE_DIR}/docker/bin"
 	@mkdir -p "${VEGA_CORE_DIR}/docker/bin"
-	@find "${VEGA_CORE_DIR}/cmd" -maxdepth 1 -and -not -name cmd | sed -e "s#^${VEGA_CORE_DIR}/cmd/##" | while read -r app ; do \
-		cp -a "${VEGA_CORE_DIR}/cmd/$${app}/$${app}" ${VEGA_CORE_DIR}/docker/bin/ || exit 1 ; \
-	done
+	@cp "${VEGA_CORE_DIR}/cmd/vega/vega-linux-amd64" "${VEGA_CORE_DIR}/docker/bin/vega"
 	@docker build -t "docker.pkg.github.com/vegaprotocol/vega/vega:${VEGA_CORE_IMAGE_TAG}" "${VEGA_CORE_DIR}/docker"
+	@docker run --rm --entrypoint "" "docker.pkg.github.com/vegaprotocol/vega/vega:${VEGA_CORE_IMAGE_TAG}" vega version
 	@echo "Build vega core docker image: End"
 
 
 .PHONY: build-data-node
 build-data-node:
 	@echo "Build data-node: Start"
-	@docker run --rm -t \
-		-u "${UID}:${GID}" \
-		-e "GOCACHE=/go/cache" \
-		-e "GO111MODULE=on" \
-		-e "CGO_ENABLED=0" \
-		-e "GOOS=linux" \
-		-e "GOARCH=amd64" \
-		-e "GOPROXY=${GOPROXY}" \
-		-v "${DOCKER_GOCACHE}:/go/cache" \
-		-v "${GOPATH}/pkg:/go/pkg" \
-		-v "${DATA_NODE_DIR}:/workspace" \
-		-w "/workspace" \
-		docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline:latest \
-			go build -o ./cmd/data-node/data-node ./cmd/data-node
+	@cd "${DATA_NODE_DIR}" && go build -o ./cmd/data-node/data-node-linux-amd64 ./cmd/data-node
 	@echo "Build data-node: End"
 
 
@@ -191,8 +170,9 @@ build-data-node-docker-image:
 	@echo "Build data-node docker image: Start"
 	@rm -rf "${DATA_NODE_DIR}/docker/bin"
 	@mkdir -p "${DATA_NODE_DIR}/docker/bin"
-	@cp "${DATA_NODE_DIR}/cmd/data-node/data-node" "${DATA_NODE_DIR}/docker/bin"
+	@cp "${DATA_NODE_DIR}/cmd/data-node/data-node-linux-amd64" "${DATA_NODE_DIR}/docker/bin/data-node"
 	@docker build -t "docker.pkg.github.com/vegaprotocol/data-node/data-node:${DATA_NODE_IMAGE_TAG}" "${DATA_NODE_DIR}/docker"
+	@docker run --rm "docker.pkg.github.com/vegaprotocol/data-node/data-node:${DATA_NODE_IMAGE_TAG}" version
 	@echo "Build data-node docker image: End"
 
 
