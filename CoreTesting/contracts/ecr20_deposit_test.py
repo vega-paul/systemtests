@@ -154,44 +154,12 @@ def test_ECR20deposit(ECR20Deposit, wallet_create_auth):
 
     # create vega pubkey to deposit to
     r_user = conftest.stringRand(10)
-    trader_public_key = wallet_create_auth(r_user, conftest.good_pass)
+    wallet_public_key = wallet_create_auth(r_user, conftest.good_pass)
 
     response = ECR20Deposit(
             bridge_contract=('logic_1', 'ECR20_bridge_ABI'),
             token_contract=('tVOTE', 'Base_Faucet_Token_ABI'),
-            trader_public_key=trader_public_key
+            wallet_public_key=wallet_public_key
     )
     return
 
-    # multisigcontrol = contractlibrary.get_contract("mc")
-    # bridge = contractlibrary.get_contract("logic_1")
-    # token_contract = contractlibrary.get_contract(token_name)
-    # token_name = token_contract.get_name()
-    # set_multisig_control_address(bridge, multisigcontrol)
-    # token_vega_asset_id = get_asset_id_from_symbol(trading_data, token_name)
-    #
-    # # TODO: admin=False
-    # try:
-    #     allowlist_asset(
-    #         bridge, token_contract, token_vega_asset_id, admin=True
-    #     )
-    # except Exception:
-    #     # already allowlisted - no problem for now.
-    #     pass
-    #
-    # # Give the funds to the default account
-    # addr = ACCOUNTS[0][0]
-    #
-    # approve(token_contract, bridge, addr, amount)
-    #
-    # party_ids = get_all_party_ids(trading_data)[:10]
-    # if len(party_ids) < 10:
-    #     raise Exception(f"less than 10 parties: {party_ids}")
-    # parties_accounts = [(party_id, int(amount / 10)) for party_id in party_ids]
-    # deposits_via_bridge_wait_for_vega_acount_balances(
-    #     bridge,
-    #     token_contract,
-    #     trading_data,
-    #     parties_accounts,
-    #     token_vega_asset_id,
-    # )

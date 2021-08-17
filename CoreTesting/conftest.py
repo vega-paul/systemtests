@@ -35,7 +35,7 @@ pytest_plugins = (
 )
 
 _executor = ThreadPoolExecutor(20)
-max_wait = 40
+max_wait = 10
 
 
 @pytest.fixture(scope="module")
