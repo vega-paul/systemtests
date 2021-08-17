@@ -30,11 +30,12 @@ pytest_plugins = (
     "CoreTesting.modules.marketTrad.marketsTrading",
     "CoreTesting.modules.acctsMod.accountsMod",
     "CoreTesting.modules.assetsMod.astsMod",
-    "CoreTesting.modules.gQLRestMod.gqlRestFixtures"
+    "CoreTesting.modules.gQLRestMod.gqlRestFixtures",
+    "CoreTesting.modules.smartContractsMod.stakingMod"
 )
 
 _executor = ThreadPoolExecutor(20)
-max_wait = 10
+max_wait = 40
 
 
 @pytest.fixture(scope="module")
@@ -95,15 +96,19 @@ ENVS = {
         "walletserver": "http://127.0.0.1:1789",
         "faucetserver": "http://127.0.0.1:1790",
         "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
+        "smartcontracts": "http://127.0.0.1:1080",
+        "ganache_url": "http://127.0.0.1:1545"
     },
     "dockerised-vega-0": {
         "grpc_node": "127.0.0.1:1002",
         "rest_url": "http://127.0.0.1:1003",
-        "gql_node": "http://127.0.0.1:1004/query",
+        "gql_node": "http://127.0.0.1:1002/query",
         "walletserver": "http://127.0.0.1:1789",
         "faucetserver": "http://127.0.0.1:1790",
         "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-    },
+        "smartcontracts": "http://127.0.0.1:1080",
+        "ganache_url": "http://127.0.0.1:1545"
+       },
     "dockerised-vega-1": {
         "grpc_node": "127.0.0.1:2002",
         "rest_url": "http://127.0.0.1:2003",
@@ -853,6 +858,12 @@ busEventTypeDict = {
             events.events.BUS_EVENT_TYPE_NETWORK_PARAMETER
         ),
     },
+    "EpochUpdate": {
+        "Val": events.events.BusEventType.BUS_EVENT_TYPE_EPOCH_UPDATE,
+        "Name": events.events.BusEventType.Name(
+            events.events.BUS_EVENT_TYPE_EPOCH_UPDATE
+        ),
+    },
 }
 
 liqProvisionDict = {
@@ -1270,3 +1281,4 @@ def CancelAllOrders(GetOrdersByParty, Cancel_Order):
                 id = t_orders["orders"][i]["id"]
                 Cancel_Order(market=pytest.MrktID_Enacted, orderId=id, trader=traders[t])
     return _cancelAllOrders
+
