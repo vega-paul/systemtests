@@ -1,9 +1,12 @@
 import pytest
 import requests
 import json
-import grpc
 import time
 import os
+import nest_asyncio
+import asyncio
+nest_asyncio.apply()
+
 from CoreTesting import conftest
 from web3 import Web3, HTTPProvider
 w3 = Web3(HTTPProvider("http://localhost:1545"))
@@ -63,7 +66,9 @@ def web3_instance(contract_address, contract_abi):
 
 @pytest.fixture(scope="module")
 def ECR20Deposit(mintToken, approveTransaction, depositAssetToWallet, getTokenWalletBalance):
-    def _ECR20Deposit(
+
+    @pytest.mark.asyncio
+    async def _ECR20Deposit(
             bridge_contract,
             token_contract,
             wallet_public_key
@@ -79,15 +84,17 @@ def ECR20Deposit(mintToken, approveTransaction, depositAssetToWallet, getTokenWa
         if token_balance == 0:
             #  minting tokens into local wallet
             mintToken(token_instance, accounts[0])
+            updated_token_balance = getTokenWalletBalance(token_instance, accounts)
+            assert updated_token_balance > token_balance, "Token balance has not been increased via mint"
 
         # get new balance of from on chain token wallet
         updated_token_balance = getTokenWalletBalance(token_instance, accounts)
-        assert updated_token_balance > token_balance, "Token balance has not been increased via mint"
 
         # use token contract to approve the bridge to spend
         approveTransaction(token_instance, bridge_contract_address, updated_token_balance, accounts)
 
         # use bridge contract instance to deposit tokens
+
         deposit_receipt = depositAssetToWallet(bridge_instance, token_address_checksum, updated_token_balance, wallet_public_key, accounts)
 
         # check final balance on token instance for from account
@@ -117,7 +124,7 @@ def mintToken():
                     txn_receipt = w3.eth.getTransactionReceipt(txn_hash)
                 except:
                     continue
-                time.sleep(1)
+                time.sleep(3)
 
     return _mintToken
 
@@ -143,14 +150,16 @@ def depositAssetToWallet():
     def _depositAssetToWallet(bridge_instance, token_address_checksum, new_balance, wallet_public_key, accounts):
         txn_hash = bridge_instance.functions.deposit_asset(token_address_checksum, new_balance, wallet_public_key).transact(
             {'from': accounts[0]})
-        deposit_receipt = None
+        deposit_receipt_status = 0
         count = 0
-        while deposit_receipt is None and (count < 30):
+        while deposit_receipt_status is 0 and (count < 30):
             try:
                 deposit_receipt = w3.eth.getTransactionReceipt(txn_hash)
+                deposit_receipt_status = deposit_receipt.status
+                print(deposit_receipt_status)
             except:
                 continue
-            time.sleep(1)
+            time.sleep(3)
         return deposit_receipt
     return _depositAssetToWallet
 
