@@ -1150,7 +1150,7 @@ def test_StoppedFOK_MatchPartially(
     Limit_Order_Submit,
     CheckOrderOnStream,
     GetMarkPrice,
-    AssertMarkPrice,
+    AssertMarkPrice
 ):
     """
     User submits FOK Market order which is matched

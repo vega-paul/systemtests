@@ -294,19 +294,35 @@ init_vegatendermint() {
 	vega_genesis_override_json="$(mktemp tmp.XXXXXXXX.json)"
 	cat >"$vega_genesis_override_json" <<EOF
 {
-  "app_state": {
-     "assets": {
-      "Builtins": {
-        "VOTE": {
-          "decimals": 5,
-          "max_faucet_amount_mint": "100000",
-          "name": "VOTE",
-          "symbol": "VOTE",
-          "total_supply": "1000000"
-        }
-     }
- },
+	"app_state": {
+		"assets": {
+			"f11862be7fc37c47372439f982a8f09912c4f995434120ff43ff51d9c34ef71a": {
+				"min_lp_stake": "1",
+				"decimals": 5,
+				"name": "VOTE (local)",
+				"symbol": "tVOTE",
+				"total_supply": "21000000",
+				"source": {
+					"erc20": {
+						"contract_address": "0xBC944ba38753A6fCAdd634Be98379330dbaB3Eb8"
+					}
+				}
+			},
+			"VOTE": {
+				"name": "VOTE",
+				"symbol": "VOTE",
+				"total_supply": "1000000",
+				"decimals": 5,
+				"min_lp_stake": "1",
+				"source": {
+					"builtin_asset": {
+						"max_faucet_amount_mint": "100000"
+					}
+				}
+			}
+		},
     "network_parameters": {
+      "validators.epoch.length": "1m",
       "governance.proposal.asset.maxClose": "8760h0m0s",
       "governance.proposal.asset.maxEnact": "8760h0m0s",
       "governance.proposal.asset.minClose": "5s",
