@@ -65,7 +65,7 @@ def web3_instance(contract_address, contract_abi):
 
 
 @pytest.fixture(scope="module")
-def ECR20Deposit(mintToken, approveTransaction, depositAssetToWallet, getTokenWalletBalance):
+def ECR20Deposit(mintToken, approveTransaction, depositAssetToWallet, getTokenWalletBalance, getVegaAssetId):
 
     @pytest.mark.asyncio
     async def _ECR20Deposit(
@@ -76,6 +76,8 @@ def ECR20Deposit(mintToken, approveTransaction, depositAssetToWallet, getTokenWa
 
         token_instance, token_address_checksum = web3_instance(token_contract[0], token_contract[1])
         bridge_instance, bridge_contract_address = web3_instance(bridge_contract[0], bridge_contract[1] )
+
+        asset_id = getVegaAssetId(bridge_instance, token_address_checksum)
 
         accounts = w3.eth.get_accounts()
 
@@ -95,18 +97,21 @@ def ECR20Deposit(mintToken, approveTransaction, depositAssetToWallet, getTokenWa
 
         # use bridge contract instance to deposit tokens
 
-        deposit_receipt = depositAssetToWallet(bridge_instance, token_address_checksum, updated_token_balance, wallet_public_key, accounts)
+        deposit_receipt, txn_hash = depositAssetToWallet(bridge_instance, token_address_checksum, updated_token_balance, wallet_public_key, accounts)
 
         # check final balance on token instance for from account
         final_token_balance = getTokenWalletBalance(token_instance, accounts)
         logs = bridge_instance.events.Asset_Deposited().processReceipt(deposit_receipt)
         logs_args = logs[0].get("args")
-        asset_source = logs_args["asset_source"]
-        from_user_address = logs_args["user_address"]
-        to_vega_public_key = bytearray(logs[0].get("args")["vega_public_key"]).hex()
+        log_dict = dict(logs_args)
+        log_dict['txn_hash'] = bytearray(txn_hash).hex()
+        log_dict["asset_id"] = asset_id
+        # asset_source = logs_args["asset_source"]
+        # from_user_address = logs_args["user_address"]
+        # to_vega_public_key = bytearray(logs[0].get("args")["vega_public_key"]).hex()
 
         assert final_token_balance == token_balance, "Account token balance has not been reduced"
-        return asset_source, from_user_address, to_vega_public_key
+        return log_dict
     return _ECR20Deposit
 
 
@@ -159,8 +164,8 @@ def depositAssetToWallet():
                 print(deposit_receipt_status)
             except:
                 continue
-            time.sleep(3)
-        return deposit_receipt
+            time.sleep(1)
+        return deposit_receipt, txn_hash
     return _depositAssetToWallet
 
 
@@ -171,3 +176,31 @@ def getTokenWalletBalance():
         return balance
     return _getTokenWalletBalance
 
+
+@pytest.fixture(scope="module")
+def getVegaAssetId():
+    def _getVegaAssetID(bridge_instance, asset_source):
+        asset_id = bridge_instance.functions.get_vega_asset_id(asset_source).call()
+        return asset_id
+    return _getVegaAssetID
+
+
+@pytest.fixture(scope="module")
+def ContractEventStreamCheck():
+    def _ContractEventStreamCheck( ebus_events, objectref, field_dict):
+
+        found_event = False
+        for event in ebus_events:
+            event_property = getattr(event, objectref)
+
+            field_mismatch = False
+            for key, value in field_dict.items():
+                if getattr(event_property, key) != value:
+                    field_mismatch = True
+                    break
+            if not field_mismatch:
+                found_event = True
+        return found_event
+
+
+    return _ContractEventStreamCheck

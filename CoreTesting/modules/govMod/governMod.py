@@ -1,4 +1,6 @@
 import calendar
+import sys
+
 import grpc
 import json
 import pytest
@@ -658,6 +660,8 @@ def UpdateNetworkParam_Chain_Submission(
         trader, ref, closeTimeOffSec, enactTimeOffSec, validTimeOffSec, key, val
     ):
 
+        if validTimeOffSec >= closeTimeOffSec:
+            sys.exit("validTimeOffSec >= closeTimeOffSec")
         submission = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,

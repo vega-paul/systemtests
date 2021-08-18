@@ -1,7 +1,9 @@
 
 import pytest
 from CoreTesting import conftest
-
+from proto.vega import (
+    vega_pb2 as vega
+)
 
 
 #
@@ -119,26 +121,46 @@ from CoreTesting import conftest
 
 
 @pytest.mark.asyncio
-async def test_ECR20deposit(grpc_stub_trd_data, EBusGetAllEvents, ECR20Deposit, wallet_create_auth):
+async def test_ECR20deposit(grpc_stub_trd_data, EBusGetAllEvents, ECR20Deposit, wallet_create_auth, ContractEventStreamCheck):
 
     # create vega pubkey to deposit to
     r_user = conftest.stringRand(10)
     wallet_public_key = wallet_create_auth(r_user, conftest.good_pass)
 
-    evtBusTypeList = [conftest.busEventTypeDict.get("All")["Val"]]
+    evtBusTypeList = [conftest.busEventTypeDict.get("Deposit")["Val"]]
     ebus_evnts = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=20
     )
 
-    response = await ECR20Deposit(
+    #check wallet balance
+
+    deposit_logs = await ECR20Deposit(
             bridge_contract=('logic_1', 'ECR20_bridge_ABI'),
             token_contract=('tVOTE', 'Base_Faucet_Token_ABI'),
             wallet_public_key=wallet_public_key
     )
-
-
-
     Evts = EBusGetAllEvents(ebus_evnts)
 
-    return
+    open_event = {
+                  'status':(vega.Deposit.Deposit.ChainStatus.STATUS_OPEN), # STATUS_OPEN
+                  'party_id':bytearray(deposit_logs['vega_public_key']).hex(),
+                  'asset':bytearray(deposit_logs['asset_id']).hex(),
+                  'amount':deposit_logs['amount'],
+                  'tx_hash': '0x' + deposit_logs['txn_hash'],
+                  }
 
+    found = ContractEventStreamCheck(Evts, 'deposit', open_event)
+    assert found, "unable to match deposit STATUS_OPEN event"
+
+    finalised_event = {
+                  'status':str(vega.Deposit.ChainStatus.STATUS_FINALIZED),
+                  'party_id':bytearray(deposit_logs['vega_public_key']).hex(),
+                  'asset':bytearray(deposit_logs['asset_id']).hex(),
+                  'amount':str(deposit_logs['amount']),
+                  'tx_hash': '0x' + deposit_logs['txn_hash'],
+                  }
+
+    found = ContractEventStreamCheck(Evts, 'deposit', finalised_event)
+    assert found, "unable to match deposit STATUS_FINALIZED event"
+
+    return
