@@ -1407,7 +1407,11 @@ def test_InvalidFutureMaturity_Reject(Exception_NewMarket_Proposal):
     global liqProvDict
     ref = conftest.stringRand(15)
     Exception_NewMarket_Proposal(
-        errDict="failed to prepare a proposal",
+        errDict={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.product.future.maturity': ['must '
+                                                                                                       'be '
+                                                                                                       'a '
+                                                                                                       'RFC3339 '
+                                                                                                       'date']}},
         trader="pt_1",
         ref=ref,
         tickSize=1,
