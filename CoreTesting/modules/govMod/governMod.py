@@ -472,7 +472,7 @@ def Exception_NewMarket_Proposal(
     grpc_stub_trd, wallet_sign_submit_txn_v2, grpc_stub_trd_data, LiqProOrderShapes
 ):
     def _Exception_NewMarket_Proposal(
-        errMsg,
+        errDict,
         trader,
         ref,
         tickSize,
@@ -625,27 +625,27 @@ def Exception_NewMarket_Proposal(
 
         if ref:
             submission.reference = ref
+        # try:
+            # with pytest.raises(ValueError) as e_info:
         try:
-            with pytest.raises(ValueError) as e_info:
-                try:
-                    req = {
-                        'proposalSubmission': MessageToDict(submission),
-                    }
-                    err = wallet_sign_submit_txn_v2(trader, req)
-                    print(err)
-                except grpc.RpcError as e:
-                    if (
-                        e.code() == grpc.StatusCode.INTERNAL
-                        or e.code() == grpc.StatusCode.INVALID_ARGUMENT
-                    ):
-                        exceptionHandler.get_status_metadata(e)
-                    else:
-                        raise e
-                except Exception as e:
-                    raise e
-            assert errMsg in str(e_info.value)
-        except Failed as exc:
-            pass # suppress Failed: DID NOT RAISE <class 'ValueError'>
+            req = {
+                'proposalSubmission': MessageToDict(submission),
+            }
+            sign_response = wallet_sign_submit_txn_v2(trader, req)
+            print(sign_response)
+        except grpc.RpcError as e:
+            if (
+                e.code() == grpc.StatusCode.INTERNAL
+                or e.code() == grpc.StatusCode.INVALID_ARGUMENT
+            ):
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        # except Exception as e:
+        #         raise e
+        assert errDict == sign_response
+        # except Failed as exc:
+        #     pass # suppress Failed: DID NOT RAISE <class 'ValueError'>
 
     return _Exception_NewMarket_Proposal
 

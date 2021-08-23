@@ -497,6 +497,7 @@ async def test_UpdateEpochDuration(
             assert event.network_parameter.value == valChange
             found_param_event = True
         if event.epoch_event.seq is not '':
+            print(event.epoch_event)
             assert event.epoch_event.end_time > event.epoch_event.start_time
             assert event.epoch_event.expire_time <= event.epoch_event.end_time
 

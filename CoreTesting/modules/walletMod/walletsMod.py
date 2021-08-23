@@ -220,8 +220,8 @@ def wallet_sign_submit_txn_v2():
             r = wallet.signtx_v2(req, conftest.walletsPubKeys[trader])
 
             if r.status_code != 200:
-                sys.exit("Failed to sign tx because " + r.text)
-                return r.text
+                # sys.exit("Failed to sign tx because " + r.text)
+                return r.json()
             return r.json()
 
     return _wallet_sign_submit_txn_v2
