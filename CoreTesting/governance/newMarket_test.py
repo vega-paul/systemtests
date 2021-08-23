@@ -1407,7 +1407,7 @@ def test_InvalidFutureMaturity_Reject(Exception_NewMarket_Proposal):
     global liqProvDict
     ref = conftest.stringRand(15)
     Exception_NewMarket_Proposal(
-        errMsg="failed to prepare a proposal",
+        errDict="failed to prepare a proposal",
         trader="pt_1",
         ref=ref,
         tickSize=1,
@@ -1442,7 +1442,7 @@ def test_NoProduct_Reject(Exception_NewMarket_Proposal):
     global liqProvDict
     ref = conftest.stringRand(15)
     Exception_NewMarket_Proposal(
-        errMsg="no product has been specified",
+        errDict={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.product': ['is required']}},
         trader="pt_1",
         ref=ref,
         tickSize=1,
@@ -1477,7 +1477,7 @@ def test_NoTradingMode_Reject(Exception_NewMarket_Proposal):
     global liqProvDict
     ref = conftest.stringRand(15)
     Exception_NewMarket_Proposal(
-        errMsg="failed to prepare a proposal",
+        errDict={'errors': {'proposal_submission.terms.change.new_market.changes.trading_mode': ['is required', 'is not a valid value']}},
         trader="pt_1",
         ref=ref,
         tickSize=None,
@@ -1512,7 +1512,7 @@ def test_IdenticalTimestamps_Reject(Exception_NewMarket_Proposal):
     global liqProvDict
     Exception_NewMarket_Proposal(
         trader="pt_1",
-        errMsg="failed to prepare a proposal",
+        errDict={'errors': {'proposal_submission.terms.validation_timestamp': ['cannot be after or equal to closing time']}},
         ref=conftest.stringRand(15),
         tickSize=1,
         closeTimeOffSec=45,
