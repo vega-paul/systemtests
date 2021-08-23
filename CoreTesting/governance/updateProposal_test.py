@@ -404,7 +404,7 @@ async def test_UpdateMaxAuctionDuration(
 
     Exception_NewMarket_Proposal(
         trader=traders[0],
-        errMsg="failed to prepare a proposal",
+        errMsg={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.product.future.maturity': ['must be a RFC3339 date']}},
         ref=conftest.stringRand(15),
         tickSize=1,
         closeTimeOffSec=500000,
@@ -444,3 +444,116 @@ async def test_UpdateMaxAuctionDuration(
     ]
     assert int((auctList[0][1] - auctList[0][0]) / 1000000000) < 25
     CheckMarketData(marketId=newMarketId, state="Continuous")
+
+
+@pytest.mark.asyncio
+async def test_UpdateEpochDuration(
+    UpdateNetworkParam,
+    EBusGetAllEvents,
+    CheckNetworkParam,
+    grpc_stub_trd_data,
+):
+    """
+    Epoc length network param is updated
+    Check on chain events
+    """
+    await UpdateNetworkParam(
+        proposer=traders[0],
+        voter=traders[1],
+        keyChange="validators.epoch.length",
+        valChange="1m",
+    )
+
+    # epoch should be defaulting to 1m on zero-genesis.json
+    CheckNetworkParam('validators.epoch.length', '1m')
+
+    evtBusTypeList = [
+        conftest.busEventTypeDict.get("EpochUpdate")["Val"],
+        conftest.busEventTypeDict.get("NetworkParam")["Val"]
+    ]
+    ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
+
+    valChange="10s"
+    prop_id = await UpdateNetworkParam(
+        proposer=traders[0],
+        voter=traders[1],
+        keyChange="validators.epoch.length",
+        valChange=valChange,
+    )
+    time.sleep(20)
+
+    events = EBusGetAllEvents(ebus)
+
+    CheckNetworkParam("validators.epoch.length", "10s")
+
+    # check network param change in events
+    found_param_event = False
+    found_first_epoch_event = False
+    for event in events:
+        if event.network_parameter.key is not '':
+            if found_param_event:
+                assert False, 'multiple event.network_parameter.key == "validators.epoch.length"'
+            assert event.network_parameter.key == "validators.epoch.length"
+            assert event.network_parameter.value == valChange
+            found_param_event = True
+        if event.epoch_event.seq is not '':
+            print(event.epoch_event)
+            assert event.epoch_event.end_time > event.epoch_event.start_time
+            assert event.epoch_event.expire_time <= event.epoch_event.end_time
+
+    # Set back to standard 1m
+    await UpdateNetworkParam(
+        proposer=traders[0],
+        voter=traders[1],
+        keyChange="validators.epoch.length",
+        valChange="1m",
+    )
+    time.sleep(20)
+    CheckNetworkParam("validators.epoch.length", "1m")
+    return
+
+
+@pytest.mark.asyncio
+async def test_ExceptionUpdateEpochDuration(
+    UpdateNetworkParam,
+    EBusGetAllEvents,
+    CheckNetworkParam,
+    grpc_stub_trd_data,
+):
+    """
+    Epoc length network param is updated
+    Check on chain events
+    """
+
+    await UpdateNetworkParam(
+        proposer=traders[0],
+        voter=traders[1],
+        keyChange="validators.epoch.length",
+        valChange="1m",
+    )
+    time.sleep(20)
+
+    # epoch should be defaulting to 1m on zero-genesis.json
+    CheckNetworkParam('validators.epoch.length', '1m')
+
+    evtBusTypeList = [
+        conftest.busEventTypeDict.get("EpochUpdate")["Val"],
+        conftest.busEventTypeDict.get("NetworkParam")["Val"]
+    ]
+    ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
+
+    valChange="0"
+    prop_id = await UpdateNetworkParam(
+        proposer=traders[0],
+        voter=traders[1],
+        keyChange="validators.epoch.length",
+        valChange=valChange,
+    )
+
+    events = EBusGetAllEvents(ebus)
+
+    CheckNetworkParam("validators.epoch.length", "10s")
+
+
+
+

@@ -49,12 +49,12 @@ for n in range(5):
 @pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def createWallets_topUpAccounts(
-    grpc_stub_trd,
-    wallet_create_auth,
-    GetAccBalance,
-    GenNewWalletKey,
-    DepositAsset,
-    NewAsset,
+        grpc_stub_trd,
+        wallet_create_auth,
+        GetAccBalance,
+        GenNewWalletKey,
+        DepositAsset,
+        NewAsset,
 ):
     tradersDict = {}
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
@@ -78,7 +78,7 @@ smalltraders = ["pt_7", "pt_8", "pt_9", "pt_10", "pt_11", "pt_12"]
 
 @pytest.fixture(scope="module", autouse=True)
 def setup_SmallerTokenAccounts(
-    grpc_stub_trd, wallet_create_auth, GetAccBalance, GenNewWalletKey, DepositAsset
+        grpc_stub_trd, wallet_create_auth, GetAccBalance, GenNewWalletKey, DepositAsset
 ):
     tradersDict = {}
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
@@ -101,7 +101,7 @@ mediumtraders = ["pt_13", "pt_14", "pt_15", "pt_16", "pt_17", "pt_18"]
 
 @pytest.fixture(scope="module", autouse=True)
 def setup_MediumTokenAccounts(
-    grpc_stub_trd, wallet_create_auth, DepositAsset, GenNewWalletKey
+        grpc_stub_trd, wallet_create_auth, DepositAsset, GenNewWalletKey
 ):
     tradersDict = {}
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
@@ -126,15 +126,15 @@ def event_loop():
 @pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def create_Test_Proposals(
-    grpc_stub_trd_data,
-    NewAsset,
-    NewMarket,
-    NewMarket_Proposal_Chain_Submission,
-    Vote_Proposal_Chain_Submission,
-    CheckFinalProposalState,
-    Vote_Registered_Proposal,
-    DepositAsset,
-    wallet_create_auth,
+        grpc_stub_trd_data,
+        NewAsset,
+        NewMarket,
+        NewMarket_Proposal_Chain_Submission,
+        Vote_Proposal_Chain_Submission,
+        CheckFinalProposalState,
+        Vote_Registered_Proposal,
+        DepositAsset,
+        wallet_create_auth,
 ):
     """
     Setup 3 NewMarket Proposals in State: OPEN, DECLINED
@@ -204,12 +204,12 @@ async def create_Test_Proposals(
 
 @pytest.mark.asyncio
 async def test_Vote_N_Decline(
-    rp_logger,
-    grpc_stub_trd_data,
-    NewMarket_Proposal_Chain_Submission,
-    Vote_Proposal_Chain_Submission,
-    Vote_Registered_Proposal,
-    GetNewMarketIdFromPropStream,
+        rp_logger,
+        grpc_stub_trd_data,
+        NewMarket_Proposal_Chain_Submission,
+        Vote_Proposal_Chain_Submission,
+        Vote_Registered_Proposal,
+        GetNewMarketIdFromPropStream,
 ):
     """
     New Market is proposed - Single No Vote
@@ -257,14 +257,14 @@ async def test_Vote_N_Decline(
     assert Vote_Registered_Proposal(ebus, trader="pt_2", propID=prop_id, voteYN="N")
     rp_logger.info("Step3. Check that proposal is" "in state Declined")
     assert (
-        GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Declined") is not None
+            GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Declined") is not None
     )
 
 
 @pytest.mark.skip(reason="will be redundant once oracle implemented")
 @pytest.mark.asyncio
 async def test_MarketExpiryLessThanCloseTime(
-    grpc_stub_trd_data, EBusGetAllEvents, Exception_NewMarket_Proposal
+        grpc_stub_trd_data, EBusGetAllEvents, Exception_NewMarket_Proposal
 ):
     """
     Fails to create a market where maturity date for
@@ -308,13 +308,13 @@ async def test_MarketExpiryLessThanCloseTime(
 @pytest.mark.skip("need check for state")
 @pytest.mark.asyncio
 async def test_ExpiredMarketState(
-    rp_logger,
-    grpc_stub_trd_data,
-    CheckMarketData,
-    NewMarket_Proposal_Chain_Submission,
-    Vote_Proposal_Chain_Submission,
-    Vote_Registered_Proposal,
-    GetNewMarketIdFromPropStream,
+        rp_logger,
+        grpc_stub_trd_data,
+        CheckMarketData,
+        NewMarket_Proposal_Chain_Submission,
+        Vote_Proposal_Chain_Submission,
+        Vote_Registered_Proposal,
+        GetNewMarketIdFromPropStream,
 ):
     """
     Checks the market state of the market
@@ -367,7 +367,7 @@ async def test_ExpiredMarketState(
     assert Vote_Registered_Proposal(ebus, trader="pt_2", propID=prop_id, voteYN="Y")
     rp_logger.info("Step3. Check that proposal is" "in state Passed")
     assert (
-        GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Passed") is not None
+            GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Passed") is not None
     )
     # check market state - currently not possible gRPC
     # time.sleep(10)
@@ -376,7 +376,7 @@ async def test_ExpiredMarketState(
 
 @pytest.mark.asyncio
 async def test_NoInstrumentName(
-    grpc_stub_trd_data, EBusGetAllEvents, Exception_NewMarket_Proposal
+        grpc_stub_trd_data, EBusGetAllEvents, Exception_NewMarket_Proposal
 ):
     """
     Fails to create a proposal for a market where
@@ -390,7 +390,7 @@ async def test_NoInstrumentName(
     maturity = datetime.datetime.strftime(t, fmt)
     Exception_NewMarket_Proposal(
         trader="pt_1",
-        errMsg="must not be an empty string",
+        errDict={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.name': ['is required']}},
         ref=ref,
         tickSize=1,
         closeTimeOffSec=10,
@@ -413,11 +413,12 @@ async def test_NoInstrumentName(
         lp_sells=liqProvDict.get("shape"),
         lp_buys=liqProvDict.get("bshape"),
     )
+    return
 
 
 @pytest.mark.asyncio
 async def test_NoInstrumentCode(
-    grpc_stub_trd_data, EBusGetAllEvents, Exception_NewMarket_Proposal
+        grpc_stub_trd_data, EBusGetAllEvents, Exception_NewMarket_Proposal
 ):
     """
     Fails to create a proposal for a market where
@@ -431,7 +432,7 @@ async def test_NoInstrumentCode(
     maturity = datetime.datetime.strftime(t, fmt)
     Exception_NewMarket_Proposal(
         trader="pt_1",
-        errMsg="must not be an empty string",
+        errDict={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.code': ['is required']}},
         ref=ref,
         tickSize=1,
         closeTimeOffSec=10,
@@ -458,7 +459,7 @@ async def test_NoInstrumentCode(
 
 @pytest.mark.asyncio
 async def test_Future_Expired_Reject(
-    grpc_stub_trd_data, NewMarket_Proposal_Chain_Submission, CheckFinalProposalState
+        grpc_stub_trd_data, NewMarket_Proposal_Chain_Submission, CheckFinalProposalState
 ):
     """
     New Market Proposal Future settlement date
@@ -492,22 +493,22 @@ async def test_Future_Expired_Reject(
         lp_buys=liqProvDict.get("bshape"),
     )
     assert (
-        CheckFinalProposalState(
-            ref=ref, state="Rejected", rejectReason="MaturityPassed"
-        )
-        is not None
+            CheckFinalProposalState(
+                ref=ref, state="Rejected", rejectReason="MaturityPassed"
+            )
+            is not None
     )
 
 
 @pytest.mark.skip(reason="no balance check in prepare")
 @pytest.mark.asyncio
 async def test_ERC20AssetFailProposal(
-    grpc_stub_trd_data,
-    GetRandomERC20AssetId,
-    Vote_Registered_Proposal,
-    Exception_NewMarket_Proposal,
-    Vote_Proposal_Chain_Submission,
-    GetNewMarketIdFromPropStream,
+        grpc_stub_trd_data,
+        GetRandomERC20AssetId,
+        Vote_Registered_Proposal,
+        Exception_NewMarket_Proposal,
+        Vote_Proposal_Chain_Submission,
+        GetNewMarketIdFromPropStream,
 ):
     """
     New Market Proposal with ERC20 asset
@@ -525,7 +526,7 @@ async def test_ERC20AssetFailProposal(
     # print(assetId)
     Exception_NewMarket_Proposal(
         trader="pt_1",
-        errMsg="failed to prepare a proposal",
+        errDict="failed to prepare a proposal",
         ref=ref,
         tickSize=1,
         closeTimeOffSec=10,
@@ -568,11 +569,11 @@ async def test_ERC20AssetFailProposal(
 
 @pytest.mark.asyncio
 async def test_Vote_YN_Proposal_Draw(
-    grpc_stub_trd_data,
-    NewMarket_Proposal_Chain_Submission,
-    Vote_Proposal_Chain_Submission,
-    Vote_Registered_Proposal,
-    GetNewMarketIdFromPropStream,
+        grpc_stub_trd_data,
+        NewMarket_Proposal_Chain_Submission,
+        Vote_Proposal_Chain_Submission,
+        Vote_Registered_Proposal,
+        GetNewMarketIdFromPropStream,
 ):
     """
     New Market Proposal has 1 Yes Vote and 1 No Vote.
@@ -620,19 +621,19 @@ async def test_Vote_YN_Proposal_Draw(
     )
     assert Vote_Registered_Proposal(ebus, trader="pt_3", propID=prop_id, voteYN="N")
     assert (
-        GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Declined") is not None
+            GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Declined") is not None
     )
 
 
 @pytest.mark.asyncio
 async def test_Vote_YYN_Proposal_Pass(
-    grpc_stub_trd_data,
-    NewMarket_Proposal_Chain_Submission,
-    GetNewMarketIdFromPropStream,
-    Vote_Proposal_Chain_Submission,
-    GetVoteCountForProposalId,
-    Vote_Registered_Proposal,
-    CheckFinalProposalState,
+        grpc_stub_trd_data,
+        NewMarket_Proposal_Chain_Submission,
+        GetNewMarketIdFromPropStream,
+        Vote_Proposal_Chain_Submission,
+        GetVoteCountForProposalId,
+        Vote_Registered_Proposal,
+        CheckFinalProposalState,
 ):
     """
     New Market Proposal nas 2 Yes Votes and 1 No vote.
@@ -689,11 +690,11 @@ async def test_Vote_YYN_Proposal_Pass(
 
 @pytest.mark.asyncio
 async def test_NewMarketVOTEAssetProposal(
-    grpc_stub_trd_data,
-    Vote_Registered_Proposal,
-    GetNewMarketIdFromPropStream,
-    Vote_Proposal_Chain_Submission,
-    NewMarket_Proposal_Chain_Submission,
+        grpc_stub_trd_data,
+        Vote_Registered_Proposal,
+        GetNewMarketIdFromPropStream,
+        Vote_Proposal_Chain_Submission,
+        NewMarket_Proposal_Chain_Submission,
 ):
     """
     New Market Proposal where Asset = VOTE
@@ -740,7 +741,7 @@ async def test_NewMarketVOTEAssetProposal(
     )
     assert Vote_Registered_Proposal(ebus, trader="pt_2", propID=prop_id, voteYN="Y")
     assert (
-        GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Enacted") is not None
+            GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Enacted") is not None
     )
 
 
@@ -799,7 +800,7 @@ def test_GetNewMarketProposals(grpc_stub_trd_data, param_req):
     req.select_in_state.value = param_req
     resp = grpc_stub_trd_data.GetNewMarketProposals(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
-    print (param_req)
+    print(param_req)
     assert len(jsons["data"]) > 0
 
 
@@ -837,11 +838,11 @@ def test_GetVotesByParty(grpc_stub_trd_data):
 @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/1835")
 @pytest.mark.asyncio
 async def test_NewMarketCustomTickSizeOrder(
-    grpc_stub_trd_data,
-    NewMarket_Proposal_Chain_Submission,
-    Vote_Proposal_Chain_Submission,
-    Limit_Order_Submit,
-    CheckOrderOnStream,
+        grpc_stub_trd_data,
+        NewMarket_Proposal_Chain_Submission,
+        Vote_Proposal_Chain_Submission,
+        Limit_Order_Submit,
+        CheckOrderOnStream,
 ):
     """
     Submits New Market Proposal with tickSize = 5.
@@ -884,25 +885,25 @@ async def test_NewMarketCustomTickSizeOrder(
         market=prop_id, size=21, price=22, side="Buy", trader="pt_1", tforce="GTC"
     )
     assert (
-        CheckOrderOnStream(
-            market=prop_id,
-            trader="pt_1",
-            size=21,
-            price=22,
-            status="Active",
-            ordRef=ord_ref_1,
-            tforce="GTC",
-            ordtype="Limit",
-        )
-        is None
+            CheckOrderOnStream(
+                market=prop_id,
+                trader="pt_1",
+                size=21,
+                price=22,
+                status="Active",
+                ordRef=ord_ref_1,
+                tforce="GTC",
+                ordtype="Limit",
+            )
+            is None
     )
 
 
 @pytest.mark.asyncio
 async def test_NewMarketOpenSingleTok(
-    grpc_stub_trd_data,
-    GetNewMarketIdFromPropStream,
-    NewMarket_Proposal_Chain_Submission,
+        grpc_stub_trd_data,
+        GetNewMarketIdFromPropStream,
+        NewMarket_Proposal_Chain_Submission,
 ):
     """
     New Market Proposal has been submitted by the party
@@ -945,11 +946,11 @@ async def test_NewMarketOpenSingleTok(
 @pytest.mark.skip("WIP - changed the totalSupply - to revisit")
 @pytest.mark.asyncio
 async def test_Vote_Y_SmallHolder(
-    grpc_stub_trd_data,
-    NewMarket_Proposal_Chain_Submission,
-    GetNewMarketIdFromPropStream,
-    Vote_Proposal_Chain_Submission,
-    Vote_Registered_Proposal,
+        grpc_stub_trd_data,
+        NewMarket_Proposal_Chain_Submission,
+        GetNewMarketIdFromPropStream,
+        Vote_Proposal_Chain_Submission,
+        Vote_Registered_Proposal,
 ):
     """
     New Market Proposal has 6 Yes Vote from small token
@@ -1003,17 +1004,17 @@ async def test_Vote_Y_SmallHolder(
             ebus, trader=vote[0], propID=prop_id, voteYN=vote[1]
         )
     assert (
-        GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Enacted") is not None
+            GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Enacted") is not None
     )
 
 
 @pytest.mark.asyncio
 async def test_Vote_Y_Medium_N_SmallHolder(
-    grpc_stub_trd_data,
-    NewMarket_Proposal_Chain_Submission,
-    GetNewMarketIdFromPropStream,
-    Vote_Proposal_Chain_Submission,
-    Vote_Registered_Proposal,
+        grpc_stub_trd_data,
+        NewMarket_Proposal_Chain_Submission,
+        GetNewMarketIdFromPropStream,
+        Vote_Proposal_Chain_Submission,
+        Vote_Registered_Proposal,
 ):
     """
     New Market Proposal has 2 No Vote from small token
@@ -1067,20 +1068,20 @@ async def test_Vote_Y_Medium_N_SmallHolder(
             ebus, trader=vote[0], propID=prop_id, voteYN=vote[1]
         )
     assert (
-        GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Enacted") is not None
+            GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Enacted") is not None
     )
 
 
 @pytest.mark.asyncio
 async def test_Vote_TopUpSmallDuringVote(
-    grpc_stub_trd_data,
-    NewMarket_Proposal_Chain_Submission,
-    GetNewMarketIdFromPropStream,
-    Vote_Proposal_Chain_Submission,
-    wallet_create_auth,
-    WithdrawAsset,
-    Vote_Registered_Proposal,
-    DepositAsset,
+        grpc_stub_trd_data,
+        NewMarket_Proposal_Chain_Submission,
+        GetNewMarketIdFromPropStream,
+        Vote_Proposal_Chain_Submission,
+        wallet_create_auth,
+        WithdrawAsset,
+        Vote_Registered_Proposal,
+        DepositAsset,
 ):
     """
     New Market Proposal has 3 Yes Votes from small amount token
@@ -1151,19 +1152,19 @@ async def test_Vote_TopUpSmallDuringVote(
             ebus, trader=vote[0], propID=prop_id, voteYN=vote[1]
         )
     assert (
-        GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Enacted") is not None
+            GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Enacted") is not None
     )
 
 
 @pytest.mark.asyncio
 async def test_Vote_YN_NoFunds_Proposal(
-    grpc_stub_trd_data,
-    NewMarket_Proposal_Chain_Submission,
-    GetNewMarketIdFromPropStream,
-    wallet_create_auth,
-    DepositAsset,
-    Vote_Proposal_Chain_Submission,
-    Vote_Registered_Proposal,
+        grpc_stub_trd_data,
+        NewMarket_Proposal_Chain_Submission,
+        GetNewMarketIdFromPropStream,
+        wallet_create_auth,
+        DepositAsset,
+        Vote_Proposal_Chain_Submission,
+        Vote_Registered_Proposal,
 ):
     """
     New Market Proposal has 1 Yes Vote and 1 No Vote.
@@ -1215,7 +1216,7 @@ async def test_Vote_YN_NoFunds_Proposal(
         )
     assert Vote_Proposal_Chain_Submission(None, trader=ref, propID=prop_id, voteYN="Y")
     assert (
-        GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Declined") is not None
+            GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Declined") is not None
     )
 
 
@@ -1228,7 +1229,7 @@ def test_InvalidEnactTime(Exception_NewMarket_Proposal, NoProposalByRef):
     global liqProvDict
     ref = conftest.stringRand(15)
     Exception_NewMarket_Proposal(
-        errMsg="failed to prepare a proposal",
+        errDict={'errors': {'proposal_submission.terms.closing_timestamp': ['cannot be after enactment time']}},
         trader="pt_1",
         ref=ref,
         tickSize=1,
@@ -1258,15 +1259,26 @@ def test_InvalidEnactTime(Exception_NewMarket_Proposal, NoProposalByRef):
 @pytest.mark.parametrize(
     "order_param",
     (
-        [
-            [("100", "Equals"), ("150", "GtThan")],
-            [("price.value.ETH", "Empty"), ("price.value.BTC", "String")],
-        ],
-        [[("100", "LessThan"), ("150", "GtThanEqual")], [("", "Timestamp")]],
+            [
+                [("100", "Equals"), ("150", "GtThan")],
+                [("price.value.ETH", "Empty"), ("price.value.BTC", "String")],
+                [{'errors': {
+                    'proposal_submission.terms.change.new_market.changes.instrument.product.future.oracle_spec_binding.settlement_price_property': [
+                        'is mismatching'],
+                    'proposal_submission.terms.change.new_market.changes.instrument.product.future.oracle_spec_for_settlement_price.filters.0.key.name': [
+                        'is required']}}]
+            ],
+            [[("100", "LessThan"), ("150", "GtThanEqual")], [("", "Timestamp")],
+             {'errors': {
+                 'proposal_submission.terms.change.new_market.changes.instrument.product.future.oracle_spec_binding.settlement_price_property': [
+                     'is mismatching'],
+                 'proposal_submission.terms.change.new_market.changes.instrument.product.future.oracle_spec_for_settlement_price.filters.0.key.name': [
+                     'is required']}}
+             ]
     ),
     indirect=True,
 )
-def test_InvalidOracle(Exception_NewMarket_Proposal, NoProposalByRef, order_param):
+def test_InvalidOracle(request, Exception_NewMarket_Proposal, NoProposalByRef, order_param):
     """
     Submits New Market Proposal where oracle settings
     are not valid.
@@ -1275,7 +1287,7 @@ def test_InvalidOracle(Exception_NewMarket_Proposal, NoProposalByRef, order_para
     global liqProvDict
     ref = conftest.stringRand(15)
     Exception_NewMarket_Proposal(
-        errMsg="failed to prepare a proposal",
+        errDict=order_param[2],
         trader="pt_1",
         ref=ref,
         tickSize=1,
@@ -1395,7 +1407,11 @@ def test_InvalidFutureMaturity_Reject(Exception_NewMarket_Proposal):
     global liqProvDict
     ref = conftest.stringRand(15)
     Exception_NewMarket_Proposal(
-        errMsg="failed to prepare a proposal",
+        errDict={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.product.future.maturity': ['must '
+                                                                                                       'be '
+                                                                                                       'a '
+                                                                                                       'RFC3339 '
+                                                                                                       'date']}},
         trader="pt_1",
         ref=ref,
         tickSize=1,
@@ -1430,7 +1446,7 @@ def test_NoProduct_Reject(Exception_NewMarket_Proposal):
     global liqProvDict
     ref = conftest.stringRand(15)
     Exception_NewMarket_Proposal(
-        errMsg="no product has been specified",
+        errDict={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.product': ['is required']}},
         trader="pt_1",
         ref=ref,
         tickSize=1,
@@ -1465,7 +1481,7 @@ def test_NoTradingMode_Reject(Exception_NewMarket_Proposal):
     global liqProvDict
     ref = conftest.stringRand(15)
     Exception_NewMarket_Proposal(
-        errMsg="failed to prepare a proposal",
+        errDict={'errors': {'proposal_submission.terms.change.new_market.changes.trading_mode': ['is required', 'is not a valid value']}},
         trader="pt_1",
         ref=ref,
         tickSize=None,
@@ -1500,7 +1516,7 @@ def test_IdenticalTimestamps_Reject(Exception_NewMarket_Proposal):
     global liqProvDict
     Exception_NewMarket_Proposal(
         trader="pt_1",
-        errMsg="failed to prepare a proposal",
+        errDict={'errors': {'proposal_submission.terms.validation_timestamp': ['cannot be after or equal to closing time']}},
         ref=conftest.stringRand(15),
         tickSize=1,
         closeTimeOffSec=45,
@@ -1561,10 +1577,10 @@ async def test_InvalidAuctionDuration(Exception_NewMarket_Proposal):
 
 @pytest.mark.asyncio
 async def test_Vote_Y_Own_OpenProposal(
-    Vote_Proposal_Chain_Submission,
-    Vote_Registered_Proposal,
-    CheckVoteForProposalId,
-    grpc_stub_trd_data,
+        Vote_Proposal_Chain_Submission,
+        Vote_Registered_Proposal,
+        CheckVoteForProposalId,
+        grpc_stub_trd_data,
 ):
     """
     Votes Yes on an Open New Market Proposal.
@@ -1587,10 +1603,10 @@ async def test_Vote_Y_Own_OpenProposal(
 
 @pytest.mark.asyncio
 async def test_Vote_Y_OpenProposal(
-    CheckVoteForProposalId,
-    Vote_Proposal_Chain_Submission,
-    grpc_stub_trd_data,
-    Vote_Registered_Proposal,
+        CheckVoteForProposalId,
+        Vote_Proposal_Chain_Submission,
+        grpc_stub_trd_data,
+        Vote_Registered_Proposal,
 ):
     """
     Votes Yes on an Open New Market Proposal,
@@ -1612,10 +1628,10 @@ async def test_Vote_Y_OpenProposal(
 
 @pytest.mark.asyncio
 async def test_Vote_N_OpenProposal(
-    CheckVoteForProposalId,
-    Vote_Proposal_Chain_Submission,
-    grpc_stub_trd_data,
-    Vote_Registered_Proposal,
+        CheckVoteForProposalId,
+        Vote_Proposal_Chain_Submission,
+        grpc_stub_trd_data,
+        Vote_Registered_Proposal,
 ):
     """
     Votes No on an Open New Market Proposal,
@@ -1637,12 +1653,12 @@ async def test_Vote_N_OpenProposal(
 
 @pytest.mark.asyncio
 async def test_Vote_No_Stake_OpenProposal(
-    CheckVoteForProposalId,
-    grpc_stub_trd_data,
-    wallet_create_auth,
-    EBusGetAllEvents,
-    Vote_Proposal_Chain_Submission,
-    DepositAsset,
+        CheckVoteForProposalId,
+        grpc_stub_trd_data,
+        wallet_create_auth,
+        EBusGetAllEvents,
+        Vote_Proposal_Chain_Submission,
+        DepositAsset,
 ):
     """
     PartyId with no stake votes No and Yes on an Open New Market Proposal.
@@ -1673,12 +1689,12 @@ async def test_Vote_No_Stake_OpenProposal(
 
 @pytest.mark.asyncio
 async def test_Vote_No_Stake_AddFunds(
-    CheckVoteForProposalId,
-    Vote_Proposal_Chain_Submission,
-    Vote_Registered_Proposal,
-    wallet_create_auth,
-    grpc_stub_trd_data,
-    DepositAsset,
+        CheckVoteForProposalId,
+        Vote_Proposal_Chain_Submission,
+        Vote_Registered_Proposal,
+        wallet_create_auth,
+        grpc_stub_trd_data,
+        DepositAsset,
 ):
     """
     PartyId with no stake votes No on an Open New Market Proposal.
@@ -1711,16 +1727,16 @@ async def test_Vote_No_Stake_AddFunds(
 
 @pytest.mark.asyncio
 async def test_ProposeMarketWithdrawTokens(
-    NewMarket,
-    wallet_create_auth,
-    Vote_Registered_Proposal,
-    Vote_Proposal_Chain_Submission,
-    DepositAsset,
-    grpc_stub_trd_data,
-    GetPartyAccountBal,
-    WithdrawAsset,
-    GetSubStreamAcc,
-    CheckFinalProposalState,
+        NewMarket,
+        wallet_create_auth,
+        Vote_Registered_Proposal,
+        Vote_Proposal_Chain_Submission,
+        DepositAsset,
+        grpc_stub_trd_data,
+        GetPartyAccountBal,
+        WithdrawAsset,
+        GetSubStreamAcc,
+        CheckFinalProposalState,
 ):
     """
     Proposer makes a proposal and then withdraws
@@ -1765,17 +1781,17 @@ async def test_ProposeMarketWithdrawTokens(
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
     assert (
-        CheckFinalProposalState(
-            ref=jsons["data"][0]["proposal"]["reference"], state="Enacted", partyId=ref
-        )
-        is not None
+            CheckFinalProposalState(
+                ref=jsons["data"][0]["proposal"]["reference"], state="Enacted", partyId=ref
+            )
+            is not None
     )
 
 
 @pytest.mark.asyncio
 async def test_VotePassedProposal(
-    CheckVoteForProposalId,
-    Vote_Proposal_Chain_Submission,
+        CheckVoteForProposalId,
+        Vote_Proposal_Chain_Submission,
 ):
     """
     Vote is submitted on Passed Proposal.
@@ -1791,10 +1807,10 @@ async def test_VotePassedProposal(
 
 @pytest.mark.asyncio
 async def test_VoteBoth_Y_N_Open(
-    CheckVoteForProposalId,
-    Vote_Proposal_Chain_Submission,
-    Vote_Registered_Proposal,
-    grpc_stub_trd_data,
+        CheckVoteForProposalId,
+        Vote_Proposal_Chain_Submission,
+        Vote_Registered_Proposal,
+        grpc_stub_trd_data,
 ):
     """
     Same partyId votes both Y and N on the Open Proposal.
@@ -1827,10 +1843,10 @@ async def test_VoteBoth_Y_N_Open(
 
 @pytest.mark.asyncio
 async def test_VoteTwice_Y_SameUser(
-    grpc_stub_trd_data,
-    Vote_Proposal_Chain_Submission,
-    Vote_Registered_Proposal,
-    GetVoteCountForProposalId,
+        grpc_stub_trd_data,
+        Vote_Proposal_Chain_Submission,
+        Vote_Registered_Proposal,
+        GetVoteCountForProposalId,
 ):
     """
     Same partyId votes Y twice on the same Proposal.
@@ -1853,16 +1869,16 @@ async def test_VoteTwice_Y_SameUser(
     )
     time.sleep(2)
     assert (
-        GetVoteCountForProposalId(
-            propId=pytest.ProposalID_Open, partyId="pt_5", vote="yes"
-        )
-        == 1
+            GetVoteCountForProposalId(
+                propId=pytest.ProposalID_Open, partyId="pt_5", vote="yes"
+            )
+            == 1
     )
 
 
 @pytest.mark.asyncio
 async def test_VoteInvalidProposalID(
-    grpc_stub_trd_data, Vote_Proposal_Chain_Submission
+        grpc_stub_trd_data, Vote_Proposal_Chain_Submission
 ):
     """
     Vote is submitted on non-existing Proposal Id.
@@ -1870,10 +1886,10 @@ async def test_VoteInvalidProposalID(
     """
     invPropId = "P9999999999-9999999999"
     assert (
-        Vote_Proposal_Chain_Submission(
-            None, trader="pt_2", propID=invPropId, voteYN="Y"
-        )
-        is True
+            Vote_Proposal_Chain_Submission(
+                None, trader="pt_2", propID=invPropId, voteYN="Y"
+            )
+            is True
     )
     time.sleep(2)
     req = trd.GetProposalByIDRequest(proposal_id=invPropId)
@@ -1892,7 +1908,7 @@ async def test_VoteInvalidProposalID(
 
 @pytest.mark.asyncio
 async def test_VoteEnactedMarket(
-    CheckVoteForProposalId, Vote_Proposal_Chain_Submission
+        CheckVoteForProposalId, Vote_Proposal_Chain_Submission
 ):
     """
     Vote has been cast on the Proposal that has already been
@@ -1907,7 +1923,7 @@ async def test_VoteEnactedMarket(
 
 @pytest.mark.asyncio
 async def test_VoteDeclinedMarket(
-    CheckVoteForProposalId, Vote_Proposal_Chain_Submission
+        CheckVoteForProposalId, Vote_Proposal_Chain_Submission
 ):
     """
     Vote has been cast on the Proposal that has already been
@@ -1923,8 +1939,8 @@ async def test_VoteDeclinedMarket(
 
 @pytest.mark.asyncio
 async def test_Vote_Y_TaintedKey(
-    CheckVoteForProposalId,
-    Vote_Proposal_Chain_Submission,
+        CheckVoteForProposalId,
+        Vote_Proposal_Chain_Submission,
 ):
     """
     Votes Yes on an Open New Market Proposal,
@@ -1944,13 +1960,13 @@ async def test_Vote_Y_TaintedKey(
 
 @pytest.mark.asyncio
 async def test_SubmitProposalVote_Y_TaintKey(
-    wallet_create_auth,
-    GetNewMarketIdFromPropStream,
-    DepositAsset,
-    Vote_Proposal_Chain_Submission,
-    NewMarket_Proposal_Chain_Submission,
-    Vote_Registered_Proposal,
-    grpc_stub_trd_data,
+        wallet_create_auth,
+        GetNewMarketIdFromPropStream,
+        DepositAsset,
+        Vote_Proposal_Chain_Submission,
+        NewMarket_Proposal_Chain_Submission,
+        Vote_Registered_Proposal,
+        grpc_stub_trd_data,
 ):
     """
     Votes Yes on an Open New Market Proposal,
@@ -1999,22 +2015,22 @@ async def test_SubmitProposalVote_Y_TaintKey(
         None, trader=ruser, propID=prop_id, voteYN="Y"
     )
     assert (
-        Vote_Registered_Proposal(ebus, trader=ruser, propID=prop_id, voteYN="Y") is True
+            Vote_Registered_Proposal(ebus, trader=ruser, propID=prop_id, voteYN="Y") is True
     )
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
     r = wcli.login(ruser, conftest.good_pass)
     assert r.status_code == 200
     wcli.taintkey(conftest.walletsPubKeys[ruser], conftest.good_pass)
     assert (
-        GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Enacted") is not None
+            GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Enacted") is not None
     )
 
 
 @pytest.mark.asyncio
 async def test_NewMarketClosedProposal(
-    grpc_stub_trd_data,
-    GetNewMarketIdFromPropStream,
-    NewMarket_Proposal_Chain_Submission,
+        grpc_stub_trd_data,
+        GetNewMarketIdFromPropStream,
+        NewMarket_Proposal_Chain_Submission,
 ):
     """
     New Market Proposal has Closed without any Votes.
@@ -2052,16 +2068,16 @@ async def test_NewMarketClosedProposal(
         lp_buys=liqProvDict.get("bshape"),
     )
     assert (
-        GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Declined") is not None
+            GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Declined") is not None
     )
 
 
 @pytest.mark.asyncio
 async def test_RejectProposalMarketExpired(
-    grpc_stub_trd_data,
-    GetProposalByRef,
-    GetNewMarketIdFromPropStream,
-    NewMarket_Proposal_Chain_Submission,
+        grpc_stub_trd_data,
+        GetProposalByRef,
+        GetNewMarketIdFromPropStream,
+        NewMarket_Proposal_Chain_Submission,
 ):
     """
     New Market Proposal is Rejected as
@@ -2099,7 +2115,7 @@ async def test_RejectProposalMarketExpired(
         lp_buys=liqProvDict.get("bshape"),
     )
     assert (
-        GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Rejected") is not None
+            GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Rejected") is not None
     )
 
 
@@ -2122,24 +2138,24 @@ def test_SubmitEnactedGTCOrder(CheckOrderOnStream, Limit_Order_Submit, DepositAs
         tforce="GTC",
     )
     assert (
-        CheckOrderOnStream(
-            market=pytest.MarketID_Enacted,
-            trader="pt_2",
-            size=21,
-            price=22,
-            status="Active",
-            ordRef=ord_ref_1,
-            tforce="GTC",
-            ordtype="Limit",
-        )
-        is not None
+            CheckOrderOnStream(
+                market=pytest.MarketID_Enacted,
+                trader="pt_2",
+                size=21,
+                price=22,
+                status="Active",
+                ordRef=ord_ref_1,
+                tforce="GTC",
+                ordtype="Limit",
+            )
+            is not None
     )
 
 
 @pytest.mark.skip
 # Skip because we no longer return an order event when order submission fails
 async def test_SubmitUnEnactedMarketGTCOrder(
-    CheckOrderOnStream, Limit_Order_Submit, EBusGetAllEvents, grpc_stub_trd_data
+        CheckOrderOnStream, Limit_Order_Submit, EBusGetAllEvents, grpc_stub_trd_data
 ):
     """
     A Limit order has been submitted on a Declined, Open,
@@ -2156,18 +2172,18 @@ async def test_SubmitUnEnactedMarketGTCOrder(
     )
 
     assert (
-        CheckOrderOnStream(
-            market=pytest.MarketID_Declined,
-            trader="pt_2",
-            size=21,
-            price=22,
-            status="Rejected",
-            ordRef=ord_ref_1,
-            reason="InvalidMarketId",
-            tforce="GTC",
-            ordtype="Limit",
-        )
-        is not None
+            CheckOrderOnStream(
+                market=pytest.MarketID_Declined,
+                trader="pt_2",
+                size=21,
+                price=22,
+                status="Rejected",
+                ordRef=ord_ref_1,
+                reason="InvalidMarketId",
+                tforce="GTC",
+                ordtype="Limit",
+            )
+            is not None
     )
     ord_ref_1 = Limit_Order_Submit(
         market=pytest.MarketID_Open,
@@ -2179,31 +2195,31 @@ async def test_SubmitUnEnactedMarketGTCOrder(
     )
 
     assert (
-        CheckOrderOnStream(
-            market=pytest.MarketID_Open,
-            trader="pt_2",
-            size=21,
-            price=22,
-            status="Rejected",
-            ordRef=ord_ref_1,
-            reason="MarketClosed",
-            tforce="GTC",
-            ordtype="Limit",
-        )
-        is not None
+            CheckOrderOnStream(
+                market=pytest.MarketID_Open,
+                trader="pt_2",
+                size=21,
+                price=22,
+                status="Rejected",
+                ordRef=ord_ref_1,
+                reason="MarketClosed",
+                tforce="GTC",
+                ordtype="Limit",
+            )
+            is not None
     )
 
 
 @pytest.mark.asyncio
 async def test_HundredYesVoteProposal(
-    grpc_stub_trd_data,
-    GetNewMarketIdFromPropStream,
-    NewMarket_Proposal_Chain_Submission,
-    Vote_Proposal_Chain_Submission,
-    Vote_Registered_Proposal,
-    wallet_create_auth,
-    GetVoteCountForProposalId,
-    DepositAsset,
+        grpc_stub_trd_data,
+        GetNewMarketIdFromPropStream,
+        NewMarket_Proposal_Chain_Submission,
+        Vote_Proposal_Chain_Submission,
+        Vote_Registered_Proposal,
+        wallet_create_auth,
+        GetVoteCountForProposalId,
+        DepositAsset,
 ):
     """
     New Market Proposal has been submitted and
@@ -2262,15 +2278,15 @@ async def test_HundredYesVoteProposal(
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/3829")
 @pytest.mark.asyncio
 async def test_Vote_WithdrawAllDuringVote(
-    grpc_stub_trd_data,
-    NewMarket_Proposal_Chain_Submission,
-    Vote_Proposal_Chain_Submission,
-    wallet_create_auth,
-    Vote_Registered_Proposal,
-    GetNewMarketIdFromPropStream,
-    WithdrawAsset,
-    DepositAsset,
-    CheckFinalProposalState,
+        grpc_stub_trd_data,
+        NewMarket_Proposal_Chain_Submission,
+        Vote_Proposal_Chain_Submission,
+        wallet_create_auth,
+        Vote_Registered_Proposal,
+        GetNewMarketIdFromPropStream,
+        WithdrawAsset,
+        DepositAsset,
+        CheckFinalProposalState,
 ):
     """
     New Market Proposal has 3 Yes Votes from token
@@ -2330,20 +2346,20 @@ async def test_Vote_WithdrawAllDuringVote(
     for trader in l_traders:
         WithdrawAsset(trader=trader, assetId="VOTE", amount=100)
     assert (
-        CheckFinalProposalState(ref=ref, state="Declined", partyId="pt_16") is not None
+            CheckFinalProposalState(ref=ref, state="Declined", partyId="pt_16") is not None
     )
 
 
 @pytest.mark.asyncio
 async def test_DeclineNoMajorityStake(
-    grpc_stub_trd_data,
-    NewMarket_Proposal_Chain_Submission,
-    GetNewMarketIdFromPropStream,
-    EBusGetAllEvents,
-    Vote_Proposal_Chain_Submission,
-    DepositAsset,
-    wallet_create_auth,
-    Vote_Registered_Proposal,
+        grpc_stub_trd_data,
+        NewMarket_Proposal_Chain_Submission,
+        GetNewMarketIdFromPropStream,
+        EBusGetAllEvents,
+        Vote_Proposal_Chain_Submission,
+        DepositAsset,
+        wallet_create_auth,
+        Vote_Registered_Proposal,
 ):
     """
     New Market Proposal has Y Votes from single Token holders.
@@ -2392,21 +2408,22 @@ async def test_DeclineNoMajorityStake(
             None, trader=vote[0], propID=prop_id, voteYN=vote[1]
         )
     assert (
-        GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Declined") is not None
+            GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Declined") is not None
     )
+
 
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/3829")
 @pytest.mark.asyncio
 async def test_WithdrawYesVoteFundsDuringVote(
-    grpc_stub_trd_data,
-    NewMarket_Proposal_Chain_Submission,
-    GetNewMarketIdFromPropStream,
-    Vote_Proposal_Chain_Submission,
-    wallet_create_auth,
-    Vote_Registered_Proposal,
-    WithdrawAsset,
-    DepositAsset,
-    CheckFinalProposalState,
+        grpc_stub_trd_data,
+        NewMarket_Proposal_Chain_Submission,
+        GetNewMarketIdFromPropStream,
+        Vote_Proposal_Chain_Submission,
+        wallet_create_auth,
+        Vote_Registered_Proposal,
+        WithdrawAsset,
+        DepositAsset,
+        CheckFinalProposalState,
 ):
     """
     New Market Proposal has 7 Yes Votes from 100 VOTE token
@@ -2484,7 +2501,7 @@ async def test_WithdrawYesVoteFundsDuringVote(
 
     WithdrawAsset(trader="lt_40", assetId="VOTE", amount=100)
     assert (
-        CheckFinalProposalState(ref=ref, state="Enacted", partyId="pt_16") is not None
+            CheckFinalProposalState(ref=ref, state="Enacted", partyId="pt_16") is not None
     )
 
 
@@ -2497,19 +2514,19 @@ async def test_WithdrawYesVoteFundsDuringVote(
 )
 @pytest.mark.asyncio
 async def test_ExpiredMarketSubmitOrders(
-    rp_logger,
-    grpc_stub_trd_data,
-    Cancel_Order,
-    NewMarket_Proposal_Chain_Submission,
-    Vote_Proposal_Chain_Submission,
-    Vote_Registered_Proposal,
-    order_param,
-    GetNewMarketIdFromPropStream,
-    Get_Order_ById,
-    DepositAsset,
-    Limit_Order_Submit,
-    Pegged_Order_Submit,
-    CheckOrderOnStream,
+        rp_logger,
+        grpc_stub_trd_data,
+        Cancel_Order,
+        NewMarket_Proposal_Chain_Submission,
+        Vote_Proposal_Chain_Submission,
+        Vote_Registered_Proposal,
+        order_param,
+        GetNewMarketIdFromPropStream,
+        Get_Order_ById,
+        DepositAsset,
+        Limit_Order_Submit,
+        Pegged_Order_Submit,
+        CheckOrderOnStream,
 ):
     """
     New Market is proposed and Enacted.
@@ -2571,7 +2588,7 @@ async def test_ExpiredMarketSubmitOrders(
     assert Vote_Registered_Proposal(ebus, trader="pt_2", propID=prop_id, voteYN="Y")
     rp_logger.info("Step3. Check that proposal is" " in state Enacted")
     assert (
-        GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Enacted") is not None
+            GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Enacted") is not None
     )
     oref = Pegged_Order_Submit(
         market=prop_id,
@@ -2596,35 +2613,35 @@ async def test_ExpiredMarketSubmitOrders(
         market=prop_id, size=10, price=9000, side="Sell", trader="pt_2", tforce="GTC"
     )
     assert (
-        CheckOrderOnStream(
-            market=prop_id,
-            trader="pt_2",
-            size=10,
-            price=9000,
-            status="Active",
-            ordRef=ordref,
-            tforce="GTC",
-            ordtype="Limit",
-        )
-        is not None
+            CheckOrderOnStream(
+                market=prop_id,
+                trader="pt_2",
+                size=10,
+                price=9000,
+                status="Active",
+                ordRef=ordref,
+                tforce="GTC",
+                ordtype="Limit",
+            )
+            is not None
     )
     time.sleep(50)
     ord_ref_1 = Limit_Order_Submit(
         market=prop_id, size=10, price=9000, side="Buy", trader="pt_2", tforce="GTC"
     )
     assert (
-        CheckOrderOnStream(
-            market=prop_id,
-            trader="pt_2",
-            size=10,
-            price=9000,
-            status="Rejected",
-            ordRef=ord_ref_1,
-            tforce="GTC",
-            reason="InvalidMarketId",
-            ordtype="Limit",
-        )
-        is not None
+            CheckOrderOnStream(
+                market=prop_id,
+                trader="pt_2",
+                size=10,
+                price=9000,
+                status="Rejected",
+                ordRef=ord_ref_1,
+                tforce="GTC",
+                reason="InvalidMarketId",
+                ordtype="Limit",
+            )
+            is not None
     )
     oref = Pegged_Order_Submit(
         market=prop_id,
@@ -2662,20 +2679,20 @@ async def test_ExpiredMarketSubmitOrders(
 @pytest.mark.skip(reason="waiting for the implementation in Core")
 @pytest.mark.asyncio
 async def test_CloseOutMarketExpire(
-    Limit_Order_Submit,
-    CheckTradesForParty,
-    CheckPositionsForParty,
-    grpc_stub_trd_data,
-    CheckTraderAcctBal,
-    EBusGetAllEvents,
-    AssertLastTrade,
-    wallet_create_auth,
-    GetTxfrBalListFromEBus,
-    NewMarket,
-    CheckMarketData,
-    CheckMarketAcctBal,
-    CheckNetworkOrder,
-    DepositAsset,
+        Limit_Order_Submit,
+        CheckTradesForParty,
+        CheckPositionsForParty,
+        grpc_stub_trd_data,
+        CheckTraderAcctBal,
+        EBusGetAllEvents,
+        AssertLastTrade,
+        wallet_create_auth,
+        GetTxfrBalListFromEBus,
+        NewMarket,
+        CheckMarketData,
+        CheckMarketAcctBal,
+        CheckNetworkOrder,
+        DepositAsset,
 ):
     """
     Trader has been closed out and shortly after
@@ -2769,16 +2786,16 @@ async def test_CloseOutMarketExpire(
 
     time.sleep(5)
     assert (
-        CheckTradesForParty(
-            partyId=ruser_10, direction="buyer", nettradeType="CloseOutGood"
-        )
-        == 2
+            CheckTradesForParty(
+                partyId=ruser_10, direction="buyer", nettradeType="CloseOutGood"
+            )
+            == 2
     )
     assert (
-        CheckTradesForParty(
-            partyId=ruser_5, direction="seller", nettradeType="CloseOutBad"
-        )
-        == 1
+            CheckTradesForParty(
+                partyId=ruser_5, direction="seller", nettradeType="CloseOutBad"
+            )
+            == 1
     )
     CheckNetworkOrder(partyId=ruser_5, side="Buy")
     CheckPositionsForParty(
