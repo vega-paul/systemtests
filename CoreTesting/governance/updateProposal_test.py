@@ -404,7 +404,7 @@ async def test_UpdateMaxAuctionDuration(
 
     Exception_NewMarket_Proposal(
         trader=traders[0],
-        errMsg="failed to prepare a proposal",
+        errMsg={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.product.future.maturity': ['must be a RFC3339 date']}},
         ref=conftest.stringRand(15),
         tickSize=1,
         closeTimeOffSec=500000,
