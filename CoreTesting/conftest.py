@@ -35,7 +35,7 @@ pytest_plugins = (
 )
 
 _executor = ThreadPoolExecutor(20)
-max_wait = 10
+max_wait = 20
 
 
 @pytest.fixture(scope="module")
@@ -101,9 +101,9 @@ ENVS = {
         "data-node": "http://127.0.0.1:3005"
     },
     "dockerised-vega-0": {
-        "grpc_node": "127.0.0.1:1002",
-        "gql_node": "http://127.0.0.1:1003/query",
-        "rest_url": "http://127.0.0.1:1004",
+        "grpc_node": "127.0.0.1:1117",
+        "rest_url": "http://127.0.0.1:1118",
+        "gql_node": "http://127.0.0.1:1119/query",
         "walletserver": "http://127.0.0.1:1789",
         "faucetserver": "http://127.0.0.1:1790",
         "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
@@ -1252,7 +1252,7 @@ def EndAuction(Limit_Order_Submit, CheckMarketData, EBusCheckAuctionEnd):
     def _EndAuction(marketId, traders, bestBid=1, bestAsk=200000):
         Limit_Order_Submit(
             market=marketId,
-            size=1,
+            size=1400,
             price=bestBid,
             side="Buy",
             trader=traders[0],
@@ -1260,7 +1260,7 @@ def EndAuction(Limit_Order_Submit, CheckMarketData, EBusCheckAuctionEnd):
         )
         Limit_Order_Submit(
             market=marketId,
-            size=1,
+            size=1400,
             price=bestAsk,
             side="Sell",
             trader=traders[1],

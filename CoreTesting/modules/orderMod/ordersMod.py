@@ -913,7 +913,7 @@ def CheckOrdersAfterAuctionEnd(GetOrdersByMarket):
 
 
 @pytest.fixture(scope="module")
-def LiqProvisionSubmission(grpc_stub_trd, wallet_sign_submit_tnx):
+def LiqProvisionSubmission(grpc_stub_trd, wallet_sign_submit_txn_v2):
     def _LiqProvisionSub(
         marketId=None,
         trader=None,
@@ -937,7 +937,7 @@ def LiqProvisionSubmission(grpc_stub_trd, wallet_sign_submit_tnx):
         response = prepare_liquidity_provision(grpc_stub_trd, req)
         jsons = to_json(response)
         assert jsons["blob"] != ""
-        wallet_sign_submit_tnx(trader, response)
+        wallet_sign_submit_txn_v2(trader, req)
 
     return _LiqProvisionSub
 

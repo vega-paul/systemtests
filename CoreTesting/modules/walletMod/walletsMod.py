@@ -150,6 +150,7 @@ class WalletClient(object):
         return self._httpsession.put(url, headers=self._header(), json=req)
 
 
+
 @pytest.fixture(scope="module")
 def wallet_sign_tx():
     def _wallet_sign_tx(wname, wpass, tnx, pubKey):
@@ -226,51 +227,51 @@ def wallet_sign_submit_txn_v2():
 
     return _wallet_sign_submit_txn_v2
 
-
-@pytest.fixture(scope="module")
-def wallet_sign_submit_tnx(grpc_stub_trd, wallet_sign_tx):
-    def _wallet_sign_submit_tnx(trader, prep_resp):
-        # Sign the tx
-        resp = wallet_sign_tx(
-            trader,
-            conftest.good_pass,
-            base64.b64encode(prep_resp.blob).decode("ascii"),
-            conftest.walletsPubKeys[trader],
-        )
-        # print(resp)
-        if "sig" in resp:
-            # Submit the signed transaction
-            req = trd.SubmitTransactionRequest(
-                tx=vega_pb2.SignedBundle(
-                    tx=base64.b64decode(resp["tx"]),
-                    sig=vega_pb2.Signature(
-                        sig=base64.b64decode(resp["sig"].get("sig")),
-                        algo=resp["sig"].get("algo"),
-                        version=resp["sig"].get("version"),
-                    )
-                    #  pubKey=binascii.unhexlify(resp["pubKey"])
-                )
-            )
-        else:
-            return "Missing signature arguments - unable to submit"
-        try:
-            response = grpc_stub_trd.SubmitTransaction(req)
-            if not response.success:
-                assert False
-        except grpc.RpcError as e:
-            if (
-                e.code() == grpc.StatusCode.INTERNAL
-                or e.code() == grpc.StatusCode.INVALID_ARGUMENT
-            ):
-                exceptionHandler.get_status_metadata(e)
-            else:
-                raise e
-        except Exception as e:
-            raise e
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        assert jsons.get("success")
-
-    return _wallet_sign_submit_tnx
+#
+# @pytest.fixture(scope="module")
+# def wallet_sign_submit_tnx(grpc_stub_trd, wallet_sign_tx):
+#     def _wallet_sign_submit_tnx(trader, prep_resp):
+#         # Sign the tx
+#         resp = wallet_sign_tx(
+#             trader,
+#             conftest.good_pass,
+#             base64.b64encode(prep_resp.blob).decode("ascii"),
+#             conftest.walletsPubKeys[trader],
+#         )
+#         # print(resp)
+#         if "sig" in resp:
+#             # Submit the signed transaction
+#             req = trd.SubmitTransactionRequest(
+#                 tx=vega_pb2.SignedBundle(
+#                     tx=base64.b64decode(resp["tx"]),
+#                     sig=vega_pb2.Signature(
+#                         sig=base64.b64decode(resp["sig"].get("sig")),
+#                         algo=resp["sig"].get("algo"),
+#                         version=resp["sig"].get("version"),
+#                     )
+#                     #  pubKey=binascii.unhexlify(resp["pubKey"])
+#                 )
+#             )
+#         else:
+#             return "Missing signature arguments - unable to submit"
+#         try:
+#             response = grpc_stub_trd.SubmitTransaction(req)
+#             if not response.success:
+#                 assert False
+#         except grpc.RpcError as e:
+#             if (
+#                 e.code() == grpc.StatusCode.INTERNAL
+#                 or e.code() == grpc.StatusCode.INVALID_ARGUMENT
+#             ):
+#                 exceptionHandler.get_status_metadata(e)
+#             else:
+#                 raise e
+#         except Exception as e:
+#             raise e
+#         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+#         assert jsons.get("success")
+#
+#     return _wallet_sign_submit_tnx
 
 
 @pytest.fixture(scope="module")
@@ -293,3 +294,4 @@ def AddWalletFunds(grpc_stub_trd, wallet_create_auth):
         conftest.walletsPubKeys[trader] = pubKey
 
     return _AddWalletFunds
+
