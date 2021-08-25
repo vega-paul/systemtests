@@ -1252,7 +1252,7 @@ def EndAuction(Limit_Order_Submit, CheckMarketData, EBusCheckAuctionEnd):
     def _EndAuction(marketId, traders, bestBid=1, bestAsk=200000):
         Limit_Order_Submit(
             market=marketId,
-            size=1400,
+            size=1,
             price=bestBid,
             side="Buy",
             trader=traders[0],
@@ -1260,7 +1260,7 @@ def EndAuction(Limit_Order_Submit, CheckMarketData, EBusCheckAuctionEnd):
         )
         Limit_Order_Submit(
             market=marketId,
-            size=1400,
+            size=1,
             price=bestAsk,
             side="Sell",
             trader=traders[1],
