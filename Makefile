@@ -81,6 +81,8 @@ proto:
 	@echo -e 'from . import events_pb2 as events\nfrom . import events_pb2_grpc as events_grpc\n\n__all__ = ["events", "events_grpc"]' \
 	>"$(PYTHON_GENERATED_DIR)/proto/vega/events/__init__.py"
 	@touch "$(PYTHON_GENERATED_DIR)/__init__.py" "$(PYTHON_GENERATED_DIR)/proto/__init__.py"
+	@cp "$(PYTHON_GENERATED_DIR)/github/com/mwitkow/go_proto_validators/validator_pb2.py" "$(PYTHON_GENERATED_DIR)/proto/data_node/mwitkow_goprotovalidators_validator_pb2.py"
+	@cp "$(PYTHON_GENERATED_DIR)/github.com/mwitkow/go_proto_validators/validator_pb2_grpc.py" "$(PYTHON_GENERATED_DIR)/proto/data_node/mwitkow_goprotovalidators_validator_pb2_grpc.py"
 	@mv "$(PYTHON_GENERATED_DIR)/github/com/mwitkow/go_proto_validators/validator_pb2.py" "$(PYTHON_GENERATED_DIR)/proto/vega/mwitkow_goprotovalidators_validator_pb2.py"
 	@mv "$(PYTHON_GENERATED_DIR)/github.com/mwitkow/go_proto_validators/validator_pb2_grpc.py" "$(PYTHON_GENERATED_DIR)/proto/vega/mwitkow_goprotovalidators_validator_pb2_grpc.py"
 	@sed --in-place \
@@ -89,6 +91,9 @@ proto:
 	@sed --in-place \
 		-e 's#^from github.com.mwitkow.go_proto_validators import validator_pb2 as#from .. import mwitkow_goprotovalidators_validator_pb2 as#' \
 		"$(PYTHON_GENERATED_DIR)/proto/vega/api/"/*.py
+	@sed --in-place \
+		-e 's#^from github.com.mwitkow.go_proto_validators import validator_pb2 as#from .. import mwitkow_goprotovalidators_validator_pb2 as#' \
+		"$(PYTHON_GENERATED_DIR)/proto/data_node/api/"/*.py
 	@sed --in-place \
 		-e 's#^from github.com.mwitkow.go_proto_validators import validator_pb2 as#from .. import mwitkow_goprotovalidators_validator_pb2 as#' \
 		"$(PYTHON_GENERATED_DIR)/proto/vega/commands"/*.py
