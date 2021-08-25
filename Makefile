@@ -13,7 +13,9 @@ default: help
 preproto:
 	@if test -z "$(PROTOS)" ; then echo "Please set PROTOS" ; exit 1 ; fi
 	@if test -z "$(VEGACORE)" ; then echo "Please set VEGACORE" ; exit 1 ; fi
-	@rm -rf proto && mkdir -p proto/vega
+	@rm -rf proto && mkdir -p proto/vega && mkdir -p proto/data-node
+	@mkdir -p proto/data-node && find "$(PROTOS)"/sources/data-node -maxdepth 1 -name '*.proto' -exec cp '{}' proto/data-node ';'
+	@mkdir -p proto/data-node/api && find "$(PROTOS)"/sources/data-node/api/v1 -maxdepth 1 -name '*.proto' -exec cp '{}' proto/data-node/api/ ';'
 	@mkdir -p proto/vega && find "$(PROTOS)"/sources/vega -maxdepth 1 -name '*.proto' -exec cp '{}' proto/vega ';'
 	@mkdir -p proto/vega/api && find "$(PROTOS)"/sources/vega/api -maxdepth 1 -name '*.proto' -exec cp '{}' proto/vega/api/ ';'
 	@mkdir -p proto/vega/tm && find "$(PROTOS)"/sources/vega/tm -maxdepth 1 -name '*.proto' -exec cp '{}' proto/vega/tm/ ';'
@@ -25,6 +27,11 @@ preproto:
 	@find proto/vega -name '*.proto' -print0 | xargs -0 sed --in-place -e 's#^import "vega/oracles\/v1\/\(.*.proto\)"#import "proto/vega/oracles/\1"#'
 	@find proto/vega -name '*.proto' -print0 | xargs -0 sed --in-place -e 's#^import "vega/events\/v1\/\(.*.proto\)"#import "proto/vega/events/\1"#'
 	@find proto/vega -name '*.proto' -print0 | xargs -0 sed --in-place -e 's#^import "vega/commands\/v1\/\(.*.proto\)"#import "proto/vega/commands/\1"#'
+	@find proto/data-node -name '*.proto' -print0 | xargs -0 sed --in-place -re 's#[ \t]+$$##'
+	@find proto/data-node -name '*.proto' -print0 | xargs -0 sed --in-place -e 's#^import "\(\w\+\/\w\+.proto\)"#import "proto/\1"#'
+	@find proto/data-node -name '*.proto' -print0 | xargs -0 sed --in-place -e 's#^import "vega/oracles\/v1\/\(.*.proto\)"#import "proto/vega/oracles/\1"#'
+	@find proto/data-node -name '*.proto' -print0 | xargs -0 sed --in-place -e 's#^import "vega/events\/v1\/\(.*.proto\)"#import "proto/vega/events/\1"#'
+	@find proto/data-node -name '*.proto' -print0 | xargs -0 sed --in-place -e 's#^import "vega/commands\/v1\/\(.*.proto\)"#import "proto/vega/commands/\1"#'
 	@(cd "$(VEGACORE)" && git describe --tags) >proto/from.txt
 	#@(cd $(VEGACORE) && grep protos go.mod | awk 'match($$0, /[^ -]([a-z0-9]+)$$/, arr) { print arr[1]}') > proto/from.txt
 
@@ -34,7 +41,14 @@ PYTHON_GENERATED_DIR := .
 proto:
 	@mkdir -p "$(PYTHON_GENERATED_DIR)"
 	@pipenv --bare install 1>/dev/null 2>&1 && \
-    find proto/vega \
+	find proto/vega \
+		-name '*.proto' | \
+		xargs pipenv run python3 -m grpc_tools.protoc \
+		-I. \
+		-Iexternal \
+		--python_out="$(PYTHON_GENERATED_DIR)" \
+		--grpc_python_out="$(PYTHON_GENERATED_DIR)" && \
+	find proto/data-node \
 		-name '*.proto' | \
 		xargs pipenv run python3 -m grpc_tools.protoc \
 		-I. \
@@ -54,6 +68,8 @@ proto:
 		-e 's#^from proto.vega import#from .. import#' \
 		-e 's#^from proto.vega.api import#from . import#' \
 		"$(PYTHON_GENERATED_DIR)/proto/vega/api"/*.py
+	@echo -e 'from . import trading_data_pb2 as trading_data\nfrom . import trading_data_pb2_grpc as trading_data_grpc\nfrom . import trading_proxy_pb2 as trading_proxy\nfrom . import trading_proxy_pb2_grpc as trading_proxy_grpc\n\n__all__ = ["trading_proxy", "trading_proxy_grpc", "trading_data", "trading_data_grpc"]' \
+		>"$(PYTHON_GENERATED_DIR)/proto/data_node/api/__init__.py"
 	@echo -e 'from . import trading_pb2 as trading\nfrom . import trading_pb2_grpc as trading_grpc\n\n__all__ = ["trading", "trading_grpc"]' \
 		>"$(PYTHON_GENERATED_DIR)/proto/vega/api/__init__.py"
 	@echo -e 'from . import replay_pb2 as replay\nfrom . import replay_pb2_grpc as replay_grpc\n\n__all__ = ["replay", "replay_grpc"]' \
