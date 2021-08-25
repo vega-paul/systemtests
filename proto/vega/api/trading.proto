@@ -27,7 +27,7 @@ service TradingService {
 // Request for a new event sent by the blockchain queue to be propagated on Vega
 message PropagateChainEventRequest {
   // Chain event
-  bytes event = 1;
+  vega.commands.v1.ChainEvent evt = 1;
   // Public key
   string pub_key = 2;
   // Signature

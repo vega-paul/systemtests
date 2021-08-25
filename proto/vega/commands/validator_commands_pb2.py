@@ -22,7 +22,7 @@ DESCRIPTOR = _descriptor.FileDescriptor(
   syntax='proto3',
   serialized_options=b'Z,code.vegaprotocol.io/protos/vega/commands/v1',
   create_key=_descriptor._internal_create_key,
-  serialized_pb=b'\n,proto/vega/commands/validator_commands.proto\x12\x10vega.commands.v1\x1a\x1dproto/vega/chain_events.proto\x1a\x36github.com/mwitkow/go-proto-validators/validator.proto\"\xa4\x01\n\x10NodeRegistration\x12\x1c\n\x0cvega_pub_key\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12 \n\x10\x65thereum_address\x18\x02 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x1d\n\rchain_pub_key\x18\x03 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x18\n\x08info_url\x18\x04 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x17\n\x07\x63ountry\x18\x05 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\">\n\x08NodeVote\x12\x17\n\x07pub_key\x18\x01 \x01(\x0c\x42\x06\xe2\xdf\x1f\x02X\x01\x12\x19\n\treference\x18\x02 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"[\n\rNodeSignature\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0b\n\x03sig\x18\x02 \x01(\x0c\x12\x31\n\x04kind\x18\x03 \x01(\x0e\x32#.vega.commands.v1.NodeSignatureKind\"\xfe\x01\n\nChainEvent\x12\r\n\x05tx_id\x18\x01 \x01(\t\x12\r\n\x05nonce\x18\x02 \x01(\x04\x12+\n\x07\x62uiltin\x18\xe9\x07 \x01(\x0b\x32\x17.vega.BuiltinAssetEventH\x00\x12\"\n\x05\x65rc20\x18\xea\x07 \x01(\x0b\x32\x10.vega.ERC20EventH\x00\x12\x1e\n\x03\x62tc\x18\xeb\x07 \x01(\x0b\x32\x0e.vega.BTCEventH\x00\x12*\n\tvalidator\x18\xec\x07 \x01(\x0b\x32\x14.vega.ValidatorEventH\x00\x12,\n\rstaking_event\x18\xed\x07 \x01(\x0b\x32\x12.vega.StakingEventH\x00\x42\x07\n\x05\x65vent*\x85\x01\n\x11NodeSignatureKind\x12#\n\x1fNODE_SIGNATURE_KIND_UNSPECIFIED\x10\x00\x12!\n\x1dNODE_SIGNATURE_KIND_ASSET_NEW\x10\x01\x12(\n$NODE_SIGNATURE_KIND_ASSET_WITHDRAWAL\x10\x02\x42.Z,code.vegaprotocol.io/protos/vega/commands/v1b\x06proto3'
+  serialized_pb=b'\n,proto/vega/commands/validator_commands.proto\x12\x10vega.commands.v1\x1a\x1dproto/vega/chain_events.proto\x1a\x36github.com/mwitkow/go-proto-validators/validator.proto\"\xa4\x01\n\x10NodeRegistration\x12\x1c\n\x0cvega_pub_key\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12 \n\x10\x65thereum_address\x18\x02 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x1d\n\rchain_pub_key\x18\x03 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x18\n\x08info_url\x18\x04 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\x12\x17\n\x07\x63ountry\x18\x05 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\">\n\x08NodeVote\x12\x17\n\x07pub_key\x18\x01 \x01(\x0c\x42\x06\xe2\xdf\x1f\x02X\x01\x12\x19\n\treference\x18\x02 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01\"[\n\rNodeSignature\x12\n\n\x02id\x18\x01 \x01(\t\x12\x0b\n\x03sig\x18\x02 \x01(\x0c\x12\x31\n\x04kind\x18\x03 \x01(\x0e\x32#.vega.commands.v1.NodeSignatureKind\"\xd0\x01\n\nChainEvent\x12\r\n\x05tx_id\x18\x01 \x01(\t\x12\r\n\x05nonce\x18\x02 \x01(\x04\x12+\n\x07\x62uiltin\x18\xe9\x07 \x01(\x0b\x32\x17.vega.BuiltinAssetEventH\x00\x12\"\n\x05\x65rc20\x18\xea\x07 \x01(\x0b\x32\x10.vega.ERC20EventH\x00\x12\x1e\n\x03\x62tc\x18\xeb\x07 \x01(\x0b\x32\x0e.vega.BTCEventH\x00\x12*\n\tvalidator\x18\xec\x07 \x01(\x0b\x32\x14.vega.ValidatorEventH\x00\x42\x07\n\x05\x65vent*\x85\x01\n\x11NodeSignatureKind\x12#\n\x1fNODE_SIGNATURE_KIND_UNSPECIFIED\x10\x00\x12!\n\x1dNODE_SIGNATURE_KIND_ASSET_NEW\x10\x01\x12(\n$NODE_SIGNATURE_KIND_ASSET_WITHDRAWAL\x10\x02\x42.Z,code.vegaprotocol.io/protos/vega/commands/v1b\x06proto3'
   ,
   dependencies=[proto_dot_vega_dot_chain__events__pb2.DESCRIPTOR,github_dot_com_dot_mwitkow_dot_go__proto__validators_dot_validator__pb2.DESCRIPTOR,])
 
@@ -51,8 +51,8 @@ _NODESIGNATUREKIND = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=735,
-  serialized_end=868,
+  serialized_start=689,
+  serialized_end=822,
 )
 _sym_db.RegisterEnumDescriptor(_NODESIGNATUREKIND)
 
@@ -258,13 +258,6 @@ _CHAINEVENT = _descriptor.Descriptor(
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='staking_event', full_name='vega.commands.v1.ChainEvent.staking_event', index=6,
-      number=1005, type=11, cpp_type=10, label=1,
-      has_default_value=False, default_value=None,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
   ],
   extensions=[
   ],
@@ -283,7 +276,7 @@ _CHAINEVENT = _descriptor.Descriptor(
     fields=[]),
   ],
   serialized_start=478,
-  serialized_end=732,
+  serialized_end=686,
 )
 
 _NODESIGNATURE.fields_by_name['kind'].enum_type = _NODESIGNATUREKIND
@@ -291,7 +284,6 @@ _CHAINEVENT.fields_by_name['builtin'].message_type = proto_dot_vega_dot_chain__e
 _CHAINEVENT.fields_by_name['erc20'].message_type = proto_dot_vega_dot_chain__events__pb2._ERC20EVENT
 _CHAINEVENT.fields_by_name['btc'].message_type = proto_dot_vega_dot_chain__events__pb2._BTCEVENT
 _CHAINEVENT.fields_by_name['validator'].message_type = proto_dot_vega_dot_chain__events__pb2._VALIDATOREVENT
-_CHAINEVENT.fields_by_name['staking_event'].message_type = proto_dot_vega_dot_chain__events__pb2._STAKINGEVENT
 _CHAINEVENT.oneofs_by_name['event'].fields.append(
   _CHAINEVENT.fields_by_name['builtin'])
 _CHAINEVENT.fields_by_name['builtin'].containing_oneof = _CHAINEVENT.oneofs_by_name['event']
@@ -304,9 +296,6 @@ _CHAINEVENT.fields_by_name['btc'].containing_oneof = _CHAINEVENT.oneofs_by_name[
 _CHAINEVENT.oneofs_by_name['event'].fields.append(
   _CHAINEVENT.fields_by_name['validator'])
 _CHAINEVENT.fields_by_name['validator'].containing_oneof = _CHAINEVENT.oneofs_by_name['event']
-_CHAINEVENT.oneofs_by_name['event'].fields.append(
-  _CHAINEVENT.fields_by_name['staking_event'])
-_CHAINEVENT.fields_by_name['staking_event'].containing_oneof = _CHAINEVENT.oneofs_by_name['event']
 DESCRIPTOR.message_types_by_name['NodeRegistration'] = _NODEREGISTRATION
 DESCRIPTOR.message_types_by_name['NodeVote'] = _NODEVOTE
 DESCRIPTOR.message_types_by_name['NodeSignature'] = _NODESIGNATURE
