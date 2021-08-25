@@ -156,14 +156,14 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
 
 @pytest.fixture(scope="module")
 def WithdrawAsset(grpc_stub_trd, GetPartyAccountBal, wallet_sign_submit_txn_v2):
-    def _WithdrawAsset(trader=None, assetId=None, amount=None, invalidWithdraw=None):
+    def _WithdrawAsset(trader=None, assetId=None, amount=None, invalidWithdraw=None, ecr20_address="0xb8e34B54399348ea8bA32016E2882BD1b2356C87"):
         withdraw = cmd.WithdrawSubmission()
         if assetId:
             withdraw.asset = assetId
         if amount:
             withdraw.amount = amount
         withdraw.ext.erc20.receiver_address = (
-            "0xb8e34B54399348ea8bA32016E2882BD1b2356C87"
+            ecr20_address
         )
 
         req = {

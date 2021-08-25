@@ -1,7 +1,7 @@
 {
 	"app_state": {
 		"assets": {
-			"f11862be7fc37c47372439f982a8f09912c4f995434120ff43ff51d9c34ef71a": {
+			"tVOTE": {
 				"min_lp_stake": "1",
 				"decimals": 5,
 				"name": "VOTE (local)",

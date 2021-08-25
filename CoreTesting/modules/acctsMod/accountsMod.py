@@ -182,6 +182,7 @@ def GetPartyAccountBal(grpc_stub_trd_data, grpc_channel):
             request.type = conftest.accTypeDict.get("Unspecified")["Val"]
             response = grpc_stub_trd_data.PartyAccounts(request)
             if response:
+                print(response)
                 jsons = json.loads(
                     MessageToJson(response, including_default_value_fields=True)
                 )
@@ -277,6 +278,6 @@ def WaitUpdatePartyAccountBal(GetPartyAccountBal):
             i += 1
             accbal = int((GetPartyAccountBal(party, accType, assetId)))
             if i > 15:
-                assert False, f"General acc bal: {accbal}, Exp: {expbal}"
+                assert False, f"{accType} acc bal: {accbal}, Exp: {expbal}"
 
     return _WaitUpdatePartyAccountBal

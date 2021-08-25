@@ -1407,11 +1407,7 @@ def test_InvalidFutureMaturity_Reject(Exception_NewMarket_Proposal):
     global liqProvDict
     ref = conftest.stringRand(15)
     Exception_NewMarket_Proposal(
-        errDict={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.product.future.maturity': ['must '
-                                                                                                       'be '
-                                                                                                       'a '
-                                                                                                       'RFC3339 '
-                                                                                                       'date']}},
+        errDict={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.product.future.maturity': ['must be a RFC3339 date']}},
         trader="pt_1",
         ref=ref,
         tickSize=1,
@@ -1550,7 +1546,7 @@ async def test_InvalidAuctionDuration(Exception_NewMarket_Proposal):
     global liqProvDict
     Exception_NewMarket_Proposal(
         trader="pt_1",
-        errMsg="failed to prepare a proposal",
+        errDict="failed to prepare a proposal",
         ref=conftest.stringRand(15),
         tickSize=1,
         closeTimeOffSec=500000,
@@ -1780,6 +1776,7 @@ async def test_ProposeMarketWithdrawTokens(
     req = trd.GetProposalsByPartyRequest(party_id=pubKey)
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
+    # time.sleep(3)
     assert (
             CheckFinalProposalState(
                 ref=jsons["data"][0]["proposal"]["reference"], state="Enacted", partyId=ref
@@ -2822,6 +2819,7 @@ async def test_CloseOutMarketExpire(
     assert (conftest.txferTypeDict.get("Confiscated")["Name"], 38) in txfrList
 
 
+@pytest.mark.skip("reason=https://github.com/vegaprotocol/vega/issues/3935")
 def test_graphQl_CheckMetaData():
     """
     Checks that metadata values are in New Market Proposals.
