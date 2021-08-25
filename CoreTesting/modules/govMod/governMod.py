@@ -20,7 +20,7 @@ from proto.vega.commands import commands as cmd
 
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.json_format import MessageToDict
-from proto.vega.api import trading as trd
+from proto.data_node.api import trading_data as trd
 from CoreTesting import conftest, exceptionHandler
 from concurrent.futures import ThreadPoolExecutor
 

@@ -6,7 +6,7 @@ from proto.vega import vega_pb2 as vega
 import asyncio
 import json
 from google.protobuf.json_format import MessageToJson
-from proto.vega.api import trading as trd
+from proto.data_node.api import trading_data as trd
 from concurrent.futures import ThreadPoolExecutor
 from web3 import Web3, HTTPProvider
 w3 = Web3(HTTPProvider("http://localhost:1545"))
@@ -143,7 +143,7 @@ async def test_ECR20RoundTrip(grpc_stub_trd_data,
     evtBusTypeList = [conftest.busEventTypeDict.get("Deposit")["Val"]]
 
     ebus_evnts = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=20
+        grpc_stub_trd_data, evtBusTypeList, tmout=40
     )
 
     # check wallet balance
@@ -164,8 +164,8 @@ async def test_ECR20RoundTrip(grpc_stub_trd_data,
                   'tx_hash': '0x' + deposit_logs['txn_hash'],
                   }
 
-    found = ContractEventStreamCheck(Evts, 'deposit', open_event)
-    assert found, "unable to match deposit STATUS_OPEN event"
+    found_open = ContractEventStreamCheck(Evts, 'deposit', open_event)
+    assert found_open[0], "unable to match deposit STATUS_OPEN event"
 
     finalised_event = {
                   'status':str(vega.Deposit.STATUS_FINALIZED),
@@ -175,8 +175,8 @@ async def test_ECR20RoundTrip(grpc_stub_trd_data,
                   'tx_hash': '0x' + deposit_logs['txn_hash'],
                   }
 
-    found = ContractEventStreamCheck(Evts, 'deposit', finalised_event)
-    assert found, "unable to match deposit STATUS_FINALIZED event"
+    found_finalised = ContractEventStreamCheck(Evts, 'deposit', finalised_event)
+    assert found_finalised[0], "unable to match deposit STATUS_FINALIZED event"
     time.sleep(10)
     balance_after = json.loads(prepare_submit_wallet_bal(r_user, wallet_public_key))
     assert int(balance_after["data"]["party"]["accounts"][0]["balance"]) == 1

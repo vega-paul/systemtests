@@ -6,7 +6,7 @@ from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
 from CoreTesting import conftest
 
-from proto.vega.api import trading as trd
+from proto.data_node.api import trading_data as trd
 
 
 @pytest.fixture(scope="module")

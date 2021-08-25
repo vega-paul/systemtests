@@ -9,7 +9,7 @@ from google.protobuf.json_format import MessageToDict
 
 from CoreTesting import conftest, exceptionHandler
 from proto.vega import vega_pb2 as vega
-from proto.vega.api import trading as trd
+from proto.data_node.api import trading_data as trd
 from proto.vega.commands import commands as cmd
 
 

@@ -7,7 +7,7 @@ SHELL := /usr/bin/env bash
 #       this limitation is caused by docker volume mapping
 WORK_DIR=$(shell cd "$(PWD)/../.." && pwd)
 
-SYSTEM_TETS_DIR ?= "${WORK_DIR}/system-tests"
+SYSTEM_TEST_DIR ?= "${WORK_DIR}/system-tests"
 VEGA_CORE_DIR ?= "${WORK_DIR}/vega"
 DATA_NODE_DIR ?= "${WORK_DIR}/data-node"
 PROTOS_DIR ?= "${WORK_DIR}/protos"
@@ -17,7 +17,7 @@ UID=$(shell id -u)
 GID=$(shell id -g)
 
 # set value only if not set
-DOCKER_GOCACHE ?= "${SYSTEM_TETS_DIR}/go/cache"
+DOCKER_GOCACHE ?= "${SYSTEM_TEST_DIR}/go/cache"
 export GOPATH ?= "${GOROOT}"
 
 # always compile for docker containers
@@ -53,7 +53,7 @@ default: check
 check:
 	@echo "Check local environment: Start"
 	@echo "WORK_DIR=${WORK_DIR}"
-	@echo "SYSTEM_TETS_DIR=${SYSTEM_TETS_DIR}"
+	@echo "SYSTEM_TEST_DIR=${SYSTEM_TEST_DIR}"
 	@echo "VEGA_CORE_DIR=${VEGA_CORE_DIR}"
 	@echo "DATA_NODE_DIR=${DATA_NODE_DIR}"
 	@echo "DEVOPS_DIR=${DEVOPS_DIR}"
@@ -78,8 +78,8 @@ check:
 	@echo "GID=${GID}"
 	@echo "VEGA_LOG_LEVEL=${VEGA_LOG_LEVEL}"
 
-	@if [ ! -d "${SYSTEM_TETS_DIR}" ]; then \
-		echo -e "\n\tError: missing system-tests repo.\n\tPlease checkout system-tests into ${SYSTEM_TETS_DIR}.\n"; \
+	@if [ ! -d "${SYSTEM_TEST_DIR}" ]; then \
+		echo -e "\n\tError: missing system-tests repo.\n\tPlease checkout system-tests into ${SYSTEM_TEST_DIR}.\n"; \
 		exit 1; \
 	fi
 	@if [ ! -d "${VEGA_CORE_DIR}" ]; then \
@@ -127,9 +127,9 @@ prepare-go-dirs:
 prepare-test-docker-image:
 	@echo "Build test docker image: Start"
 	@docker build \
-		-f "${SYSTEM_TETS_DIR}/docker/test.dockerfile" \
+		-f "${SYSTEM_TEST_DIR}/docker/test.dockerfile" \
 		-t "system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
-		"${SYSTEM_TETS_DIR}"
+		"${SYSTEM_TEST_DIR}"
 	@echo "Build test docker image: End"
 
 
@@ -184,7 +184,7 @@ build-test-proto:
 		-e "VEGACORE=/workspace/vega" \
 		-e "PROTOS=/workspace/protos" \
 		-e "HOME=/tmp" \
-		-v "${SYSTEM_TETS_DIR}:/workspace/system-tests" \
+		-v "${SYSTEM_TEST_DIR}:/workspace/system-tests" \
 		-v "${VEGA_CORE_DIR}:/workspace/vega" \
 		-v "${PROTOS_DIR}:/workspace/protos" \
 		-w "/workspace/system-tests" \
@@ -220,7 +220,7 @@ start-dockerised-vega:
 		--prefix "${DOCKERISED_VEGA_NAME}" \
 		--vega-version "${VEGA_CORE_IMAGE_TAG}" \
 		--datanode-version "${DATA_NODE_IMAGE_TAG}" \
-		--genesis "${SYSTEM_TETS_DIR}/docker/zero-genesis.json" \
+		--genesis "${SYSTEM_TEST_DIR}/docker/zero-genesis.json" \
 		--portbase "${SYSTEM_TESTS_PORTBASE}" \
 		--nonvalidators "${NON_VALIDATOR_NODE_COUNT}" \
 		--validators "${VALIDATOR_NODE_COUNT}" \
@@ -244,7 +244,7 @@ run-tests:
 		-u "${UID}:${GID}" \
 		-e "PYTHONPATH=/workspace" \
 		-e "SYSTEM_TESTS_PORTBASE=${SYSTEM_TESTS_PORTBASE}" \
-		-v "${SYSTEM_TETS_DIR}:/workspace" \
+		-v "${SYSTEM_TEST_DIR}:/workspace" \
 		-w "/workspace" \
 		--network="host" \
 		"system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
@@ -255,7 +255,7 @@ run-tests:
 				--junitxml /workspace/build/test-reports/system-test-results.xml \
 				-k "${TEST_FUNCTION}" \
 				${TEST_DIRECTORY}
-	@echo "See the detailed results in: ${SYSTEM_TETS_DIR}/build/test-reports/system-test-results.xml"
+	@echo "See the detailed results in: ${SYSTEM_TEST_DIR}/build/test-reports/system-test-results.xml"
 	@echo "Run tests: End"
 
 

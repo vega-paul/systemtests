@@ -21,7 +21,8 @@ from proto.vega import (
     oracles,
     events,
 )
-from proto.vega.api import trading as trd, trading_grpc
+from proto.data_node.api import trading_data as trd, trading_data_grpc
+from proto.data_node.api import trading_proxy as trd_proxy, trading_proxy_grpc
 
 pytest_plugins = (
     "CoreTesting.modules.orderMod.ordersMod",
@@ -101,9 +102,9 @@ ENVS = {
         "data-node": "http://127.0.0.1:3005"
     },
     "dockerised-vega-0": {
-        "grpc_node": "127.0.0.1:1117",
-        "rest_url": "http://127.0.0.1:1118",
-        "gql_node": "http://127.0.0.1:1119/query",
+        "grpc_node": "127.0.0.1:1137",
+        "rest_url": "http://127.0.0.1:1138",
+        "gql_node": "http://127.0.0.1:1139/query",
         "walletserver": "http://127.0.0.1:1789",
         "faucetserver": "http://127.0.0.1:1790",
         "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
@@ -1050,12 +1051,12 @@ def grpc_channel():
 
 @pytest.fixture(scope="session")
 def grpc_stub_trd_data(grpc_channel):
-    return trading_grpc.TradingDataServiceStub(grpc_channel)
+    return trading_data_grpc.TradingDataServiceStub(grpc_channel)
 
 
 @pytest.fixture(scope="session")
 def grpc_stub_trd(grpc_channel):
-    return trading_grpc.TradingServiceStub(grpc_channel)
+    return trading_proxy_grpc.TradingProxyServiceStub(grpc_channel)
 
 
 @pytest.fixture(scope="module")
@@ -1252,7 +1253,7 @@ def EndAuction(Limit_Order_Submit, CheckMarketData, EBusCheckAuctionEnd):
     def _EndAuction(marketId, traders, bestBid=1, bestAsk=200000):
         Limit_Order_Submit(
             market=marketId,
-            size=1400,
+            size=1,
             price=bestBid,
             side="Buy",
             trader=traders[0],
@@ -1260,7 +1261,7 @@ def EndAuction(Limit_Order_Submit, CheckMarketData, EBusCheckAuctionEnd):
         )
         Limit_Order_Submit(
             market=marketId,
-            size=1400,
+            size=1,
             price=bestAsk,
             side="Sell",
             trader=traders[1],

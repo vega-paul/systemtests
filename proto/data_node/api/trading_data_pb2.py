@@ -21,7 +21,7 @@ from proto.vega.oracles import data_pb2 as proto_dot_vega_dot_oracles_dot_data__
 from proto.vega.commands import commands_pb2 as proto_dot_vega_dot_commands_dot_commands__pb2
 from proto.vega.commands import transaction_pb2 as proto_dot_vega_dot_commands_dot_transaction__pb2
 from proto.vega.commands import validator_commands_pb2 as proto_dot_vega_dot_commands_dot_validator__commands__pb2
-from github.com.mwitkow.go_proto_validators import validator_pb2 as github_dot_com_dot_mwitkow_dot_go__proto__validators_dot_validator__pb2
+from .. import mwitkow_goprotovalidators_validator_pb2 as github_dot_com_dot_mwitkow_dot_go__proto__validators_dot_validator__pb2
 
 
 DESCRIPTOR = _descriptor.FileDescriptor(
