@@ -22,7 +22,7 @@ DESCRIPTOR = _descriptor.FileDescriptor(
   syntax='proto3',
   serialized_options=b'Z,code.vegaprotocol.io/protos/vega/commands/v1',
   create_key=_descriptor._internal_create_key,
-  serialized_pb=b'\n%proto/vega/commands/transaction.proto\x12\x10vega.commands.v1\x1a\"proto/vega/commands/commands.proto\x1a,proto/vega/commands/validator_commands.proto\x1a!proto/vega/commands/oracles.proto\"\xe3\x07\n\tInputData\x12\r\n\x05nonce\x18\x01 \x01(\x04\x12\x14\n\x0c\x62lock_height\x18\x02 \x01(\x04\x12>\n\x10order_submission\x18\xe9\x07 \x01(\x0b\x32!.vega.commands.v1.OrderSubmissionH\x00\x12\x42\n\x12order_cancellation\x18\xea\x07 \x01(\x0b\x32#.vega.commands.v1.OrderCancellationH\x00\x12<\n\x0forder_amendment\x18\xeb\x07 \x01(\x0b\x32 .vega.commands.v1.OrderAmendmentH\x00\x12\x44\n\x13withdraw_submission\x18\xec\x07 \x01(\x0b\x32$.vega.commands.v1.WithdrawSubmissionH\x00\x12\x44\n\x13proposal_submission\x18\xed\x07 \x01(\x0b\x32$.vega.commands.v1.ProposalSubmissionH\x00\x12<\n\x0fvote_submission\x18\xee\x07 \x01(\x0b\x32 .vega.commands.v1.VoteSubmissionH\x00\x12Y\n\x1eliquidity_provision_submission\x18\xef\x07 \x01(\x0b\x32..vega.commands.v1.LiquidityProvisionSubmissionH\x00\x12\x44\n\x13\x64\x65legate_submission\x18\xf0\x07 \x01(\x0b\x32$.vega.commands.v1.DelegateSubmissionH\x00\x12H\n\x15undelegate_submission\x18\xf1\x07 \x01(\x0b\x32&.vega.commands.v1.UndelegateSubmissionH\x00\x12@\n\x11node_registration\x18\xd1\x0f \x01(\x0b\x32\".vega.commands.v1.NodeRegistrationH\x00\x12\x30\n\tnode_vote\x18\xd2\x0f \x01(\x0b\x32\x1a.vega.commands.v1.NodeVoteH\x00\x12:\n\x0enode_signature\x18\xd3\x0f \x01(\x0b\x32\x1f.vega.commands.v1.NodeSignatureH\x00\x12\x34\n\x0b\x63hain_event\x18\xd4\x0f \x01(\x0b\x32\x1c.vega.commands.v1.ChainEventH\x00\x12I\n\x16oracle_data_submission\x18\xb9\x17 \x01(\x0b\x32&.vega.commands.v1.OracleDataSubmissionH\x00\x42\t\n\x07\x63ommand\"\x93\x01\n\x0bTransaction\x12\x12\n\ninput_data\x18\x01 \x01(\x0c\x12.\n\tsignature\x18\x02 \x01(\x0b\x32\x1b.vega.commands.v1.Signature\x12\x12\n\x07\x61\x64\x64ress\x18\xe9\x07 \x01(\tH\x00\x12\x12\n\x07pub_key\x18\xea\x07 \x01(\tH\x00\x12\x10\n\x07version\x18\xd0\x0f \x01(\rB\x06\n\x04\x66rom\"9\n\tSignature\x12\r\n\x05value\x18\x01 \x01(\t\x12\x0c\n\x04\x61lgo\x18\x02 \x01(\t\x12\x0f\n\x07version\x18\x03 \x01(\rB.Z,code.vegaprotocol.io/protos/vega/commands/v1b\x06proto3'
+  serialized_pb=b'\n%proto/vega/commands/transaction.proto\x12\x10vega.commands.v1\x1a\"proto/vega/commands/commands.proto\x1a,proto/vega/commands/validator_commands.proto\x1a!proto/vega/commands/oracles.proto\"\xae\x08\n\tInputData\x12\r\n\x05nonce\x18\x01 \x01(\x04\x12\x14\n\x0c\x62lock_height\x18\x02 \x01(\x04\x12>\n\x10order_submission\x18\xe9\x07 \x01(\x0b\x32!.vega.commands.v1.OrderSubmissionH\x00\x12\x42\n\x12order_cancellation\x18\xea\x07 \x01(\x0b\x32#.vega.commands.v1.OrderCancellationH\x00\x12<\n\x0forder_amendment\x18\xeb\x07 \x01(\x0b\x32 .vega.commands.v1.OrderAmendmentH\x00\x12\x44\n\x13withdraw_submission\x18\xec\x07 \x01(\x0b\x32$.vega.commands.v1.WithdrawSubmissionH\x00\x12\x44\n\x13proposal_submission\x18\xed\x07 \x01(\x0b\x32$.vega.commands.v1.ProposalSubmissionH\x00\x12<\n\x0fvote_submission\x18\xee\x07 \x01(\x0b\x32 .vega.commands.v1.VoteSubmissionH\x00\x12Y\n\x1eliquidity_provision_submission\x18\xef\x07 \x01(\x0b\x32..vega.commands.v1.LiquidityProvisionSubmissionH\x00\x12\x44\n\x13\x64\x65legate_submission\x18\xf0\x07 \x01(\x0b\x32$.vega.commands.v1.DelegateSubmissionH\x00\x12H\n\x15undelegate_submission\x18\xf1\x07 \x01(\x0b\x32&.vega.commands.v1.UndelegateSubmissionH\x00\x12@\n\x11node_registration\x18\xd1\x0f \x01(\x0b\x32\".vega.commands.v1.NodeRegistrationH\x00\x12\x30\n\tnode_vote\x18\xd2\x0f \x01(\x0b\x32\x1a.vega.commands.v1.NodeVoteH\x00\x12:\n\x0enode_signature\x18\xd3\x0f \x01(\x0b\x32\x1f.vega.commands.v1.NodeSignatureH\x00\x12\x34\n\x0b\x63hain_event\x18\xd4\x0f \x01(\x0b\x32\x1c.vega.commands.v1.ChainEventH\x00\x12I\n\x16oracle_data_submission\x18\xb9\x17 \x01(\x0b\x32&.vega.commands.v1.OracleDataSubmissionH\x00\x12I\n\x1brestore_snapshot_submission\x18\xa1\x1f \x01(\x0b\x32!.vega.commands.v1.RestoreSnapshotH\x00\x42\t\n\x07\x63ommand\"\x93\x01\n\x0bTransaction\x12\x12\n\ninput_data\x18\x01 \x01(\x0c\x12.\n\tsignature\x18\x02 \x01(\x0b\x32\x1b.vega.commands.v1.Signature\x12\x12\n\x07\x61\x64\x64ress\x18\xe9\x07 \x01(\tH\x00\x12\x12\n\x07pub_key\x18\xea\x07 \x01(\tH\x00\x12\x10\n\x07version\x18\xd0\x0f \x01(\rB\x06\n\x04\x66rom\"9\n\tSignature\x12\r\n\x05value\x18\x01 \x01(\t\x12\x0c\n\x04\x61lgo\x18\x02 \x01(\t\x12\x0f\n\x07version\x18\x03 \x01(\rB.Z,code.vegaprotocol.io/protos/vega/commands/v1b\x06proto3'
   ,
   dependencies=[proto_dot_vega_dot_commands_dot_commands__pb2.DESCRIPTOR,proto_dot_vega_dot_commands_dot_validator__commands__pb2.DESCRIPTOR,proto_dot_vega_dot_commands_dot_oracles__pb2.DESCRIPTOR,])
 
@@ -149,6 +149,13 @@ _INPUTDATA = _descriptor.Descriptor(
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='restore_snapshot_submission', full_name='vega.commands.v1.InputData.restore_snapshot_submission', index=16,
+      number=4001, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
   ],
   extensions=[
   ],
@@ -167,7 +174,7 @@ _INPUTDATA = _descriptor.Descriptor(
     fields=[]),
   ],
   serialized_start=177,
-  serialized_end=1172,
+  serialized_end=1247,
 )
 
 
@@ -231,8 +238,8 @@ _TRANSACTION = _descriptor.Descriptor(
       create_key=_descriptor._internal_create_key,
     fields=[]),
   ],
-  serialized_start=1175,
-  serialized_end=1322,
+  serialized_start=1250,
+  serialized_end=1397,
 )
 
 
@@ -277,8 +284,8 @@ _SIGNATURE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1324,
-  serialized_end=1381,
+  serialized_start=1399,
+  serialized_end=1456,
 )
 
 _INPUTDATA.fields_by_name['order_submission'].message_type = proto_dot_vega_dot_commands_dot_commands__pb2._ORDERSUBMISSION
@@ -295,6 +302,7 @@ _INPUTDATA.fields_by_name['node_vote'].message_type = proto_dot_vega_dot_command
 _INPUTDATA.fields_by_name['node_signature'].message_type = proto_dot_vega_dot_commands_dot_validator__commands__pb2._NODESIGNATURE
 _INPUTDATA.fields_by_name['chain_event'].message_type = proto_dot_vega_dot_commands_dot_validator__commands__pb2._CHAINEVENT
 _INPUTDATA.fields_by_name['oracle_data_submission'].message_type = proto_dot_vega_dot_commands_dot_oracles__pb2._ORACLEDATASUBMISSION
+_INPUTDATA.fields_by_name['restore_snapshot_submission'].message_type = proto_dot_vega_dot_commands_dot_commands__pb2._RESTORESNAPSHOT
 _INPUTDATA.oneofs_by_name['command'].fields.append(
   _INPUTDATA.fields_by_name['order_submission'])
 _INPUTDATA.fields_by_name['order_submission'].containing_oneof = _INPUTDATA.oneofs_by_name['command']
@@ -337,6 +345,9 @@ _INPUTDATA.fields_by_name['chain_event'].containing_oneof = _INPUTDATA.oneofs_by
 _INPUTDATA.oneofs_by_name['command'].fields.append(
   _INPUTDATA.fields_by_name['oracle_data_submission'])
 _INPUTDATA.fields_by_name['oracle_data_submission'].containing_oneof = _INPUTDATA.oneofs_by_name['command']
+_INPUTDATA.oneofs_by_name['command'].fields.append(
+  _INPUTDATA.fields_by_name['restore_snapshot_submission'])
+_INPUTDATA.fields_by_name['restore_snapshot_submission'].containing_oneof = _INPUTDATA.oneofs_by_name['command']
 _TRANSACTION.fields_by_name['signature'].message_type = _SIGNATURE
 _TRANSACTION.oneofs_by_name['from'].fields.append(
   _TRANSACTION.fields_by_name['address'])
