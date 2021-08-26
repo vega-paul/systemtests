@@ -135,6 +135,11 @@ async def test_ECR20RoundTrip(grpc_stub_trd_data,
                             DepositAsset,
                             WithdrawAsset,
                             ECR20Withdrawal):
+    """
+    ECR20 Deposit - mints ECR20 token if needed and deposits using bridge contact
+    to a vega wallet
+    Then withdraw token from vega wallet back the ECR20 bridge
+    """
 
     # create vega pubkey to deposit to
     r_user = conftest.stringRand(10)
@@ -146,8 +151,7 @@ async def test_ECR20RoundTrip(grpc_stub_trd_data,
         grpc_stub_trd_data, evtBusTypeList, tmout=40
     )
 
-    # check wallet balance
-    # balance_before = prepare_submit_wallet_bal(r_user, wallet_public_key)
+    # Mint token if needed and approve/deposit of ECR20 token to local vega wallet
 
     deposit_logs = await ECR20Deposit(
             bridge_contract=('logic_1', 'ECR20_bridge_ABI'),
@@ -179,30 +183,17 @@ async def test_ECR20RoundTrip(grpc_stub_trd_data,
     assert found_finalised[0], "unable to match deposit STATUS_FINALIZED event"
     time.sleep(10)
     balance_after = json.loads(prepare_submit_wallet_bal(r_user, wallet_public_key))
+
+    #  confirm vega wallet contains the token balance
     assert int(balance_after["data"]["party"]["accounts"][0]["balance"]) == 1
 
-
-    # request = trd.AssetsRequest()
-    # response = grpc_stub_trd_data.Assets(request)
-    # jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    #
-    #
-    # request = trd.AssetByIDRequest(id='tVOTE')
-    # response = grpc_stub_trd_data.AssetByID(request)
-    # jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-
-    # rndAs = GetRandomERC20AssetId()
-    accs = await asyncio.get_event_loop().run_in_executor(
-        _executor, conftest.acc_sub, "!", wallet_public_key, "tVOTE", "General", grpc_stub_trd_data
-    )
+    """
+    Withdrawal 
+    """
 
     # add a balance to vega wallet / confirm
     ecr20_asset_id = "f11862be7fc37c47372439f982a8f09912c4f995434120ff43ff51d9c34ef71a"
     ecr20_asset = 'tVOTE'
-    # DepositAsset(
-    #     partyId=r_user, pubKey=pubKey, assetId=ecr20_asset_id,
-    #     amount=100
-    # )
 
     evtBusTypeList = [conftest.busEventTypeDict.get("Withdrawal")["Val"]]
     ebus_evnts = await conftest.events_bus_sub(
@@ -221,7 +212,6 @@ async def test_ECR20RoundTrip(grpc_stub_trd_data,
     Evts = EBusGetAllEvents(ebus_evnts)
 
     # chk events contain withdraw event STATUS_OPEN
-
     open_event = {
                   'status':str(vega.Withdrawal.STATUS_OPEN), # STATUS_OPEN
                   'party_id':wallet_public_key,
@@ -230,24 +220,31 @@ async def test_ECR20RoundTrip(grpc_stub_trd_data,
                   }
 
     found, match_event = ContractEventStreamCheck(Evts, 'withdrawal', open_event)
-    assert found, "unable to match deposit STATUS_OPEN event"
-
-    # check balance is now 0
-    # assert GetSubStreamAcc(
-    #     accs, "VOTE", "General", 0
-    # ), "General acc bal for asset: {} not set to 0".format("VOTE")
+    assert found[0], "unable to match deposit STATUS_OPEN event"
 
     # call API grpc ECR20WithdrawalApproval returns asset_source, etc, signature
     request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=match_event.withdrawal.id)
     response_ecr20_vega = grpc_stub_trd_data.ERC20WithdrawalApproval(request)
 
+    # call ecr20 bridge withdraw_asset
     withdrawal_logs = await ECR20Withdrawal(
         bridge_contract=('logic_1', 'ECR20_bridge_ABI'),
         token_contract=('tVOTE', 'Base_Faucet_Token_ABI'),
         wallet_public_key=wallet_public_key,
         response_ecr20_vega=response_ecr20_vega
     )
-# call ecr20 bridge withdraw_asset
+
+    # chk events contain withdraw event STATUS_FINALISED
+    open_event = {
+                  'status':str(vega.Withdrawal.STATUS_FINALIZED),
+                  'party_id':wallet_public_key,
+                  'asset':ecr20_asset_id,
+                  'amount':str(withdrawal_amt)
+                  }
+
+    found, match_event = ContractEventStreamCheck(Evts, 'withdrawal', open_event)
+    assert found[0], "unable to match deposit STATUS_OPEN event"
+
 # chk event for above STATUS_FINALISED
 # chk ethereum wallet for balance
 

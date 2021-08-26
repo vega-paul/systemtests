@@ -103,8 +103,8 @@ ENVS = {
     },
     "dockerised-vega-0": {
         "grpc_node": "127.0.0.1:1137",
-        "rest_url": "http://127.0.0.1:1138",
-        "gql_node": "http://127.0.0.1:1139/query",
+        "rest_url": "http://127.0.0.1:1139",
+        "gql_node": "http://127.0.0.1:1138/query",
         "walletserver": "http://127.0.0.1:1789",
         "faucetserver": "http://127.0.0.1:1790",
         "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",

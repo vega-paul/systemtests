@@ -139,42 +139,14 @@ def ECR20Withdrawal(approveTransaction,
 
         # Get balance of account [0] wallet created by ganache
         token_balance = getTokenWalletBalance(token_instance, accounts)
-             # get new balance of from on chain token wallet
+        # get new balance of from on chain token wallet
 
         # use token contract to approve the bridge to spend
         approveTransaction(token_instance, bridge_contract_address, token_balance, accounts)
 
-        # use bridge contract instance to deposit tokens
-
-        # function
-        # withdraw_asset(address
-        # asset_source, uint256
-        # amount, uint256
-        # expiry, address
-        # target, uint256
-        # nonce, bytes
-        # memory
-        # signatures) public
-        # override
-        # {
-        #     require(expiry > block.timestamp, "withdrawal has expired");
-        # bytes
-        # memory
-        # message = abi.encode(asset_source, amount, expiry, target, nonce, 'withdraw_asset');
-        # require(MultisigControl(multisig_control_address).verify_signatures(signatures, message, nonce),
-        #         "bad signatures");
-        # require(ERC20_Asset_Pool(erc20_asset_pool_address).withdraw(asset_source, target, amount),
-        #         "token didn't transfer, rejected by asset pool.");
-
-        # withdraw_receipt, txn_hash = withdrawAssetToBridge(bridge_instance, token_address_checksum, token_balance, wallet_public_key, accounts)
-
         withdraw_receipt, txn_hash = withdrawAssetToBridge(
             bridge_instance=bridge_instance,
             accounts=accounts,
-            #     token_address_checksum,
-            #     new_balance,
-            #     wallet_public_key,
-            #     accounts,
             address=token_address_checksum,
             asset_source=response_ecr20_vega.asset_source,
             amount=response_ecr20_vega.amount,
@@ -183,17 +155,14 @@ def ECR20Withdrawal(approveTransaction,
             nonce=response_ecr20_vega.nonce,
             signatures=response_ecr20_vega.signatures)
 
-
         # check final balance on token instance for from account
+
         final_token_balance = getTokenWalletBalance(token_instance, accounts)
         logs = bridge_instance.events.Asset_Withdrawn().processReceipt(withdraw_receipt)
         logs_args = logs[0].get("args")
         log_dict = dict(logs_args)
         log_dict['txn_hash'] = bytearray(txn_hash).hex()
         log_dict["asset_id"] = asset_id
-        # asset_source = logs_args["asset_source"]
-        # from_user_address = logs_args["user_address"]
-        # to_vega_public_key = bytearray(logs[0].get("args")["vega_public_key"]).hex()
 
         assert final_token_balance == token_balance, "Account token balance has not been reduced"
         return log_dict
@@ -269,11 +238,7 @@ def withdrawAssetToBridge():
             target,
             nonce,
             signatures):
-        # ['withdraw_asset(address,uint256,uint256,address,uint256,bytes)']
-        u256_amount = '0x' + eth_abi.encode_single("uint256", int(amount)).hex()
-        u256_expiry = '0x' + eth_abi.encode_single("uint256", int(expiry)).hex()
-        u256_nonce = '0x' + eth_abi.encode_single("uint256", int(nonce)).hex()
-        asset_source_address = Web3.toChecksumAddress(asset_source)
+
         eth_target_address = Web3.toChecksumAddress(target)
         bytes_signature = signatures
         txn_hash = bridge_instance.functions.withdraw_asset(
