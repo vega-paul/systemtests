@@ -59,14 +59,14 @@ def event_loop():
 
 
 ENVS = {
-    "devnet": {
+    "devnet": { # TODO: update if still in use otherwise remove
         "grpc_node": "n04.d.vega.xyz:3002",
         "gql_node": "https://n04.d.vega.xyz:3004/query",
         "walletserver": "https://wallet.d.vega.xyz",
         "faucetserver": "https://faucet.d.vega.xyz",
         "walletpass": "123",
     },
-    "stagnet": {
+    "stagnet": { # TODO: update if still in use otherwise remove
         "grpc_node": "n03.s.vega.xyz:3002",
         "gql_node": "https://n03.s.vega.xyz/query",
         "walletserver": "https://wallet.s.vega.xyz",
@@ -74,14 +74,14 @@ ENVS = {
         "rest_url": "http://n03.s.vega.xyz:3003",
         "walletpass": "123",
     },
-    "testnet": {
+    "testnet": { # TODO: update if still in use otherwise remove
         "grpc_node": "n01.testnet.vega.xyz:3002",
         "gql_node": "https://n01.testnet.vega.xyz:3004/query",
         "walletserver": "https://wallet.testnet.vega.xyz",
         "faucetserver": "https://faucet.testnet.vega.xyz",
         "walletpass": "pZYwgGfCyH6sfsrYh77GBW4TWMpJfG",
     },
-    "local": {
+    "local": { # TODO: update if still in use otherwise remove
         "grpc_node": "127.0.0.1:3002",
         "rest_url": "http://127.0.0.1:3003",
         "gql_node": "http://127.0.0.1:3004/query",
@@ -89,7 +89,7 @@ ENVS = {
         "faucetserver": "http://127.0.0.1:1790",
         "walletpass": "Password1$",
     },
-    "new-local": {
+    "new-local": { # TODO: make sure it is not in use and remove
         "grpc_node": "127.0.0.1:1117",
         "rest_url": "http://127.0.0.1:1119",
         "gql_node": "http://127.0.0.1:1118/query",
@@ -100,54 +100,25 @@ ENVS = {
         "ganache_url": "http://127.0.0.1:1545",
         "data-node": "http://127.0.0.1:3005"
     },
-    "dockerised-vega-0": {
-        "grpc_node": "127.0.0.1:1117",
-        "rest_url": "http://127.0.0.1:1118",
-        "gql_node": "http://127.0.0.1:1119/query",
-        "walletserver": "http://127.0.0.1:1789",
-        "faucetserver": "http://127.0.0.1:1790",
-        "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-        "smartcontracts": "http://127.0.0.1:1080",
-        "ganache_url": "http://127.0.0.1:1545"
-       },
-    "dockerised-vega-1": {
-        "grpc_node": "127.0.0.1:2002",
-        "rest_url": "http://127.0.0.1:2003",
-        "gql_node": "http://127.0.0.1:2004/query",
-        "walletserver": "http://127.0.0.1:2789",
-        "faucetserver": "http://127.0.0.1:2790",
-        "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-    },
-    "dockerised-vega-2": {
-        "grpc_node": "127.0.0.1:3002",
-        "rest_url": "http://127.0.0.1:3003",
-        "gql_node": "http://127.0.0.1:3004/query",
-        "walletserver": "http://127.0.0.1:3789",
-        "faucetserver": "http://127.0.0.1:3790",
-        "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-    },
-    "dockerised-vega-3": {
-        "grpc_node": "127.0.0.1:4002",
-        "rest_url": "http://127.0.0.1:4003",
-        "gql_node": "http://127.0.0.1:4004/query",
-        "walletserver": "http://127.0.0.1:4789",
-        "faucetserver": "http://127.0.0.1:4790",
-        "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-    },
 }
 
+# The default config when running pytest directly
 ENV = os.getenv("SYSTEM_TESTS_ENV", "local")
+
+# 'custom' config is used by CI/Jenkins and Makefile
 port_base = os.getenv("SYSTEM_TESTS_PORTBASE")
 if port_base:
     port_base = int(port_base)
     ENV = "custom"
     ENVS["custom"] = {
-        "grpc_node": f"127.0.0.1:{port_base + 2}",
-        "rest_url": f"http://127.0.0.1:{port_base + 3}",
-        "gql_node": f"http://127.0.0.1:{port_base + 4}/query",
+        "grpc_node": f"127.0.0.1:{port_base + 117}",
+        "rest_url": f"http://127.0.0.1:{port_base + 119}",
+        "gql_node": f"http://127.0.0.1:{port_base + 118}/query",
         "walletserver": f"http://127.0.0.1:{port_base + 789}",
         "faucetserver": f"http://127.0.0.1:{port_base + 790}",
         "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
+        "smartcontracts": f"http://127.0.0.1:{port_base + 80}",
+        "ganache_url": f"http://127.0.0.1:{port_base + 545}",
     }
 
 walletsPubKeys = {}
