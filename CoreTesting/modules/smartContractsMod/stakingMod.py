@@ -155,6 +155,7 @@ def ECR20Withdrawal(approveTransaction,
             nonce=response_ecr20_vega.nonce,
             signatures=response_ecr20_vega.signatures)
 
+
         # check final balance on token instance for from account
 
         final_token_balance = getTokenWalletBalance(token_instance, accounts)
