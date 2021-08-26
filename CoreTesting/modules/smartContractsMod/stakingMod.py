@@ -39,22 +39,6 @@ class ContractsClient(object):
         data = json.load(f)
         return data
 
-        # url = "{}/data/files/addresses.json".format(self.url)
-        # url = contract + ".json".format(self.url)
-        # r = self._httpsession.get(url)
-        # if r.status_code != 200:
-        #     assert False, "Unable to retrieve contract ABI " + contract + ".json"
-        # return r.text
-
-# @pytest.fixture(scope="module")
-# def staking_subscribe_req(grpc_stub_trd_data):
-#     def _staking_subscribe_req(market, pubKey):
-#         staking_sub_req = trd.StakingSubscribeRequest(party_id=pubKey)
-#         stk_subs = grpc_stub_trd_data.OrdersSubscribe(staking_sub_req, timeout=100)
-#         return stk_subs
-#
-#     return _staking_subscribe_req
-
 
 def web3_instance(contract_address, contract_abi):
     client = ContractsClient(conftest.ENVS[conftest.ENV]["smartcontracts"])
@@ -107,9 +91,6 @@ def ECR20Deposit(mintToken, approveTransaction, depositAssetToWallet, getTokenWa
         log_dict = dict(logs_args)
         log_dict['txn_hash'] = bytearray(txn_hash).hex()
         log_dict["asset_id"] = asset_id
-        # asset_source = logs_args["asset_source"]
-        # from_user_address = logs_args["user_address"]
-        # to_vega_public_key = bytearray(logs[0].get("args")["vega_public_key"]).hex()
 
         assert final_token_balance == token_balance, "Account token balance has not been reduced"
         return log_dict
@@ -165,7 +146,7 @@ def ECR20Withdrawal(approveTransaction,
         log_dict['txn_hash'] = bytearray(txn_hash).hex()
         log_dict["asset_id"] = asset_id
 
-        assert final_token_balance == token_balance, "Account token balance has not been reduced"
+        assert final_token_balance > token_balance, "Account token balance has not been increased due to withdrawal"
         return log_dict
     return _ECR20Withdrawal
 
@@ -292,7 +273,7 @@ def ContractEventStreamCheck():
 
             field_mismatch = False
             for key, value in field_dict.items():
-                if str(getattr(event_property, key)) != value:
+                if str(getattr(event_property, key)).replace("\n", "") != value:
                     field_mismatch = True
                     break
             if not field_mismatch:

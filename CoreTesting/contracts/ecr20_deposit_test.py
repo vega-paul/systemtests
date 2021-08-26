@@ -9,6 +9,7 @@ from google.protobuf.json_format import MessageToJson
 from proto.data_node.api import trading_data as trd
 from concurrent.futures import ThreadPoolExecutor
 from web3 import Web3, HTTPProvider
+
 w3 = Web3(HTTPProvider("http://localhost:1545"))
 #
 # traders = []
@@ -135,7 +136,6 @@ async def test_ECR20RoundTrip(grpc_stub_trd_data,
                             DepositAsset,
                             WithdrawAsset,
                             ECR20Withdrawal):
-
     """
     ECR20 Deposit - mints ECR20 token if needed and deposits using bridge contact
     to a vega wallet
@@ -156,22 +156,23 @@ async def test_ECR20RoundTrip(grpc_stub_trd_data,
     # Mint token if needed and approve/deposit of ECR20 token to local vega wallet
 
     deposit_logs = await ECR20Deposit(
-            bridge_contract=('logic_1', 'ECR20_bridge_ABI'),
-            token_contract=('tVOTE', 'Base_Faucet_Token_ABI'),
-            wallet_public_key=wallet_public_key
+        bridge_contract=('logic_1', 'ECR20_bridge_ABI'),
+        token_contract=('tVOTE', 'Base_Faucet_Token_ABI'),
+        wallet_public_key=wallet_public_key
     )
     time.sleep(5)
     Evts = EBusGetAllEvents(ebus_evnts)
+    assert Evts is not [], 'No deposit events found in grpc stream'
     open_event = {
-                  'status':str(vega.Deposit.STATUS_OPEN), # STATUS_OPEN
-                  'party_id':bytearray(deposit_logs['vega_public_key']).hex(),
-                  'asset':bytearray(deposit_logs['asset_id']).hex(),
-                  'amount':str(deposit_logs['amount']),
-                  'tx_hash': '0x' + deposit_logs['txn_hash'],
-                  }
+        'status': str(vega.Deposit.STATUS_OPEN),  # STATUS_OPEN
+        'party_id': bytearray(deposit_logs['vega_public_key']).hex(),
+        'asset': bytearray(deposit_logs['asset_id']).hex(),
+        'amount': str(deposit_logs['amount']),
+        'tx_hash': '0x' + deposit_logs['txn_hash'],
+    }
 
-    found_open = ContractEventStreamCheck(Evts, 'deposit', open_event)
-    assert found_open[0], "unable to match deposit STATUS_OPEN event"
+    found_open, event = ContractEventStreamCheck(Evts, 'deposit', open_event)
+    assert found_open, "unable to match deposit STATUS_OPEN event"
 
     finalised_event = {
                   'status':str(vega.Deposit.STATUS_FINALIZED),
@@ -181,9 +182,9 @@ async def test_ECR20RoundTrip(grpc_stub_trd_data,
                   'tx_hash': '0x' + deposit_logs['txn_hash'],
                   }
 
-
-    found_finalised = ContractEventStreamCheck(Evts, 'deposit', finalised_event)
-    assert found_finalised[0], "unable to match deposit STATUS_FINALIZED event"
+    found_finalised, event = ContractEventStreamCheck(Evts, 'deposit', finalised_event)
+    assert found_finalised, "unable to match deposit STATUS_FINALIZED event"
+    
     time.sleep(10)
     balance_after = json.loads(prepare_submit_wallet_bal(r_user, wallet_public_key))
 
@@ -221,30 +222,22 @@ async def test_ECR20RoundTrip(grpc_stub_trd_data,
 
     time.sleep(10)
     Evts = EBusGetAllEvents(ebus_evnts)
-
+    assert Evts is not [], "No events found - grpc event stream is empty "
     # chk events contain withdraw event STATUS_OPEN
 
     open_event = {
-                  'status':str(vega.Withdrawal.STATUS_OPEN), # STATUS_OPEN
-                  'party_id':wallet_public_key,
-                  'asset':ecr20_asset_id,
-                  'amount':str(withdrawal_amt)
-                  }
+        'status': str(vega.Withdrawal.STATUS_OPEN),  # STATUS_OPEN
+        'party_id': wallet_public_key,
+        'asset': ecr20_asset_id,
+        'amount': str(withdrawal_amt),
+        'ext': 'erc20 {  receiver_address: "' + accounts[0] + '"}'
+    }
 
-    found, match_event = ContractEventStreamCheck(Evts, 'withdrawal', open_event)
-
-    assert found[0], "unable to match deposit STATUS_OPEN event"
-
+    found, event = ContractEventStreamCheck(Evts, 'withdrawal', open_event)
     assert found, "unable to match deposit STATUS_OPEN event"
 
-    # check balance is now 0
-    # assert GetSubStreamAcc(
-    #     accs, "VOTE", "General", 0
-    # ), "General acc bal for asset: {} not set to 0".format("VOTE")
-
-
     # call API grpc ECR20WithdrawalApproval returns asset_source, etc, signature
-    request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=match_event.withdrawal.id)
+    request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=event.withdrawal.id)
     response_ecr20_vega = grpc_stub_trd_data.ERC20WithdrawalApproval(request)
 
     # call ecr20 bridge withdraw_asset
@@ -258,16 +251,15 @@ async def test_ECR20RoundTrip(grpc_stub_trd_data,
 
     # chk events contain withdraw event STATUS_FINALISED
     open_event = {
-                  'status':str(vega.Withdrawal.STATUS_FINALIZED),
-                  'party_id':wallet_public_key,
-                  'asset':ecr20_asset_id,
-                  'amount':str(withdrawal_amt)
-                  }
+        'status': str(vega.Withdrawal.STATUS_FINALIZED),
+        'party_id': wallet_public_key,
+        'asset': ecr20_asset_id,
+        'amount': str(withdrawal_amt)
+    }
 
     found, match_event = ContractEventStreamCheck(Evts, 'withdrawal', open_event)
-    assert found[0], "unable to match deposit STATUS_OPEN event"
+    assert found, "unable to match deposit STATUS_OPEN event"
 
 
 # chk event for above STATUS_FINALISED
 # chk ethereum wallet for balance
-
