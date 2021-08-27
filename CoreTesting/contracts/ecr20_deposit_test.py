@@ -11,120 +11,6 @@ from concurrent.futures import ThreadPoolExecutor
 from web3 import Web3, HTTPProvider
 
 w3 = Web3(HTTPProvider("http://localhost:1545"))
-#
-# traders = []
-# for n in range(3):
-#     traders.append(conftest.stringRand(10))
-# #
-# #
-# # def pytest_configure():
-# #     pytest.AssetID_Declined = None
-# #     pytest.AssetID_Open = None
-# #     pytest.AssetID_Passed = None
-# #     pytest.AssetID_Rejected = None
-# #
-# #
-# # def pytest_configure():
-# #     pytest.AssetID_Declined = None
-# #     pytest.AssetID_Open = None
-# #     pytest.AssetID_Passed = None
-# #     pytest.AssetID_Rejected = None
-# #
-# #
-# # def get_test_asset_id(state):
-# #     if state == "Declined":
-# #         return pytest.AssetID_Declined
-# #     if state == "Open":
-# #         return pytest.AssetID_Open
-# #     if state == "Passed":
-# #         return pytest.AssetID_Passed
-# #     if state == "Rejected":
-# #         pytest.AssetID_Rejected
-# #     return None
-# #
-# #
-# # def pytest_namespace():
-# #     return {
-# #         "AssetID_Enacted": None,
-# #         "AssetID_Declined": None,
-# #         "AssetID_Open": None,
-# #         "AssetID_Passed": None,
-# #         "AssetID_Rejected": None,
-# #         "MarketID_Enacted": None,
-# #         "ProposalID_Enacted": None,
-# #     }
-# #
-# #
-# # def trades_subscribe_req(marketId, pubKey, grpc_stub_trd_data):
-# #     trd_sub_req = trd.TradesSubscribeRequest(market_id=marketId, party_id=pubKey)
-# #     return grpc_stub_trd_data.TradesSubscribe(trd_sub_req, timeout=15)
-# #
-# #
-#
-#
-# # @pytest.fixture(scope="module", autouse=True)
-# @pytest.mark.asyncio
-# async def setup_BuiltIn_Asset_Market_Proposal(
-#     rp_logger,
-#     grpc_stub_trd_data,
-#     DepositAsset,
-#     NewAsset,
-#     NewMarket,
-#     wallet_create_auth,
-#     Limit_Order_Submit,
-#     EndOpenAuction,
-# ):
-#     tradersDict = {}
-#     for trader in traders:
-#         pubKey = wallet_create_auth(trader, conftest.good_pass)
-#         tradersDict[trader] = pubKey
-#     DepositAsset(tDict=tradersDict, assetId="VOTE", amount=1000)
-#     # ENACTED Asset
-#     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
-#     for trader in traders:
-#         if trader not in tradersDict:
-#             pubKey = wallet_create_auth(trader, conftest.good_pass)
-#             tradersDict[trader] = pubKey
-#     DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=1000000)
-#     liqProvDict = dict()
-#     liqProvDict["commitment"] = 26000
-#     liqProvDict["fee"] = "0.3"
-#     liqProvDict["bshape"] = [
-#         [2, "bestBidPrice", -1],
-#     ]
-#     liqProvDict["shape"] = [
-#         [13, "bestOfferPrice", 1],
-#     ]
-#     # DECLINED
-#     pytest.AssetID_Declined = await NewAsset(
-#         traders[0], traders[1], voteVal="N", state="Declined"
-#     )
-#
-#     # PASSED
-#     pytest.AssetID_Passed = await NewAsset(
-#         traders[0], traders[1], enactTimeOffset=35000, voteVal="Y", state="Passed"
-#     )
-#     #
-#     pytest.AssetID_Open = await NewAsset(
-#         traders[0],
-#         traders[1],
-#         closeTimeOffset=35000,
-#         enactTimeOffset=36000,
-#         voteVal="Y",
-#         state="Open",
-#     )
-#     pytest.MarketID_Enacted = await NewMarket(
-#         proposer=traders[0],
-#         voter=traders[1],
-#         assetId=pytest.AssetID_Enacted,
-#         ravp=0.01,
-#         sgm=0.09,
-#         mu=0.1,
-#         liqProv=liqProvDict,
-#     )
-#     EndOpenAuction(pytest.MarketID_Enacted, traders)
-
-_executor = ThreadPoolExecutor(2)
 
 
 @pytest.mark.asyncio
@@ -184,7 +70,7 @@ async def test_ECR20RoundTrip(grpc_stub_trd_data,
 
     found_finalised, event = ContractEventStreamCheck(Evts, 'deposit', finalised_event)
     assert found_finalised, "unable to match deposit STATUS_FINALIZED event"
-    
+
     time.sleep(10)
     balance_after = json.loads(prepare_submit_wallet_bal(r_user, wallet_public_key))
 
@@ -192,20 +78,12 @@ async def test_ECR20RoundTrip(grpc_stub_trd_data,
     assert int(balance_after["data"]["party"]["accounts"][0]["balance"]) == 1
 
     """
-    Withdrawal 
+    Withdrawal
     """
-
-    found = ContractEventStreamCheck(Evts, 'deposit', finalised_event)
-    assert found, "unable to match deposit STATUS_FINALIZED event"
-    time.sleep(10)
-    balance_after = json.loads(prepare_submit_wallet_bal(r_user, wallet_public_key))
-    assert int(balance_after["data"]["party"]["accounts"][0]["balance"]) == 1
-
 
     # add a balance to vega wallet / confirm
     ecr20_asset_id = "f11862be7fc37c47372439f982a8f09912c4f995434120ff43ff51d9c34ef71a"
     ecr20_asset = 'tVOTE'
-
 
     evtBusTypeList = [conftest.busEventTypeDict.get("Withdrawal")["Val"]]
     ebus_evnts = await conftest.events_bus_sub(
@@ -234,7 +112,13 @@ async def test_ECR20RoundTrip(grpc_stub_trd_data,
     }
 
     found, event = ContractEventStreamCheck(Evts, 'withdrawal', open_event)
-    assert found, "unable to match deposit STATUS_OPEN event"
+    assert found, "unable to match withdrawal STATUS_OPEN event"
+
+    evtBusTypeList = [conftest.busEventTypeDict.get("Withdrawal")["Val"]]
+    ebus_evnts = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=30
+    )
+
 
     # call API grpc ECR20WithdrawalApproval returns asset_source, etc, signature
     request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=event.withdrawal.id)
@@ -247,18 +131,21 @@ async def test_ECR20RoundTrip(grpc_stub_trd_data,
         wallet_public_key=wallet_public_key,
         response_ecr20_vega=response_ecr20_vega
     )
-
+    assert withdrawal_logs.get("amount") == 1
+    assert withdrawal_logs.get("user_address") == accounts[0]
+    assert withdrawal_logs.get("asset_source") == ecr20_address
+    Evts = EBusGetAllEvents(ebus_evnts)
 
     # chk events contain withdraw event STATUS_FINALISED
-    open_event = {
+    finalised_event = {
         'status': str(vega.Withdrawal.STATUS_FINALIZED),
         'party_id': wallet_public_key,
         'asset': ecr20_asset_id,
         'amount': str(withdrawal_amt)
     }
 
-    found, match_event = ContractEventStreamCheck(Evts, 'withdrawal', open_event)
-    assert found, "unable to match deposit STATUS_OPEN event"
+    found, match_event = ContractEventStreamCheck(Evts, 'withdrawal', finalised_event)
+    assert found, "unable to match withdrawal STATUS_FINALIZED event"
 
 
 # chk event for above STATUS_FINALISED

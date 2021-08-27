@@ -67,12 +67,12 @@ def ECR20Deposit(mintToken, approveTransaction, depositAssetToWallet, getTokenWa
         accounts = w3.eth.get_accounts()
 
         # Get balance of account [0] wallet created by ganache
-        token_balance = getTokenWalletBalance(token_instance, accounts)
-        if token_balance == 0:
+        original_token_balance = getTokenWalletBalance(token_instance, accounts)
+        if original_token_balance == 0:
             #  minting tokens into local wallet
             mintToken(token_instance, accounts[0])
             updated_token_balance = getTokenWalletBalance(token_instance, accounts)
-            assert updated_token_balance > token_balance, "Token balance has not been increased via mint"
+            assert updated_token_balance > original_token_balance, "Token balance has not been increased via mint"
 
         # get new balance of from on chain token wallet
         updated_token_balance = getTokenWalletBalance(token_instance, accounts)
@@ -92,7 +92,7 @@ def ECR20Deposit(mintToken, approveTransaction, depositAssetToWallet, getTokenWa
         log_dict['txn_hash'] = bytearray(txn_hash).hex()
         log_dict["asset_id"] = asset_id
 
-        assert final_token_balance == token_balance, "Account token balance has not been reduced"
+        assert final_token_balance < updated_token_balance, "Account token balance has not been reduced"
         return log_dict
     return _ECR20Deposit
 
@@ -209,9 +209,6 @@ def depositAssetToWallet():
 def withdrawAssetToBridge():
     def _withdrawAssetToBridge(
             bridge_instance,
-            # token_address_checksum,
-            # new_balance,
-            # wallet_public_key,
             accounts,
             address,
             asset_source,

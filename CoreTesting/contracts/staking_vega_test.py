@@ -1,0 +1,151 @@
+import time
+import pytest
+from CoreTesting import conftest
+from CoreTesting.modules.smartContractsMod.stakingMod import ContractsClient
+from proto.vega import vega_pb2 as vega
+import asyncio
+import json
+from google.protobuf.json_format import MessageToJson
+from proto.data_node.api import trading_data as trd
+from concurrent.futures import ThreadPoolExecutor
+from web3 import Web3, HTTPProvider
+
+w3 = Web3(HTTPProvider("http://localhost:1545"))
+
+
+
+@pytest.mark.asyncio
+async def test_stake_from_wallet(grpc_stub_trd_data,
+                            EBusGetAllEvents,
+                            ECR20Deposit, wallet_create_auth,
+                            ContractEventStreamCheck,
+                            prepare_submit_wallet_bal,
+                            DepositAsset,
+                            WithdrawAsset,
+                            ECR20Withdrawal):
+    """
+    Test will create vega wallet with tokens and use staking contract to
+    move tokens to staking bridge
+    """
+
+    # create vega pubkey
+    r_user = conftest.stringRand(10)
+    wallet_public_key = wallet_create_auth(r_user, conftest.good_pass)
+    conftest.walletsPubKeys[r_user] = wallet_public_key
+    evtBusTypeList = [conftest.busEventTypeDict.get("Deposit")["Val"]]
+
+    ebus_evnts = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=10
+    )
+
+    # Mint token if needed and approve/deposit of ECR20 token to local vega wallet
+
+    deposit_logs = await ECR20Deposit(
+        bridge_contract=('logic_1', 'ECR20_bridge_ABI'),
+        token_contract=('tVOTE', 'Base_Faucet_Token_ABI'),
+        wallet_public_key=wallet_public_key
+    )
+    time.sleep(5)
+    Evts = EBusGetAllEvents(ebus_evnts)
+    assert Evts is not [], 'No deposit events found in grpc stream'
+    open_event = {
+        'status': str(vega.Deposit.STATUS_OPEN),  # STATUS_OPEN
+        'party_id': bytearray(deposit_logs['vega_public_key']).hex(),
+        'asset': bytearray(deposit_logs['asset_id']).hex(),
+        'amount': str(deposit_logs['amount']),
+        'tx_hash': '0x' + deposit_logs['txn_hash'],
+    }
+
+    found_open, event = ContractEventStreamCheck(Evts, 'deposit', open_event)
+    assert found_open, "unable to match deposit STATUS_OPEN event"
+
+    finalised_event = {
+                  'status':str(vega.Deposit.STATUS_FINALIZED),
+                  'party_id':bytearray(deposit_logs['vega_public_key']).hex(),
+                  'asset':bytearray(deposit_logs['asset_id']).hex(),
+                  'amount':str(deposit_logs['amount']),
+                  'tx_hash': '0x' + deposit_logs['txn_hash'],
+                  }
+
+    found_finalised, event = ContractEventStreamCheck(Evts, 'deposit', finalised_event)
+    assert found_finalised, "unable to match deposit STATUS_FINALIZED event"
+
+    time.sleep(10)
+    balance_after = json.loads(prepare_submit_wallet_bal(r_user, wallet_public_key))
+
+    #  confirm vega wallet contains the token balance
+    assert int(balance_after["data"]["party"]["accounts"][0]["balance"]) == 1
+
+    """
+    Staking
+    """
+
+    # add a balance to vega wallet / confirm
+    ecr20_asset_id = "f11862be7fc37c47372439f982a8f09912c4f995434120ff43ff51d9c34ef71a"
+    ecr20_asset = 'tVOTE'
+
+    evtBusTypeList = [conftest.busEventTypeDict.get("Withdrawal")["Val"]]
+    ebus_evnts = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=20
+    )
+
+    # snd withdrawSubmission for partyid/amount with ECR20Withdraw
+    stake_amt = 1
+    client = ContractsClient(conftest.ENVS[conftest.ENV]["smartcontracts"])
+    ecr20_address = client.getAddresses(ecr20_asset)
+    accounts = w3.eth.get_accounts()
+
+    WithdrawAsset(trader=r_user, assetId=ecr20_asset_id, amount=stake_amt, ecr20_address=accounts[0])
+
+    time.sleep(10)
+    Evts = EBusGetAllEvents(ebus_evnts)
+    assert Evts is not [], "No events found - grpc event stream is empty "
+    # chk events contain withdraw event STATUS_OPEN
+
+    open_event = {
+        'status': str(vega.Withdrawal.STATUS_OPEN),  # STATUS_OPEN
+        'party_id': wallet_public_key,
+        'asset': ecr20_asset_id,
+        'amount': str(withdrawal_amt),
+        'ext': 'erc20 {  receiver_address: "' + accounts[0] + '"}'
+    }
+
+    found, event = ContractEventStreamCheck(Evts, 'withdrawal', open_event)
+    assert found, "unable to match withdrawal STATUS_OPEN event"
+
+    evtBusTypeList = [conftest.busEventTypeDict.get("Withdrawal")["Val"]]
+    ebus_evnts = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=30
+    )
+
+
+    # call API grpc ECR20WithdrawalApproval returns asset_source, etc, signature
+    request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=event.withdrawal.id)
+    response_ecr20_vega = grpc_stub_trd_data.ERC20WithdrawalApproval(request)
+
+    # call ecr20 bridge withdraw_asset
+    withdrawal_logs = await ECR20Withdrawal(
+        bridge_contract=('logic_1', 'ECR20_bridge_ABI'),
+        token_contract=('tVOTE', 'Base_Faucet_Token_ABI'),
+        wallet_public_key=wallet_public_key,
+        response_ecr20_vega=response_ecr20_vega
+    )
+    assert withdrawal_logs.get("amount") == 1
+    assert withdrawal_logs.get("user_address") == accounts[0]
+    assert withdrawal_logs.get("asset_source") == ecr20_address
+    Evts = EBusGetAllEvents(ebus_evnts)
+
+    # chk events contain withdraw event STATUS_FINALISED
+    finalised_event = {
+        'status': str(vega.Withdrawal.STATUS_FINALIZED),
+        'party_id': wallet_public_key,
+        'asset': ecr20_asset_id,
+        'amount': str(withdrawal_amt)
+    }
+
+    found, match_event = ContractEventStreamCheck(Evts, 'withdrawal', finalised_event)
+    assert found, "unable to match withdrawal STATUS_FINALIZED event"
+
+
+# chk event for above STATUS_FINALISED
+# chk ethereum wallet for balance
