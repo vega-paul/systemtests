@@ -244,6 +244,8 @@ run-tests:
 		-u "${UID}:${GID}" \
 		-e "PYTHONPATH=/workspace" \
 		-e "SYSTEM_TESTS_PORTBASE=${SYSTEM_TESTS_PORTBASE}" \
+		-e "NON_VALIDATOR_NODE_COUNT=${NON_VALIDATOR_NODE_COUNT}" \
+		-e "VALIDATOR_NODE_COUNT=${VALIDATOR_NODE_COUNT}" \
 		-v "${SYSTEM_TEST_DIR}:/workspace" \
 		-w "/workspace" \
 		--network="host" \
