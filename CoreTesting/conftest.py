@@ -41,14 +41,6 @@ _executor = ThreadPoolExecutor(20)
 max_wait = 20
 
 
-@pytest.fixture(scope="module")
-def event_loop():
-    loop = asyncio.new_event_loop()
-    asyncio.set_event_loop(loop)
-    yield loop
-    loop.close()
-
-
 
 
 # def pytest_terminal_summary(terminalreporter, exitstatus, config):
@@ -156,6 +148,7 @@ ENVS["custom"] = {
     "core_gql_node": f"http://127.0.0.1:{port_base + 4}/query",
     "walletserver": f"http://127.0.0.1:{port_base + 789}",
     "faucetserver": f"http://127.0.0.1:{port_base + 790}",
+    "smartcontracts": f"http://127.0.0.1:{port_base + 80}",
     "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
 }
 

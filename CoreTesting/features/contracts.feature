@@ -1,25 +1,24 @@
 Feature: Smart contract tests
 
-  Background:
-    Given Create web3 token instance using 'tVOTE' and 'Base_Faucet_Token_ABI'
-    And Created web3 bridge instance using staking_bridge and Vega_Staking_Bridge_ABI
 
-  Scenario: stake token to bridge
+  Scenario: Stake ECR20 Token and confirm balances
+    Given Create web3 instances for token and staking bridge
+    And Create vega user wallet and pubic key
+    And check eth account balance and mint an eth token if balance is 0
+    And we get the eth account balance
+    And we get the current staked balance
+    And we use the bridge contract to approve the deposit of the new eth token balance
+    And vega event bus stream is open
+    When we use the bridge contract to stake the eth token balance
+    Then confirm the eth account balance has been reduced and the staking balance has been increased
+    And we get the stake deposited event logs and confirm content
+    And we get the STATUS_FINALISED event from vega event bus
 
 
-#    And eth account wallets are established
-#
-#  Scenario: Deposit then Withdraw ECR20 Token and confirm balances
-#    Given Create vega users wallet and pubic key
-#    And vega event bus stream is open
-#    And we get the eth token balance of eth account 0
-#    And mint an eth token if the eth account 0 balance is 0
-#    And we get the new eth token balance
-#    When we use the bridge contract to approve the deposit of the new eth token balance
-#    And we use the bridge contract to deposit 1 eth token to the vega wallet
+#   And we use the bridge contract to deposit 1 eth token to the vega wallet
 #    Then when we check the vega wallet balance is contains 1 eth token
 #    And the eth token balance has been reduced to 0
 #    And we get the STATUS_OPEN event from vega event bus
-#    And we get the STATUS_FINALISED event from vega event bus
+
 
 
