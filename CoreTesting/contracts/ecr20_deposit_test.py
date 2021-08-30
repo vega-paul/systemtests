@@ -14,18 +14,18 @@ w3 = Web3(HTTPProvider("http://localhost:1545"))
 
 
 @pytest.mark.asyncio
-async def test_ECR20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
+async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
                             EBusGetAllEvents,
-                            ECR20Deposit, wallet_create_auth,
+                            ERC20Deposit, wallet_create_auth,
                             ContractEventStreamCheck,
                             prepare_submit_wallet_bal,
                             DepositAsset,
                             WithdrawAsset,
-                            ECR20Withdrawal):
+                            ERC20Withdrawal):
     """
-    ECR20 Deposit - mints ECR20 token if needed and deposits using bridge contact
+    ERC20 Deposit - mints ERC20 token if needed and deposits using bridge contact
     to a vega wallet
-    Then withdraw token from vega wallet back the ECR20 bridge
+    Then withdraw token from vega wallet back the ERC20 bridge
     """
 
 
@@ -39,10 +39,11 @@ async def test_ECR20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
         grpc_stub_trd_data, evtBusTypeList, tmout=40
     )
 
-    # Mint token if needed and approve/deposit of ECR20 token to local vega wallet
+    # Mint token if needed and approve/deposit of ERC20 token to local vega wallet
 
-    deposit_logs = await ECR20Deposit(
-        bridge_contract=('logic_1', 'ECR20_bridge_ABI'),
+    deposit_logs = await ERC20Deposit(
+        w3=w3,
+        bridge_contract=('logic_1', 'ERC20_bridge_ABI'),
         token_contract=('tVOTE', 'Base_Faucet_Token_ABI'),
         wallet_public_key=wallet_public_key
     )
@@ -82,21 +83,21 @@ async def test_ECR20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
     """
 
     # add a balance to vega wallet / confirm
-    ecr20_asset_id = "f11862be7fc37c47372439f982a8f09912c4f995434120ff43ff51d9c34ef71a"
-    ecr20_asset = 'tVOTE'
+    ERC20_asset_id = "f11862be7fc37c47372439f982a8f09912c4f995434120ff43ff51d9c34ef71a"
+    ERC20_asset = 'tVOTE'
 
     evtBusTypeList = [conftest.busEventTypeDict.get("Withdrawal")["Val"]]
     ebus_evnts = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=20
     )
 
-    # snd withdrawSubmission for partyid/amount with ECR20Withdraw
+    # snd withdrawSubmission for partyid/amount with ERC20Withdraw
     withdrawal_amt = 1
     client = ContractsClient(conftest.ENVS[conftest.ENV]["smartcontracts"])
-    ecr20_address = client.getAddresses(ecr20_asset)
+    ERC20_address = client.getAddresses(ERC20_asset)
     accounts = w3.eth.get_accounts()
 
-    WithdrawAsset(trader=r_user, assetId=ecr20_asset_id, amount=withdrawal_amt, ecr20_address=accounts[0])
+    WithdrawAsset(trader=r_user, assetId=ERC20_asset_id, amount=withdrawal_amt, erc20_address=accounts[0])
 
     time.sleep(10)
     Evts = EBusGetAllEvents(ebus_evnts)
@@ -106,7 +107,7 @@ async def test_ECR20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
     open_event = {
         'status': str(vega.Withdrawal.STATUS_OPEN),  # STATUS_OPEN
         'party_id': wallet_public_key,
-        'asset': ecr20_asset_id,
+        'asset': ERC20_asset_id,
         'amount': str(withdrawal_amt),
         'ext': 'erc20 {  receiver_address: "' + accounts[0] + '"}'
     }
@@ -120,27 +121,28 @@ async def test_ECR20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
     )
 
 
-    # call API grpc ECR20WithdrawalApproval returns asset_source, etc, signature
+    # call API grpc ERC20WithdrawalApproval returns asset_source, etc, signature
     request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=event.withdrawal.id)
-    response_ecr20_vega = grpc_stub_trd_data.ERC20WithdrawalApproval(request)
+    response_ERC20_vega = grpc_stub_trd_data.ERC20WithdrawalApproval(request)
 
-    # call ecr20 bridge withdraw_asset
-    withdrawal_logs = await ECR20Withdrawal(
-        bridge_contract=('logic_1', 'ECR20_bridge_ABI'),
+    # call ERC20 bridge withdraw_asset
+    withdrawal_logs = await ERC20Withdrawal(
+        bridge_contract=('logic_1', 'ERC20_bridge_ABI'),
         token_contract=('tVOTE', 'Base_Faucet_Token_ABI'),
         wallet_public_key=wallet_public_key,
-        response_ecr20_vega=response_ecr20_vega
+        response_ERC20_vega=response_ERC20_vega,
+        w3=w3
     )
     assert withdrawal_logs.get("amount") == 1
     assert withdrawal_logs.get("user_address") == accounts[0]
-    assert withdrawal_logs.get("asset_source") == ecr20_address
+    assert withdrawal_logs.get("asset_source") == ERC20_address
     Evts = EBusGetAllEvents(ebus_evnts)
 
     # chk events contain withdraw event STATUS_FINALISED
     finalised_event = {
         'status': str(vega.Withdrawal.STATUS_FINALIZED),
         'party_id': wallet_public_key,
-        'asset': ecr20_asset_id,
+        'asset': ERC20_asset_id,
         'amount': str(withdrawal_amt)
     }
 
