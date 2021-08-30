@@ -174,7 +174,7 @@ def GetMarketAcctBal(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope="module")
-def GetPartyAccountBal(grpc_stub_trd_data, grpc_channel):
+def GetPartyAccountBal(grpc_stub_trd_data, data_grpc_channel):
     def _GetPartyAccountBal(trader, accType, asset, marketId=None):
         start = time.time()
         while time.time() - start < conftest.max_wait:

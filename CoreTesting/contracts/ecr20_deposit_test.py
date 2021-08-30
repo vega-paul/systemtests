@@ -14,7 +14,7 @@ w3 = Web3(HTTPProvider("http://localhost:1545"))
 
 
 @pytest.mark.asyncio
-async def test_ECR20RoundTrip(grpc_stub_trd_data,
+async def test_ECR20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
                             EBusGetAllEvents,
                             ECR20Deposit, wallet_create_auth,
                             ContractEventStreamCheck,

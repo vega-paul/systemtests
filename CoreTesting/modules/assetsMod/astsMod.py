@@ -1,3 +1,5 @@
+import sys
+
 import pytest
 import requests
 import json
@@ -29,7 +31,8 @@ class FaucetClient(object):
         req = {"party": pubKey, "asset": asset, "amount": amount}
         url = "{}/api/v1/mint".format(self.url)
         r = self._httpsession.post(url, json=req)
-        # if r.status_code != 200:
+        if r.status_code != 200:
+            sys.exit(0)
         # assert False, \
         #    "Unable to deposit asset: " \
         #    "{} for party: {}".format(asset, pubKey)
