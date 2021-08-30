@@ -24,19 +24,19 @@ class FaucetClient(object):
 
         self._httpsession = requests.Session()
 
-    def deposit(self, pubKey: str, asset: str, amount: str) -> requests.Response:
+    def mint(self, pubKey: str, asset: str, amount: str) -> requests.Response:
         """
-        Deposits an amount of asset for a pubKey
+        Mints an amount of asset for a pubKey
         """
         req = {"party": pubKey, "asset": asset, "amount": amount}
         url = "{}/api/v1/mint".format(self.url)
         r = self._httpsession.post(url, json=req)
-        if r.status_code != 200:
-            sys.exit(0)
-        # assert False, \
-        #    "Unable to deposit asset: " \
-        #    "{} for party: {}".format(asset, pubKey)
-        return r.text
+        # if r.status_code != 200:
+        #     return
+            # assert False, \
+            #    "Unable to deposit asset: " \
+            #    "{} for party: {}".format(asset, pubKey)
+        return r
 
 
 @pytest.fixture(scope="module")
@@ -86,10 +86,10 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
         start = time.time()
         if tDict:
             for trdr, pkey in tDict.items():
-                response = FaucetClient().deposit(
+                response = FaucetClient().mint(
                     pubKey=pkey, asset=assetId, amount=amount
                 )
-                if str(response).rstrip("\n") != '{"success":true}':
+                if str(response.text).rstrip("\n") != '{"success":true}':
                     assert False, f"Unable to deposit to faucet: {pkey}"
                 conftest.walletsPubKeys[trdr] = pkey
             with ThreadPool(max_workers=len(tDict)) as executor:
@@ -97,15 +97,15 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
                     executor.submit(GetPartyAccountBal, trader, "General", assetId)
         else:
             while time.time() - start < conftest.max_wait:
-                response = FaucetClient().deposit(
+                response = FaucetClient().mint(
                     pubKey=pubKey, asset=assetId, amount=amount
                 )
-                # print(response)
+                # print(response.text)
                 if amount <= 0:
-                    return response
+                    return response.text
                 if invalidDeposit:
-                    return str(response).rstrip("\n")
-                if str(response).rstrip("\n") == '{"success":true}':
+                    return str(response.text).rstrip("\n")
+                if str(response.text).rstrip("\n") == '{"success":true}':
                     depOk = True
                     if depOk:
                         conftest.walletsPubKeys[partyId] = pubKey
@@ -124,7 +124,7 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
                             time.sleep(2)
                         break
                     else:
-                        assert False, f"Deposit asset: {assetId} failed {str(response)}"
+                        assert False, f"Deposit asset: {assetId} failed {str(response.text)}"
                 else:
                     print("Faucet deposit builtin asset failed...retrying")
                 time.sleep(2)
