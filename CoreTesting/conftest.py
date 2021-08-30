@@ -13,7 +13,6 @@ import time
 from pytest_reportportal import RPLogger, RPLogHandler
 import asyncio
 import os
-from web3 import Web3, HTTPProvider
 
 
 from proto.vega import (
@@ -40,6 +39,13 @@ pytest_plugins = (
 _executor = ThreadPoolExecutor(20)
 max_wait = 20
 
+
+@pytest.fixture(scope="module")
+def event_loop():
+    loop = asyncio.new_event_loop()
+    asyncio.set_event_loop(loop)
+    yield loop
+    loop.close()
 
 
 
@@ -135,9 +141,9 @@ ENVS = {
 
 ENV = os.getenv("SYSTEM_TESTS_ENV", "custom")
 port_base = int(os.getenv("SYSTEM_TESTS_PORTBASE", 0))
-non_Validators = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 0))
+non_validators = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 0))
 validators = int(os.getenv("VALIDATOR_NODE_COUNT", 0))
-assert port_base > 0 and non_Validators > 0 and validators > 0
+assert port_base > 0 and non_validators > 0 and validators > 0
 ENV = "custom"
 ENVS["custom"] = {
     "data_grpc_node": f"127.0.0.1:{port_base + 100 + validators * 10 + 7}",
