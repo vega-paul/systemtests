@@ -14,6 +14,7 @@ from pytest_reportportal import RPLogger, RPLogHandler
 import asyncio
 import os
 
+
 from proto.vega import (
     governance as gov,
     vega as vega_pb2,
@@ -21,7 +22,8 @@ from proto.vega import (
     oracles,
     events,
 )
-from proto.vega.api import trading as trd, trading_grpc
+from proto.data_node.api import trading_data as trd, trading_data_grpc
+from proto.data_node.api import trading_proxy as trd_proxy, trading_proxy_grpc
 
 pytest_plugins = (
     "CoreTesting.modules.orderMod.ordersMod",
@@ -44,6 +46,7 @@ def event_loop():
     asyncio.set_event_loop(loop)
     yield loop
     loop.close()
+
 
 
 # def pytest_terminal_summary(terminalreporter, exitstatus, config):
@@ -101,9 +104,9 @@ ENVS = {
         "data-node": "http://127.0.0.1:3005"
     },
     "dockerised-vega-0": {
-        "grpc_node": "127.0.0.1:1117",
-        "rest_url": "http://127.0.0.1:1118",
-        "gql_node": "http://127.0.0.1:1119/query",
+        "grpc_node": "127.0.0.1:1137",
+        "rest_url": "http://127.0.0.1:1139",
+        "gql_node": "http://127.0.0.1:1138/query",
         "walletserver": "http://127.0.0.1:1789",
         "faucetserver": "http://127.0.0.1:1790",
         "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
@@ -136,19 +139,24 @@ ENVS = {
     },
 }
 
-ENV = os.getenv("SYSTEM_TESTS_ENV", "local")
-port_base = os.getenv("SYSTEM_TESTS_PORTBASE")
-if port_base:
-    port_base = int(port_base)
-    ENV = "custom"
-    ENVS["custom"] = {
-        "grpc_node": f"127.0.0.1:{port_base + 2}",
-        "rest_url": f"http://127.0.0.1:{port_base + 3}",
-        "gql_node": f"http://127.0.0.1:{port_base + 4}/query",
-        "walletserver": f"http://127.0.0.1:{port_base + 789}",
-        "faucetserver": f"http://127.0.0.1:{port_base + 790}",
-        "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-    }
+ENV = os.getenv("SYSTEM_TESTS_ENV", "custom")
+port_base = int(os.getenv("SYSTEM_TESTS_PORTBASE", 0))
+non_validators = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 0))
+validators = int(os.getenv("VALIDATOR_NODE_COUNT", 0))
+assert port_base > 0 and non_validators > 0 and validators > 0
+ENV = "custom"
+ENVS["custom"] = {
+    "data_grpc_node": f"127.0.0.1:{port_base + 100 + validators * 10 + 7}",
+    "data_gql_node": f"http://127.0.0.1:{port_base + 100 + validators * 10 + 8}/query",
+    "data_rest_url": f"http://127.0.0.1:{port_base + 100 + validators * 10 + 9}",
+    "core_grpc_node": f"127.0.0.1:{port_base + 2}",
+    "core_rest_url": f"http://127.0.0.1:{port_base + 3}",
+    "core_gql_node": f"http://127.0.0.1:{port_base + 4}/query",
+    "walletserver": f"http://127.0.0.1:{port_base + 789}",
+    "faucetserver": f"http://127.0.0.1:{port_base + 790}",
+    "smartcontracts": f"http://127.0.0.1:{port_base + 80}",
+    "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
+}
 
 walletsPubKeys = {}
 orders = {}
@@ -865,6 +873,12 @@ busEventTypeDict = {
             events.events.BUS_EVENT_TYPE_EPOCH_UPDATE
         ),
     },
+    "Staking": {
+        "Val": events.events.BusEventType.BUS_EVENT_TYPE_STAKE_LINKING,
+        "Name": events.events.BusEventType.Name(
+            events.events.BUS_EVENT_TYPE_STAKE_LINKING
+        ),
+    },
 }
 
 liqProvisionDict = {
@@ -1039,8 +1053,8 @@ def rp_logger(request):
 
 
 @pytest.fixture(scope="session")
-def grpc_channel():
-    channel = grpc.insecure_channel(ENVS[ENV]["grpc_node"])
+def core_grpc_channel():
+    channel = grpc.insecure_channel(ENVS[ENV]["core_grpc_node"])
     try:
         grpc.channel_ready_future(channel).result(timeout=10)
     except grpc.FutureTimeoutError:
@@ -1049,13 +1063,23 @@ def grpc_channel():
 
 
 @pytest.fixture(scope="session")
-def grpc_stub_trd_data(grpc_channel):
-    return trading_grpc.TradingDataServiceStub(grpc_channel)
+def data_grpc_channel():
+    channel = grpc.insecure_channel(ENVS[ENV]["data_grpc_node"])
+    try:
+        grpc.channel_ready_future(channel).result(timeout=10)
+    except grpc.FutureTimeoutError:
+        sys.exit("Error connecting to server")
+    yield channel
+    
+
+@pytest.fixture(scope="session")
+def grpc_stub_trd_data(data_grpc_channel):
+    return trading_data_grpc.TradingDataServiceStub(data_grpc_channel)
 
 
 @pytest.fixture(scope="session")
-def grpc_stub_trd(grpc_channel):
-    return trading_grpc.TradingServiceStub(grpc_channel)
+def grpc_stub_trd(data_grpc_channel):
+    return trading_proxy_grpc.TradingProxyServiceStub(data_grpc_channel)
 
 
 @pytest.fixture(scope="module")

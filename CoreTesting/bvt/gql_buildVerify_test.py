@@ -61,7 +61,7 @@ def test_Assets():
         }
     }
     """
-    r = requests.post(conftest.ENVS[conftest.ENV]["gql_node"], json={"query": query})
+    r = requests.post(conftest.ENVS[conftest.ENV]["data_gql_node"], json={"query": query})
     json_data = json.loads(r.text)
     # print(json_data)
     for asset in json_data["data"].get("assets"):

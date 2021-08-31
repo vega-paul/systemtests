@@ -20,7 +20,7 @@ from proto.vega.commands import commands as cmd
 
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.json_format import MessageToDict
-from proto.vega.api import trading as trd
+from proto.data_node.api import trading_data as trd
 from CoreTesting import conftest, exceptionHandler
 from concurrent.futures import ThreadPoolExecutor
 
@@ -1122,45 +1122,48 @@ def Exception_NewBuiltInAsset_Proposal(
         decimals=None,
         maxDeposit=None,
     ):
-        request = trd.PrepareProposalSubmissionRequest(
-            submission=cmd.ProposalSubmission(
-                terms=gov.ProposalTerms(
-                    closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
-                    enactment_timestamp=calendar.timegm(time.gmtime())
-                    + enactTimeOffSec,
-                    validation_timestamp=calendar.timegm(time.gmtime())
-                    + validTimeOffSec,
-                    new_asset=gov.NewAsset(
-                        changes=assets.AssetDetails(builtin_asset=assets.BuiltinAsset())
-                    ),
-                )
+        submission=cmd.ProposalSubmission(
+            terms=gov.ProposalTerms(
+                closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
+                enactment_timestamp=calendar.timegm(time.gmtime())
+                + enactTimeOffSec,
+                validation_timestamp=calendar.timegm(time.gmtime())
+                + validTimeOffSec,
+                new_asset=gov.NewAsset(
+                    changes=assets.AssetDetails(builtin_asset=assets.BuiltinAsset())
+                ),
             )
         )
+
         if name:
-            request.submission.terms.new_asset.changes.name = name
+            submission.terms.new_asset.changes.name = name
         if sym:
-            request.submission.terms.new_asset.changes.symbol = sym
+            submission.terms.new_asset.changes.symbol = sym
         if totalSupply:
-            request.submission.terms.new_asset.changes.total_supply = (
+            submission.terms.new_asset.changes.total_supply = (
                 totalSupply
             )
         if decimals:
             try:
-                request.submission.terms.new_asset.changes.decimals = (
+                submission.terms.new_asset.changes.decimals = (
                     decimals
                 )
             except ValueError:
                 pass
         if maxDeposit:
-            request.submission.terms.new_asset.changes.builtin_asset.max_faucet_amount_mint = str(
+            submission.terms.new_asset.changes.builtin_asset.max_faucet_amount_mint = str(
                 maxDeposit
             )
         if ref:
-            request.submission.reference = ref
+            submission.reference = ref
+
+        req = {
+            'proposalSubmission': MessageToDict(submission, including_default_value_fields=True)
+        }
         try:
             with pytest.raises(ValueError) as e_info:
                 try:
-                    grpc_stub_trd.PrepareProposalSubmission(request)
+                    grpc_stub_trd.SubmitTransaction(req)
                 except grpc.RpcError as e:
                     if e.code() == grpc.StatusCode.INTERNAL:
                         exceptionHandler.get_status_metadata(e)
