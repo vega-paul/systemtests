@@ -278,6 +278,7 @@ pipeline {
             retry(3) {
                 dir('system-tests/scripts') {
                     sh label: 'stop dockerised-vega', script: '''
+                        sleep 80000||true
                         make stop-dockerised-vega
                     '''
                 }
