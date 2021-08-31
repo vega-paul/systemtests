@@ -1070,7 +1070,7 @@ def data_grpc_channel():
     except grpc.FutureTimeoutError:
         sys.exit("Error connecting to server")
     yield channel
-    
+
 
 @pytest.fixture(scope="session")
 def grpc_stub_trd_data(data_grpc_channel):
