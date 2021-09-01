@@ -13,7 +13,7 @@ import time
 from pytest_reportportal import RPLogger, RPLogHandler
 import asyncio
 import os
-
+import pytest_bdd
 
 from proto.vega import (
     governance as gov,
@@ -1307,3 +1307,46 @@ def CancelAllOrders(GetOrdersByParty, Cancel_Order):
                 Cancel_Order(market=pytest.MrktID_Enacted, orderId=id, trader=traders[t])
     return _cancelAllOrders
 
+
+def pytest_bdd_before_scenario(request, feature, scenario):
+    report = request.node.__scenario_report__
+    line = 'Scenario: {scenario.name}'.format(scenario=report.scenario)
+    # write_line("="*120)
+    # write_line(line)
+
+
+def pytest_bdd_after_scenario(request, feature, scenario):
+    report = request.node.__scenario_report__
+    line = 'Scenario: {scenario.name} PASSED'.format(scenario=report.scenario)
+    write_line("=" * 120)
+    write_line(line)
+    write_line("="*120)
+
+
+def pytest_bdd_step_error(request, feature, scenario, step, step_func, step_func_args, exception):
+    report = request.node.__scenario_report__.current_step_report
+    line = 'Step: {step.name} FAILED'.format(step=report.step)
+    write_line("?" * 120)
+    write_line(line)
+    write_line("?"*120)
+
+
+def pytest_bdd_before_step(request, feature, scenario, step, step_func):
+    report = request.node.__scenario_report__.current_step_report
+    line = 'Step: {step.name}'.format(step=report.step)
+    # write_line("-" * 120)
+    # write_line(line)
+    # write_line("-" * 120)
+
+
+def pytest_bdd_after_step(request, feature, scenario, step, step_func, step_func_args):
+    report = request.node.__scenario_report__.current_step_report
+    line = 'Step: {step.name} PASSED'.format(step=report.step)
+    write_line("-" * 120)
+    write_line(line)
+    write_line("-" * 120)
+
+
+def write_line(line):
+    """Write line instantly."""
+    print(line)
