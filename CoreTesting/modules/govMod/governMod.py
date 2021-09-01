@@ -109,6 +109,7 @@ def NewMarket(
                 stream=ebus, ref=ref, state="Rejected"
             )
             return prop_id
+        print("COMMITMENT: {} -> ".format(liqProv.get("commitment"), type(liqProv.get("commitment"))))
         prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
         if state == "Open":
             return prop_id
@@ -384,7 +385,7 @@ def NewMarket_Proposal_Chain_Submission(
                         price_monitoring_parameters=pmParams,
                     ),
                     liquidity_commitment=gov.NewMarketCommitment(
-                        commitment_amount=cmt_amnt,
+                        commitment_amount=str(cmt_amnt),
                         fee=lpfee,
                         sells=LiqProOrderShapes(lp_sells),
                         buys=LiqProOrderShapes(lp_buys),
