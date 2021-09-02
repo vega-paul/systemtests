@@ -33,7 +33,7 @@ for n in range(3):
 
 @pytest.fixture(scope="module", autouse=True)
 def createWallets_topUpAccounts(
-    grpc_stub_trd, wallet_create_auth, GetAccBalance, GenNewWalletKey, DepositAsset
+        grpc_stub_trd, wallet_create_auth, GetAccBalance, GenNewWalletKey, DepositAsset
 ):
     tradersDict = {}
     for trader in traders:
@@ -52,19 +52,19 @@ def event_loop():
 @pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def create_Test_Proposals(
-    grpc_stub_trd_data,
-    NewAsset,
-    NewMarket,
-    CheckMarketData,
-    NewMarket_Proposal_Chain_Submission,
-    Vote_Proposal_Chain_Submission,
-    DepositAsset,
-    EndOpenAuction,
-    CheckFinalProposalState,
-    wallet_create_auth,
-    Limit_Order_Submit,
-    Vote_Registered_Proposal,
-    EndAuction,
+        grpc_stub_trd_data,
+        NewAsset,
+        NewMarket,
+        CheckMarketData,
+        NewMarket_Proposal_Chain_Submission,
+        Vote_Proposal_Chain_Submission,
+        DepositAsset,
+        EndOpenAuction,
+        CheckFinalProposalState,
+        wallet_create_auth,
+        Limit_Order_Submit,
+        Vote_Registered_Proposal,
+        EndAuction,
 ):
     """
     Setup 3 NewMarket Proposals in State: OPEN, DECLINED
@@ -99,17 +99,17 @@ async def create_Test_Proposals(
 
 @pytest.mark.asyncio
 async def test_UpdateNetParam_InfraFee(
-    rp_logger,
-    CheckNetworkParam,
-    UpdateNetworkParam,
-    Limit_Order_Submit,
-    grpc_stub_trd_data,
-    CheckOrderOnStream,
-    CheckTrade,
-    GetInfraAccountBal,
-    GetFeeFactorForMarket,
-    CheckMarketAcctBal,
-    GetMarketAcctBal,
+        rp_logger,
+        CheckNetworkParam,
+        UpdateNetworkParam,
+        Limit_Order_Submit,
+        grpc_stub_trd_data,
+        CheckOrderOnStream,
+        CheckTrade,
+        GetInfraAccountBal,
+        GetFeeFactorForMarket,
+        CheckMarketAcctBal,
+        GetMarketAcctBal,
 ):
     """
     Update of the Network Parameter Infrastructure Fees.
@@ -193,23 +193,23 @@ async def test_UpdateNetParam_InfraFee(
     )
     assert ord_id is not None
     assert (
-        CheckTrade(
-            tstrm,
-            sOrdId=ord_id,
-            buyer=traders[0],
-            seller=traders[1],
-            price=5000,
-            size=15,
-            smkrFee=smkrFee,
-            sinfraFee=sinfraFee,
-            sliqFee=sliqFee,
-        )
-        is True
+            CheckTrade(
+                tstrm,
+                sOrdId=ord_id,
+                buyer=traders[0],
+                seller=traders[1],
+                price=5000,
+                size=15,
+                smkrFee=smkrFee,
+                sinfraFee=sinfraFee,
+                sliqFee=sliqFee,
+            )
+            is True
     )
     time.sleep(5)
     infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
     assert (
-        infrBal == sinfraFee + infrBalBeg
+            infrBal == sinfraFee + infrBalBeg
     ), "InfrafeeAcc Bal. expected: {} Got: {}".format(infrBal, infrBalBeg)
     currliqbal = GetMarketAcctBal(
         marketId=pytest.MrktID_Enacted,
@@ -217,7 +217,7 @@ async def test_UpdateNetParam_InfraFee(
         asset=pytest.AssetID_Enacted,
     )
     assert currliqbal == (
-        liqFeeAccBal + sliqFee
+            liqFeeAccBal + sliqFee
     ), "LiqfeeAcc Bal. expected: {} Got: {}".format(
         (liqFeeAccBal + sliqFee), currliqbal
     )
@@ -241,9 +241,10 @@ async def test_UpdateNetParam_InfraFee(
         valChange="0s",
     )
 
+
 @pytest.mark.asyncio
 async def test_UpdateNetParam_ScalingFactor(
-    rp_logger, CheckNetworkParam, UpdateNetworkParam
+        rp_logger, CheckNetworkParam, UpdateNetworkParam
 ):
     """
     Update of the Network Parameter ScalingFactors.
@@ -255,7 +256,7 @@ async def test_UpdateNetParam_ScalingFactor(
         voter=traders[1],
         keyChange="market.margin.scalingFactors",
         valChange='{"search_level": 1.5, "initial_margin": 1.7, '
-        '"collateral_release": 2}',
+                  '"collateral_release": 2}',
     )
     time.sleep(3)
     rp_logger.info("Step2. Check that network param has been updated")
@@ -268,7 +269,7 @@ async def test_UpdateNetParam_ScalingFactor(
         voter=traders[1],
         keyChange="market.margin.scalingFactors",
         valChange='{"search_level": 1.1, "initial_margin": 1.2, '
-        '"collateral_release": 1.4}',
+                  '"collateral_release": 1.4}',
     )
     CheckNetworkParam(
         "market.margin.scalingFactors",
@@ -278,7 +279,7 @@ async def test_UpdateNetParam_ScalingFactor(
 
 @pytest.mark.asyncio
 async def test_UpdateNetParam_TimeBasedParam(
-    rp_logger, CheckNetworkParam, UpdateNetworkParam
+        rp_logger, CheckNetworkParam, UpdateNetworkParam
 ):
     rp_logger.info("Step1. Submit proposal for the " "update of the Network Parameter")
     await UpdateNetworkParam(
@@ -317,7 +318,7 @@ async def test_UpdateNetParam_NoVote(rp_logger, CheckNetworkParam, UpdateNetwork
 
 @pytest.mark.asyncio
 async def test_UpdateNetParam_2Simultaneous(
-    rp_logger, CheckNetworkParam, UpdateNetworkParam, Vote_Proposal_Chain_Submission
+        rp_logger, CheckNetworkParam, UpdateNetworkParam, Vote_Proposal_Chain_Submission
 ):
     """
     Opens multiple proposals to update the same network param.
@@ -352,16 +353,16 @@ async def test_UpdateNetParam_2Simultaneous(
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/2823")
 @pytest.mark.asyncio
 async def test_UpdateMaxAuctionDuration(
-    UpdateNetworkParam,
-    EBusGetAllEvents,
-    Limit_Order_Submit,
-    Exception_NewMarket_Proposal,
-    NewMarket,
-    GetMarkPrice,
-    EBusCheckAuctionEnd,
-    CheckMarketData,
-    CheckNetworkParam,
-    grpc_stub_trd_data,
+        UpdateNetworkParam,
+        EBusGetAllEvents,
+        Limit_Order_Submit,
+        Exception_NewMarket_Proposal,
+        NewMarket,
+        GetMarkPrice,
+        EBusCheckAuctionEnd,
+        CheckMarketData,
+        CheckNetworkParam,
+        grpc_stub_trd_data,
 ):
     """
     Max Opening Auction duration network param is updated
@@ -404,7 +405,8 @@ async def test_UpdateMaxAuctionDuration(
 
     Exception_NewMarket_Proposal(
         trader=traders[0],
-        errMsg={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.product.future.maturity': ['must be a RFC3339 date']}},
+        errMsg={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.product.future.maturity': [
+            'must be a RFC3339 date']}},
         ref=conftest.stringRand(15),
         tickSize=1,
         closeTimeOffSec=500000,
@@ -439,8 +441,8 @@ async def test_UpdateMaxAuctionDuration(
         (x.auction.start, x.auction.end)
         for x in auct_evts
         if hasattr(x, "auction")
-        and x.auction.market_id == newMarketId
-        and x.auction.trigger == conftest.auctionTriggerDict.get("Opening")["Val"]
+           and x.auction.market_id == newMarketId
+           and x.auction.trigger == conftest.auctionTriggerDict.get("Opening")["Val"]
     ]
     assert int((auctList[0][1] - auctList[0][0]) / 1000000000) < 25
     CheckMarketData(marketId=newMarketId, state="Continuous")
@@ -448,10 +450,10 @@ async def test_UpdateMaxAuctionDuration(
 
 @pytest.mark.asyncio
 async def test_UpdateEpochDuration(
-    UpdateNetworkParam,
-    EBusGetAllEvents,
-    CheckNetworkParam,
-    grpc_stub_trd_data,
+        UpdateNetworkParam,
+        EBusGetAllEvents,
+        CheckNetworkParam,
+        grpc_stub_trd_data,
 ):
     """
     Epoc length network param is updated
@@ -469,11 +471,11 @@ async def test_UpdateEpochDuration(
 
     evtBusTypeList = [
         conftest.busEventTypeDict.get("EpochUpdate")["Val"],
-        conftest.busEventTypeDict.get("NetworkParam")["Val"]
+        # conftest.busEventTypeDict.get("NetworkParam")["Val"]
     ]
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
 
-    valChange="10s"
+    valChange = "10s"
     prop_id = await UpdateNetworkParam(
         proposer=traders[0],
         voter=traders[1],
@@ -498,8 +500,9 @@ async def test_UpdateEpochDuration(
             found_param_event = True
         if event.epoch_event.seq is not '':
             print(event.epoch_event)
-            assert event.epoch_event.end_time > event.epoch_event.start_time
-            assert event.epoch_event.expire_time <= event.epoch_event.end_time
+            if event.epoch_event.end_time >= 0:
+                assert event.epoch_event.end_time > event.epoch_event.start_time
+                assert event.epoch_event.expire_time <= event.epoch_event.end_time
 
     # Set back to standard 1m
     await UpdateNetworkParam(
@@ -512,48 +515,46 @@ async def test_UpdateEpochDuration(
     CheckNetworkParam("validators.epoch.length", "1m")
     return
 
-
-@pytest.mark.asyncio
-async def test_ExceptionUpdateEpochDuration(
-    UpdateNetworkParam,
-    EBusGetAllEvents,
-    CheckNetworkParam,
-    grpc_stub_trd_data,
-):
-    """
-    Epoc length network param is updated
-    Check on chain events
-    """
-
-    await UpdateNetworkParam(
-        proposer=traders[0],
-        voter=traders[1],
-        keyChange="validators.epoch.length",
-        valChange="1m",
-    )
-    time.sleep(20)
-
-    # epoch should be defaulting to 1m on zero-genesis.json
-    CheckNetworkParam('validators.epoch.length', '1m')
-
-    evtBusTypeList = [
-        conftest.busEventTypeDict.get("EpochUpdate")["Val"],
-        conftest.busEventTypeDict.get("NetworkParam")["Val"]
-    ]
-    ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
-
-    valChange="0"
-    prop_id = await UpdateNetworkParam(
-        proposer=traders[0],
-        voter=traders[1],
-        keyChange="validators.epoch.length",
-        valChange=valChange,
-    )
-
-    events = EBusGetAllEvents(ebus)
-
-    CheckNetworkParam("validators.epoch.length", "10s")
-
-
-
-
+#
+# @pytest.mark.asyncio
+# async def test_ExceptionUpdateEpochDuration(
+#         UpdateNetworkParam,
+#         EBusGetAllEvents,
+#         CheckNetworkParam,
+#         grpc_stub_trd_data,
+# ):
+#     """
+#     reset Epoc length network param back to 1m
+#     Check on chain events
+#     """
+#
+#     await UpdateNetworkParam(
+#         proposer=traders[0],
+#         voter=traders[1],
+#         keyChange="validators.epoch.length",
+#         valChange="1m",
+#     )
+#     time.sleep(10)
+#
+#     # epoch should be defaulting to 1m on zero-genesis.json
+#     CheckNetworkParam('validators.epoch.length', '1m')
+#
+#     evtBusTypeList = [
+#         conftest.busEventTypeDict.get("EpochUpdate")["Val"],
+#         # conftest.busEventTypeDict.get("NetworkParam")["Val"]
+#     ]
+#     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
+#
+#     valChange = "0"
+#     prop_id = await UpdateNetworkParam(
+#         proposer=traders[0],
+#         voter=traders[1],
+#         keyChange="validators.epoch.length",
+#         valChange=valChange,
+#     )
+#
+#     events = EBusGetAllEvents(ebus)
+#
+#     check = CheckNetworkParam("validators.epoch.length", "10s")
+#     return
+#

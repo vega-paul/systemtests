@@ -899,6 +899,7 @@ def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
                 exceptionHandler.get_status_metadata(e)
 
             else:
+                # print(f"Received std RPC error: code={e.code()} message={e.details()}")
                 raise e
         except Exception as e:
             raise e

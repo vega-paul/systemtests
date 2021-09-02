@@ -1,3 +1,5 @@
+import random
+
 import pytest
 import requests
 import json
@@ -10,9 +12,14 @@ import pytest_bdd
 
 nest_asyncio.apply()
 
-from CoreTesting import conftest
+from google.protobuf.empty_pb2 import Empty
 from web3 import Web3, HTTPProvider
-
+from google.protobuf.json_format import MessageToDict
+from proto.vega.commands import commands as cmd
+from CoreTesting import conftest, exceptionHandler
+from google.protobuf.json_format import MessageToJson
+import json
+import grpc
 
 w3 = Web3(HTTPProvider("http://localhost:1545"))
 
@@ -289,7 +296,7 @@ def mintToken():
             except:
                 pass
             time.sleep(2)
-        time.sleep(2)
+        # time.sleep(2)
         assert txn_receipt is not None
 
     return _mintToken
@@ -339,7 +346,7 @@ def stakeAssetToStakingBridge():
         stake_receipt_status = 0
         stake_receipt = None
         count = 0
-        while stake_receipt_status is 0 and (count < 5):
+        while stake_receipt_status == 0 and (count < 5):
             try:
                 count += 1
                 stake_receipt = w3.eth.getTransactionReceipt(txn_hash)
@@ -377,7 +384,7 @@ def removeStakeFromStakingBridge():
             {'from': eth_account})
         stake_receipt_status = 0
         count = 0
-        while stake_receipt_status is 0 and (count < 5):
+        while stake_receipt_status == 0 and (count < 5):
             try:
                 stake_receipt = w3.eth.getTransactionReceipt(txn_hash)
                 stake_receipt_status = stake_receipt.status
@@ -563,7 +570,7 @@ def transferStake():
         stake_receipt_status = 0
         count = 0
         stake_receipt = None
-        while stake_receipt_status is 0 and (count < 30):
+        while stake_receipt_status == 0 and (count < 30):
             try:
                 stake_receipt = w3.eth.getTransactionReceipt(txn_hash)
                 stake_receipt_status = stake_receipt.status
@@ -601,3 +608,103 @@ def fix_web3_instance():
 @pytest.fixture(scope="module")
 def w3():
     return Web3(HTTPProvider("http://localhost:1545"))
+
+
+@pytest.fixture(scope="module")
+def Delegate_Submission(wallet_sign_submit_txn_v2):
+    def _Delegate_Submission(node_id,
+                             trader,
+                             amount):
+        submission = cmd.DelegateSubmission(node_id=node_id, amount=amount)
+        req = {
+            'delegateSubmission': MessageToDict(submission, including_default_value_fields=True)
+        }
+        wallet_sign_submit_txn_v2(trader, req)
+
+    return _Delegate_Submission
+
+
+@pytest.fixture(scope='module')
+def get_node_details(grpc_stub_trd_data):
+    def _get_node_details(node=0):
+        try:
+            response = grpc_stub_trd_data.GetNodes(Empty())
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
+        assert response is not None
+        node_details = json.loads(MessageToJson(response, including_default_value_fields=True))['nodes'][node]
+        return node_details
+    return _get_node_details
+
+
+@pytest.fixture(scope='function')
+def context():
+    return {}
+
+
+@pytest.fixture()
+def random_token_amount(token_instance, w3):
+    dps = token_instance.functions.decimals().call()
+    tokens = random.getrandbits(20)
+    return tokens
+
+
+@pytest.fixture()
+def event_stream(context):
+    return context.get('ebus_evnts')
+
+
+@pytest.fixture()
+def bridge_instance(context):
+    return context.get('web3_instances')['bridge'][0]
+
+
+@pytest.fixture()
+def token_instance(context):
+    return context.get('web3_instances')['token'][0]
+
+
+@pytest.fixture()
+def bridge_checksum(context):
+    return context.get('web3_instances')['bridge'][1]
+
+
+@pytest.fixture()
+def token_checksum(context):
+    return context.get('web3_instances')['token'][1]
+
+
+@pytest.fixture()
+def w3(context):
+    return context.get('web3_instances')['w3']
+
+
+@pytest.fixture()
+def the_wallet_public_key(context):
+    return context.get('wallet_public_key')
+
+
+@pytest.fixture()
+def staked_amount(context):
+    return context.get('staked_amount')
+
+
+@pytest.fixture()
+def eth_beginning_balance(context):
+    return context.get('eth_beginning_balance')
+
+
+@pytest.fixture()
+def to_eth_account(context):
+    return context.get("to_eth_account")
+
+
+@pytest.fixture()
+def from_eth_account(context):
+    return context.get("from_eth_account")
+
