@@ -300,7 +300,7 @@ async def test_Withdraw_Enacted_BuiltIn_Asset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=200
     )
     rp_logger.info("Step2. Withdraw 100 for the Enacted Asset - GTK")
-    WithdrawAsset(trader=ruser, assetId=pytest.AssetID_Enacted, amount=100)
+    WithdrawAsset(trader=ruser, assetId=pytest.AssetID_Enacted, amount="100")
     rp_logger.info("Step2. Check asset balance = 100")
     accbal = int(GetPartyAccountBal(ruser, "General", pytest.AssetID_Enacted))
     i = 0
