@@ -66,7 +66,7 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_txn
         req = {
             "orderSubmission": {
                 "marketId": market,
-                "price": price,
+                "price": str(price),
                 "size": size,
                 "side": conftest.sideDict.get(side)["Val"],
                 "timeInForce": conftest.tifDict.get(tforce)["Val"],
@@ -239,7 +239,7 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
         request.submission.side = conftest.sideDict.get(side)["Val"]
         request.submission.size = size
         try:
-            request.submission.price = price
+            request.submission.price = str(price)
         except ValueError as e:
             return str(e)
         if expireInSecs:
@@ -323,7 +323,7 @@ def Amend_Order_Request(grpc_stub_trd, grpc_stub_trd_data, AddSubVegaTime):
 
         if price:
             try:
-                amendment.price.value = price
+                amendment.price.value = str(price)
             except ValueError as e:
                 return str(e)
         if sizeDelta:
@@ -513,7 +513,7 @@ def CheckOrderOnStream(
                                     % ordStream.orders[i].id
                                 )
                             if price:
-                                assert ordStream.orders[i].price == price, (
+                                assert ordStream.orders[i].price == str(price), (
                                     "Order Price mismatch for order: %s"
                                     % ordStream.orders[i].id
                                 )
@@ -641,7 +641,7 @@ def OrderStreamCheck():
             if conftest.walletsPubKeys[trader] != order.party_id:
                 return False
         if price:
-            if price != order.price:
+            if str(price) != order.price:
                 return False
         if size:
             if size != order.size:
@@ -659,7 +659,7 @@ def OrderStreamCheck():
             if conftest.statusDict.get(status)["Val"] != order.status:
                 return False
         if price:
-            if price != order.price:
+            if str(price) != order.price:
                 return False
         if expiresAt:
             if expiresAt != order.expires_at:
@@ -862,7 +862,10 @@ def VegaOrder():
             vo.side = conftest.sideDict.get(side)["Val"]
         vo.market_id = marketId
         vo.size = size
-        vo.price = price
+        if price:
+            vo.price = str(price)
+        else:
+            vo.price = price
         # print(vo)
         return vo
 
@@ -933,7 +936,7 @@ def LiqProvisionSubmission(grpc_stub_trd, wallet_sign_submit_txn_v2):
         if fee:
             req.submission.fee = fee
         if commitAmt:
-            req.submission.commitment_amount = commitAmt
+            req.submission.commitment_amount = str(commitAmt)
         response = prepare_liquidity_provision(grpc_stub_trd, req)
         jsons = to_json(response)
         assert jsons["blob"] != ""

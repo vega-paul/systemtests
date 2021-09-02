@@ -25,16 +25,16 @@ def CheckSubMarginLevels():
         for lev in marglevs:
             margin = marglevs[lev]
             if 'initMargin' in lev:
-                if int(margin) == initMargin:
+                if int(margin) == int(initMargin):
                     initm = True
             if 'maintenanceMargin' in lev:
-                if int(margin) == maintMargin:
+                if int(margin) == int(maintMargin):
                     maintm = True
             if 'searchLevel' in lev:
-                if int(margin) == searchLev:
+                if int(margin) == int(searchLev):
                     srchlev = True
             if 'collateralReleaseLevel' in lev:
-                if int(margin) == collRelLev:
+                if int(margin) == int(collRelLev):
                     collev = True
         if initm and maintm and srchlev and collev:
             return True
@@ -81,7 +81,7 @@ def AssertMarkPrice(grpc_stub_trd_data):
             checked = False
             for i in range(0, len(jsons["marketsData"])):
                 if jsons["marketsData"][i]["market"] == marketId:
-                    assert jsons["marketsData"][i]["markPrice"] == new_price
+                    assert jsons["marketsData"][i]["markPrice"] == str(new_price)
                     checked = True
             assert checked, "Mark Price set to: {}, Expected: {}".format(
                 jsons["marketsData"][i]["markPrice"], new_price
@@ -162,7 +162,7 @@ def CheckTradeByOrderId(grpc_stub_trd_data):
         if seller:
             assert jsons["trades"][0]["seller"] == conftest.walletsPubKeys[seller]
         if price:
-            assert jsons["trades"][0]["price"] == price
+            assert jsons["trades"][0]["price"] == str(price)
         if size:
             assert jsons["trades"][0]["size"] == size
         return True
@@ -191,7 +191,7 @@ def TradeStreamCheck():
         if seller:
             assert conftest.walletsPubKeys[seller] == trade.seller
         if price:
-            assert price == trade.price
+            assert str(price) == trade.price
         if size:
             assert size == trade.size
         if bmkrFee:
@@ -304,7 +304,7 @@ def CheckFeesForTrade(grpc_stub_trd_data):
         if seller:
             assert jsons["trades"][0]["seller"] == conftest.walletsPubKeys[seller]
         if price:
-            assert jsons["trades"][0]["price"] == price
+            assert jsons["trades"][0]["price"] == str(price)
         if size:
             assert jsons["trades"][0]["size"] == size
         return True
@@ -323,7 +323,7 @@ def AssertLastTrade(grpc_stub_trd_data):
         if marketId:
             assert jsons["trade"]["marketId"] == marketId
         if price:
-            assert jsons["trade"]["price"] == price
+            assert jsons["trade"]["price"] == str(price)
         if buyer:
             if buyer in conftest.walletsPubKeys:
                 assert jsons["trade"]["buyer"] == conftest.walletsPubKeys[buyer]
@@ -1252,7 +1252,7 @@ def CalcAssertTargetStakeForMarket(
         ts = math.ceil(
             max(rfdict.get("short"), rfdict.get("long"))
             * int(scalFactVal[0])
-            * mdDict.get("mark_price")
+            * int(mdDict.get("mark_price"))
             * mdDict.get("open_interest")
         )
         if validate:
