@@ -78,10 +78,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     for sh in pytest.stake_holders:
         conftest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
 
-    LOGGER.info('Deposit Asset for each trader')
-    DepositAsset(tDict=tradersDict, assetId="VOTE", amount=1000)
     # ENACTED Asset
-
     LOGGER.info('Create and Enact Asset using VEGA staked wallets')
     pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
 
@@ -105,10 +102,10 @@ async def setup_BuiltIn_Asset_Market_Proposal(
 
     LOGGER.info('Deposit Asset balance for staked wallets')
     DepositAsset(
-        partyId=pytest.stake_holder_keys[pytest.stake_holders[0]], pubKey=pytest.stake_holders[0], assetId=pytest.AssetID_Enacted, amount=90000000
+        partyId=pytest.stake_holders[0], pubKey=pytest.stake_holder_keys[pytest.stake_holders[0]], assetId=pytest.AssetID_Enacted, amount=90000000
     )
     DepositAsset(
-        partyId=pytest.stake_holder_keys[pytest.stake_holders[1]], pubKey=pytest.stake_holders[1], assetId=pytest.AssetID_Enacted, amount=90000000
+        partyId=pytest.stake_holders[1], pubKey=pytest.stake_holder_keys[pytest.stake_holders[1]], assetId=pytest.AssetID_Enacted, amount=90000000
     )
 
     LOGGER.info('Create and enact market using VEGA staked accounts')
@@ -140,7 +137,6 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
     yield
     assert GetActiveNetworkOrder() is None
-
 
 
 def test_Markets(rp_logger, grpc_stub_trd_data):
@@ -1523,8 +1519,8 @@ async def test_OpenAuction_Trade(
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
     marketId = await NewMarket(
-        proposer=traders[1],
-        voter=traders[2],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         enactTimeOffset=30,
         state="Passed",
         assetId=pytest.AssetID_Enacted,
@@ -1818,14 +1814,14 @@ async def test_LiqProviderSubmission(
     #     grpc_stub_trd_data, evtBusTypeList, tmout=40)
 
     liqProvDict = dict()
-    liqProvDict["provider"] = ruser
+    liqProvDict["provider"] = pytest.stake_holders[0]
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [7, "midPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [5, "midPrice", 5]]
     newMarketId = await NewMarket(
-        proposer=ruser,
-        voter=traders[2],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         assetId=pytest.AssetID_Enacted,
         sgm=20.0,
         enactTimeOffset=20,

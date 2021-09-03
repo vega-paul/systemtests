@@ -8,6 +8,9 @@ from CoreTesting import conftest
 
 from proto.data_node.api import trading_data as trd
 
+import logging
+
+LOGGER = logging.getLogger(__name__)
 
 @pytest.fixture(scope="module")
 def accounts_subscribe_req(grpc_stub_trd_data):
@@ -181,6 +184,7 @@ def GetPartyAccountBal(grpc_stub_trd_data, data_grpc_channel):
             request = trd.PartyAccountsRequest(party_id=conftest.walletsPubKeys[trader])
             request.type = conftest.accTypeDict.get("Unspecified")["Val"]
             response = grpc_stub_trd_data.PartyAccounts(request)
+            # LOGGER.info("Party %s account balance %s" % (trader, response))
             if response:
                 print(response)
                 jsons = json.loads(

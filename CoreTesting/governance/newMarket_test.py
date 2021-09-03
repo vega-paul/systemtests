@@ -28,6 +28,9 @@ def pytest_configure():
     pytest.ProposalID_Rejected = (None,)
     pytest.AssetID_Enacted = None
 
+import logging
+
+LOGGER = logging.getLogger(__name__)
 
 voters = set()
 global testpropMarkets

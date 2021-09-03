@@ -35,7 +35,8 @@ class FaucetClient(object):
         req = {"party": pubKey, "asset": asset, "amount": amount}
         url = "{}/api/v1/mint".format(self.url)
         r = self._httpsession.post(url, json=req)
-        # if r.status_code != 200:
+        if r.status_code != 200:
+            LOGGER.info("Mint u=%s r=%s s=%s rt=%s" % (url, req, r.status_code, r.text))
         #     return
             # assert False, \
             #    "Unable to deposit asset: " \
@@ -92,9 +93,17 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
         if tDict:
             for trdr, pkey in tDict.items():
                 LOGGER.info('Minting party=%s' % pkey)
-                response = FaucetClient().mint(
-                    pubKey=pkey, asset=assetId, amount=amount
-                )
+
+                start_minting = time.time()
+                while time.time() - start_minting < conftest.max_wait:
+                    response = FaucetClient().mint(
+                        pubKey=pkey, asset=assetId, amount=amount
+                    )
+                    if response.status_code == 200:
+                        break
+                    else:
+                        time.sleep(2)
+
                 if str(response.text).rstrip("\n") != '{"success":true}':
                     assert False, f"Unable to deposit to faucet: {pkey}"
                 conftest.walletsPubKeys[trdr] = pkey
@@ -103,9 +112,9 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
                     executor.submit(GetPartyAccountBal, trader, "General", assetId)
         else:
             while time.time() - start < conftest.max_wait:
-                LOGGER.info('Minting party=%s' % partyId)
+                LOGGER.info('Minting party=%s' % pubKey)
                 response = FaucetClient().mint(
-                    pubKey=partyId, asset=assetId, amount=amount
+                    pubKey=pubKey, asset=assetId, amount=amount
                 )
                 # print(response.text)
                 if amount <= 0:
@@ -130,7 +139,7 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
                                     f"Expected: {amount}"
                                 )
                             time.sleep(2)
-                            LOGGER.info("Party %s balance %s" % pubkey, accBal)
+                            LOGGER.info("Party %s balance %s" % pubKey, accBal)
                         break
                     else:
                         assert False, f"Deposit asset: {assetId} failed {str(response.text)}"

@@ -26,9 +26,27 @@ from concurrent.futures import ThreadPoolExecutor
 
 _executor = ThreadPoolExecutor(20)
 
+
 import logging
 
 LOGGER = logging.getLogger(__name__)
+LOGGER.info('Entered module: %s' % __name__)
+
+
+def logger(fn):
+    from functools import wraps
+    import inspect
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        log = logging.getLogger(fn.__name__)
+        log.info('About to run %s' % fn.__name__)
+
+        out = fn(*args, **kwargs)
+
+        log.info('Done running %s' % fn.__name__)
+        # Return the return value
+        return out
+    return wrapper
 
 
 @pytest.fixture(scope="module")
@@ -62,6 +80,7 @@ def NewMarket(
         maturity=None,
         liqProv=None,
     ):
+        LOGGER.info("Proposer %s proposing new market" % proposer)
         if liqProv is None:
             assert False, "LP must be submitted with proposal"
         evtBusTypeList = [

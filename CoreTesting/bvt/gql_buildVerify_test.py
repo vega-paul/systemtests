@@ -28,13 +28,21 @@ async def setup_AccountsMarketAsset(
     for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         tradersDict[trader] = pubKey
-    DepositAsset(tDict=tradersDict, assetId="VOTE", amount=100)
-    pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
+
+    # add stakeholders to global vars
+    for sh in pytest.stake_holders:
+        conftest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
+
+    # DepositAsset(tDict=tradersDict, assetId="VOTE", amount=100)
+    pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0],
+                                            pytest.stake_holders[1])
     for trader in traders:
         if trader not in tradersDict:
             pubKey = wallet_create_auth(trader, conftest.good_pass)
             tradersDict[trader] = pubKey
-    DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=50000000)
+    DepositAsset(tDict=tradersDict,
+                 assetId=pytest.AssetID_Enacted,
+                 amount=50000000)
 
 
 def test_Assets():
@@ -108,19 +116,28 @@ async def test_NewMarketProposeWithLP(
         assetId=pytest.AssetID_Enacted,
         amount=2000000,
     )
-    DepositAsset(
-        partyId=ref, pubKey=conftest.walletsPubKeys[ref], assetId="VOTE", amount=100
-    )
+    # DepositAsset(
+    #     partyId=ref, pubKey=conftest.walletsPubKeys[ref], assetId="VOTE", amount=100
+    # )
     buys = {"ref": "BestBid", "prop": "2", "off": "-50"}
     sells = {"ref": "BestAsk", "prop": "5", "off": "50"}
     prepare_submit_new_market_proposal(
-        ref, pubKey, pytest.AssetID_Enacted, 150000, 0.001, sells, buys
+        ref,
+        pytest.stake_holder_keys[pytest.stake_holders[0]],
+        pytest.AssetID_Enacted,
+        150000,
+        0.001,
+        sells,
+        buys
     )
     time.sleep(3)
     r = get_proposal_by_ref(ref)
     assert r.json()["data"]["proposal"]["state"] == "Open"
     pid = r.json()["data"]["proposal"]["id"]
-    prepare_submit_vote(ref, "Yes", pubKey, pid)
+    prepare_submit_vote(ref,
+                        "Yes",
+                        pytest.stake_holder_keys[pytest.stake_holders[0]],
+                        pid)
     subscribe_proposals()
     time.sleep(3)
     r = get_proposal_by_ref(ref)
