@@ -8,20 +8,9 @@ from web3 import Web3, HTTPProvider
 from pytest_bdd import given, when, then, scenario, scenarios
 from CoreTesting import conftest, exceptionHandler
 
-
 scenarios("../features/contracts.feature")
 
 
-
-# @pytest.fixture()
-# def eth_account(w3, account=0):
-#     accounts = w3.eth.get_accounts()
-#     return accounts[account]
-
-
-@pytest.fixture()
-def all_eth_accounts(w3):
-    return w3.eth.get_accounts()
 
 
 # @pytest.mark.stakebdd
@@ -30,7 +19,7 @@ def test_stake_tokens():
     pass
 
 
-# @pytest.mark.stakebdd
+@pytest.mark.stakebdd
 @scenario("../features/contracts.feature", "Transfer Stake Token and confirm balances and events")
 def test_transfer_stake_tokens():
     pass
@@ -42,7 +31,7 @@ def test_transfer_unstake_tokens():
     pass
 
 
-@pytest.mark.stakebdd
+# @pytest.mark.stakebdd
 @scenario("../features/contracts.feature", "Delegate and Undelegate stake to a valid party on valid node")
 def test_stake_nominate():
     pass
@@ -53,7 +42,7 @@ def test_create_instances(fix_web3_instance, context):
     w3 = Web3(HTTPProvider("http://localhost:1545"))
     web3_instances = {
         'w3': w3,
-        'token': fix_web3_instance(w3, 'tVOTE', 'Base_Faucet_Token_ABI'),
+        'token': fix_web3_instance(w3, 'VEGA', 'Base_Faucet_Token_ABI'),
         'bridge': fix_web3_instance(w3, 'staking_bridge', 'Vega_Staking_Bridge_ABI')
     }
     context['web3_instances'] = web3_instances
@@ -71,9 +60,9 @@ def test_prepare_users_wallets(wallet_create_auth, context):
 
 
 @given("establish eth accounts for test")
-def test_establish_eth_accounts(all_eth_accounts, context):
-    from_eth_account = all_eth_accounts[0]
-    to_eth_account = all_eth_accounts[1]
+def test_establish_eth_accounts(fix_all_eth_accounts, context):
+    from_eth_account = fix_all_eth_accounts[0]
+    to_eth_account = fix_all_eth_accounts[1]
     context['from_eth_account'] = from_eth_account
     context['to_eth_account'] = to_eth_account
     return
@@ -100,9 +89,14 @@ async def test_vega_event_stream_trf(grpc_stub_trd_data, context):
 
 
 @given("Stake balance exists on staking contract")
-def test_check_stake_balance_for_trf(stakingBridgeBalance, bridge_instance, from_eth_account,
+async def test_check_stake_balance_for_trf(approveTransaction, stakingBridgeBalance, token_instance, bridge_checksum,
+                                     bridge_instance, from_eth_account,
                                      the_wallet_public_key, context, stakeAssetToStakingBridge,
                                      random_token_amount):
+    response = await approveTransaction(token_instance, bridge_checksum,
+                                        random_token_amount, from_eth_account)
+    assert response.status == 1
+
     stake_receipt, txn_hash = stakeAssetToStakingBridge(bridge_instance,
                                                         random_token_amount,
                                                         the_wallet_public_key,
@@ -129,7 +123,8 @@ async def test_mint_eth_token_if_zero(w3, random_token_amount, token_instance, g
 
 @given("we get the eth account balance")
 async def test_get_eth_balance(getTokenWalletBalance, token_instance, from_eth_account):
-    return await getTokenWalletBalance(token_instance, from_eth_account)
+    bal = await getTokenWalletBalance(token_instance, from_eth_account)
+    return bal
 
 
 @given("we get the current staked balance")
@@ -147,7 +142,7 @@ def test_get_eth_current_staked_balance(stakingBridgeBalance, bridge_instance, f
 
 
 @given("we use the bridge contract to approve the deposit of the new eth token balance")
-async def test_approve(context, token_instance, w3, bridge_checksum, approveTransaction, eth_beginning_balance,
+async def test_approve(context, token_instance, bridge_checksum, approveTransaction, eth_beginning_balance,
                        from_eth_account):
     stake_amount = eth_beginning_balance
     context["staked_amount"] = stake_amount
@@ -312,16 +307,16 @@ async def test_setup_stake_for_unstaking(approveTransaction,
 
 @when("we unstake the tokens")
 def test_withdraw_stake_from_bridge(approveTransaction,
-                                          stakeAssetToStakingBridge,
-                                          mintToken,
-                                          context, grpc_stub_trd_data,
-                                          removeStakeFromStakingBridge,
-                                          bridge_instance,
-                                          token_instance,
-                                          bridge_checksum,
-                                          the_wallet_public_key,
-                                          from_eth_account,
-                                          random_token_amount):
+                                    stakeAssetToStakingBridge,
+                                    mintToken,
+                                    context, grpc_stub_trd_data,
+                                    removeStakeFromStakingBridge,
+                                    bridge_instance,
+                                    token_instance,
+                                    bridge_checksum,
+                                    the_wallet_public_key,
+                                    from_eth_account,
+                                    random_token_amount):
     staked_tokens = context["staked_amount"]
     stake_receipt, txn_hash = removeStakeFromStakingBridge(bridge_instance,
                                                            staked_tokens,
@@ -333,11 +328,11 @@ def test_withdraw_stake_from_bridge(approveTransaction,
 
 
 @then("when we transfer the stake to another ethereum account")
-def test_stake_transfer(bridge_instance, transferStake, the_wallet_public_key, all_eth_accounts, staked_amount,
+def test_stake_transfer(bridge_instance, transferStake, the_wallet_public_key, fix_all_eth_accounts, staked_amount,
                         from_eth_account,
                         to_eth_account,
                         context):
-    context["to_eth_account"] = all_eth_accounts
+    context["to_eth_account"] = fix_all_eth_accounts
     stake_receipt, txn_hash = transferStake(bridge_instance,
                                             staked_amount,
                                             the_wallet_public_key,

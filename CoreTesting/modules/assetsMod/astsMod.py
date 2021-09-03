@@ -16,6 +16,10 @@ from google.protobuf.json_format import MessageToDict
 
 import random
 
+import logging
+
+LOGGER = logging.getLogger(__name__)
+
 
 class FaucetClient(object):
     def __init__(self):
@@ -83,9 +87,11 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
         amount=None,
         invalidDeposit=None,
     ):
+
         start = time.time()
         if tDict:
             for trdr, pkey in tDict.items():
+                LOGGER.info('Minting party=%s' % pkey)
                 response = FaucetClient().mint(
                     pubKey=pkey, asset=assetId, amount=amount
                 )
@@ -97,8 +103,9 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
                     executor.submit(GetPartyAccountBal, trader, "General", assetId)
         else:
             while time.time() - start < conftest.max_wait:
+                LOGGER.info('Minting party=%s' % partyId)
                 response = FaucetClient().mint(
-                    pubKey=pubKey, asset=assetId, amount=amount
+                    pubKey=partyId, asset=assetId, amount=amount
                 )
                 # print(response.text)
                 if amount <= 0:
@@ -113,6 +120,7 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
                         accBal = GetPartyAccountBal(partyId, "General", assetId)
                         while accBal != amount:
                             accBal = GetPartyAccountBal(partyId, "General", assetId)
+                            print(i, accBal)
                             if int(accBal) >= int(amount):
                                 break
                             i += 1
@@ -122,6 +130,7 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
                                     f"Expected: {amount}"
                                 )
                             time.sleep(2)
+                            LOGGER.info("Party %s balance %s" % pubkey, accBal)
                         break
                     else:
                         assert False, f"Deposit asset: {assetId} failed {str(response.text)}"

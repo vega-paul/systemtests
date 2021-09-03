@@ -9,6 +9,7 @@ import nest_asyncio
 import asyncio
 import eth_abi
 import pytest_bdd
+from web3 import exceptions
 
 nest_asyncio.apply()
 
@@ -22,15 +23,6 @@ import json
 import grpc
 
 w3 = Web3(HTTPProvider("http://localhost:1545"))
-
-
-def web3_instance(contract_address, contract_abi):
-    client = ContractsClient(conftest.ENVS[conftest.ENV]["smartcontracts"])
-    _address = client.getAddresses(contract=contract_address)
-    _abi = client.getContractABI(contract=contract_abi)
-    _address_checksum = Web3.toChecksumAddress(_address)
-    instance = w3.eth.contract(_address_checksum, abi=_abi)
-    return instance, _address_checksum
 
 
 class ContractsClient(object):
@@ -59,11 +51,10 @@ class ContractsClient(object):
         data = json.load(f)
         return data
 
-        # all_eth_accounts = w3.eth.get_accounts()
-
 
 @pytest.fixture(scope="module")
-def ERC20Deposit(mintToken, approveTransaction, depositAssetToWallet, getTokenWalletBalance, getVegaAssetId):
+def ERC20Deposit(fix_web3_instance, mintToken, approveTransaction, depositAssetToWallet, getTokenWalletBalance,
+                 getVegaAssetId):
     @pytest.mark.asyncio
     async def _ERC20Deposit(
             w3,
@@ -72,8 +63,8 @@ def ERC20Deposit(mintToken, approveTransaction, depositAssetToWallet, getTokenWa
             wallet_public_key,
             eth_account
     ):
-        token_instance, token_address_checksum = web3_instance(token_contract[0], token_contract[1])
-        bridge_instance, bridge_contract_address = web3_instance(bridge_contract[0], bridge_contract[1])
+        token_instance, token_address_checksum = fix_web3_instance(token_contract[0], token_contract[1])
+        bridge_instance, bridge_contract_address = fix_web3_instance(bridge_contract[0], bridge_contract[1])
 
         asset_id = getVegaAssetId(bridge_instance, token_address_checksum)
 
@@ -110,132 +101,24 @@ def ERC20Deposit(mintToken, approveTransaction, depositAssetToWallet, getTokenWa
     return _ERC20Deposit
 
 
-# @pytest.fixture(scope="module")
-# def ERC20TransferStake(mintToken, approveTransaction, stakingBridgeBalance, getTokenWalletBalance,
-#                        ERC20Stake, transferStake):
-#     @pytest.mark.asyncio
-#     async def _ERC20TransferStake(
-#             bridge_contract,
-#             token_contract,
-#             from_eth_address,
-#             to_eth_address,
-#             wallet_public_key,
-#             w3=Web3(HTTPProvider("http://localhost:1545"))):
-#         bridge_instance, bridge_contract_address = web3_instance(bridge_contract[0], bridge_contract[1])
-#         token_instance, token_address_checksum = web3_instance(token_contract[0], token_contract[1])
-#
-#         eth_accounts = w3.eth.get_accounts()
-#
-#         check_stakingBridge_from_balance = stakingBridgeBalance(bridge_instance, from_eth_address,
-#                                                                 vega_pub_key=wallet_public_key)
-#
-#         if check_stakingBridge_from_balance == 0:
-#             staked_logs = await ERC20Stake(bridge_contract,
-#                                            token_contract,
-#                                            wallet_public_key,
-#                                            from_eth_address)
-#
-#         from_bridge_acccount_balance_pre_transfer = stakingBridgeBalance(bridge_instance, from_eth_address,
-#                                                                          vega_pub_key=wallet_public_key)
-#         assert from_bridge_acccount_balance_pre_transfer > 0, "We had to stake some tokens to transfer but the staking balance is still zero"
-#
-#         # approveTransaction(token_instance, bridge_contract_address, amount_to_stake, eth_accounts)
-#
-#         to_bridge_account_balance_pre_transfer = stakingBridgeBalance(bridge_instance, to_eth_address,
-#                                                                       vega_pub_key=wallet_public_key)
-#
-#         stake_receipt, txn_hash = transferStake(bridge_instance,
-#                                                 from_bridge_acccount_balance_pre_transfer,
-#                                                 wallet_public_key,
-#                                                 from_eth_address,
-#                                                 to_eth_address)
-#
-#         from_bridge_account_post_balance = stakingBridgeBalance(bridge_instance, from_eth_address,
-#                                                                 vega_pub_key=wallet_public_key)
-#
-#         to_bridge_account_post_balance = stakingBridgeBalance(bridge_instance, to_eth_address,
-#                                                               vega_pub_key=wallet_public_key)
-#
-#         assert from_bridge_acccount_balance_pre_transfer > from_bridge_account_post_balance, "source balance not reduced after transfer"
-#         assert to_bridge_account_post_balance > to_bridge_account_balance_pre_transfer, "target balance not increased after transfer"
-#
-#         logs = bridge_instance.events.Stake_Transferred().processReceipt(stake_receipt)
-#         logs_args = logs[0].get("args")
-#         log_dict = dict(logs_args)
-#         log_dict['txn_hash'] = bytearray(txn_hash).hex()
-#         log_dict["vega_public_key"] = bytearray(log_dict["vega_public_key"]).hex()
-#
-#         return log_dict
-#
-#     return _ERC20TransferStake
-
-#
-# @pytest.fixture(scope="module")
-# def ERC20Stake(mintToken, getVegaAssetId, approveTransaction, stakingBridgeBalance, getTokenWalletBalance,
-#                stakeAssetToStakingBridge):
-#     @pytest.mark.asyncio
-#     async def _ERC20Stake(
-#             bridge_contract,
-#             token_contract,
-#             wallet_public_key,
-#             target_account):
-#         bridge_instance, bridge_contract_address = web3_instance(bridge_contract[0], bridge_contract[1])
-#         token_instance, token_address_checksum = web3_instance(token_contract[0], token_contract[1])
-#
-#         # asset_id = getVegaAssetId(bridge_instance, token_address_checksum)
-#         # eth_accounts = w3.eth.get_accounts()
-#
-#         # Get balance of account [0] wallet created by ganache
-#         old_staking_balance = await getTokenWalletBalance(token_instance, target_account)
-#         mintToken(token_instance, target_account)
-#
-#         amount_to_stake = await getTokenWalletBalance(token_instance, target_account)
-#         assert amount_to_stake > 0, "Pre Stake Minting did not provide a positive wallet balance"
-#
-#         approveTransaction(token_instance, bridge_contract_address, amount_to_stake, target_account)
-#
-#         prestake_stakingBridge_balance = stakingBridgeBalance(bridge_instance, target_account,
-#                                                               vega_pub_key=wallet_public_key)
-#
-#         stake_receipt, txn_hash = stakeAssetToStakingBridge(bridge_instance,
-#                                                             amount_to_stake,
-#                                                             wallet_public_key,
-#                                                             target_account)
-#
-#         final_wallet_token_balance = await getTokenWalletBalance(token_instance, target_account)
-#         assert final_wallet_token_balance == 0, "Staking token did not reduce balance to zero"
-#
-#         poststake_bridge_balance = stakingBridgeBalance(bridge_instance, target_account,
-#                                                         vega_pub_key=wallet_public_key)
-#         assert poststake_bridge_balance == prestake_stakingBridge_balance + amount_to_stake, "Bridge balance mismatch"
-#
-#         logs = bridge_instance.events.Stake_Deposited().processReceipt(stake_receipt)
-#         logs_args = logs[0].get("args")
-#         log_dict = dict(logs_args)
-#         log_dict['txn_hash'] = bytearray(txn_hash).hex()
-#         log_dict["vega_public_key"] = bytearray(log_dict["vega_public_key"]).hex()
-#
-#         return log_dict, amount_to_stake
-#
-#     return _ERC20Stake
-
-
 @pytest.fixture(scope="module")
-def ERC20Withdrawal(approveTransaction,
+def ERC20Withdrawal(fix_web3_instance,
+                    approveTransaction,
                     withdrawAssetToBridge,
                     getTokenWalletBalance,
-                    getVegaAssetId):
+                    getVegaAssetId
+                    ):
     @pytest.mark.asyncio
     async def _ERC20Withdrawal(
             bridge_contract,
             token_contract,
             wallet_public_key,
             response_ERC20_vega,
-            eth_account,
-            w3
+            eth_account
+
     ):
-        token_instance, token_address_checksum = web3_instance(token_contract[0], token_contract[1])
-        bridge_instance, bridge_contract_address = web3_instance(bridge_contract[0], bridge_contract[1])
+        token_instance, token_address_checksum = fix_web3_instance(token_contract[0], token_contract[1])
+        bridge_instance, bridge_contract_address = fix_web3_instance(bridge_contract[0], bridge_contract[1])
 
         asset_id = getVegaAssetId(bridge_instance, token_address_checksum)
 
@@ -308,8 +191,12 @@ def approveTransaction():
 
         w3 = Web3(HTTPProvider("http://localhost:1545"))
 
-        approve_hash = token_instance.functions.approve(bridge_contract_address, new_balance).transact(
-            {'from': target_account})
+        try:
+            approve_hash = token_instance.functions.approve(bridge_contract_address, new_balance).transact(
+                {'from': target_account})
+        except exceptions.SolidityError as error:
+            print(error)
+
         approve_receipt = None
         count = 0
         while approve_receipt is None and (count < 5):
@@ -338,15 +225,18 @@ def stakeAssetToStakingBridge():
             emit Stake_Deposited(msg.sender, amount, vega_public_key);
           }
         """
-        txn_hash = bridge_instance.functions.stake(staking_amt, wallet_public_key).transact(
-            {'from': target_account})
+        try:
+            txn_hash = bridge_instance.functions.stake(staking_amt, wallet_public_key).transact(
+                {'from': target_account})
+        except exceptions.SolidityError as error:
+            print(error)
 
         w3 = Web3(HTTPProvider("http://localhost:1545"))
 
         stake_receipt_status = 0
         stake_receipt = None
         count = 0
-        while stake_receipt_status == 0 and (count < 5):
+        while stake_receipt_status == 0 and (count < 10):
             try:
                 count += 1
                 stake_receipt = w3.eth.getTransactionReceipt(txn_hash)
@@ -639,6 +529,7 @@ def get_node_details(grpc_stub_trd_data):
         assert response is not None
         node_details = json.loads(MessageToJson(response, including_default_value_fields=True))['nodes'][node]
         return node_details
+
     return _get_node_details
 
 
@@ -679,9 +570,9 @@ def token_checksum(context):
     return context.get('web3_instances')['token'][1]
 
 
-@pytest.fixture()
-def w3(context):
-    return context.get('web3_instances')['w3']
+# @pytest.fixture()
+# def w3(context):
+#     return context.get('web3_instances')['w3']
 
 
 @pytest.fixture()
@@ -708,3 +599,7 @@ def to_eth_account(context):
 def from_eth_account(context):
     return context.get("from_eth_account")
 
+
+@pytest.fixture(scope='module')
+def fix_all_eth_accounts(w3):
+    return w3.eth.get_accounts()
