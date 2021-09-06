@@ -12,8 +12,7 @@ scenarios("../features/contracts.feature")
 
 
 
-
-# @pytest.mark.stakebdd
+@pytest.mark.stakebdd
 @scenario("../features/contracts.feature", "Stake ERC20 Token and confirm balances and events")
 def test_stake_tokens():
     pass
@@ -25,13 +24,13 @@ def test_transfer_stake_tokens():
     pass
 
 
-# @pytest.mark.stakebdd
+@pytest.mark.stakebdd
 @scenario("../features/contracts.feature", "Unstake Tokens and confirm balances and events")
 def test_transfer_unstake_tokens():
     pass
 
 
-# @pytest.mark.stakebdd
+@pytest.mark.stakebdd
 @scenario("../features/contracts.feature", "Delegate and Undelegate stake to a valid party on valid node")
 def test_stake_nominate():
     pass
@@ -92,12 +91,14 @@ async def test_check_stake_balance_for_trf(approveTransaction, stakingBridgeBala
                                      the_wallet_public_key, context, stakeAssetToStakingBridge,
                                      random_token_amount):
 
-    response = await approveTransaction(token_instance, bridge_checksum,
-                                        random_token_amount, from_eth_account)
-    assert response.status == 1
+    staked_tokens = random_token_amount(token_instance)
+    context["staked_tokens"] = staked_tokens
+    approve_receipt = await approveTransaction(token_instance, bridge_checksum,
+                                        staked_tokens, from_eth_account)
+    assert approve_receipt.status == 1
 
     stake_receipt, txn_hash = stakeAssetToStakingBridge(bridge_instance,
-                                                        random_token_amount,
+                                                        staked_tokens,
                                                         the_wallet_public_key,
                                                         from_eth_account)
     assert stake_receipt.status == 1
@@ -105,7 +106,7 @@ async def test_check_stake_balance_for_trf(approveTransaction, stakingBridgeBala
 
     trf_balance = stakingBridgeBalance(bridge_instance, from_eth_account,
                                        vega_pub_key=the_wallet_public_key)
-    assert trf_balance > 0, "There is no staking balance to transfer"
+    assert trf_balance == staked_tokens, "Staked balance mismatch"
     return trf_balance
 
 
@@ -113,7 +114,7 @@ async def test_check_stake_balance_for_trf(approveTransaction, stakingBridgeBala
 async def test_mint_eth_token_if_zero(fix_w3, random_token_amount, token_instance, getTokenWalletBalance, from_eth_account,
                                       mintToken, context):
     # bal = await getTokenWalletBalance(token_instance, from_eth_account)
-    mintToken(random_token_amount, token_instance, from_eth_account)
+    mintToken(random_token_amount(token_instance), token_instance, from_eth_account)
     bal = await getTokenWalletBalance(token_instance, from_eth_account)
     assert bal > 0
     context['eth_beginning_balance'] = bal
@@ -284,7 +285,7 @@ async def test_setup_stake_for_unstaking(approveTransaction,
                                          the_wallet_public_key,
                                          from_eth_account,
                                          random_token_amount):
-    tokens = random_token_amount
+    tokens = random_token_amount(token_instance)
     context["staked_amount"] = tokens
     mintToken(tokens, token_instance, from_eth_account)
     response = await approveTransaction(token_instance, bridge_checksum,
@@ -326,14 +327,15 @@ def test_withdraw_stake_from_bridge(approveTransaction,
     return test_withdraw_stake_from_bridge
 
 
-@then("when we transfer the stake to another ethereum account")
+@when("we transfer the stake to another ethereum account")
 def test_stake_transfer(bridge_instance, transferStake, the_wallet_public_key, fix_all_eth_accounts, staked_amount,
                         from_eth_account,
                         to_eth_account,
                         context):
+    staked_tokens = context["staked_tokens"]
     context["to_eth_account"] = fix_all_eth_accounts
     stake_receipt, txn_hash = transferStake(bridge_instance,
-                                            staked_amount,
+                                            staked_tokens,
                                             the_wallet_public_key,
                                             from_eth_account,
                                             to_eth_account)
@@ -344,15 +346,15 @@ def test_stake_transfer(bridge_instance, transferStake, the_wallet_public_key, f
 
 
 @then("we see the balance transferred between the accounts")
-def test_check_transfer_balances(bridge_instance, context, staked_amount, the_wallet_public_key, from_eth_account,
+def test_check_transfer_balances(bridge_instance, context, the_wallet_public_key, from_eth_account,
                                  to_eth_account, stakingBridgeBalance):
     from_balance = stakingBridgeBalance(bridge_instance, from_eth_account,
                                         vega_pub_key=the_wallet_public_key)
-
+    staked_tokens = context["staked_tokens"]
     to_balance = stakingBridgeBalance(bridge_instance, to_eth_account,
                                       vega_pub_key=the_wallet_public_key)
     assert from_balance == 0, "From account still has non-zero staking balance after transfer"
-    assert to_balance == int(staked_amount), "To account does not contain staking balance after transfer"
+    assert to_balance == int(staked_tokens), "To account does not contain staking balance after transfer"
     return from_balance, to_balance
 
 
@@ -360,7 +362,7 @@ def test_check_transfer_balances(bridge_instance, context, staked_amount, the_wa
 async def test_nominator_party(grpc_stub_trd_data, stakeAssetToStakingBridge, approveTransaction, mintToken,
                                the_wallet_public_key, bridge_instance, bridge_checksum, random_token_amount,
                                token_instance, context, from_eth_account):
-    tokens = random_token_amount
+    tokens = random_token_amount(token_instance)
     context["staked_amount"] = tokens
     mintToken(tokens, token_instance, from_eth_account)
     response = await approveTransaction(token_instance, bridge_checksum,

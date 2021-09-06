@@ -219,9 +219,15 @@ ENVS = {
 }
 
 ENV = os.getenv("SYSTEM_TESTS_ENV", "custom")
+executor = int(os.getenv("SYSTEM_TESTS_EXECUTOR_NUMBER", "999"))
 port_base = int(os.getenv("SYSTEM_TESTS_PORTBASE", 0))
 non_validators = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 0))
 validators = int(os.getenv("VALIDATOR_NODE_COUNT", 0))
+print('SYSTEM_TESTS_PORTBASE: %s' % port_base)
+print('SYSTEM_TESTS_EXECUTOR_NUMBER: %s' % executor)
+print('NON_VALIDATOR_NODE_COUNT: %s' % non_validators)
+print('VALIDATOR_NODE_COUNT: %s' % validators)
+
 assert port_base > 0 and non_validators > 0 and validators > 0
 ENV = "custom"
 ENVS["custom"] = {
@@ -233,8 +239,7 @@ ENVS["custom"] = {
     "core_gql_node": f"http://127.0.0.1:{port_base + 4}/query",
     "walletserver": f"http://127.0.0.1:{port_base + 789}",
     "faucetserver": f"http://127.0.0.1:{port_base + 790}",
-    "smartcontracts": f"http://127.0.0.1:{port_base + 80}",
-    "ganache_url": "http://127.0.0.1:1545",
+    "ganache_url": f"http://127.0.0.1:{port_base + 80}",
     "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
 }
 
