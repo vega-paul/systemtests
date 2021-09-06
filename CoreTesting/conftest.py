@@ -77,11 +77,9 @@ async def setUp(NewAsset,
         stake_holders.append(stake_holder)
         stake_holder_keys[stake_holder] = pubKey
 
-        w3 = Web3(HTTPProvider("http://localhost:1545"))
         web3_instances = {
-            'w3': w3,
-            'token': fix_web3_instance(w3, 'VEGA', 'Base_Faucet_Token_ABI'),
-            'bridge': fix_web3_instance(w3, 'staking_bridge', 'Vega_Staking_Bridge_ABI')
+            'token': fix_web3_instance('VEGA', 'Base_Faucet_Token_ABI'),
+            'bridge': fix_web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
         }
 
         main_eth_account = fix_all_eth_accounts[0]
@@ -236,6 +234,7 @@ ENVS["custom"] = {
     "walletserver": f"http://127.0.0.1:{port_base + 789}",
     "faucetserver": f"http://127.0.0.1:{port_base + 790}",
     "smartcontracts": f"http://127.0.0.1:{port_base + 80}",
+    "ganache_url": "http://127.0.0.1:1545",
     "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
 }
 
@@ -1432,3 +1431,8 @@ def pytest_bdd_after_step(request, feature, scenario, step, step_func, step_func
 def write_line(line):
     """Write line instantly."""
     print(line)
+
+
+@pytest.fixture(scope='module')
+def fix_w3():
+    return Web3(HTTPProvider(ENVS[ENV]["ganache_url"]))

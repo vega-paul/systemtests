@@ -39,11 +39,9 @@ def test_stake_nominate():
 
 @given("Create web3 token and staking bridge instances for token and staking bridge")
 def test_create_instances(fix_web3_instance, context):
-    w3 = Web3(HTTPProvider("http://localhost:1545"))
     web3_instances = {
-        'w3': w3,
-        'token': fix_web3_instance(w3, 'VEGA', 'Base_Faucet_Token_ABI'),
-        'bridge': fix_web3_instance(w3, 'staking_bridge', 'Vega_Staking_Bridge_ABI')
+        'token': fix_web3_instance('VEGA', 'Base_Faucet_Token_ABI'),
+        'bridge': fix_web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
     }
     context['web3_instances'] = web3_instances
     return
@@ -93,6 +91,7 @@ async def test_check_stake_balance_for_trf(approveTransaction, stakingBridgeBala
                                      bridge_instance, from_eth_account,
                                      the_wallet_public_key, context, stakeAssetToStakingBridge,
                                      random_token_amount):
+
     response = await approveTransaction(token_instance, bridge_checksum,
                                         random_token_amount, from_eth_account)
     assert response.status == 1
@@ -111,7 +110,7 @@ async def test_check_stake_balance_for_trf(approveTransaction, stakingBridgeBala
 
 
 @given('mint a random number of tokens and confirm balance')
-async def test_mint_eth_token_if_zero(w3, random_token_amount, token_instance, getTokenWalletBalance, from_eth_account,
+async def test_mint_eth_token_if_zero(fix_w3, random_token_amount, token_instance, getTokenWalletBalance, from_eth_account,
                                       mintToken, context):
     # bal = await getTokenWalletBalance(token_instance, from_eth_account)
     mintToken(random_token_amount, token_instance, from_eth_account)
@@ -346,7 +345,7 @@ def test_stake_transfer(bridge_instance, transferStake, the_wallet_public_key, f
 
 @then("we see the balance transferred between the accounts")
 def test_check_transfer_balances(bridge_instance, context, staked_amount, the_wallet_public_key, from_eth_account,
-                                 stakingBridgeBalance):
+                                 to_eth_account, stakingBridgeBalance):
     from_balance = stakingBridgeBalance(bridge_instance, from_eth_account,
                                         vega_pub_key=the_wallet_public_key)
 

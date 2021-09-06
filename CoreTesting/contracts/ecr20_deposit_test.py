@@ -10,8 +10,6 @@ from proto.data_node.api import trading_data as trd
 from concurrent.futures import ThreadPoolExecutor
 from web3 import Web3, HTTPProvider
 
-w3 = Web3(HTTPProvider("http://localhost:1545"))
-
 
 @pytest.mark.asyncio
 async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
@@ -21,13 +19,15 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
                             prepare_submit_wallet_bal,
                             DepositAsset,
                             WithdrawAsset,
-                            ERC20Withdrawal):
+                            ERC20Withdrawal,
+                            fix_w3):
     """
     ERC20 Deposit - mints ERC20 token if needed and deposits using bridge contact
     to a vega wallet
     Then withdraw token from vega wallet back the ERC20 bridge
     """
 
+    accounts = fix_w3.eth.get_accounts()
 
     # create vega pubkey to deposit to
     r_user = conftest.stringRand(10)
@@ -42,10 +42,10 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
     # Mint token if needed and approve/deposit of ERC20 token to local vega wallet
 
     deposit_logs = await ERC20Deposit(
-        w3=w3,
         bridge_contract=('logic_1', 'ERC20_bridge_ABI'),
         token_contract=('tVOTE', 'Base_Faucet_Token_ABI'),
-        wallet_public_key=wallet_public_key
+        wallet_public_key=wallet_public_key,
+        eth_account=accounts[0]
     )
     time.sleep(5)
     Evts = EBusGetAllEvents(ebus_evnts)
@@ -76,7 +76,7 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
     balance_after = json.loads(prepare_submit_wallet_bal(r_user, wallet_public_key))
 
     #  confirm vega wallet contains the token balance
-    assert int(balance_after["data"]["party"]["accounts"][0]["balance"]) == 1
+    assert int(balance_after["data"]["party"]["accounts"][0]["balance"]) == int(deposit_logs['amount'])
 
     """
     Withdrawal
@@ -95,7 +95,6 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
     withdrawal_amt = 1
     client = ContractsClient(conftest.ENVS[conftest.ENV]["smartcontracts"])
     ERC20_address = client.getAddresses(ERC20_asset)
-    accounts = w3.eth.get_accounts()
 
     WithdrawAsset(trader=r_user, assetId=ERC20_asset_id, amount=withdrawal_amt, erc20_address=accounts[0])
 
@@ -131,7 +130,7 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
         token_contract=('tVOTE', 'Base_Faucet_Token_ABI'),
         wallet_public_key=wallet_public_key,
         response_ERC20_vega=response_ERC20_vega,
-        w3=w3
+        eth_account=accounts[0]
     )
     assert withdrawal_logs.get("amount") == 1
     assert withdrawal_logs.get("user_address") == accounts[0]

@@ -2,7 +2,7 @@ import pytest
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest
-from proto.vega.api import trading as trd
+from proto.data_node.api import trading_data as trd
 import binascii
 import os
 
@@ -261,36 +261,36 @@ def test_Deposit_InvalidAssetId(
     )
     assert "asset was not found" in response
 
-
-@pytest.mark.asyncio
-async def test_Withdraw_Enacted_BuiltIn_Asset(
-    grpc_stub_trd_data, wallet_create_auth, GetSubStreamAcc, WithdrawAsset, DepositAsset
-):
-    """
-    Withdraw funds of the newly created (Enacted) Asset
-    """
-    ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
-    accs = await asyncio.get_event_loop().run_in_executor(
-        _executor,
-        conftest.acc_sub,
-        "!",
-        conftest.walletsPubKeys[ruser],
-        pytest.AssetID_Enacted,
-        "General",
-        grpc_stub_trd_data,
-    )
-    DepositAsset(
-        partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=200
-    )
-    assert (
-        GetSubStreamAcc(accs, pytest.AssetID_Enacted, "General", 200) is True
-    ), "General acc bal for asset: {} not set to 200".format(pytest.AssetID_Enacted)
-    WithdrawAsset(trader=ruser, assetId=pytest.AssetID_Enacted, amount=100)
-    assert (
-        GetSubStreamAcc(accs, pytest.AssetID_Enacted, "General", 100) is True
-    ), "General acc bal for asset: {} not set to 100".format(pytest.AssetID_Enacted)
+#
+# @pytest.mark.asyncio
+# async def test_Withdraw_Enacted_BuiltIn_Asset(
+#     grpc_stub_trd_data, wallet_create_auth, GetSubStreamAcc, WithdrawAsset, DepositAsset
+# ):
+#     """
+#     Withdraw funds of the newly created (Enacted) Asset
+#     """
+#     ruser = conftest.stringRand(10)
+#     pubKey = wallet_create_auth(ruser, conftest.good_pass)
+#     conftest.walletsPubKeys[ruser] = pubKey
+#     accs = await asyncio.get_event_loop().run_in_executor(
+#         _executor,
+#         conftest.acc_sub,
+#         "!",
+#         conftest.walletsPubKeys[ruser],
+#         pytest.AssetID_Enacted,
+#         "General",
+#         grpc_stub_trd_data,
+#     )
+#     DepositAsset(
+#         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=200
+#     )
+#     assert (
+#         GetSubStreamAcc(accs, pytest.AssetID_Enacted, "General", 200) is True
+#     ), "General acc bal for asset: {} not set to 200".format(pytest.AssetID_Enacted)
+#     WithdrawAsset(trader=ruser, assetId=pytest.AssetID_Enacted, amount=100)
+#     assert (
+#         GetSubStreamAcc(accs, pytest.AssetID_Enacted, "General", 100) is True
+#     ), "General acc bal for asset: {} not set to 100".format(pytest.AssetID_Enacted)
 
 
 @pytest.mark.skip("impacted by staking")

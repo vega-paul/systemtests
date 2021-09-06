@@ -182,7 +182,7 @@ def WithdrawAsset(grpc_stub_trd, GetPartyAccountBal, wallet_sign_submit_txn_v2):
         if assetId:
             withdraw.asset = assetId
         if amount:
-            withdraw.amount = amount
+            withdraw.amount = str(amount)
         withdraw.ext.erc20.receiver_address = (
             erc20_address
         )

@@ -1,28 +1,23 @@
 import random
-
 import pytest
 import requests
-import json
 import time
 import os
 import nest_asyncio
-import asyncio
-import eth_abi
-import pytest_bdd
 from web3 import exceptions
-
-nest_asyncio.apply()
-
 from google.protobuf.empty_pb2 import Empty
-from web3 import Web3, HTTPProvider
+from web3 import Web3
 from google.protobuf.json_format import MessageToDict
 from proto.vega.commands import commands as cmd
 from CoreTesting import conftest, exceptionHandler
 from google.protobuf.json_format import MessageToJson
 import json
 import grpc
+import logging
 
-w3 = Web3(HTTPProvider("http://localhost:1545"))
+LOGGER = logging.getLogger(__name__)
+
+nest_asyncio.apply()
 
 
 class ContractsClient(object):
@@ -54,10 +49,9 @@ class ContractsClient(object):
 
 @pytest.fixture(scope="module")
 def ERC20Deposit(fix_web3_instance, mintToken, approveTransaction, depositAssetToWallet, getTokenWalletBalance,
-                 getVegaAssetId):
+                 getVegaAssetId, random_token_amount):
     @pytest.mark.asyncio
     async def _ERC20Deposit(
-            w3,
             bridge_contract,
             token_contract,
             wallet_public_key,
@@ -71,8 +65,9 @@ def ERC20Deposit(fix_web3_instance, mintToken, approveTransaction, depositAssetT
         # Get balance of account [0] wallet created by ganache
         original_token_balance = await getTokenWalletBalance(token_instance, eth_account)
         if original_token_balance == 0:
+            tokens = random_token_amount(token_instance)
             #  minting tokens into local wallet
-            mintToken(token_instance, eth_account)
+            mintToken(tokens, token_instance, eth_account)
             updated_token_balance = await getTokenWalletBalance(token_instance, eth_account)
             assert updated_token_balance > original_token_balance, "Token balance has not been increased via mint"
 
@@ -122,8 +117,6 @@ def ERC20Withdrawal(fix_web3_instance,
 
         asset_id = getVegaAssetId(bridge_instance, token_address_checksum)
 
-        # eth_accounts = w3.eth.get_accounts()
-
         # Get balance of account [0] wallet created by ganache
         token_balance = await getTokenWalletBalance(token_instance, eth_account)
         # get new balance of from on chain token wallet
@@ -133,12 +126,12 @@ def ERC20Withdrawal(fix_web3_instance,
 
         withdraw_receipt, txn_hash = withdrawAssetToBridge(
             bridge_instance=bridge_instance,
-            eth_accounts=eth_account,
+            eth_account=eth_account,
             address=token_address_checksum,
             asset_source=response_ERC20_vega.asset_source,
             amount=response_ERC20_vega.amount,
             expiry=response_ERC20_vega.expiry,
-            target=eth_accounts[0],
+            target=eth_account,
             nonce=response_ERC20_vega.nonce,
             signatures=response_ERC20_vega.signatures)
 
@@ -158,39 +151,39 @@ def ERC20Withdrawal(fix_web3_instance,
 
 
 @pytest.fixture(scope="module")
-def mintToken():
+def mintToken(fix_w3):
     def _mintToken(tokens,
                    token_instance,
                    eth_wallet):
 
         # balance = token_instance.functions.balanceOf(eth_wallet).call()
 
-        w3 = Web3(HTTPProvider("http://localhost:1545"))
-
+        LOGGER.info("Issuing %s tokens to eth_account %s" % (tokens, eth_wallet))
         txn_hash = token_instance.functions.issue(eth_wallet, tokens).transact({'from': eth_wallet})
 
         # txn_hash = token_instance.functions.faucet().transact({'from': originator_wallet})
         txn_receipt = None
         count = 0
         while txn_receipt is None and (count < 5):
+            LOGGER.info("No receipt")
             try:
                 count += 1
-                txn_receipt = w3.eth.getTransactionReceipt(txn_hash)
+                txn_receipt = fix_w3.eth.getTransactionReceipt(txn_hash)
             except:
                 pass
             time.sleep(2)
         # time.sleep(2)
         assert txn_receipt is not None
+        LOGGER.info("Receipt received")
 
     return _mintToken
 
 
 @pytest.fixture(scope="module")
-def approveTransaction():
+def approveTransaction(fix_w3):
     async def _approveTransaction(token_instance, bridge_contract_address, new_balance, target_account):
 
-        w3 = Web3(HTTPProvider("http://localhost:1545"))
-
+        LOGGER.info("Approving staking %s tokens to eth_account %s" % (new_balance, target_account))
         try:
             approve_hash = token_instance.functions.approve(bridge_contract_address, new_balance).transact(
                 {'from': target_account})
@@ -200,19 +193,23 @@ def approveTransaction():
         approve_receipt = None
         count = 0
         while approve_receipt is None and (count < 5):
+            LOGGER.info("No receipt")
             try:
                 count += 1
-                approve_receipt = w3.eth.getTransactionReceipt(approve_hash)
+                approve_receipt = fix_w3.eth.getTransactionReceipt(approve_hash)
             except:
                 pass
             time.sleep(3)
+        assert approve_receipt is not None
+        LOGGER.info("Receipt received")
+
         return approve_receipt
 
     return _approveTransaction
 
 
 @pytest.fixture(scope="module")
-def stakeAssetToStakingBridge():
+def stakeAssetToStakingBridge(fix_w3):
     def _stakeAssetToStakingBridge(bridge_instance,
                                    staking_amt,
                                    wallet_public_key,
@@ -225,34 +222,35 @@ def stakeAssetToStakingBridge():
             emit Stake_Deposited(msg.sender, amount, vega_public_key);
           }
         """
+        LOGGER.info("Staking %s tokens to eth_account %s" % (staking_amt, wallet_public_key))
         try:
             txn_hash = bridge_instance.functions.stake(staking_amt, wallet_public_key).transact(
                 {'from': target_account})
         except exceptions.SolidityError as error:
             print(error)
 
-        w3 = Web3(HTTPProvider("http://localhost:1545"))
-
         stake_receipt_status = 0
         stake_receipt = None
         count = 0
         while stake_receipt_status == 0 and (count < 10):
+            LOGGER.info("No receipt")
             try:
                 count += 1
-                stake_receipt = w3.eth.getTransactionReceipt(txn_hash)
+                stake_receipt = fix_w3.eth.getTransactionReceipt(txn_hash)
                 stake_receipt_status = stake_receipt.status
                 print(stake_receipt_status)
             except:
                 pass
             time.sleep(3)
         assert stake_receipt is not None
+        LOGGER.info("Receipt received")
         return stake_receipt, txn_hash
 
     return _stakeAssetToStakingBridge
 
 
 @pytest.fixture(scope="module")
-def removeStakeFromStakingBridge():
+def removeStakeFromStakingBridge(fix_w3):
     def _removeStakeFromStakingBridge(bridge_instance,
                                       staking_amt,
                                       wallet_public_key,
@@ -268,29 +266,30 @@ def removeStakeFromStakingBridge():
     emit Stake_Removed(msg.sender, amount, vega_public_key);
   }
         """
-        w3 = Web3(HTTPProvider("http://localhost:1545"))
-
+        LOGGER.info("Removing Stake %s tokens from eth_account %s" % (staking_amt, wallet_public_key))
         txn_hash = bridge_instance.functions.remove_stake(staking_amt, wallet_public_key).transact(
             {'from': eth_account})
         stake_receipt_status = 0
         count = 0
         while stake_receipt_status == 0 and (count < 5):
+            LOGGER.info("No Receipt")
             try:
-                stake_receipt = w3.eth.getTransactionReceipt(txn_hash)
+                stake_receipt = fix_w3.eth.getTransactionReceipt(txn_hash)
                 stake_receipt_status = stake_receipt.status
                 print(stake_receipt_status)
             except:
                 pass
             time.sleep(3)
+        assert stake_receipt is not None
+        LOGGER.info("Receipt received")
         return stake_receipt, txn_hash
 
     return _removeStakeFromStakingBridge
 
 
 @pytest.fixture(scope="module")
-def depositAssetToWallet():
-    def _depositAssetToWallet(bridge_instance, token_address_checksum, new_balance, wallet_public_key, eth_account,
-                              w3=Web3(HTTPProvider("http://localhost:1545"))):
+def depositAssetToWallet(fix_w3):
+    def _depositAssetToWallet(bridge_instance, token_address_checksum, new_balance, wallet_public_key, eth_account):
         txn_hash = bridge_instance.functions.deposit_asset(token_address_checksum, new_balance,
                                                            wallet_public_key).transact(
             {'from': eth_account})
@@ -298,7 +297,7 @@ def depositAssetToWallet():
         count = 0
         while deposit_receipt_status is 0 and (count < 5):
             try:
-                deposit_receipt = w3.eth.getTransactionReceipt(txn_hash)
+                deposit_receipt = fix_w3.eth.getTransactionReceipt(txn_hash)
                 deposit_receipt_status = deposit_receipt.status
                 print(deposit_receipt_status)
             except:
@@ -310,7 +309,7 @@ def depositAssetToWallet():
 
 
 @pytest.fixture(scope="module")
-def withdrawAssetToBridge():
+def withdrawAssetToBridge(fix_w3):
     def _withdrawAssetToBridge(
             bridge_instance,
             eth_account,
@@ -320,8 +319,7 @@ def withdrawAssetToBridge():
             expiry,
             target,
             nonce,
-            signatures,
-            w3=Web3(HTTPProvider("http://localhost:1545"))):
+            signatures):
 
         eth_target_address = Web3.toChecksumAddress(target)
         bytes_signature = signatures
@@ -337,7 +335,7 @@ def withdrawAssetToBridge():
         count = 0
         while withdrawal_receipt_status is 0 and (count < 5):
             try:
-                withdrawal_receipt = w3.eth.getTransactionReceipt(txn_hash)
+                withdrawal_receipt = fix_w3.eth.getTransactionReceipt(txn_hash)
                 withdrawal_receipt_status = withdrawal_receipt.status
                 print(withdrawal_receipt_status)
             except:
@@ -435,13 +433,12 @@ def ContractEventStreamCheck():
 
 
 @pytest.fixture(scope="module")
-def transferStake():
+def transferStake(fix_w3):
     def _transferStake(bridge_instance,
                        staking_amt,
                        wallet_public_key,
                        from_address,
-                       to_address,
-                       w3=Web3(HTTPProvider("http://localhost:1545"))):
+                       to_address):
 
         """
           /// @notice This transfers all stake from the sender's address to the "new_address"
@@ -462,7 +459,7 @@ def transferStake():
         stake_receipt = None
         while stake_receipt_status == 0 and (count < 30):
             try:
-                stake_receipt = w3.eth.getTransactionReceipt(txn_hash)
+                stake_receipt = fix_w3.eth.getTransactionReceipt(txn_hash)
                 stake_receipt_status = stake_receipt.status
                 print(stake_receipt_status)
             except:
@@ -473,31 +470,17 @@ def transferStake():
     return _transferStake
 
 
-#
-# @pytest.fixture(scope="module")
-# def w3():
-#     def _w3():
-#         return Web3(HTTPProvider("http://localhost:1545"))
-#     return _w3
-#
-
-
 @pytest.fixture(scope="module")
-def fix_web3_instance():
-    def _fix_web3_instance(w3, contract_address, contract_abi):
+def fix_web3_instance(fix_w3):
+    def _fix_web3_instance(contract_address, contract_abi):
         client = ContractsClient(conftest.ENVS[conftest.ENV]["smartcontracts"])
         _address = client.getAddresses(contract=contract_address)
         _abi = client.getContractABI(contract=contract_abi)
         _address_checksum = Web3.toChecksumAddress(_address)
-        instance = w3.eth.contract(_address_checksum, abi=_abi)
+        instance = fix_w3.eth.contract(_address_checksum, abi=_abi)
         return instance, _address_checksum
 
     return _fix_web3_instance
-
-
-@pytest.fixture(scope="module")
-def w3():
-    return Web3(HTTPProvider("http://localhost:1545"))
 
 
 @pytest.fixture(scope="module")
@@ -533,16 +516,18 @@ def get_node_details(grpc_stub_trd_data):
     return _get_node_details
 
 
-@pytest.fixture(scope='function')
+@pytest.fixture(scope='module')
 def context():
     return {}
 
 
-@pytest.fixture()
-def random_token_amount(token_instance, w3):
-    dps = token_instance.functions.decimals().call()
-    tokens = random.getrandbits(20)
-    return tokens
+@pytest.fixture(scope='module')
+def random_token_amount():
+        def _random_token_amount(token_instance):
+            dps = token_instance.functions.decimals().call()
+            tokens = random.getrandbits(20)
+            return tokens
+        return _random_token_amount
 
 
 @pytest.fixture()
@@ -550,29 +535,24 @@ def event_stream(context):
     return context.get('ebus_evnts')
 
 
-@pytest.fixture()
+@pytest.fixture(scope='module')
 def bridge_instance(context):
     return context.get('web3_instances')['bridge'][0]
 
 
-@pytest.fixture()
+@pytest.fixture(scope='module')
 def token_instance(context):
     return context.get('web3_instances')['token'][0]
 
 
-@pytest.fixture()
+@pytest.fixture(scope='module')
 def bridge_checksum(context):
     return context.get('web3_instances')['bridge'][1]
 
 
-@pytest.fixture()
+@pytest.fixture(scope='module')
 def token_checksum(context):
     return context.get('web3_instances')['token'][1]
-
-
-# @pytest.fixture()
-# def w3(context):
-#     return context.get('web3_instances')['w3']
 
 
 @pytest.fixture()
@@ -601,5 +581,5 @@ def from_eth_account(context):
 
 
 @pytest.fixture(scope='module')
-def fix_all_eth_accounts(w3):
-    return w3.eth.get_accounts()
+def fix_all_eth_accounts(fix_w3):
+    return fix_w3.eth.get_accounts()

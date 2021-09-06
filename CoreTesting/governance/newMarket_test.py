@@ -61,6 +61,7 @@ async def createWallets_topUpAccounts(
 ):
     tradersDict = {}
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    LOGGER.info("Setup tradersDict")
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         r = wcli.login(trader, conftest.good_pass)
@@ -69,11 +70,20 @@ async def createWallets_topUpAccounts(
         if exist_key.json()["key"].get("tainted"):
             pubKey = GenNewWalletKey(trader)
         tradersDict[trader] = pubKey
-    DepositAsset(tDict=tradersDict, assetId="VOTE", amount=1000)
-    pubKey = wallet_create_auth("nfg_1", conftest.good_pass)
-    conftest.walletsPubKeys["nfg_1"] = pubKey
-    DepositAsset(partyId="nfg_1", pubKey=pubKey, assetId="VOTE", amount=0)
-    tradersTokenBal[pubKey] = GetAccBalance(market="!", trader="nfg_1", asset="VOTE")
+
+    for sh in pytest.stake_holders:
+        conftest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
+
+
+
+
+    # DepositAsset(tDict=tradersDict, assetId="VOTE", amount=1000)
+    # pubKey = wallet_create_auth("nfg_1", conftest.good_pass)
+    # conftest.walletsPubKeys["nfg_1"] = pubKey
+    # DepositAsset(partyId="nfg_1", pubKey=pubKey, assetId="VOTE", amount=0)
+    # tradersTokenBal[pubKey] = GetAccBalance(market="!", trader="nfg_1", asset="VOTE")
+
+    # add stakeholders to global vars
 
 
 smalltraders = ["pt_7", "pt_8", "pt_9", "pt_10", "pt_11", "pt_12"]
@@ -93,10 +103,22 @@ def setup_SmallerTokenAccounts(
         if exist_key.json()["key"].get("tainted"):
             pubKey = GenNewWalletKey(trader)
         tradersDict[trader] = pubKey
+
+
     DepositAsset(tDict=tradersDict, assetId="VOTE", amount=1)
     pubKey = wallet_create_auth("stok_1", conftest.good_pass)
     conftest.walletsPubKeys["stok_1"] = pubKey
     DepositAsset(partyId="stok_1", pubKey=pubKey, assetId="VOTE", amount=1)
+
+    LOGGER.info('Deposit Asset balance for staked wallets')
+    DepositAsset(
+        partyId=pytest.stake_holders[0], pubKey=pytest.stake_holder_keys[pytest.stake_holders[0]],
+        assetId=pytest.AssetID_Enacted, amount=1
+    )
+    DepositAsset(
+        partyId=pytest.stake_holders[1], pubKey=pytest.stake_holder_keys[pytest.stake_holders[1]],
+        assetId=pytest.AssetID_Enacted, amount=1
+    )
 
 
 mediumtraders = ["pt_13", "pt_14", "pt_15", "pt_16", "pt_17", "pt_18"]
@@ -227,7 +249,7 @@ async def test_Vote_N_Decline(
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
     rp_logger.info("Step1. Submit new Market proposal")
     NewMarket_Proposal_Chain_Submission(
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         ref=ref,
         tickSize=1,
         closeTimeOffSec=10,
@@ -255,9 +277,9 @@ async def test_Vote_N_Decline(
     prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
     rp_logger.info("Step3. Succesfully Vote N for the" "proposal")
     assert Vote_Proposal_Chain_Submission(
-        None, trader="pt_2", propID=prop_id, voteYN="N"
+        None, trader=pytest.stake_holders[1], propID=prop_id, voteYN="N"
     )
-    assert Vote_Registered_Proposal(ebus, trader="pt_2", propID=prop_id, voteYN="N")
+    assert Vote_Registered_Proposal(ebus, trader=pytest.stake_holders[1], propID=prop_id, voteYN="N")
     rp_logger.info("Step3. Check that proposal is" "in state Declined")
     assert (
             GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Declined") is not None
