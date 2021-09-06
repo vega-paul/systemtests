@@ -239,7 +239,8 @@ ENVS["custom"] = {
     "core_gql_node": f"http://127.0.0.1:{port_base + 4}/query",
     "walletserver": f"http://127.0.0.1:{port_base + 789}",
     "faucetserver": f"http://127.0.0.1:{port_base + 790}",
-    "ganache_url": f"http://127.0.0.1:{port_base + 80}",
+    "ganache_url": f"http://127.0.0.1:{port_base + 545}",
+    "smart_contracts": f"http://127.0.0.1:{port_base + 80}",
     "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
 }
 

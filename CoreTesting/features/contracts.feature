@@ -24,7 +24,7 @@ Feature: Smart contract tests
 
      Given Stake balance exists on staking contract
     And vega event bus stream is open for transfer
-    When we transfer the stake to another ethereum account
+    When we see the balance transferred between the accounts
     Then we see the balance transferred between the accounts
 
   Scenario: Unstake Tokens and confirm balances and events

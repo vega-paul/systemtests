@@ -473,7 +473,7 @@ def transferStake(fix_w3):
 @pytest.fixture(scope="module")
 def fix_web3_instance(fix_w3):
     def _fix_web3_instance(contract_address, contract_abi):
-        client = ContractsClient(conftest.ENVS[conftest.ENV]["smartcontracts"])
+        client = ContractsClient(conftest.ENVS[conftest.ENV]["smart_contracts"])
         _address = client.getAddresses(contract=contract_address)
         _abi = client.getContractABI(contract=contract_abi)
         _address_checksum = Web3.toChecksumAddress(_address)

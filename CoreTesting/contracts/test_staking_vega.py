@@ -328,7 +328,7 @@ def test_withdraw_stake_from_bridge(approveTransaction,
 
 
 @when("we transfer the stake to another ethereum account")
-def test_stake_transfer(bridge_instance, transferStake, the_wallet_public_key, fix_all_eth_accounts, staked_amount,
+def test_stake_transfer(bridge_instance, transferStake, the_wallet_public_key, fix_all_eth_accounts,
                         from_eth_account,
                         to_eth_account,
                         context):
