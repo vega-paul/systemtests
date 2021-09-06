@@ -199,7 +199,7 @@ def approveTransaction(fix_w3):
                 approve_receipt = fix_w3.eth.getTransactionReceipt(approve_hash)
             except:
                 pass
-            time.sleep(3)
+            time.sleep(2)
         assert approve_receipt is not None
         LOGGER.info("Receipt received")
 
@@ -232,7 +232,7 @@ def stakeAssetToStakingBridge(fix_w3):
         stake_receipt_status = 0
         stake_receipt = None
         count = 0
-        while stake_receipt_status == 0 and (count < 10):
+        while stake_receipt_status == 0 and (count < 5):
             LOGGER.info("No receipt")
             try:
                 count += 1
@@ -241,7 +241,7 @@ def stakeAssetToStakingBridge(fix_w3):
                 print(stake_receipt_status)
             except:
                 pass
-            time.sleep(3)
+            time.sleep(2)
         assert stake_receipt is not None
         LOGGER.info("Receipt received")
         return stake_receipt, txn_hash
@@ -492,7 +492,9 @@ def Delegate_Submission(wallet_sign_submit_txn_v2):
         req = {
             'delegateSubmission': MessageToDict(submission, including_default_value_fields=True)
         }
+        LOGGER.info("Delegate Submission %s" % req)
         wallet_sign_submit_txn_v2(trader, req)
+        LOGGER.info("Delegate Submission signed" % req)
 
     return _Delegate_Submission
 
@@ -525,8 +527,8 @@ def context():
 def random_token_amount():
         def _random_token_amount(token_instance):
             dps = token_instance.functions.decimals().call()
-            tokens = random.getrandbits(20)
-            return tokens
+            tokens = str(random.getrandbits(20)) + ("0" * dps)
+            return int(tokens)
         return _random_token_amount
 
 

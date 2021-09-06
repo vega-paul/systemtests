@@ -93,6 +93,8 @@ async def setUp(NewAsset,
                                             web3_instances['bridge'][1],
                                             tokens_to_mint, main_eth_account)
         assert response.status == 1
+
+        time.sleep(3)
         LOGGER.info('%s Transfer VEGA to staking bridge' % tr)
         stake_receipt, txn_hash = stakeAssetToStakingBridge(web3_instances['bridge'][0],
                                                             tokens_to_mint,
@@ -1398,8 +1400,6 @@ def CancelAllOrders(GetOrdersByParty, Cancel_Order):
 def pytest_bdd_before_scenario(request, feature, scenario):
     report = request.node.__scenario_report__
     line = 'Scenario: {scenario.name}'.format(scenario=report.scenario)
-    # write_line("="*120)
-    # write_line(line)
 
 
 def pytest_bdd_after_scenario(request, feature, scenario):
@@ -1421,9 +1421,6 @@ def pytest_bdd_step_error(request, feature, scenario, step, step_func, step_func
 def pytest_bdd_before_step(request, feature, scenario, step, step_func):
     report = request.node.__scenario_report__.current_step_report
     line = 'Step: {step.name}'.format(step=report.step)
-    # write_line("-" * 120)
-    # write_line(line)
-    # write_line("-" * 120)
 
 
 def pytest_bdd_after_step(request, feature, scenario, step, step_func, step_func_args):
@@ -1435,8 +1432,7 @@ def pytest_bdd_after_step(request, feature, scenario, step, step_func, step_func
 
 
 def write_line(line):
-    """Write line instantly."""
-    print(line)
+    LOGGER.info(line)
 
 
 @pytest.fixture(scope='module')

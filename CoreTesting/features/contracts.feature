@@ -22,9 +22,10 @@ Feature: Smart contract tests
 
   Scenario: Transfer Stake Token and confirm balances and events
 
-     Given Stake balance exists on staking contract
+      Given mint a random number of tokens and confirm balance
+     And Stake balance exists on staking contract
     And vega event bus stream is open for transfer
-    When we see the balance transferred between the accounts
+    When we transfer the stake to another ethereum account
     Then we see the balance transferred between the accounts
 
   Scenario: Unstake Tokens and confirm balances and events
@@ -39,8 +40,10 @@ Feature: Smart contract tests
 
     Given A party with existing stake amount
     And we get the list of available nodes
+    And vega event bus stream is open for delegations
     When we submit a delegation command to a party and node in the network
-    Then we confirm the stake for the target node contains the correct total stake
+    Then we get the vega delegation events and confirm ok
+    And we confirm the stake for the target node contains the correct total stake
     And we confirm the delegation balance for the party for the given node has updated
     And we submit a undelegate command to a party and node in the network
 

@@ -139,7 +139,7 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
                                     f"Expected: {amount}"
                                 )
                             time.sleep(2)
-                            LOGGER.info("Party %s balance %s" % pubKey, accBal)
+                            LOGGER.info("Party %s balance %s" % (pubKey, accBal))
                         break
                     else:
                         assert False, f"Deposit asset: {assetId} failed {str(response.text)}"
