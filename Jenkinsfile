@@ -193,9 +193,11 @@ pipeline {
                             sh label: 'Build vega core app', script: '''
                                 make build-vega-core
                             '''
-                            sh label: 'Build vega core container', script: '''
-                                make build-vega-core-docker-image
-                            '''
+                            withDockerRegistry([credentialsId: 'github-vega-ci-bot-artifacts', url: "https://docker.pkg.github.com"]) {
+                                sh label: 'Build vega core container', script: '''
+                                    make build-vega-core-docker-image
+                                '''
+                            }
                         }
                     }
                 }
@@ -206,9 +208,11 @@ pipeline {
                             sh label: 'Build data-node app', script: '''
                                 make build-data-node
                             '''
-                            sh label: 'Build data-node container', script: '''
-                                make build-data-node-docker-image
-                            '''
+                            withDockerRegistry([credentialsId: 'github-vega-ci-bot-artifacts', url: "https://docker.pkg.github.com"]) {
+                                sh label: 'Build data-node container', script: '''
+                                    make build-data-node-docker-image
+                                '''
+                            }
                         }
                     }
                 }
@@ -220,9 +224,11 @@ pipeline {
             options { retry(3) }
             steps {
                 dir('system-tests/scripts') {
-                    sh label: 'build test container', script: '''
-                        make prepare-test-docker-image
-                    '''
+                    withDockerRegistry([credentialsId: 'github-vega-ci-bot-artifacts', url: "https://docker.pkg.github.com"]) {
+                        sh label: 'build test container', script: '''
+                            make prepare-test-docker-image
+                        '''
+                    }
                     sh label: 'make proto', script: '''
                         make build-test-proto
                     '''
