@@ -12,6 +12,13 @@ import math
 from google.protobuf.json_format import MessageToJson
 
 _executor = ThreadPoolExecutor(2)
+
+
+import logging
+
+LOGGER = logging.getLogger(__name__)
+
+
 traders = []
 for n in range(3):
     traders.append(conftest.stringRand(10))
@@ -61,26 +68,49 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     GetFeeFactorForMarket,
     EBusGetAllEvents,
 ):
+    LOGGER.info('Setup traders')
     tradersDict = {}
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         tradersDict[trader] = pubKey
-    DepositAsset(tDict=tradersDict, assetId="VOTE", amount=1000)
+
+    # add stakeholders to global vars
+    for sh in pytest.stake_holders:
+        conftest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
+
     # ENACTED Asset
-    pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
+    LOGGER.info('Create and Enact Asset using VEGA staked wallets')
+    pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
+
     for trader in traders:
         if trader not in tradersDict:
             pubKey = wallet_create_auth(trader, conftest.good_pass)
             tradersDict[trader] = pubKey
+
+    LOGGER.info('Deposit Asset balances for each trader')
     DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=100000000)
-    ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+
+    LOGGER.info('Create random trader')
+    # ruser = conftest.stringRand(10)
+    # pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    # conftest.walletsPubKeys[ruser] = pubKey
+    #
+    # LOGGER.info('Deposit Asset balance for random trader')
+    # DepositAsset(
+    #     partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=90000000
+    # )
+
+    LOGGER.info('Deposit Asset balance for staked wallets')
     DepositAsset(
-        partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=90000000
+        partyId=pytest.stake_holders[0], pubKey=pytest.stake_holder_keys[pytest.stake_holders[0]], assetId=pytest.AssetID_Enacted, amount=90000000
     )
+    DepositAsset(
+        partyId=pytest.stake_holders[1], pubKey=pytest.stake_holder_keys[pytest.stake_holders[1]], assetId=pytest.AssetID_Enacted, amount=90000000
+    )
+
+    LOGGER.info('Create and enact market using VEGA staked accounts')
     liqProvDict = dict()
-    liqProvDict["provider"] = ruser
+    liqProvDict["provider"] = pytest.stake_holders[0]
     liqProvDict["commitment"] = 390500
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
@@ -91,16 +121,19 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     ]
     # Enacted Market
     pytest.MarketID_Enacted = await NewMarket(
-        proposer=traders[0],
-        voter=traders[1],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         assetId=pytest.AssetID_Enacted,
         enactTimeOffset=20,
         state="Passed",
         liqProv=liqProvDict,
     )
+    LOGGER.info('EndOpenAuction')
     EndOpenAuction(pytest.MarketID_Enacted, traders)
+    LOGGER.info('EndAuction')
     EndAuction(pytest.MarketID_Enacted, traders, bestBid=50000, bestAsk=100100)
     time.sleep(2)
+    LOGGER.info('Check Market has been created and is continuous')
     CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
     yield
     assert GetActiveNetworkOrder() is None
@@ -1486,8 +1519,8 @@ async def test_OpenAuction_Trade(
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
     marketId = await NewMarket(
-        proposer=traders[1],
-        voter=traders[2],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         enactTimeOffset=30,
         state="Passed",
         assetId=pytest.AssetID_Enacted,
@@ -1781,14 +1814,14 @@ async def test_LiqProviderSubmission(
     #     grpc_stub_trd_data, evtBusTypeList, tmout=40)
 
     liqProvDict = dict()
-    liqProvDict["provider"] = ruser
+    liqProvDict["provider"] = pytest.stake_holders[0]
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [7, "midPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [5, "midPrice", 5]]
     newMarketId = await NewMarket(
-        proposer=ruser,
-        voter=traders[2],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         assetId=pytest.AssetID_Enacted,
         sgm=20.0,
         enactTimeOffset=20,

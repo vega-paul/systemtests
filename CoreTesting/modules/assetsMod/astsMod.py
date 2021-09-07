@@ -16,6 +16,10 @@ from google.protobuf.json_format import MessageToDict
 
 import random
 
+import logging
+
+LOGGER = logging.getLogger(__name__)
+
 
 class FaucetClient(object):
     def __init__(self):
@@ -31,7 +35,8 @@ class FaucetClient(object):
         req = {"party": pubKey, "asset": asset, "amount": amount}
         url = "{}/api/v1/mint".format(self.url)
         r = self._httpsession.post(url, json=req)
-        # if r.status_code != 200:
+        if r.status_code != 200:
+            LOGGER.info("Mint u=%s r=%s s=%s rt=%s" % (url, req, r.status_code, r.text))
         #     return
             # assert False, \
             #    "Unable to deposit asset: " \
@@ -83,12 +88,23 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
         amount=None,
         invalidDeposit=None,
     ):
+
         start = time.time()
         if tDict:
             for trdr, pkey in tDict.items():
-                response = FaucetClient().mint(
-                    pubKey=pkey, asset=assetId, amount=amount
-                )
+                LOGGER.info('Minting party=%s' % pkey)
+
+                start_minting = time.time()
+                while time.time() - start_minting < conftest.max_wait:
+                    response = FaucetClient().mint(
+                        pubKey=pkey, asset=assetId, amount=amount
+                    )
+                    LOGGER.info("Minting response.status_code %s" % response.status_code)
+                    if response.status_code == 200:
+                        break
+                    else:
+                        time.sleep(2)
+
                 if str(response.text).rstrip("\n") != '{"success":true}':
                     assert False, f"Unable to deposit to faucet: {pkey}"
                 conftest.walletsPubKeys[trdr] = pkey
@@ -97,10 +113,12 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
                     executor.submit(GetPartyAccountBal, trader, "General", assetId)
         else:
             while time.time() - start < conftest.max_wait:
+                LOGGER.info('Minting party=%s' % pubKey)
                 response = FaucetClient().mint(
                     pubKey=pubKey, asset=assetId, amount=amount
                 )
                 # print(response.text)
+                LOGGER.info("Minting response.status_code %s" % response.status_code)
                 if amount <= 0:
                     return response.text
                 if invalidDeposit:
@@ -110,10 +128,12 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
                     if depOk:
                         conftest.walletsPubKeys[partyId] = pubKey
                         i = 0
-                        accBal = GetPartyAccountBal(partyId, "General", assetId)
+                        accBal = amount + 1
+                        # accBal = int(GetPartyAccountBal(partyId, "General", assetId))
                         while accBal != amount:
-                            accBal = GetPartyAccountBal(partyId, "General", assetId)
-                            if int(accBal) >= int(amount):
+                            accBal = int(GetPartyAccountBal(partyId, "General", assetId) or 0)
+                            print(i, accBal)
+                            if accBal >= int(amount):
                                 break
                             i += 1
                             if i > 10:
@@ -122,6 +142,7 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
                                     f"Expected: {amount}"
                                 )
                             time.sleep(2)
+                            LOGGER.info("Party %s balance %s" % (pubKey, accBal))
                         break
                     else:
                         assert False, f"Deposit asset: {assetId} failed {str(response.text)}"
@@ -164,7 +185,7 @@ def WithdrawAsset(grpc_stub_trd, GetPartyAccountBal, wallet_sign_submit_txn_v2):
         if assetId:
             withdraw.asset = assetId
         if amount:
-            withdraw.amount = amount
+            withdraw.amount = str(amount)
         withdraw.ext.erc20.receiver_address = (
             erc20_address
         )
@@ -193,21 +214,17 @@ def ExceptionWithdrawAsset(grpc_stub_trd, wallet_sign_submit_txn_v2):
             request.asset = assetId
         if amount:
             try:
-                request.amount = amount
+                request.amount = str(amount)
             except ValueError as e:
                 return str(e)
         req = {
             'withdrawSubmission': MessageToDict(request, including_default_value_fields=True)
         }
         resp = wallet_sign_submit_txn_v2(trader, req)
-
-        # listen to bus for invalid event
-
-        # try:
-        #
-        # except grpc.RpcError as e:
-        #     print(str(e))
-        #     assert errMsg in str(e)
+        try:
+            return resp["errors"]
+        except KeyError as e:
+            return resp
 
     return _ExceptionWithdrawAsset
 

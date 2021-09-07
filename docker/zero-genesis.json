@@ -1,6 +1,18 @@
 {
 	"app_state": {
 		"assets": {
+			"b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b": {
+				"min_lp_stake": "1",
+				"decimals": 18,
+				"name": "Vega",
+				"symbol": "VEGA",
+				"total_supply": "64999723000000000000000000",
+				"source": {
+					"erc20": {
+						"contract_address": "0xB69a81EE133d8c4dC4AeCB30af93bC8698118ccE"
+					}
+				}
+			},
 			"f11862be7fc37c47372439f982a8f09912c4f995434120ff43ff51d9c34ef71a": {
 				"min_lp_stake": "1",
 				"decimals": 5,
@@ -38,7 +50,7 @@
 			"governance.proposal.asset.minProposerBalance": "0",
 			"governance.proposal.asset.minVoterBalance": "1",
 			"governance.proposal.asset.requiredMajority": "0.66",
-			"governance.proposal.asset.requiredParticipation": "0.00001",
+			"governance.proposal.asset.requiredParticipation": "0.0000000001",
 			"governance.proposal.market.maxClose": "8760h0m0s",
 			"governance.proposal.market.maxEnact": "8760h0m0s",
 			"governance.proposal.market.minClose": "5s",
@@ -77,8 +89,8 @@
 			"market.stake.target.scalingFactor": "5",
 			"market.stake.target.timeWindow": "10s",
 			"market.value.windowLength": "60s",
-			"blockchains.ethereumConfig": "{\"staking_bridge_addresses\": [\"0x05D13bf7Fc07b357e445F85429FdC6a9A3aEeE55\"],\"chain_id\": \"1440\", \"network_id\": \"1441\", \"bridge_address\": \"0x0858D9BD11A4F6Bae8b979402550CA6c6ddB8332\", \"confirmations\": 3}",
-			"governance.vote.asset": "VOTE"
+			"blockchains.ethereumConfig": "{\"staking_bridge_addresses\": [\"0xF0a9b5d3a00b53362F9b73892124743BAaE526c4\"],\"chain_id\": \"1440\", \"network_id\": \"1441\", \"bridge_address\": \"0x0858D9BD11A4F6Bae8b979402550CA6c6ddB8332\", \"confirmations\": 3}",
+			"reward.asset": "b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b"
 		}
 	},
 	"consensus_params": {

@@ -27,6 +27,28 @@ from concurrent.futures import ThreadPoolExecutor
 _executor = ThreadPoolExecutor(20)
 
 
+import logging
+
+LOGGER = logging.getLogger(__name__)
+LOGGER.info('Entered module: %s' % __name__)
+
+
+def logger(fn):
+    from functools import wraps
+    import inspect
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
+        log = logging.getLogger(fn.__name__)
+        log.info('About to run %s' % fn.__name__)
+
+        out = fn(*args, **kwargs)
+
+        log.info('Done running %s' % fn.__name__)
+        # Return the return value
+        return out
+    return wrapper
+
+
 @pytest.fixture(scope="module")
 def NewMarket(
     NewMarket_Proposal_Chain_Submission,
@@ -58,6 +80,7 @@ def NewMarket(
         maturity=None,
         liqProv=None,
     ):
+        LOGGER.info("Proposer %s proposing new market" % proposer)
         if liqProv is None:
             assert False, "LP must be submitted with proposal"
         evtBusTypeList = [
@@ -142,8 +165,8 @@ def NewAsset(
     async def _NewAsset(
         proposer,
         voter,
-        closeTimeOffset=10,
-        enactTimeOffset=12,
+        closeTimeOffset=30,
+        enactTimeOffset=32,
         voteVal="Y",
         state="Enacted",
         maxDep=100000000,
@@ -157,6 +180,7 @@ def NewAsset(
             conftest.busEventTypeDict.get("Vote")["Val"],
         ]
         ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
+        LOGGER.info('Party %s proposing new asset' % proposer )
         NewBuiltInAsset_Proposal_Chain_Submission(
             trader=proposer,
             ref=ref,
@@ -218,6 +242,7 @@ def UpdateNetworkParam(
             conftest.busEventTypeDict.get("Proposal")["Val"],
             conftest.busEventTypeDict.get("Vote")["Val"],
             conftest.busEventTypeDict.get("NetworkParam")["Val"],
+            conftest.busEventTypeDict.get("TxErrEvent")["Val"],
         ]
         ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
         ref = conftest.stringRand(15)
@@ -242,6 +267,7 @@ def UpdateNetworkParam(
         assert Vote_Proposal_Chain_Submission(
             None, trader=voter, propID=prop_id, voteYN=voteVal
         )
+
         assert Vote_Registered_Proposal(
             ebus, trader=voter, propID=prop_id, voteYN=voteVal
         )
@@ -875,34 +901,41 @@ def GetVoteCountForParty(grpc_stub_trd_data):
 @pytest.fixture(scope="module")
 def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
     def _GetNewMarketIdFromPropStream(stream=None, ref=None, state=None):
-        try:
-            for pprop in stream:
-                # print('New Market prop Event is: ', pprop)
-                evts = pprop.events
-                # print('New Market prop Event is: ', evts)
-                for event in evts:
-                    if (
-                        event.proposal.reference == ref
-                        and event.proposal.state
-                        == conftest.proposalStateDict.get(state)["Val"]
-                    ):
-                        # print('New Market prop Event is: ', evts)
-                        return event.proposal.id
-        except grpc.RpcError as e:
-            if (
-                e.code() == grpc.StatusCode.INTERNAL
-                or e.code() == grpc.StatusCode.INVALID_ARGUMENT
-            ):
-                print(
-                    f"Not found on event bus - proposal ref: {ref}," f" state: {state}"
-                )
-                exceptionHandler.get_status_metadata(e)
 
-            else:
+        start = time.time()
+        while time.time() - start < conftest.max_wait:
+
+            try:
+                for pprop in stream:
+                    # print('New Market prop Event is: ', pprop)
+                    evts = pprop.events
+                    # print('New Market prop Event is: ', evts)
+                    for event in evts:
+                        if (
+                            event.proposal.reference == ref
+                            and event.proposal.state
+                            == conftest.proposalStateDict.get(state)["Val"]
+                        ):
+                            # print('New Market prop Event is: ', evts)
+                            LOGGER.info("Proposal Enacted! %s" % event)
+                            return event.proposal.id
+            except grpc.RpcError as e:
+                LOGGER.info("Proposal not Enacted")
+                if (
+                    e.code() == grpc.StatusCode.INTERNAL
+                    or e.code() == grpc.StatusCode.INVALID_ARGUMENT
+                ):
+                    print(
+                        f"Not found on event bus - proposal ref: {ref}," f" state: {state}"
+                    )
+                    exceptionHandler.get_status_metadata(e)
+
+                else:
+                    # print(f"Received std RPC error: code={e.code()} message={e.details()}")
+                    raise e
+            except Exception as e:
                 raise e
-        except Exception as e:
-            raise e
-        return None
+            return None
 
     return _GetNewMarketIdFromPropStream
 
@@ -1047,10 +1080,10 @@ def NewBuiltInAsset_Proposal_Chain_Submission(
             'proposalSubmission': MessageToDict(submission, including_default_value_fields=True)
         }
 
-        if trader not in conftest.walletsPubKeys:
-            trader = random.choice(list(conftest.walletsPubKeys.keys()))
+        # if trader not in conftest.walletsPubKeys:
+        #     trader = random.choice(list(conftest.walletsPubKeys.keys()))
 
-        err = wallet_sign_submit_txn_v2(trader, req)
+        err = wallet_sign_submit_txn_v2(pytest.stake_holders[0], req)
         print(err)
         print("New asset proposal signed and submitted")
 

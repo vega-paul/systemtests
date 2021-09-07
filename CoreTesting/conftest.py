@@ -12,7 +12,12 @@ import pytest
 import time
 from pytest_reportportal import RPLogger, RPLogHandler
 import asyncio
+from web3 import Web3, HTTPProvider
 import os
+
+import logging
+
+LOGGER = logging.getLogger(__name__)
 
 
 from proto.vega import (
@@ -37,7 +42,7 @@ pytest_plugins = (
 )
 
 _executor = ThreadPoolExecutor(20)
-max_wait = 20
+max_wait = 30
 
 
 @pytest.fixture(scope="module")
@@ -47,6 +52,82 @@ def event_loop():
     yield loop
     loop.close()
 
+
+
+@pytest.fixture(scope="module", autouse=True)
+async def setUp(NewAsset,
+                fix_web3_instance,
+                wallet_create_auth,
+                fix_all_eth_accounts,
+                mintToken,
+                approveTransaction,
+                stakeAssetToStakingBridge,
+                stakingBridgeBalance,
+                grpc_stub_trd_data,
+                DepositAsset,
+                NewMarket,
+                CheckMarketData):
+    print("startup")
+    stake_holders = []
+    stake_holder_keys = {}
+    LOGGER.info('Setup VEGA Staked Accounts')
+    for tr in range(2):
+        stake_holder = stringRand(10)
+        pubKey = wallet_create_auth(stake_holder, good_pass)
+        stake_holders.append(stake_holder)
+        stake_holder_keys[stake_holder] = pubKey
+
+        web3_instances = {
+            'token': fix_web3_instance('VEGA', 'Base_Faucet_Token_ABI'),
+            'bridge': fix_web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
+        }
+
+        main_eth_account = fix_all_eth_accounts[0]
+        tokens_to_mint = 1000000000000000000000
+
+        LOGGER.info('%s Issue VEGA to main eth account' % tr)
+        mintToken(tokens_to_mint, web3_instances['token'][0], main_eth_account)
+
+        LOGGER.info('%s Approve transfer of VEGA to staking bridge' % tr)
+        response = await approveTransaction(web3_instances['token'][0],
+                                            web3_instances['bridge'][1],
+                                            tokens_to_mint, main_eth_account)
+        assert response.status == 1
+
+        time.sleep(3)
+        LOGGER.info('%s Transfer VEGA to staking bridge' % tr)
+        stake_receipt, txn_hash = stakeAssetToStakingBridge(web3_instances['bridge'][0],
+                                                            tokens_to_mint,
+                                                            pubKey,
+                                                            main_eth_account)
+        assert stake_receipt.status == 1
+
+        LOGGER.info('%s Check VEGA balance on staking bridge' % tr)
+        new_balance = stakingBridgeBalance(web3_instances['bridge'][0], main_eth_account,
+                                           vega_pub_key=stake_holder_keys[stake_holder])
+        assert new_balance == tokens_to_mint, "Staking asset VEGA failure"
+        request = trd.PartyStakeRequest(party=stake_holder_keys[stake_holder])
+
+        LOGGER.info('%s Check VEGA staked balance party=%s' % (tr, stake_holder_keys[stake_holder] ))
+        c = 0
+        while True:
+            response = grpc_stub_trd_data.PartyStake(request)
+            LOGGER.info("stake linkings %s" % response.stake_linkings)
+            if int(response.current_stake_available) > 0 and len(response.stake_linkings) >= 2:
+                break
+            time.sleep(1)
+            c += 1
+            if c == 30:
+                sys.exit('Unable to confirm party stake for %s' % walletsPubKeys[stake_holder])
+
+        pytest.governanceAsset = 'VEGA'
+
+    pytest.stake_holders = stake_holders
+    pytest.stake_holder_keys = stake_holder_keys
+    LOGGER.info("stakeholders %s keys %s" % (stake_holders, stake_holder_keys ))
+
+    yield
+    print("teardown")
 
 
 # def pytest_terminal_summary(terminalreporter, exitstatus, config):
@@ -112,7 +193,7 @@ ENVS = {
         "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
         "smartcontracts": "http://127.0.0.1:1080",
         "ganache_url": "http://127.0.0.1:1545"
-       },
+    },
     "dockerised-vega-1": {
         "grpc_node": "127.0.0.1:2002",
         "rest_url": "http://127.0.0.1:2003",
@@ -140,9 +221,15 @@ ENVS = {
 }
 
 ENV = os.getenv("SYSTEM_TESTS_ENV", "custom")
+executor = int(os.getenv("SYSTEM_TESTS_EXECUTOR_NUMBER", "999"))
 port_base = int(os.getenv("SYSTEM_TESTS_PORTBASE", 0))
 non_validators = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 0))
 validators = int(os.getenv("VALIDATOR_NODE_COUNT", 0))
+print('SYSTEM_TESTS_PORTBASE: %s' % port_base)
+print('SYSTEM_TESTS_EXECUTOR_NUMBER: %s' % executor)
+print('NON_VALIDATOR_NODE_COUNT: %s' % non_validators)
+print('VALIDATOR_NODE_COUNT: %s' % validators)
+
 assert port_base > 0 and non_validators > 0 and validators > 0
 ENV = "custom"
 ENVS["custom"] = {
@@ -154,7 +241,8 @@ ENVS["custom"] = {
     "core_gql_node": f"http://127.0.0.1:{port_base + 4}/query",
     "walletserver": f"http://127.0.0.1:{port_base + 789}",
     "faucetserver": f"http://127.0.0.1:{port_base + 790}",
-    "smartcontracts": f"http://127.0.0.1:{port_base + 80}",
+    "ganache_url": f"http://127.0.0.1:{port_base + 545}",
+    "smart_contracts": f"http://127.0.0.1:{port_base + 80}",
     "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
 }
 
@@ -1104,13 +1192,13 @@ def AddSubVegaTime(grpc_stub_trd_data):
     def _AddSubNanoSeconds(secs):
         if secs > 0:
             return (
-                int(grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
-                + int(secs) * 1000000000
+                    int(grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+                    + int(secs) * 1000000000
             )
         elif secs < 0:
             newTime = (
-                int(grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
-                - abs(int(secs)) * 1000000000
+                    int(grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+                    - abs(int(secs)) * 1000000000
             )
             # print(newTime)
             return newTime
@@ -1188,7 +1276,7 @@ def mdepth_sub(marketId, grpc_stub_trd_data):
 
 @pytest.mark.asyncio
 async def events_bus_sub(
-    grpc_stub_trd_data, evts, marketId=None, trader=None, bsize=0, tmout=100
+        grpc_stub_trd_data, evts, marketId=None, trader=None, bsize=0, tmout=100
 ):
     send_queue = queue.SimpleQueue()
     try:
@@ -1305,5 +1393,48 @@ def CancelAllOrders(GetOrdersByParty, Cancel_Order):
             for i in range(0, len(t_orders["orders"])):
                 id = t_orders["orders"][i]["id"]
                 Cancel_Order(market=pytest.MrktID_Enacted, orderId=id, trader=traders[t])
+
     return _cancelAllOrders
 
+
+def pytest_bdd_before_scenario(request, feature, scenario):
+    report = request.node.__scenario_report__
+    line = 'Scenario: {scenario.name}'.format(scenario=report.scenario)
+
+
+def pytest_bdd_after_scenario(request, feature, scenario):
+    report = request.node.__scenario_report__
+    line = 'Scenario: {scenario.name} PASSED'.format(scenario=report.scenario)
+    write_line("=" * 120)
+    write_line(line)
+    write_line("=" * 120)
+
+
+def pytest_bdd_step_error(request, feature, scenario, step, step_func, step_func_args, exception):
+    report = request.node.__scenario_report__.current_step_report
+    line = 'Step: {step.name} FAILED'.format(step=report.step)
+    write_line("?" * 120)
+    write_line(line)
+    write_line("?" * 120)
+
+
+def pytest_bdd_before_step(request, feature, scenario, step, step_func):
+    report = request.node.__scenario_report__.current_step_report
+    line = 'Step: {step.name}'.format(step=report.step)
+
+
+def pytest_bdd_after_step(request, feature, scenario, step, step_func, step_func_args):
+    report = request.node.__scenario_report__.current_step_report
+    line = 'Step: {step.name} PASSED'.format(step=report.step)
+    write_line("-" * 120)
+    write_line(line)
+    write_line("-" * 120)
+
+
+def write_line(line):
+    LOGGER.info(line)
+
+
+@pytest.fixture(scope='module')
+def fix_w3():
+    return Web3(HTTPProvider(ENVS[ENV]["ganache_url"]))
