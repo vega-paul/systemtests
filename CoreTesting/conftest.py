@@ -116,7 +116,7 @@ async def setUp(NewAsset,
                 break
             time.sleep(1)
             c += 1
-            if c == 30:
+            if c == 40:
                 sys.exit('Unable to confirm party stake for %s' % walletsPubKeys[stake_holder])
 
         pytest.governanceAsset = 'VEGA'
