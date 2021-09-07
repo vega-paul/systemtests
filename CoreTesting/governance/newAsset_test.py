@@ -375,8 +375,8 @@ async def test_Withdraw_Max_BuiltInAsset(
     )
     assert (
         GetSubStreamAcc(accs, pytest.AssetID_Enacted, "General", 100000000) is True
-    ), "General acc bal for asset: {} not set to 100000000".format(
-        pytest.AssetID_Enacted
+    ), "General acc bal for asset: {} party: {} not set to 100000000".format(
+        pytest.AssetID_Enacted, pubKey
     )
     WithdrawAsset(trader=ruser, assetId=pytest.AssetID_Enacted, amount=100000000)
     assert (
@@ -422,10 +422,11 @@ def test_Withdraw_NegativeAmt(
     """
     assetId = GetRandomBuiltInAssetId()
     ruser = conftest.stringRand(10)
-    wallet_create_auth(ruser, conftest.good_pass)
+    pubkey = wallet_create_auth(ruser, conftest.good_pass)
+    conftest.walletsPubKeys[ruser] = pubkey
     assert (
         ExceptionWithdrawAsset(trader=ruser, assetId=assetId, amount=-100)
-        == "Value out of range: -100"
+        == "{'withdraw_submission.amount': ['is required']}"
     )
 
 

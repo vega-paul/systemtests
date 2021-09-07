@@ -94,7 +94,7 @@ def GetSubStreamAcc():
                     acc.account.asset == asset
                     and acc.account.type == conftest.accTypeDict.get(acctype)["Val"]
                 ):
-                    if acc.account.balance == bal:
+                    if int(acc.account.balance) == int(bal):
                         # print("Balance matches for acc: ", acc)
                         return True
             return False

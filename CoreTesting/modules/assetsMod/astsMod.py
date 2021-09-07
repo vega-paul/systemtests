@@ -99,6 +99,7 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
                     response = FaucetClient().mint(
                         pubKey=pkey, asset=assetId, amount=amount
                     )
+                    LOGGER.info("Minting response.status_code %s" % response.status_code)
                     if response.status_code == 200:
                         break
                     else:
@@ -117,6 +118,7 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
                     pubKey=pubKey, asset=assetId, amount=amount
                 )
                 # print(response.text)
+                LOGGER.info("Minting response.status_code %s" % response.status_code)
                 if amount <= 0:
                     return response.text
                 if invalidDeposit:
@@ -126,11 +128,12 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
                     if depOk:
                         conftest.walletsPubKeys[partyId] = pubKey
                         i = 0
-                        accBal = GetPartyAccountBal(partyId, "General", assetId)
+                        accBal = amount + 1
+                        # accBal = int(GetPartyAccountBal(partyId, "General", assetId))
                         while accBal != amount:
-                            accBal = GetPartyAccountBal(partyId, "General", assetId)
+                            accBal = int(GetPartyAccountBal(partyId, "General", assetId) or 0)
                             print(i, accBal)
-                            if int(accBal) >= int(amount):
+                            if accBal >= int(amount):
                                 break
                             i += 1
                             if i > 10:
@@ -211,21 +214,17 @@ def ExceptionWithdrawAsset(grpc_stub_trd, wallet_sign_submit_txn_v2):
             request.asset = assetId
         if amount:
             try:
-                request.amount = amount
+                request.amount = str(amount)
             except ValueError as e:
                 return str(e)
         req = {
             'withdrawSubmission': MessageToDict(request, including_default_value_fields=True)
         }
         resp = wallet_sign_submit_txn_v2(trader, req)
-
-        # listen to bus for invalid event
-
-        # try:
-        #
-        # except grpc.RpcError as e:
-        #     print(str(e))
-        #     assert errMsg in str(e)
+        try:
+            return resp["errors"]
+        except KeyError as e:
+            return resp
 
     return _ExceptionWithdrawAsset
 

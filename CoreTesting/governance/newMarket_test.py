@@ -44,6 +44,7 @@ liqProvDict["fee"] = "0.01"
 liqProvDict["bshape"] = [[2, "bestBidPrice", -5]]
 liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
 traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
+
 users = []
 for n in range(5):
     users.append(conftest.stringRand(10))
@@ -167,15 +168,15 @@ async def create_Test_Proposals(
     """
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
     tradersDict = {}
-    for trader in [traders[0], "pt_1", "pt_16", "stok_1"]:
+    for trader in [traders[0], pytest.stake_holders[0], "pt_16", "stok_1"]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         tradersDict[trader] = pubKey
     DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=100000000)
     global liqProvDict
     # OPEN
     pytest.MarketID_Open = await NewMarket(
-        proposer=traders[0],
-        voter=traders[1],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         closeTimeOffset=50000,
         enactTimeOffset=86000,
         assetId=pytest.AssetID_Enacted,
@@ -302,7 +303,7 @@ async def test_MarketExpiryLessThanCloseTime(
     t = now + datetime.timedelta(seconds=100)
     maturity = datetime.datetime.strftime(t, fmt)
     Exception_NewMarket_Proposal(
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         errMsg="failed to prepare a proposal",
         ref=ref,
         tickSize=1,
@@ -358,7 +359,7 @@ async def test_ExpiredMarketState(
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
     rp_logger.info("Step1. Submit new Market proposal")
     NewMarket_Proposal_Chain_Submission(
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         ref=ref,
         tickSize=1,
         closeTimeOffSec=10,
@@ -387,9 +388,9 @@ async def test_ExpiredMarketState(
     print(prop_id)
     rp_logger.info("Step3. Succesfully Vote Y for the" "proposal")
     assert Vote_Proposal_Chain_Submission(
-        None, trader="pt_2", propID=prop_id, voteYN="Y"
+        None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
     )
-    assert Vote_Registered_Proposal(ebus, trader="pt_2", propID=prop_id, voteYN="Y")
+    assert Vote_Registered_Proposal(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y")
     rp_logger.info("Step3. Check that proposal is" "in state Passed")
     assert (
             GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Passed") is not None
@@ -414,7 +415,7 @@ async def test_NoInstrumentName(
     t = now + datetime.timedelta(seconds=10000)
     maturity = datetime.datetime.strftime(t, fmt)
     Exception_NewMarket_Proposal(
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         errDict={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.name': ['is required']}},
         ref=ref,
         tickSize=1,
@@ -456,7 +457,7 @@ async def test_NoInstrumentCode(
     t = now + datetime.timedelta(seconds=10000)
     maturity = datetime.datetime.strftime(t, fmt)
     Exception_NewMarket_Proposal(
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         errDict={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.code': ['is required']}},
         ref=ref,
         tickSize=1,
@@ -494,7 +495,7 @@ async def test_Future_Expired_Reject(
     global liqProvDict
     ref = conftest.stringRand(15)
     NewMarket_Proposal_Chain_Submission(
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         ref=ref,
         tickSize=1,
         closeTimeOffSec=10,
@@ -550,7 +551,7 @@ async def test_ERC20AssetFailProposal(
     assetId = GetRandomERC20AssetId()
     # print(assetId)
     Exception_NewMarket_Proposal(
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         errDict="failed to prepare a proposal",
         ref=ref,
         tickSize=1,
@@ -613,7 +614,7 @@ async def test_Vote_YN_Proposal_Draw(
     ref = conftest.stringRand(15)
     NewMarket_Proposal_Chain_Submission(
         # errMsg='abc',
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         ref=ref,
         tickSize=1,
         closeTimeOffSec=10,
@@ -638,13 +639,13 @@ async def test_Vote_YN_Proposal_Draw(
     )
     prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
     assert Vote_Proposal_Chain_Submission(
-        None, trader="pt_2", propID=prop_id, voteYN="Y"
+        None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
     )
-    assert Vote_Registered_Proposal(ebus, trader="pt_2", propID=prop_id, voteYN="Y")
+    assert Vote_Registered_Proposal(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y")
     assert Vote_Proposal_Chain_Submission(
-        None, trader="pt_3", propID=prop_id, voteYN="N"
+        None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="N"
     )
-    assert Vote_Registered_Proposal(ebus, trader="pt_3", propID=prop_id, voteYN="N")
+    assert Vote_Registered_Proposal(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="N")
     assert (
             GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Declined") is not None
     )
@@ -672,7 +673,7 @@ async def test_Vote_YYN_Proposal_Pass(
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
     ref = conftest.stringRand(15)
     NewMarket_Proposal_Chain_Submission(
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         ref=ref,
         tickSize=1,
         closeTimeOffSec=10,
@@ -697,20 +698,20 @@ async def test_Vote_YYN_Proposal_Pass(
     )
     prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
     assert Vote_Proposal_Chain_Submission(
-        None, trader="pt_2", propID=prop_id, voteYN="Y"
+        None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
     )
-    assert Vote_Registered_Proposal(ebus, trader="pt_2", propID=prop_id, voteYN="Y")
+    assert Vote_Registered_Proposal(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y")
     assert Vote_Proposal_Chain_Submission(
-        None, trader="pt_3", propID=prop_id, voteYN="N"
+        None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="N"
     )
-    assert Vote_Registered_Proposal(ebus, trader="pt_3", propID=prop_id, voteYN="N")
+    assert Vote_Registered_Proposal(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="N")
     assert Vote_Proposal_Chain_Submission(
-        None, trader="pt_1", propID=prop_id, voteYN="Y"
+        None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
     )
-    assert Vote_Registered_Proposal(ebus, trader="pt_1", propID=prop_id, voteYN="Y")
+    assert Vote_Registered_Proposal(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y")
     assert GetVoteCountForProposalId(prop_id, "yes") == 2
     assert GetVoteCountForProposalId(prop_id, "no") == 1
-    CheckFinalProposalState(ref=ref, state="Enacted", partyId="pt_1")
+    CheckFinalProposalState(ref=ref, state="Enacted", partyId=pytest.stake_holders[0])
 
 
 @pytest.mark.asyncio
@@ -736,7 +737,7 @@ async def test_NewMarketVOTEAssetProposal(
     ref = conftest.stringRand(15)
     print(ref)
     NewMarket_Proposal_Chain_Submission(
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         ref=ref,
         tickSize=1,
         closeTimeOffSec=6,
@@ -762,9 +763,9 @@ async def test_NewMarketVOTEAssetProposal(
     prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
     print(prop_id)
     assert Vote_Proposal_Chain_Submission(
-        None, trader="pt_2", propID=prop_id, voteYN="Y"
+        None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
     )
-    assert Vote_Registered_Proposal(ebus, trader="pt_2", propID=prop_id, voteYN="Y")
+    assert Vote_Registered_Proposal(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y")
     assert (
             GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Enacted") is not None
     )
@@ -833,7 +834,7 @@ def test_GetProposalsByParty(grpc_stub_trd_data):
     """
     Gets all of the Proposals for specific PartyId.
     """
-    req = trd.GetProposalsByPartyRequest(party_id=conftest.walletsPubKeys["pt_1"])
+    req = trd.GetProposalsByPartyRequest(party_id=conftest.walletsPubKeys[pytest.stake_holders[0]])
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
     assert len(jsons["data"]) > 0
@@ -843,7 +844,7 @@ def test_GetOpenProposalsByParty(grpc_stub_trd_data):
     """
     Gets all of the Open Proposals for specific PartyId.
     """
-    req = trd.GetProposalsByPartyRequest(party_id=conftest.walletsPubKeys["pt_1"])
+    req = trd.GetProposalsByPartyRequest(party_id=conftest.walletsPubKeys[pytest.stake_holders[0]])
     req.select_in_state.value = conftest.proposalStateDict.get("Open")["Val"]
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
@@ -854,7 +855,7 @@ def test_GetVotesByParty(grpc_stub_trd_data):
     """
     Gets all of the Votes for the specific party.
     """
-    req = trd.GetVotesByPartyRequest(party_id=conftest.walletsPubKeys["pt_3"])
+    req = trd.GetVotesByPartyRequest(party_id=conftest.walletsPubKeys[pytest.stake_holders[0]])
     resp = grpc_stub_trd_data.GetVotesByParty(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
     assert len(jsons["votes"]) > 0
@@ -877,7 +878,7 @@ async def test_NewMarketCustomTickSizeOrder(
     ref = conftest.stringRand(15)
     loop = asyncio.get_event_loop()
     NewMarket_Proposal_Chain_Submission(
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         ref=ref,
         tickSize=5,
         closeTimeOffSec=5,
@@ -900,19 +901,19 @@ async def test_NewMarketCustomTickSizeOrder(
     vstrm = await loop.run_in_executor(
         _executor,
         conftest.party_votes_sub,
-        conftest.walletsPubKeys["pt_2"],
+        conftest.walletsPubKeys[pytest.stake_holders[0]],
         grpc_stub_trd_data,
     )
     assert Vote_Proposal_Chain_Submission(
-        vstrm, trader="pt_2", propID=prop_id, voteYN="Y"
+        vstrm, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
     )
     ord_ref_1 = Limit_Order_Submit(
-        market=prop_id, size=21, price=22, side="Buy", trader="pt_1", tforce="GTC"
+        market=prop_id, size=21, price=22, side="Buy", trader=pytest.stake_holders[0], tforce="GTC"
     )
     assert (
             CheckOrderOnStream(
                 market=prop_id,
-                trader="pt_1",
+                trader=pytest.stake_holders[0],
                 size=21,
                 price=22,
                 status="Active",
@@ -989,7 +990,7 @@ async def test_Vote_Y_SmallHolder(
     ]
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
     NewMarket_Proposal_Chain_Submission(
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         ref=ref,
         tickSize=1,
         closeTimeOffSec=20,
@@ -1054,7 +1055,7 @@ async def test_Vote_Y_Medium_N_SmallHolder(
     ]
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
     NewMarket_Proposal_Chain_Submission(
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         ref=ref,
         tickSize=1,
         closeTimeOffSec=20,
@@ -1207,7 +1208,7 @@ async def test_Vote_YN_NoFunds_Proposal(
     ]
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
     NewMarket_Proposal_Chain_Submission(
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         ref=ref,
         tickSize=1,
         closeTimeOffSec=10,
@@ -1231,7 +1232,7 @@ async def test_Vote_YN_NoFunds_Proposal(
         lp_buys=liqProvDict.get("bshape"),
     )
     prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
-    votersList = [("pt_2", "Y"), ("pt_3", "N")]
+    votersList = [(pytest.stake_holders[0], "Y"), (pytest.stake_holders[0], "N")]
     for vote in votersList:
         assert Vote_Proposal_Chain_Submission(
             None, trader=vote[0], propID=prop_id, voteYN=vote[1]
@@ -1255,7 +1256,7 @@ def test_InvalidEnactTime(Exception_NewMarket_Proposal, NoProposalByRef):
     ref = conftest.stringRand(15)
     Exception_NewMarket_Proposal(
         errDict={'errors': {'proposal_submission.terms.closing_timestamp': ['cannot be after enactment time']}},
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         ref=ref,
         tickSize=1,
         closeTimeOffSec=500000,
@@ -1313,7 +1314,7 @@ def test_InvalidOracle(request, Exception_NewMarket_Proposal, NoProposalByRef, o
     ref = conftest.stringRand(15)
     Exception_NewMarket_Proposal(
         errDict=order_param[2],
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         ref=ref,
         tickSize=1,
         closeTimeOffSec=50000,
@@ -1350,14 +1351,14 @@ def test_NoReferenceProvided(grpc_stub_trd_data, NewMarket_Proposal_Chain_Submis
     Proposal is in Open state.
     """
     global liqProvDict
-    req = trd.GetProposalsByPartyRequest(party_id=conftest.walletsPubKeys["pt_1"])
+    req = trd.GetProposalsByPartyRequest(party_id=conftest.walletsPubKeys[pytest.stake_holders[0]])
     req.select_in_state.value = conftest.proposalStateDict.get("Open")["Val"]
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
     # print(jsons)
     befCnt = len(jsons["data"])
     NewMarket_Proposal_Chain_Submission(
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         ref=None,
         tickSize=1,
         closeTimeOffSec=50000,
@@ -1381,7 +1382,7 @@ def test_NoReferenceProvided(grpc_stub_trd_data, NewMarket_Proposal_Chain_Submis
         lp_buys=liqProvDict.get("bshape"),
     )
     time.sleep(3)
-    req = trd.GetProposalsByPartyRequest(party_id=conftest.walletsPubKeys["pt_1"])
+    req = trd.GetProposalsByPartyRequest(party_id=conftest.walletsPubKeys[pytest.stake_holders[0]])
     req.select_in_state.value = conftest.proposalStateDict.get("Open")["Val"]
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
@@ -1397,7 +1398,7 @@ def test_LargeReferenceProvided(Exception_NewMarket_Proposal):
     """
     global liqProvDict
     Exception_NewMarket_Proposal(
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         errMsg="failed to prepare a proposal",
         ref=conftest.stringRand(10000),
         tickSize=1,
@@ -1433,7 +1434,7 @@ def test_InvalidFutureMaturity_Reject(Exception_NewMarket_Proposal):
     ref = conftest.stringRand(15)
     Exception_NewMarket_Proposal(
         errDict={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.product.future.maturity': ['must be a RFC3339 date']}},
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         ref=ref,
         tickSize=1,
         closeTimeOffSec=500000,
@@ -1468,7 +1469,7 @@ def test_NoProduct_Reject(Exception_NewMarket_Proposal):
     ref = conftest.stringRand(15)
     Exception_NewMarket_Proposal(
         errDict={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.product': ['is required']}},
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         ref=ref,
         tickSize=1,
         closeTimeOffSec=500000,
@@ -1503,7 +1504,7 @@ def test_NoTradingMode_Reject(Exception_NewMarket_Proposal):
     ref = conftest.stringRand(15)
     Exception_NewMarket_Proposal(
         errDict={'errors': {'proposal_submission.terms.change.new_market.changes.trading_mode': ['is required', 'is not a valid value']}},
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         ref=ref,
         tickSize=None,
         closeTimeOffSec=500000,
@@ -1536,7 +1537,7 @@ def test_IdenticalTimestamps_Reject(Exception_NewMarket_Proposal):
     """
     global liqProvDict
     Exception_NewMarket_Proposal(
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         errDict={'errors': {'proposal_submission.terms.validation_timestamp': ['cannot be after or equal to closing time']}},
         ref=conftest.stringRand(15),
         tickSize=1,
@@ -1570,7 +1571,7 @@ async def test_InvalidAuctionDuration(Exception_NewMarket_Proposal):
     """
     global liqProvDict
     Exception_NewMarket_Proposal(
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         errDict="failed to prepare a proposal",
         ref=conftest.stringRand(15),
         tickSize=1,
@@ -1613,13 +1614,13 @@ async def test_Vote_Y_Own_OpenProposal(
     ]
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
     assert Vote_Proposal_Chain_Submission(
-        None, trader="pt_1", propID=pytest.ProposalID_Open, voteYN="Y"
+        None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="Y"
     )
     assert Vote_Registered_Proposal(
-        ebus, trader="pt_1", propID=pytest.ProposalID_Open, voteYN="Y"
+        ebus, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="Y"
     )
     time.sleep(2)
-    assert CheckVoteForProposalId("pt_1", pytest.ProposalID_Open, "yes")
+    assert CheckVoteForProposalId(pytest.stake_holders[0], pytest.ProposalID_Open, "yes")
 
 
 @pytest.mark.asyncio
@@ -1639,12 +1640,12 @@ async def test_Vote_Y_OpenProposal(
     ]
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
     assert Vote_Proposal_Chain_Submission(
-        None, trader="pt_2", propID=pytest.ProposalID_Open, voteYN="Y"
+        None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="Y"
     )
     assert Vote_Registered_Proposal(
-        ebus, trader="pt_2", propID=pytest.ProposalID_Open, voteYN="Y"
+        ebus, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="Y"
     )
-    assert CheckVoteForProposalId("pt_2", pytest.ProposalID_Open, "yes")
+    assert CheckVoteForProposalId(pytest.stake_holders[0], pytest.ProposalID_Open, "yes")
 
 
 @pytest.mark.asyncio
@@ -1664,12 +1665,12 @@ async def test_Vote_N_OpenProposal(
     ]
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
     assert Vote_Proposal_Chain_Submission(
-        None, trader="pt_3", propID=pytest.ProposalID_Open, voteYN="N"
+        None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="N"
     ), "Vote N not received"
     assert Vote_Registered_Proposal(
-        ebus, trader="pt_3", propID=pytest.ProposalID_Open, voteYN="N"
+        ebus, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="N"
     )
-    assert CheckVoteForProposalId("pt_3", pytest.ProposalID_Open, "no")
+    assert CheckVoteForProposalId(pytest.stake_holders[0], pytest.ProposalID_Open, "no")
 
 
 @pytest.mark.asyncio
@@ -1821,10 +1822,10 @@ async def test_VotePassedProposal(
     """
 
     assert Vote_Proposal_Chain_Submission(
-        None, trader="pt_4", propID=pytest.ProposalID_Passed, voteYN="N"
+        None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Passed, voteYN="N"
     )
     time.sleep(2)
-    assert not CheckVoteForProposalId("pt_4", pytest.ProposalID_Passed, "no")
+    assert not CheckVoteForProposalId(pytest.stake_holders[0], pytest.ProposalID_Passed, "no")
 
 
 @pytest.mark.asyncio
@@ -1844,23 +1845,23 @@ async def test_VoteBoth_Y_N_Open(
     ]
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
     assert Vote_Proposal_Chain_Submission(
-        None, trader="pt_4", propID=pytest.ProposalID_Open, voteYN="Y"
+        None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="Y"
     )
     assert Vote_Registered_Proposal(
-        ebus, trader="pt_4", propID=pytest.ProposalID_Open, voteYN="Y"
+        ebus, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="Y"
     )
     time.sleep(2)
-    assert CheckVoteForProposalId("pt_4", pytest.ProposalID_Open, "yes")
+    assert CheckVoteForProposalId(pytest.stake_holders[0], pytest.ProposalID_Open, "yes")
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
     assert Vote_Proposal_Chain_Submission(
-        None, trader="pt_4", propID=pytest.ProposalID_Open, voteYN="N"
+        None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="N"
     )
     assert Vote_Registered_Proposal(
-        ebus, trader="pt_4", propID=pytest.ProposalID_Open, voteYN="N"
+        ebus, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="N"
     )
     time.sleep(2)
-    assert CheckVoteForProposalId("pt_4", pytest.ProposalID_Open, "no")
-    assert not CheckVoteForProposalId("pt_4", pytest.ProposalID_Open, "yes")
+    assert CheckVoteForProposalId(pytest.stake_holders[0], pytest.ProposalID_Open, "no")
+    assert not CheckVoteForProposalId(pytest.stake_holders[0], pytest.ProposalID_Open, "yes")
 
 
 @pytest.mark.asyncio
@@ -1880,19 +1881,19 @@ async def test_VoteTwice_Y_SameUser(
     ]
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
     assert Vote_Proposal_Chain_Submission(
-        None, trader="pt_5", propID=pytest.ProposalID_Open, voteYN="Y"
+        None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="Y"
     )
     assert Vote_Registered_Proposal(
-        ebus, trader="pt_5", propID=pytest.ProposalID_Open, voteYN="Y"
+        ebus, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="Y"
     )
     time.sleep(2)
     assert Vote_Proposal_Chain_Submission(
-        None, trader="pt_5", propID=pytest.ProposalID_Open, voteYN="Y"
+        None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="Y"
     )
     time.sleep(2)
     assert (
             GetVoteCountForProposalId(
-                propId=pytest.ProposalID_Open, partyId="pt_5", vote="yes"
+                propId=pytest.ProposalID_Open, partyId=pytest.stake_holders[0], vote="yes"
             )
             == 1
     )
@@ -1909,7 +1910,7 @@ async def test_VoteInvalidProposalID(
     invPropId = "P9999999999-9999999999"
     assert (
             Vote_Proposal_Chain_Submission(
-                None, trader="pt_2", propID=invPropId, voteYN="Y"
+                None, trader=pytest.stake_holders[0], propID=invPropId, voteYN="Y"
             )
             is True
     )
@@ -1937,10 +1938,10 @@ async def test_VoteEnactedMarket(
     Enacted. Vote is disregarded.
     """
     assert Vote_Proposal_Chain_Submission(
-        None, trader="pt_4", propID=pytest.ProposalID_Enacted, voteYN="Y"
+        None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Enacted, voteYN="Y"
     )
     time.sleep(2)
-    assert not CheckVoteForProposalId("pt_4", pytest.ProposalID_Enacted, "yes")
+    assert not CheckVoteForProposalId(pytest.stake_holders[0], pytest.ProposalID_Enacted, "yes")
 
 
 @pytest.mark.asyncio
@@ -1953,10 +1954,10 @@ async def test_VoteDeclinedMarket(
     """
 
     assert Vote_Proposal_Chain_Submission(
-        None, trader="pt_5", propID=pytest.ProposalID_Declined, voteYN="Y"
+        None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Declined, voteYN="Y"
     )
     time.sleep(2)
-    assert not CheckVoteForProposalId("pt_5", pytest.ProposalID_Declined, "yes")
+    assert not CheckVoteForProposalId(pytest.stake_holders[0], pytest.ProposalID_Declined, "yes")
 
 
 @pytest.mark.asyncio
@@ -1970,14 +1971,14 @@ async def test_Vote_Y_TaintedKey(
     Vote is rejected
     """
     wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
-    r = wcli.login("pt_6", conftest.good_pass)
+    r = wcli.login(pytest.stake_holders[0], conftest.good_pass)
     assert r.status_code == 200
-    wcli.taintkey(conftest.walletsPubKeys["pt_6"], conftest.good_pass)
+    wcli.taintkey(conftest.walletsPubKeys[pytest.stake_holders[0]], conftest.good_pass)
     assert Vote_Proposal_Chain_Submission(
-        None, trader="pt_6", propID=pytest.ProposalID_Open, voteYN="Y"
+        None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="Y"
     )
     time.sleep(4)
-    assert not CheckVoteForProposalId("pt_6", pytest.ProposalID_Open, "yes")
+    assert not CheckVoteForProposalId(pytest.stake_holders[0], pytest.ProposalID_Open, "yes")
 
 
 @pytest.mark.asyncio
@@ -2066,7 +2067,7 @@ async def test_NewMarketClosedProposal(
     ]
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
     NewMarket_Proposal_Chain_Submission(
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         ref=ref,
         tickSize=1,
         closeTimeOffSec=7,
@@ -2113,7 +2114,7 @@ async def test_RejectProposalMarketExpired(
     ]
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
     NewMarket_Proposal_Chain_Submission(
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         ref=ref,
         tickSize=1,
         closeTimeOffSec=7,
@@ -2146,8 +2147,8 @@ def test_SubmitEnactedGTCOrder(CheckOrderOnStream, Limit_Order_Submit, DepositAs
     A Limit order has been submitted on a newly Enacted market.
     """
     DepositAsset(
-        partyId="pt_2",
-        pubKey=conftest.walletsPubKeys["pt_2"],
+        partyId=pytest.stake_holders[0],
+        pubKey=conftest.walletsPubKeys[pytest.stake_holders[0]],
         assetId=pytest.AssetID_Enacted,
         amount=1000,
     )
@@ -2156,13 +2157,13 @@ def test_SubmitEnactedGTCOrder(CheckOrderOnStream, Limit_Order_Submit, DepositAs
         size=21,
         price=22,
         side="Buy",
-        trader="pt_2",
+        trader=pytest.stake_holders[0],
         tforce="GTC",
     )
     assert (
             CheckOrderOnStream(
                 market=pytest.MarketID_Enacted,
-                trader="pt_2",
+                trader=pytest.stake_holders[0],
                 size=21,
                 price=22,
                 status="Active",
@@ -2189,14 +2190,14 @@ async def test_SubmitUnEnactedMarketGTCOrder(
         size=21,
         price=22,
         side="Buy",
-        trader="pt_2",
+        trader=pytest.stake_holders[0],
         tforce="GTC",
     )
 
     assert (
             CheckOrderOnStream(
                 market=pytest.MarketID_Declined,
-                trader="pt_2",
+                trader=pytest.stake_holders[0],
                 size=21,
                 price=22,
                 status="Rejected",
@@ -2212,14 +2213,14 @@ async def test_SubmitUnEnactedMarketGTCOrder(
         size=21,
         price=22,
         side="Buy",
-        trader="pt_2",
+        trader=pytest.stake_holders[0],
         tforce="GTC",
     )
 
     assert (
             CheckOrderOnStream(
                 market=pytest.MarketID_Open,
-                trader="pt_2",
+                trader=pytest.stake_holders[0],
                 size=21,
                 price=22,
                 status="Rejected",
@@ -2264,7 +2265,7 @@ async def test_HundredYesVoteProposal(
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=190)
     NewMarket_Proposal_Chain_Submission(
         # errMsg='abc',
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         ref=ref,
         tickSize=1,
         closeTimeOffSec=180,
@@ -2400,7 +2401,7 @@ async def test_DeclineNoMajorityStake(
     ]
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
     NewMarket_Proposal_Chain_Submission(
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         ref=ref,
         tickSize=1,
         closeTimeOffSec=10,
@@ -2531,7 +2532,7 @@ async def test_WithdrawYesVoteFundsDuringVote(
 @pytest.mark.skip
 @pytest.mark.parametrize(
     "order_param",
-    ([20, "Sell", "pt_2", "GTC", "bestOfferPrice", 3000, "bestStaticOfferPrice"],),
+    ([20, "Sell", 0, "GTC", "bestOfferPrice", 3000, "bestStaticOfferPrice"],),
     indirect=True,
 )
 @pytest.mark.asyncio
@@ -2560,8 +2561,8 @@ async def test_ExpiredMarketSubmitOrders(
     """
     global liqProvDict
     DepositAsset(
-        partyId="pt_2",
-        pubKey=conftest.walletsPubKeys["pt_2"],
+        partyId=pytest.stake_holders[0],
+        pubKey=conftest.walletsPubKeys[pytest.stake_holders[0]],
         assetId=pytest.AssetID_Enacted,
         amount=1000000,
     )
@@ -2577,7 +2578,7 @@ async def test_ExpiredMarketSubmitOrders(
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
     rp_logger.info("Step1. Submit new Market proposal")
     NewMarket_Proposal_Chain_Submission(
-        trader="pt_1",
+        trader=pytest.stake_holders[0],
         ref=ref,
         tickSize=1,
         closeTimeOffSec=10,
@@ -2605,9 +2606,9 @@ async def test_ExpiredMarketSubmitOrders(
     prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
     rp_logger.info("Step3. Succesfully Vote Y for the" "proposal")
     assert Vote_Proposal_Chain_Submission(
-        None, trader="pt_2", propID=prop_id, voteYN="Y"
+        None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
     )
-    assert Vote_Registered_Proposal(ebus, trader="pt_2", propID=prop_id, voteYN="Y")
+    assert Vote_Registered_Proposal(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y")
     rp_logger.info("Step3. Check that proposal is" " in state Enacted")
     assert (
             GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Enacted") is not None
@@ -2616,7 +2617,7 @@ async def test_ExpiredMarketSubmitOrders(
         market=prop_id,
         size=order_param[0],
         side=order_param[1],
-        trader=order_param[2],
+        trader=pytest.stake_holders[2],
         tforce=order_param[3],
         pegRef=order_param[4],
         pegOffset=order_param[5],
@@ -2632,12 +2633,12 @@ async def test_ExpiredMarketSubmitOrders(
         ordtype="Limit",
     )
     ordref = Limit_Order_Submit(
-        market=prop_id, size=10, price=9000, side="Sell", trader="pt_2", tforce="GTC"
+        market=prop_id, size=10, price=9000, side="Sell", trader=pytest.stake_holders[0], tforce="GTC"
     )
     assert (
             CheckOrderOnStream(
                 market=prop_id,
-                trader="pt_2",
+                trader=pytest.stake_holders[0],
                 size=10,
                 price=9000,
                 status="Active",
@@ -2649,12 +2650,12 @@ async def test_ExpiredMarketSubmitOrders(
     )
     time.sleep(50)
     ord_ref_1 = Limit_Order_Submit(
-        market=prop_id, size=10, price=9000, side="Buy", trader="pt_2", tforce="GTC"
+        market=prop_id, size=10, price=9000, side="Buy", trader=pytest.stake_holders[0], tforce="GTC"
     )
     assert (
             CheckOrderOnStream(
                 market=prop_id,
-                trader="pt_2",
+                trader=pytest.stake_holders[0],
                 size=10,
                 price=9000,
                 status="Rejected",
@@ -2669,14 +2670,14 @@ async def test_ExpiredMarketSubmitOrders(
         market=prop_id,
         size=order_param[0],
         side=order_param[1],
-        trader=order_param[2],
+        trader=pytest.stake_holders[2],
         tforce=order_param[3],
         pegRef=order_param[4],
         pegOffset=order_param[5],
     )
     ordId = CheckOrderOnStream(
         market=prop_id,
-        trader=order_param[2],
+        trader=pytest.stake_holders[2],
         size=order_param[0],
         side=order_param[1],
         status="Rejected",
@@ -2685,16 +2686,16 @@ async def test_ExpiredMarketSubmitOrders(
         ordtype="Limit",
         reason="InvalidMarketId",
     )
-    Cancel_Order(market=prop_id, trader=order_param[2], orderId=opeg)
+    Cancel_Order(market=prop_id, trader=pytest.stake_holders[2], orderId=opeg)
     time.sleep(3)
     response = Get_Order_ById(opeg)
     assert response.get("status") == conftest.statusDict["Parked"]["Name"]
-    Cancel_Order(market=prop_id, trader=order_param[2], orderId=ordId)
+    Cancel_Order(market=prop_id, trader=pytest.stake_holders[2], orderId=ordId)
     time.sleep(3)
     response = Get_Order_ById(ordId)
     assert response.get("status") == conftest.statusDict["Rejected"]["Name"]
     assert Vote_Proposal_Chain_Submission(
-        None, trader="pt_2", propID=prop_id, voteYN="Y"
+        None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
     )
 
 
