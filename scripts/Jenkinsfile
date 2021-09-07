@@ -6,6 +6,7 @@ pipeline {
         GOPATH                        = "${HOME}/persistent/dockerised-system-tests/go"
         DOCKER_GOCACHE                = "${GOPATH}/cache"
         GITHUB_TOKEN_STATUS           = credentials('github-token-status-update')
+        SYSTEM_TESTS_EXECUTOR_NUMBER  = env.EXECUTOR_NUMBER
         SYSTEM_TESTS_PORTBASE         = "${ Integer.parseInt(env.EXECUTOR_NUMBER) * 1000 + 1000}"
         // Note: make sure the name is not too long
         // Reason: it is used as part of hostnames in dockersied vega, and there is a limit

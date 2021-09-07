@@ -72,7 +72,7 @@ async def createWallets_topUpAccounts(
         DepositAsset(partyId=trader, pubKey=pubKey, assetId="VOTE", amount=1000)
         print(trader, "- ", pubKey)
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         conftest.walletsPubKeys[trader] = pubKey
@@ -109,13 +109,13 @@ async def createWallets_topUpAccounts(
 
 
 def test_Login_Wrong_Pass():
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login("wt_1", conftest.bad_pass)
     assert r.status_code == 403
 
 
 def test_Login_Fail():
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login("wt_1", conftest.stringRand(100000))
     assert r.status_code == 403
     r = wcli.login(conftest.stringRand(100000), conftest.good_pass)
@@ -125,7 +125,7 @@ def test_Login_Fail():
 
 
 def test_Logout_GetKey():
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login("wt_1", conftest.good_pass)
     assert r.status_code == 200
     wcli.logout()
@@ -138,7 +138,7 @@ def test_Logout_GetKey():
 
 
 def test_Logout_ListKeys():
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login("wt_1", conftest.good_pass)
     assert r.status_code == 200
     wcli.logout()
@@ -151,7 +151,7 @@ def test_Logout_ListKeys():
 
 
 def test_Logout_UpdateMeta():
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login("wt_1", conftest.good_pass)
     assert r.status_code == 200
     wcli.logout()
@@ -168,7 +168,7 @@ def test_Logout_UpdateMeta():
 
 
 def test_UpdateMetaNonOwner():
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login("wt_1", conftest.good_pass)
     assert r.status_code == 200
     r = wcli.updatekeymetadata(
@@ -179,7 +179,7 @@ def test_UpdateMetaNonOwner():
 
 
 def test_UpdateMetaInvalidPubKey():
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login("wt_1", conftest.good_pass)
     assert r.status_code == 200
     r = wcli.updatekeymetadata(
@@ -192,7 +192,7 @@ def test_UpdateMetaInvalidPubKey():
 
 
 def test_UpdateMetaNoPubKey():
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login("wt_1", conftest.good_pass)
     assert r.status_code == 200
     r = wcli.updatekeymetadata("", conftest.good_pass, Wallet.random_metadata())
@@ -201,7 +201,7 @@ def test_UpdateMetaNoPubKey():
 
 
 def test_UpdateMetaWrongPass():
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login("wt_1", conftest.good_pass)
     assert r.status_code == 200
     r = wcli.updatekeymetadata(
@@ -213,7 +213,7 @@ def test_UpdateMetaWrongPass():
 
 
 def test_UpdateMetaNoData():
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login("wt_1", conftest.good_pass)
     assert r.status_code == 200
     r = wcli.updatekeymetadata(conftest.walletsPubKeys["wt_1"], conftest.good_pass, [])
@@ -225,7 +225,7 @@ def test_UpdateMetaNoData():
 
 
 def test_UpdateMeta():
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login("wt_1", conftest.good_pass)
     assert r.status_code == 200
     meta = Wallet.random_metadata()
@@ -240,7 +240,7 @@ def test_UpdateMeta():
 
 
 def test_UpdateMetaEmptyVal():
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login("wt_1", conftest.good_pass)
     assert r.status_code == 200
     meta = Wallet.random_metadata()
@@ -256,7 +256,7 @@ def test_UpdateMetaEmptyVal():
 
 
 def test_UpdateMetaEmptyKey():
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login("wt_1", conftest.good_pass)
     assert r.status_code == 200
     meta = Wallet.random_metadata()
@@ -272,7 +272,7 @@ def test_UpdateMetaEmptyKey():
 
 
 def test_UpdateMetaLargeKey():
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login("wt_1", conftest.good_pass)
     assert r.status_code == 200
     meta = Wallet.random_metadata()
@@ -288,7 +288,7 @@ def test_UpdateMetaLargeKey():
 
 
 def test_UpdateMetaLargeVal():
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login("wt_1", conftest.good_pass)
     assert r.status_code == 200
     meta = Wallet.random_metadata()
@@ -304,7 +304,7 @@ def test_UpdateMetaLargeVal():
 
 
 def test_Logout_SignTnx(PrepSub_Market_Order):
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login("wt_1", conftest.good_pass)
     assert r.status_code == 200
     wcli.logout()
@@ -322,7 +322,7 @@ def test_Logout_SignTnx(PrepSub_Market_Order):
 
 
 def test_MetaUpdtFail_SignTnx(PrepSub_Market_Order):
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login("wt_1", conftest.good_pass)
     assert r.status_code == 200
     response = PrepSub_Market_Order(pytest.MrktID_Enacted)
@@ -336,7 +336,7 @@ def test_MetaUpdtFail_SignTnx(PrepSub_Market_Order):
 
 
 def test_SignTnxNotLoggedIn(PrepSub_Market_Order):
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     wcli.login("wt_1", conftest.good_pass)
     response = PrepSub_Market_Order(pytest.MrktID_Enacted)
     r = wcli.signtx(
@@ -347,7 +347,7 @@ def test_SignTnxNotLoggedIn(PrepSub_Market_Order):
 
 
 def test_TaintKey_SignTnx(PrepSub_Market_Order):
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login("wt_1", conftest.good_pass)
     assert r.status_code == 200
     wcli.taintkey(conftest.walletsPubKeys["wt_1"], conftest.good_pass)
@@ -360,7 +360,7 @@ def test_TaintKey_SignTnx(PrepSub_Market_Order):
 
 
 def test_MetaUpdtTaintKey_SignTnx(grpc_stub_trd, PrepSub_Market_Order):
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login("wt_1", conftest.good_pass)
     assert r.status_code == 200
     wcli.taintkey(conftest.walletsPubKeys["wt_1"], conftest.good_pass)
@@ -378,7 +378,7 @@ def test_MetaUpdtTaintKey_SignTnx(grpc_stub_trd, PrepSub_Market_Order):
 
 
 def test_SignTnxNoData(grpc_stub_trd, PrepSub_Market_Order):
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     wcli.login("wt_2", conftest.good_pass)
     response = PrepSub_Market_Order(pytest.MrktID_Enacted)
     resp = wcli.signtx(
@@ -403,7 +403,7 @@ def test_SignTnxNoData(grpc_stub_trd, PrepSub_Market_Order):
 
 
 def test_SignTnxPubSigReverse(grpc_stub_trd, PrepSub_Market_Order):
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     wcli.login("wt_2", conftest.good_pass)
     response = PrepSub_Market_Order(pytest.MrktID_Enacted)
     resp = wcli.signtx(
@@ -433,7 +433,7 @@ def test_SignTnxPubSigReverse(grpc_stub_trd, PrepSub_Market_Order):
 
 
 def test_SignTnxInvalidPass(wallet_sign_tx, PrepSub_Market_Order, grpc_stub_trd):
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     wcli.login("wt_1", conftest.good_pass)
     response = PrepSub_Market_Order(pytest.MrktID_Enacted)
     r = wallet_sign_tx(
@@ -447,7 +447,7 @@ def test_SignTnxInvalidPass(wallet_sign_tx, PrepSub_Market_Order, grpc_stub_trd)
 
 
 def test_SignNoTnx(wallet_sign_tx, PrepSub_Market_Order, grpc_stub_trd):
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     wcli.login("wt_1", conftest.good_pass)
     PrepSub_Market_Order(pytest.MrktID_Enacted)
     r = wallet_sign_tx("wt_1", conftest.good_pass, "", conftest.walletsPubKeys["wt_1"])
@@ -455,7 +455,7 @@ def test_SignNoTnx(wallet_sign_tx, PrepSub_Market_Order, grpc_stub_trd):
 
 
 def test_SignNoPubKey(wallet_sign_tx, PrepSub_Market_Order, grpc_stub_trd):
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     wcli.login("wt_1", conftest.good_pass)
     response = PrepSub_Market_Order(pytest.MrktID_Enacted)
     r = wallet_sign_tx(
@@ -465,7 +465,7 @@ def test_SignNoPubKey(wallet_sign_tx, PrepSub_Market_Order, grpc_stub_trd):
 
 
 def test_SignTnxDifferentMarket(wallet_sign_tx, PrepSub_Market_Order, grpc_stub_trd):
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     wcli.login("wt_2", conftest.good_pass)
     response = PrepSub_Market_Order(pytest.MrktID_Enacted)
 
@@ -499,7 +499,7 @@ def test_SignTnxDifferentMarket(wallet_sign_tx, PrepSub_Market_Order, grpc_stub_
 def test_SignTnxTaintKeySubmit(
     grpc_stub_trd, PrepSub_Market_Order, DepositAsset, GenNewWalletKey
 ):
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     wcli.login("wt_1", conftest.good_pass)
     response = PrepSub_Market_Order(pytest.MrktID_Enacted)
     new_key = wcli.getkey(conftest.walletsPubKeys["wt_1"])
@@ -542,7 +542,7 @@ def test_CancelOrderTaintedKey(
     GetPartyAccountBal,
     GenNewWalletKey,
 ):
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     wcli.login("wt_1", conftest.good_pass)
     new_key = wcli.getkey(conftest.walletsPubKeys["wt_1"])
     if new_key.json()["key"].get("tainted"):
@@ -589,7 +589,7 @@ def test_CancelOrderTaintedKey(
 
 
 def test_SignTnxTrimTnxLength(wallet_sign_tx, PrepSub_Market_Order, grpc_stub_trd):
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     wcli.login("wt_1", conftest.good_pass)
     response = PrepSub_Market_Order(pytest.MrktID_Enacted)
     blob_str = base64.b64encode(response.blob).decode("ascii")
@@ -601,7 +601,7 @@ def test_SignTnxTrimTnxLength(wallet_sign_tx, PrepSub_Market_Order, grpc_stub_tr
 
 
 def test_SignTnxTAddTnxLength(wallet_sign_tx, PrepSub_Market_Order, grpc_stub_trd):
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     wcli.login("wt_1", conftest.good_pass)
     response = PrepSub_Market_Order(pytest.MrktID_Enacted)
     blob_str = base64.b64encode(response.blob).decode("ascii")
@@ -614,7 +614,7 @@ def test_SignTnxTAddTnxLength(wallet_sign_tx, PrepSub_Market_Order, grpc_stub_tr
 
 @pytest.mark.skip(reason="Not applicable after changes to wallet in Core 0.23")
 def test_SignTnxBuffOverflow(wallet_sign_tx, PrepSub_Market_Order):
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     wcli.login("wt_1", conftest.good_pass)
     response = PrepSub_Market_Order(pytest.MrktID_Enacted)
     blob_str = base64.b64encode(response.blob).decode("ascii")
@@ -626,7 +626,7 @@ def test_SignTnxBuffOverflow(wallet_sign_tx, PrepSub_Market_Order):
 
 
 def test_ListKeys():
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login("wt_1", conftest.good_pass)
     assert r.status_code == 200
     keys = wcli.listkeys()

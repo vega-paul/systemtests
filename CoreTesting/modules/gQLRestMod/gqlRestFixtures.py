@@ -31,7 +31,7 @@ def rest_sign_submit_tnx(wallet_sign_tx):
         resp = wallet_sign_tx(
             trader, conftest.good_pass, blob, conftest.walletsPubKeys[trader]
         )
-        rc = RestClient(conftest.ENVS[conftest.ENV]["rest_url"])
+        rc = RestClient(conftest.envs[conftest.env]["rest_url"])
         response = rc.submit_tnx(resp["tx"], resp["sig"])
         assert response.json().get("success")
 
@@ -130,7 +130,7 @@ def prepare_submit_new_market_proposal(rest_sign_submit_tnx):
         )
         print(send_mut)
         r = requests.post(
-            conftest.ENVS[conftest.ENV]["data_gql_node"], json={"query": send_mut}
+            conftest.envs[conftest.env]["data_gql_node"], json={"query": send_mut}
         )
         j = r.json()
         if "errors" in j:
@@ -177,7 +177,7 @@ def get_proposal_by_ref():
            """
         send_qry = query % ref
         r = requests.post(
-            conftest.ENVS[conftest.ENV]["data_gql_node"], json={"query": send_qry}
+            conftest.envs[conftest.env]["data_gql_node"], json={"query": send_qry}
         )
         return r
 
@@ -198,7 +198,7 @@ def prepare_submit_vote(rest_sign_submit_tnx):
             """
         send_mut = mutation % (voteval, pubKey, prop_id)
         r = requests.post(
-            conftest.ENVS[conftest.ENV]["data_gql_node"], json={"query": send_mut}
+            conftest.envs[conftest.env]["data_gql_node"], json={"query": send_mut}
         )
         rest_sign_submit_tnx(trader, r.json()["data"].get("prepareVote").get("blob"))
 
@@ -232,7 +232,7 @@ def prepare_submit_lp(rest_sign_submit_tnx):
         )
         # print(send_payload)
         liqprov = "/liquidity-provisions/prepare/submit"
-        rurl = conftest.ENVS[conftest.ENV]["rest_url"] + liqprov
+        rurl = conftest.envs[conftest.env]["rest_url"] + liqprov
 
         # print(rurl)
         r = requests.post(rurl, data=send_payload)
@@ -246,7 +246,7 @@ def prepare_submit_lp(rest_sign_submit_tnx):
 @pytest.fixture(scope="module")
 def subscribe_proposals(rest_sign_submit_tnx):
     def _subscribe_proposals():
-        url = "ws://" + conftest.ENVS[conftest.ENV]["data_gql_node"].replace("http://", "")
+        url = "ws://" + conftest.envs[conftest.env]["data_gql_node"].replace("http://", "")
         ws = GraphQLClient(url)
 
         def callback(_id, data):
@@ -300,7 +300,7 @@ def prepare_submit_wallet_bal(rest_sign_submit_tnx):
             party_id,
         )
         r = requests.post(
-            conftest.ENVS[conftest.ENV]["data_gql_node"], json={"query": send_payload}
+            conftest.envs[conftest.env]["data_gql_node"], json={"query": send_payload}
         )
         print(r.content)
         return r.content

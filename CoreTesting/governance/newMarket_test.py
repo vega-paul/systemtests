@@ -61,7 +61,7 @@ async def createWallets_topUpAccounts(
         NewAsset,
 ):
     tradersDict = {}
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     LOGGER.info("Setup tradersDict")
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -95,7 +95,7 @@ def setup_SmallerTokenAccounts(
         grpc_stub_trd, wallet_create_auth, GetAccBalance, GenNewWalletKey, DepositAsset
 ):
     tradersDict = {}
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     for trader in smalltraders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         r = wcli.login(trader, conftest.good_pass)
@@ -130,7 +130,7 @@ def setup_MediumTokenAccounts(
         grpc_stub_trd, wallet_create_auth, DepositAsset, GenNewWalletKey
 ):
     tradersDict = {}
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     for trader in mediumtraders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         r = wcli.login(trader, conftest.good_pass)
@@ -1970,7 +1970,7 @@ async def test_Vote_Y_TaintedKey(
     with the tainted key in the wallet.
     Vote is rejected
     """
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login(pytest.stake_holders[0], conftest.good_pass)
     assert r.status_code == 200
     wcli.taintkey(conftest.walletsPubKeys[pytest.stake_holders[0]], conftest.good_pass)
@@ -2040,7 +2040,7 @@ async def test_SubmitProposalVote_Y_TaintKey(
     assert (
             Vote_Registered_Proposal(ebus, trader=ruser, propID=prop_id, voteYN="Y") is True
     )
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login(ruser, conftest.good_pass)
     assert r.status_code == 200
     wcli.taintkey(conftest.walletsPubKeys[ruser], conftest.good_pass)
@@ -2869,7 +2869,7 @@ decimalPlaces
 }
     """
 
-    r = requests.post(conftest.ENVS[conftest.ENV]["gql_node"], json={"query": query})
+    r = requests.post(conftest.envs[conftest.env]["gql_node"], json={"query": query})
     # print(r.status_code)
     # print(r.text)
     json_data = json.loads(r.text)

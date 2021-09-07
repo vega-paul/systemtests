@@ -426,7 +426,7 @@ def test_Withdraw_NegativeAmt(
     conftest.walletsPubKeys[ruser] = pubkey
     assert (
         ExceptionWithdrawAsset(trader=ruser, assetId=assetId, amount=-100)
-        == "{'withdraw_submission.amount': ['is required']}"
+        == '{"withdraw_submission.amount": ["is required"]}'
     )
 
 

@@ -21,8 +21,8 @@ traders = [
     "tamlyn9",
 ]
 
-conftest.ENV = "stagnet"
-conftest.good_pass = conftest.ENVS[conftest.ENV]["walletpass"]
+conftest.env = "stagnet"
+conftest.good_pass = conftest.envs[conftest.env]["walletpass"]
 
 
 def pytest_namespace():
