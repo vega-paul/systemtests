@@ -71,7 +71,7 @@ async def create_Test_Proposals(
     Setup 3 NewMarket Proposals in State: OPEN, DECLINED
     and ENACTED
     """
-    
+
     for sh in pytest.stake_holders:
         conftest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
 

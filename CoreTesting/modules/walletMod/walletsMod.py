@@ -204,7 +204,10 @@ def wallet_create_auth():
 def wallet_sign_submit_txn_v2():
     def _wallet_sign_submit_txn_v2(trader, req):
         req["propagate"] = True
-        req["pubKey"] = conftest.walletsPubKeys[trader]
+        try:
+            req["pubKey"] = conftest.walletsPubKeys[trader]
+        except KeyError:
+            print("Pubkey not setup for trader %s" % trader)
 
         print(req)
 

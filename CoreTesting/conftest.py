@@ -70,8 +70,10 @@ async def setUp(NewAsset,
     print("startup")
     stake_holders = []
     stake_holder_keys = {}
+    no_of_stakeholders = 3
+
     LOGGER.info('Setup VEGA Staked Accounts')
-    for tr in range(2):
+    for tr in range(no_of_stakeholders):
         stake_holder = stringRand(10)
         pubKey = wallet_create_auth(stake_holder, good_pass)
         stake_holders.append(stake_holder)
