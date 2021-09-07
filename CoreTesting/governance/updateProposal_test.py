@@ -460,8 +460,8 @@ async def test_UpdateEpochDuration(
     Check on chain events
     """
     await UpdateNetworkParam(
-        proposer=traders[0],
-        voter=traders[1],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         keyChange="validators.epoch.length",
         valChange="1m",
     )
@@ -477,8 +477,8 @@ async def test_UpdateEpochDuration(
 
     valChange = "10s"
     prop_id = await UpdateNetworkParam(
-        proposer=traders[0],
-        voter=traders[1],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         keyChange="validators.epoch.length",
         valChange=valChange,
     )

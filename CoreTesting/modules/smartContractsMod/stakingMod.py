@@ -75,25 +75,44 @@ def ERC20Deposit(fix_web3_instance, mintToken, approveTransaction, depositAssetT
         updated_token_balance = await getTokenWalletBalance(token_instance, eth_account)
 
         # use token contract to approve the bridge to spend
-        await approveTransaction(token_instance, bridge_contract_address, updated_token_balance, eth_account)
+        approval_receipt = await approveTransaction(token_instance, bridge_contract_address, updated_token_balance, eth_account)
 
+        assert approval_receipt.status == 1
         # use bridge contract instance to deposit tokens
 
         deposit_receipt, txn_hash = depositAssetToWallet(bridge_instance, token_address_checksum, updated_token_balance,
                                                          wallet_public_key, eth_account)
 
-        # check final balance on token instance for from account
-        final_token_balance = await getTokenWalletBalance(token_instance, eth_account)
+
         logs = bridge_instance.events.Asset_Deposited().processReceipt(deposit_receipt)
         logs_args = logs[0].get("args")
         log_dict = dict(logs_args)
         log_dict['txn_hash'] = bytearray(txn_hash).hex()
         log_dict["asset_id"] = asset_id
 
+        # check final balance on token instance for from account
+        final_token_balance = await getTokenWalletBalance(token_instance, eth_account)
+
         assert final_token_balance < updated_token_balance, "Account token balance has not been reduced"
         return log_dict
 
     return _ERC20Deposit
+
+
+@pytest.fixture(scope="module")
+def processApprovalReceipt():
+    def _processApprovalReceipt(token_instance, receipt):
+        c = 0
+        logs = None
+        log_dict = {}
+        while c < 10 and logs is None:
+            logs = token_instance.events.Approval().processReceipt(receipt)
+            logs_args = logs[0].get("args")
+            log_dict = dict(logs_args)
+            c += 1
+            time.sleep(1)
+        return log_dict
+    return _processApprovalReceipt
 
 
 @pytest.fixture(scope="module")
@@ -180,7 +199,7 @@ def mintToken(fix_w3):
 
 
 @pytest.fixture(scope="module")
-def approveTransaction(fix_w3):
+def approveTransaction(fix_w3, processApprovalReceipt):
     async def _approveTransaction(token_instance, bridge_contract_address, new_balance, target_account):
 
         LOGGER.info("Approving staking %s tokens to eth_account %s" % (new_balance, target_account))
@@ -202,6 +221,9 @@ def approveTransaction(fix_w3):
             time.sleep(2)
         assert approve_receipt is not None
         LOGGER.info("Receipt received")
+
+        event = processApprovalReceipt(token_instance, approve_receipt)
+        assert event["value"] == new_balance
 
         return approve_receipt
 
@@ -303,6 +325,7 @@ def depositAssetToWallet(fix_w3):
             except:
                 pass
             time.sleep(3)
+
         return deposit_receipt, txn_hash
 
     return _depositAssetToWallet
@@ -385,7 +408,6 @@ def stakingBridgeBalance():
 def get_contract_deposit_trx_receipt():
     def _get_contract_deposit_trx_receipt(bridge_instance, receipt):
         return bridge_instance.events.Stake_Deposited().processReceipt(receipt)
-
     return _get_contract_deposit_trx_receipt
 
 
@@ -393,7 +415,6 @@ def get_contract_deposit_trx_receipt():
 def get_contract_withdrawal_trx_receipt():
     def _get_contract_withdrawal_trx_receipt(bridge_instance, receipt):
         return bridge_instance.events.Stake_Removed().processReceipt(receipt)
-
     return _get_contract_withdrawal_trx_receipt
 
 

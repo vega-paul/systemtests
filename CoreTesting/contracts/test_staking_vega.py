@@ -11,28 +11,27 @@ from CoreTesting import conftest, exceptionHandler
 scenarios("../features/contracts.feature")
 
 
-
-# @pytest.mark.stakebdd
+@pytest.mark.stakebdd
 @scenario("../features/contracts.feature", "Stake ERC20 Token and confirm balances and events")
-def test_stake_tokens():
+def test_Stake_ERC20_Token_and_confirm_balances_and_events():
     pass
 
 
-# @pytest.mark.stakebdd
+@pytest.mark.stakebdd
 @scenario("../features/contracts.feature", "Transfer Stake Token and confirm balances and events")
-def test_transfer_stake_tokens():
+def test_Transfer_Stake_Token_and_confirm_balances_and_events():
     pass
 
 
-# @pytest.mark.stakebdd
+@pytest.mark.stakebdd
 @scenario("../features/contracts.feature", "Unstake Tokens and confirm balances and events")
-def test_transfer_unstake_tokens():
+def test_Unstake_Tokens_and_confirm_balances_and_events():
     pass
 
 
 @pytest.mark.stakebdd
 @scenario("../features/contracts.feature", "Delegate and Undelegate stake to a valid party on valid node")
-def test_stake_nominate():
+def test_Delegate_and_Undelegate_stake_to_a_valid_party_on_valid_node():
     pass
 
 
@@ -397,6 +396,18 @@ async def test_vega_event_stream_delegations(grpc_stub_trd_data, context):
     )
     context["ebus_evnts"] = ebus_evnts
     return test_vega_event_stream_delegations
+
+@given("we set the epoch length to 10s")
+async def test_set_low_epoch(context, UpdateNetworkParam, CheckNetworkParam):
+    await UpdateNetworkParam(
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[0],
+        keyChange="validators.epoch.length",
+        valChange="1",
+    )
+
+    # epoch should be defaulting to 1m on zero-genesis.json
+    CheckNetworkParam('validators.epoch.length', '1m')
 
 
 @when("we submit a delegation command to a party and node in the network")

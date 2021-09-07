@@ -66,7 +66,8 @@ async def setUp(NewAsset,
                 grpc_stub_trd_data,
                 DepositAsset,
                 NewMarket,
-                CheckMarketData):
+                CheckMarketData,
+                processApprovalReceipt):
     print("startup")
     stake_holders = []
     stake_holder_keys = {}
@@ -89,12 +90,11 @@ async def setUp(NewAsset,
         mintToken(tokens_to_mint, web3_instances['token'][0], main_eth_account)
 
         LOGGER.info('%s Approve transfer of VEGA to staking bridge' % tr)
-        response = await approveTransaction(web3_instances['token'][0],
+        receipt = await approveTransaction(web3_instances['token'][0],
                                             web3_instances['bridge'][1],
                                             tokens_to_mint, main_eth_account)
-        assert response.status == 1
+        assert receipt.status == 1
 
-        time.sleep(3)
         LOGGER.info('%s Transfer VEGA to staking bridge' % tr)
         stake_receipt, txn_hash = stakeAssetToStakingBridge(web3_instances['bridge'][0],
                                                             tokens_to_mint,
