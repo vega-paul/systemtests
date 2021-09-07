@@ -93,7 +93,7 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
 
     # snd withdrawSubmission for partyid/amount with ERC20Withdraw
     withdrawal_amt = 1
-    client = ContractsClient(conftest.ENVS[conftest.ENV]["smart_contracts"])
+    client = ContractsClient(conftest.envs[conftest.env]["smart_contracts"])
     ERC20_address = client.getAddresses(ERC20_asset)
 
     WithdrawAsset(trader=r_user, assetId=ERC20_asset_id, amount=withdrawal_amt, erc20_address=accounts[0])

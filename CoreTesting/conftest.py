@@ -129,98 +129,7 @@ async def setUp(NewAsset,
     yield
     print("teardown")
 
-
-# def pytest_terminal_summary(terminalreporter, exitstatus, config):
-#     terminalreporter.section('Failed tests')
-#     failures = [report.nodeid.split('::')[-1]
-#                 for report in terminalreporter.stats.get('failed', [])]
-#     terminalreporter.write('\n'.join(failures) + '\n')
-#
-#
-# def pytest_unconfigure(config):
-#     # ---called after test run, just before exiting---
-#     print("Last run: %s" % datetime.now().strftime("%b %d %H:%M"))
-
-
-ENVS = {
-    "devnet": {
-        "grpc_node": "n04.d.vega.xyz:3002",
-        "gql_node": "https://n04.d.vega.xyz:3004/query",
-        "walletserver": "https://wallet.d.vega.xyz",
-        "faucetserver": "https://faucet.d.vega.xyz",
-        "walletpass": "123",
-    },
-    "stagnet": {
-        "grpc_node": "n03.s.vega.xyz:3002",
-        "gql_node": "https://n03.s.vega.xyz/query",
-        "walletserver": "https://wallet.s.vega.xyz",
-        "faucetserver": "https://faucet.s.vega.xyz",
-        "rest_url": "http://n03.s.vega.xyz:3003",
-        "walletpass": "123",
-    },
-    "testnet": {
-        "grpc_node": "n01.testnet.vega.xyz:3002",
-        "gql_node": "https://n01.testnet.vega.xyz:3004/query",
-        "walletserver": "https://wallet.testnet.vega.xyz",
-        "faucetserver": "https://faucet.testnet.vega.xyz",
-        "walletpass": "pZYwgGfCyH6sfsrYh77GBW4TWMpJfG",
-    },
-    "local": {
-        "grpc_node": "127.0.0.1:3002",
-        "rest_url": "http://127.0.0.1:3003",
-        "gql_node": "http://127.0.0.1:3004/query",
-        "walletserver": "http://127.0.0.1:1789",
-        "faucetserver": "http://127.0.0.1:1790",
-        "walletpass": "Password1$",
-    },
-    "new-local": {
-        "grpc_node": "127.0.0.1:1117",
-        "rest_url": "http://127.0.0.1:1119",
-        "gql_node": "http://127.0.0.1:1118/query",
-        "walletserver": "http://127.0.0.1:1789",
-        "faucetserver": "http://127.0.0.1:1790",
-        "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-        "smartcontracts": "http://127.0.0.1:1080",
-        "ganache_url": "http://127.0.0.1:1545",
-        "data-node": "http://127.0.0.1:3005"
-    },
-    "dockerised-vega-0": {
-        "grpc_node": "127.0.0.1:1137",
-        "rest_url": "http://127.0.0.1:1139",
-        "gql_node": "http://127.0.0.1:1138/query",
-        "walletserver": "http://127.0.0.1:1789",
-        "faucetserver": "http://127.0.0.1:1790",
-        "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-        "smartcontracts": "http://127.0.0.1:1080",
-        "ganache_url": "http://127.0.0.1:1545"
-    },
-    "dockerised-vega-1": {
-        "grpc_node": "127.0.0.1:2002",
-        "rest_url": "http://127.0.0.1:2003",
-        "gql_node": "http://127.0.0.1:2004/query",
-        "walletserver": "http://127.0.0.1:2789",
-        "faucetserver": "http://127.0.0.1:2790",
-        "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-    },
-    "dockerised-vega-2": {
-        "grpc_node": "127.0.0.1:3002",
-        "rest_url": "http://127.0.0.1:3003",
-        "gql_node": "http://127.0.0.1:3004/query",
-        "walletserver": "http://127.0.0.1:3789",
-        "faucetserver": "http://127.0.0.1:3790",
-        "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-    },
-    "dockerised-vega-3": {
-        "grpc_node": "127.0.0.1:4002",
-        "rest_url": "http://127.0.0.1:4003",
-        "gql_node": "http://127.0.0.1:4004/query",
-        "walletserver": "http://127.0.0.1:4789",
-        "faucetserver": "http://127.0.0.1:4790",
-        "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-    },
-}
-
-ENV = os.getenv("SYSTEM_TESTS_ENV", "custom")
+env = os.getenv("SYSTEM_TESTS_ENV", "custom")
 executor = int(os.getenv("SYSTEM_TESTS_EXECUTOR_NUMBER", "999"))
 port_base = int(os.getenv("SYSTEM_TESTS_PORTBASE", 0))
 non_validators = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 0))
@@ -231,8 +140,9 @@ print('NON_VALIDATOR_NODE_COUNT: %s' % non_validators)
 print('VALIDATOR_NODE_COUNT: %s' % validators)
 
 assert port_base > 0 and non_validators > 0 and validators > 0
-ENV = "custom"
-ENVS["custom"] = {
+env = "custom"
+envs = {}
+envs["custom"] = {
     "data_grpc_node": f"127.0.0.1:{port_base + 100 + validators * 10 + 7}",
     "data_gql_node": f"http://127.0.0.1:{port_base + 100 + validators * 10 + 8}/query",
     "data_rest_url": f"http://127.0.0.1:{port_base + 100 + validators * 10 + 9}",
@@ -248,7 +158,7 @@ ENVS["custom"] = {
 
 walletsPubKeys = {}
 orders = {}
-good_pass = ENVS[ENV]["walletpass"]
+good_pass = envs[env]["walletpass"]
 bad_pass = "Iambad1$"
 
 statusDict = {
@@ -1142,7 +1052,7 @@ def rp_logger(request):
 
 @pytest.fixture(scope="session")
 def core_grpc_channel():
-    channel = grpc.insecure_channel(ENVS[ENV]["core_grpc_node"])
+    channel = grpc.insecure_channel(envs[env]["core_grpc_node"])
     try:
         grpc.channel_ready_future(channel).result(timeout=10)
     except grpc.FutureTimeoutError:
@@ -1152,7 +1062,7 @@ def core_grpc_channel():
 
 @pytest.fixture(scope="session")
 def data_grpc_channel():
-    channel = grpc.insecure_channel(ENVS[ENV]["data_grpc_node"])
+    channel = grpc.insecure_channel(envs[env]["data_grpc_node"])
     try:
         grpc.channel_ready_future(channel).result(timeout=10)
     except grpc.FutureTimeoutError:
@@ -1437,4 +1347,4 @@ def write_line(line):
 
 @pytest.fixture(scope='module')
 def fix_w3():
-    return Web3(HTTPProvider(ENVS[ENV]["ganache_url"]))
+    return Web3(HTTPProvider(envs[env]["ganache_url"]))

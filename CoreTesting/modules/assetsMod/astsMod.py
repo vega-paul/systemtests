@@ -24,7 +24,7 @@ LOGGER = logging.getLogger(__name__)
 class FaucetClient(object):
     def __init__(self):
         self.token = ""
-        self.url = conftest.ENVS[conftest.ENV]["faucetserver"]
+        self.url = conftest.envs[conftest.env]["faucetserver"]
 
         self._httpsession = requests.Session()
 
@@ -222,7 +222,7 @@ def ExceptionWithdrawAsset(grpc_stub_trd, wallet_sign_submit_txn_v2):
         }
         resp = wallet_sign_submit_txn_v2(trader, req)
         try:
-            return resp["errors"]
+            return json.dumps(resp["errors"])
         except KeyError as e:
             return resp
 

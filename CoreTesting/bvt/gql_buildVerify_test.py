@@ -69,7 +69,7 @@ def test_Assets():
         }
     }
     """
-    r = requests.post(conftest.ENVS[conftest.ENV]["data_gql_node"], json={"query": query})
+    r = requests.post(conftest.envs[conftest.env]["data_gql_node"], json={"query": query})
     json_data = json.loads(r.text)
     # print(json_data)
     for asset in json_data["data"].get("assets"):
@@ -180,7 +180,7 @@ def test_Markets_Accounts():
     }
     """
 
-    r = requests.post(conftest.ENVS[conftest.ENV]["gql_node"], json={"query": query})
+    r = requests.post(conftest.envs[conftest.env]["gql_node"], json={"query": query})
     json_data = json.loads(r.text)
     # print(json_data)
     for market in json_data["data"].get("markets"):

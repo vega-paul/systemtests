@@ -2141,7 +2141,7 @@ def test_AmendPriceTaintedKey(
     Trader attempts to amend the order
     and fails.
     """
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     wcli.login(traders[0], conftest.good_pass)
     ord_ref_1 = Limit_Order_Submit(
         market=pytest.MrktID_Enacted,
