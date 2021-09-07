@@ -53,7 +53,6 @@ def event_loop():
     loop.close()
 
 
-
 @pytest.fixture(scope="module", autouse=True)
 async def setUp(NewAsset,
                 fix_web3_instance,
