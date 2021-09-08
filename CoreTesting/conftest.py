@@ -69,11 +69,6 @@ max_wait = 30
 import pytest
 
 
-@pytest.fixture(scope="module", autouse=True)
-def shared_setup(module_isolation):
-    pass
-
-
 @pytest.fixture(scope="module")
 def fix_worker_id(request):
     if hasattr(request.config, 'slaveinput'):
