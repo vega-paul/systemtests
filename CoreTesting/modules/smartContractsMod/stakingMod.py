@@ -254,16 +254,18 @@ def stakeAssetToStakingBridge(fix_w3):
         stake_receipt_status = 0
         stake_receipt = None
         count = 0
-        while stake_receipt_status == 0 and (count < 5):
+        while stake_receipt_status == 0 and (count < 120):
             LOGGER.info("No receipt")
             try:
                 count += 1
                 stake_receipt = fix_w3.eth.getTransactionReceipt(txn_hash)
                 stake_receipt_status = stake_receipt.status
-                print(stake_receipt_status)
-            except:
+                LOGGER.info(stake_receipt)
+            except exceptions.SolidityError as error:
+                LOGGER.info("exceptions.SolidityError")
+                LOGGER.info(error)
                 pass
-            time.sleep(2)
+            time.sleep(1)
         assert stake_receipt is not None
         LOGGER.info("Receipt received")
         return stake_receipt, txn_hash
