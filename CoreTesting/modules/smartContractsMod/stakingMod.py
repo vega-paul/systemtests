@@ -1,3 +1,4 @@
+import asyncio
 import random
 import pytest
 import requests
@@ -76,14 +77,14 @@ def ERC20Deposit(fix_web3_instance, mintToken, approveTransaction, depositAssetT
         updated_token_balance = await getTokenWalletBalance(token_instance, test_eth_account)
 
         # use token contract to approve the bridge to spend
-        approval_receipt = await approveTransaction(token_instance, bridge_contract_address, updated_token_balance, test_eth_account)
+        approval_receipt = await approveTransaction(token_instance, bridge_contract_address, updated_token_balance,
+                                                    test_eth_account)
 
         assert approval_receipt.status == 1
         # use bridge contract instance to deposit tokens
 
         deposit_receipt, txn_hash = depositAssetToWallet(bridge_instance, token_address_checksum, updated_token_balance,
                                                          wallet_public_key, test_eth_account)
-
 
         logs = bridge_instance.events.Asset_Deposited().processReceipt(deposit_receipt)
         logs_args = logs[0].get("args")
@@ -113,6 +114,7 @@ def processApprovalReceipt():
             c += 1
             time.sleep(1)
         return log_dict
+
     return _processApprovalReceipt
 
 
@@ -232,7 +234,7 @@ def approveTransaction(fix_w3, processApprovalReceipt):
 
 @pytest.fixture(scope="module")
 def stakeAssetToStakingBridge(fix_w3):
-    def _stakeAssetToStakingBridge(bridge_instance,
+    async def _stakeAssetToStakingBridge(bridge_instance,
                                    staking_amt,
                                    wallet_public_key,
                                    target_account,
@@ -245,30 +247,42 @@ def stakeAssetToStakingBridge(fix_w3):
           }
         """
         LOGGER.info("Staking %s tokens to eth_account %s" % (staking_amt, wallet_public_key))
-        try:
-            txn_hash = bridge_instance.functions.stake(staking_amt, wallet_public_key).transact(
-                {'from': target_account})
-        except exceptions.SolidityError as error:
-            print(error)
-
+        txn_hash = None
+        c = 0
+        while True:
+            LOGGER.info("*"*60)
+            time.sleep(1)
+            c += 1
+            if c > 100:
+                break
+            try:
+                txn_hash = bridge_instance.functions.stake(staking_amt, wallet_public_key).transact(
+                    {'from': target_account})
+                LOGGER.info("txn_hash %s" % txn_hash)
+                if isinstance(txn_hash, bytes):
+                    LOGGER.info("bytes txn_hash %s" % txn_hash)
+                    break
+            except exceptions.SolidityError as error:
+                LOGGER.info(error)
+                continue
+        LOGGER.info("*"*60)
         stake_receipt_status = 0
         stake_receipt = None
-        count = 0
-        while stake_receipt_status == 0 and (count < 120):
-            LOGGER.info("No receipt")
+
+        while c < 5:
+            c += 1
             try:
-                count += 1
                 stake_receipt = fix_w3.eth.getTransactionReceipt(txn_hash)
-                stake_receipt_status = stake_receipt.status
-                LOGGER.info(stake_receipt)
-            except exceptions.SolidityError as error:
-                LOGGER.info("exceptions.SolidityError")
-                LOGGER.info(error)
+            except:
                 pass
+            LOGGER.info(stake_receipt)
+            if stake_receipt_status == 1:
+                break
             time.sleep(1)
+
         assert stake_receipt is not None
         LOGGER.info("Receipt received")
-        return stake_receipt, txn_hash
+        return stake_receipt
 
     return _stakeAssetToStakingBridge
 
@@ -408,6 +422,7 @@ def stakingBridgeBalance():
 def get_contract_deposit_trx_receipt():
     def _get_contract_deposit_trx_receipt(bridge_instance, receipt):
         return bridge_instance.events.Stake_Deposited().processReceipt(receipt)
+
     return _get_contract_deposit_trx_receipt
 
 
@@ -415,6 +430,7 @@ def get_contract_deposit_trx_receipt():
 def get_contract_withdrawal_trx_receipt():
     def _get_contract_withdrawal_trx_receipt(bridge_instance, receipt):
         return bridge_instance.events.Stake_Removed().processReceipt(receipt)
+
     return _get_contract_withdrawal_trx_receipt
 
 
@@ -546,11 +562,12 @@ def context():
 
 @pytest.fixture(scope='module')
 def random_token_amount():
-        def _random_token_amount(token_instance):
-            dps = token_instance.functions.decimals().call()
-            tokens = str(random.getrandbits(20)) + ("0" * dps)
-            return int(tokens)
-        return _random_token_amount
+    def _random_token_amount(token_instance):
+        dps = token_instance.functions.decimals().call()
+        tokens = str(random.getrandbits(20)) + ("0" * dps)
+        return int(tokens)
+
+    return _random_token_amount
 
 
 @pytest.fixture()

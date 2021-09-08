@@ -140,7 +140,7 @@ async def setUp(NewAsset,
         assert receipt.status == 1
 
         LOGGER.info('%s Transfer VEGA to staking bridge' % tr)
-        stake_receipt, txn_hash = stakeAssetToStakingBridge(web3_instances['bridge'][0],
+        stake_receipt = await stakeAssetToStakingBridge(web3_instances['bridge'][0],
                                                             tokens_to_mint,
                                                             pubKey,
                                                             test_eth_account)
