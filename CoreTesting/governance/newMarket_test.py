@@ -13,7 +13,7 @@ from CoreTesting.modules.walletMod import walletsMod as Wallet
 from concurrent.futures import ThreadPoolExecutor
 
 from CoreTesting import conftest, exceptionHandler
-from proto.vega.api import trading as trd
+from proto.data_node.api import trading_data as trd
 from proto.vega import events
 
 
@@ -64,12 +64,13 @@ async def setup_newMarket(wallet_create_auth,
         tradersDict[trader] = pubKey
         conftest.walletsPubKeys[trader] = pubKey
     # add stakeholders to global vars
+    for sh in pytest.stake_holders:
+        conftest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
 
     pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
 
     LOGGER.info('Deposit Asset balance for staked wallets')
     for sh in pytest.stake_holders:
-        conftest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
         DepositAsset(
             partyId=sh, pubKey=pytest.stake_holder_keys[sh],
             assetId=pytest.AssetID_Enacted, amount=10000000
@@ -179,83 +180,95 @@ async def setup_newMarket(wallet_create_auth,
 #     loop.close()
 #
 #
-# @pytest.fixture(scope="module", autouse=True)
-# @pytest.mark.asyncio
-# async def create_Test_Proposals(
-#         grpc_stub_trd_data,
-#         NewAsset,
-#         NewMarket,
-#         NewMarket_Proposal_Chain_Submission,
-#         Vote_Proposal_Chain_Submission,
-#         CheckFinalProposalState,
-#         Vote_Registered_Proposal,
-#         DepositAsset,
-#         wallet_create_auth,
-# ):
-#     """
-#     Setup 3 NewMarket Proposals in State: OPEN, DECLINED
-#     and ENACTED
-#     """
-#     pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
-#     tradersDict = {}
-#     for trader in pytest.stake_holders:
-#         pubKey = pytest.stake_holder_keys[trader]
-#         tradersDict[trader] = pubKey
-#     DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=100000000)
-#     global liqProvDict
-#     # OPEN
-#     pytest.MarketID_Open = await NewMarket(
-#         proposer=pytest.stake_holders[0],
-#         voter=pytest.stake_holders[1],
-#         closeTimeOffset=50000,
-#         enactTimeOffset=86000,
-#         assetId=pytest.AssetID_Enacted,
-#         state="Open",
-#         liqProv=liqProvDict,
-#     )
-#     pytest.ProposalID_Open = pytest.MarketID_Open
-#     # ENACTED
-#     pytest.MarketID_Enacted = await NewMarket(
-#         proposer=pytest.stake_holders[0],
-#         voter=pytest.stake_holders[1],
-#         assetId=pytest.AssetID_Enacted,
-#         liqProv=liqProvDict,
-#     )
-#     pytest.ProposalID_Enacted = pytest.MarketID_Enacted
-#
-#     # DECLINED
-#     pytest.MarketID_Declined = await NewMarket(
-#         proposer=pytest.stake_holders[0],
-#         voter=pytest.stake_holders[1],
-#         voteVal="N",
-#         assetId=pytest.AssetID_Enacted,
-#         state="Declined",
-#         liqProv=liqProvDict,
-#     )
-#     pytest.ProposalID_Declined = pytest.MarketID_Declined
-#     # PASSED
-#     pytest.MarketID_Passed = await NewMarket(
-#         proposer=traders[0],
-#         voter=traders[1],
-#         enactTimeOffset=50000,
-#         state="Passed",
-#         assetId=pytest.AssetID_Enacted,
-#         liqProv=liqProvDict,
-#     )
-#     pytest.ProposalID_Passed = pytest.MarketID_Passed
-#     # REJECTED
-#     # pytest.MarketID_Rejected = await NewMarket(
-#     #      proposer=traders[0], voter=traders[0],
-#     #      state='Rejected',
-#     #      assetId=pytest.AssetID_Enacted)
-#     # pytest.ProposalID_Rejected = pytest.MarketID_Rejected
-#     # print(pytest.MarketID_Rejected)
-#     global testpropMarkets
-#     testpropMarkets = {
-#         "Declined": pytest.MarketID_Declined,
-#         "Open": pytest.MarketID_Open,
-#     }
-#     # 'Rejected': pytest.MarketID_Rejected}
+@pytest.fixture(scope="module", autouse=True)
+@pytest.mark.asyncio
+async def create_Test_Proposals(
+        grpc_stub_trd_data,
+        NewAsset,
+        NewMarket,
+        NewMarket_Proposal_Chain_Submission,
+        Vote_Proposal_Chain_Submission,
+        CheckFinalProposalState,
+        Vote_Registered_Proposal,
+        DepositAsset,
+        wallet_create_auth,
+):
+    """
+    Setup 3 NewMarket Proposals in State: OPEN, DECLINED
+    and ENACTED
+    """
+
+    tradersDict = {}
+    for trader in pytest.stake_holders:
+        pubKey = pytest.stake_holder_keys[trader]
+        tradersDict[trader] = pubKey
+        conftest.walletsPubKeys[trader] = pubKey
+    for sh in pytest.stake_holders:
+        conftest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
+
+    pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
+
+    DepositAsset(
+        partyId=pytest.stake_holders[0], pubKey=pytest.stake_holder_keys[pytest.stake_holders[0]], assetId=pytest.AssetID_Enacted, amount=90000000
+    )
+    DepositAsset(
+        partyId=pytest.stake_holders[1], pubKey=pytest.stake_holder_keys[pytest.stake_holders[1]], assetId=pytest.AssetID_Enacted, amount=90000000
+    )
+
+    global liqProvDict
+    # OPEN
+    pytest.MarketID_Open = await NewMarket(
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
+        closeTimeOffset=50000,
+        enactTimeOffset=86000,
+        assetId=pytest.AssetID_Enacted,
+        state="Open",
+        liqProv=liqProvDict,
+    )
+    pytest.ProposalID_Open = pytest.MarketID_Open
+    # ENACTED
+    pytest.MarketID_Enacted = await NewMarket(
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
+        assetId=pytest.AssetID_Enacted,
+        liqProv=liqProvDict,
+    )
+    pytest.ProposalID_Enacted = pytest.MarketID_Enacted
+
+    # DECLINED
+    pytest.MarketID_Declined = await NewMarket(
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
+        voteVal="N",
+        assetId=pytest.AssetID_Enacted,
+        state="Declined",
+        liqProv=liqProvDict,
+    )
+    pytest.ProposalID_Declined = pytest.MarketID_Declined
+    # PASSED
+    pytest.MarketID_Passed = await NewMarket(
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
+        enactTimeOffset=50000,
+        state="Passed",
+        assetId=pytest.AssetID_Enacted,
+        liqProv=liqProvDict,
+    )
+    pytest.ProposalID_Passed = pytest.MarketID_Passed
+    # REJECTED
+    pytest.MarketID_Rejected = await NewMarket(
+         proposer=pytest.stake_holders[0], voter=pytest.stake_holders[1],
+         state='Rejected',
+         assetId=pytest.AssetID_Enacted)
+    pytest.ProposalID_Rejected = pytest.MarketID_Rejected
+    print(pytest.MarketID_Rejected)
+    global testpropMarkets
+    testpropMarkets = {
+        "Declined": pytest.MarketID_Declined,
+        "Open": pytest.MarketID_Open,
+    }
+    # 'Rejected': pytest.MarketID_Rejected}
 
 
 @pytest.mark.asyncio
@@ -749,96 +762,96 @@ async def test_Vote_YYN_Proposal_Pass(
     CheckFinalProposalState(ref=ref, state="Enacted", partyId=pytest.stake_holders[0])
 
 #
-# @pytest.mark.asyncio
-# async def test_NewMarketVOTEAssetProposal(
-#         grpc_stub_trd_data,
-#         Vote_Registered_Proposal,
-#         GetNewMarketIdFromPropStream,
-#         Vote_Proposal_Chain_Submission,
-#         NewMarket_Proposal_Chain_Submission,
-# ):
-#     """
-#     New Market Proposal where Asset = VOTE
-#     has been submitted and
-#     Proposal is in state Open.
-#     It is voted with Yes votes and Enacted.
-#     """
-#     global liqProvDict
-#     evtBusTypeList = [
-#         conftest.busEventTypeDict.get("Proposal")["Val"],
-#         conftest.busEventTypeDict.get("Vote")["Val"],
-#     ]
-#     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
-#     ref = conftest.stringRand(15)
-#     print(ref)
-#     NewMarket_Proposal_Chain_Submission(
-#         trader=pytest.stake_holders[0],
-#         ref=ref,
-#         tickSize=1,
-#         closeTimeOffSec=6,
-#         enactTimeOffSec=7,
-#         validTimeOffSec=1,
-#         ins_code="CRYPTO:GBPUSD/AUG20",
-#         ins_name="Aug 2020 GBP vs USD future",
-#         ins_base="GBP",
-#         ins_quote="USD",
-#         f_maturity="2021-12-30T22:59:59Z",
-#         f_asset="VOTE",
-#         rmod_ravp=0.01,
-#         rmod_tau=0.00011407711613050422,
-#         rmodp_r=0.016,
-#         rmodp_sgm=0.09,
-#         rmodp_mu=0.1,
-#         dec=5,
-#         cmt_amnt=1,
-#         lpfee=liqProvDict.get("fee"),
-#         lp_sells=liqProvDict.get("shape"),
-#         lp_buys=liqProvDict.get("bshape"),
-#     )
-#     prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
-#     print(prop_id)
-#     assert Vote_Proposal_Chain_Submission(
-#         None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
-#     )
-#     assert Vote_Registered_Proposal(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y")
-#     assert (
-#             GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Enacted") is not None
-#     )
+@pytest.mark.asyncio
+async def test_NewMarketVOTEAssetProposal(
+        grpc_stub_trd_data,
+        Vote_Registered_Proposal,
+        GetNewMarketIdFromPropStream,
+        Vote_Proposal_Chain_Submission,
+        NewMarket_Proposal_Chain_Submission,
+):
+    """
+    New Market Proposal
+    has been submitted and
+    Proposal is in state Open.
+    It is voted with Yes votes and Enacted.
+    """
+    global liqProvDict
+    evtBusTypeList = [
+        conftest.busEventTypeDict.get("Proposal")["Val"],
+        conftest.busEventTypeDict.get("Vote")["Val"],
+    ]
+    ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
+    ref = conftest.stringRand(15)
+    print(ref)
+    NewMarket_Proposal_Chain_Submission(
+        trader=pytest.stake_holders[0],
+        ref=ref,
+        tickSize=1,
+        closeTimeOffSec=6,
+        enactTimeOffSec=7,
+        validTimeOffSec=1,
+        ins_code="CRYPTO:GBPUSD/AUG20",
+        ins_name="Aug 2020 GBP vs USD future",
+        ins_base="GBP",
+        ins_quote="USD",
+        f_maturity="2021-12-30T22:59:59Z",
+        f_asset="VOTE",
+        rmod_ravp=0.01,
+        rmod_tau=0.00011407711613050422,
+        rmodp_r=0.016,
+        rmodp_sgm=0.09,
+        rmodp_mu=0.1,
+        dec=5,
+        cmt_amnt=1,
+        lpfee=liqProvDict.get("fee"),
+        lp_sells=liqProvDict.get("shape"),
+        lp_buys=liqProvDict.get("bshape"),
+    )
+    prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
+    print(prop_id)
+    assert Vote_Proposal_Chain_Submission(
+        None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
+    )
+    assert Vote_Registered_Proposal(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y")
+    assert (
+            GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Enacted") is not None
+    )
 #
 #
-# def test_GetAllProposals(grpc_stub_trd_data):
-#     """
-#     Returns all of the Proposals on the Network.
-#     """
-#     gpe = Empty()
-#     resp = grpc_stub_trd_data.GetProposals(gpe)
-#     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
-#     print(jsons["data"])
-#     assert len(jsons["data"]) > 0
+def test_GetAllProposals(grpc_stub_trd_data):
+    """
+    Returns all of the Proposals on the Network.
+    """
+    gpe = Empty()
+    resp = grpc_stub_trd_data.GetProposals(gpe)
+    jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
+    print(jsons["data"])
+    assert len(jsons["data"]) > 0
 #
 #
-# @pytest.mark.parametrize(
-#     "param_req",
-#     [
-#         conftest.proposalStateDict.get("Enacted")["Val"],
-#         conftest.proposalStateDict.get("Open")["Val"],
-#         conftest.proposalStateDict.get("Declined")["Val"],
-#         conftest.proposalStateDict.get("Rejected")["Val"],
-#         conftest.proposalStateDict.get("Passed")["Val"],
-#     ],
-#     # gov.Proposal.State.FAILED],
-#     indirect=True,
-# )
-# def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
-#     """
-#     Checks all of the available Proposal states on the Network.
-#     """
-#     req = trd.GetProposalsRequest()
-#     req.select_in_state.value = param_req
-#     resp = grpc_stub_trd_data.GetProposals(req)
-#     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
-#     # print(jsons)
-#     assert len(jsons["data"]) > 0
+@pytest.mark.parametrize(
+    "param_req",
+    [
+        conftest.proposalStateDict.get("Enacted")["Val"],
+        conftest.proposalStateDict.get("Open")["Val"],
+        conftest.proposalStateDict.get("Declined")["Val"],
+        conftest.proposalStateDict.get("Rejected")["Val"],
+        conftest.proposalStateDict.get("Passed")["Val"],
+    ],
+    # gov.Proposal.State.FAILED],
+    indirect=True,
+)
+def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
+    """
+    Checks all of the available Proposal states on the Network.
+    """
+    req = trd.GetProposalsRequest()
+    req.select_in_state.value = param_req
+    resp = grpc_stub_trd_data.GetProposals(req)
+    jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
+    # print(jsons)
+    assert len(jsons["data"]) > 0
 #
 #
 # @pytest.mark.parametrize(
