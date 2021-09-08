@@ -77,9 +77,10 @@ def shared_setup(module_isolation):
 @pytest.fixture(scope="module")
 def fix_worker_id(request):
     if hasattr(request.config, 'slaveinput'):
-        print('thread=%s' % request.config.slaveinput['slaveid'])
+        LOGGER.info('thread=%s' % request.config.slaveinput['slaveid'])
         return int(request.config.slaveinput['slaveid'][2:])
     else:
+        LOGGER.info('thread=master')
         return 0
 
 
