@@ -44,6 +44,13 @@ liqProvDict["commitment"] = "26000"
 liqProvDict["fee"] = "0.01"
 liqProvDict["bshape"] = [[2, "bestBidPrice", -5]]
 liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
+global liqProvDict_rejected
+liqProvDict_rejected = {}
+liqProvDict_rejected["commitment"] = "26000"
+liqProvDict_rejected["fee"] = "-0.01"
+liqProvDict_rejected["bshape"] = [[2, "bestBidPrice", 5]]
+liqProvDict_rejected["shape"] = [[13, "bestOfferPrice", -5]]
+
 # traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
 
 users = []
@@ -258,10 +265,14 @@ async def create_Test_Proposals(
     pytest.ProposalID_Passed = pytest.MarketID_Passed
     # REJECTED
     pytest.MarketID_Rejected = await NewMarket(
-         proposer=pytest.stake_holders[0], voter=pytest.stake_holders[1],
+         proposer=pytest.stake_holders[0],
+         voter=pytest.stake_holders[1],
          state='Rejected',
-         assetId=pytest.AssetID_Enacted)
+         assetId=pytest.AssetID_Enacted,
+         liqProv=liqProvDict_rejected
+    )
     pytest.ProposalID_Rejected = pytest.MarketID_Rejected
+
     print(pytest.MarketID_Rejected)
     global testpropMarkets
     testpropMarkets = {

@@ -55,7 +55,8 @@ def ERC20Deposit(fix_web3_instance, mintToken, approveTransaction, depositAssetT
             bridge_contract,
             token_contract,
             wallet_public_key,
-            eth_account
+            test_eth_account,
+            main_eth_account
     ):
         token_instance, token_address_checksum = fix_web3_instance(token_contract[0], token_contract[1])
         bridge_instance, bridge_contract_address = fix_web3_instance(bridge_contract[0], bridge_contract[1])
@@ -63,25 +64,25 @@ def ERC20Deposit(fix_web3_instance, mintToken, approveTransaction, depositAssetT
         asset_id = getVegaAssetId(bridge_instance, token_address_checksum)
 
         # Get balance of account [0] wallet created by ganache
-        original_token_balance = await getTokenWalletBalance(token_instance, eth_account)
+        original_token_balance = await getTokenWalletBalance(token_instance, test_eth_account)
         if original_token_balance == 0:
             tokens = random_token_amount(token_instance)
             #  minting tokens into local wallet
-            mintToken(tokens, token_instance, eth_account)
-            updated_token_balance = await getTokenWalletBalance(token_instance, eth_account)
+            mintToken(tokens, token_instance, test_eth_account, main_eth_account)
+            updated_token_balance = await getTokenWalletBalance(token_instance, test_eth_account)
             assert updated_token_balance > original_token_balance, "Token balance has not been increased via mint"
 
         # get new balance of from on chain token wallet
-        updated_token_balance = await getTokenWalletBalance(token_instance, eth_account)
+        updated_token_balance = await getTokenWalletBalance(token_instance, test_eth_account)
 
         # use token contract to approve the bridge to spend
-        approval_receipt = await approveTransaction(token_instance, bridge_contract_address, updated_token_balance, eth_account)
+        approval_receipt = await approveTransaction(token_instance, bridge_contract_address, updated_token_balance, test_eth_account)
 
         assert approval_receipt.status == 1
         # use bridge contract instance to deposit tokens
 
         deposit_receipt, txn_hash = depositAssetToWallet(bridge_instance, token_address_checksum, updated_token_balance,
-                                                         wallet_public_key, eth_account)
+                                                         wallet_public_key, test_eth_account)
 
 
         logs = bridge_instance.events.Asset_Deposited().processReceipt(deposit_receipt)
@@ -91,7 +92,7 @@ def ERC20Deposit(fix_web3_instance, mintToken, approveTransaction, depositAssetT
         log_dict["asset_id"] = asset_id
 
         # check final balance on token instance for from account
-        final_token_balance = await getTokenWalletBalance(token_instance, eth_account)
+        final_token_balance = await getTokenWalletBalance(token_instance, test_eth_account)
 
         assert final_token_balance < updated_token_balance, "Account token balance has not been reduced"
         return log_dict
@@ -128,7 +129,7 @@ def ERC20Withdrawal(fix_web3_instance,
             token_contract,
             wallet_public_key,
             response_ERC20_vega,
-            eth_account
+            test_eth_account
 
     ):
         token_instance, token_address_checksum = fix_web3_instance(token_contract[0], token_contract[1])
@@ -137,26 +138,24 @@ def ERC20Withdrawal(fix_web3_instance,
         asset_id = getVegaAssetId(bridge_instance, token_address_checksum)
 
         # Get balance of account [0] wallet created by ganache
-        token_balance = await getTokenWalletBalance(token_instance, eth_account)
+        token_balance = await getTokenWalletBalance(token_instance, test_eth_account)
         # get new balance of from on chain token wallet
 
         # use token contract to approve the bridge to spend
-        await approveTransaction(token_instance, bridge_contract_address, token_balance, eth_account)
+        await approveTransaction(token_instance, bridge_contract_address, token_balance, test_eth_account)
 
         withdraw_receipt, txn_hash = withdrawAssetToBridge(
             bridge_instance=bridge_instance,
-            eth_account=eth_account,
+            test_eth_account=test_eth_account,
             address=token_address_checksum,
-            asset_source=response_ERC20_vega.asset_source,
             amount=response_ERC20_vega.amount,
             expiry=response_ERC20_vega.expiry,
-            target=eth_account,
             nonce=response_ERC20_vega.nonce,
             signatures=response_ERC20_vega.signatures)
 
         # check final balance on token instance for from account
 
-        final_token_balance = await getTokenWalletBalance(token_instance, eth_account)
+        final_token_balance = await getTokenWalletBalance(token_instance, test_eth_account)
         logs = bridge_instance.events.Asset_Withdrawn().processReceipt(withdraw_receipt)
         logs_args = logs[0].get("args")
         log_dict = dict(logs_args)
@@ -173,12 +172,13 @@ def ERC20Withdrawal(fix_web3_instance,
 def mintToken(fix_w3):
     def _mintToken(tokens,
                    token_instance,
-                   eth_wallet):
+                   to_eth_account,
+                   main_eth_account):
 
         # balance = token_instance.functions.balanceOf(eth_wallet).call()
 
-        LOGGER.info("Issuing %s tokens to eth_account %s" % (tokens, eth_wallet))
-        txn_hash = token_instance.functions.issue(eth_wallet, tokens).transact({'from': eth_wallet})
+        LOGGER.info("Issuing %s tokens to eth_account %s" % (tokens, to_eth_account))
+        txn_hash = token_instance.functions.issue(to_eth_account, tokens).transact({'from': main_eth_account})
 
         # txn_hash = token_instance.functions.faucet().transact({'from': originator_wallet})
         txn_receipt = None
@@ -335,16 +335,14 @@ def depositAssetToWallet(fix_w3):
 def withdrawAssetToBridge(fix_w3):
     def _withdrawAssetToBridge(
             bridge_instance,
-            eth_account,
+            test_eth_account,
             address,
-            asset_source,
             amount,
             expiry,
-            target,
             nonce,
             signatures):
 
-        eth_target_address = Web3.toChecksumAddress(target)
+        eth_target_address = Web3.toChecksumAddress(test_eth_account)
         bytes_signature = signatures
         txn_hash = bridge_instance.functions.withdraw_asset(
             address,
@@ -352,7 +350,7 @@ def withdrawAssetToBridge(fix_w3):
             int(expiry),
             eth_target_address,
             int(nonce),
-            bytes_signature).transact({'from': eth_account})
+            bytes_signature).transact({'from': test_eth_account})
 
         withdrawal_receipt_status = 0
         count = 0

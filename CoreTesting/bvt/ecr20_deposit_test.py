@@ -3,31 +3,29 @@ import pytest
 from CoreTesting import conftest
 from CoreTesting.modules.smartContractsMod.stakingMod import ContractsClient
 from proto.vega import vega_pb2 as vega
-import asyncio
 import json
-from google.protobuf.json_format import MessageToJson
+import os
 from proto.data_node.api import trading_data as trd
-from concurrent.futures import ThreadPoolExecutor
-from web3 import Web3, HTTPProvider
 
 
 @pytest.mark.asyncio
 async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
-                            EBusGetAllEvents,
-                            ERC20Deposit, wallet_create_auth,
-                            ContractEventStreamCheck,
-                            prepare_submit_wallet_bal,
-                            DepositAsset,
-                            WithdrawAsset,
-                            ERC20Withdrawal,
-                            fix_w3):
+                                                 EBusGetAllEvents,
+                                                 ERC20Deposit, wallet_create_auth,
+                                                 ContractEventStreamCheck,
+                                                 prepare_submit_wallet_bal,
+                                                 DepositAsset,
+                                                 WithdrawAsset,
+                                                 ERC20Withdrawal,
+                                                 fix_w3,
+                                                 fix_worker_id):
     """
     ERC20 Deposit - mints ERC20 token if needed and deposits using bridge contact
     to a vega wallet
     Then withdraw token from vega wallet back the ERC20 bridge
     """
-
-    accounts = fix_w3.eth.get_accounts()
+    test_eth_account = fix_w3.eth.get_accounts()[fix_worker_id]
+    main_eth_account = fix_w3.eth.get_accounts()[0]
 
     # create vega pubkey to deposit to
     r_user = conftest.stringRand(10)
@@ -45,7 +43,8 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
         bridge_contract=('logic_1', 'ERC20_bridge_ABI'),
         token_contract=('tVOTE', 'Base_Faucet_Token_ABI'),
         wallet_public_key=wallet_public_key,
-        eth_account=accounts[0]
+        test_eth_account=test_eth_account,
+        main_eth_account=main_eth_account
     )
     time.sleep(5)
     Evts = EBusGetAllEvents(ebus_evnts)
@@ -62,12 +61,12 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
     assert found_open, "unable to match deposit STATUS_OPEN event"
 
     finalised_event = {
-                  'status':str(vega.Deposit.STATUS_FINALIZED),
-                  'party_id':bytearray(deposit_logs['vega_public_key']).hex(),
-                  'asset':bytearray(deposit_logs['asset_id']).hex(),
-                  'amount':str(deposit_logs['amount']),
-                  'tx_hash': '0x' + deposit_logs['txn_hash'],
-                  }
+        'status': str(vega.Deposit.STATUS_FINALIZED),
+        'party_id': bytearray(deposit_logs['vega_public_key']).hex(),
+        'asset': bytearray(deposit_logs['asset_id']).hex(),
+        'amount': str(deposit_logs['amount']),
+        'tx_hash': '0x' + deposit_logs['txn_hash'],
+    }
 
     found_finalised, event = ContractEventStreamCheck(Evts, 'deposit', finalised_event)
     assert found_finalised, "unable to match deposit STATUS_FINALIZED event"
@@ -96,7 +95,7 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
     client = ContractsClient(conftest.envs[conftest.env]["smart_contracts"])
     ERC20_address = client.getAddresses(ERC20_asset)
 
-    WithdrawAsset(trader=r_user, assetId=ERC20_asset_id, amount=withdrawal_amt, erc20_address=accounts[0])
+    WithdrawAsset(trader=r_user, assetId=ERC20_asset_id, amount=withdrawal_amt, erc20_address=test_eth_account)
 
     time.sleep(10)
     Evts = EBusGetAllEvents(ebus_evnts)
@@ -108,7 +107,7 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
         'party_id': wallet_public_key,
         'asset': ERC20_asset_id,
         'amount': str(withdrawal_amt),
-        'ext': 'erc20 {  receiver_address: "' + accounts[0] + '"}'
+        'ext': 'erc20 {  receiver_address: "' + test_eth_account + '"}'
     }
 
     found, event = ContractEventStreamCheck(Evts, 'withdrawal', open_event)
@@ -118,7 +117,6 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
     ebus_evnts = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=30
     )
-
 
     # call API grpc ERC20WithdrawalApproval returns asset_source, etc, signature
     request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=event.withdrawal.id)
@@ -130,10 +128,10 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
         token_contract=('tVOTE', 'Base_Faucet_Token_ABI'),
         wallet_public_key=wallet_public_key,
         response_ERC20_vega=response_ERC20_vega,
-        eth_account=accounts[0]
+        test_eth_account=test_eth_account
     )
     assert withdrawal_logs.get("amount") == 1
-    assert withdrawal_logs.get("user_address") == accounts[0]
+    assert withdrawal_logs.get("user_address") == test_eth_account
     assert withdrawal_logs.get("asset_source") == ERC20_address
     Evts = EBusGetAllEvents(ebus_evnts)
 
@@ -147,7 +145,6 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
 
     found, match_event = ContractEventStreamCheck(Evts, 'withdrawal', finalised_event)
     assert found, "unable to match withdrawal STATUS_FINALIZED event"
-
 
 # chk event for above STATUS_FINALISED
 # chk ethereum wallet for balance

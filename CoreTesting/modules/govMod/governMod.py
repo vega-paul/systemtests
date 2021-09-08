@@ -81,8 +81,8 @@ def NewMarket(
         liqProv=None,
     ):
         LOGGER.info("Proposer %s proposing new market" % proposer)
-        if liqProv is None:
-            assert False, "LP must be submitted with proposal"
+        # if liqProv is None:
+        #     assert False, "LP must be submitted with proposal"
         evtBusTypeList = [
             conftest.busEventTypeDict.get("Proposal")["Val"],
             conftest.busEventTypeDict.get("Vote")["Val"],
@@ -178,6 +178,7 @@ def NewAsset(
         evtBusTypeList = [
             conftest.busEventTypeDict.get("Proposal")["Val"],
             conftest.busEventTypeDict.get("Vote")["Val"],
+            # conftest.busEventTypeDict.get("TxErrEvent")["Val"],
         ]
         ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
         LOGGER.info('Party %s proposing new asset' % proposer )
@@ -902,39 +903,39 @@ def GetVoteCountForParty(grpc_stub_trd_data):
 def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
     def _GetNewMarketIdFromPropStream(stream=None, ref=None, state=None):
 
-        # start = time.time()
-        # while time.time() - start < conftest.max_wait:
+        start = time.time()
+        while time.time() - start < conftest.max_wait:
 
-        try:
-            for pprop in stream:
-                # print('New Market prop Event is: ', pprop)
-                evts = pprop.events
-                # print('New Market prop Event is: ', evts)
-                for event in evts:
-                    if (
-                        event.proposal.reference == ref
-                        and event.proposal.state
-                        == conftest.proposalStateDict.get(state)["Val"]
-                    ):
-                        # print('New Market prop Event is: ', evts)
-                        LOGGER.info("Proposal Enacted! %s" % event)
-                        return event.proposal.id
-        except grpc.RpcError as e:
-            LOGGER.info("Proposal not Enacted")
-            if (
-                e.code() == grpc.StatusCode.INTERNAL
-                or e.code() == grpc.StatusCode.INVALID_ARGUMENT
-            ):
-                print(
-                    f"Not found on event bus - proposal ref: {ref}," f" state: {state}"
-                )
-                exceptionHandler.get_status_metadata(e)
+            try:
+                for pprop in stream:
+                    # print('New Market prop Event is: ', pprop)
+                    evts = pprop.events
+                    # print('New Market prop Event is: ', evts)
+                    for event in evts:
+                        if (
+                            event.proposal.reference == ref
+                            and event.proposal.state
+                            == conftest.proposalStateDict.get(state)["Val"]
+                        ):
+                            # print('New Market prop Event is: ', evts)
+                            LOGGER.info("Proposal Enacted! %s" % event)
+                            return event.proposal.id
+            except grpc.RpcError as e:
+                LOGGER.info("Proposal not Enacted")
+                if (
+                    e.code() == grpc.StatusCode.INTERNAL
+                    or e.code() == grpc.StatusCode.INVALID_ARGUMENT
+                ):
+                    print(
+                        f"Not found on event bus - proposal ref: {ref}," f" state: {state}"
+                    )
+                    exceptionHandler.get_status_metadata(e)
 
-            else:
-                # print(f"Received std RPC error: code={e.code()} message={e.details()}")
+                else:
+                    # print(f"Received std RPC error: code={e.code()} message={e.details()}")
+                    raise e
+            except Exception as e:
                 raise e
-        except Exception as e:
-            raise e
         return None
 
     return _GetNewMarketIdFromPropStream
