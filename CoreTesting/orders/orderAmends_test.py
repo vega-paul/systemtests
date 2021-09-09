@@ -57,13 +57,23 @@ async def createWallets_topUpAccounts(
     for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         tradersDict[trader] = pubKey
-    DepositAsset(tDict=tradersDict, assetId="VOTE", amount=1000)
+        conftest.walletsPubKeys[trader] = pubKey
+
+    # add stakeholders to global vars
+    for sh in pytest.stake_holders:
+        conftest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
+
+    # DepositAsset(tDict=tradersDict, assetId="VOTE", amount=1000)
     # ENACTED Asset
     pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
     for trader in traders:
         if trader not in tradersDict:
             pubKey = wallet_create_auth(trader, conftest.good_pass)
             tradersDict[trader] = pubKey
+
+    for sh in pytest.stake_holders:
+        conftest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
+
     DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=100000000)
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
@@ -83,8 +93,8 @@ async def createWallets_topUpAccounts(
     ]
     # Enacted Market
     pytest.MrktID_Enacted = await NewMarket(
-        proposer=traders[1],
-        voter=traders[2],
+        proposer=pytest.share_holders[0],
+        voter=pytest.share_holders[1],
         assetId=pytest.AssetID_Enacted,
         enactTimeOffset=20,
         state="Passed",
@@ -107,6 +117,7 @@ async def createWallets_topUpAccounts(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=200000
     )
     traders.append(ruser)
+
 
 
 @pytest.mark.parametrize(
@@ -2141,7 +2152,7 @@ def test_AmendPriceTaintedKey(
     Trader attempts to amend the order
     and fails.
     """
-    wcli = Wallet.WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     wcli.login(traders[0], conftest.good_pass)
     ord_ref_1 = Limit_Order_Submit(
         market=pytest.MrktID_Enacted,

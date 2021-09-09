@@ -35,11 +35,12 @@ for n in range(3):
 def createWallets_topUpAccounts(
         grpc_stub_trd, wallet_create_auth, GetAccBalance, GenNewWalletKey, DepositAsset
 ):
-    tradersDict = {}
-    for trader in traders:
-        pubKey = wallet_create_auth(trader, conftest.good_pass)
-        tradersDict[trader] = pubKey
-    DepositAsset(tDict=tradersDict, assetId="VOTE", amount=1000)
+    # tradersDict = {}
+    # for trader in traders:
+    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
+    #     tradersDict[trader] = pubKey
+    # DepositAsset(tDict=tradersDict, assetId="VOTE", amount=1000)
+    return
 
 
 @pytest.fixture(scope="module")
@@ -70,7 +71,11 @@ async def create_Test_Proposals(
     Setup 3 NewMarket Proposals in State: OPEN, DECLINED
     and ENACTED
     """
-    pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
+
+    for sh in pytest.stake_holders:
+        conftest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
+
+    pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
     tradersDict = {}
     for trader in traders:
         if trader not in tradersDict:
@@ -88,8 +93,8 @@ async def create_Test_Proposals(
     ]
     # Enacted Market
     pytest.MrktID_Enacted = await NewMarket(
-        proposer=traders[0],
-        voter=traders[2],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         assetId=pytest.AssetID_Enacted,
         liqProv=liqProvDict,
     )
@@ -116,15 +121,15 @@ async def test_UpdateNetParam_InfraFee(
     Update is voted with a single Yes vote and Enacted.
     """
     await UpdateNetworkParam(
-        proposer=traders[0],
-        voter=traders[1],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         keyChange="market.fee.factors.infrastructureFee",
         valChange="0.001",
     )
     rp_logger.info("Step1. Submit proposal for the " "update of the Network Parameter")
     await UpdateNetworkParam(
-        proposer=traders[0],
-        voter=traders[1],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         enactTimeOffset=7,
         closeTimeOffset=7,
         valTimeOffset=6,
@@ -132,8 +137,8 @@ async def test_UpdateNetParam_InfraFee(
         valChange="0.0011",
     )
     await UpdateNetworkParam(
-        proposer=traders[0],
-        voter=traders[1],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         enactTimeOffset=7,
         closeTimeOffset=7,
         valTimeOffset=6,
@@ -160,7 +165,7 @@ async def test_UpdateNetParam_InfraFee(
         _executor,
         conftest.trades_subscribe_req,
         pytest.MrktID_Enacted,
-        conftest.walletsPubKeys[traders[0]],
+        conftest.walletsPubKeys[pytest.stake_holders[0]],
         grpc_stub_trd_data,
     )
     Limit_Order_Submit(
@@ -168,7 +173,7 @@ async def test_UpdateNetParam_InfraFee(
         size=15,
         price=5000,
         side="Buy",
-        trader=traders[0],
+        trader=pytest.stake_holders[0],
         tforce="GTC",
     )
 
@@ -177,12 +182,12 @@ async def test_UpdateNetParam_InfraFee(
         size=15,
         price=5000,
         side="Sell",
-        trader=traders[1],
+        trader=pytest.stake_holders[1],
         tforce="GTC",
     )
     ord_id = CheckOrderOnStream(
         market=pytest.MrktID_Enacted,
-        trader=traders[1],
+        trader=pytest.stake_holders[1],
         size=15,
         price=5000,
         status="Filled",
@@ -196,8 +201,8 @@ async def test_UpdateNetParam_InfraFee(
             CheckTrade(
                 tstrm,
                 sOrdId=ord_id,
-                buyer=traders[0],
-                seller=traders[1],
+                buyer=pytest.stake_holders[0],
+                seller=pytest.stake_holders[1],
                 price=5000,
                 size=15,
                 smkrFee=smkrFee,
@@ -226,14 +231,14 @@ async def test_UpdateNetParam_InfraFee(
     #                    asset=pytest.AssetID_Enacted,
     #                    balance=0)
     await UpdateNetworkParam(
-        proposer=traders[0],
-        voter=traders[1],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         keyChange="market.fee.factors.infrastructureFee",
         valChange="0.001",
     )
     await UpdateNetworkParam(
-        proposer=traders[0],
-        voter=traders[1],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         enactTimeOffset=7,
         closeTimeOffset=7,
         valTimeOffset=6,
@@ -252,8 +257,8 @@ async def test_UpdateNetParam_ScalingFactor(
     """
     rp_logger.info("Step1. Submit proposal for the " "update of the Network Parameter")
     await UpdateNetworkParam(
-        proposer=traders[0],
-        voter=traders[1],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         keyChange="market.margin.scalingFactors",
         valChange='{"search_level": 1.5, "initial_margin": 1.7, '
                   '"collateral_release": 2}',
@@ -265,8 +270,8 @@ async def test_UpdateNetParam_ScalingFactor(
         '{"search_level": 1.5, "initial_margin": 1.7, ' '"collateral_release": 2}',
     )
     await UpdateNetworkParam(
-        proposer=traders[0],
-        voter=traders[1],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         keyChange="market.margin.scalingFactors",
         valChange='{"search_level": 1.1, "initial_margin": 1.2, '
                   '"collateral_release": 1.4}',
@@ -283,8 +288,8 @@ async def test_UpdateNetParam_TimeBasedParam(
 ):
     rp_logger.info("Step1. Submit proposal for the " "update of the Network Parameter")
     await UpdateNetworkParam(
-        proposer=traders[0],
-        voter=traders[1],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         keyChange="governance.proposal.updateMarket.maxEnact",
         valChange="100s",
     )
@@ -292,8 +297,8 @@ async def test_UpdateNetParam_TimeBasedParam(
     rp_logger.info("Step2. Check that network param has been updated")
     CheckNetworkParam("governance.proposal.updateMarket.maxEnact", "100s")
     await UpdateNetworkParam(
-        proposer=traders[0],
-        voter=traders[1],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         keyChange="governance.proposal.updateMarket.maxEnact",
         valChange="8760h0m0s",
     )
@@ -304,8 +309,8 @@ async def test_UpdateNetParam_TimeBasedParam(
 async def test_UpdateNetParam_NoVote(rp_logger, CheckNetworkParam, UpdateNetworkParam):
     rp_logger.info("Step1. Submit proposal for the " "update of the Network Parameter")
     await UpdateNetworkParam(
-        proposer=traders[0],
-        voter=traders[1],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         voteVal="N",
         state="Declined",
         keyChange="governance.proposal.updateMarket.maxEnact",
@@ -326,24 +331,24 @@ async def test_UpdateNetParam_2Simultaneous(
     """
     rp_logger.info("Step1. Submit proposal for the " "update of the Network Parameter")
     prop_id = await UpdateNetworkParam(
-        proposer=traders[0],
-        voter=traders[1],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         state="Passed",
         keyChange="governance.proposal.updateNetParam.requiredMajority",
         valChange="0.55",
     )
     assert Vote_Proposal_Chain_Submission(
-        None, trader=traders[1], propID=prop_id, voteYN="Y"
+        None, trader=pytest.stake_holders[1], propID=prop_id, voteYN="Y"
     )
     p_id = await UpdateNetworkParam(
-        proposer=traders[0],
-        voter=traders[1],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         state="Passed",
         keyChange="governance.proposal.updateNetParam.requiredMajority",
         valChange="0.66",
     )
     assert Vote_Proposal_Chain_Submission(
-        None, trader=traders[1], propID=p_id, voteYN="Y"
+        None, trader=pytest.stake_holders[1], propID=p_id, voteYN="Y"
     )
     time.sleep(15)
     rp_logger.info("Step2. Check that network param has not been updated")
@@ -369,8 +374,8 @@ async def test_UpdateMaxAuctionDuration(
     during an Opening Auction
     """
     newMarketId = await NewMarket(
-        proposer=traders[1],
-        voter=traders[2],
+        proposer=pytest.stake_holders[1],
+        voter=pytest.stake_holders[1],
         assetId=pytest.AssetID_Enacted,
         openAuctDur=30,
     )
@@ -383,7 +388,7 @@ async def test_UpdateMaxAuctionDuration(
             size=5,
             price=2000,
             side="Buy",
-            trader=traders[0],
+            trader=pytest.stake_holders[0],
             tforce="GFA",
         )
         Limit_Order_Submit(
@@ -391,12 +396,12 @@ async def test_UpdateMaxAuctionDuration(
             size=5,
             price=2000,
             side="Sell",
-            trader=traders[1],
+            trader=pytest.stake_holders[1],
             tforce="GFA",
         )
     await UpdateNetworkParam(
-        proposer=traders[0],
-        voter=traders[1],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         keyChange="market.auction.maximumDuration",
         valChange="20s",
     )
@@ -404,7 +409,7 @@ async def test_UpdateMaxAuctionDuration(
     CheckNetworkParam("market.auction.maximumDuration", "20s")
 
     Exception_NewMarket_Proposal(
-        trader=traders[0],
+        trader=pytest.stake_holders[0],
         errMsg={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.product.future.maturity': [
             'must be a RFC3339 date']}},
         ref=conftest.stringRand(15),
@@ -430,8 +435,8 @@ async def test_UpdateMaxAuctionDuration(
     auct_evts = EBusGetAllEvents(ebus)
     # print(auct_evts)
     await UpdateNetworkParam(
-        proposer=traders[0],
-        voter=traders[1],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         keyChange="market.auction.maximumDuration",
         valChange="168h0m0s",
     )
@@ -460,8 +465,8 @@ async def test_UpdateEpochDuration(
     Check on chain events
     """
     await UpdateNetworkParam(
-        proposer=traders[0],
-        voter=traders[1],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         keyChange="validators.epoch.length",
         valChange="1m",
     )
@@ -477,8 +482,8 @@ async def test_UpdateEpochDuration(
 
     valChange = "10s"
     prop_id = await UpdateNetworkParam(
-        proposer=traders[0],
-        voter=traders[1],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         keyChange="validators.epoch.length",
         valChange=valChange,
     )
@@ -498,7 +503,7 @@ async def test_UpdateEpochDuration(
             assert event.network_parameter.key == "validators.epoch.length"
             assert event.network_parameter.value == valChange
             found_param_event = True
-        if event.epoch_event.seq is not '':
+        if event.epoch_event.seq != '':
             print(event.epoch_event)
             if event.epoch_event.end_time >= 0:
                 assert event.epoch_event.end_time > event.epoch_event.start_time
@@ -506,8 +511,8 @@ async def test_UpdateEpochDuration(
 
     # Set back to standard 1m
     await UpdateNetworkParam(
-        proposer=traders[0],
-        voter=traders[1],
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
         keyChange="validators.epoch.length",
         valChange="1m",
     )
@@ -529,8 +534,8 @@ async def test_UpdateEpochDuration(
 #     """
 #
 #     await UpdateNetworkParam(
-#         proposer=traders[0],
-#         voter=traders[1],
+#         proposer=pytest.stake_holders[0],
+#         voter=pytest.stake_holders[1],
 #         keyChange="validators.epoch.length",
 #         valChange="1m",
 #     )
@@ -547,8 +552,8 @@ async def test_UpdateEpochDuration(
 #
 #     valChange = "0"
 #     prop_id = await UpdateNetworkParam(
-#         proposer=traders[0],
-#         voter=traders[1],
+#         proposer=pytest.stake_holders[0],
+#         voter=pytest.stake_holders[1],
 #         keyChange="validators.epoch.length",
 #         valChange=valChange,
 #     )

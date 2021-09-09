@@ -14,12 +14,7 @@ from pytest_reportportal import RPLogger, RPLogHandler
 import asyncio
 from web3 import Web3, HTTPProvider
 import os
-
 import logging
-
-LOGGER = logging.getLogger(__name__)
-
-
 from proto.vega import (
     governance as gov,
     vega as vega_pb2,
@@ -29,6 +24,33 @@ from proto.vega import (
 )
 from proto.data_node.api import trading_data as trd, trading_data_grpc
 from proto.data_node.api import trading_proxy as trd_proxy, trading_proxy_grpc
+
+LOGGER = logging.getLogger(__name__)
+
+env = os.getenv("SYSTEM_TESTS_ENV", "custom")
+port_base = int(os.getenv("SYSTEM_TESTS_PORTBASE", 0))
+non_validators = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 0))
+validators = int(os.getenv("VALIDATOR_NODE_COUNT", 0))
+print('SYSTEM_TESTS_PORTBASE: %s' % port_base)
+print('NON_VALIDATOR_NODE_COUNT: %s' % non_validators)
+print('VALIDATOR_NODE_COUNT: %s' % validators)
+
+assert port_base > 0 and non_validators > 0 and validators > 0
+env = "custom"
+envs = {}
+envs["custom"] = {
+    "data_grpc_node": f"127.0.0.1:{port_base + 100 + validators * 10 + 7}",
+    "data_gql_node": f"http://127.0.0.1:{port_base + 100 + validators * 10 + 8}/query",
+    "data_rest_url": f"http://127.0.0.1:{port_base + 100 + validators * 10 + 9}",
+    "core_grpc_node": f"127.0.0.1:{port_base + 2}",
+    "core_rest_url": f"http://127.0.0.1:{port_base + 3}",
+    "core_gql_node": f"http://127.0.0.1:{port_base + 4}/query",
+    "walletserver": f"http://127.0.0.1:{port_base + 789}",
+    "faucetserver": f"http://127.0.0.1:{port_base + 790}",
+    "ganache_url": f"http://127.0.0.1:{port_base + 545}",
+    "smart_contracts": f"http://127.0.0.1:{port_base + 80}",
+    "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
+}
 
 pytest_plugins = (
     "CoreTesting.modules.orderMod.ordersMod",
@@ -44,6 +66,19 @@ pytest_plugins = (
 _executor = ThreadPoolExecutor(20)
 max_wait = 30
 
+import pytest
+
+
+@pytest.fixture(scope="module")
+def fix_worker_id(request):
+    if hasattr(request.config, 'slaveinput'):
+        LOGGER.info('thread=%s' % request.config.slaveinput['slaveid'])
+        return int(request.config.slaveinput['slaveid'][2:])
+    else:
+        LOGGER.info('thread=master')
+        return 0
+
+
 
 @pytest.fixture(scope="module")
 def event_loop():
@@ -51,7 +86,6 @@ def event_loop():
     asyncio.set_event_loop(loop)
     yield loop
     loop.close()
-
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -66,12 +100,18 @@ async def setUp(NewAsset,
                 grpc_stub_trd_data,
                 DepositAsset,
                 NewMarket,
-                CheckMarketData):
+                CheckMarketData,
+                fix_worker_id,
+                request):
     print("startup")
     stake_holders = []
     stake_holder_keys = {}
+    main_eth_account = fix_all_eth_accounts[0]
+    test_eth_account = fix_all_eth_accounts[fix_worker_id]
+    no_of_stakeholders = 3
+
     LOGGER.info('Setup VEGA Staked Accounts')
-    for tr in range(2):
+    for tr in range(no_of_stakeholders):
         stake_holder = stringRand(10)
         pubKey = wallet_create_auth(stake_holder, good_pass)
         stake_holders.append(stake_holder)
@@ -82,33 +122,32 @@ async def setUp(NewAsset,
             'bridge': fix_web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
         }
 
-        main_eth_account = fix_all_eth_accounts[0]
-        tokens_to_mint = 1000000000000000000000
+        tokens_to_mint = 1000000000000000000000000
 
         LOGGER.info('%s Issue VEGA to main eth account' % tr)
-        mintToken(tokens_to_mint, web3_instances['token'][0], main_eth_account)
+        mintToken(tokens_to_mint, web3_instances['token'][0], test_eth_account, main_eth_account)
+
 
         LOGGER.info('%s Approve transfer of VEGA to staking bridge' % tr)
-        response = await approveTransaction(web3_instances['token'][0],
-                                            web3_instances['bridge'][1],
-                                            tokens_to_mint, main_eth_account)
-        assert response.status == 1
+        receipt = await approveTransaction(web3_instances['token'][0],
+                                           web3_instances['bridge'][1],
+                                           tokens_to_mint, test_eth_account)
+        assert receipt.status == 1
 
-        time.sleep(3)
         LOGGER.info('%s Transfer VEGA to staking bridge' % tr)
-        stake_receipt, txn_hash = stakeAssetToStakingBridge(web3_instances['bridge'][0],
+        stake_receipt = await stakeAssetToStakingBridge(web3_instances['bridge'][0],
                                                             tokens_to_mint,
                                                             pubKey,
-                                                            main_eth_account)
+                                                            test_eth_account)
         assert stake_receipt.status == 1
 
         LOGGER.info('%s Check VEGA balance on staking bridge' % tr)
-        new_balance = stakingBridgeBalance(web3_instances['bridge'][0], main_eth_account,
+        new_balance = stakingBridgeBalance(web3_instances['bridge'][0], test_eth_account,
                                            vega_pub_key=stake_holder_keys[stake_holder])
         assert new_balance == tokens_to_mint, "Staking asset VEGA failure"
         request = trd.PartyStakeRequest(party=stake_holder_keys[stake_holder])
 
-        LOGGER.info('%s Check VEGA staked balance party=%s' % (tr, stake_holder_keys[stake_holder] ))
+        LOGGER.info('%s Check VEGA staked balance party=%s' % (tr, stake_holder_keys[stake_holder]))
         c = 0
         while True:
             response = grpc_stub_trd_data.PartyStake(request)
@@ -117,138 +156,22 @@ async def setUp(NewAsset,
                 break
             time.sleep(1)
             c += 1
-            if c == 30:
+            if c == 40:
                 sys.exit('Unable to confirm party stake for %s' % walletsPubKeys[stake_holder])
 
         pytest.governanceAsset = 'VEGA'
 
     pytest.stake_holders = stake_holders
     pytest.stake_holder_keys = stake_holder_keys
-    LOGGER.info("stakeholders %s keys %s" % (stake_holders, stake_holder_keys ))
+    LOGGER.info("stakeholders %s keys %s" % (stake_holders, stake_holder_keys))
 
     yield
     print("teardown")
 
 
-# def pytest_terminal_summary(terminalreporter, exitstatus, config):
-#     terminalreporter.section('Failed tests')
-#     failures = [report.nodeid.split('::')[-1]
-#                 for report in terminalreporter.stats.get('failed', [])]
-#     terminalreporter.write('\n'.join(failures) + '\n')
-#
-#
-# def pytest_unconfigure(config):
-#     # ---called after test run, just before exiting---
-#     print("Last run: %s" % datetime.now().strftime("%b %d %H:%M"))
-
-
-ENVS = {
-    "devnet": {
-        "grpc_node": "n04.d.vega.xyz:3002",
-        "gql_node": "https://n04.d.vega.xyz:3004/query",
-        "walletserver": "https://wallet.d.vega.xyz",
-        "faucetserver": "https://faucet.d.vega.xyz",
-        "walletpass": "123",
-    },
-    "stagnet": {
-        "grpc_node": "n03.s.vega.xyz:3002",
-        "gql_node": "https://n03.s.vega.xyz/query",
-        "walletserver": "https://wallet.s.vega.xyz",
-        "faucetserver": "https://faucet.s.vega.xyz",
-        "rest_url": "http://n03.s.vega.xyz:3003",
-        "walletpass": "123",
-    },
-    "testnet": {
-        "grpc_node": "n01.testnet.vega.xyz:3002",
-        "gql_node": "https://n01.testnet.vega.xyz:3004/query",
-        "walletserver": "https://wallet.testnet.vega.xyz",
-        "faucetserver": "https://faucet.testnet.vega.xyz",
-        "walletpass": "pZYwgGfCyH6sfsrYh77GBW4TWMpJfG",
-    },
-    "local": {
-        "grpc_node": "127.0.0.1:3002",
-        "rest_url": "http://127.0.0.1:3003",
-        "gql_node": "http://127.0.0.1:3004/query",
-        "walletserver": "http://127.0.0.1:1789",
-        "faucetserver": "http://127.0.0.1:1790",
-        "walletpass": "Password1$",
-    },
-    "new-local": {
-        "grpc_node": "127.0.0.1:1117",
-        "rest_url": "http://127.0.0.1:1119",
-        "gql_node": "http://127.0.0.1:1118/query",
-        "walletserver": "http://127.0.0.1:1789",
-        "faucetserver": "http://127.0.0.1:1790",
-        "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-        "smartcontracts": "http://127.0.0.1:1080",
-        "ganache_url": "http://127.0.0.1:1545",
-        "data-node": "http://127.0.0.1:3005"
-    },
-    "dockerised-vega-0": {
-        "grpc_node": "127.0.0.1:1137",
-        "rest_url": "http://127.0.0.1:1139",
-        "gql_node": "http://127.0.0.1:1138/query",
-        "walletserver": "http://127.0.0.1:1789",
-        "faucetserver": "http://127.0.0.1:1790",
-        "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-        "smartcontracts": "http://127.0.0.1:1080",
-        "ganache_url": "http://127.0.0.1:1545"
-    },
-    "dockerised-vega-1": {
-        "grpc_node": "127.0.0.1:2002",
-        "rest_url": "http://127.0.0.1:2003",
-        "gql_node": "http://127.0.0.1:2004/query",
-        "walletserver": "http://127.0.0.1:2789",
-        "faucetserver": "http://127.0.0.1:2790",
-        "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-    },
-    "dockerised-vega-2": {
-        "grpc_node": "127.0.0.1:3002",
-        "rest_url": "http://127.0.0.1:3003",
-        "gql_node": "http://127.0.0.1:3004/query",
-        "walletserver": "http://127.0.0.1:3789",
-        "faucetserver": "http://127.0.0.1:3790",
-        "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-    },
-    "dockerised-vega-3": {
-        "grpc_node": "127.0.0.1:4002",
-        "rest_url": "http://127.0.0.1:4003",
-        "gql_node": "http://127.0.0.1:4004/query",
-        "walletserver": "http://127.0.0.1:4789",
-        "faucetserver": "http://127.0.0.1:4790",
-        "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-    },
-}
-
-ENV = os.getenv("SYSTEM_TESTS_ENV", "custom")
-executor = int(os.getenv("SYSTEM_TESTS_EXECUTOR_NUMBER", "999"))
-port_base = int(os.getenv("SYSTEM_TESTS_PORTBASE", 0))
-non_validators = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 0))
-validators = int(os.getenv("VALIDATOR_NODE_COUNT", 0))
-print('SYSTEM_TESTS_PORTBASE: %s' % port_base)
-print('SYSTEM_TESTS_EXECUTOR_NUMBER: %s' % executor)
-print('NON_VALIDATOR_NODE_COUNT: %s' % non_validators)
-print('VALIDATOR_NODE_COUNT: %s' % validators)
-
-assert port_base > 0 and non_validators > 0 and validators > 0
-ENV = "custom"
-ENVS["custom"] = {
-    "data_grpc_node": f"127.0.0.1:{port_base + 100 + validators * 10 + 7}",
-    "data_gql_node": f"http://127.0.0.1:{port_base + 100 + validators * 10 + 8}/query",
-    "data_rest_url": f"http://127.0.0.1:{port_base + 100 + validators * 10 + 9}",
-    "core_grpc_node": f"127.0.0.1:{port_base + 2}",
-    "core_rest_url": f"http://127.0.0.1:{port_base + 3}",
-    "core_gql_node": f"http://127.0.0.1:{port_base + 4}/query",
-    "walletserver": f"http://127.0.0.1:{port_base + 789}",
-    "faucetserver": f"http://127.0.0.1:{port_base + 790}",
-    "ganache_url": f"http://127.0.0.1:{port_base + 545}",
-    "smart_contracts": f"http://127.0.0.1:{port_base + 80}",
-    "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-}
-
 walletsPubKeys = {}
 orders = {}
-good_pass = ENVS[ENV]["walletpass"]
+good_pass = envs[env]["walletpass"]
 bad_pass = "Iambad1$"
 
 statusDict = {
@@ -1142,7 +1065,7 @@ def rp_logger(request):
 
 @pytest.fixture(scope="session")
 def core_grpc_channel():
-    channel = grpc.insecure_channel(ENVS[ENV]["core_grpc_node"])
+    channel = grpc.insecure_channel(envs[env]["core_grpc_node"])
     try:
         grpc.channel_ready_future(channel).result(timeout=10)
     except grpc.FutureTimeoutError:
@@ -1152,7 +1075,7 @@ def core_grpc_channel():
 
 @pytest.fixture(scope="session")
 def data_grpc_channel():
-    channel = grpc.insecure_channel(ENVS[ENV]["data_grpc_node"])
+    channel = grpc.insecure_channel(envs[env]["data_grpc_node"])
     try:
         grpc.channel_ready_future(channel).result(timeout=10)
     except grpc.FutureTimeoutError:
@@ -1437,4 +1360,4 @@ def write_line(line):
 
 @pytest.fixture(scope='module')
 def fix_w3():
-    return Web3(HTTPProvider(ENVS[ENV]["ganache_url"]))
+    return Web3(HTTPProvider(envs[env]["ganache_url"]))

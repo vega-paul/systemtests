@@ -1,3 +1,4 @@
+import asyncio
 import random
 import pytest
 import requests
@@ -55,7 +56,8 @@ def ERC20Deposit(fix_web3_instance, mintToken, approveTransaction, depositAssetT
             bridge_contract,
             token_contract,
             wallet_public_key,
-            eth_account
+            test_eth_account,
+            main_eth_account
     ):
         token_instance, token_address_checksum = fix_web3_instance(token_contract[0], token_contract[1])
         bridge_instance, bridge_contract_address = fix_web3_instance(bridge_contract[0], bridge_contract[1])
@@ -63,37 +65,57 @@ def ERC20Deposit(fix_web3_instance, mintToken, approveTransaction, depositAssetT
         asset_id = getVegaAssetId(bridge_instance, token_address_checksum)
 
         # Get balance of account [0] wallet created by ganache
-        original_token_balance = await getTokenWalletBalance(token_instance, eth_account)
+        original_token_balance = await getTokenWalletBalance(token_instance, test_eth_account)
         if original_token_balance == 0:
             tokens = random_token_amount(token_instance)
             #  minting tokens into local wallet
-            mintToken(tokens, token_instance, eth_account)
-            updated_token_balance = await getTokenWalletBalance(token_instance, eth_account)
+            mintToken(tokens, token_instance, test_eth_account, main_eth_account)
+            updated_token_balance = await getTokenWalletBalance(token_instance, test_eth_account)
             assert updated_token_balance > original_token_balance, "Token balance has not been increased via mint"
 
         # get new balance of from on chain token wallet
-        updated_token_balance = await getTokenWalletBalance(token_instance, eth_account)
+        updated_token_balance = await getTokenWalletBalance(token_instance, test_eth_account)
 
         # use token contract to approve the bridge to spend
-        await approveTransaction(token_instance, bridge_contract_address, updated_token_balance, eth_account)
+        approval_receipt = await approveTransaction(token_instance, bridge_contract_address, updated_token_balance,
+                                                    test_eth_account)
 
+        assert approval_receipt.status == 1
         # use bridge contract instance to deposit tokens
 
         deposit_receipt, txn_hash = depositAssetToWallet(bridge_instance, token_address_checksum, updated_token_balance,
-                                                         wallet_public_key, eth_account)
+                                                         wallet_public_key, test_eth_account)
 
-        # check final balance on token instance for from account
-        final_token_balance = await getTokenWalletBalance(token_instance, eth_account)
         logs = bridge_instance.events.Asset_Deposited().processReceipt(deposit_receipt)
         logs_args = logs[0].get("args")
         log_dict = dict(logs_args)
         log_dict['txn_hash'] = bytearray(txn_hash).hex()
         log_dict["asset_id"] = asset_id
 
+        # check final balance on token instance for from account
+        final_token_balance = await getTokenWalletBalance(token_instance, test_eth_account)
+
         assert final_token_balance < updated_token_balance, "Account token balance has not been reduced"
         return log_dict
 
     return _ERC20Deposit
+
+
+@pytest.fixture(scope="module")
+def processApprovalReceipt():
+    def _processApprovalReceipt(token_instance, receipt):
+        c = 0
+        logs = None
+        log_dict = {}
+        while c < 10 and logs is None:
+            logs = token_instance.events.Approval().processReceipt(receipt)
+            logs_args = logs[0].get("args")
+            log_dict = dict(logs_args)
+            c += 1
+            time.sleep(1)
+        return log_dict
+
+    return _processApprovalReceipt
 
 
 @pytest.fixture(scope="module")
@@ -109,7 +131,7 @@ def ERC20Withdrawal(fix_web3_instance,
             token_contract,
             wallet_public_key,
             response_ERC20_vega,
-            eth_account
+            test_eth_account
 
     ):
         token_instance, token_address_checksum = fix_web3_instance(token_contract[0], token_contract[1])
@@ -118,26 +140,24 @@ def ERC20Withdrawal(fix_web3_instance,
         asset_id = getVegaAssetId(bridge_instance, token_address_checksum)
 
         # Get balance of account [0] wallet created by ganache
-        token_balance = await getTokenWalletBalance(token_instance, eth_account)
+        token_balance = await getTokenWalletBalance(token_instance, test_eth_account)
         # get new balance of from on chain token wallet
 
         # use token contract to approve the bridge to spend
-        await approveTransaction(token_instance, bridge_contract_address, token_balance, eth_account)
+        await approveTransaction(token_instance, bridge_contract_address, token_balance, test_eth_account)
 
         withdraw_receipt, txn_hash = withdrawAssetToBridge(
             bridge_instance=bridge_instance,
-            eth_account=eth_account,
+            test_eth_account=test_eth_account,
             address=token_address_checksum,
-            asset_source=response_ERC20_vega.asset_source,
             amount=response_ERC20_vega.amount,
             expiry=response_ERC20_vega.expiry,
-            target=eth_account,
             nonce=response_ERC20_vega.nonce,
             signatures=response_ERC20_vega.signatures)
 
         # check final balance on token instance for from account
 
-        final_token_balance = await getTokenWalletBalance(token_instance, eth_account)
+        final_token_balance = await getTokenWalletBalance(token_instance, test_eth_account)
         logs = bridge_instance.events.Asset_Withdrawn().processReceipt(withdraw_receipt)
         logs_args = logs[0].get("args")
         log_dict = dict(logs_args)
@@ -154,12 +174,13 @@ def ERC20Withdrawal(fix_web3_instance,
 def mintToken(fix_w3):
     def _mintToken(tokens,
                    token_instance,
-                   eth_wallet):
+                   to_eth_account,
+                   main_eth_account):
 
         # balance = token_instance.functions.balanceOf(eth_wallet).call()
 
-        LOGGER.info("Issuing %s tokens to eth_account %s" % (tokens, eth_wallet))
-        txn_hash = token_instance.functions.issue(eth_wallet, tokens).transact({'from': eth_wallet})
+        LOGGER.info("Issuing %s tokens to eth_account %s" % (tokens, to_eth_account))
+        txn_hash = token_instance.functions.issue(to_eth_account, tokens).transact({'from': main_eth_account})
 
         # txn_hash = token_instance.functions.faucet().transact({'from': originator_wallet})
         txn_receipt = None
@@ -180,7 +201,7 @@ def mintToken(fix_w3):
 
 
 @pytest.fixture(scope="module")
-def approveTransaction(fix_w3):
+def approveTransaction(fix_w3, processApprovalReceipt):
     async def _approveTransaction(token_instance, bridge_contract_address, new_balance, target_account):
 
         LOGGER.info("Approving staking %s tokens to eth_account %s" % (new_balance, target_account))
@@ -203,6 +224,9 @@ def approveTransaction(fix_w3):
         assert approve_receipt is not None
         LOGGER.info("Receipt received")
 
+        event = processApprovalReceipt(token_instance, approve_receipt)
+        assert event["value"] == new_balance
+
         return approve_receipt
 
     return _approveTransaction
@@ -210,7 +234,7 @@ def approveTransaction(fix_w3):
 
 @pytest.fixture(scope="module")
 def stakeAssetToStakingBridge(fix_w3):
-    def _stakeAssetToStakingBridge(bridge_instance,
+    async def _stakeAssetToStakingBridge(bridge_instance,
                                    staking_amt,
                                    wallet_public_key,
                                    target_account,
@@ -223,28 +247,42 @@ def stakeAssetToStakingBridge(fix_w3):
           }
         """
         LOGGER.info("Staking %s tokens to eth_account %s" % (staking_amt, wallet_public_key))
-        try:
-            txn_hash = bridge_instance.functions.stake(staking_amt, wallet_public_key).transact(
-                {'from': target_account})
-        except exceptions.SolidityError as error:
-            print(error)
-
+        txn_hash = None
+        c = 0
+        while True:
+            LOGGER.info("*"*60)
+            time.sleep(1)
+            c += 1
+            if c > 100:
+                break
+            try:
+                txn_hash = bridge_instance.functions.stake(staking_amt, wallet_public_key).transact(
+                    {'from': target_account})
+                LOGGER.info("txn_hash %s" % txn_hash)
+                if isinstance(txn_hash, bytes):
+                    LOGGER.info("bytes txn_hash %s" % txn_hash)
+                    break
+            except exceptions.SolidityError as error:
+                LOGGER.info(error)
+                continue
+        LOGGER.info("*"*60)
         stake_receipt_status = 0
         stake_receipt = None
-        count = 0
-        while stake_receipt_status == 0 and (count < 5):
-            LOGGER.info("No receipt")
+
+        while c < 5:
+            c += 1
             try:
-                count += 1
                 stake_receipt = fix_w3.eth.getTransactionReceipt(txn_hash)
-                stake_receipt_status = stake_receipt.status
-                print(stake_receipt_status)
             except:
                 pass
-            time.sleep(2)
+            LOGGER.info(stake_receipt)
+            if stake_receipt_status == 1:
+                break
+            time.sleep(1)
+
         assert stake_receipt is not None
         LOGGER.info("Receipt received")
-        return stake_receipt, txn_hash
+        return stake_receipt
 
     return _stakeAssetToStakingBridge
 
@@ -303,6 +341,7 @@ def depositAssetToWallet(fix_w3):
             except:
                 pass
             time.sleep(3)
+
         return deposit_receipt, txn_hash
 
     return _depositAssetToWallet
@@ -312,16 +351,14 @@ def depositAssetToWallet(fix_w3):
 def withdrawAssetToBridge(fix_w3):
     def _withdrawAssetToBridge(
             bridge_instance,
-            eth_account,
+            test_eth_account,
             address,
-            asset_source,
             amount,
             expiry,
-            target,
             nonce,
             signatures):
 
-        eth_target_address = Web3.toChecksumAddress(target)
+        eth_target_address = Web3.toChecksumAddress(test_eth_account)
         bytes_signature = signatures
         txn_hash = bridge_instance.functions.withdraw_asset(
             address,
@@ -329,7 +366,7 @@ def withdrawAssetToBridge(fix_w3):
             int(expiry),
             eth_target_address,
             int(nonce),
-            bytes_signature).transact({'from': eth_account})
+            bytes_signature).transact({'from': test_eth_account})
 
         withdrawal_receipt_status = 0
         count = 0
@@ -473,7 +510,7 @@ def transferStake(fix_w3):
 @pytest.fixture(scope="module")
 def fix_web3_instance(fix_w3):
     def _fix_web3_instance(contract_address, contract_abi):
-        client = ContractsClient(conftest.ENVS[conftest.ENV]["smart_contracts"])
+        client = ContractsClient(conftest.envs[conftest.env]["smart_contracts"])
         _address = client.getAddresses(contract=contract_address)
         _abi = client.getContractABI(contract=contract_abi)
         _address_checksum = Web3.toChecksumAddress(_address)
@@ -525,11 +562,12 @@ def context():
 
 @pytest.fixture(scope='module')
 def random_token_amount():
-        def _random_token_amount(token_instance):
-            dps = token_instance.functions.decimals().call()
-            tokens = str(random.getrandbits(20)) + ("0" * dps)
-            return int(tokens)
-        return _random_token_amount
+    def _random_token_amount(token_instance):
+        dps = token_instance.functions.decimals().call()
+        tokens = str(random.getrandbits(20)) + ("0" * dps)
+        return int(tokens)
+
+    return _random_token_amount
 
 
 @pytest.fixture()

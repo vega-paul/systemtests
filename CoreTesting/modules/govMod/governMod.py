@@ -81,8 +81,8 @@ def NewMarket(
         liqProv=None,
     ):
         LOGGER.info("Proposer %s proposing new market" % proposer)
-        if liqProv is None:
-            assert False, "LP must be submitted with proposal"
+        # if liqProv is None:
+        #     assert False, "LP must be submitted with proposal"
         evtBusTypeList = [
             conftest.busEventTypeDict.get("Proposal")["Val"],
             conftest.busEventTypeDict.get("Vote")["Val"],
@@ -178,6 +178,7 @@ def NewAsset(
         evtBusTypeList = [
             conftest.busEventTypeDict.get("Proposal")["Val"],
             conftest.busEventTypeDict.get("Vote")["Val"],
+            # conftest.busEventTypeDict.get("TxErrEvent")["Val"],
         ]
         ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
         LOGGER.info('Party %s proposing new asset' % proposer )
@@ -762,33 +763,33 @@ def Vote_Registered_Proposal(
             voteVal = conftest.proposalVoteDict.get("No")["Val"]
         else:
             voteVal = conftest.proposalVoteDict.get("Unspecified")["Val"]
-        # start = time.time()
-        # while time.time() - start < conftest.max_wait:
-        try:
-            for vote in vstrm:
-                evts = vote.events
-                # print('Vote Events are: ', evts)
-                for event in evts:
-                    # print("Found vote: ", event)
-                    if event.vote.party_id == conftest.walletsPubKeys[trader]:
-                        if (
-                            event.vote.proposal_id == propID
-                            and event.vote.value == voteVal
-                        ):
-                            assert event.vote.timestamp != ""
-                            return True
-            return False
-            # time.sleep(1)
-        except grpc.RpcError:
-            assert False, "Vote not found on the event bus stream"
-            # if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-            #     if voteYN.lower() == 'y':
-            #         voteArr = 'yes'
-            #     elif voteYN.lower() == 'n':
-            #         voteArr = 'no'
-            #     vf = CheckVoteForProposalId(
-            #         trader, propID, voteArr)
-            #     return vf
+        start = time.time()
+        while time.time() - start < conftest.max_wait:
+            try:
+                for vote in vstrm:
+                    evts = vote.events
+                    # LOGGER.info('Vote Events are:%s ' % evts)
+                    for event in evts:
+                        LOGGER.info("Found vote:%s" % event)
+                        if event.vote.party_id == conftest.walletsPubKeys[trader]:
+                            if (
+                                event.vote.proposal_id == propID
+                                and event.vote.value == voteVal
+                            ):
+                                assert event.vote.timestamp != ""
+                                return True
+                return False
+                # time.sleep(1)
+            except grpc.RpcError:
+                assert False, "Vote not found on the event bus stream"
+                # if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                #     if voteYN.lower() == 'y':
+                #         voteArr = 'yes'
+                #     elif voteYN.lower() == 'n':
+                #         voteArr = 'no'
+                #     vf = CheckVoteForProposalId(
+                #         trader, propID, voteArr)
+                #     return vf
         return None
 
     return _Vote_Registered_Proposal
@@ -935,7 +936,7 @@ def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
                     raise e
             except Exception as e:
                 raise e
-            return None
+        return None
 
     return _GetNewMarketIdFromPropStream
 

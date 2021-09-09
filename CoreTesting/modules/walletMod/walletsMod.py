@@ -151,7 +151,7 @@ class WalletClient(object):
 @pytest.fixture(scope="module")
 def wallet_sign_tx():
     def _wallet_sign_tx(wname, wpass, tnx, pubKey):
-        wallet = WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+        wallet = WalletClient(conftest.envs[conftest.env]["walletserver"])
         r = wallet.login(wname, wpass)
         if r.status_code != 200:
             # sys.exit("Failed to login")
@@ -169,7 +169,7 @@ def wallet_sign_tx():
 @pytest.fixture(scope="module")
 def wallet_create_auth():
     def _wallet_create_auth(wname, wpass):
-        wallet = WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+        wallet = WalletClient(conftest.envs[conftest.env]["walletserver"])
 
         # attempt login
         r = wallet.login(wname, wpass)
@@ -204,12 +204,15 @@ def wallet_create_auth():
 def wallet_sign_submit_txn_v2():
     def _wallet_sign_submit_txn_v2(trader, req):
         req["propagate"] = True
-        req["pubKey"] = conftest.walletsPubKeys[trader]
+        try:
+            req["pubKey"] = conftest.walletsPubKeys[trader]
+        except KeyError:
+            print("Pubkey not setup for trader %s" % trader)
 
         print(req)
 
         passw = conftest.good_pass
-        wallet = WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+        wallet = WalletClient(conftest.envs[conftest.env]["walletserver"])
         r = wallet.login(trader, passw)
         if r.status_code != 200:
             # sys.exit("Failed to login")
@@ -228,7 +231,7 @@ def wallet_sign_submit_txn_v2():
 @pytest.fixture(scope="module")
 def GenNewWalletKey(grpc_stub_trd):
     def _GenNewWalletKey(trader):
-        wcli = WalletClient(conftest.ENVS[conftest.ENV]["walletserver"])
+        wcli = WalletClient(conftest.envs[conftest.env]["walletserver"])
         wcli.login(trader, conftest.good_pass)
         meta = random_metadata()
         r = wcli.generatekey(conftest.good_pass, meta)
