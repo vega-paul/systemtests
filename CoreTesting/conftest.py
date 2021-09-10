@@ -28,9 +28,9 @@ from proto.data_node.api import trading_proxy as trd_proxy, trading_proxy_grpc
 LOGGER = logging.getLogger(__name__)
 
 env = os.getenv("SYSTEM_TESTS_ENV", "custom")
-port_base = int(os.getenv("SYSTEM_TESTS_PORTBASE", 0))
-non_validators = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 0))
-validators = int(os.getenv("VALIDATOR_NODE_COUNT", 0))
+port_base = int(os.getenv("SYSTEM_TESTS_PORTBASE", 1000))
+non_validators = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 1))
+validators = int(os.getenv("VALIDATOR_NODE_COUNT", 2))
 print('SYSTEM_TESTS_PORTBASE: %s' % port_base)
 print('NON_VALIDATOR_NODE_COUNT: %s' % non_validators)
 print('VALIDATOR_NODE_COUNT: %s' % validators)

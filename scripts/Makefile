@@ -27,7 +27,7 @@ export GOOS=linux
 export GOARCH=amd64
 
 # Input arguments
-VALIDATOR_NODE_COUNT ?= 1
+VALIDATOR_NODE_COUNT ?= 2
 NON_VALIDATOR_NODE_COUNT ?= 1
 ifdef TEST_FUNCTION
 	TEST_DIRECTORY ?= "CoreTesting"
