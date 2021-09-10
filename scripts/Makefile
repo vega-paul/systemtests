@@ -261,7 +261,25 @@ run-tests:
 	@echo "Run tests: End"
 
 
+.PHONY: print-docker-containers-logs
+print-docker-containers-logs:
+	@echo "Print Docker Container Logs: Start"
+	@docker ps -a \
+		--filter "name=${DOCKERISED_VEGA_NAME}" \
+		--format "{{.Names}}" \
+		| while read -r cid ; do \
+			echo "==== DOCKER INSPECT '$$cid' ====" ; \
+			docker inspect "$$cid" ; \
+			echo "==== DOCKER LOGS '$$cid' ====" ; \
+			docker logs $$cid ; \
+			echo "==== DOCKER END '$$cid' ====" ; \
+		done
+	@echo "Print Docker Container Logs: End"
+
+
 start: start-dockerised-vega
 test: run-tests
 tests: test
+log: print-docker-containers-logs
+logs: log
 stop: stop-dockerised-vega
