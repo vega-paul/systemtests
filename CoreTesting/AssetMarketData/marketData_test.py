@@ -17,6 +17,9 @@ def pytest_configure():
     pytest.MrktID_Enacted = (None,)
     pytest.MrktID_1_Enacted = None
 
+import logging
+
+LOGGER = logging.getLogger(__name__)
 
 global mdstrm
 traders = []
@@ -51,14 +54,30 @@ async def createWallets_topUpAccounts(
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         tradersDict[trader] = pubKey
-    DepositAsset(tDict=tradersDict, assetId="VOTE", amount=1000)
+
+        # add stakeholders to global vars
+    for sh in pytest.stake_holders:
+        conftest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
+
     # ENACTED Asset
-    pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
+    pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
     for trader in traders:
         if trader not in tradersDict:
             pubKey = wallet_create_auth(trader, conftest.good_pass)
             tradersDict[trader] = pubKey
     DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=10000000)
+
+    LOGGER.info('Deposit Asset balance for staked wallets')
+    DepositAsset(
+        partyId=pytest.stake_holders[0], pubKey=pytest.stake_holder_keys[pytest.stake_holders[0]],
+        assetId=pytest.AssetID_Enacted, amount=90000000
+    )
+    DepositAsset(
+        partyId=pytest.stake_holders[1], pubKey=pytest.stake_holder_keys[pytest.stake_holders[1]],
+        assetId=pytest.AssetID_Enacted, amount=90000000
+    )
+
+
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
@@ -70,8 +89,8 @@ async def createWallets_topUpAccounts(
     ]
     # Enacted Market
     pytest.MrktID_Enacted = await NewMarket(
-        proposer=traders[0],
-        voter=traders[1],
+        proposer=stake_holders[0],
+        voter=stake_holders[1],
         assetId=pytest.AssetID_Enacted,
         state="Passed",
         liqProv=liqProvDict,

@@ -12,6 +12,9 @@ from typing import Any, Dict, List
 from google.protobuf.json_format import MessageToJson
 from CoreTesting import conftest
 
+import logging
+
+LOGGER = logging.getLogger(__name__)
 
 def random_metadata() -> List[Dict[str, str]]:
     return [
@@ -207,7 +210,7 @@ def wallet_sign_submit_txn_v2():
         try:
             req["pubKey"] = conftest.walletsPubKeys[trader]
         except KeyError:
-            print("Pubkey not setup for trader %s" % trader)
+            LOGGER.info("Pubkey not setup for trader %s" % trader)
 
         print(req)
 
@@ -215,14 +218,15 @@ def wallet_sign_submit_txn_v2():
         wallet = WalletClient(conftest.envs[conftest.env]["walletserver"])
         r = wallet.login(trader, passw)
         if r.status_code != 200:
-            # sys.exit("Failed to login")
+            LOGGER.info("Failed to login to wallet status code %s %s" % (r.status_code, r.text))
             return r.text
         else:
             r = wallet.signtx_v2(req, conftest.walletsPubKeys[trader])
 
             if r.status_code != 200:
-                # sys.exit("Failed to sign tx because " + r.text)
-                return r.json()
+                LOGGER.info("Failed to sign tx because " + r.text)
+                raise Exception(r.text)
+                # return r.json()
             return r.json()
 
     return _wallet_sign_submit_txn_v2

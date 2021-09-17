@@ -74,10 +74,6 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         tradersDict[trader] = pubKey
 
-    # add stakeholders to global vars
-    for sh in pytest.stake_holders:
-        conftest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
-
     # ENACTED Asset
     LOGGER.info('Create and Enact Asset using VEGA staked wallets')
     pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
@@ -102,10 +98,10 @@ async def setup_BuiltIn_Asset_Market_Proposal(
 
     LOGGER.info('Deposit Asset balance for staked wallets')
     DepositAsset(
-        partyId=pytest.stake_holders[0], pubKey=pytest.stake_holder_keys[pytest.stake_holders[0]], assetId=pytest.AssetID_Enacted, amount=90000000
+        partyId=pytest.stake_holders[0], pubKey=conftest.walletsPubKeys[pytest.stake_holders[0]], assetId=pytest.AssetID_Enacted, amount=90000000
     )
     DepositAsset(
-        partyId=pytest.stake_holders[1], pubKey=pytest.stake_holder_keys[pytest.stake_holders[1]], assetId=pytest.AssetID_Enacted, amount=90000000
+        partyId=pytest.stake_holders[1], pubKey=conftest.walletsPubKeys[pytest.stake_holders[1]], assetId=pytest.AssetID_Enacted, amount=90000000
     )
 
     LOGGER.info('Create and enact market using VEGA staked accounts')
@@ -124,8 +120,8 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         proposer=pytest.stake_holders[0],
         voter=pytest.stake_holders[1],
         assetId=pytest.AssetID_Enacted,
-        enactTimeOffset=20,
-        state="Passed",
+        # enactTimeOffset=5,
+        # state="Passed",
         liqProv=liqProvDict,
     )
     LOGGER.info('EndOpenAuction')
@@ -139,6 +135,8 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     assert GetActiveNetworkOrder() is None
 
 
+@pytest.mark.full
+@pytest.mark.commit
 def test_Markets(rp_logger, grpc_stub_trd_data):
     """
     Gets all the markets and checks that
@@ -313,6 +311,8 @@ def test_Markets(rp_logger, grpc_stub_trd_data):
         assert False, "No response for Markets()"
 
 
+@pytest.mark.full
+@pytest.mark.commit
 @pytest.mark.asyncio
 async def test_Withdraw_Enacted_BuiltIn_Asset(
     grpc_stub_trd_data,
@@ -1007,6 +1007,8 @@ def test_ExpiredGTTOrder(
     )
 
 
+@pytest.mark.full
+@pytest.mark.commit
 def test_RejectedGTT_MarginCheckFail(rp_logger, CheckOrderOnStream, Limit_Order_Submit):
     """
     User submits a GTT order where size and price
@@ -1040,6 +1042,8 @@ def test_RejectedGTT_MarginCheckFail(rp_logger, CheckOrderOnStream, Limit_Order_
     )
 
 
+@pytest.mark.full
+@pytest.mark.commit
 @pytest.mark.parametrize(
     "order_param",
     (
@@ -1110,6 +1114,8 @@ def test_OrdersByMarket(
         OrderListHasAllFields(jsons["orders"][i])
 
 
+@pytest.mark.full
+@pytest.mark.commit
 @pytest.mark.parametrize(
     "order_param",
     (
@@ -1149,6 +1155,8 @@ def test_OrdersByPartyId(
         OrderListHasAllFields(jsons["orders"][i])
 
 
+@pytest.mark.full
+@pytest.mark.commit
 def test_StoppedFOK_NonMatch(rp_logger, Market_Order_Submit, CheckOrderOnStream):
     """
     User submits FOK Market order which is not matched
@@ -1177,6 +1185,8 @@ def test_StoppedFOK_NonMatch(rp_logger, Market_Order_Submit, CheckOrderOnStream)
     )
 
 
+@pytest.mark.full
+@pytest.mark.commit
 def test_StoppedFOK_MatchPartially(
     rp_logger,
     Market_Order_Submit,
@@ -1225,6 +1235,8 @@ def test_StoppedFOK_MatchPartially(
     AssertMarkPrice(pytest.MarketID_Enacted, mprice)
 
 
+@pytest.mark.full
+@pytest.mark.commit
 def test_FilledIOCOrder(
     rp_logger,
     CheckOrderOnStream,
@@ -1273,6 +1285,8 @@ def test_FilledIOCOrder(
     AssertMarkPrice(pytest.MarketID_Enacted, "50000")
 
 
+@pytest.mark.full
+@pytest.mark.commit
 def test_CancelGTCOrder(
     rp_logger, Limit_Order_Submit, CheckOrderOnStream, Cancel_Order
 ):
@@ -1350,7 +1364,8 @@ def test_CancelGTCOrder(
 #                               tforce='GTT',
 #                               ordtype='Limit')
 
-
+@pytest.mark.full
+@pytest.mark.commit
 def test_WashGTTOrder(
     rp_logger, Limit_Order_Submit, CheckOrderOnStream, Get_Order_ByRef, Verify_Order
 ):
@@ -1424,6 +1439,8 @@ def test_WashGTTOrder(
     )
 
 
+@pytest.mark.full
+@pytest.mark.commit
 def test_AmendSizeIncreaseGTCOrder(
     CheckOrderOnStream,
     Limit_Order_Submit,
@@ -1491,6 +1508,8 @@ def test_AmendSizeIncreaseGTCOrder(
     )
 
 
+@pytest.mark.full
+@pytest.mark.commit
 @pytest.mark.asyncio
 async def test_OpenAuction_Trade(
     grpc_stub_trd_data,
@@ -1674,6 +1693,8 @@ async def test_OpenAuction_Trade(
     CalcAssertTargetStakeForMarket(busEvents=allEvents, marketId=marketId)
 
 
+@pytest.mark.full
+@pytest.mark.commit
 def test_SubmitGFNGTTOrder(
     rp_logger, CheckOrderOnStream, Limit_Order_Submit, AssertMarkPrice, GetMarkPrice
 ):
@@ -1729,6 +1750,8 @@ def test_SubmitGFNGTTOrder(
     )
 
 
+@pytest.mark.full
+@pytest.mark.commit
 @pytest.mark.parametrize(
     "order_param",
     (
@@ -1779,6 +1802,8 @@ def test_SubmitPeggedOrders(
     )
 
 
+@pytest.mark.full
+@pytest.mark.commit
 @pytest.mark.skip(reason="Needs to be replaced with integration test")
 @pytest.mark.asyncio
 async def test_LiqProviderSubmission(
@@ -1858,6 +1883,8 @@ async def test_LiqProviderSubmission(
     )
 
 
+@pytest.mark.full
+@pytest.mark.commit
 @pytest.mark.parametrize(
     "order_param",
     [

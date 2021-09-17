@@ -44,7 +44,7 @@ async def createWallets_topUpAccounts(
     CheckMarketData,
     NewMarket,
     GetFeeFactorForMarket,
-    Vote_Registered_Proposal,
+    FindProposalVoteOnStream,
     GenNewWalletKey,
     DepositAsset,
     Limit_Order_Submit,

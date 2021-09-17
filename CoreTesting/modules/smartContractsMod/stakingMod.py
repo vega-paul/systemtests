@@ -250,7 +250,6 @@ def stakeAssetToStakingBridge(fix_w3):
         txn_hash = None
         c = 0
         while True:
-            LOGGER.info("*"*60)
             time.sleep(1)
             c += 1
             if c > 100:
@@ -258,14 +257,13 @@ def stakeAssetToStakingBridge(fix_w3):
             try:
                 txn_hash = bridge_instance.functions.stake(staking_amt, wallet_public_key).transact(
                     {'from': target_account})
-                LOGGER.info("txn_hash %s" % txn_hash)
+                # LOGGER.info("txn_hash %s" % txn_hash)
                 if isinstance(txn_hash, bytes):
-                    LOGGER.info("bytes txn_hash %s" % txn_hash)
+                    # LOGGER.info("bytes txn_hash %s" % txn_hash)
                     break
             except exceptions.SolidityError as error:
                 LOGGER.info(error)
                 continue
-        LOGGER.info("*"*60)
         stake_receipt_status = 0
         stake_receipt = None
 
@@ -275,7 +273,7 @@ def stakeAssetToStakingBridge(fix_w3):
                 stake_receipt = fix_w3.eth.getTransactionReceipt(txn_hash)
             except:
                 pass
-            LOGGER.info(stake_receipt)
+            LOGGER.debug(stake_receipt)
             if stake_receipt_status == 1:
                 break
             time.sleep(1)

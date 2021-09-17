@@ -381,11 +381,11 @@ async def test_EnactBuiltInAsset(
     wallet_create_auth,
     grpc_stub_trd_data,
     NewBuiltInAsset_Proposal_Chain_Submission,
-    Vote_Proposal_Chain_Submission,
+    SubmitVoteForProposal,
     DepositAsset,
     NewMarket_Proposal_Chain_Submission,
     CheckFinalProposalState,
-    Vote_Registered_Proposal,
+    FindProposalVoteOnStream,
 ):
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
@@ -412,10 +412,10 @@ async def test_EnactBuiltInAsset(
     vstrm = await asyncio.get_event_loop().run_in_executor(
         _executor, party_votes_sub, conftest.walletsPubKeys[ruser], grpc_stub_trd_data
     )
-    assert Vote_Proposal_Chain_Submission(
+    assert SubmitVoteForProposal(
         None, trader=ruser, propID=prop_id, voteYN="Y"
     )
-    assert Vote_Registered_Proposal(vstrm, trader=ruser, propID=prop_id, voteYN="Y")
+    assert FindProposalVoteOnStream(vstrm, trader=ruser, propID=prop_id, voteYN="Y")
 
 
 @pytest.mark.asyncio
@@ -424,9 +424,9 @@ async def test_NewMarketProposal_Enacted(
     CheckVoteForProposalId,
     CheckFinalProposalState,
     DepositAsset,
-    Vote_Proposal_Chain_Submission,
+    SubmitVoteForProposal,
     NewMarket_Proposal_Chain_Submission,
-    Vote_Registered_Proposal,
+    FindProposalVoteOnStream,
     grpc_stub_trd_data,
 ):
     """
@@ -463,11 +463,11 @@ async def test_NewMarketProposal_Enacted(
     vstrm = await asyncio.get_event_loop().run_in_executor(
         _executor, party_votes_sub, conftest.walletsPubKeys[ruser], grpc_stub_trd_data
     )
-    assert Vote_Proposal_Chain_Submission(
+    assert SubmitVoteForProposal(
         None, trader=ruser, propID=prop_id, voteYN="Y"
     )
     assert (
-        Vote_Registered_Proposal(vstrm, trader=ruser, propID=prop_id, voteYN="Y")
+        FindProposalVoteOnStream(vstrm, trader=ruser, propID=prop_id, voteYN="Y")
         is True
     )
     assert CheckFinalProposalState(ref=ref, state="Enacted", partyId=ruser) is not None

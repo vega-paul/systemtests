@@ -72,14 +72,14 @@ async def setup_newMarket(wallet_create_auth,
         conftest.walletsPubKeys[trader] = pubKey
     # add stakeholders to global vars
     for sh in pytest.stake_holders:
-        conftest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
+        conftest.walletsPubKeys[sh] = conftest.walletsPubKeys[sh]
 
     pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
 
     LOGGER.info('Deposit Asset balance for staked wallets')
     for sh in pytest.stake_holders:
         DepositAsset(
-            partyId=sh, pubKey=pytest.stake_holder_keys[sh],
+            partyId=sh, pubKey=conftest.walletsPubKeys[sh],
             assetId=pytest.AssetID_Enacted, amount=10000000
         )
 
@@ -109,7 +109,7 @@ async def setup_newMarket(wallet_create_auth,
 #         tradersDict[trader] = pubKey
 #
 #     for sh in pytest.stake_holders:
-#         conftest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
+#         conftest.walletsPubKeys[sh] = conftest.walletsPubKeys[sh]
 #
 #
 #
@@ -150,11 +150,11 @@ async def setup_newMarket(wallet_create_auth,
 #
 #     LOGGER.info('Deposit Asset balance for staked wallets')
 #     DepositAsset(
-#         partyId=pytest.stake_holders[0], pubKey=pytest.stake_holder_keys[pytest.stake_holders[0]],
+#         partyId=pytest.stake_holders[0], pubKey=conftest.walletsPubKeys[pytest.stake_holders[0]],
 #         assetId=pytest.AssetID_Enacted, amount=1
 #     )
 #     DepositAsset(
-#         partyId=pytest.stake_holders[1], pubKey=pytest.stake_holder_keys[pytest.stake_holders[1]],
+#         partyId=pytest.stake_holders[1], pubKey=conftest.walletsPubKeys[pytest.stake_holders[1]],
 #         assetId=pytest.AssetID_Enacted, amount=1
 #     )
 #
@@ -194,9 +194,9 @@ async def create_Test_Proposals(
         NewAsset,
         NewMarket,
         NewMarket_Proposal_Chain_Submission,
-        Vote_Proposal_Chain_Submission,
+        SubmitVoteForProposal,
         CheckFinalProposalState,
-        Vote_Registered_Proposal,
+        FindProposalVoteOnStream,
         DepositAsset,
         wallet_create_auth,
 ):
@@ -207,19 +207,19 @@ async def create_Test_Proposals(
 
     tradersDict = {}
     for trader in pytest.stake_holders:
-        pubKey = pytest.stake_holder_keys[trader]
+        pubKey = conftest.walletsPubKeys[trader]
         tradersDict[trader] = pubKey
         conftest.walletsPubKeys[trader] = pubKey
     for sh in pytest.stake_holders:
-        conftest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
+        conftest.walletsPubKeys[sh] = conftest.walletsPubKeys[sh]
 
     pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
 
     DepositAsset(
-        partyId=pytest.stake_holders[0], pubKey=pytest.stake_holder_keys[pytest.stake_holders[0]], assetId=pytest.AssetID_Enacted, amount=90000000
+        partyId=pytest.stake_holders[0], pubKey=conftest.walletsPubKeys[pytest.stake_holders[0]], assetId=pytest.AssetID_Enacted, amount=90000000
     )
     DepositAsset(
-        partyId=pytest.stake_holders[1], pubKey=pytest.stake_holder_keys[pytest.stake_holders[1]], assetId=pytest.AssetID_Enacted, amount=90000000
+        partyId=pytest.stake_holders[1], pubKey=conftest.walletsPubKeys[pytest.stake_holders[1]], assetId=pytest.AssetID_Enacted, amount=90000000
     )
 
     global liqProvDict
@@ -287,8 +287,8 @@ async def test_Vote_N_Decline(
         rp_logger,
         grpc_stub_trd_data,
         NewMarket_Proposal_Chain_Submission,
-        Vote_Proposal_Chain_Submission,
-        Vote_Registered_Proposal,
+        SubmitVoteForProposal,
+        FindProposalVoteOnStream,
         GetNewMarketIdFromPropStream,
 ):
     """
@@ -331,10 +331,10 @@ async def test_Vote_N_Decline(
     rp_logger.info("Step2. Check proposal state changed" "to Open")
     prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
     rp_logger.info("Step3. Succesfully Vote N for the" "proposal")
-    assert Vote_Proposal_Chain_Submission(
+    assert SubmitVoteForProposal(
         None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="N"
     )
-    assert Vote_Registered_Proposal(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="N")
+    assert FindProposalVoteOnStream(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="N")
     rp_logger.info("Step3. Check that proposal is" "in state Declined")
     assert (
             GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Declined") is not None
@@ -393,8 +393,8 @@ async def test_Vote_N_Decline(
 #         grpc_stub_trd_data,
 #         CheckMarketData,
 #         NewMarket_Proposal_Chain_Submission,
-#         Vote_Proposal_Chain_Submission,
-#         Vote_Registered_Proposal,
+#         SubmitVoteForProposal,
+#         FindProposalVoteOnStream,
 #         GetNewMarketIdFromPropStream,
 # ):
 #     """
@@ -442,10 +442,10 @@ async def test_Vote_N_Decline(
 #     prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
 #     print(prop_id)
 #     rp_logger.info("Step3. Succesfully Vote Y for the" "proposal")
-#     assert Vote_Proposal_Chain_Submission(
+#     assert SubmitVoteForProposal(
 #         None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
 #     )
-#     assert Vote_Registered_Proposal(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y")
+#     assert FindProposalVoteOnStream(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y")
 #     rp_logger.info("Step3. Check that proposal is" "in state Passed")
 #     assert (
 #             GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Passed") is not None
@@ -586,9 +586,9 @@ async def test_Future_Expired_Reject(
 # async def test_ERC20AssetFailProposal(
 #         grpc_stub_trd_data,
 #         GetRandomERC20AssetId,
-#         Vote_Registered_Proposal,
+#         FindProposalVoteOnStream,
 #         Exception_NewMarket_Proposal,
-#         Vote_Proposal_Chain_Submission,
+#         SubmitVoteForProposal,
 #         GetNewMarketIdFromPropStream,
 # ):
 #     """
@@ -634,11 +634,11 @@ async def test_Future_Expired_Reject(
 #     #     stream=ebus,
 #     #     ref=ref,
 #     #     state='Declined')
-#     # assert Vote_Proposal_Chain_Submission(None,
+#     # assert SubmitVoteForProposal(None,
 #     #                                       trader='pt_2',
 #     #                                       propID=prop_id,
 #     #                                       voteYN='Y')
-#     # assert Vote_Registered_Proposal(ebus,
+#     # assert FindProposalVoteOnStream(ebus,
 #     #                                 trader='pt_2',
 #     #                                 propID=prop_id,
 #     #                                 voteYN='Y')
@@ -653,8 +653,8 @@ async def test_Future_Expired_Reject(
 async def test_Vote_YN_Proposal_Draw(
         grpc_stub_trd_data,
         NewMarket_Proposal_Chain_Submission,
-        Vote_Proposal_Chain_Submission,
-        Vote_Registered_Proposal,
+        SubmitVoteForProposal,
+        FindProposalVoteOnStream,
         GetNewMarketIdFromPropStream,
 ):
     """
@@ -694,14 +694,14 @@ async def test_Vote_YN_Proposal_Draw(
         lp_buys=liqProvDict.get("bshape"),
     )
     prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
-    assert Vote_Proposal_Chain_Submission(
+    assert SubmitVoteForProposal(
         None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
     )
-    assert Vote_Registered_Proposal(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y")
-    assert Vote_Proposal_Chain_Submission(
+    assert FindProposalVoteOnStream(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y")
+    assert SubmitVoteForProposal(
         None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="N"
     )
-    assert Vote_Registered_Proposal(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="N")
+    assert FindProposalVoteOnStream(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="N")
     assert (
             GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Declined") is not None
     )
@@ -712,9 +712,9 @@ async def test_Vote_YYN_Proposal_Pass(
         grpc_stub_trd_data,
         NewMarket_Proposal_Chain_Submission,
         GetNewMarketIdFromPropStream,
-        Vote_Proposal_Chain_Submission,
+        SubmitVoteForProposal,
         GetVoteCountForProposalId,
-        Vote_Registered_Proposal,
+        FindProposalVoteOnStream,
         CheckFinalProposalState,
 ):
     """
@@ -753,20 +753,20 @@ async def test_Vote_YYN_Proposal_Pass(
         lp_buys=liqProvDict.get("bshape"),
     )
     prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
-    assert Vote_Proposal_Chain_Submission(
+    assert SubmitVoteForProposal(
         None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
     )
-    assert Vote_Registered_Proposal(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y")
+    assert FindProposalVoteOnStream(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y")
 
-    assert Vote_Proposal_Chain_Submission(
+    assert SubmitVoteForProposal(
         None, trader=pytest.stake_holders[1], propID=prop_id, voteYN="N"
     )
-    assert Vote_Registered_Proposal(ebus, trader=pytest.stake_holders[1], propID=prop_id, voteYN="N")
+    assert FindProposalVoteOnStream(ebus, trader=pytest.stake_holders[1], propID=prop_id, voteYN="N")
 
-    assert Vote_Proposal_Chain_Submission(
+    assert SubmitVoteForProposal(
         None, trader=pytest.stake_holders[2], propID=prop_id, voteYN="Y"
     )
-    assert Vote_Registered_Proposal(ebus, trader=pytest.stake_holders[2], propID=prop_id, voteYN="Y")
+    assert FindProposalVoteOnStream(ebus, trader=pytest.stake_holders[2], propID=prop_id, voteYN="Y")
 
     assert GetVoteCountForProposalId(prop_id, "yes") == 2
     assert GetVoteCountForProposalId(prop_id, "no") == 1
@@ -776,9 +776,9 @@ async def test_Vote_YYN_Proposal_Pass(
 @pytest.mark.asyncio
 async def test_NewMarketVOTEAssetProposal(
         grpc_stub_trd_data,
-        Vote_Registered_Proposal,
+        FindProposalVoteOnStream,
         GetNewMarketIdFromPropStream,
-        Vote_Proposal_Chain_Submission,
+        SubmitVoteForProposal,
         NewMarket_Proposal_Chain_Submission,
 ):
     """
@@ -821,10 +821,10 @@ async def test_NewMarketVOTEAssetProposal(
     )
     prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
     print(prop_id)
-    assert Vote_Proposal_Chain_Submission(
+    assert SubmitVoteForProposal(
         None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
     )
-    assert Vote_Registered_Proposal(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y")
+    assert FindProposalVoteOnStream(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y")
     assert (
             GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Enacted") is not None
     )
@@ -925,7 +925,7 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 # async def test_NewMarketCustomTickSizeOrder(
 #         grpc_stub_trd_data,
 #         NewMarket_Proposal_Chain_Submission,
-#         Vote_Proposal_Chain_Submission,
+#         SubmitVoteForProposal,
 #         Limit_Order_Submit,
 #         CheckOrderOnStream,
 # ):
@@ -963,7 +963,7 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         conftest.walletsPubKeys[pytest.stake_holders[0]],
 #         grpc_stub_trd_data,
 #     )
-#     assert Vote_Proposal_Chain_Submission(
+#     assert SubmitVoteForProposal(
 #         vstrm, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
 #     )
 #     ord_ref_1 = Limit_Order_Submit(
@@ -1034,8 +1034,8 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         grpc_stub_trd_data,
 #         NewMarket_Proposal_Chain_Submission,
 #         GetNewMarketIdFromPropStream,
-#         Vote_Proposal_Chain_Submission,
-#         Vote_Registered_Proposal,
+#         SubmitVoteForProposal,
+#         FindProposalVoteOnStream,
 # ):
 #     """
 #     New Market Proposal has 6 Yes Vote from small token
@@ -1082,10 +1082,10 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         ("pt_12", "Y"),
 #     ]
 #     for vote in votersList:
-#         assert Vote_Proposal_Chain_Submission(
+#         assert SubmitVoteForProposal(
 #             None, trader=vote[0], propID=prop_id, voteYN=vote[1]
 #         )
-#         assert Vote_Registered_Proposal(
+#         assert FindProposalVoteOnStream(
 #             ebus, trader=vote[0], propID=prop_id, voteYN=vote[1]
 #         )
 #     assert (
@@ -1098,8 +1098,8 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         grpc_stub_trd_data,
 #         NewMarket_Proposal_Chain_Submission,
 #         GetNewMarketIdFromPropStream,
-#         Vote_Proposal_Chain_Submission,
-#         Vote_Registered_Proposal,
+#         SubmitVoteForProposal,
+#         FindProposalVoteOnStream,
 # ):
 #     """
 #     New Market Proposal has 2 No Vote from small token
@@ -1146,10 +1146,10 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         ("pt_15", "Y"),
 #     ]
 #     for vote in votersList:
-#         assert Vote_Proposal_Chain_Submission(
+#         assert SubmitVoteForProposal(
 #             None, trader=vote[0], propID=prop_id, voteYN=vote[1]
 #         )
-#         assert Vote_Registered_Proposal(
+#         assert FindProposalVoteOnStream(
 #             ebus, trader=vote[0], propID=prop_id, voteYN=vote[1]
 #         )
 #     assert (
@@ -1162,10 +1162,10 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         grpc_stub_trd_data,
 #         NewMarket_Proposal_Chain_Submission,
 #         GetNewMarketIdFromPropStream,
-#         Vote_Proposal_Chain_Submission,
+#         SubmitVoteForProposal,
 #         wallet_create_auth,
 #         WithdrawAsset,
-#         Vote_Registered_Proposal,
+#         FindProposalVoteOnStream,
 #         DepositAsset,
 # ):
 #     """
@@ -1213,10 +1213,10 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         ("pt_9", "Y"),
 #     ]
 #     for vote in votersList:
-#         assert Vote_Proposal_Chain_Submission(
+#         assert SubmitVoteForProposal(
 #             None, trader=vote[0], propID=prop_id, voteYN=vote[1]
 #         )
-#         assert Vote_Registered_Proposal(
+#         assert FindProposalVoteOnStream(
 #             ebus, trader=vote[0], propID=prop_id, voteYN=vote[1]
 #         )
 #     tradersDict = {}
@@ -1230,10 +1230,10 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         ("pt_15", "N"),
 #     ]
 #     for vote in votersList:
-#         assert Vote_Proposal_Chain_Submission(
+#         assert SubmitVoteForProposal(
 #             None, trader=vote[0], propID=prop_id, voteYN=vote[1]
 #         )
-#         assert Vote_Registered_Proposal(
+#         assert FindProposalVoteOnStream(
 #             ebus, trader=vote[0], propID=prop_id, voteYN=vote[1]
 #         )
 #     assert (
@@ -1248,8 +1248,8 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         GetNewMarketIdFromPropStream,
 #         wallet_create_auth,
 #         DepositAsset,
-#         Vote_Proposal_Chain_Submission,
-#         Vote_Registered_Proposal,
+#         SubmitVoteForProposal,
+#         FindProposalVoteOnStream,
 # ):
 #     """
 #     New Market Proposal has 1 Yes Vote and 1 No Vote.
@@ -1293,13 +1293,13 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #     prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
 #     votersList = [(pytest.stake_holders[0], "Y"), (pytest.stake_holders[0], "N")]
 #     for vote in votersList:
-#         assert Vote_Proposal_Chain_Submission(
+#         assert SubmitVoteForProposal(
 #             None, trader=vote[0], propID=prop_id, voteYN=vote[1]
 #         )
-#         assert Vote_Registered_Proposal(
+#         assert FindProposalVoteOnStream(
 #             ebus, trader=vote[0], propID=prop_id, voteYN=vote[1]
 #         )
-#     assert Vote_Proposal_Chain_Submission(None, trader=ref, propID=prop_id, voteYN="Y")
+#     assert SubmitVoteForProposal(None, trader=ref, propID=prop_id, voteYN="Y")
 #     assert (
 #             GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Declined") is not None
 #     )
@@ -1658,8 +1658,8 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #
 # @pytest.mark.asyncio
 # async def test_Vote_Y_Own_OpenProposal(
-#         Vote_Proposal_Chain_Submission,
-#         Vote_Registered_Proposal,
+#         SubmitVoteForProposal,
+#         FindProposalVoteOnStream,
 #         CheckVoteForProposalId,
 #         grpc_stub_trd_data,
 # ):
@@ -1672,10 +1672,10 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         conftest.busEventTypeDict.get("Vote")["Val"],
 #     ]
 #     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
-#     assert Vote_Proposal_Chain_Submission(
+#     assert SubmitVoteForProposal(
 #         None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="Y"
 #     )
-#     assert Vote_Registered_Proposal(
+#     assert FindProposalVoteOnStream(
 #         ebus, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="Y"
 #     )
 #     time.sleep(2)
@@ -1685,9 +1685,9 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 # @pytest.mark.asyncio
 # async def test_Vote_Y_OpenProposal(
 #         CheckVoteForProposalId,
-#         Vote_Proposal_Chain_Submission,
+#         SubmitVoteForProposal,
 #         grpc_stub_trd_data,
-#         Vote_Registered_Proposal,
+#         FindProposalVoteOnStream,
 # ):
 #     """
 #     Votes Yes on an Open New Market Proposal,
@@ -1698,10 +1698,10 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         conftest.busEventTypeDict.get("Vote")["Val"],
 #     ]
 #     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
-#     assert Vote_Proposal_Chain_Submission(
+#     assert SubmitVoteForProposal(
 #         None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="Y"
 #     )
-#     assert Vote_Registered_Proposal(
+#     assert FindProposalVoteOnStream(
 #         ebus, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="Y"
 #     )
 #     assert CheckVoteForProposalId(pytest.stake_holders[0], pytest.ProposalID_Open, "yes")
@@ -1710,9 +1710,9 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 # @pytest.mark.asyncio
 # async def test_Vote_N_OpenProposal(
 #         CheckVoteForProposalId,
-#         Vote_Proposal_Chain_Submission,
+#         SubmitVoteForProposal,
 #         grpc_stub_trd_data,
-#         Vote_Registered_Proposal,
+#         FindProposalVoteOnStream,
 # ):
 #     """
 #     Votes No on an Open New Market Proposal,
@@ -1723,10 +1723,10 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         conftest.busEventTypeDict.get("Vote")["Val"],
 #     ]
 #     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
-#     assert Vote_Proposal_Chain_Submission(
+#     assert SubmitVoteForProposal(
 #         None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="N"
 #     ), "Vote N not received"
-#     assert Vote_Registered_Proposal(
+#     assert FindProposalVoteOnStream(
 #         ebus, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="N"
 #     )
 #     assert CheckVoteForProposalId(pytest.stake_holders[0], pytest.ProposalID_Open, "no")
@@ -1738,7 +1738,7 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         grpc_stub_trd_data,
 #         wallet_create_auth,
 #         EBusGetAllEvents,
-#         Vote_Proposal_Chain_Submission,
+#         SubmitVoteForProposal,
 #         DepositAsset,
 # ):
 #     """
@@ -1753,12 +1753,12 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #     #     grpc_stub_trd_data,
 #     #     [events.BusEventType.BUS_EVENT_TYPE_TX_ERROR],
 #     #     trader=ref)
-#     Vote_Proposal_Chain_Submission(
+#     SubmitVoteForProposal(
 #         None, trader=ref, propID=pytest.ProposalID_Open, voteYN="N"
 #     )
 #     time.sleep(2)
 #     assert not CheckVoteForProposalId(ref, pytest.ProposalID_Open, "no")
-#     Vote_Proposal_Chain_Submission(
+#     SubmitVoteForProposal(
 #         None, trader=ref, propID=pytest.ProposalID_Open, voteYN="Y"
 #     )
 #     time.sleep(2)
@@ -1771,8 +1771,8 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 # @pytest.mark.asyncio
 # async def test_Vote_No_Stake_AddFunds(
 #         CheckVoteForProposalId,
-#         Vote_Proposal_Chain_Submission,
-#         Vote_Registered_Proposal,
+#         SubmitVoteForProposal,
+#         FindProposalVoteOnStream,
 #         wallet_create_auth,
 #         grpc_stub_trd_data,
 #         DepositAsset,
@@ -1790,16 +1790,16 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #     pubKey = wallet_create_auth(ref, conftest.good_pass)
 #     conftest.walletsPubKeys[ref] = pubKey
 #     DepositAsset(partyId=ref, pubKey=pubKey, assetId="VOTE", amount=0)
-#     Vote_Proposal_Chain_Submission(
+#     SubmitVoteForProposal(
 #         None, trader=ref, propID=pytest.ProposalID_Open, voteYN="N"
 #     )
 #     DepositAsset(partyId=ref, pubKey=pubKey, assetId="VOTE", amount=1000)
 #     time.sleep(2)
 #     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
-#     assert Vote_Proposal_Chain_Submission(
+#     assert SubmitVoteForProposal(
 #         None, trader=ref, propID=pytest.ProposalID_Open, voteYN="Y"
 #     )
-#     assert Vote_Registered_Proposal(
+#     assert FindProposalVoteOnStream(
 #         ebus, trader=ref, propID=pytest.ProposalID_Open, voteYN="Y"
 #     )
 #     time.sleep(2)
@@ -1810,8 +1810,8 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 # async def test_ProposeMarketWithdrawTokens(
 #         NewMarket,
 #         wallet_create_auth,
-#         Vote_Registered_Proposal,
-#         Vote_Proposal_Chain_Submission,
+#         FindProposalVoteOnStream,
+#         SubmitVoteForProposal,
 #         DepositAsset,
 #         grpc_stub_trd_data,
 #         GetPartyAccountBal,
@@ -1845,10 +1845,10 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         state="Open",
 #         liqProv=liqProvDict,
 #     )
-#     assert Vote_Proposal_Chain_Submission(
+#     assert SubmitVoteForProposal(
 #         None, trader=traders[1], propID=prop_id, voteYN="Y"
 #     )
-#     assert Vote_Registered_Proposal(ebus, trader=traders[1], propID=prop_id, voteYN="Y")
+#     assert FindProposalVoteOnStream(ebus, trader=traders[1], propID=prop_id, voteYN="Y")
 #     accs = await asyncio.get_event_loop().run_in_executor(
 #         _executor, conftest.acc_sub, "!", pubKey, "VOTE", "General", grpc_stub_trd_data
 #     )
@@ -1873,14 +1873,14 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 # @pytest.mark.asyncio
 # async def test_VotePassedProposal(
 #         CheckVoteForProposalId,
-#         Vote_Proposal_Chain_Submission,
+#         SubmitVoteForProposal,
 # ):
 #     """
 #     Vote is submitted on Passed Proposal.
 #     Vote is not included in total count.
 #     """
 #
-#     assert Vote_Proposal_Chain_Submission(
+#     assert SubmitVoteForProposal(
 #         None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Passed, voteYN="N"
 #     )
 #     time.sleep(2)
@@ -1890,8 +1890,8 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 # @pytest.mark.asyncio
 # async def test_VoteBoth_Y_N_Open(
 #         CheckVoteForProposalId,
-#         Vote_Proposal_Chain_Submission,
-#         Vote_Registered_Proposal,
+#         SubmitVoteForProposal,
+#         FindProposalVoteOnStream,
 #         grpc_stub_trd_data,
 # ):
 #     """
@@ -1903,19 +1903,19 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         conftest.busEventTypeDict.get("Vote")["Val"],
 #     ]
 #     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
-#     assert Vote_Proposal_Chain_Submission(
+#     assert SubmitVoteForProposal(
 #         None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="Y"
 #     )
-#     assert Vote_Registered_Proposal(
+#     assert FindProposalVoteOnStream(
 #         ebus, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="Y"
 #     )
 #     time.sleep(2)
 #     assert CheckVoteForProposalId(pytest.stake_holders[0], pytest.ProposalID_Open, "yes")
 #     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
-#     assert Vote_Proposal_Chain_Submission(
+#     assert SubmitVoteForProposal(
 #         None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="N"
 #     )
-#     assert Vote_Registered_Proposal(
+#     assert FindProposalVoteOnStream(
 #         ebus, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="N"
 #     )
 #     time.sleep(2)
@@ -1926,8 +1926,8 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 # @pytest.mark.asyncio
 # async def test_VoteTwice_Y_SameUser(
 #         grpc_stub_trd_data,
-#         Vote_Proposal_Chain_Submission,
-#         Vote_Registered_Proposal,
+#         SubmitVoteForProposal,
+#         FindProposalVoteOnStream,
 #         GetVoteCountForProposalId,
 # ):
 #     """
@@ -1939,14 +1939,14 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         conftest.busEventTypeDict.get("Vote")["Val"],
 #     ]
 #     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
-#     assert Vote_Proposal_Chain_Submission(
+#     assert SubmitVoteForProposal(
 #         None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="Y"
 #     )
-#     assert Vote_Registered_Proposal(
+#     assert FindProposalVoteOnStream(
 #         ebus, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="Y"
 #     )
 #     time.sleep(2)
-#     assert Vote_Proposal_Chain_Submission(
+#     assert SubmitVoteForProposal(
 #         None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="Y"
 #     )
 #     time.sleep(2)
@@ -1960,7 +1960,7 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #
 # @pytest.mark.asyncio
 # async def test_VoteInvalidProposalID(
-#         grpc_stub_trd_data, Vote_Proposal_Chain_Submission
+#         grpc_stub_trd_data, SubmitVoteForProposal
 # ):
 #     """
 #     Vote is submitted on non-existing Proposal Id.
@@ -1968,7 +1968,7 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #     """
 #     invPropId = "P9999999999-9999999999"
 #     assert (
-#             Vote_Proposal_Chain_Submission(
+#             SubmitVoteForProposal(
 #                 None, trader=pytest.stake_holders[0], propID=invPropId, voteYN="Y"
 #             )
 #             is True
@@ -1990,13 +1990,13 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #
 # @pytest.mark.asyncio
 # async def test_VoteEnactedMarket(
-#         CheckVoteForProposalId, Vote_Proposal_Chain_Submission
+#         CheckVoteForProposalId, SubmitVoteForProposal
 # ):
 #     """
 #     Vote has been cast on the Proposal that has already been
 #     Enacted. Vote is disregarded.
 #     """
-#     assert Vote_Proposal_Chain_Submission(
+#     assert SubmitVoteForProposal(
 #         None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Enacted, voteYN="Y"
 #     )
 #     time.sleep(2)
@@ -2005,14 +2005,14 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #
 # @pytest.mark.asyncio
 # async def test_VoteDeclinedMarket(
-#         CheckVoteForProposalId, Vote_Proposal_Chain_Submission
+#         CheckVoteForProposalId, SubmitVoteForProposal
 # ):
 #     """
 #     Vote has been cast on the Proposal that has already been
 #     Declined. Vote is disregarded.
 #     """
 #
-#     assert Vote_Proposal_Chain_Submission(
+#     assert SubmitVoteForProposal(
 #         None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Declined, voteYN="Y"
 #     )
 #     time.sleep(2)
@@ -2022,7 +2022,7 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 # @pytest.mark.asyncio
 # async def test_Vote_Y_TaintedKey(
 #         CheckVoteForProposalId,
-#         Vote_Proposal_Chain_Submission,
+#         SubmitVoteForProposal,
 # ):
 #     """
 #     Votes Yes on an Open New Market Proposal,
@@ -2033,7 +2033,7 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #     r = wcli.login(pytest.stake_holders[0], conftest.good_pass)
 #     assert r.status_code == 200
 #     wcli.taintkey(conftest.walletsPubKeys[pytest.stake_holders[0]], conftest.good_pass)
-#     assert Vote_Proposal_Chain_Submission(
+#     assert SubmitVoteForProposal(
 #         None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="Y"
 #     )
 #     time.sleep(4)
@@ -2045,9 +2045,9 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         wallet_create_auth,
 #         GetNewMarketIdFromPropStream,
 #         DepositAsset,
-#         Vote_Proposal_Chain_Submission,
+#         SubmitVoteForProposal,
 #         NewMarket_Proposal_Chain_Submission,
-#         Vote_Registered_Proposal,
+#         FindProposalVoteOnStream,
 #         grpc_stub_trd_data,
 # ):
 #     """
@@ -2093,11 +2093,11 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         lp_buys=liqProvDict.get("bshape"),
 #     )
 #     prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
-#     assert Vote_Proposal_Chain_Submission(
+#     assert SubmitVoteForProposal(
 #         None, trader=ruser, propID=prop_id, voteYN="Y"
 #     )
 #     assert (
-#             Vote_Registered_Proposal(ebus, trader=ruser, propID=prop_id, voteYN="Y") is True
+#             FindProposalVoteOnStream(ebus, trader=ruser, propID=prop_id, voteYN="Y") is True
 #     )
 #     wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
 #     r = wcli.login(ruser, conftest.good_pass)
@@ -2297,8 +2297,8 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         grpc_stub_trd_data,
 #         GetNewMarketIdFromPropStream,
 #         NewMarket_Proposal_Chain_Submission,
-#         Vote_Proposal_Chain_Submission,
-#         Vote_Registered_Proposal,
+#         SubmitVoteForProposal,
+#         FindProposalVoteOnStream,
 #         wallet_create_auth,
 #         GetVoteCountForProposalId,
 #         DepositAsset,
@@ -2349,10 +2349,10 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #     )
 #     propId = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
 #     for voter in voters:
-#         assert Vote_Proposal_Chain_Submission(
+#         assert SubmitVoteForProposal(
 #             None, trader=voter, propID=propId, voteYN="Y"
 #         )
-#         assert Vote_Registered_Proposal(ebus, trader=voter, propID=propId, voteYN="Y")
+#         assert FindProposalVoteOnStream(ebus, trader=voter, propID=propId, voteYN="Y")
 #     assert GetVoteCountForProposalId(propId=propId, vote="yes") == 100
 #     assert GetVoteCountForProposalId(propId=propId, vote="no") == 0
 #
@@ -2362,9 +2362,9 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 # async def test_Vote_WithdrawAllDuringVote(
 #         grpc_stub_trd_data,
 #         NewMarket_Proposal_Chain_Submission,
-#         Vote_Proposal_Chain_Submission,
+#         SubmitVoteForProposal,
 #         wallet_create_auth,
-#         Vote_Registered_Proposal,
+#         FindProposalVoteOnStream,
 #         GetNewMarketIdFromPropStream,
 #         WithdrawAsset,
 #         DepositAsset,
@@ -2419,10 +2419,10 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         ("lt_3", "Y"),
 #     ]
 #     for vote in votersList:
-#         assert Vote_Proposal_Chain_Submission(
+#         assert SubmitVoteForProposal(
 #             None, trader=vote[0], propID=prop_id, voteYN=vote[1]
 #         )
-#         assert Vote_Registered_Proposal(
+#         assert FindProposalVoteOnStream(
 #             ebus, trader=vote[0], propID=prop_id, voteYN=vote[1]
 #         )
 #     for trader in l_traders:
@@ -2438,10 +2438,10 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         NewMarket_Proposal_Chain_Submission,
 #         GetNewMarketIdFromPropStream,
 #         EBusGetAllEvents,
-#         Vote_Proposal_Chain_Submission,
+#         SubmitVoteForProposal,
 #         DepositAsset,
 #         wallet_create_auth,
-#         Vote_Registered_Proposal,
+#         FindProposalVoteOnStream,
 # ):
 #     """
 #     New Market Proposal has Y Votes from single Token holders.
@@ -2486,7 +2486,7 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #     prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
 #     votersList = [(ref, "Y")]
 #     for vote in votersList:
-#         assert Vote_Proposal_Chain_Submission(
+#         assert SubmitVoteForProposal(
 #             None, trader=vote[0], propID=prop_id, voteYN=vote[1]
 #         )
 #     assert (
@@ -2500,9 +2500,9 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         grpc_stub_trd_data,
 #         NewMarket_Proposal_Chain_Submission,
 #         GetNewMarketIdFromPropStream,
-#         Vote_Proposal_Chain_Submission,
+#         SubmitVoteForProposal,
 #         wallet_create_auth,
-#         Vote_Registered_Proposal,
+#         FindProposalVoteOnStream,
 #         WithdrawAsset,
 #         DepositAsset,
 #         CheckFinalProposalState,
@@ -2574,10 +2574,10 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         ("lt_9", "N"),
 #     ]
 #     for vote in votersList:
-#         assert Vote_Proposal_Chain_Submission(
+#         assert SubmitVoteForProposal(
 #             None, trader=vote[0], propID=prop_id, voteYN=vote[1]
 #         )
-#         assert Vote_Registered_Proposal(
+#         assert FindProposalVoteOnStream(
 #             ebus, trader=vote[0], propID=prop_id, voteYN=vote[1]
 #         )
 #
@@ -2600,8 +2600,8 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #         grpc_stub_trd_data,
 #         Cancel_Order,
 #         NewMarket_Proposal_Chain_Submission,
-#         Vote_Proposal_Chain_Submission,
-#         Vote_Registered_Proposal,
+#         SubmitVoteForProposal,
+#         FindProposalVoteOnStream,
 #         order_param,
 #         GetNewMarketIdFromPropStream,
 #         Get_Order_ById,
@@ -2664,10 +2664,10 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #     rp_logger.info("Step2. Check proposal state changed" "to Open")
 #     prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
 #     rp_logger.info("Step3. Succesfully Vote Y for the" "proposal")
-#     assert Vote_Proposal_Chain_Submission(
+#     assert SubmitVoteForProposal(
 #         None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
 #     )
-#     assert Vote_Registered_Proposal(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y")
+#     assert FindProposalVoteOnStream(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y")
 #     rp_logger.info("Step3. Check that proposal is" " in state Enacted")
 #     assert (
 #             GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Enacted") is not None
@@ -2753,7 +2753,7 @@ def test_GetAllOfTheProposals(grpc_stub_trd_data, param_req):
 #     time.sleep(3)
 #     response = Get_Order_ById(ordId)
 #     assert response.get("status") == conftest.statusDict["Rejected"]["Name"]
-#     assert Vote_Proposal_Chain_Submission(
+#     assert SubmitVoteForProposal(
 #         None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
 #     )
 #

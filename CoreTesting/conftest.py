@@ -1,3 +1,5 @@
+import threading
+
 import grpc
 import json
 import random
@@ -64,7 +66,7 @@ pytest_plugins = (
 )
 
 _executor = ThreadPoolExecutor(20)
-max_wait = 30
+max_wait = 40
 
 import pytest
 
@@ -77,7 +79,6 @@ def fix_worker_id(request):
     else:
         LOGGER.info('thread=master')
         return 0
-
 
 
 @pytest.fixture(scope="module")
@@ -102,68 +103,100 @@ async def setUp(NewAsset,
                 NewMarket,
                 CheckMarketData,
                 fix_worker_id,
+                UpdateNetworkParam,
+                CheckNetworkParam,
                 request):
-    print("startup")
-    stake_holders = []
-    stake_holder_keys = {}
-    main_eth_account = fix_all_eth_accounts[0]
-    test_eth_account = fix_all_eth_accounts[fix_worker_id]
-    no_of_stakeholders = 3
 
-    LOGGER.info('Setup VEGA Staked Accounts')
-    for tr in range(no_of_stakeholders):
-        stake_holder = stringRand(10)
-        pubKey = wallet_create_auth(stake_holder, good_pass)
-        stake_holders.append(stake_holder)
-        stake_holder_keys[stake_holder] = pubKey
+    sh_cache = request.config.cache.get("stakeholder_data", None)
 
-        web3_instances = {
-            'token': fix_web3_instance('VEGA', 'Base_Faucet_Token_ABI'),
-            'bridge': fix_web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
-        }
+    if sh_cache is None:
+        stake_holders = []
+        stake_holder_keys = {}
+        main_eth_account = fix_all_eth_accounts[0]
+        test_eth_account = fix_all_eth_accounts[fix_worker_id]
+        no_of_stakeholders = 3
 
-        tokens_to_mint = 1000000000000000000000000
+        LOGGER.info('Setup VEGA Staked Accounts')
+        for tr in range(no_of_stakeholders):
+            stake_holder = stringRand(10)
+            pubKey = wallet_create_auth(stake_holder, good_pass)
+            stake_holders.append(stake_holder)
+            stake_holder_keys[stake_holder] = pubKey
+            walletsPubKeys[stake_holder] = pubKey
 
-        LOGGER.info('%s Issue VEGA to main eth account' % tr)
-        mintToken(tokens_to_mint, web3_instances['token'][0], test_eth_account, main_eth_account)
+        for tr in range(no_of_stakeholders):
 
+            stake_holder = stake_holders[tr]
+            web3_instances = {
+                'token': fix_web3_instance('VEGA', 'Base_Faucet_Token_ABI'),
+                'bridge': fix_web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
+            }
 
-        LOGGER.info('%s Approve transfer of VEGA to staking bridge' % tr)
-        receipt = await approveTransaction(web3_instances['token'][0],
-                                           web3_instances['bridge'][1],
-                                           tokens_to_mint, test_eth_account)
-        assert receipt.status == 1
+            tokens_to_mint = 100000000000000000000
 
-        LOGGER.info('%s Transfer VEGA to staking bridge' % tr)
-        stake_receipt = await stakeAssetToStakingBridge(web3_instances['bridge'][0],
+            LOGGER.info('%s Issue VEGA to main eth account' % tr)
+            mintToken(tokens_to_mint, web3_instances['token'][0], test_eth_account, main_eth_account)
+
+            LOGGER.info('%s Approve transfer of VEGA to staking bridge' % tr)
+            receipt = await approveTransaction(web3_instances['token'][0],
+                                               web3_instances['bridge'][1],
+                                               tokens_to_mint, test_eth_account)
+            assert receipt.status == 1
+
+            LOGGER.info('%s Transfer VEGA to staking bridge' % tr)
+            stake_receipt = await stakeAssetToStakingBridge(web3_instances['bridge'][0],
                                                             tokens_to_mint,
-                                                            pubKey,
+                                                            walletsPubKeys[stake_holder],
                                                             test_eth_account)
-        assert stake_receipt.status == 1
+            assert stake_receipt.status == 1
 
-        LOGGER.info('%s Check VEGA balance on staking bridge' % tr)
-        new_balance = stakingBridgeBalance(web3_instances['bridge'][0], test_eth_account,
-                                           vega_pub_key=stake_holder_keys[stake_holder])
-        assert new_balance == tokens_to_mint, "Staking asset VEGA failure"
-        request = trd.PartyStakeRequest(party=stake_holder_keys[stake_holder])
+            LOGGER.info('%s Check VEGA balance on staking bridge' % tr)
+            new_balance = stakingBridgeBalance(web3_instances['bridge'][0], test_eth_account,
+                                               vega_pub_key=walletsPubKeys[stake_holder])
+            assert new_balance == tokens_to_mint, "Staking asset VEGA failure"
+            req = trd.PartyStakeRequest(party=walletsPubKeys[stake_holder])
 
-        LOGGER.info('%s Check VEGA staked balance party=%s' % (tr, stake_holder_keys[stake_holder]))
-        c = 0
-        while True:
-            response = grpc_stub_trd_data.PartyStake(request)
-            LOGGER.info("stake linkings %s" % response.stake_linkings)
-            if int(response.current_stake_available) > 0 and len(response.stake_linkings) >= 2:
-                break
-            time.sleep(1)
-            c += 1
-            if c == 40:
-                sys.exit('Unable to confirm party stake for %s' % walletsPubKeys[stake_holder])
+            LOGGER.info('%s Check VEGA staked balance party=%s' % (tr, walletsPubKeys[stake_holder]))
+            c = 0
+            LOGGER.info("Waiting for linkings STATUS_ACCEPTED")
+            while True:
+                response = grpc_stub_trd_data.PartyStake(req)
+                LOGGER.debug("stake linkings %s" % response.stake_linkings)
+                if int(response.current_stake_available) > 0 and len(response.stake_linkings) >= 2:
+                    break
+                time.sleep(1)
+                c += 1
+                if c == 40:
+                    sys.exit('Unable to confirm party stake for %s' % walletsPubKeys[stake_holder])
 
-        pytest.governanceAsset = 'VEGA'
+        request.config.cache.set("stakeholder_data", [stake_holders, stake_holder_keys])
 
+    else:
+        LOGGER.info("Found cached stakeholders")
+        stake_holders = sh_cache[0]
+        stake_holder_keys = sh_cache[1]
+        for sh in range(len(stake_holders)):
+            walletsPubKeys[stake_holders[sh]] = stake_holder_keys[stake_holders[sh]]
+
+    pytest.governanceAsset = 'VEGA'
+    LOGGER.info("Stakeholders now have VEGA token balances")
+
+    time.sleep(5)
     pytest.stake_holders = stake_holders
-    pytest.stake_holder_keys = stake_holder_keys
-    LOGGER.info("stakeholders %s keys %s" % (stake_holders, stake_holder_keys))
+    LOGGER.debug("stakeholders %s keys %s" % (stake_holders, walletsPubKeys))
+
+    # set epoch to 1s to load staking before starting tests
+    # LOGGER.info("Resetting epoch to 1m")
+    # await UpdateNetworkParam(
+    #     proposer=stake_holders[0],
+    #     voter=stake_holders[1],
+    #     keyChange="validators.epoch.length",
+    #     valChange="1m",
+    # )
+    #
+    # # epoch should be defaulting to 1m on zero-genesis.json
+    # CheckNetworkParam('validators.epoch.length', '1m')
+
 
     yield
     print("teardown")
@@ -1134,8 +1167,8 @@ def AddSubVegaTime(grpc_stub_trd_data):
 @pytest.fixture(scope="module")
 def Get_Party_OpenVolume(grpc_stub_trd_data):
     def _Get_Party_OpenVolume(trader):
-        request = trd.PositionsByPartyRequest(party_id=walletsPubKeys[trader])
-        response = grpc_stub_trd_data.PositionsByParty(request)
+        req = trd.PositionsByPartyRequest(party_id=walletsPubKeys[trader])
+        response = grpc_stub_trd_data.PositionsByParty(req)
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         # print(jsons)
         return abs(int(jsons["positions"][0]["openVolume"]))
@@ -1226,8 +1259,18 @@ async def events_bus_sub(
         )
     else:
         req = trd.ObserveEventBusRequest(type=evts, batch_size=bsize)
-    send_queue.put_nowait(req)
+    send_queue.put(req,block=False)
     return stream
+
+
+@pytest.fixture(scope='module')
+def send_message(grpc_stub_trd_data):
+    def _send_message():
+        responses = grpc_stub_trd_data.ObserveEventBus(MySmarterRequestIterator)
+        for response in responses:
+            print("Hello from the server received your %s" % response.message)
+
+    return _send_message
 
 
 def transfers_subscribe_req(grpc_stub_trd_data):
@@ -1361,3 +1404,10 @@ def write_line(line):
 @pytest.fixture(scope='module')
 def fix_w3():
     return Web3(HTTPProvider(envs[env]["ganache_url"]))
+
+
+@pytest.fixture(scope='module')
+def event_listener(grpc_stub_trd_data):
+    return
+
+

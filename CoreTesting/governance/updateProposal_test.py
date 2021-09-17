@@ -58,22 +58,19 @@ async def create_Test_Proposals(
         NewMarket,
         CheckMarketData,
         NewMarket_Proposal_Chain_Submission,
-        Vote_Proposal_Chain_Submission,
+        SubmitVoteForProposal,
         DepositAsset,
         EndOpenAuction,
         CheckFinalProposalState,
         wallet_create_auth,
         Limit_Order_Submit,
-        Vote_Registered_Proposal,
+        FindProposalVoteOnStream,
         EndAuction,
 ):
     """
     Setup 3 NewMarket Proposals in State: OPEN, DECLINED
     and ENACTED
     """
-
-    for sh in pytest.stake_holders:
-        conftest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
 
     pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
     tradersDict = {}
@@ -323,7 +320,7 @@ async def test_UpdateNetParam_NoVote(rp_logger, CheckNetworkParam, UpdateNetwork
 
 @pytest.mark.asyncio
 async def test_UpdateNetParam_2Simultaneous(
-        rp_logger, CheckNetworkParam, UpdateNetworkParam, Vote_Proposal_Chain_Submission
+        rp_logger, CheckNetworkParam, UpdateNetworkParam, SubmitVoteForProposal
 ):
     """
     Opens multiple proposals to update the same network param.
@@ -337,7 +334,7 @@ async def test_UpdateNetParam_2Simultaneous(
         keyChange="governance.proposal.updateNetParam.requiredMajority",
         valChange="0.55",
     )
-    assert Vote_Proposal_Chain_Submission(
+    assert SubmitVoteForProposal(
         None, trader=pytest.stake_holders[1], propID=prop_id, voteYN="Y"
     )
     p_id = await UpdateNetworkParam(
@@ -347,7 +344,7 @@ async def test_UpdateNetParam_2Simultaneous(
         keyChange="governance.proposal.updateNetParam.requiredMajority",
         valChange="0.66",
     )
-    assert Vote_Proposal_Chain_Submission(
+    assert SubmitVoteForProposal(
         None, trader=pytest.stake_holders[1], propID=p_id, voteYN="Y"
     )
     time.sleep(15)
