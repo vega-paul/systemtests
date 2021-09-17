@@ -6,10 +6,10 @@
 				"decimals": 18,
 				"name": "Vega",
 				"symbol": "VEGA",
-				"total_supply": "64999723000000000000000000",
+				"total_supply": "0",
 				"source": {
 					"erc20": {
-						"contract_address": "0xB69a81EE133d8c4dC4AeCB30af93bC8698118ccE"
+						"contract_address": "0xBC944ba38753A6fCAdd634Be98379330dbaB3Eb8"
 					}
 				}
 			},
