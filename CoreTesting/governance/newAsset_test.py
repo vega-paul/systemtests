@@ -422,10 +422,9 @@ def test_Withdraw_NegativeAmt(
     ruser = conftest.stringRand(10)
     pubkey = wallet_create_auth(ruser, conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubkey
-    assert (
-        ExceptionWithdrawAsset(trader=ruser, assetId=assetId, amount="-100")
-        == '{"withdraw_submission.amount": ["is required"]}'
-    )
+    resp = ExceptionWithdrawAsset(trader=ruser, assetId=assetId, amount="-100")
+    assert resp == '{"withdraw_submission.amount": ["is required"]}'
+
 
 
 @pytest.mark.asyncio

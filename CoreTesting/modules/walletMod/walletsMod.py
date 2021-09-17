@@ -225,8 +225,7 @@ def wallet_sign_submit_txn_v2():
 
             if r.status_code != 200:
                 LOGGER.info("Failed to sign tx because " + r.text)
-                raise Exception(r.text)
-                # return r.json()
+                # raise Exception(r.text)
             return r.json()
 
     return _wallet_sign_submit_txn_v2
