@@ -129,7 +129,7 @@ def NewMarket(
             now = datetime.datetime.now()
             t = now + datetime.timedelta(seconds=(86400 * 90))
             maturity = datetime.datetime.strftime(t, fmt)
-        LOGGER.info("New Market Proposal - Reference: {}".format(ref))
+        LOGGER.info("Submitted New Market Proposal - Reference: {} - End State: {}".format(ref, state))
         NewMarket_Proposal_Chain_Submission(
             trader=proposer,
             ref=ref,
@@ -157,7 +157,7 @@ def NewMarket(
             lp_sells=liqProv.get("shape"),
             lp_buys=liqProv.get("bshape"),
         )
-        if state == "Rejected":
+        if state == "Rejected" or state == "Open":
             prop_id = GetNewMarketIdFromPropStream(
                 stream=ebus, ref=ref, state="Rejected"
             )
@@ -353,7 +353,6 @@ def NewMarket_Proposal_Chain_Submission(
             lp_sells=None,
             lp_buys=None,
     ):
-        LOGGER.info("Submitting new market proposal...")
         tags = []
         pmTrigs = []
         pmParams = None
@@ -467,7 +466,7 @@ def NewMarket_Proposal_Chain_Submission(
                 'proposalSubmission': MessageToDict(submission, including_default_value_fields=True),
             }
             err = wallet_sign_submit_txn_v2(trader, req)
-            LOGGER.info("Vote signed and submitted %s" % err)
+            LOGGER.info("Market proposal signed and submitted %s" % err)
         except grpc.RpcError as e:
             if (
                     e.code() == grpc.StatusCode.INTERNAL

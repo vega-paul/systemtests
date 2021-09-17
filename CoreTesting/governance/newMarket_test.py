@@ -48,8 +48,8 @@ global liqProvDict_rejected
 liqProvDict_rejected = {}
 liqProvDict_rejected["commitment"] = "26000"
 liqProvDict_rejected["fee"] = "-0.01"
-liqProvDict_rejected["bshape"] = [[2, "bestBidPrice", 5]]
-liqProvDict_rejected["shape"] = [[13, "bestOfferPrice", -5]]
+liqProvDict_rejected["bshape"] = [[2, "bestBidPrice", -5]]
+liqProvDict_rejected["shape"] = [[13, "bestOfferPrice", 5]]
 
 # traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
 
@@ -70,9 +70,6 @@ async def setup_newMarket(wallet_create_auth,
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         tradersDict[trader] = pubKey
         conftest.walletsPubKeys[trader] = pubKey
-    # add stakeholders to global vars
-    for sh in pytest.stake_holders:
-        conftest.walletsPubKeys[sh] = conftest.walletsPubKeys[sh]
 
     pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
 
@@ -156,7 +153,7 @@ async def setup_newMarket(wallet_create_auth,
 #     DepositAsset(
 #         partyId=pytest.stake_holders[1], pubKey=conftest.walletsPubKeys[pytest.stake_holders[1]],
 #         assetId=pytest.AssetID_Enacted, amount=1
-#     )
+# #     )
 #
 #
 # mediumtraders = ["pt_13", "pt_14", "pt_15", "pt_16", "pt_17", "pt_18"]
@@ -234,6 +231,7 @@ async def create_Test_Proposals(
         liqProv=liqProvDict,
     )
     pytest.ProposalID_Open = pytest.MarketID_Open
+    LOGGER.info("Open Market %s" % pytest.MarketID_Open)
     # ENACTED
     pytest.MarketID_Enacted = await NewMarket(
         proposer=pytest.stake_holders[0],
@@ -242,7 +240,7 @@ async def create_Test_Proposals(
         liqProv=liqProvDict,
     )
     pytest.ProposalID_Enacted = pytest.MarketID_Enacted
-
+    LOGGER.info("Enacted Market %s" % pytest.MarketID_Enacted)
     # DECLINED
     pytest.MarketID_Declined = await NewMarket(
         proposer=pytest.stake_holders[0],
@@ -253,6 +251,7 @@ async def create_Test_Proposals(
         liqProv=liqProvDict,
     )
     pytest.ProposalID_Declined = pytest.MarketID_Declined
+    LOGGER.info("Declined Market %s" % pytest.MarketID_Declined)
     # PASSED
     pytest.MarketID_Passed = await NewMarket(
         proposer=pytest.stake_holders[0],
@@ -263,6 +262,7 @@ async def create_Test_Proposals(
         liqProv=liqProvDict,
     )
     pytest.ProposalID_Passed = pytest.MarketID_Passed
+    LOGGER.info("Passed Market %s" % pytest.MarketID_Passed)
     # REJECTED
     pytest.MarketID_Rejected = await NewMarket(
          proposer=pytest.stake_holders[0],
@@ -273,7 +273,7 @@ async def create_Test_Proposals(
     )
     pytest.ProposalID_Rejected = pytest.MarketID_Rejected
 
-    print(pytest.MarketID_Rejected)
+    LOGGER.info("Rejected Market %s" % pytest.MarketID_Rejected)
     global testpropMarkets
     testpropMarkets = {
         "Declined": pytest.MarketID_Declined,
@@ -807,7 +807,7 @@ async def test_NewMarketVOTEAssetProposal(
         ins_base="GBP",
         ins_quote="USD",
         f_maturity="2021-12-30T22:59:59Z",
-        f_asset="VOTE",
+        f_asset=pytest.AssetID_Enacted,
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
