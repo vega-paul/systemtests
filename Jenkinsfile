@@ -160,6 +160,9 @@ pipeline {
                                 git diff --name-only origin/${CHANGE_TARGET}... --
                             '''
                             env.TEST_DIRECTORY = sh (returnStdout: true, script: "git diff --name-only origin/${CHANGE_TARGET}... -- | grep '_test\\.py\$' | xargs echo").trim()
+                            if ( env.TEST_DIRECTORY.isEmpty() ) {
+                                env.TEST_DIRECTORY = "CoreTesting/bvt"
+                            }
                         } else {
                             // everything else: e.g. merge to develop
                             env.TEST_DIRECTORY = "CoreTesting"
@@ -172,7 +175,6 @@ pipeline {
 
         stage('Docker Pull') {
             // Pull common docker images used by dockerised vega
-            when { expression { ! env.TEST_DIRECTORY.isEmpty() } }
             options { retry(3) }
             steps {
                 dir('system-tests/scripts') {
@@ -184,7 +186,6 @@ pipeline {
         }
 
         stage('Get Vega Core & Data-Node') {
-            when { expression { ! env.TEST_DIRECTORY.isEmpty() } }
             parallel {
                 stage('Build Vega Core') {
                     options { retry(3) }
@@ -220,7 +221,6 @@ pipeline {
         }
 
         stage('Prepare Tests') {
-            when { expression { ! env.TEST_DIRECTORY.isEmpty() } }
             options { retry(3) }
             steps {
                 dir('system-tests/scripts') {
@@ -237,7 +237,6 @@ pipeline {
         }
 
         stage('Start Dockerised Vega') {
-            when { expression { ! env.TEST_DIRECTORY.isEmpty() } }
             options {
                 retry(2)
                 timeout(time: 10, unit: 'MINUTES')
@@ -257,7 +256,6 @@ pipeline {
         }
 
         stage('Run System Tests') {
-            when { expression { ! env.TEST_DIRECTORY.isEmpty() } }
             steps {
                 dir('system-tests/scripts') {
                     sh label: 'run system-tests', script: '''
