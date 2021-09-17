@@ -514,8 +514,8 @@ def test_PeggedSubmit(grpc_stub_trd_data, Limit_Order_Submit, Pegged_Order_Submi
 # @pytest.mark.asyncio
 # async def test_OpenVoteNewMarketProposal(grpc_stub_trd_data,
 #                                          NewMarket_Proposal_Chain_Submission,
-#                                          Vote_Proposal_Chain_Submission,#
-#                                          Vote_Registered_Proposal
+#                                          SubmitVoteForProposal,#
+#                                          FindProposalVoteOnStream
 #                                          ):
 #     pass
 #     # OPEN
@@ -562,27 +562,27 @@ def test_PeggedSubmit(grpc_stub_trd_data, Limit_Order_Submit, Pegged_Order_Submi
 #                         proposal_votes_sub,
 #                         prop_id,
 #                         grpc_stub_trd_data)
-#     assert Vote_Proposal_Chain_Submission(None,
+#     assert SubmitVoteForProposal(None,
 #                                           trader='test_trader_2',
 #                                           propID=prop_id,
 #                                           voteYN='Y')
-#     assert Vote_Registered_Proposal(vstrm,
+#     assert FindProposalVoteOnStream(vstrm,
 #                                     trader='test_trader_2',
 #                                     propID=prop_id,
 #                                     voteYN='Y')
-#     assert Vote_Proposal_Chain_Submission(None,
+#     assert SubmitVoteForProposal(None,
 #                                           trader='test_trader_3',
 #                                           propID=prop_id,
 #                                           voteYN='Y')
-#     assert Vote_Registered_Proposal(vstrm,
+#     assert FindProposalVoteOnStream(vstrm,
 #                                     trader='test_trader_3',
 #                                     propID=prop_id,
 #                                     voteYN='Y')
-#     assert Vote_Proposal_Chain_Submission(None,
+#     assert SubmitVoteForProposal(None,
 #                                           trader='test_trader_4',
 #                                           propID=prop_id,
 #                                           voteYN='N')
-#     assert Vote_Registered_Proposal(vstrm,
+#     assert FindProposalVoteOnStream(vstrm,
 #                                     trader='test_trader_4',
 #                                     propID=prop_id,
 #                                     voteYN='N')
@@ -591,9 +591,9 @@ def test_PeggedSubmit(grpc_stub_trd_data, Limit_Order_Submit, Pegged_Order_Submi
 # @pytest.mark.asyncio
 # async def test_NewAssets(grpc_stub_trd_data,
 #                          NewBuiltInAsset_Proposal_Chain_Submission,
-#                          Vote_Proposal_Chain_Submission,
+#                          SubmitVoteForProposal,
 #                          GetIdAssertProposal,
-#                          Vote_Registered_Proposal
+#                          FindProposalVoteOnStream
 #                          ):
 #     # OPEN
 #     ref = conftest.stringRand(15)
@@ -628,11 +628,11 @@ def test_PeggedSubmit(grpc_stub_trd_data, Limit_Order_Submit, Pegged_Order_Submi
 #                          conftest.walletsPubKeys['test_trader_2'],
 #                          grpc_stub_trd_data)
 #
-#     assert Vote_Proposal_Chain_Submission(None,
+#     assert SubmitVoteForProposal(None,
 #                                           trader='test_trader_2',
 #                                           propID=prop_id,
 #                                           voteYN='Y')
-#     assert Vote_Registered_Proposal(vstrm,
+#     assert FindProposalVoteOnStream(vstrm,
 #                                     trader='test_trader_2',
 #                                     propID=prop_id,
 #                                     voteYN='Y')

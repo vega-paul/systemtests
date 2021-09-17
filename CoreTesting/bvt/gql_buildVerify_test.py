@@ -29,9 +29,6 @@ async def setup_AccountsMarketAsset(
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         tradersDict[trader] = pubKey
 
-    # add stakeholders to global vars
-    for sh in pytest.stake_holders:
-        conftest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
 
     # DepositAsset(tDict=tradersDict, assetId="VOTE", amount=100)
     pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0],

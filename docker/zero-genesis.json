@@ -42,7 +42,7 @@
 			"ReplayAttackThreshold": 30
 		},
 		"network_parameters": {
-			"validators.epoch.length": "1m",
+			"validators.epoch.length": "5s",
 			"governance.proposal.asset.maxClose": "8760h0m0s",
 			"governance.proposal.asset.maxEnact": "8760h0m0s",
 			"governance.proposal.asset.minClose": "5s",
@@ -50,7 +50,7 @@
 			"governance.proposal.asset.minProposerBalance": "0",
 			"governance.proposal.asset.minVoterBalance": "1",
 			"governance.proposal.asset.requiredMajority": "0.66",
-			"governance.proposal.asset.requiredParticipation": "0.0000000001",
+			"governance.proposal.asset.requiredParticipation": "0.00000000000000000000000015",
 			"governance.proposal.market.maxClose": "8760h0m0s",
 			"governance.proposal.market.maxEnact": "8760h0m0s",
 			"governance.proposal.market.minClose": "5s",
@@ -58,7 +58,7 @@
 			"governance.proposal.market.minProposerBalance": "0",
 			"governance.proposal.market.minVoterBalance": "1",
 			"governance.proposal.market.requiredMajority": "0.66",
-			"governance.proposal.market.requiredParticipation": "0.00001",
+			"governance.proposal.market.requiredParticipation": "0.00000000000000000000000015",
 			"governance.proposal.updateMarket.maxClose": "8760h0m0s",
 			"governance.proposal.updateMarket.maxEnact": "8760h0m0s",
 			"governance.proposal.updateMarket.minClose": "5s",
@@ -89,7 +89,7 @@
 			"market.stake.target.scalingFactor": "5",
 			"market.stake.target.timeWindow": "10s",
 			"market.value.windowLength": "60s",
-			"blockchains.ethereumConfig": "{\"staking_bridge_addresses\": [\"0xF0a9b5d3a00b53362F9b73892124743BAaE526c4\"],\"chain_id\": \"1440\", \"network_id\": \"1441\", \"bridge_address\": \"0x0858D9BD11A4F6Bae8b979402550CA6c6ddB8332\", \"confirmations\": 3}"
+			"blockchains.ethereumConfig": "{\"staking_bridge_addresses\": [\"0xF0a9b5d3a00b53362F9b73892124743BAaE526c4\"],\"chain_id\": \"1440\", \"network_id\": \"1441\", \"bridge_address\": \"0x0858D9BD11A4F6Bae8b979402550CA6c6ddB8332\", \"confirmations\": 1}"
 		},
     "network_limits": {
       "propose_market_enabled": true,

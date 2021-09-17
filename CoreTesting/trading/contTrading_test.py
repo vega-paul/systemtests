@@ -82,7 +82,7 @@ async def setup_AccountsMarketAsset(
     EndOpenAuction,
     EndAuction,
     NewAsset,
-    Vote_Registered_Proposal,
+    FindProposalVoteOnStream,
     CheckFinalProposalState,
     EBusCheckAuctionEnd,
 ):

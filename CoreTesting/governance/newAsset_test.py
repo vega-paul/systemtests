@@ -76,9 +76,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         tradersDict[trader] = pubKey
 
-    # add stakeholders to global vars
-    for sh in pytest.stake_holders:
-        conftest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
+
 
     # ENACTED Asset
     LOGGER.info('Create and Enact Asset using VEGA staked wallets')
@@ -93,11 +91,11 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=1000000)
     LOGGER.info('Deposit Asset balance for staked wallets')
     DepositAsset(
-        partyId=pytest.stake_holders[0], pubKey=pytest.stake_holder_keys[pytest.stake_holders[0]],
+        partyId=pytest.stake_holders[0], pubKey=conftest.walletsPubKeys[pytest.stake_holders[0]],
         assetId=pytest.AssetID_Enacted, amount=90000000
     )
     DepositAsset(
-        partyId=pytest.stake_holders[1], pubKey=pytest.stake_holder_keys[pytest.stake_holders[1]],
+        partyId=pytest.stake_holders[1], pubKey=conftest.walletsPubKeys[pytest.stake_holders[1]],
         assetId=pytest.AssetID_Enacted, amount=90000000
     )
 
@@ -126,7 +124,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         voteVal="Y",
         state="Passed"
     )
-    #
+    pytest.debug = "Y"
     pytest.AssetID_Open = await NewAsset(
         pytest.stake_holders[0],
         pytest.stake_holders[1],
@@ -156,15 +154,15 @@ def test_NewAssetProposalNoGovTokens(
 ):
     """
     New Asset Proposal has been submitted by the party
-    that has 0 Gov Tokens. Proposal is not created.
+    that has 0 VEGA Tokens. Proposal is not created.
     """
-    # ruser = conftest.stringRand(10)
-    # pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    # conftest.walletsPubKeys[ruser] = pubKey
-    # DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=0)
+    ruser = conftest.stringRand(10)
+    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    conftest.walletsPubKeys[ruser] = pubKey
+
     ref = conftest.stringRand(15)
     NewBuiltInAsset_Proposal_Chain_Submission(
-        trader=pytest.stake_holders[0],
+        trader=ruser,
         ref=ref,
         closeTimeOffSec=30,
         enactTimeOffSec=35,
@@ -198,9 +196,9 @@ def test_Deposit_BuiltIn_Asset_NegAmt(wallet_create_auth, DepositAsset):
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     response = DepositAsset(
-        partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=-200
+        partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount="-200", invalidDeposit=True
     )
-    assert "-200" in response
+    assert '{"error":"amount request exceed maximal amount of 100000000"}' in response
 
 
 def test_Deposit_BuiltIn_AmtGreatMaxDep(wallet_create_auth, DepositAsset):
@@ -425,7 +423,7 @@ def test_Withdraw_NegativeAmt(
     pubkey = wallet_create_auth(ruser, conftest.good_pass)
     conftest.walletsPubKeys[ruser] = pubkey
     assert (
-        ExceptionWithdrawAsset(trader=ruser, assetId=assetId, amount=-100)
+        ExceptionWithdrawAsset(trader=ruser, assetId=assetId, amount="-100")
         == '{"withdraw_submission.amount": ["is required"]}'
     )
 
@@ -601,9 +599,9 @@ def test_ProposeBuiltIn_MaxFaucetAmtZero(Exception_NewBuiltInAsset_Proposal):
 @pytest.mark.skip("WIP")
 @pytest.mark.asyncio
 async def test_ProposeBuiltInAssetAlreadyEnacted(
-    Vote_Registered_Proposal,
+    FindProposalVoteOnStream,
     grpc_stub_trd_data,
-    Vote_Proposal_Chain_Submission,
+    SubmitVoteForProposal,
     NewBuiltInAsset_Proposal_Chain_Submission,
 ):
     """
@@ -633,10 +631,10 @@ async def test_ProposeBuiltInAssetAlreadyEnacted(
         conftest.walletsPubKeys[pytest.stake_holders[1]],
         grpc_stub_trd_data,
     )
-    assert Vote_Proposal_Chain_Submission(
+    assert SubmitVoteForProposal(
         None, trader=pytest.stake_holders[1], propID=prop_id, voteYN="Y"
     )
-    assert Vote_Registered_Proposal(
+    assert FindProposalVoteOnStream(
         vstrm, trader=pytest.stake_holders[1], propID=prop_id, voteYN="Y"
     )
 

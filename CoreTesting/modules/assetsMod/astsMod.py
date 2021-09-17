@@ -110,12 +110,11 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
         else:
             while time.time() - start < conftest.max_wait:
                 LOGGER.info("Minting party=%s" % pubKey)
-                response = faucet_mint(pubKey, assetId, amount)
+                response = faucet_mint(pubKey, assetId, str(amount))
                 LOGGER.info(
                     "Minting response.status_code %s" % response.status_code
                 )
-                if amount <= 0:
-                    return response.text
+
                 if invalidDeposit:
                     return str(response.text).rstrip("\n")
                 if str(response.text).rstrip("\n") == '{"success":true}':
@@ -152,7 +151,8 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
                         ), f"Deposit asset: {assetId} failed {response.text}"
                 else:
                     print("Faucet deposit builtin asset failed...retrying")
-                time.sleep(2)
+
+                time.sleep(1)
 
     return _DepositAsset
 

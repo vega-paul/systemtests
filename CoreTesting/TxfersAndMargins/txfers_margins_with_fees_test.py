@@ -37,7 +37,7 @@ async def ScenarioSetup(
     DepositAsset,
     EBusCheckAuctionEnd,
     Limit_Order_Submit,
-    Vote_Proposal_Chain_Submission,
+    SubmitVoteForProposal,
 ):
     global traders
     traders = []
