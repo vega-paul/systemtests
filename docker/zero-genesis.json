@@ -9,18 +9,6 @@
 				"total_supply": "64999723000000000000000000",
 				"source": {
 					"erc20": {
-						"contract_address": "0xB69a81EE133d8c4dC4AeCB30af93bC8698118ccE"
-					}
-				}
-			},
-			"f11862be7fc37c47372439f982a8f09912c4f995434120ff43ff51d9c34ef71a": {
-				"min_lp_stake": "1",
-				"decimals": 5,
-				"name": "VOTE (local)",
-				"symbol": "tVOTE",
-				"total_supply": "21000000",
-				"source": {
-					"erc20": {
 						"contract_address": "0xBC944ba38753A6fCAdd634Be98379330dbaB3Eb8"
 					}
 				}
@@ -89,7 +77,7 @@
 			"market.stake.target.scalingFactor": "5",
 			"market.stake.target.timeWindow": "10s",
 			"market.value.windowLength": "60s",
-			"blockchains.ethereumConfig": "{\"staking_bridge_addresses\": [\"0xF0a9b5d3a00b53362F9b73892124743BAaE526c4\"],\"chain_id\": \"1440\", \"network_id\": \"1441\", \"bridge_address\": \"0x0858D9BD11A4F6Bae8b979402550CA6c6ddB8332\", \"confirmations\": 1}"
+			"blockchains.ethereumConfig": "{\"staking_bridge_addresses\": [\"0x05D13bf7Fc07b357e445F85429FdC6a9A3aEeE55\"],\"chain_id\": \"1440\", \"network_id\": \"1441\", \"bridge_address\": \"0x0858D9BD11A4F6Bae8b979402550CA6c6ddB8332\", \"confirmations\": 1}"
 		},
     "network_limits": {
       "propose_market_enabled": true,
