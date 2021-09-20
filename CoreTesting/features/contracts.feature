@@ -41,7 +41,7 @@ Feature: Smart contract tests
     Given A party with existing stake amount
     And we get the list of available nodes
     And vega event bus stream is open for delegations
-    And we set the epoch length to 10s
+    And we check the epoch length to 5s
     When we submit a delegation command to a party and node in the network
     Then we get the vega delegation events and confirm ok
     And we confirm the stake for the target node contains the correct total stake

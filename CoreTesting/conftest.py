@@ -94,7 +94,7 @@ async def setUp(NewAsset,
                 fix_web3_instance,
                 wallet_create_auth,
                 fix_all_eth_accounts,
-                mintToken,
+                issueToken,
                 approveTransaction,
                 stakeAssetToStakingBridge,
                 stakingBridgeBalance,
@@ -115,8 +115,9 @@ async def setUp(NewAsset,
         main_eth_account = fix_all_eth_accounts[0]
         test_eth_account = fix_all_eth_accounts[fix_worker_id]
         no_of_stakeholders = 3
-
+        LOGGER.info("%"*70)
         LOGGER.info('Setup VEGA Staked Accounts')
+        LOGGER.info("%"*70)
         for tr in range(no_of_stakeholders):
             stake_holder = stringRand(10)
             pubKey = wallet_create_auth(stake_holder, good_pass)
@@ -135,7 +136,7 @@ async def setUp(NewAsset,
             tokens_to_mint = 100000000000000000000
 
             LOGGER.info('%s Issue VEGA to main eth account' % tr)
-            mintToken(tokens_to_mint, web3_instances['token'][0], test_eth_account, main_eth_account)
+            issueToken(tokens_to_mint, web3_instances['token'][0], test_eth_account, main_eth_account)
 
             LOGGER.info('%s Approve transfer of VEGA to staking bridge' % tr)
             receipt = await approveTransaction(web3_instances['token'][0],
@@ -143,10 +144,12 @@ async def setUp(NewAsset,
                                                tokens_to_mint, test_eth_account)
             assert receipt.status == 1
 
-            LOGGER.info('%s Transfer VEGA to staking bridge' % tr)
-            stake_receipt = await stakeAssetToStakingBridge(web3_instances['bridge'][0],
+            bridge_instance = web3_instances['bridge'][0]
+            pubkey = walletsPubKeys[stake_holder]
+
+            stake_receipt = stakeAssetToStakingBridge(bridge_instance,
                                                             tokens_to_mint,
-                                                            walletsPubKeys[stake_holder],
+                                                            pubkey,
                                                             test_eth_account)
             assert stake_receipt.status == 1
 

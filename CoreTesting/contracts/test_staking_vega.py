@@ -11,19 +11,19 @@ from CoreTesting import conftest, exceptionHandler
 scenarios("../features/contracts.feature")
 
 
-@pytest.mark.stakebdd
+# @pytest.mark.stakebdd
 @scenario("../features/contracts.feature", "Stake ERC20 Token and confirm balances and events")
 def test_Stake_ERC20_Token_and_confirm_balances_and_events():
     pass
 
 
-@pytest.mark.stakebdd
+# @pytest.mark.stakebdd
 @scenario("../features/contracts.feature", "Transfer Stake Token and confirm balances and events")
 def test_Transfer_Stake_Token_and_confirm_balances_and_events():
     pass
 
 
-@pytest.mark.stakebdd
+# @pytest.mark.stakebdd
 @scenario("../features/contracts.feature", "Unstake Tokens and confirm balances and events")
 def test_Unstake_Tokens_and_confirm_balances_and_events():
     pass
@@ -57,10 +57,12 @@ def test_prepare_users_wallets(wallet_create_auth, context):
 
 @given("establish eth accounts for test")
 def test_establish_eth_accounts(fix_all_eth_accounts, context):
-    from_eth_account = fix_all_eth_accounts[0]
-    to_eth_account = fix_all_eth_accounts[1]
+    main_eth_account = fix_all_eth_accounts[0]
+    from_eth_account = fix_all_eth_accounts[1]
+    to_eth_account = fix_all_eth_accounts[2]
     context['from_eth_account'] = from_eth_account
     context['to_eth_account'] = to_eth_account
+    context['main_eth_account'] = main_eth_account
     return
 
 
@@ -111,9 +113,9 @@ async def test_check_stake_balance_for_trf(approveTransaction, stakingBridgeBala
 
 @given('mint a random number of tokens and confirm balance')
 async def test_mint_eth_token_if_zero(fix_w3, random_token_amount, token_instance, getTokenWalletBalance, from_eth_account,
-                                      mintToken, context):
+                                      issueToken, context):
     # bal = await getTokenWalletBalance(token_instance, from_eth_account)
-    mintToken(random_token_amount(token_instance), token_instance, from_eth_account)
+    issueToken(random_token_amount(token_instance), token_instance, from_eth_account)
     bal = await getTokenWalletBalance(token_instance, from_eth_account)
     assert bal > 0
     context['eth_beginning_balance'] = bal
@@ -275,7 +277,7 @@ def test_get_eth_current_staked_balance_after_withdrawal(stakingBridgeBalance, b
 @given("we ensure there are some staked tokens")
 async def test_setup_stake_for_unstaking(approveTransaction,
                                          stakeAssetToStakingBridge,
-                                         mintToken,
+                                         issueToken,
                                          context, grpc_stub_trd_data,
                                          removeStakeFromStakingBridge,
                                          bridge_instance,
@@ -286,7 +288,7 @@ async def test_setup_stake_for_unstaking(approveTransaction,
                                          random_token_amount):
     tokens = random_token_amount(token_instance)
     context["staked_amount"] = tokens
-    mintToken(tokens, token_instance, from_eth_account)
+    issueToken(tokens, token_instance, from_eth_account)
     response = await approveTransaction(token_instance, bridge_checksum,
                                         tokens, from_eth_account)
     assert response.status == 1
@@ -307,7 +309,7 @@ async def test_setup_stake_for_unstaking(approveTransaction,
 @when("we unstake the tokens")
 def test_withdraw_stake_from_bridge(approveTransaction,
                                     stakeAssetToStakingBridge,
-                                    mintToken,
+                                    issueToken,
                                     context, grpc_stub_trd_data,
                                     removeStakeFromStakingBridge,
                                     bridge_instance,
@@ -358,17 +360,17 @@ def test_check_transfer_balances(bridge_instance, context, the_wallet_public_key
 
 
 @given("A party with existing stake amount")
-async def test_nominator_party(grpc_stub_trd_data, stakeAssetToStakingBridge, approveTransaction, mintToken,
+async def test_nominator_party(grpc_stub_trd_data, stakeAssetToStakingBridge, approveTransaction, issueToken,
                                the_wallet_public_key, bridge_instance, bridge_checksum, random_token_amount,
-                               token_instance, context, from_eth_account):
+                               token_instance, context, from_eth_account, main_eth_account):
     tokens = random_token_amount(token_instance)
     context["eth_beginning_balance"] = tokens
-    mintToken(tokens, token_instance, from_eth_account)
+    issueToken(tokens, token_instance, from_eth_account, main_eth_account)
 
     response = await approveTransaction(token_instance, bridge_checksum,
                                         tokens, from_eth_account)
     assert response.status == 1
-    stake_receipt, txn_hash = stakeAssetToStakingBridge(bridge_instance,
+    stake_receipt = stakeAssetToStakingBridge(bridge_instance,
                                                         tokens,
                                                         the_wallet_public_key,
                                                         from_eth_account)
@@ -397,41 +399,37 @@ async def test_vega_event_stream_delegations(grpc_stub_trd_data, context):
     context["ebus_evnts"] = ebus_evnts
     return test_vega_event_stream_delegations
 
-@given("we set the epoch length to 10s")
+@given("we check the epoch length to 5s")
 async def test_set_low_epoch(context, UpdateNetworkParam, CheckNetworkParam):
-    await UpdateNetworkParam(
-        proposer=pytest.stake_holders[0],
-        voter=pytest.stake_holders[0],
-        keyChange="validators.epoch.length",
-        valChange="1",
-    )
-
-    # epoch should be defaulting to 1m on zero-genesis.json
-    CheckNetworkParam('validators.epoch.length', '1m')
+    # epoch should be set in zero-genesis.json
+    CheckNetworkParam('validators.epoch.length', '5s')
 
 
 @when("we submit a delegation command to a party and node in the network")
 def test_submit_delegation_command(Delegate_Submission, context, staked_amount):
     node_details = context['node_stake']
-
-    Delegate_Submission(node_details.get('id'), context['trader'], str(context["staked_amount"]).encode('utf-8'))
+    resp = Delegate_Submission(node_details.get('id'), context['trader'], str(context["staked_amount"]).encode('utf-8'))
+    if "errors" in resp:
+        return False
     return
 
 
 @then("we get the vega delegation events and confirm ok")
-def test_get_delegate_evens(EBusGetAllEvents, event_stream, ContractEventStreamCheck):
+def test_get_delegate_evens(EBusGetAllEvents, event_stream, ContractEventStreamCheck, context):
     Evts = EBusGetAllEvents(event_stream)
     assert Evts != [], "No events from event bus"
+    pubkey = context['wallet_public_key']
+    delegated_amt = str(context["staked_amount"])
 
     # chk events contain withdraw event STATUS_ACCEPTED
-    # finalised_event = {
-    #     'status': str(events.events.StakeLinking.STATUS_PENDING),
-    #     'party': the_wallet_public_key,
-    #     'amount': str(staked_amount),
-    #     'type': str(events.events.StakeLinking.TYPE_UNLINK)
-    # }
-    # found, match_event = ContractEventStreamCheck(Evts, 'stake_linking', finalised_event)
-    # assert found, "unable to match withdrawal STATUS_PENDING event"
+    finalised_event = {
+        'status': str(events.events.StakeLinking.STATUS_ACCEPTED),
+        'party': pubkey,
+        'amount': str(delegated_amt),
+        'type': str(events.events.StakeLinking.TYPE_LINK)
+    }
+    found, match_event = ContractEventStreamCheck(Evts, 'stake_linking', finalised_event)
+    assert found, "unable to match withdrawal STATUS_PENDING event"
     return
 
 @then("we confirm the stake for the target node contains the correct total stake")
