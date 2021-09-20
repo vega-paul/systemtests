@@ -1,20 +1,19 @@
 import asyncio
+import json
+import logging
+import os
 import random
+import time
+
+import grpc
+import nest_asyncio
 import pytest
 import requests
-import time
-import os
-import nest_asyncio
-from web3 import exceptions
-from google.protobuf.empty_pb2 import Empty
-from web3 import Web3
-from google.protobuf.json_format import MessageToDict
-from proto.vega.commands import commands as cmd
 from CoreTesting import conftest, exceptionHandler
-from google.protobuf.json_format import MessageToJson
-import json
-import grpc
-import logging
+from google.protobuf.empty_pb2 import Empty
+from google.protobuf.json_format import MessageToDict, MessageToJson
+from proto.vega.commands import commands as cmd
+from web3 import Web3, exceptions
 
 LOGGER = logging.getLogger(__name__)
 
@@ -180,8 +179,17 @@ def issueToken(fix_w3):
 
         # balance = token_instance.functions.balanceOf(eth_wallet).call()
 
-        LOGGER.info("Issuing %s tokens to eth_account %s" % (tokens, to_eth_account))
-        txn_hash = token_instance.functions.issue(to_eth_account, tokens).transact({'from': main_eth_account})
+        if main_eth_account == to_eth_account:
+            return
+        LOGGER.info("Issuing %s tokens to eth_account %s", tokens, to_eth_account)
+        try:
+            txn_hash = token_instance.functions.issue(
+                to_eth_account, tokens).transact({'from': main_eth_account})
+        except exceptions.SolidityError as exc:
+            raise Exception(
+                f"failed to issue {tokens} [@{token_instance.address}] from "
+                f"{main_eth_account} to {to_eth_account}"
+            ) from exc
 
         # txn_hash = token_instance.functions.faucet().transact({'from': originator_wallet})
         txn_receipt = None
