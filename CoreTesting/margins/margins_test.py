@@ -64,7 +64,7 @@ async def createWallets_topUpAccounts(
             tradersDict[trader] = pubKey
     DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=100000000)
     pubKey = wallet_create_auth(traders[9], conftest.good_pass)
-    conftest.walletsPubKeys[traders[9]] = pubKey
+    pytest.walletsPubKeys[traders[9]] = pubKey
     DepositAsset(
         partyId=traders[9], pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000
     )
@@ -73,7 +73,7 @@ async def createWallets_topUpAccounts(
         users.append(conftest.stringRand(10))
     for trader in users:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        conftest.walletsPubKeys[trader] = pubKey
+        pytest.walletsPubKeys[trader] = pubKey
         print(trader, " - ", pubKey)
         DepositAsset(
             partyId=trader,
@@ -129,7 +129,7 @@ def test_NoMarginAcctsIfNoOrders(grpc_stub_trd_data):
     Tests that the newly created accounts do not
     have Margin accounts if no orders.
     """
-    for pubKey in conftest.walletsPubKeys:
+    for pubKey in pytest.walletsPubKeys:
         request = trd.PartyAccountsRequest(party_id=pubKey)
         response = grpc_stub_trd_data.PartyAccounts(request)
         if response:
@@ -155,7 +155,7 @@ def test_MarginLevels(grpc_stub_trd_data):
     Tests that margin levels are empty for the
     newly created accounts if no orders.
     """
-    for pubKey in conftest.walletsPubKeys:
+    for pubKey in pytest.walletsPubKeys:
         request = trd.MarginLevelsRequest(party_id=pubKey)
         response = grpc_stub_trd_data.MarginLevels(request)
         if response:
@@ -192,7 +192,7 @@ async def test_ReleaseMarginOnZeroPosSubmit(
 
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
     )
@@ -322,7 +322,7 @@ async def test_ReleaseMarginOnZeroPosAmend(
 
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
     )
@@ -459,7 +459,7 @@ async def test_MarginCheckFailOnExistingPos(
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     print(pubKey)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000000
     )
@@ -585,14 +585,14 @@ async def test_MarginLev_PartFillGTC(
     #     _executor,
     #     conftest.marginlevs_sub,
     #     pytest.MrktID_Enacted,
-    #     conftest.walletsPubKeys[traders[3]],
+    #     pytest.walletsPubKeys[traders[3]],
     #     grpc_stub_trd_data,
     # )
 
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     print(pubKey)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000
     )
@@ -740,7 +740,7 @@ async def test_RemainOne_PartFill_IOC(
         is not None
     )
 
-    request = trd.MarginLevelsSubscribeRequest(market_id=pytest.MrktID_Enacted, party_id=conftest.walletsPubKeys[traders[8]])
+    request = trd.MarginLevelsSubscribeRequest(market_id=pytest.MrktID_Enacted, party_id=pytest.walletsPubKeys[traders[8]])
     response = grpc_stub_trd_data.MarginLevels(request)
     mlevs_after = json.loads(MessageToJson(response, including_default_value_fields=True))
 
@@ -898,7 +898,7 @@ async def test_MultiMarketTradeMargin(
         _executor,
         conftest.marginlevs_sub,
         pytest.MrktID_1_Enacted,
-        conftest.walletsPubKeys[traders[8]],
+        pytest.walletsPubKeys[traders[8]],
         grpc_stub_trd_data,
     )
 
@@ -1081,12 +1081,12 @@ async def test_FilledFOKOrder(
     #     run_in_executor(_executor,
     #                     conftest.marginlevs_sub,
     #                     pytest.MrktID_Enacted,
-    #                     conftest.walletsPubKeys[traders[5]],
+    #                     pytest.walletsPubKeys[traders[5]],
     #                     grpc_stub_trd_data)
     pos_sub_1 = await asyncio.get_event_loop().run_in_executor(
         _executor,
         conftest.party_positions_sub,
-        conftest.walletsPubKeys[traders[5]],
+        pytest.walletsPubKeys[traders[5]],
         grpc_stub_trd_data,
     )
 
@@ -1245,10 +1245,10 @@ async def test_IOC_PartialFill(
     )
 
     DepositAsset(
-        partyId=traders[3], pubKey=conftest.walletsPubKeys[traders[3]], assetId=pytest.AssetID_Enacted, amount=100000000
+        partyId=traders[3], pubKey=pytest.walletsPubKeys[traders[3]], assetId=pytest.AssetID_Enacted, amount=100000000
     )
     DepositAsset(
-        partyId=traders[4], pubKey=conftest.walletsPubKeys[traders[4]], assetId=pytest.AssetID_Enacted, amount=10000000000
+        partyId=traders[4], pubKey=pytest.walletsPubKeys[traders[4]], assetId=pytest.AssetID_Enacted, amount=10000000000
     )
     reset_ord = Limit_Order_Submit(
         market=pytest.MrktID_Enacted,
@@ -1440,7 +1440,7 @@ async def test_InsuffMarginUnParkedPegged(
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     print(pubKey)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000
     )
@@ -1882,7 +1882,7 @@ async def test_PosCloseNoCollateral(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=17000
     )

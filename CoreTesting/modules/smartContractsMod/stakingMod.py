@@ -541,6 +541,21 @@ def Delegate_Submission(wallet_sign_submit_txn_v2):
         return resp
     return _Delegate_Submission
 
+@pytest.fixture(scope="module")
+def undelegate_Submission(wallet_sign_submit_txn_v2):
+    def _Delegate_Submission(node_id,
+                             trader,
+                             amount):
+        submission = cmd.UndelegateSubmission(node_id=node_id, amount=amount, method='METHOD_NOW')
+        req = {
+            'undelegateSubmission': MessageToDict(submission, including_default_value_fields=True)
+        }
+        LOGGER.info("UnDelegate Submission %s" % req)
+        resp = wallet_sign_submit_txn_v2(trader, req)
+        LOGGER.info("Wallet signing %s" % resp)
+        LOGGER.info("UnDelegate Submission signed" % req)
+        return resp
+    return _Delegate_Submission
 
 @pytest.fixture(scope='module')
 def get_node_details(grpc_stub_trd_data):

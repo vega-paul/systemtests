@@ -68,7 +68,7 @@ def CheckBalTransfers(transfers_subscribe_req):
 @pytest.fixture(scope="module")
 def GetAccBalance(accounts_subscribe_req):
     def _GetAccBalance(market, trader, asset):
-        accs = accounts_subscribe_req(market, conftest.walletsPubKeys[trader], asset)
+        accs = accounts_subscribe_req(market, pytest.walletsPubKeys[trader], asset)
         try:
             for acc in accs:
                 # print(acc)
@@ -181,7 +181,7 @@ def GetPartyAccountBal(grpc_stub_trd_data, data_grpc_channel):
     def _GetPartyAccountBal(trader, accType, asset, marketId=None):
         start = time.time()
         while time.time() - start < conftest.max_wait:
-            request = trd.PartyAccountsRequest(party_id=conftest.walletsPubKeys[trader])
+            request = trd.PartyAccountsRequest(party_id=pytest.walletsPubKeys[trader])
             request.type = conftest.accTypeDict.get("Unspecified")["Val"]
             response = grpc_stub_trd_data.PartyAccounts(request)
             # LOGGER.info("Party %s account balance %s" % (trader, response))
@@ -194,7 +194,7 @@ def GetPartyAccountBal(grpc_stub_trd_data, data_grpc_channel):
                 for i in range(0, len(jsons["accounts"])):
                     # print(jsons['accounts'][i])
                     assert (
-                        jsons["accounts"][i]["owner"] == conftest.walletsPubKeys[trader]
+                        jsons["accounts"][i]["owner"] == pytest.walletsPubKeys[trader]
                     )
                     if (
                         jsons["accounts"][i]["type"]
@@ -215,7 +215,7 @@ def GetPartyAccountBal(grpc_stub_trd_data, data_grpc_channel):
 @pytest.fixture(scope="module")
 def CheckTraderAcctBal(grpc_stub_trd_data):
     def _CheckTraderAcctBal(trader, asset, kind, balance):
-        request = trd.PartyAccountsRequest(party_id=conftest.walletsPubKeys[trader])
+        request = trd.PartyAccountsRequest(party_id=pytest.walletsPubKeys[trader])
         response = grpc_stub_trd_data.PartyAccounts(request)
         if response:
             jsons = json.loads(
@@ -225,7 +225,7 @@ def CheckTraderAcctBal(grpc_stub_trd_data):
             checked = False
             # print(jsons['accounts'])
             for i in range(0, len(jsons["accounts"])):
-                assert jsons["accounts"][i]["owner"] == conftest.walletsPubKeys[trader]
+                assert jsons["accounts"][i]["owner"] == pytest.walletsPubKeys[trader]
                 if (
                     jsons["accounts"][i]["asset"] == asset
                     and jsons["accounts"][i]["type"]

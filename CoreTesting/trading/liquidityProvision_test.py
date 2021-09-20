@@ -229,7 +229,7 @@ async def test_OpenAuctionLP(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
@@ -305,7 +305,7 @@ async def test_TradeLPOrder(
     ]
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000
     )
@@ -410,7 +410,7 @@ async def test_OpenAuctLPGFA(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
@@ -518,7 +518,7 @@ async def test_OpenAuctLPPegged(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
@@ -609,7 +609,7 @@ async def test_ReplenishLPExpirePeggedGTT(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
@@ -692,7 +692,7 @@ async def test_ContLPPegged(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
@@ -781,7 +781,7 @@ async def test_LPOpenAuctThenCont(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
@@ -877,14 +877,14 @@ async def test_CloseOutLPFromLPOrders(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=6000
     )
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
     ruser_1 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_1] = pubKey
+    pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
         partyId=ruser_1, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
     )
@@ -1039,7 +1039,7 @@ async def test_ZeroCommitment(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     liqProvDict = dict()
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 0
@@ -1081,7 +1081,7 @@ async def test_CeaseLPOpenAuction(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=5000000
     )
@@ -1145,7 +1145,7 @@ async def test_CeaseLPBellowTargetStake(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     print(pubKey)
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=5000000
@@ -1209,13 +1209,13 @@ async def test_CeaseLPAboveTargetStake(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=500000
     )
     ruser_1 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_1] = pubKey
+    pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
         partyId=ruser_1, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=90000000
     )
@@ -1297,13 +1297,13 @@ async def test_DecreaseCommitSuffFunds(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=90000000
     )
     ruser_1 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_1] = pubKey
+    pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
         partyId=ruser_1, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=90000000
     )
@@ -1394,13 +1394,13 @@ async def test_DecreaseCommitInSuffFunds(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000
     )
     ruser_1 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_1] = pubKey
+    pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
         partyId=ruser_1, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=90000000
     )
@@ -1490,13 +1490,13 @@ async def test_IncreaseValidCommit(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=90000000
     )
     ruser_1 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_1] = pubKey
+    pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
         partyId=ruser_1, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=90000000
     )
@@ -1586,7 +1586,7 @@ async def test_IncreaseInvalidCommitRejected(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=90000000
     )
@@ -1641,7 +1641,7 @@ async def test_OverCommitment(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000
     )
@@ -1715,7 +1715,7 @@ async def test_ZeroFee(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
@@ -1800,14 +1800,14 @@ async def test_MultiTraderLPSameFees(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
     ruser_1 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_1] = pubKey
+    pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
         partyId=ruser_1, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
@@ -1885,20 +1885,20 @@ async def test_MultiTraderLPDiffFees(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
     ruser_1 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_1] = pubKey
+    pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
         partyId=ruser_1, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
     ruser_2 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_2, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_2] = pubKey
+    pytest.walletsPubKeys[ruser_2] = pubKey
     DepositAsset(
         partyId=ruser_2, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
@@ -2000,7 +2000,7 @@ async def test_LargeShapesProportions(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=5000000
     )
@@ -2214,7 +2214,7 @@ async def test_WithdrawGenAccTradeLps(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
@@ -2244,7 +2244,7 @@ async def test_WithdrawGenAccTradeLps(
             _executor,
             conftest.acc_sub,
             "!",
-            conftest.walletsPubKeys[ruser],
+            pytest.walletsPubKeys[ruser],
             pytest.AssetID_Enacted,
             "General",
             grpc_stub_trd_data,
@@ -2292,7 +2292,7 @@ async def test_InsufficientCommitment(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1)
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
     liqProvDict = dict()
@@ -2386,13 +2386,13 @@ async def test_TradeReplenishLP(
     """
     ruser_1 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_1] = pubKey
+    pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
         partyId=ruser_1, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=140000
     )
@@ -2497,7 +2497,7 @@ async def test_LPValidThenInvalid(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000000
     )
@@ -2593,13 +2593,13 @@ async def test_CloseOutLPWithLimitTrades(
     """
     ruser_1 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_1] = pubKey
+    pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
         partyId=ruser_1, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=500000
     )
     ruser_2 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_2, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_2] = pubKey
+    pytest.walletsPubKeys[ruser_2] = pubKey
     print(pubKey)
     DepositAsset(
         partyId=ruser_2, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=28600
@@ -2607,7 +2607,7 @@ async def test_CloseOutLPWithLimitTrades(
     DepositAsset(partyId=ruser_2, pubKey=pubKey, assetId="VOTE", amount=1000)
     ruser_3 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_3, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_3] = pubKey
+    pytest.walletsPubKeys[ruser_3] = pubKey
     DepositAsset(
         partyId=ruser_3, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000000
     )
@@ -2675,8 +2675,8 @@ async def test_CloseOutLPWithLimitTrades(
     # print(allEvents)
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
-        fromAcct=conftest.walletsPubKeys[ruser_2],
-        toAcct=conftest.walletsPubKeys[ruser_2],
+        fromAcct=pytest.walletsPubKeys[ruser_2],
+        toAcct=pytest.walletsPubKeys[ruser_2],
     )
     assert (conftest.txferTypeDict.get("Confiscated")["Name"], 28201) in txfrList
     CheckTraderAcctBal(ruser_2, pytest.AssetID_Enacted, "General", 0)
@@ -2687,7 +2687,7 @@ async def test_CloseOutLPWithLimitTrades(
     assert conftest.liqProvisionDict.get("Cancelled")["Name"] in lpdict.get("status")
     DepositAsset(
         partyId=ruser_2,
-        pubKey=conftest.walletsPubKeys[ruser_2],
+        pubKey=pytest.walletsPubKeys[ruser_2],
         assetId=pytest.AssetID_Enacted,
         amount=90000000,
     )
@@ -2760,7 +2760,7 @@ async def test_CancelAllOrdersMarketLiqMon(
 
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=90000000
     )
@@ -2836,7 +2836,7 @@ async def test_CancelAllOrdersPartyCont(
 
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=90000000
     )
@@ -2904,7 +2904,7 @@ async def test_RepriceLPOrders(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
@@ -3019,7 +3019,7 @@ async def test_WashTradeTradeLP(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=95500000
     )
@@ -3094,17 +3094,17 @@ async def test_MarginCheckFailLPAfterUncross(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=550
     )
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
     ruser_2 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_2, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_2] = pubKey
+    pytest.walletsPubKeys[ruser_2] = pubKey
     DepositAsset(
         partyId=ruser_2,
-        pubKey=conftest.walletsPubKeys[ruser_2],
+        pubKey=pytest.walletsPubKeys[ruser_2],
         assetId=pytest.AssetID_Enacted,
         amount=90000000,
     )
@@ -3176,7 +3176,7 @@ async def test_CloseOutWithLPOrder(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     print(pubKey)
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=5000000
@@ -3210,7 +3210,7 @@ async def test_CloseOutWithLPOrder(
     print(lp)
     ruser_1 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_1] = pubKey
+    pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
         partyId=ruser_1, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=2178
     )
@@ -3272,7 +3272,7 @@ async def test_InvalidAssetLP(
     assetId = await NewAsset(traders[0], traders[1])
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId=assetId, amount=50000)
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
 
@@ -3332,7 +3332,7 @@ async def test_OnlyMidPriceProbTrad(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
@@ -3413,7 +3413,7 @@ async def test_FullProbTradingShape(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
@@ -3532,7 +3532,7 @@ async def test_NoTxferFeeToInactiveLP(
     ]
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
@@ -3666,7 +3666,7 @@ async def test_MultiMarketOneLP(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
@@ -3745,7 +3745,7 @@ async def test_DeclinedMarket(
 ):
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
@@ -3824,7 +3824,7 @@ async def test_BondSlashParty(
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     print(pubKey)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=88000
     )
@@ -3989,7 +3989,7 @@ async def test_MultiPartyBondSlash(
     DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=170000)
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=108000
     )
@@ -4212,14 +4212,14 @@ async def test_CeaseCommitKeepPegged(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=10000)
     ruser_1 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_1] = pubKey
+    pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
         partyId=ruser_1, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=90000000
     )
@@ -4367,7 +4367,7 @@ async def test_AmendCancelPeggedDeployLP(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
@@ -4521,7 +4521,7 @@ async def test_MarketOrderFromLP(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
@@ -4636,20 +4636,20 @@ async def test_LPFeeFactorFromMany(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000
     )
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
     ruser_1 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_1] = pubKey
+    pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
         partyId=ruser_1, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
     ruser_2 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_2, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_2] = pubKey
+    pytest.walletsPubKeys[ruser_2] = pubKey
     DepositAsset(
         partyId=ruser_2, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
@@ -4841,7 +4841,7 @@ async def test_LowCollateralLP(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1200
     )
@@ -4866,7 +4866,7 @@ async def test_LowCollateralLP(
     )
     ruser_1 = conftest.stringRand(10)
     pubKey_1 = wallet_create_auth(ruser_1, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_1] = pubKey_1
+    pytest.walletsPubKeys[ruser_1] = pubKey_1
     DepositAsset(
         partyId=ruser_1,
         pubKey=pubKey_1,
@@ -4955,7 +4955,7 @@ async def test_DeployMultiPartyLP(
     )  # 50000000
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=900000
     )

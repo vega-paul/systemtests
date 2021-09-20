@@ -69,14 +69,14 @@ async def setup_newMarket(wallet_create_auth,
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         tradersDict[trader] = pubKey
-        conftest.walletsPubKeys[trader] = pubKey
+        pytest.walletsPubKeys[trader] = pubKey
 
     pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
 
     LOGGER.info('Deposit Asset balance for staked wallets')
     for sh in pytest.stake_holders:
         DepositAsset(
-            partyId=sh, pubKey=conftest.walletsPubKeys[sh],
+            partyId=sh, pubKey=pytest.walletsPubKeys[sh],
             assetId=pytest.AssetID_Enacted, amount=10000000
         )
 
@@ -99,21 +99,21 @@ async def setup_newMarket(wallet_create_auth,
 #         pubKey = wallet_create_auth(trader, conftest.good_pass)
 #         r = wcli.login(trader, conftest.good_pass)
 #         assert r.status_code == 200
-#         conftest.walletsPubKeys[trader] = pubKey
+#         pytest.walletsPubKeys[trader] = pubKey
 #         exist_key = wcli.getkey(pubKey)
 #         if exist_key.json()["key"].get("tainted"):
 #             pubKey = GenNewWalletKey(trader)
 #         tradersDict[trader] = pubKey
 #
 #     for sh in pytest.stake_holders:
-#         conftest.walletsPubKeys[sh] = conftest.walletsPubKeys[sh]
+#         pytest.walletsPubKeys[sh] = pytest.walletsPubKeys[sh]
 #
 #
 #
 #
 #     # DepositAsset(tDict=tradersDict, assetId="VOTE", amount=1000)
 #     # pubKey = wallet_create_auth("nfg_1", conftest.good_pass)
-#     # conftest.walletsPubKeys["nfg_1"] = pubKey
+#     # pytest.walletsPubKeys["nfg_1"] = pubKey
 #     # DepositAsset(partyId="nfg_1", pubKey=pubKey, assetId="VOTE", amount=0)
 #     # tradersTokenBal[pubKey] = GetAccBalance(market="!", trader="nfg_1", asset="VOTE")
 #
@@ -133,7 +133,7 @@ async def setup_newMarket(wallet_create_auth,
 #         pubKey = wallet_create_auth(trader, conftest.good_pass)
 #         r = wcli.login(trader, conftest.good_pass)
 #         assert r.status_code == 200
-#         conftest.walletsPubKeys[trader] = pubKey
+#         pytest.walletsPubKeys[trader] = pubKey
 #         exist_key = wcli.getkey(pubKey)
 #         if exist_key.json()["key"].get("tainted"):
 #             pubKey = GenNewWalletKey(trader)
@@ -142,16 +142,16 @@ async def setup_newMarket(wallet_create_auth,
 #
 #     DepositAsset(tDict=tradersDict, assetId="VOTE", amount=1)
 #     pubKey = wallet_create_auth("stok_1", conftest.good_pass)
-#     conftest.walletsPubKeys["stok_1"] = pubKey
+#     pytest.walletsPubKeys["stok_1"] = pubKey
 #     DepositAsset(partyId="stok_1", pubKey=pubKey, assetId="VOTE", amount=1)
 #
 #     LOGGER.info('Deposit Asset balance for staked wallets')
 #     DepositAsset(
-#         partyId=pytest.stake_holders[0], pubKey=conftest.walletsPubKeys[pytest.stake_holders[0]],
+#         partyId=pytest.stake_holders[0], pubKey=pytest.walletsPubKeys[pytest.stake_holders[0]],
 #         assetId=pytest.AssetID_Enacted, amount=1
 #     )
 #     DepositAsset(
-#         partyId=pytest.stake_holders[1], pubKey=conftest.walletsPubKeys[pytest.stake_holders[1]],
+#         partyId=pytest.stake_holders[1], pubKey=pytest.walletsPubKeys[pytest.stake_holders[1]],
 #         assetId=pytest.AssetID_Enacted, amount=1
 # #     )
 #
@@ -169,7 +169,7 @@ async def setup_newMarket(wallet_create_auth,
 #         pubKey = wallet_create_auth(trader, conftest.good_pass)
 #         r = wcli.login(trader, conftest.good_pass)
 #         assert r.status_code == 200
-#         conftest.walletsPubKeys[trader] = pubKey
+#         pytest.walletsPubKeys[trader] = pubKey
 #         exist_key = wcli.getkey(pubKey)
 #         if exist_key.json()["key"].get("tainted"):
 #             pubKey = GenNewWalletKey(trader)
@@ -202,21 +202,19 @@ async def create_Test_Proposals(
     and ENACTED
     """
 
-    tradersDict = {}
-    for trader in pytest.stake_holders:
-        pubKey = conftest.walletsPubKeys[trader]
-        tradersDict[trader] = pubKey
-        conftest.walletsPubKeys[trader] = pubKey
-    for sh in pytest.stake_holders:
-        conftest.walletsPubKeys[sh] = conftest.walletsPubKeys[sh]
+    # tradersDict = {}
+    # for trader in pytest.stake_holders:
+    #     pubKey = pytest.walletsPubKeys[trader]
+    #     tradersDict[trader] = pubKey
+
 
     pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
 
     DepositAsset(
-        partyId=pytest.stake_holders[0], pubKey=conftest.walletsPubKeys[pytest.stake_holders[0]], assetId=pytest.AssetID_Enacted, amount=90000000
+        partyId=pytest.stake_holders[0], pubKey=pytest.walletsPubKeys[pytest.stake_holders[0]], assetId=pytest.AssetID_Enacted, amount=90000000
     )
     DepositAsset(
-        partyId=pytest.stake_holders[1], pubKey=conftest.walletsPubKeys[pytest.stake_holders[1]], assetId=pytest.AssetID_Enacted, amount=90000000
+        partyId=pytest.stake_holders[1], pubKey=pytest.walletsPubKeys[pytest.stake_holders[1]], assetId=pytest.AssetID_Enacted, amount=90000000
     )
 
     global liqProvDict
@@ -893,7 +891,7 @@ def test_GetProposalsByParty(grpc_stub_trd_data):
     """
     Gets all of the Proposals for specific PartyId.
     """
-    req = trd.GetProposalsByPartyRequest(party_id=conftest.walletsPubKeys[pytest.stake_holders[0]])
+    req = trd.GetProposalsByPartyRequest(party_id=pytest.walletsPubKeys[pytest.stake_holders[0]])
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
     assert len(jsons["data"]) > 0
@@ -903,7 +901,7 @@ def test_GetOpenProposalsByParty(grpc_stub_trd_data):
     """
     Gets all of the Open Proposals for specific PartyId.
     """
-    req = trd.GetProposalsByPartyRequest(party_id=conftest.walletsPubKeys[pytest.stake_holders[0]])
+    req = trd.GetProposalsByPartyRequest(party_id=pytest.walletsPubKeys[pytest.stake_holders[0]])
     req.select_in_state.value = conftest.proposalStateDict.get("Open")["Val"]
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
@@ -914,7 +912,7 @@ def test_GetVotesByParty(grpc_stub_trd_data):
     """
     Gets all of the Votes for the specific party.
     """
-    req = trd.GetVotesByPartyRequest(party_id=conftest.walletsPubKeys[pytest.stake_holders[0]])
+    req = trd.GetVotesByPartyRequest(party_id=pytest.walletsPubKeys[pytest.stake_holders[0]])
     resp = grpc_stub_trd_data.GetVotesByParty(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
     assert len(jsons["votes"]) > 0
@@ -960,7 +958,7 @@ async def test_NewMarketCustomTickSizeOrder(
     vstrm = await loop.run_in_executor(
         _executor,
         conftest.party_votes_sub,
-        conftest.walletsPubKeys[pytest.stake_holders[0]],
+        pytest.walletsPubKeys[pytest.stake_holders[0]],
         grpc_stub_trd_data,
     )
     assert SubmitVoteForProposal(
@@ -1216,7 +1214,7 @@ async def test_Vote_YN_NoFunds_Proposal(
     global liqProvDict
     ref = conftest.stringRand(15)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
-    conftest.walletsPubKeys[ref] = pubKey
+    pytest.walletsPubKeys[ref] = pubKey
     DepositAsset(partyId=ref, pubKey=pubKey, assetId="VOTE", amount=0)
     evtBusTypeList = [
         conftest.busEventTypeDict.get("Proposal")["Val"],
@@ -1367,7 +1365,7 @@ def test_NoReferenceProvided(grpc_stub_trd_data, NewMarket_Proposal_Chain_Submis
     Proposal is in Open state.
     """
     global liqProvDict
-    req = trd.GetProposalsByPartyRequest(party_id=conftest.walletsPubKeys[pytest.stake_holders[0]])
+    req = trd.GetProposalsByPartyRequest(party_id=pytest.walletsPubKeys[pytest.stake_holders[0]])
     req.select_in_state.value = conftest.proposalStateDict.get("Open")["Val"]
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
@@ -1398,7 +1396,7 @@ def test_NoReferenceProvided(grpc_stub_trd_data, NewMarket_Proposal_Chain_Submis
         lp_buys=liqProvDict.get("bshape"),
     )
     time.sleep(3)
-    req = trd.GetProposalsByPartyRequest(party_id=conftest.walletsPubKeys[pytest.stake_holders[0]])
+    req = trd.GetProposalsByPartyRequest(party_id=pytest.walletsPubKeys[pytest.stake_holders[0]])
     req.select_in_state.value = conftest.proposalStateDict.get("Open")["Val"]
     resp = grpc_stub_trd_data.GetProposalsByParty(req)
     jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
@@ -1704,7 +1702,7 @@ async def test_Vote_No_Stake_OpenProposal(
     """
     ref = conftest.stringRand(15)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
-    conftest.walletsPubKeys[ref] = pubKey
+    pytest.walletsPubKeys[ref] = pubKey
     DepositAsset(partyId=ref, pubKey=pubKey, assetId="VOTE", amount=0)
     # ebus_1 = await conftest.events_bus_sub(
     #     grpc_stub_trd_data,
@@ -1745,7 +1743,7 @@ async def test_Vote_No_Stake_AddFunds(
     ]
     ref = conftest.stringRand(15)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
-    conftest.walletsPubKeys[ref] = pubKey
+    pytest.walletsPubKeys[ref] = pubKey
     DepositAsset(partyId=ref, pubKey=pubKey, assetId="VOTE", amount=0)
     SubmitVoteForProposal(
         None, trader=ref, propID=pytest.ProposalID_Open, voteYN="N"
@@ -1788,7 +1786,7 @@ async def test_ProposeMarketWithdrawTokens(
     ]
     ref = conftest.stringRand(15)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
-    conftest.walletsPubKeys[ref] = pubKey
+    pytest.walletsPubKeys[ref] = pubKey
     DepositAsset(partyId=ref, pubKey=pubKey, assetId="VOTE", amount=10)
     DepositAsset(
         partyId=ref, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000000
@@ -1989,7 +1987,7 @@ async def test_Vote_Y_TaintedKey(
     wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login(pytest.stake_holders[0], conftest.good_pass)
     assert r.status_code == 200
-    wcli.taintkey(conftest.walletsPubKeys[pytest.stake_holders[0]], conftest.good_pass)
+    wcli.taintkey(pytest.walletsPubKeys[pytest.stake_holders[0]], conftest.good_pass)
     assert SubmitVoteForProposal(
         None, trader=pytest.stake_holders[0], propID=pytest.ProposalID_Open, voteYN="Y"
     )
@@ -2059,7 +2057,7 @@ async def test_SubmitProposalVote_Y_TaintKey(
     wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     r = wcli.login(ruser, conftest.good_pass)
     assert r.status_code == 200
-    wcli.taintkey(conftest.walletsPubKeys[ruser], conftest.good_pass)
+    wcli.taintkey(pytest.walletsPubKeys[ruser], conftest.good_pass)
     assert (
             GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Enacted") is not None
     )
@@ -2164,7 +2162,7 @@ def test_SubmitEnactedGTCOrder(CheckOrderOnStream, Limit_Order_Submit, DepositAs
     """
     DepositAsset(
         partyId=pytest.stake_holders[0],
-        pubKey=conftest.walletsPubKeys[pytest.stake_holders[0]],
+        pubKey=pytest.walletsPubKeys[pytest.stake_holders[0]],
         assetId=pytest.AssetID_Enacted,
         amount=1000,
     )
@@ -2337,7 +2335,7 @@ async def test_Vote_WithdrawAllDuringVote(
     l_traders = ["lt_1", "lt_2", "lt_3"]
     for trader in l_traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        conftest.walletsPubKeys[trader] = pubKey
+        pytest.walletsPubKeys[trader] = pubKey
         DepositAsset(partyId=trader, pubKey=pubKey, assetId="VOTE", amount=100)
     ref = conftest.stringRand(15)
     evtBusTypeList = [
@@ -2409,7 +2407,7 @@ async def test_DeclineNoMajorityStake(
     global liqProvDict
     ref = conftest.stringRand(15)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
-    conftest.walletsPubKeys[ref] = pubKey
+    pytest.walletsPubKeys[ref] = pubKey
     DepositAsset(partyId=ref, pubKey=pubKey, assetId="VOTE", amount=1)
     evtBusTypeList = [
         conftest.busEventTypeDict.get("Proposal")["Val"],
@@ -2486,7 +2484,7 @@ async def test_WithdrawYesVoteFundsDuringVote(
     ]
     for trader in l_traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        conftest.walletsPubKeys[trader] = pubKey
+        pytest.walletsPubKeys[trader] = pubKey
         DepositAsset(partyId=trader, pubKey=pubKey, assetId="VOTE", amount=100)
     ref = conftest.stringRand(15)
     evtBusTypeList = [
@@ -2578,7 +2576,7 @@ async def test_ExpiredMarketSubmitOrders(
     global liqProvDict
     DepositAsset(
         partyId=pytest.stake_holders[0],
-        pubKey=conftest.walletsPubKeys[pytest.stake_holders[0]],
+        pubKey=pytest.walletsPubKeys[pytest.stake_holders[0]],
         assetId=pytest.AssetID_Enacted,
         amount=1000000,
     )
@@ -2741,31 +2739,31 @@ async def test_CloseOutMarketExpire(
     global liqProvDict
     ruser_4 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_4, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_4] = pubKey
+    pytest.walletsPubKeys[ruser_4] = pubKey
     DepositAsset(
         partyId=ruser_4, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=500000
     )
     ruser_5 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_5, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_5] = pubKey
+    pytest.walletsPubKeys[ruser_5] = pubKey
     DepositAsset(
         partyId=ruser_5, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100
     )
     ruser_6 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_6, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_6] = pubKey
+    pytest.walletsPubKeys[ruser_6] = pubKey
     DepositAsset(
         partyId=ruser_6, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
     )
     ruser_10 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_10, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_10] = pubKey
+    pytest.walletsPubKeys[ruser_10] = pubKey
     DepositAsset(
         partyId=ruser_10, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000000
     )
     ruser_11 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_11, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_11] = pubKey
+    pytest.walletsPubKeys[ruser_11] = pubKey
     DepositAsset(
         partyId=ruser_11, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000000
     )
@@ -2855,8 +2853,8 @@ async def test_CloseOutMarketExpire(
     # print(allEvents)
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
-        fromAcct=conftest.walletsPubKeys[ruser_5],
-        toAcct=conftest.walletsPubKeys[ruser_5],
+        fromAcct=pytest.walletsPubKeys[ruser_5],
+        toAcct=pytest.walletsPubKeys[ruser_5],
     )
     assert (conftest.txferTypeDict.get("Confiscated")["Name"], 38) in txfrList
 

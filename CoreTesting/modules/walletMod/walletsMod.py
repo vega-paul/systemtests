@@ -208,7 +208,7 @@ def wallet_sign_submit_txn_v2():
     def _wallet_sign_submit_txn_v2(trader, req):
         req["propagate"] = True
         try:
-            req["pubKey"] = conftest.walletsPubKeys[trader]
+            req["pubKey"] = pytest.walletsPubKeys[trader]
         except KeyError:
             LOGGER.info("Pubkey not setup for trader %s" % trader)
 
@@ -221,7 +221,7 @@ def wallet_sign_submit_txn_v2():
             LOGGER.info("Failed to login to wallet status code %s %s" % (r.status_code, r.text))
             return r.text
         else:
-            r = wallet.signtx_v2(req, conftest.walletsPubKeys[trader])
+            r = wallet.signtx_v2(req, pytest.walletsPubKeys[trader])
 
             if r.status_code != 200:
                 LOGGER.info("Failed to sign tx because " + r.text)
@@ -238,8 +238,8 @@ def GenNewWalletKey(grpc_stub_trd):
         wcli.login(trader, conftest.good_pass)
         meta = random_metadata()
         r = wcli.generatekey(conftest.good_pass, meta)
-        conftest.walletsPubKeys[trader] = r.json()["key"].get("pub")
-        return conftest.walletsPubKeys[trader]
+        pytest.walletsPubKeys[trader] = r.json()["key"].get("pub")
+        return pytest.walletsPubKeys[trader]
 
     return _GenNewWalletKey
 
@@ -248,7 +248,7 @@ def GenNewWalletKey(grpc_stub_trd):
 def AddWalletFunds(grpc_stub_trd, wallet_create_auth):
     def _AddWalletFunds(trader):
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        conftest.walletsPubKeys[trader] = pubKey
+        pytest.walletsPubKeys[trader] = pubKey
 
     return _AddWalletFunds
 

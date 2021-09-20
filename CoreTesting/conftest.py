@@ -88,6 +88,14 @@ def event_loop():
     yield loop
     loop.close()
 
+def stringRand(size):
+    return "".join(
+        random.SystemRandom().choice(string.ascii_uppercase + string.digits)
+        for _ in range(size)
+    )
+
+
+
 
 @pytest.fixture(scope="module", autouse=True)
 async def setUp(NewAsset,
@@ -105,11 +113,14 @@ async def setUp(NewAsset,
                 fix_worker_id,
                 UpdateNetworkParam,
                 CheckNetworkParam,
+                EndOpenAuction,
+                EndAuction,
                 request):
 
     sh_cache = request.config.cache.get("stakeholder_data", None)
 
     if sh_cache is None:
+        walletsPubKeys = {}
         stake_holders = []
         stake_holder_keys = {}
         main_eth_account = fix_all_eth_accounts[0]
@@ -175,11 +186,13 @@ async def setUp(NewAsset,
         request.config.cache.set("stakeholder_data", [stake_holders, stake_holder_keys])
 
     else:
+        walletsPubKeys = {}
         LOGGER.info("Found cached stakeholders")
         stake_holders = sh_cache[0]
         stake_holder_keys = sh_cache[1]
         for sh in range(len(stake_holders)):
             walletsPubKeys[stake_holders[sh]] = stake_holder_keys[stake_holders[sh]]
+
 
     pytest.governanceAsset = 'VEGA'
     LOGGER.info("Stakeholders now have VEGA token balances")
@@ -188,17 +201,68 @@ async def setUp(NewAsset,
     pytest.stake_holders = stake_holders
     LOGGER.debug("stakeholders %s keys %s" % (stake_holders, walletsPubKeys))
 
-    # set epoch to 1s to load staking before starting tests
-    # LOGGER.info("Resetting epoch to 1m")
-    # await UpdateNetworkParam(
-    #     proposer=stake_holders[0],
-    #     voter=stake_holders[1],
-    #     keyChange="validators.epoch.length",
-    #     valChange="1m",
-    # )
-    #
-    # # epoch should be defaulting to 1m on zero-genesis.json
-    # CheckNetworkParam('validators.epoch.length', '1m')
+    #Setup traders/markets/assets for all tests
+
+    tr_cache = request.config.cache.get("trader_data", None)
+
+    if tr_cache is None:
+
+        traders = []
+        tradersDict = {}
+        for n in range(3):
+            trader = stringRand(10)
+            traders.append(trader)
+            pubKey = wallet_create_auth(trader, good_pass)
+            tradersDict[trader] = pubKey
+            walletsPubKeys[trader] = pubKey
+
+        pytest.walletsPubKeys = walletsPubKeys
+        pytest.traders = traders
+        pytest.tradersDict = tradersDict
+
+        request.config.cache.set("trader_data", {"traders_keys": walletsPubKeys})
+
+        LOGGER.info('Enact Asset using VEGA staked wallets')
+        pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
+        LOGGER.info('Enacted Asset %s' % pytest.AssetID_Enacted)
+        request.config.cache.set("asset_data", {"enacted": pytest.AssetID_Enacted })
+
+        LOGGER.info('Deposit Asset balances for all know traders')
+        DepositAsset(tDict=walletsPubKeys, assetId=pytest.AssetID_Enacted, amount=100000000)
+        LOGGER.info('Deposited Asset balances %s' % walletsPubKeys)
+
+        liqProvDict = dict()
+        liqProvDict["provider"] = pytest.stake_holders[0]
+        liqProvDict["commitment"] = 390500
+        liqProvDict["fee"] = "0.3"
+        liqProvDict["bshape"] = [
+            [2, "bestBidPrice", -1],
+        ]
+        liqProvDict["shape"] = [
+            [13, "bestOfferPrice", 1],
+        ]
+
+        LOGGER.info('Enact Market using stakeholders')
+        pytest.MarketID_Enacted = await NewMarket(proposer=stake_holders[0], voter=stake_holders[1], assetId=pytest.AssetID_Enacted, liqProv=liqProvDict)
+        LOGGER.info('Enacted Market %s' % pytest.MarketID_Enacted)
+
+        request.config.cache.set("market_data", {"enacted": pytest.MarketID_Enacted })
+
+        LOGGER.info('EndOpenAuction')
+        EndOpenAuction(pytest.MarketID_Enacted, traders)
+        LOGGER.info('EndAuction')
+        EndAuction(pytest.MarketID_Enacted, traders, bestBid=50000, bestAsk=100100)
+        time.sleep(2)
+        LOGGER.info('Check Market has been created and is continuous')
+        CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
+
+    else:
+        LOGGER.info("Loading Traders ,Wallet Keys, Asset and Markets from cache")
+        pytest.walletsPubKeys = tr_cache["traders_keys"]
+        pytest.traders = list(tr_cache["traders_keys"].keys())
+        pytest.AssetID_Enacted = request.config.cache.get("asset_data", None)["enacted"]
+        pytest.MarketID_Enacted = request.config.cache.get("market_data", None)["enacted"]
+
 
 
     yield
@@ -1139,11 +1203,7 @@ def order_param(request):
     return request.param
 
 
-def stringRand(size):
-    return "".join(
-        random.SystemRandom().choice(string.ascii_uppercase + string.digits)
-        for _ in range(size)
-    )
+
 
 
 @pytest.fixture(scope="module")
@@ -1336,7 +1396,7 @@ def EndAuction(Limit_Order_Submit, CheckMarketData, EBusCheckAuctionEnd):
             size=1,
             price=bestBid,
             side="Buy",
-            trader=traders[0],
+            trader=pytest.traders[0],
             tforce="GTC",
         )
         Limit_Order_Submit(
@@ -1344,7 +1404,7 @@ def EndAuction(Limit_Order_Submit, CheckMarketData, EBusCheckAuctionEnd):
             size=1,
             price=bestAsk,
             side="Sell",
-            trader=traders[1],
+            trader=pytest.traders[1],
             tforce="GTC",
         )
         time.sleep(2)

@@ -57,7 +57,7 @@ async def createWallets_topUpAccounts(
 
         # add stakeholders to global vars
     for sh in pytest.stake_holders:
-        conftest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
+        pytest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
 
     # ENACTED Asset
     pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
@@ -101,7 +101,7 @@ async def createWallets_topUpAccounts(
 
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        conftest.walletsPubKeys[trader] = pubKey
+        pytest.walletsPubKeys[trader] = pubKey
         WithdrawAsset(trader=trader, assetId=pytest.AssetID_Enacted, amount=1000)
 
 
@@ -110,7 +110,7 @@ def test_CheckDepositsForParties(GetDepositsForParty):
         deposits = GetDepositsForParty(trader)
         if not deposits:
             assert False, "Expected deposits but found none for pubkey: {}".format(
-                conftest.walletsPubKeys[trader]
+                pytest.walletsPubKeys[trader]
             )
         else:
             assert len(deposits) == 1
@@ -125,7 +125,7 @@ def test_CheckWithdrawalsForParties(GetWithdrawalsForParty):
         wdrawals = GetWithdrawalsForParty(trader)
         if not wdrawals:
             assert False, "Expected withdrawals but found none for pubkey: {}".format(
-                conftest.walletsPubKeys[trader]
+                pytest.walletsPubKeys[trader]
             )
         else:
             assert len(wdrawals) == 1
@@ -1057,10 +1057,10 @@ def test_PartyById(grpc_stub_trd_data):
     Retrieves parties by PartyID
     """
     for trader in traders:
-        request = trd.PartyByIDRequest(party_id=conftest.walletsPubKeys[trader])
+        request = trd.PartyByIDRequest(party_id=pytest.walletsPubKeys[trader])
         response = grpc_stub_trd_data.PartyByID(request)
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        assert jsons["party"]["id"] == conftest.walletsPubKeys[trader]
+        assert jsons["party"]["id"] == pytest.walletsPubKeys[trader]
 
 
 def test_GetAllParties(grpc_stub_trd_data):
@@ -1071,5 +1071,5 @@ def test_GetAllParties(grpc_stub_trd_data):
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     assert len(jsons["parties"]) > 0, "Parties not returned"
     all_parties = [x["id"] for x in jsons["parties"] if x["id"] != "network"]
-    for party in conftest.walletsPubKeys.values():
+    for party in pytest.walletsPubKeys.values():
         assert party in all_parties

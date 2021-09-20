@@ -68,7 +68,7 @@ async def createWallets_topUpAccounts(
     DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=100000000)
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=90000000
     )
@@ -104,7 +104,7 @@ async def createWallets_topUpAccounts(
     )
     EndOpenAuction(pytest.MrktID_1_Enacted, traders)
     EndAuction(pytest.MrktID_1_Enacted, traders)
-    conftest.walletsPubKeys[traders[6]] = binascii.hexlify(os.urandom(32)).decode(
+    pytest.walletsPubKeys[traders[6]] = binascii.hexlify(os.urandom(32)).decode(
         "utf-8"
     )
 
@@ -1090,7 +1090,7 @@ def test_CheckPositionsAccountsForCancelledOrders(grpc_stub_trd_data):
     """
     Checks that the positions and
     """
-    request = trd.PositionsByPartyRequest(party_id=conftest.walletsPubKeys[traders[5]])
+    request = trd.PositionsByPartyRequest(party_id=pytest.walletsPubKeys[traders[5]])
     response = grpc_stub_trd_data.PositionsByParty(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     # print(jsons)
@@ -1098,7 +1098,7 @@ def test_CheckPositionsAccountsForCancelledOrders(grpc_stub_trd_data):
     assert abs(int(jsons["positions"][0]["unrealisedPnl"])) == 0
     assert abs(int(jsons["positions"][0]["realisedPnl"])) == 0
     assert int(jsons["positions"][0]["averageEntryPrice"]) == 0
-    request = trd.PartyAccountsRequest(party_id=conftest.walletsPubKeys[traders[5]])
+    request = trd.PartyAccountsRequest(party_id=pytest.walletsPubKeys[traders[5]])
     response = grpc_stub_trd_data.PartyAccounts(request)
     if response:
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
@@ -1233,7 +1233,7 @@ def test_CancelNewPubKey(
         ordtype="Limit",
     )
     assert isinstance(ordId, str)
-    pubKey = conftest.walletsPubKeys[traders[0]]
+    pubKey = pytest.walletsPubKeys[traders[0]]
     newpubKey = GenNewWalletKey(traders[0])
     DepositAsset(
         partyId=traders[0],
@@ -2093,11 +2093,11 @@ def test_CancelPartyMarketNoOrders(
     morders = GetOrdersByMarket(pytest.MrktID_1_Enacted)
     for i in range(len(morders["orders"])):
         assert (
-            not morders["orders"][i]["partyId"] == conftest.walletsPubKeys[traders[-1]]
+            not morders["orders"][i]["partyId"] == pytest.walletsPubKeys[traders[-1]]
         ), (
             f"Not expected but "
             f"found order:"
             f"{morders['orders'][i]} "
             f"for party:"
-            f" {conftest.walletsPubKeys[traders[-1]]}"
+            f" {pytest.walletsPubKeys[traders[-1]]}"
         )  # noqa E131

@@ -27,7 +27,7 @@ def orders_subscribe_req(grpc_stub_trd_data):
 def Generic_Market_Order(grpc_stub_trd, wallet_sign_submit_txn_v2):
     def _Generic_Market_Order(market, size, side, trader, tforce, kind):
         # setup the reference
-        pubkey = conftest.walletsPubKeys[trader]
+        pubkey = pytest.walletsPubKeys[trader]
         ord_ref = f"{pubkey}-{uuid.uuid4()}"
 
         submission = cmd.OrderSubmission(market_id=market)
@@ -51,7 +51,7 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_txn
     def _Limit_Order_Submit(
         market, size, side, price, trader, tforce, expireInSecs=None
     ):
-        pubkey = conftest.walletsPubKeys[trader]
+        pubkey = pytest.walletsPubKeys[trader]
         ord_ref = f"{pubkey}-{uuid.uuid4()}"
         expiresAt = 0
         if expireInSecs:
@@ -87,7 +87,7 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_txn
 @pytest.fixture(scope="module")
 def Market_Order_Submit(grpc_stub_trd, wallet_sign_submit_txn_v2):
     def _Market_Order_Submit(market, size, side, trader, tforce):
-        pubkey = conftest.walletsPubKeys[trader]
+        pubkey = pytest.walletsPubKeys[trader]
         ord_ref = f"{pubkey}-{uuid.uuid4()}"
 
         submission = cmd.OrderSubmission(market_id=market)
@@ -119,7 +119,7 @@ def Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_tx
         pegRef=None,
         pegOffset=None,
     ):
-        pubkey = conftest.walletsPubKeys[trader]
+        pubkey = pytest.walletsPubKeys[trader]
         ord_ref = f"{pubkey}-{uuid.uuid4()}"
 
         submission = cmd.OrderSubmission(market_id=market)
@@ -467,7 +467,7 @@ def CheckOrderOnStream(
             assert False, "Order ref must be supplied"
         if ebusOrdList is None:
             try:
-                ords_sub = orders_subscribe_req(market, conftest.walletsPubKeys[trader])
+                ords_sub = orders_subscribe_req(market, pytest.walletsPubKeys[trader])
                 for ordStream in ords_sub:
                     for i in range(0, len(ordStream.orders)):
                         if ordStream.orders[i].reference == ordRef:
@@ -638,7 +638,7 @@ def OrderStreamCheck():
             if market != order.market_id:
                 return False
         if trader:
-            if conftest.walletsPubKeys[trader] != order.party_id:
+            if pytest.walletsPubKeys[trader] != order.party_id:
                 return False
         if price:
             if str(price) != order.price:
@@ -718,8 +718,8 @@ def Verify_Order(grpc_stub_trd, grpc_stub_trd_data):
         if marketId:
             assert order["marketId"] == marketId, "Market ID mismatch: %s" % order["id"]
         if partyId:
-            if partyId in conftest.walletsPubKeys:
-                assert order["partyId"] == conftest.walletsPubKeys[partyId], (
+            if partyId in pytest.walletsPubKeys:
+                assert order["partyId"] == pytest.walletsPubKeys[partyId], (
                     "PartyId mismatch: %s" % order["id"]
                 )
             else:
@@ -828,7 +828,7 @@ def OrderListHasAllFields():
 @pytest.fixture(scope="module")
 def GetOrdersByParty(grpc_stub_trd_data):
     def _GetOrdsByParty(party_id):
-        request = trd.OrdersByPartyRequest(party_id=conftest.walletsPubKeys[party_id])
+        request = trd.OrdersByPartyRequest(party_id=pytest.walletsPubKeys[party_id])
         return to_json(orders_by_party(grpc_stub_trd_data, request))
 
     return _GetOrdsByParty

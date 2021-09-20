@@ -32,7 +32,7 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
     # create vega pubkey to deposit to
     r_user = conftest.stringRand(10)
     wallet_public_key = wallet_create_auth(r_user, conftest.good_pass)
-    conftest.walletsPubKeys[r_user] = wallet_public_key
+    pytest.walletsPubKeys[r_user] = wallet_public_key
     evtBusTypeList = [conftest.busEventTypeDict.get("Deposit")["Val"]]
 
     ebus_evnts = await conftest.events_bus_sub(

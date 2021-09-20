@@ -104,7 +104,7 @@ def NewMarket(
             maturity=None,
             liqProv=None,
     ):
-        LOGGER.info("Proposer %s proposing new market" % conftest.walletsPubKeys[proposer])
+        LOGGER.info("Proposer %s proposing new market" % pytest.walletsPubKeys[proposer])
         # if liqProv is None:
         #     assert False, "LP must be submitted with proposal"
         evtBusTypeListProposal = [
@@ -202,7 +202,7 @@ def NewAsset(
             maxDep=100000000,
     ):
 
-        LOGGER.info("Proposer %s proposing new asset at state %s" % (conftest.walletsPubKeys[proposer], state))
+        LOGGER.info("Proposer %s proposing new asset at state %s" % (pytest.walletsPubKeys[proposer], state))
         # ENACTED Asset
         ref = conftest.stringRand(15)
         print("Reference for new asset: {}".format(ref))
@@ -820,7 +820,7 @@ def FindProposalVoteOnStream(
                     # LOGGER.info('Vote Events are:%s ' % evts)
                     for event in evts:
                         LOGGER.info("Found vote:%s" % event)
-                        if event.vote.party_id == conftest.walletsPubKeys[trader]:
+                        if event.vote.party_id == pytest.walletsPubKeys[trader]:
                             if (
                                     event.vote.proposal_id == propID
                                     and event.vote.value == voteVal
@@ -860,7 +860,7 @@ def Exception_Vote_Proposal(grpc_stub_trd):
         request = trd.PrepareVoteRequest(
             vote=gov.Vote(
                 value=voteVal,
-                party_id=conftest.walletsPubKeys[trader],
+                party_id=pytest.walletsPubKeys[trader],
                 proposal_id=propID,
             )
         )
@@ -896,7 +896,7 @@ def CheckVoteForProposalId(grpc_stub_trd_data):
         if vl:
             for j in range(0, len(jsons["data"][vote])):
                 if (
-                        jsons["data"][vote][j]["partyId"] == conftest.walletsPubKeys[trader]
+                        jsons["data"][vote][j]["partyId"] == pytest.walletsPubKeys[trader]
                         and jsons["data"][vote][j]["proposalId"] == propId
                         and jsons["data"][vote][j]["value"]
                         == conftest.proposalVoteDict.get(vote.upper())["Name"]
@@ -922,7 +922,7 @@ def GetVoteCountForProposalId(grpc_stub_trd_data):
                 if partyId:
                     if (
                             jsons["data"][vote][j]["partyId"]
-                            == conftest.walletsPubKeys[partyId]
+                            == pytest.walletsPubKeys[partyId]
                             and jsons["data"][vote][j]["value"]
                             == conftest.proposalVoteDict.get(vote.upper())["Name"]
                     ):
@@ -1023,10 +1023,10 @@ def GetProposalByRef(grpc_stub_trd_data):
                     == conftest.proposalStateDict.get(state)["Name"]
             )
         assert jsons["data"]["proposal"]["ID"] != ""
-        if partyId and partyId in conftest.walletsPubKeys:
+        if partyId and partyId in pytest.walletsPubKeys:
             assert (
                     jsons["data"]["proposal"]["party_id"]
-                    == conftest.walletsPubKeys[partyId]
+                    == pytest.walletsPubKeys[partyId]
             )
             return jsons["data"]["proposal"]["id"]
         return None
@@ -1071,10 +1071,10 @@ def CheckFinalProposalState(grpc_stub_trd_data):
                     assert jsons["data"]["proposal"]["reference"] == ref
                     assert jsons["data"]["proposal"]["id"] != ""
                     # if state:
-                    if partyId and partyId in conftest.walletsPubKeys:
+                    if partyId and partyId in pytest.walletsPubKeys:
                         assert (
                                 jsons["data"]["proposal"]["partyId"]
-                                == conftest.walletsPubKeys[partyId]
+                                == pytest.walletsPubKeys[partyId]
                         )
                     if rejectReason:
                         assert (
@@ -1144,8 +1144,8 @@ def NewBuiltInAsset_Proposal_Chain_Submission(
             'proposalSubmission': MessageToDict(submission, including_default_value_fields=True)
         }
 
-        # if trader not in conftest.walletsPubKeys:
-        #     trader = random.choice(list(conftest.walletsPubKeys.keys()))
+        # if trader not in pytest.walletsPubKeys:
+        #     trader = random.choice(list(pytest.walletsPubKeys.keys()))
         LOGGER.info("Wallet Signing trader %s" % trader)
         err = wallet_sign_submit_txn_v2(trader, req)
         LOGGER.info(err)
@@ -1192,8 +1192,8 @@ def NewERC20Asset_Proposal_Chain_Submission(
             'proposalSubmission': MessageToDict(submission, including_default_value_fields=True)
         }
 
-        if trader not in conftest.walletsPubKeys:
-            trader = random.choice(list(conftest.walletsPubKeys.keys()))
+        if trader not in pytest.walletsPubKeys:
+            trader = random.choice(list(pytest.walletsPubKeys.keys()))
 
         wallet_sign_submit_txn_v2(trader, req)
         LOGGER.info("New ERC20 asset proposal signed and submitted")

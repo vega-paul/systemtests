@@ -35,7 +35,7 @@ def faucet_mint(key: str, asset: str, amount: str) -> requests.Response:
 def GetDepositsForParty(grpc_stub_trd_data):
     def _GetDepositsForParty(partyId=None):
         request = trd.DepositsRequest(
-            party_id=conftest.walletsPubKeys[partyId]
+            party_id=pytest.walletsPubKeys[partyId]
         )
         response = grpc_stub_trd_data.Deposits(request)
         if response:
@@ -54,7 +54,7 @@ def GetDepositsForParty(grpc_stub_trd_data):
 def GetWithdrawalsForParty(grpc_stub_trd_data):
     def _GetWithdrawalsForParty(partyId=None):
         request = trd.WithdrawalsRequest(
-            party_id=conftest.walletsPubKeys[partyId]
+            party_id=pytest.walletsPubKeys[partyId]
         )
         response = grpc_stub_trd_data.Withdrawals(request)
         if response:
@@ -101,7 +101,7 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
                 assert (
                     success
                 ), f"Unable to mint from faucet: {pkey} {response.text}"
-                conftest.walletsPubKeys[trdr] = pkey
+                pytest.walletsPubKeys[trdr] = pkey
             with ThreadPool(max_workers=len(tDict)) as executor:
                 for trader in tDict.keys():
                     executor.submit(
@@ -120,7 +120,7 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
                 if str(response.text).rstrip("\n") == '{"success":true}':
                     depOk = True
                     if depOk:
-                        conftest.walletsPubKeys[partyId] = pubKey
+                        pytest.walletsPubKeys[partyId] = pubKey
                         i = 0
                         accBal = amount + 1
                         # accBal = int(
