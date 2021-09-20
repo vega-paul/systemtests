@@ -106,15 +106,15 @@ async def test_NewMarketProposeWithLP(
     """
     ref = conftest.stringRand(15)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
-    conftest.walletsPubKeys[ref] = pubKey
+    pytest.walletsPubKeys[ref] = pubKey
     DepositAsset(
         partyId=ref,
-        pubKey=conftest.walletsPubKeys[ref],
+        pubKey=pytest.walletsPubKeys[ref],
         assetId=pytest.AssetID_Enacted,
         amount=2000000,
     )
     # DepositAsset(
-    #     partyId=ref, pubKey=conftest.walletsPubKeys[ref], assetId="VOTE", amount=100
+    #     partyId=ref, pubKey=pytest.walletsPubKeys[ref], assetId="VOTE", amount=100
     # )
     buys = {"ref": "BestBid", "prop": "2", "off": "-50"}
     sells = {"ref": "BestAsk", "prop": "5", "off": "50"}

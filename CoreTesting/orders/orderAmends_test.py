@@ -57,11 +57,11 @@ async def createWallets_topUpAccounts(
     for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         tradersDict[trader] = pubKey
-        conftest.walletsPubKeys[trader] = pubKey
+        pytest.walletsPubKeys[trader] = pubKey
 
     # add stakeholders to global vars
     for sh in pytest.stake_holders:
-        conftest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
+        pytest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
 
     # DepositAsset(tDict=tradersDict, assetId="VOTE", amount=1000)
     # ENACTED Asset
@@ -72,12 +72,12 @@ async def createWallets_topUpAccounts(
             tradersDict[trader] = pubKey
 
     for sh in pytest.stake_holders:
-        conftest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
+        pytest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
 
     DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=100000000)
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=90000000
     )
@@ -104,7 +104,7 @@ async def createWallets_topUpAccounts(
 
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=500000
     )
@@ -112,7 +112,7 @@ async def createWallets_topUpAccounts(
 
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=200000
     )
@@ -1112,7 +1112,7 @@ def test_AmendInsuffFees(
     )
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=578
     )
@@ -2107,7 +2107,7 @@ def test_AmendPriceDifferentPubKey(
         tforce="GTC",
         ordtype="Limit",
     )
-    pubkey = conftest.walletsPubKeys[traders[0]]
+    pubkey = pytest.walletsPubKeys[traders[0]]
     newpubKey = GenNewWalletKey(traders[0])
     DepositAsset(
         partyId=traders[0],
@@ -2173,7 +2173,7 @@ def test_AmendPriceTaintedKey(
         ordtype="Limit",
     )
     assert isinstance(ord_id, str)
-    wcli.taintkey(conftest.walletsPubKeys[traders[0]], conftest.good_pass)
+    wcli.taintkey(pytest.walletsPubKeys[traders[0]], conftest.good_pass)
     request = trd.PrepareAmendOrderRequest(
         amendment=cmd.OrderAmendment(
             market_id=pytest.MrktID_Enacted,
@@ -2184,7 +2184,7 @@ def test_AmendPriceTaintedKey(
     response = grpc_stub_trd.PrepareAmendOrder(request)
     r = wcli.signtx(
         base64.b64encode(response.blob).decode("ascii"),
-        conftest.walletsPubKeys[traders[0]],
+        pytest.walletsPubKeys[traders[0]],
     )
     assert r.status_code == 403
     assert r.text == '{"error":"public key is tainted","details":null}'
@@ -3133,7 +3133,7 @@ async def test_AmendGTTMarginCheckFail(
     #     run_in_executor(_executor,
     #                     marginlevs_sub,
     #                     pytest.MrktID_Enacted,
-    #                     conftest.walletsPubKeys[traders[7]],
+    #                     pytest.walletsPubKeys[traders[7]],
     #                     grpc_stub_trd_data)
     oref = Limit_Order_Submit(
         market=pytest.MrktID_Enacted,
@@ -5392,7 +5392,7 @@ def test_AmendAfterWithdraw(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000000
     )

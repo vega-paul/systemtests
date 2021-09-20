@@ -101,7 +101,7 @@ async def setup_AccountsMarketAsset(
     DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=100000000)
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=90000000
     )
@@ -139,30 +139,30 @@ async def setup_AccountsMarketAsset(
     EndOpenAuction(pytest.MrktID_1_Enacted, traders)
     EndAuction(pytest.MrktID_1_Enacted, traders)
     pubKey = wallet_create_auth(users[0], conftest.good_pass)
-    conftest.walletsPubKeys[users[0]] = pubKey
+    pytest.walletsPubKeys[users[0]] = pubKey
     DepositAsset(
         partyId=users[0], pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000000
     )
 
     pubKey = wallet_create_auth(users[1], conftest.good_pass)
-    conftest.walletsPubKeys[users[1]] = pubKey
+    pytest.walletsPubKeys[users[1]] = pubKey
     DepositAsset(
         partyId=users[1], pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=500000
     )
     pubKey = wallet_create_auth(users[2], conftest.good_pass)
-    conftest.walletsPubKeys[users[2]] = pubKey
+    pytest.walletsPubKeys[users[2]] = pubKey
     DepositAsset(
         partyId=users[2], pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100
     )
 
     pubKey = wallet_create_auth(users[4], conftest.good_pass)
-    conftest.walletsPubKeys[users[4]] = pubKey
+    pytest.walletsPubKeys[users[4]] = pubKey
     DepositAsset(
         partyId=users[4], pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100
     )
 
     pubKey = wallet_create_auth(users[3], conftest.good_pass)
-    conftest.walletsPubKeys[users[3]] = pubKey
+    pytest.walletsPubKeys[users[3]] = pubKey
     DepositAsset(
         partyId=users[3],
         pubKey=pubKey,
@@ -250,14 +250,14 @@ async def test_CheckFeesAggressiveSell(
     assert ord_id is not None
     allEvents = EBusGetAllEvents(ebus)
     txfrList = GetTxfrBalListFromEBus(
-        allEvents, fromAcct=conftest.walletsPubKeys[traders[1]]
+        allEvents, fromAcct=pytest.walletsPubKeys[traders[1]]
     )
     assert (conftest.txferTypeDict.get("PayMakerFee")["Name"], smkrFee) in txfrList
     rp_logger.info("Step5. Check MakerFee amt received into " "account via stream")
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
-        fromAcct=conftest.walletsPubKeys[traders[0]],
-        toAcct=conftest.walletsPubKeys[traders[0]],
+        fromAcct=pytest.walletsPubKeys[traders[0]],
+        toAcct=pytest.walletsPubKeys[traders[0]],
     )
     assert (conftest.txferTypeDict.get("RecMakerFee")["Name"], smkrFee) in txfrList
     assert FindTradeInEventBus(
@@ -362,12 +362,12 @@ async def test_CheckFeesAggressiveBuy(
     allEvents = EBusGetAllEvents(ebus)
     # print(allEvents)
     txfrList = GetTxfrBalListFromEBus(
-        allEvents, fromAcct=conftest.walletsPubKeys[traders[0]]
+        allEvents, fromAcct=pytest.walletsPubKeys[traders[0]]
     )
     assert (conftest.txferTypeDict.get("PayMakerFee")["Name"], bmkrFee) in txfrList
     rp_logger.info("Step5. Check MakerFee amt received into " "account via stream")
     txfrList = GetTxfrBalListFromEBus(
-        allEvents, toAcct=conftest.walletsPubKeys[traders[1]]
+        allEvents, toAcct=pytest.walletsPubKeys[traders[1]]
     )
     assert (conftest.txferTypeDict.get("RecMakerFee")["Name"], bmkrFee) in txfrList
     assert FindTradeInEventBus(
@@ -450,7 +450,7 @@ async def test_FillGTC_ToGTC(
         _executor,
         trades_subscribe_req,
         pytest.MrktID_Enacted,
-        conftest.walletsPubKeys[traders[0]],
+        pytest.walletsPubKeys[traders[0]],
         grpc_stub_trd_data,
     )
     EndAuction(pytest.MrktID_Enacted, traders)
@@ -558,7 +558,7 @@ async def test_FillGTT_ToGTT(
         _executor,
         trades_subscribe_req,
         pytest.MrktID_Enacted,
-        conftest.walletsPubKeys[traders[0]],
+        pytest.walletsPubKeys[traders[0]],
         grpc_stub_trd_data,
     )
     evtBusTypeList = [conftest.busEventTypeDict.get("Order")["Val"]]
@@ -665,7 +665,7 @@ async def test_TradeGTC_ToIOC(
         _executor,
         trades_subscribe_req,
         pytest.MrktID_Enacted,
-        conftest.walletsPubKeys[traders[0]],
+        pytest.walletsPubKeys[traders[0]],
         grpc_stub_trd_data,
     )
     EndAuction(pytest.MrktID_Enacted, traders)
@@ -764,7 +764,7 @@ async def test_TradeGTC_ToFOK(
         _executor,
         trades_subscribe_req,
         pytest.MrktID_Enacted,
-        conftest.walletsPubKeys[traders[0]],
+        pytest.walletsPubKeys[traders[0]],
         grpc_stub_trd_data,
     )
     Limit_Order_Submit(
@@ -838,12 +838,12 @@ async def test_TradeGTC_ToFOK(
 #     tests.
 #     """
 #     request = trd.TradesByPartyRequest(
-#         party_id=conftest.walletsPubKeys[traders[0]])
+#         party_id=pytest.walletsPubKeys[traders[0]])
 #     response = grpc_stub_trd_data.TradesByParty(request)
 #     tt_1_jsons = json.loads(MessageToJson(response,
 #                                           including_default_value_fields=True))
 #     request = trd.TradesByPartyRequest(
-#         party_id=conftest.walletsPubKeys[traders[1]])
+#         party_id=pytest.walletsPubKeys[traders[1]])
 #     response = grpc_stub_trd_data.TradesByParty(request)
 #     tt_2_jsons = json.loads(MessageToJson(response,
 #                                           including_default_value_fields=True))
@@ -856,12 +856,12 @@ async def test_TradeGTC_ToFOK(
 #     traded in previous tests.
 #     """
 #     request = trd.PositionsByPartyRequest(
-#         party_id=conftest.walletsPubKeys[traders[0]])
+#         party_id=pytest.walletsPubKeys[traders[0]])
 #     response = grpc_stub_trd_data.PositionsByParty(request)
 #     tt_1_jsons = json.loads(MessageToJson(response,
 #                                           including_default_value_fields=True))
 #     request = trd.PositionsByPartyRequest(
-#         party_id=conftest.walletsPubKeys[traders[1]])
+#         party_id=pytest.walletsPubKeys[traders[1]])
 #     response = grpc_stub_trd_data.PositionsByParty(request)
 #     tt_2_jsons = json.loads(MessageToJson(response,
 #                                           including_default_value_fields=True))
@@ -1107,8 +1107,8 @@ async def test_CloseOutTraderSellOrders(
     # print(allEvents)
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
-        fromAcct=conftest.walletsPubKeys[users[4]],
-        toAcct=conftest.walletsPubKeys[users[4]],
+        fromAcct=pytest.walletsPubKeys[users[4]],
+        toAcct=pytest.walletsPubKeys[users[4]],
     )
     assert (conftest.txferTypeDict.get("Confiscated")["Name"], 38) in txfrList
     # TO DO
@@ -1265,44 +1265,44 @@ async def test_MultiCloseOutTradersBuy(
     ruser_4 = conftest.stringRand(10)
     print(ruser_4)
     pubKey = wallet_create_auth(ruser_4, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_4] = pubKey
+    pytest.walletsPubKeys[ruser_4] = pubKey
     DepositAsset(
         partyId=ruser_4, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=500000
     )
     ruser_5 = conftest.stringRand(10)
     print(ruser_5)
     pubKey = wallet_create_auth(ruser_5, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_5] = pubKey
+    pytest.walletsPubKeys[ruser_5] = pubKey
     DepositAsset(
         partyId=ruser_5, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100
     )
     ruser_x = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_x, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_x] = pubKey
+    pytest.walletsPubKeys[ruser_x] = pubKey
     DepositAsset(
         partyId=ruser_x, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100
     )
     ruser_6 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_6, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_6] = pubKey
+    pytest.walletsPubKeys[ruser_6] = pubKey
     DepositAsset(
         partyId=ruser_6, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
     )
     ruser_y = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_y, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_y] = pubKey
+    pytest.walletsPubKeys[ruser_y] = pubKey
     DepositAsset(
         partyId=ruser_y, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
     )
     ruser_10 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_10, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_10] = pubKey
+    pytest.walletsPubKeys[ruser_10] = pubKey
     DepositAsset(
         partyId=ruser_10, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000000
     )
     ruser_11 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_11, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_11] = pubKey
+    pytest.walletsPubKeys[ruser_11] = pubKey
     DepositAsset(
         partyId=ruser_11, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000000
     )
@@ -1404,7 +1404,7 @@ async def test_MultiCloseOutTradersBuy(
         )
         == 1
     ), "No network good closeout trade" " for Seller: {}".format(
-        conftest.walletsPubKeys[ruser_10]
+        pytest.walletsPubKeys[ruser_10]
     )
     assert (
         CheckTradesForParty(
@@ -1412,7 +1412,7 @@ async def test_MultiCloseOutTradersBuy(
         )
         == 1
     ), "No network bad closeout trade" " for Buyer: {}".format(
-        conftest.walletsPubKeys[ruser_10]
+        pytest.walletsPubKeys[ruser_10]
     )
     assert CheckNetworkOrder(partyId=ruser_5, side="Sell") == 1
     assert (
@@ -1625,12 +1625,12 @@ async def test_FullyFillPosFees(
     # pos_sub_1 = await asyncio.get_event_loop(). \
     #     run_in_executor(_executor,
     #                     party_positions_sub,
-    #                     conftest.walletsPubKeys[order_param[3]],
+    #                     pytest.walletsPubKeys[order_param[3]],
     #                     grpc_stub_trd_data)
     pos_sub_2 = await asyncio.get_event_loop().run_in_executor(
         _executor,
         conftest.party_positions_sub,
-        conftest.walletsPubKeys[order_param[8]],
+        pytest.walletsPubKeys[order_param[8]],
         grpc_stub_trd_data,
     )
     Limit_Order_Submit(
@@ -2255,19 +2255,19 @@ async def test_MultiMarketTrades(
 
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000000
     )
     ruser_1 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_1] = pubKey
+    pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
         partyId=ruser_1, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000000
     )
     ruser_2 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_2, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_2] = pubKey
+    pytest.walletsPubKeys[ruser_2] = pubKey
     DepositAsset(
         partyId=ruser_2, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000000
     )
@@ -2287,14 +2287,14 @@ async def test_MultiMarketTrades(
         _executor,
         trades_subscribe_req,
         pytest.MrktID_Enacted,
-        conftest.walletsPubKeys[ruser],
+        pytest.walletsPubKeys[ruser],
         grpc_stub_trd_data,
     )
     tstrm_1 = await asyncio.get_event_loop().run_in_executor(
         _executor,
         trades_subscribe_req,
         pytest.MrktID_1_Enacted,
-        conftest.walletsPubKeys[ruser],
+        pytest.walletsPubKeys[ruser],
         grpc_stub_trd_data,
     )
     ord_ref = Limit_Order_Submit(
@@ -2447,7 +2447,7 @@ async def test_Fill_GFN_To_GFN(
         _executor,
         trades_subscribe_req,
         pytest.MrktID_Enacted,
-        conftest.walletsPubKeys[traders[0]],
+        pytest.walletsPubKeys[traders[0]],
         grpc_stub_trd_data,
     )
     Limit_Order_Submit(
@@ -2960,27 +2960,27 @@ async def test_MultiMarketCloseOutTradersBuy(
     """
     ruser_4 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_4, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_4] = pubKey
+    pytest.walletsPubKeys[ruser_4] = pubKey
     DepositAsset(
         partyId=ruser_4, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=900000
     )
     print(ruser_4, pubKey)
     ruser_5 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_5, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_5] = pubKey
+    pytest.walletsPubKeys[ruser_5] = pubKey
     DepositAsset(
         partyId=ruser_5, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=2000
     )
     print(ruser_5, pubKey)
     ruser_10 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_10, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_10] = pubKey
+    pytest.walletsPubKeys[ruser_10] = pubKey
     DepositAsset(
         partyId=ruser_10, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000000
     )
     ruser_11 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_11, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_11] = pubKey
+    pytest.walletsPubKeys[ruser_11] = pubKey
     DepositAsset(
         partyId=ruser_11, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000000
     )
@@ -3109,8 +3109,8 @@ async def test_MultiMarketCloseOutTradersBuy(
     # print(allEvents)
     # txfrList = GetTxfrBalListFromEBus(
     #     allEvents,
-    #     fromAcct=conftest.walletsPubKeys[ruser_5],
-    #     toAcct=conftest.walletsPubKeys[ruser_5])
+    #     fromAcct=pytest.walletsPubKeys[ruser_5],
+    #     toAcct=pytest.walletsPubKeys[ruser_5])
     # assert (conftest.txferTypeDict.get('MtMLoss')['Name'],
     #         2024) in txfrList
     time.sleep(3)

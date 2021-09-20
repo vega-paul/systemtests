@@ -47,6 +47,8 @@ Feature: Smart contract tests
     And we confirm the stake for the target node contains the correct total stake
     And we confirm the delegation balance for the party for the given node has updated
     And we submit a undelegate command to a party and node in the network
+    And we confirm the node staking balance (after the undelegation) for the party has updated
+    And we get the vega undelegation events and confirm ok
 
 
   

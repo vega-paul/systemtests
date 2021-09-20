@@ -19,10 +19,9 @@ import logging
 LOGGER = logging.getLogger(__name__)
 
 
-traders = []
-for n in range(3):
-    traders.append(conftest.stringRand(10))
-
+traders = [0] * 10
+# for n in range(3):
+#     traders.append(conftest.stringRand(10))
 
 def pytest_configure():
     pytest.AssetID_Declined = None
@@ -50,89 +49,94 @@ def event_loop():
     yield loop
     loop.close()
 
-
+#
 @pytest.fixture(scope="module", autouse=True)
-@pytest.mark.asyncio
-async def setup_BuiltIn_Asset_Market_Proposal(
-    rp_logger,
-    GetActiveNetworkOrder,
-    grpc_stub_trd_data,
-    DepositAsset,
-    NewAsset,
-    NewMarket,
-    EndOpenAuction,
-    EndAuction,
-    wallet_create_auth,
-    CheckMarketData,
-    NewMarket_Proposal_Chain_Submission,
-    GetFeeFactorForMarket,
-    EBusGetAllEvents,
-):
-    LOGGER.info('Setup traders')
-    tradersDict = {}
-    for trader in traders:
-        pubKey = wallet_create_auth(trader, conftest.good_pass)
-        tradersDict[trader] = pubKey
+def setup(EndAuction):
+#     traders = pytest.traders
+#     yield
 
-    # ENACTED Asset
-    LOGGER.info('Create and Enact Asset using VEGA staked wallets')
-    pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
 
-    for trader in traders:
-        if trader not in tradersDict:
-            pubKey = wallet_create_auth(trader, conftest.good_pass)
-            tradersDict[trader] = pubKey
-
-    LOGGER.info('Deposit Asset balances for each trader')
-    DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=100000000)
-
-    LOGGER.info('Create random trader')
-    # ruser = conftest.stringRand(10)
-    # pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    # conftest.walletsPubKeys[ruser] = pubKey
+# @pytest.mark.asyncio
+# async def setup_BuiltIn_Asset_Market_Proposal(
+#     rp_logger,
+#     GetActiveNetworkOrder,
+#     grpc_stub_trd_data,
+#     DepositAsset,
+#     NewAsset,
+#     NewMarket,
+#     EndOpenAuction,
+#     EndAuction,
+#     wallet_create_auth,
+#     CheckMarketData,
+#     NewMarket_Proposal_Chain_Submission,
+#     GetFeeFactorForMarket,
+#     EBusGetAllEvents,
+# ):
+    # LOGGER.info('Setup traders')
+    # tradersDict = {}
+    # for trader in traders:
+    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
+    #     tradersDict[trader] = pubKey
     #
-    # LOGGER.info('Deposit Asset balance for random trader')
+    # # ENACTED Asset
+    # LOGGER.info('Create and Enact Asset using VEGA staked wallets')
+    # pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
+    #
+    # for trader in traders:
+    #     if trader not in tradersDict:
+    #         pubKey = wallet_create_auth(trader, conftest.good_pass)
+    #         tradersDict[trader] = pubKey
+    #
+    # LOGGER.info('Deposit Asset balances for each trader')
+    # DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=100000000)
+    #
+    # LOGGER.info('Create random trader')
+    # # ruser = conftest.stringRand(10)
+    # # pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    # # pytest.walletsPubKeys[ruser] = pubKey
+    # #
+    # # LOGGER.info('Deposit Asset balance for random trader')
+    # # DepositAsset(
+    # #     partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=90000000
+    # # )
+    #
+    # LOGGER.info('Deposit Asset balance for staked wallets')
     # DepositAsset(
-    #     partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=90000000
+    #     partyId=pytest.stake_holders[0], pubKey=pytest.walletsPubKeys[pytest.stake_holders[0]], assetId=pytest.AssetID_Enacted, amount=90000000
     # )
-
-    LOGGER.info('Deposit Asset balance for staked wallets')
-    DepositAsset(
-        partyId=pytest.stake_holders[0], pubKey=conftest.walletsPubKeys[pytest.stake_holders[0]], assetId=pytest.AssetID_Enacted, amount=90000000
-    )
-    DepositAsset(
-        partyId=pytest.stake_holders[1], pubKey=conftest.walletsPubKeys[pytest.stake_holders[1]], assetId=pytest.AssetID_Enacted, amount=90000000
-    )
-
-    LOGGER.info('Create and enact market using VEGA staked accounts')
-    liqProvDict = dict()
-    liqProvDict["provider"] = pytest.stake_holders[0]
-    liqProvDict["commitment"] = 390500
-    liqProvDict["fee"] = "0.3"
-    liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -1],
-    ]
-    liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 1],
-    ]
-    # Enacted Market
-    pytest.MarketID_Enacted = await NewMarket(
-        proposer=pytest.stake_holders[0],
-        voter=pytest.stake_holders[1],
-        assetId=pytest.AssetID_Enacted,
-        # enactTimeOffset=5,
-        # state="Passed",
-        liqProv=liqProvDict,
-    )
-    LOGGER.info('EndOpenAuction')
-    EndOpenAuction(pytest.MarketID_Enacted, traders)
-    LOGGER.info('EndAuction')
+    # DepositAsset(
+    #     partyId=pytest.stake_holders[1], pubKey=pytest.walletsPubKeys[pytest.stake_holders[1]], assetId=pytest.AssetID_Enacted, amount=90000000
+    # )
+    #
+    # LOGGER.info('Create and enact market using VEGA staked accounts')
+    # liqProvDict = dict()
+    # liqProvDict["provider"] = pytest.stake_holders[0]
+    # liqProvDict["commitment"] = 390500
+    # liqProvDict["fee"] = "0.3"
+    # liqProvDict["bshape"] = [
+    #     [2, "bestBidPrice", -1],
+    # ]
+    # liqProvDict["shape"] = [
+    #     [13, "bestOfferPrice", 1],
+    # ]
+    # # Enacted Market
+    # pytest.MarketID_Enacted = await NewMarket(
+    #     proposer=pytest.stake_holders[0],
+    #     voter=pytest.stake_holders[1],
+    #     assetId=pytest.AssetID_Enacted,
+    #     # enactTimeOffset=5,
+    #     # state="Passed",
+    #     liqProv=liqProvDict,
+    # )
+    # LOGGER.info('EndOpenAuction')
+    # EndOpenAuction(pytest.MarketID_Enacted, traders)
+    # LOGGER.info('EndAuction')
     EndAuction(pytest.MarketID_Enacted, traders, bestBid=50000, bestAsk=100100)
-    time.sleep(2)
-    LOGGER.info('Check Market has been created and is continuous')
-    CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
-    yield
-    assert GetActiveNetworkOrder() is None
+    # time.sleep(2)
+    # LOGGER.info('Check Market has been created and is continuous')
+    # CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
+    # yield
+    # assert GetActiveNetworkOrder() is None
 
 
 @pytest.mark.full
@@ -327,7 +331,7 @@ async def test_Withdraw_Enacted_BuiltIn_Asset(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     rp_logger.info("Step1. Deposit 200 for the Enacted Asset - GTK")
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=200
@@ -390,7 +394,7 @@ async def test_CheckFeesAggressiveSell(
         size=5,
         price=100000,
         side="Buy",
-        trader=traders[0],
+        trader=pytest.traders[0],
         tforce="GTC",
     )
     rp_logger.info(
@@ -407,14 +411,14 @@ async def test_CheckFeesAggressiveSell(
         size=5,
         price=100000,
         side="Sell",
-        trader=traders[1],
+        trader=pytest.traders[1],
         tforce="GTC",
     )
     rp_logger.info("Step3. Check the orders are matched")
     ordEvts = EBusGetAllEvents(ebus_ord)
     ord_id = CheckOrderOnStream(
         market=pytest.MarketID_Enacted,
-        trader=traders[1],
+        trader=pytest.traders[1],
         size=5,
         price=100000,
         status="Filled",
@@ -430,23 +434,23 @@ async def test_CheckFeesAggressiveSell(
     rp_logger.info("Step4. Check MakerFee amt paid into account via stream")
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
-        fromAcct=conftest.walletsPubKeys[traders[1]],
-        toAcct=conftest.walletsPubKeys[traders[1]],
+        fromAcct=pytest.walletsPubKeys[pytest.traders[1]],
+        toAcct=pytest.walletsPubKeys[pytest.traders[1]],
     )
     assert (conftest.txferTypeDict.get("PayMakerFee")["Name"], smkrFee) in txfrList
     rp_logger.info("Step5. Check MakerFee amt received into " "account via stream")
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
-        fromAcct=conftest.walletsPubKeys[traders[0]],
-        toAcct=conftest.walletsPubKeys[traders[0]],
+        fromAcct=pytest.walletsPubKeys[pytest.traders[0]],
+        toAcct=pytest.walletsPubKeys[pytest.traders[0]],
     )
     assert (conftest.txferTypeDict.get("RecMakerFee")["Name"], smkrFee) in txfrList
     rp_logger.info("Step6. Check trade/fees are for the Aggressive Sell order")
     assert FindTradeInEventBus(
         allEvents,
         sOrdId=ord_id,
-        buyer=traders[0],
-        seller=traders[1],
+        buyer=pytest.traders[0],
+        seller=pytest.traders[1],
         price=100000,
         size=5,
         smkrFee=smkrFee,
@@ -525,12 +529,12 @@ async def test_CheckFeesAggressiveBuy(
         size=6,
         price=75000,
         side="Sell",
-        trader=traders[1],
+        trader=pytest.traders[1],
         tforce="GTC",
     )
     ord_id = CheckOrderOnStream(
         market=pytest.MarketID_Enacted,
-        trader=traders[1],
+        trader=pytest.traders[1],
         size=6,
         price=75000,
         status="Active",
@@ -547,30 +551,30 @@ async def test_CheckFeesAggressiveBuy(
         size=6,
         price=75000,
         side="Buy",
-        trader=traders[2],
+        trader=pytest.traders[2],
         tforce="GTC",
     )
     allEvents = EBusGetAllEvents(ebus)
     rp_logger.info("Step3. Check MakerFee amt paid into account via stream")
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
-        fromAcct=conftest.walletsPubKeys[traders[2]],
-        toAcct=conftest.walletsPubKeys[traders[2]],
+        fromAcct=pytest.walletsPubKeys[pytest.traders[2]],
+        toAcct=pytest.walletsPubKeys[pytest.traders[2]],
     )
     assert (conftest.txferTypeDict.get("PayMakerFee")["Name"], bmkrFee) in txfrList
     rp_logger.info("Step4. Check MakerFee amt received into " "account via stream")
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
-        fromAcct=conftest.walletsPubKeys[traders[1]],
-        toAcct=conftest.walletsPubKeys[traders[1]],
+        fromAcct=pytest.walletsPubKeys[pytest.traders[1]],
+        toAcct=pytest.walletsPubKeys[pytest.traders[1]],
     )
     assert (conftest.txferTypeDict.get("RecMakerFee")["Name"], bmkrFee) in txfrList
     rp_logger.info("Step5. Check trade/fees are for the Aggressive Buy order")
     assert FindTradeInEventBus(
         allEvents,
         sOrdId=ord_id,
-        buyer=traders[2],
-        seller=traders[1],
+        buyer=pytest.traders[2],
+        seller=pytest.traders[1],
         price=75000,
         size=6,
         bmkrFee=bmkrFee,
@@ -632,43 +636,43 @@ async def test_MultiCloseOutTradersBuy(
     """
     ruser_4 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_4, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_4] = pubKey
+    pytest.walletsPubKeys[ruser_4] = pubKey
     DepositAsset(
         partyId=ruser_4, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=500000
     )
     ruser_5 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_5, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_5] = pubKey
+    pytest.walletsPubKeys[ruser_5] = pubKey
     DepositAsset(
         partyId=ruser_5, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100
     )
     ruser_x = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_x, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_x] = pubKey
+    pytest.walletsPubKeys[ruser_x] = pubKey
     DepositAsset(
         partyId=ruser_x, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100
     )
     ruser_6 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_6, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_6] = pubKey
+    pytest.walletsPubKeys[ruser_6] = pubKey
     DepositAsset(
         partyId=ruser_6, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
     )
     ruser_y = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_y, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_y] = pubKey
+    pytest.walletsPubKeys[ruser_y] = pubKey
     DepositAsset(
         partyId=ruser_y, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
     )
     ruser_10 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_10, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_10] = pubKey
+    pytest.walletsPubKeys[ruser_10] = pubKey
     DepositAsset(
         partyId=ruser_10, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000000
     )
     ruser_11 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_11, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_11] = pubKey
+    pytest.walletsPubKeys[ruser_11] = pubKey
     DepositAsset(
         partyId=ruser_11, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000000
     )
@@ -908,13 +912,13 @@ def test_PartiallyFilledGTC(
         size=3,
         price=3000,
         side="Buy",
-        trader=traders[0],
+        trader=pytest.traders[0],
         tforce="GTC",
     )
     assert (
         CheckOrderOnStream(
             market=pytest.MarketID_Enacted,
-            trader=traders[0],
+            trader=pytest.traders[0],
             size=3,
             price=3000,
             status="Active",
@@ -930,13 +934,13 @@ def test_PartiallyFilledGTC(
         size=2,
         price=3000,
         side="Sell",
-        trader=traders[1],
+        trader=pytest.traders[1],
         tforce="GTC",
     )
     assert (
         CheckOrderOnStream(
             market=pytest.MarketID_Enacted,
-            trader=traders[0],
+            trader=pytest.traders[0],
             size=3,
             price=3000,
             status="Active",
@@ -970,13 +974,13 @@ def test_ExpiredGTTOrder(
         size=30,
         price=3500,
         side="Sell",
-        trader=traders[2],
+        trader=pytest.traders[2],
         tforce="GTT",
         expireInSecs=5,
     )
     ord_id = CheckOrderOnStream(
         market=pytest.MarketID_Enacted,
-        trader=traders[2],
+        trader=pytest.traders[2],
         size=30,
         price=3500,
         status="Active",
@@ -996,7 +1000,7 @@ def test_ExpiredGTTOrder(
         order,
         id=ord_id,
         marketId=pytest.MarketID_Enacted,
-        partyId=traders[2],
+        partyId=pytest.traders[2],
         size="30",
         price="3500",
         remaining="30",
@@ -1021,7 +1025,7 @@ def test_RejectedGTT_MarginCheckFail(rp_logger, CheckOrderOnStream, Limit_Order_
         size=500000000000,
         price=220000,
         side="Buy",
-        trader=traders[2],
+        trader=pytest.traders[2],
         tforce="GTT",
         expireInSecs=120,
     )
@@ -1029,7 +1033,7 @@ def test_RejectedGTT_MarginCheckFail(rp_logger, CheckOrderOnStream, Limit_Order_
     assert (
         CheckOrderOnStream(
             market=pytest.MarketID_Enacted,
-            trader=traders[2],
+            trader=pytest.traders[2],
             size=500000000000,
             price=220000,
             status="Rejected",
@@ -1047,9 +1051,9 @@ def test_RejectedGTT_MarginCheckFail(rp_logger, CheckOrderOnStream, Limit_Order_
 @pytest.mark.parametrize(
     "order_param",
     (
-        [2, 150, "Buy", traders[0], "IOC"],
-        [6, 170, "Buy", traders[1], "GTC"],
-        [2, 160, "Buy", traders[2], "FOK"],
+        [2, 150, "Buy", 0, "IOC"],
+        [6, 170, "Buy", 1, "GTC"],
+        [2, 160, "Buy", 2, "FOK"],
     ),
     indirect=True,
 )
@@ -1073,13 +1077,13 @@ def test_GetOrderByMarketAndId(
         size=order_param[0],
         price=order_param[1],
         side=order_param[2],
-        trader=order_param[3],
+        trader=pytest.traders[order_param[3]],
         tforce=order_param[4],
     )
     rp_logger.info("Step2. Check Order received on stream")
     ord_id = CheckOrderOnStream(
         market=pytest.MarketID_Enacted,
-        trader=order_param[3],
+        trader=pytest.traders[order_param[3]],
         size=order_param[0],
         price=order_param[1],
         ordRef=ord_ref,
@@ -1119,9 +1123,9 @@ def test_OrdersByMarket(
 @pytest.mark.parametrize(
     "order_param",
     (
-        [2, 120, "Buy", traders[0], "IOC"],
-        [6, 130, "Buy", traders[1], "GTC"],
-        [2, 140, "Buy", traders[2], "FOK"],
+        [2, 120, "Buy", 0, "IOC"],
+        [6, 130, "Buy", 1, "GTC"],
+        [2, 140, "Buy", 2, "FOK"],
     ),
     indirect=True,
 )
@@ -1142,11 +1146,11 @@ def test_OrdersByPartyId(
         size=order_param[0],
         price=order_param[1],
         side=order_param[2],
-        trader=order_param[3],
+        trader=pytest.traders[order_param[3]],
         tforce=order_param[4],
     )
     rp_logger.info("Step2. Retrieve the order by party")
-    request = trd.OrdersByPartyRequest(party_id=conftest.walletsPubKeys[order_param[3]])
+    request = trd.OrdersByPartyRequest(party_id=pytest.walletsPubKeys[pytest.traders[order_param[3]]])
     response = grpc_stub_trd_data.OrdersByParty(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     rp_logger.info("Step3. Check data structure of the orders")
@@ -1167,14 +1171,14 @@ def test_StoppedFOK_NonMatch(rp_logger, Market_Order_Submit, CheckOrderOnStream)
         market=pytest.MarketID_Enacted,
         size=50,
         side="Buy",
-        trader=traders[0],
+        trader=pytest.traders[0],
         tforce="FOK",
     )
     rp_logger.info("Step2. Order doesn't Fills and it's Stopped")
     assert (
         CheckOrderOnStream(
             market=pytest.MarketID_Enacted,
-            trader=traders[0],
+            trader=pytest.traders[0],
             ordRef=ord_ref,
             size=50,
             status="Stopped",
@@ -1206,7 +1210,7 @@ def test_StoppedFOK_MatchPartially(
         size=15,
         price=11,
         side="Buy",
-        trader=traders[2],
+        trader=pytest.traders[2],
         tforce="GTC",
     )
     rp_logger.info("Step2. Submit Market Sell FOK order")
@@ -1214,14 +1218,14 @@ def test_StoppedFOK_MatchPartially(
         market=pytest.MarketID_Enacted,
         size=800,
         side="Sell",
-        trader=traders[1],
+        trader=pytest.traders[1],
         tforce="FOK",
     )
     rp_logger.info("Step3. Check Market Sell FOK order is Stopped")
     assert (
         CheckOrderOnStream(
             market=pytest.MarketID_Enacted,
-            trader=traders[1],
+            trader=pytest.traders[1],
             ordRef=ord_ref,
             size=800,
             status="Stopped",
@@ -1254,13 +1258,13 @@ def test_FilledIOCOrder(
         size=1,
         price=3000,
         side="Sell",
-        trader=traders[2],
+        trader=pytest.traders[2],
         tforce="IOC",
     )
     rp_logger.info("Step2. Check IOC order is Filled")
     ordId = CheckOrderOnStream(
         market=pytest.MarketID_Enacted,
-        trader=traders[2],
+        trader=pytest.traders[2],
         status="Filled",
         tforce="IOC",
         ordtype="Limit",
@@ -1273,8 +1277,8 @@ def test_FilledIOCOrder(
         CheckTradeByOrderId(
             direction="sell",
             orderId=ordId,
-            buyer=traders[0],
-            seller=traders[2],
+            buyer=pytest.traders[0],
+            seller=pytest.traders[2],
             price="50000",
             size="1",
         )
@@ -1301,12 +1305,12 @@ def test_CancelGTCOrder(
         size=19,
         price=25,
         side="Buy",
-        trader=traders[0],
+        trader=pytest.traders[0],
         tforce="GTC",
     )
     ordId = CheckOrderOnStream(
         market=pytest.MarketID_Enacted,
-        trader=traders[0],
+        trader=pytest.traders[0],
         size=19,
         price=25,
         status="Active",
@@ -1316,11 +1320,11 @@ def test_CancelGTCOrder(
     )
     assert isinstance(ordId, str)
     rp_logger.info("Step2. Cancel GTC order")
-    Cancel_Order(market=pytest.MarketID_Enacted, trader=traders[0], orderId=ordId)
+    Cancel_Order(market=pytest.MarketID_Enacted, trader=pytest.traders[0], orderId=ordId)
     rp_logger.info("Step3. Check status = Cancelled for the GTC order")
     CheckOrderOnStream(
         market=pytest.MarketID_Enacted,
-        trader=traders[0],
+        trader=pytest.traders[0],
         size=19,
         price=25,
         status="Cancelled",
@@ -1340,11 +1344,11 @@ def test_CancelGTCOrder(
 #     rp_logger.info("Step1. Submit GTT order")
 #     ord_ref_1 = Limit_Order_Submit(market=pytest.MarketID_Enacted, size=10,
 #                                    price=400, side='Sell',
-#                                    trader=traders[2],
+#                                    trader=pytest.traders[2],
 #                                    tforce='GTT',
 #                                    expireInSecs=120)
 #     ordId = CheckOrderOnStream(market=pytest.MarketID_Enacted,
-#                                trader=traders[2],
+#                                trader=pytest.traders[2],
 #                                size=10,
 #                                price=400, status='Active',
 #                                ordRef=ord_ref_1,
@@ -1354,10 +1358,10 @@ def test_CancelGTCOrder(
 #     time.sleep(2)
 #     rp_logger.info("Step2. Cancel GTT order")
 #     Cancel_Order(market=pytest.MarketID_Enacted,
-#                  trader=traders[2], orderId=ordId)
+#                  trader=pytest.traders[2], orderId=ordId)
 #     rp_logger.info("Step3. Check status = Cancelled for the GTT order")
 #     assert CheckOrderOnStream(market=pytest.MarketID_Enacted,
-#                               trader=traders[2],
+#                               trader=pytest.traders[2],
 #                               size=10,
 #                               price=400, status='Cancelled',
 #                               ordRef=ord_ref_1,
@@ -1380,14 +1384,14 @@ def test_WashGTTOrder(
         size=5,
         price=10000,
         side="Buy",
-        trader=traders[0],
+        trader=pytest.traders[0],
         tforce="GTT",
         expireInSecs=120,
     )
     assert (
         CheckOrderOnStream(
             market=pytest.MarketID_Enacted,
-            trader=traders[0],
+            trader=pytest.traders[0],
             size=5,
             price=10000,
             status="Active",
@@ -1403,7 +1407,7 @@ def test_WashGTTOrder(
         size=5,
         price=10000,
         side="Sell",
-        trader=traders[0],
+        trader=pytest.traders[0],
         tforce="GTT",
         expireInSecs=120,
     )
@@ -1411,7 +1415,7 @@ def test_WashGTTOrder(
     assert (
         CheckOrderOnStream(
             market=pytest.MarketID_Enacted,
-            trader=traders[0],
+            trader=pytest.traders[0],
             size=5,
             price=10000,
             status="Stopped",
@@ -1428,7 +1432,7 @@ def test_WashGTTOrder(
     Verify_Order(
         order,
         marketId=pytest.MarketID_Enacted,
-        partyId=traders[0],
+        partyId=pytest.traders[0],
         size="5",
         price="10000",
         remaining="5",
@@ -1460,12 +1464,12 @@ def test_AmendSizeIncreaseGTCOrder(
         size=21,
         price=22,
         side="Buy",
-        trader=traders[0],
+        trader=pytest.traders[0],
         tforce="GTC",
     )
     ord_id = CheckOrderOnStream(
         market=pytest.MarketID_Enacted,
-        trader=traders[0],
+        trader=pytest.traders[0],
         size=21,
         price=22,
         status="Active",
@@ -1475,12 +1479,12 @@ def test_AmendSizeIncreaseGTCOrder(
     )
     rp_logger.info("Step2. Trader amends the order by increasing" "the order size by 5")
     Amend_Order(
-        market=pytest.MarketID_Enacted, trader=traders[0], orderId=ord_id, sizeDelta=5
+        market=pytest.MarketID_Enacted, trader=pytest.traders[0], orderId=ord_id, sizeDelta=5
     )
     assert (
         CheckOrderOnStream(
             market=pytest.MarketID_Enacted,
-            trader=traders[0],
+            trader=pytest.traders[0],
             size=26,
             price=22,
             status="Active",
@@ -1497,7 +1501,7 @@ def test_AmendSizeIncreaseGTCOrder(
         order,
         id=ord_id,
         marketId=pytest.MarketID_Enacted,
-        partyId=traders[0],
+        partyId=pytest.traders[0],
         size="26",
         price="22",
         remaining="26",
@@ -1553,12 +1557,12 @@ async def test_OpenAuction_Trade(
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=32)
     rp_logger.info("Step3. Get markPrice")
     oref = Limit_Order_Submit(
-        market=marketId, size=5, price=9000, side="Buy", trader=traders[0], tforce="GFA"
+        market=marketId, size=5, price=9000, side="Buy", trader=pytest.traders[0], tforce="GFA"
     )
     assert (
         CheckOrderOnStream(
             market=marketId,
-            trader=traders[0],
+            trader=pytest.traders[0],
             size=5,
             price=9000,
             status="Active",
@@ -1573,16 +1577,16 @@ async def test_OpenAuction_Trade(
         size=5,
         side="Sell",
         price=9000,
-        trader=traders[1],
+        trader=pytest.traders[1],
         tforce="GFA",
     )
 
     oref = Limit_Order_Submit(
-        market=marketId, size=4, price=8000, side="Buy", trader=traders[0], tforce="GFA"
+        market=marketId, size=4, price=8000, side="Buy", trader=pytest.traders[0], tforce="GFA"
     )
     ord_id_1 = CheckOrderOnStream(
         market=marketId,
-        trader=traders[0],
+        trader=pytest.traders[0],
         size=4,
         price=8000,
         status="Active",
@@ -1595,12 +1599,12 @@ async def test_OpenAuction_Trade(
         size=4,
         side="Sell",
         price=8000,
-        trader=traders[1],
+        trader=pytest.traders[1],
         tforce="GFA",
     )
     ord_id_2 = CheckOrderOnStream(
         market=marketId,
-        trader=traders[1],
+        trader=pytest.traders[1],
         size=4,
         price=8000,
         status="Active",
@@ -1613,7 +1617,7 @@ async def test_OpenAuction_Trade(
         size=4,
         price=3000,
         side="Buy",
-        trader=traders[2],
+        trader=pytest.traders[2],
         tforce="GFA",
     )
 
@@ -1622,12 +1626,12 @@ async def test_OpenAuction_Trade(
         size=3,
         price=3000,
         side="Sell",
-        trader=traders[1],
+        trader=pytest.traders[1],
         tforce="GFA",
     )
     ord_id_3 = CheckOrderOnStream(
         market=marketId,
-        trader=traders[1],
+        trader=pytest.traders[1],
         size=3,
         price=3000,
         status="Active",
@@ -1640,7 +1644,7 @@ async def test_OpenAuction_Trade(
         size=10,
         price=1950,
         side="Buy",
-        trader=traders[0],
+        trader=pytest.traders[0],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -1648,31 +1652,31 @@ async def test_OpenAuction_Trade(
         size=20,
         price=15900,
         side="Sell",
-        trader=traders[1],
+        trader=pytest.traders[1],
         tforce="GTC",
     )
     allEvents = EBusGetAllEvents(ebus)
     assert FindTradeInEventBus(
         allEvents,
         sOrdId=ord_id_3,
-        buyer=traders[0],
-        seller=traders[1],
+        buyer=pytest.traders[0],
+        seller=pytest.traders[1],
         price=8000,
         size=3,
     )
     assert FindTradeInEventBus(
         allEvents,
         sOrdId=ord_id_2,
-        buyer=traders[0],
-        seller=traders[1],
+        buyer=pytest.traders[0],
+        seller=pytest.traders[1],
         price=8000,
         size=2,
     )
     assert FindTradeInEventBus(
         allEvents,
         bOrdId=ord_id_1,
-        buyer=traders[0],
-        seller=traders[1],
+        buyer=pytest.traders[0],
+        seller=pytest.traders[1],
         price=8000,
         size=2,
     )
@@ -1707,14 +1711,14 @@ def test_SubmitGFNGTTOrder(
         size=5,
         price=12500,
         side="Buy",
-        trader=traders[0],
+        trader=pytest.traders[0],
         tforce="GFN",
     )
     rp_logger.info("Step2. Check order received on stream")
     assert (
         CheckOrderOnStream(
             market=pytest.MarketID_Enacted,
-            trader=traders[0],
+            trader=pytest.traders[0],
             size=5,
             price=12500,
             status="Active",
@@ -1730,7 +1734,7 @@ def test_SubmitGFNGTTOrder(
         size=10,
         price=13000,
         side="Sell",
-        trader=traders[1],
+        trader=pytest.traders[1],
         tforce="GTT",
         expireInSecs=150,
     )
@@ -1738,7 +1742,7 @@ def test_SubmitGFNGTTOrder(
     assert (
         CheckOrderOnStream(
             market=pytest.MarketID_Enacted,
-            trader=traders[1],
+            trader=pytest.traders[1],
             size=10,
             price=13000,
             status="Active",
@@ -1755,9 +1759,9 @@ def test_SubmitGFNGTTOrder(
 @pytest.mark.parametrize(
     "order_param",
     (
-        [2, "Buy", traders[0], "GTC", "midPrice", -5, "midPrice"],
-        [6, "Buy", traders[1], "GTC", "bestBidPrice", -2, "bestStaticBidPrice"],
-        [2, "Sell", traders[2], "GTT", "bestOfferPrice", 3, "bestStaticOfferPrice"],
+        [2, "Buy", 0, "GTC", "midPrice", -5, "midPrice"],
+        [6, "Buy", 1, "GTC", "bestBidPrice", -2, "bestStaticBidPrice"],
+        [2, "Sell", 2, "GTT", "bestOfferPrice", 3, "bestStaticOfferPrice"],
     ),
     indirect=True,
 )
@@ -1778,7 +1782,7 @@ def test_SubmitPeggedOrders(
         market=pytest.MarketID_Enacted,
         size=order_param[0],
         side=order_param[1],
-        trader=order_param[2],
+        trader=pytest.traders[order_param[2]],
         tforce=order_param[3],
         pegRef=order_param[4],
         pegOffset=order_param[5],
@@ -1788,7 +1792,7 @@ def test_SubmitPeggedOrders(
     assert (
         CheckOrderOnStream(
             market=pytest.MarketID_Enacted,
-            trader=order_param[2],
+            trader=pytest.traders[order_param[2]],
             size=order_param[0],
             price=expectedPrice,
             status="Active",
@@ -1830,7 +1834,7 @@ async def test_LiqProviderSubmission(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
@@ -1936,7 +1940,7 @@ def test_BulkCancelActivePeggedForTrader(
                 size=20,
                 price=1000 + order_param[4],
                 side=order_param[1],
-                trader=traders[1],
+                trader=pytest.traders[1],
                 tforce="GTC",
             )
         Limit_Order_Submit(
@@ -1944,7 +1948,7 @@ def test_BulkCancelActivePeggedForTrader(
             size=20,
             price=1000 - order_param[4],
             side="Sell",
-            trader=traders[2],
+            trader=pytest.traders[2],
             tforce="GTC",
         )
         time.sleep(2)

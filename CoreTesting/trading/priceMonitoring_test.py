@@ -217,19 +217,19 @@ async def test_TriggerBreachNonPersistentOrder(
     assert len(a) > 0
     assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 100291) is True
     txfrList = GetTxfrBalListFromEBus(
-        allevts, fromAcct=conftest.walletsPubKeys[traders[0]]
+        allevts, fromAcct=pytest.walletsPubKeys[traders[0]]
     )
     assert (conftest.txferTypeDict.get("InfraPayFee")["Name"], 51) in txfrList
     txfrList = GetTxfrBalListFromEBus(
-        allevts, fromAcct=conftest.walletsPubKeys[traders[1]]
+        allevts, fromAcct=pytest.walletsPubKeys[traders[1]]
     )
     assert (conftest.txferTypeDict.get("InfraPayFee")["Name"], 51) in txfrList
     txfrList = GetTxfrBalListFromEBus(
-        allevts, fromAcct=conftest.walletsPubKeys[traders[0]]
+        allevts, fromAcct=pytest.walletsPubKeys[traders[0]]
     )
     assert (conftest.txferTypeDict.get("LiqPayFee")["Name"], 15044) in txfrList
     txfrList = GetTxfrBalListFromEBus(
-        allevts, fromAcct=conftest.walletsPubKeys[traders[1]]
+        allevts, fromAcct=pytest.walletsPubKeys[traders[1]]
     )
     assert (conftest.txferTypeDict.get("LiqPayFee")["Name"], 15044) in txfrList
 
@@ -666,7 +666,7 @@ async def test_TriggerCloseOut(
     # 100000
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=800000
     )
@@ -830,7 +830,7 @@ async def test_TriggerCloseOut(
     allevts = EBusGetAllEvents(ebus_auct)
     # print(allevts)
     time.sleep(3)
-    txfrList = GetTxfrBalListFromEBus(allevts, fromAcct=conftest.walletsPubKeys[ruser])
+    txfrList = GetTxfrBalListFromEBus(allevts, fromAcct=pytest.walletsPubKeys[ruser])
 
     assert (conftest.txferTypeDict.get("LiqPayFee")["Name"], 795000) in txfrList
     assert (conftest.txferTypeDict.get("InfraPayFee")["Name"], 2650) in txfrList

@@ -158,9 +158,9 @@ def CheckTradeByOrderId(grpc_stub_trd_data):
             elif direction.lower() == "buy":
                 assert jsons["trades"][0]["buyOrder"] == orderId
         if buyer:
-            assert jsons["trades"][0]["buyer"] == conftest.walletsPubKeys[buyer]
+            assert jsons["trades"][0]["buyer"] == pytest.walletsPubKeys[buyer]
         if seller:
-            assert jsons["trades"][0]["seller"] == conftest.walletsPubKeys[seller]
+            assert jsons["trades"][0]["seller"] == pytest.walletsPubKeys[seller]
         if price:
             assert jsons["trades"][0]["price"] == str(price)
         if size:
@@ -187,9 +187,9 @@ def TradeStreamCheck():
     ):
         # print(trade)
         if buyer:
-            assert conftest.walletsPubKeys[buyer] == trade.buyer
+            assert pytest.walletsPubKeys[buyer] == trade.buyer
         if seller:
-            assert conftest.walletsPubKeys[seller] == trade.seller
+            assert pytest.walletsPubKeys[seller] == trade.seller
         if price:
             assert str(price) == trade.price
         if size:
@@ -300,9 +300,9 @@ def CheckFeesForTrade(grpc_stub_trd_data):
             elif direction.lower() == "buy":
                 assert jsons["trades"][0]["buy_order"] == orderId
         if buyer:
-            assert jsons["trades"][0]["buyer"] == conftest.walletsPubKeys[buyer]
+            assert jsons["trades"][0]["buyer"] == pytest.walletsPubKeys[buyer]
         if seller:
-            assert jsons["trades"][0]["seller"] == conftest.walletsPubKeys[seller]
+            assert jsons["trades"][0]["seller"] == pytest.walletsPubKeys[seller]
         if price:
             assert jsons["trades"][0]["price"] == str(price)
         if size:
@@ -325,13 +325,13 @@ def AssertLastTrade(grpc_stub_trd_data):
         if price:
             assert jsons["trade"]["price"] == str(price)
         if buyer:
-            if buyer in conftest.walletsPubKeys:
-                assert jsons["trade"]["buyer"] == conftest.walletsPubKeys[buyer]
+            if buyer in pytest.walletsPubKeys:
+                assert jsons["trade"]["buyer"] == pytest.walletsPubKeys[buyer]
             else:
                 assert jsons["trade"]["buyer"] == buyer
         if seller:
-            if seller in conftest.walletsPubKeys:
-                assert jsons["trade"]["seller"] == conftest.walletsPubKeys[seller]
+            if seller in pytest.walletsPubKeys:
+                assert jsons["trade"]["seller"] == pytest.walletsPubKeys[seller]
             else:
                 assert jsons["trade"]["seller"] == seller
         if size:
@@ -343,7 +343,7 @@ def AssertLastTrade(grpc_stub_trd_data):
 @pytest.fixture(scope="module")
 def CheckTradesForParty(grpc_stub_trd_data):
     def _CheckNetworkTradesForParty(partyId, direction, nettradeType):
-        request = trd.TradesByPartyRequest(party_id=conftest.walletsPubKeys[partyId])
+        request = trd.TradesByPartyRequest(party_id=pytest.walletsPubKeys[partyId])
         response = grpc_stub_trd_data.TradesByParty(request)
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         # print(jsons)
@@ -369,7 +369,7 @@ def CheckPositionsForParty(grpc_stub_trd_data):
         realisedPNL=None,
         averageEntryPrice=None,
     ):
-        request = trd.PositionsByPartyRequest(party_id=conftest.walletsPubKeys[trader])
+        request = trd.PositionsByPartyRequest(party_id=pytest.walletsPubKeys[trader])
         response = grpc_stub_trd_data.PositionsByParty(request)
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         # print(jsons)
@@ -394,7 +394,7 @@ def CheckPositionsForParty(grpc_stub_trd_data):
 @pytest.fixture(scope="module")
 def GetPartyPosition(grpc_stub_trd_data):
     def _GetPartyPosition(trader, posFld):
-        request = trd.PositionsByPartyRequest(party_id=conftest.walletsPubKeys[trader])
+        request = trd.PositionsByPartyRequest(party_id=pytest.walletsPubKeys[trader])
         response = grpc_stub_trd_data.PositionsByParty(request)
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         # print(jsons)
@@ -406,7 +406,7 @@ def GetPartyPosition(grpc_stub_trd_data):
                     posFld, jsons["positions"][0]
                 )
         else:
-            assert False, "{} has no positions".format(conftest.walletsPubKeys[trader])
+            assert False, "{} has no positions".format(pytest.walletsPubKeys[trader])
 
     return _GetPartyPosition
 
@@ -414,7 +414,7 @@ def GetPartyPosition(grpc_stub_trd_data):
 @pytest.fixture(scope="module")
 def CheckNetworkOrder(grpc_stub_trd, grpc_stub_trd_data):
     def _CheckNetworkOrder(partyId=None, side=None):
-        request = trd.OrdersByPartyRequest(party_id=conftest.walletsPubKeys[partyId])
+        request = trd.OrdersByPartyRequest(party_id=pytest.walletsPubKeys[partyId])
         response = grpc_stub_trd_data.OrdersByParty(request)
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         net_ords_cnt = 0
@@ -538,7 +538,7 @@ def AssertPositions(grpc_stub_trd_data):
             if unrealisedPnL:
                 assert pos.position.unrealised_pnl == int(unrealisedPnL)
             if partyId:
-                assert pos.position.party_id == conftest.walletsPubKeys[partyId]
+                assert pos.position.party_id == pytest.walletsPubKeys[partyId]
             return True
         return None
 
@@ -840,9 +840,9 @@ def GetLiqProvOrders(grpc_stub_trd_data):
         start = time.time()
         while time.time() - start < conftest.max_wait:
             try:
-                if partyId in conftest.walletsPubKeys:
+                if partyId in pytest.walletsPubKeys:
                     request = trd.LiquidityProvisionsRequest(
-                        market=marketId, party=conftest.walletsPubKeys[partyId]
+                        market=marketId, party=pytest.walletsPubKeys[partyId]
                     )
                 else:
                     assert False, "party not found in the list"
@@ -868,7 +868,7 @@ def GetLiqProvOrders(grpc_stub_trd_data):
             except Exception as e:
                 raise e
             time.sleep(2)
-        pubKey = conftest.walletsPubKeys[partyId]
+        pubKey = pytest.walletsPubKeys[partyId]
         assert False, f"No Liq. Prov for: {pubKey} on market: {marketId}"
 
     return _GetLiqProvOrders
@@ -1301,7 +1301,7 @@ def FindTradeInEventBus(TradeStreamCheck):
         for i in range(0, len(tradesList)):
             if bOrdId:
                 if tradesList[i].trade.buy_order == bOrdId:
-                    if conftest.walletsPubKeys[seller] == tradesList[i].trade.seller:
+                    if pytest.walletsPubKeys[seller] == tradesList[i].trade.seller:
                         if TradeStreamCheck(
                             tradesList[i].trade,
                             buyer,
@@ -1318,7 +1318,7 @@ def FindTradeInEventBus(TradeStreamCheck):
                             return True
             elif sOrdId:
                 if tradesList[i].trade.sell_order == sOrdId:
-                    if conftest.walletsPubKeys[buyer] == tradesList[i].trade.buyer:
+                    if pytest.walletsPubKeys[buyer] == tradesList[i].trade.buyer:
                         if TradeStreamCheck(
                             tradesList[i].trade,
                             buyer,

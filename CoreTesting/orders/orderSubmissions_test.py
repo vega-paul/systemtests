@@ -51,7 +51,7 @@ async def createWallets_topUpAccounts(
     DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=90000000)
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
@@ -121,7 +121,7 @@ async def test_WithdrawAllUnParkPegged(
         _executor,
         conftest.acc_sub,
         "!",
-        conftest.walletsPubKeys[ruser],
+        pytest.walletsPubKeys[ruser],
         pytest.AssetID_Enacted,
         "General",
         grpc_stub_trd_data,
@@ -1683,7 +1683,7 @@ async def test_WithdrawAllFilledGTTOrder(
         _executor,
         conftest.acc_sub,
         "!",
-        conftest.walletsPubKeys[ruser],
+        pytest.walletsPubKeys[ruser],
         pytest.AssetID_Enacted,
         "General",
         grpc_stub_trd_data,
@@ -1768,7 +1768,7 @@ async def test_WithdrawAllRejectGTCOrder(
         _executor,
         conftest.acc_sub,
         "!",
-        conftest.walletsPubKeys[ruser],
+        pytest.walletsPubKeys[ruser],
         pytest.AssetID_Enacted,
         "General",
         grpc_stub_trd_data,
@@ -1939,7 +1939,7 @@ async def test_StopLimitOrderOnCloseout(
         _executor,
         conftest.acc_sub,
         "!",
-        conftest.walletsPubKeys[ruser],
+        pytest.walletsPubKeys[ruser],
         pytest.AssetID_Enacted,
         "General",
         grpc_stub_trd_data,
@@ -2900,7 +2900,7 @@ async def test_StopActivePeggedOnCloseOut(
             trader=ruser, accType="General", asset=pytest.AssetID_Enacted
         )
     )
-    print(conftest.walletsPubKeys[ruser])
+    print(pytest.walletsPubKeys[ruser])
     if bal > 0:
         WithdrawAsset(trader=ruser, assetId=pytest.AssetID_Enacted, amount=int(bal))
         accbal = int(GetPartyAccountBal(ruser, "General", pytest.AssetID_Enacted))
@@ -3161,7 +3161,7 @@ async def test_WithdrawAllCloseOutPeggedOrders(
     print("ruser_4")
     pubKey = wallet_create_auth(ruser_4, conftest.good_pass)
     print(pubKey)
-    conftest.walletsPubKeys[ruser_4] = pubKey
+    pytest.walletsPubKeys[ruser_4] = pubKey
     DepositAsset(
         partyId=ruser_4, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=500000
     )
@@ -3169,25 +3169,25 @@ async def test_WithdrawAllCloseOutPeggedOrders(
     print("ruser_5")
     pubKey = wallet_create_auth(ruser_5, conftest.good_pass)
     print(pubKey)
-    conftest.walletsPubKeys[ruser_5] = pubKey
+    pytest.walletsPubKeys[ruser_5] = pubKey
     DepositAsset(
         partyId=ruser_5, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000
     )
     ruser_x = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_x, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_x] = pubKey
+    pytest.walletsPubKeys[ruser_x] = pubKey
     DepositAsset(
         partyId=ruser_x, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000
     )
     ruser_6 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_6, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_6] = pubKey
+    pytest.walletsPubKeys[ruser_6] = pubKey
     DepositAsset(
         partyId=ruser_6, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
     )
     ruser_y = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_y, conftest.good_pass)
-    conftest.walletsPubKeys[ruser_y] = pubKey
+    pytest.walletsPubKeys[ruser_y] = pubKey
     DepositAsset(
         partyId=ruser_y, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
     )
@@ -3195,7 +3195,7 @@ async def test_WithdrawAllCloseOutPeggedOrders(
     pubKey = wallet_create_auth(ruser_10, conftest.good_pass)
     print("ruser_10")
     print(pubKey)
-    conftest.walletsPubKeys[ruser_10] = pubKey
+    pytest.walletsPubKeys[ruser_10] = pubKey
     DepositAsset(
         partyId=ruser_10, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000000
     )
@@ -3203,7 +3203,7 @@ async def test_WithdrawAllCloseOutPeggedOrders(
     pubKey = wallet_create_auth(ruser_11, conftest.good_pass)
     print("ruser_11")
     print(pubKey)
-    conftest.walletsPubKeys[ruser_11] = pubKey
+    pytest.walletsPubKeys[ruser_11] = pubKey
     DepositAsset(
         partyId=ruser_11, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000000
     )
@@ -3320,7 +3320,7 @@ async def test_WithdrawAllCloseOutPeggedOrders(
         )
         == 1
     ), "Network good closeout trade" " for Seller: {}".format(
-        conftest.walletsPubKeys[ruser_10]
+        pytest.walletsPubKeys[ruser_10]
     )
     assert (
         CheckTradesForParty(
@@ -3328,7 +3328,7 @@ async def test_WithdrawAllCloseOutPeggedOrders(
         )
         == 1
     ), "Network bad closeout trade" " for Buyer: {}".format(
-        conftest.walletsPubKeys[ruser_10]
+        pytest.walletsPubKeys[ruser_10]
     )
     assert CheckNetworkOrder(partyId=ruser_5, side="Sell") == 1
     assert (

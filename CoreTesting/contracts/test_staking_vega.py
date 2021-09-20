@@ -7,6 +7,10 @@ from proto.vega import events as events
 from web3 import Web3, HTTPProvider
 from pytest_bdd import given, when, then, scenario, scenarios
 from CoreTesting import conftest, exceptionHandler
+import logging
+
+LOGGER = logging.getLogger(__name__)
+
 
 scenarios("../features/contracts.feature")
 
@@ -49,7 +53,7 @@ def test_create_instances(fix_web3_instance, context):
 def test_prepare_users_wallets(wallet_create_auth, context):
     r_user = conftest.stringRand(10)
     wallet_public_key = wallet_create_auth(r_user, conftest.good_pass)
-    conftest.walletsPubKeys[r_user] = wallet_public_key
+    pytest.walletsPubKeys[r_user] = wallet_public_key
     context['wallet_public_key'] = wallet_public_key
     context['trader'] = r_user
     return
@@ -429,15 +433,16 @@ def test_get_delegate_evens(EBusGetAllEvents, event_stream, ContractEventStreamC
         'type': str(events.events.StakeLinking.TYPE_LINK)
     }
     found, match_event = ContractEventStreamCheck(Evts, 'stake_linking', finalised_event)
-    assert found, "unable to match withdrawal STATUS_PENDING event"
+    assert found, "unable to match withdrawal STATUS_ACCEPTED event"
     return
 
 @then("we confirm the stake for the target node contains the correct total stake")
 def test_confirm_node_balances_after_delegation(get_node_details):
     node_details = get_node_details(node=0)
-    stakedByOperator = node_details['stakedByOperator']
-    stakedByDelegator = node_details['stakedByDelegates']
-    stakedTotal = node_details['stakedTotal']
+    stakedByOperator = int(node_details['stakedByOperator'])
+    stakedByDelegator = int(node_details['stakedByDelegates'])
+    stakedTotal = int(node_details['stakedTotal'])
+    assert stakedByOperator>0
     return
 
 
@@ -447,5 +452,11 @@ def test_confirm_party_balances_after_delegation():
 
 
 @then("we submit a undelegate command to a party and node in the network")
-def test_undelegate_stake():
+def test_undelegate_stake(undelegate_Submission, context):
+    node_details = context['node_stake']
+    resp = undelegate_Submission(node_details.get('id'), context['trader'], str(context["staked_amount"]).encode('utf-8'))
+    if "errors" in resp:
+        return False
+    return
+
     return

@@ -162,7 +162,7 @@ async def test_UpdateNetParam_InfraFee(
         _executor,
         conftest.trades_subscribe_req,
         pytest.MrktID_Enacted,
-        conftest.walletsPubKeys[pytest.stake_holders[0]],
+        pytest.walletsPubKeys[pytest.stake_holders[0]],
         grpc_stub_trd_data,
     )
     Limit_Order_Submit(

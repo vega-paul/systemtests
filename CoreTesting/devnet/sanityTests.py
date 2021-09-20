@@ -64,7 +64,7 @@ async def createWallets_topUpAccounts(
 ):
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        conftest.walletsPubKeys[trader] = pubKey
+        pytest.walletsPubKeys[trader] = pubKey
         # DepositAsset(partyId=trader,
         #              pubKey=pubKey,
         #              assetId='VOTE',
@@ -107,7 +107,7 @@ def test_NewMarketProposal(
     assetId = GetERC20AssetId("tBTC")
     ref = conftest.stringRand(15)
     pubKey = wallet_create_auth("tamlyn1", "123")
-    conftest.walletsPubKeys[ref] = pubKey
+    pytest.walletsPubKeys[ref] = pubKey
 
     prepare_submit_new_market_proposal(ref, pubKey, assetId, cmtAmnt, fee, sells, buys)
     time.sleep(3)
@@ -476,13 +476,13 @@ def test_PeggedSubmit(grpc_stub_trd_data, Limit_Order_Submit, Pegged_Order_Submi
     #         MessageToJson(response, including_default_value_fields=True))
     #     print(jsons)
     # testnet
-    # conftest.walletsPubKeys['0xBEcA1fe6e5be313BA72551f6f1F4715061a672A9'] = \
+    # pytest.walletsPubKeys['0xBEcA1fe6e5be313BA72551f6f1F4715061a672A9'] = \
     # '71f48f85ad44fa088842565636d35b632dceac85db7c0d0c4f77b761210003ab'
     # stagnet
     # 1F0BB6EB5703B099
     # djordje
     # d9ede99f10f21cf4b438391c8410aedd034839fd040bba049da6e74ef5d33acf
-    conftest.walletsPubKeys[
+    pytest.walletsPubKeys[
         "djordje"
     ] = "d9ede99f10f21cf4b438391c8410aedd034839fd040bba049da6e74ef5d33acf"
     for i in range(25):
@@ -525,7 +525,7 @@ def test_PeggedSubmit(grpc_stub_trd_data, Limit_Order_Submit, Pegged_Order_Submi
 #     pprops = await asyncio.get_event_loop(). \
 #         run_in_executor(_executor,
 #                         party_proposals_sub,
-#                         conftest.walletsPubKeys['test_trader_1'],
+#                         pytest.walletsPubKeys['test_trader_1'],
 #                         grpc_stub_trd_data)
 #
 #     NewMarket_Proposal_Chain_Submission(
@@ -601,7 +601,7 @@ def test_PeggedSubmit(grpc_stub_trd_data, Limit_Order_Submit, Pegged_Order_Submi
 #     pprops = await asyncio.get_event_loop(). \
 #         run_in_executor(_executor,
 #                         party_proposals_sub,
-#                         conftest.walletsPubKeys['test_trader_1'],
+#                         pytest.walletsPubKeys['test_trader_1'],
 #                         grpc_stub_trd_data)
 #
 #     NewBuiltInAsset_Proposal_Chain_Submission(
@@ -625,7 +625,7 @@ def test_PeggedSubmit(grpc_stub_trd_data, Limit_Order_Submit, Pegged_Order_Submi
 #     vstrm = await asyncio.get_event_loop() \
 #         .run_in_executor(_executor,
 #                          party_votes_sub,
-#                          conftest.walletsPubKeys['test_trader_2'],
+#                          pytest.walletsPubKeys['test_trader_2'],
 #                          grpc_stub_trd_data)
 #
 #     assert SubmitVoteForProposal(None,

@@ -91,11 +91,11 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=1000000)
     LOGGER.info('Deposit Asset balance for staked wallets')
     DepositAsset(
-        partyId=pytest.stake_holders[0], pubKey=conftest.walletsPubKeys[pytest.stake_holders[0]],
+        partyId=pytest.stake_holders[0], pubKey=pytest.walletsPubKeys[pytest.stake_holders[0]],
         assetId=pytest.AssetID_Enacted, amount=90000000
     )
     DepositAsset(
-        partyId=pytest.stake_holders[1], pubKey=conftest.walletsPubKeys[pytest.stake_holders[1]],
+        partyId=pytest.stake_holders[1], pubKey=pytest.walletsPubKeys[pytest.stake_holders[1]],
         assetId=pytest.AssetID_Enacted, amount=90000000
     )
 
@@ -158,7 +158,7 @@ def test_NewAssetProposalNoGovTokens(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
 
     ref = conftest.stringRand(15)
     NewBuiltInAsset_Proposal_Chain_Submission(
@@ -182,7 +182,7 @@ def test_Deposit_BuiltIn_Asset(rp_logger, wallet_create_auth, DepositAsset):
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     rp_logger.info("Step1. Deposit 200 for the Enacted Asset - GTK")
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=200
@@ -207,7 +207,7 @@ def test_Deposit_BuiltIn_AmtGreatMaxDep(wallet_create_auth, DepositAsset):
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     response = DepositAsset(
         partyId=ruser,
         pubKey=pubKey,
@@ -230,7 +230,7 @@ def test_Deposit_NotEnactedAsset(wallet_create_auth, DepositAsset):
     for assetidState in ["Declined", "Passed", "Open"]:
         assetid = get_test_asset_id(assetidState)
 
-        conftest.walletsPubKeys[ruser] = pubKey
+        pytest.walletsPubKeys[ruser] = pubKey
         response = DepositAsset(
             partyId=ruser,
             pubKey=pubKey,
@@ -249,7 +249,7 @@ def test_Deposit_InvalidAssetId(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     response = DepositAsset(
         partyId=ruser,
         pubKey=pubKey,
@@ -269,12 +269,12 @@ def test_Deposit_InvalidAssetId(
 #     """
 #     ruser = conftest.stringRand(10)
 #     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-#     conftest.walletsPubKeys[ruser] = pubKey
+#     pytest.walletsPubKeys[ruser] = pubKey
 #     accs = await asyncio.get_event_loop().run_in_executor(
 #         _executor,
 #         conftest.acc_sub,
 #         "!",
-#         conftest.walletsPubKeys[ruser],
+#         pytest.walletsPubKeys[ruser],
 #         pytest.AssetID_Enacted,
 #         "General",
 #         grpc_stub_trd_data,
@@ -324,7 +324,7 @@ def test_Withdraw_NoFundsBuiltIn_Asset(
     ruser = conftest.stringRand(10)
     assetId = GetRandomBuiltInAssetId()
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     WithdrawAsset(trader=ruser, assetId=assetId, amount=100, invalidWithdraw=True)
     assert GetPartyAccountBal(ruser, "General", assetId) is None
 
@@ -341,7 +341,7 @@ async def test_Withdraw_InvalidAssetId(wallet_create_auth, ExceptionWithdrawAsse
 
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     ExceptionWithdrawAsset(
         trader=ruser,
         assetId=binascii.b2a_hex(os.urandom(64)).decode("ascii"),
@@ -421,7 +421,7 @@ def test_Withdraw_NegativeAmt(
     assetId = GetRandomBuiltInAssetId()
     ruser = conftest.stringRand(10)
     pubkey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubkey
+    pytest.walletsPubKeys[ruser] = pubkey
     resp = ExceptionWithdrawAsset(trader=ruser, assetId=assetId, amount="-100")
     assert resp == '{"withdraw_submission.amount": ["is required"]}'
 
@@ -438,7 +438,7 @@ async def test_Withdraw_Declined_BuiltIn(
 
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     WithdrawAsset(
         trader=ruser, assetId=pytest.AssetID_Declined, amount=100, invalidWithdraw=True
     )
@@ -457,7 +457,7 @@ async def test_Withdraws_Passed_Builtin(
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(traders[2], conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     WithdrawAsset(
         trader=ruser, assetId=pytest.AssetID_Passed, amount=100, invalidWithdraw=True
     )
@@ -472,7 +472,7 @@ async def test_Withdraws_Open_Builtin(wallet_create_auth, WithdrawAsset, GetAccB
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(traders[2], conftest.good_pass)
-    conftest.walletsPubKeys[ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     WithdrawAsset(
         trader=ruser, assetId=pytest.AssetID_Open, amount=100, invalidWithdraw=True
     )
@@ -627,7 +627,7 @@ async def test_ProposeBuiltInAssetAlreadyEnacted(
     vstrm = await asyncio.get_event_loop().run_in_executor(
         _executor,
         conftest.party_votes_sub,
-        conftest.walletsPubKeys[pytest.stake_holders[1]],
+        pytest.walletsPubKeys[pytest.stake_holders[1]],
         grpc_stub_trd_data,
     )
     assert SubmitVoteForProposal(
@@ -726,7 +726,7 @@ def test_SubmitOrder_NewMarket_New_Asset(
     """
     DepositAsset(
         partyId=traders[1],
-        pubKey=conftest.walletsPubKeys[traders[1]],
+        pubKey=pytest.walletsPubKeys[traders[1]],
         assetId=pytest.AssetID_Enacted,
         amount=1000,
     )
@@ -783,7 +783,7 @@ async def test_Trade_NewMarket_New_Asset(
         _executor,
         trades_subscribe_req,
         pytest.MarketID_Enacted,
-        conftest.walletsPubKeys[ruser],
+        pytest.walletsPubKeys[ruser],
         grpc_stub_trd_data,
     )
     ord_ref_1 = Limit_Order_Submit(
