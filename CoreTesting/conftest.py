@@ -94,7 +94,7 @@ async def setUp(NewAsset,
                 fix_web3_instance,
                 wallet_create_auth,
                 fix_all_eth_accounts,
-                mintToken,
+                issueToken,
                 approveTransaction,
                 stakeAssetToStakingBridge,
                 stakingBridgeBalance,
@@ -135,7 +135,7 @@ async def setUp(NewAsset,
             tokens_to_mint = 100000000000000000000
 
             LOGGER.info('%s Issue VEGA to main eth account' % tr)
-            mintToken(tokens_to_mint, web3_instances['token'][0], test_eth_account, main_eth_account)
+            issueToken(tokens_to_mint, web3_instances['token'][0], test_eth_account, main_eth_account)
 
             LOGGER.info('%s Approve transfer of VEGA to staking bridge' % tr)
             receipt = await approveTransaction(web3_instances['token'][0],
@@ -144,7 +144,7 @@ async def setUp(NewAsset,
             assert receipt.status == 1
 
             LOGGER.info('%s Transfer VEGA to staking bridge' % tr)
-            stake_receipt = await stakeAssetToStakingBridge(web3_instances['bridge'][0],
+            stake_receipt = stakeAssetToStakingBridge(web3_instances['bridge'][0],
                                                             tokens_to_mint,
                                                             walletsPubKeys[stake_holder],
                                                             test_eth_account)

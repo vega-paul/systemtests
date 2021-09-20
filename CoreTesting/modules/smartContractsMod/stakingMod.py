@@ -49,7 +49,7 @@ class ContractsClient(object):
 
 
 @pytest.fixture(scope="module")
-def ERC20Deposit(fix_web3_instance, mintToken, approveTransaction, depositAssetToWallet, getTokenWalletBalance,
+def ERC20Deposit(fix_web3_instance, issueToken, approveTransaction, depositAssetToWallet, getTokenWalletBalance,
                  getVegaAssetId, random_token_amount):
     @pytest.mark.asyncio
     async def _ERC20Deposit(
@@ -69,9 +69,9 @@ def ERC20Deposit(fix_web3_instance, mintToken, approveTransaction, depositAssetT
         if original_token_balance == 0:
             tokens = random_token_amount(token_instance)
             #  minting tokens into local wallet
-            mintToken(tokens, token_instance, test_eth_account, main_eth_account)
+            issueToken(tokens, token_instance, test_eth_account, main_eth_account)
             updated_token_balance = await getTokenWalletBalance(token_instance, test_eth_account)
-            assert updated_token_balance > original_token_balance, "Token balance has not been increased via mint"
+            assert updated_token_balance > original_token_balance, "Token balance has not been increased via issue function"
 
         # get new balance of from on chain token wallet
         updated_token_balance = await getTokenWalletBalance(token_instance, test_eth_account)
@@ -104,6 +104,7 @@ def ERC20Deposit(fix_web3_instance, mintToken, approveTransaction, depositAssetT
 @pytest.fixture(scope="module")
 def processApprovalReceipt():
     def _processApprovalReceipt(token_instance, receipt):
+        LOGGER.info("Waiting for approval receipt...")
         c = 0
         logs = None
         log_dict = {}
@@ -171,8 +172,8 @@ def ERC20Withdrawal(fix_web3_instance,
 
 
 @pytest.fixture(scope="module")
-def mintToken(fix_w3):
-    def _mintToken(tokens,
+def issueToken(fix_w3):
+    def _issueToken(tokens,
                    token_instance,
                    to_eth_account,
                    main_eth_account):
@@ -197,7 +198,7 @@ def mintToken(fix_w3):
         assert txn_receipt is not None
         LOGGER.info("Receipt received")
 
-    return _mintToken
+    return _issueToken
 
 
 @pytest.fixture(scope="module")
@@ -234,11 +235,11 @@ def approveTransaction(fix_w3, processApprovalReceipt):
 
 @pytest.fixture(scope="module")
 def stakeAssetToStakingBridge(fix_w3):
-    async def _stakeAssetToStakingBridge(bridge_instance,
-                                   staking_amt,
-                                   wallet_public_key,
-                                   target_account,
-                                   ):
+    def _stakeAssetToStakingBridge(bridge_instance,
+                                         staking_amt,
+                                         wallet_public_key,
+                                         target_account,
+                                         ):
         """
               function stake(uint256 amount, bytes32 vega_public_key) public {
             require(IERC20(_staking_token).transferFrom(msg.sender, address(this), amount));
@@ -528,9 +529,10 @@ def Delegate_Submission(wallet_sign_submit_txn_v2):
             'delegateSubmission': MessageToDict(submission, including_default_value_fields=True)
         }
         LOGGER.info("Delegate Submission %s" % req)
-        wallet_sign_submit_txn_v2(trader, req)
+        resp = wallet_sign_submit_txn_v2(trader, req)
+        LOGGER.info("Wallet signing %s" % resp)
         LOGGER.info("Delegate Submission signed" % req)
-
+        return resp
     return _Delegate_Submission
 
 
@@ -562,8 +564,8 @@ def context():
 def random_token_amount():
     def _random_token_amount(token_instance):
         dps = token_instance.functions.decimals().call()
-        tokens = str(random.getrandbits(20)) + ("0" * dps)
-        return int(tokens)
+        tokens = int(str(random.randint(1,9)) + ("0" * dps))
+        return tokens
 
     return _random_token_amount
 
@@ -616,6 +618,11 @@ def to_eth_account(context):
 @pytest.fixture()
 def from_eth_account(context):
     return context.get("from_eth_account")
+
+
+@pytest.fixture()
+def main_eth_account(context):
+    return context.get("main_eth_account")
 
 
 @pytest.fixture(scope='module')

@@ -956,6 +956,7 @@ def GetVoteCountForParty(grpc_stub_trd_data):
 def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
     def _GetNewMarketIdFromPropStream(stream=None, ref=None, state=None):
         start = time.time()
+        search_state = conftest.proposalStateDict.get(state)["Val"]
         LOGGER.info("Waiting for proposal event %s at state %s" % (ref, conftest.proposalStateDict.get(state)["Val"]))
         while True:
             elapsed = time.time() - start
@@ -965,20 +966,19 @@ def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
             # try:
             try:
                 for pprop in stream:
-                # print('New Market prop Event is: ', pprop)
+                    LOGGER.debug('New Market prop Event is: %s ' % pprop)
                     evts = pprop.events
                     LOGGER.info('New Market prop Event is:%s ' % evts)
                     for event in evts:
-                        if (
-                                event.proposal.reference == ref
-                                and event.proposal.state
-                                == conftest.proposalStateDict.get(state)["Val"]
-                        ):
-                            LOGGER.debug(event)
-                            LOGGER.info("Proposal event found at state %s for ref %s" %
-                                        (event.proposal.state, event.proposal.reference))
+                        if event.proposal.reference == ref:
+                            if event.proposal.state == search_state:
+                                LOGGER.debug(event)
+                                LOGGER.info("Proposal event found at state %s for ref %s" %
+                                            (event.proposal.state, event.proposal.reference))
 
-                            return event.proposal.id
+                                return event.proposal.id
+                            else:
+                                break
             except:
                 pass
 

@@ -24,8 +24,10 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
     to a vega wallet
     Then withdraw token from vega wallet back the ERC20 bridge
     """
-    test_eth_account = fix_w3.eth.get_accounts()[fix_worker_id]
     main_eth_account = fix_w3.eth.get_accounts()[0]
+    from_eth_account = fix_w3.eth.get_accounts()[1]
+    to_eth_account = fix_w3.eth.get_accounts()[2]
+
 
     # create vega pubkey to deposit to
     r_user = conftest.stringRand(10)
@@ -41,9 +43,9 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
 
     deposit_logs = await ERC20Deposit(
         bridge_contract=('logic_1', 'ERC20_bridge_ABI'),
-        token_contract=('tVOTE', 'Base_Faucet_Token_ABI'),
+        token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
         wallet_public_key=wallet_public_key,
-        test_eth_account=test_eth_account,
+        test_eth_account=from_eth_account,
         main_eth_account=main_eth_account
     )
     time.sleep(5)
@@ -82,8 +84,9 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
     """
 
     # add a balance to vega wallet / confirm
-    ERC20_asset_id = "f11862be7fc37c47372439f982a8f09912c4f995434120ff43ff51d9c34ef71a"
-    ERC20_asset = 'tVOTE'
+
+    ERC20_asset_id = "b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b"
+    ERC20_asset = 'VEGA'
 
     evtBusTypeList = [conftest.busEventTypeDict.get("Withdrawal")["Val"]]
     ebus_evnts = await conftest.events_bus_sub(
@@ -95,7 +98,7 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
     client = ContractsClient(conftest.envs[conftest.env]["smart_contracts"])
     ERC20_address = client.getAddresses(ERC20_asset)
 
-    WithdrawAsset(trader=r_user, assetId=ERC20_asset_id, amount=withdrawal_amt, erc20_address=test_eth_account)
+    WithdrawAsset(trader=r_user, assetId=ERC20_asset_id, amount=withdrawal_amt, erc20_address=to_eth_account)
 
     time.sleep(10)
     Evts = EBusGetAllEvents(ebus_evnts)
@@ -107,7 +110,7 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
         'party_id': wallet_public_key,
         'asset': ERC20_asset_id,
         'amount': str(withdrawal_amt),
-        'ext': 'erc20 {  receiver_address: "' + test_eth_account + '"}'
+        'ext': 'erc20 {  receiver_address: "' + to_eth_account + '"}'
     }
 
     found, event = ContractEventStreamCheck(Evts, 'withdrawal', open_event)
@@ -125,13 +128,13 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
     # call ERC20 bridge withdraw_asset
     withdrawal_logs = await ERC20Withdrawal(
         bridge_contract=('logic_1', 'ERC20_bridge_ABI'),
-        token_contract=('tVOTE', 'Base_Faucet_Token_ABI'),
+        token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
         wallet_public_key=wallet_public_key,
         response_ERC20_vega=response_ERC20_vega,
-        test_eth_account=test_eth_account
+        test_eth_account=to_eth_account
     )
     assert withdrawal_logs.get("amount") == 1
-    assert withdrawal_logs.get("user_address") == test_eth_account
+    assert withdrawal_logs.get("user_address") == to_eth_account
     assert withdrawal_logs.get("asset_source") == ERC20_address
     Evts = EBusGetAllEvents(ebus_evnts)
 
