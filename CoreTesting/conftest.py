@@ -220,12 +220,30 @@ async def setUp(NewAsset,
         pytest.traders = traders
         pytest.tradersDict = tradersDict
 
-        request.config.cache.set("trader_data", {"traders_keys": walletsPubKeys})
+
 
         LOGGER.info('Enact Asset using VEGA staked wallets')
         pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
         LOGGER.info('Enacted Asset %s' % pytest.AssetID_Enacted)
-        request.config.cache.set("asset_data", {"enacted": pytest.AssetID_Enacted })
+
+        LOGGER.info('Decline Asset using VEGA staked wallets')
+        pytest.AssetID_Declined = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1], voteVal="N", state="Declined")
+        LOGGER.info('Declined Asset %s' % pytest.AssetID_Declined)
+
+        LOGGER.info('Passed Asset using VEGA staked wallets')
+        pytest.AssetID_Passed = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1], enactTimeOffset=35000, voteVal="Y", state="Passed" )
+        LOGGER.info('Passed Asset %s' % pytest.AssetID_Passed)
+
+        LOGGER.info('Open Asset using VEGA staked wallets')
+        pytest.AssetID_Open = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1], closeTimeOffset=35000, enactTimeOffset=36000,voteVal="Y", state="Open" )
+        LOGGER.info('Open Asset %s' % pytest.AssetID_Open)
+
+        request.config.cache.set("asset_data", {"enacted": pytest.AssetID_Enacted,
+                                                "declined": pytest.AssetID_Declined,
+                                                "passed": pytest.AssetID_Passed,
+                                                "open": pytest.AssetID_Open})
+
+        request.config.cache.set("trader_data", {"traders_keys": walletsPubKeys})
 
         LOGGER.info('Deposit Asset balances for all know traders')
         DepositAsset(tDict=walletsPubKeys, assetId=pytest.AssetID_Enacted, amount=100000000)
@@ -261,12 +279,18 @@ async def setUp(NewAsset,
         pytest.walletsPubKeys = tr_cache["traders_keys"]
         pytest.traders = list(tr_cache["traders_keys"].keys())
         pytest.AssetID_Enacted = request.config.cache.get("asset_data", None)["enacted"]
+        # pytest.AssetID_Passed = request.config.cache.get("asset_data", None)["passed"]
+        # pytest.AssetID_Declined = request.config.cache.get("asset_data", None)["declined"]
+        # pytest.AssetID_Open = request.config.cache.get("asset_data", None)["open"]
         pytest.MarketID_Enacted = request.config.cache.get("market_data", None)["enacted"]
 
 
 
     yield
     print("teardown")
+
+
+
 
 
 walletsPubKeys = {}
@@ -1151,6 +1175,7 @@ def rp_logger(request):
     if hasattr(request.node.config, "py_test_service"):
         # Import Report Portal logger and handler to the test module.
         logging.setLoggerClass(RPLogger)
+
         rp_handler = RPLogHandler(request.node.config.py_test_service)
         # Add additional handlers if it is necessary
         console_handler = logging.StreamHandler(sys.stdout)
@@ -1295,16 +1320,19 @@ def mdepth_sub(marketId, grpc_stub_trd_data):
 
 @pytest.mark.asyncio
 async def events_bus_sub(
-        grpc_stub_trd_data, evts, marketId=None, trader=None, bsize=0, tmout=100
+        grpc_stub_trd_data, evts, marketId=None, trader=None, bsize=0, tmout=40
 ):
+
+
     send_queue = queue.SimpleQueue()
     try:
         stream = grpc_stub_trd_data.ObserveEventBus(
             iter(send_queue.get, None), timeout=tmout
         )
     except Exception as e:
+        pass
         print(str(e))
-        assert False, "Unable to start event bus stream"
+        # assert False, "Unable to start event bus stream"
     if trader is not None and marketId is not None:
         req = trd.ObserveEventBusRequest(
             type=evts,
@@ -1324,6 +1352,10 @@ async def events_bus_sub(
         req = trd.ObserveEventBusRequest(type=evts, batch_size=bsize)
     send_queue.put(req,block=False)
     return stream
+
+
+
+
 
 
 @pytest.fixture(scope='module')
@@ -1348,7 +1380,7 @@ def EndOpenAuction(Limit_Order_Submit, Cancel_Order):
             size=5,
             price=1000,
             side="Buy",
-            trader=traders[0],
+            trader=pytest.traders[0],
             tforce="GTC",
         )
         Limit_Order_Submit(
@@ -1356,7 +1388,7 @@ def EndOpenAuction(Limit_Order_Submit, Cancel_Order):
             size=5,
             price=1000,
             side="Sell",
-            trader=traders[1],
+            trader=pytest.traders[1],
             tforce="GTC",
         )
         Limit_Order_Submit(
@@ -1364,7 +1396,7 @@ def EndOpenAuction(Limit_Order_Submit, Cancel_Order):
             size=1,
             price=900,
             side="Buy",
-            trader=traders[0],
+            trader=pytest.traders[0],
             tforce="GTC",
         )
         Limit_Order_Submit(
@@ -1372,13 +1404,13 @@ def EndOpenAuction(Limit_Order_Submit, Cancel_Order):
             size=1,
             price=1200,
             side="Sell",
-            trader=traders[1],
+            trader=pytest.traders[1],
             tforce="GTC",
         )
         time.sleep(duration)
         if not openBook:
-            Cancel_Order(market=marketId, trader=traders[0])
-            Cancel_Order(market=marketId, trader=traders[1])
+            Cancel_Order(market=marketId, trader=pytest.traders[0])
+            Cancel_Order(market=marketId, trader=pytest.traders[1])
         time.sleep(2)
 
     return _EndOpenAuctClearBook

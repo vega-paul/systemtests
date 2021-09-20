@@ -1,6 +1,7 @@
 import json
+import time
 import uuid
-
+import logging
 import grpc
 import pytest
 from google.protobuf.empty_pb2 import Empty
@@ -12,12 +13,14 @@ from proto.vega import vega_pb2 as vega
 from proto.data_node.api import trading_data as trd
 from proto.vega.commands import commands as cmd
 
+LOGGER = logging.getLogger(__name__)
+
 
 @pytest.fixture(scope="module")
 def orders_subscribe_req(grpc_stub_trd_data):
     def _orders_subscribe_req(market, pubKey):
         orders_sub_req = trd.OrdersSubscribeRequest(market_id=market, party_id=pubKey)
-        ord_subs = grpc_stub_trd_data.OrdersSubscribe(orders_sub_req, timeout=100)
+        ord_subs = grpc_stub_trd_data.OrdersSubscribe(orders_sub_req, timeout=30)
         return ord_subs
 
     return _orders_subscribe_req
@@ -49,7 +52,7 @@ def Generic_Market_Order(grpc_stub_trd, wallet_sign_submit_txn_v2):
 @pytest.fixture(scope="module")
 def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_txn_v2):
     def _Limit_Order_Submit(
-        market, size, side, price, trader, tforce, expireInSecs=None
+            market, size, side, price, trader, tforce, expireInSecs=None
     ):
         pubkey = pytest.walletsPubKeys[trader]
         ord_ref = f"{pubkey}-{uuid.uuid4()}"
@@ -57,8 +60,8 @@ def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_txn
         if expireInSecs:
             if isinstance(expireInSecs, int):
                 expiresAt = (
-                    int(grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
-                    + int(expireInSecs) * 1000000000
+                        int(grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+                        + int(expireInSecs) * 1000000000
                 )
             else:
                 expiresAt = int(expireInSecs)
@@ -110,14 +113,14 @@ def Market_Order_Submit(grpc_stub_trd, wallet_sign_submit_txn_v2):
 @pytest.fixture(scope="module")
 def Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_txn_v2):
     def _Pegged_Order_Submit(
-        market=None,
-        size=None,
-        side=None,
-        trader=None,
-        tforce=None,
-        expireInSecs=None,
-        pegRef=None,
-        pegOffset=None,
+            market=None,
+            size=None,
+            side=None,
+            trader=None,
+            tforce=None,
+            expireInSecs=None,
+            pegRef=None,
+            pegOffset=None,
     ):
         pubkey = pytest.walletsPubKeys[trader]
         ord_ref = f"{pubkey}-{uuid.uuid4()}"
@@ -134,8 +137,8 @@ def Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_tx
         if expireInSecs:
             if isinstance(expireInSecs, int):
                 submission.expires_at = (
-                    int(grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
-                    + int(expireInSecs) * 1000000000
+                        int(grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+                        + int(expireInSecs) * 1000000000
                 )
                 # 120000000000
             else:
@@ -153,15 +156,15 @@ def Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_tx
 @pytest.fixture(scope="module")
 def Exception_Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data):
     def _Exception_Pegged_Order_Submit(
-        market=None,
-        size=None,
-        side=None,
-        tforce=None,
-        ordType=None,
-        expireInSecs=None,
-        pegRef=None,
-        pegOffset=None,
-        errMsg=None,
+            market=None,
+            size=None,
+            side=None,
+            tforce=None,
+            ordType=None,
+            expireInSecs=None,
+            pegRef=None,
+            pegOffset=None,
+            errMsg=None,
     ):
         request = trd.PrepareSubmitOrderRequest(
             submission=cmd.OrderSubmission(
@@ -183,8 +186,8 @@ def Exception_Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data):
         if expireInSecs:
             if isinstance(expireInSecs, int):
                 request.submission.expires_at = (
-                    int(grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
-                    + int(expireInSecs) * 1000000000
+                        int(grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+                        + int(expireInSecs) * 1000000000
                 )
                 # 120000000000
             else:
@@ -214,7 +217,7 @@ def Cancel_Order(grpc_stub_trd, wallet_sign_submit_txn_v2):
 @pytest.fixture(scope="module")
 def Exception_Order_Cancellation(grpc_stub_trd):
     def _Exception_Order_Cancellation(
-        market=None, trader=None, orderId=None, errMsg=None
+            market=None, trader=None, orderId=None, errMsg=None
     ):
         request = trd.PrepareCancelOrderRequest(cancellation=cmd.OrderCancellation())
         if market:
@@ -229,7 +232,7 @@ def Exception_Order_Cancellation(grpc_stub_trd):
 @pytest.fixture(scope="module")
 def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
     def _Limit_Order_Submit_Exception(
-        market, size, side, price, tforce, errMsg=None, expireInSecs=None
+            market, size, side, price, tforce, errMsg=None, expireInSecs=None
     ):
         request = trd.PrepareSubmitOrderRequest(
             submission=cmd.OrderSubmission(market_id=market)
@@ -244,8 +247,8 @@ def Limit_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
             return str(e)
         if expireInSecs:
             request.submission.expires_at = (
-                int(grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
-                + int(expireInSecs) * 1000000000
+                    int(grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+                    + int(expireInSecs) * 1000000000
             )  # 120000000000
         assert_error(errMsg, lambda: prepare_submit_order(grpc_stub_trd, request))
 
@@ -270,15 +273,15 @@ def Market_Order_Submit_Exception(grpc_stub_trd, grpc_stub_trd_data):
 @pytest.fixture(scope="module")
 def Amend_Order(grpc_stub_trd, Amend_Order_Request, wallet_sign_submit_txn_v2):
     def _Amend_Order(
-        market,
-        trader,
-        orderId,
-        price=None,
-        sizeDelta=None,
-        expireInSecs=None,
-        timeInForce=None,
-        pegOff=None,
-        pegRef=None,
+            market,
+            trader,
+            orderId,
+            price=None,
+            sizeDelta=None,
+            expireInSecs=None,
+            timeInForce=None,
+            pegOff=None,
+            pegRef=None,
     ):
         amend = Amend_Order_Request(
             market=market,
@@ -303,15 +306,15 @@ def Amend_Order(grpc_stub_trd, Amend_Order_Request, wallet_sign_submit_txn_v2):
 @pytest.fixture(scope="module")
 def Amend_Order_Request(grpc_stub_trd, grpc_stub_trd_data, AddSubVegaTime):
     def _Amend_Order_Request(
-        market,
-        trader,
-        orderId,
-        price=None,
-        sizeDelta=None,
-        expireInSecs=None,
-        timeInForce=None,
-        pOff=None,
-        pRef=None,
+            market,
+            trader,
+            orderId,
+            price=None,
+            sizeDelta=None,
+            expireInSecs=None,
+            timeInForce=None,
+            pOff=None,
+            pRef=None,
     ):
         if not orderId:
             assert False, "Order id must be specified"
@@ -345,16 +348,16 @@ def Amend_Order_Request(grpc_stub_trd, grpc_stub_trd_data, AddSubVegaTime):
 @pytest.fixture(scope="module")
 def Exception_Amend_Order(grpc_stub_trd, Amend_Order_Request, wallet_sign_tx):
     def _Exception_Amend_Order(
-        market,
-        trader,
-        orderId,
-        errMsg=None,
-        price=None,
-        sizeDelta=None,
-        expireInSecs=None,
-        timeInForce=None,
-        pegOff=None,
-        pegRef=None,
+            market,
+            trader,
+            orderId,
+            errMsg=None,
+            price=None,
+            sizeDelta=None,
+            expireInSecs=None,
+            timeInForce=None,
+            pegOff=None,
+            pegRef=None,
     ):
         request = Amend_Order_Request(
             market=market,
@@ -398,14 +401,14 @@ def PrepSub_Market_Order(grpc_stub_trd):
 @pytest.fixture(scope="module")
 def PrepSub_Args_Order(grpc_stub_trd):
     def _PrepSub_BadArgs_Order(
-        marketId=None,
-        ordType=None,
-        side=None,
-        size=None,
-        tif=None,
-        pegOrdRef=None,
-        pegOrdOff=None,
-        errMsg=None,
+            marketId=None,
+            ordType=None,
+            side=None,
+            size=None,
+            tif=None,
+            pegOrdRef=None,
+            pegOrdOff=None,
+            errMsg=None,
     ):
         req = trd.PrepareSubmitOrderRequest(submission=cmd.OrderSubmission())
         if marketId:
@@ -437,59 +440,70 @@ def PrepSub_Args_Order(grpc_stub_trd):
 
 @pytest.fixture(scope="module")
 def CheckOrderOnStream(
-    orders_subscribe_req,
-    grpc_stub_trd_data,
-    Get_Order_ByRef,
-    OrderStreamCheck,
-    Verify_Order,
-    EBusGetAllEvents,
+        orders_subscribe_req,
+        grpc_stub_trd_data,
+        Get_Order_ByRef,
+        OrderStreamCheck,
+        Verify_Order,
+        EBusGetAllEvents,
 ):
     def _CheckOrderOnStream(
-        market,
-        trader,
-        status=None,
-        tforce=None,
-        ordtype=None,
-        ordRef=None,
-        price=None,
-        size=None,
-        side=None,
-        remaining=None,
-        reason=None,
-        expiresAt=None,
-        amendVer=None,
-        pegOrdRef=None,
-        pegOrdOff=None,
-        ebusOrdList=None,
-        first=True,
+            market,
+            trader,
+            status=None,
+            tforce=None,
+            ordtype=None,
+            ordRef=None,
+            price=None,
+            size=None,
+            side=None,
+            remaining=None,
+            reason=None,
+            expiresAt=None,
+            amendVer=None,
+            pegOrdRef=None,
+            pegOrdOff=None,
+            ebusOrdList=None,
+            first=True,
     ):
         if not ordRef:
             assert False, "Order ref must be supplied"
         if ebusOrdList is None:
             try:
                 ords_sub = orders_subscribe_req(market, pytest.walletsPubKeys[trader])
-                for ordStream in ords_sub:
-                    for i in range(0, len(ordStream.orders)):
-                        if ordStream.orders[i].reference == ordRef:
+                start = time.time()
+                while True:
+                    elapsed = time.time() - start
+                    if elapsed > conftest.max_wait:
+                        break
+                    LOGGER.info("%s secs elapsed" % (time.time() - start))
+                    try:
+                        orderblock = next(ords_sub)
+                    except grpc.RpcError as e:
+                        if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                            continue
+
+                    for order in orderblock.orders:
+                        if order.reference == ordRef:
                             if amendVer:
-                                if ordStream.orders[i].version != int(amendVer):
+                                if order.version != int(amendVer):
                                     print("Order version not matching")
                                     continue
                                 assert (
-                                    ordStream.orders[i].updated_at != ""
+                                        order.updated_at != ""
                                 ), "Order updatedAt not set"
                             if first and status:
                                 stat = conftest.statusDict.get(status)["Val"]
                                 assert (
-                                    ordStream.orders[i].status == stat
+                                        order.status == stat
                                 ), "Order status: Expected: {}," " Received: {} - {}".format(
                                     conftest.statusDict.get(status)["Name"],
-                                    vega.Order.Status.Name(ordStream.orders[i].status),
-                                    ordStream.orders[i],
+                                    vega.Order.Status.Name(order.status),
+                                    order,
                                 )
                             elif status:
                                 stat = conftest.statusDict.get(status)["Val"]
-                                if ordStream.orders[i].status != stat:
+                                if order.status != stat:
                                     # we're looking for a specific status,
                                     # now always the first event for this order
                                     continue
@@ -498,74 +512,74 @@ def CheckOrderOnStream(
                                     assert True
                             if ordtype:
                                 assert (
-                                    ordStream.orders[i].type
-                                    == conftest.orderTypeDict.get(ordtype)["Val"]
+                                        order.type
+                                        == conftest.orderTypeDict.get(ordtype)["Val"]
                                 ), (
-                                    "Order type mismatch for order: %s"
-                                    % ordStream.orders[i].id
+                                        "Order type mismatch for order: %s"
+                                        % order.id
                                 )
                             if tforce:
                                 assert (
-                                    ordStream.orders[i].time_in_force
-                                    == conftest.tifDict.get(tforce)["Val"]
+                                        order.time_in_force
+                                        == conftest.tifDict.get(tforce)["Val"]
                                 ), (
-                                    "Order TiF mismatch for order: %s"
-                                    % ordStream.orders[i].id
+                                        "Order TiF mismatch for order: %s"
+                                        % order.id
                                 )
                             if price:
-                                assert ordStream.orders[i].price == str(price), (
-                                    "Order Price mismatch for order: %s"
-                                    % ordStream.orders[i].id
+                                assert order.price == str(price), (
+                                        "Order Price mismatch for order: %s"
+                                        % order.id
                                 )
                             if size:
-                                assert ordStream.orders[i].size == size, (
-                                    "Order Size mismatch for order: %s"
-                                    % ordStream.orders[i].id
+                                assert order.size == size, (
+                                        "Order Size mismatch for order: %s"
+                                        % order.id
                                 )
                             if side:
                                 assert (
-                                    ordStream.orders[i].side
-                                    == conftest.sideDict.get(side)["Val"]
+                                        order.side
+                                        == conftest.sideDict.get(side)["Val"]
                                 )
                             if remaining:
-                                assert ordStream.orders[i].remaining == remaining, (
-                                    "Order remaining mismatch: %s"
-                                    % ordStream.orders[i].id
+                                assert order.remaining == remaining, (
+                                        "Order remaining mismatch: %s"
+                                        % order.id
                                 )
                             if reason:
                                 assert (
-                                    ordStream.orders[i].reason
-                                    == conftest.orderErrorDict.get(reason)["Val"]
+                                        order.reason
+                                        == conftest.orderErrorDict.get(reason)["Val"]
                                 ), (
-                                    "Order Reason mismatch: %s" % ordStream.orders[i].id
+                                        "Order Reason mismatch: %s" % order.id
                                 )
                             if expiresAt:
-                                assert ordStream.orders[i].expires_at == expiresAt, (
-                                    "Order expiresAt mismatch: %s"
-                                    % ordStream.orders[i].id
+                                assert order.expires_at == expiresAt, (
+                                        "Order expiresAt mismatch: %s"
+                                        % order.id
                                 )
                             if pegOrdRef:
                                 assert (
-                                    ordStream.orders[i].pegged_order.reference
-                                    == conftest.peggOrdRef.get(pegOrdRef)["Val"]
+                                        order.pegged_order.reference
+                                        == conftest.peggOrdRef.get(pegOrdRef)["Val"]
                                 )
                             if pegOrdOff:
                                 assert (
-                                    ordStream.orders[i].pegged_order.offset == pegOrdOff
+                                        order.pegged_order.offset == pegOrdOff
                                 )
-                            return ordStream.orders[i].id
+                            return order.id
             except grpc.RpcError as e:
                 if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
                     order = Get_Order_ByRef(ordRef)
                     if order:
                         if "id" in order:
                             if (
-                                size
-                                and price
-                                and tforce
-                                and status
-                                and side
-                                and ordtype
+                                    size
+                                    and price
+                                    and tforce
+                                    and status
+                                    and side
+                                    and ordtype
                             ):
                                 Verify_Order(
                                     order,
@@ -618,21 +632,21 @@ def CheckOrderOnStream(
 @pytest.fixture(scope="module")
 def OrderStreamCheck():
     def _OrderStreamCheck(
-        order,
-        market,
-        trader,
-        status,
-        tforce,
-        ordtype,
-        price,
-        size,
-        side,
-        remaining,
-        reason,
-        expiresAt,
-        amendVer,
-        pegOrdRef,
-        pegOrdOff,
+            order,
+            market,
+            trader,
+            status,
+            tforce,
+            ordtype,
+            price,
+            size,
+            side,
+            remaining,
+            reason,
+            expiresAt,
+            amendVer,
+            pegOrdRef,
+            pegOrdOff,
     ):
         if market:
             if market != order.market_id:
@@ -697,19 +711,19 @@ def Get_Order_ByRef(grpc_stub_trd_data):
 @pytest.fixture(scope="module")
 def Verify_Order(grpc_stub_trd, grpc_stub_trd_data):
     def _Verify_Order(
-        order,
-        id=None,
-        marketId=None,
-        partyId=None,
-        size=None,
-        price=None,
-        status=None,
-        remaining=None,
-        side=None,
-        tif=None,
-        kind=None,
-        reason=None,
-        version=None,
+            order,
+            id=None,
+            marketId=None,
+            partyId=None,
+            size=None,
+            price=None,
+            status=None,
+            remaining=None,
+            side=None,
+            tif=None,
+            kind=None,
+            reason=None,
+            version=None,
     ):
         if "order" in order:
             order = order["order"]
@@ -720,7 +734,7 @@ def Verify_Order(grpc_stub_trd, grpc_stub_trd_data):
         if partyId:
             if partyId in pytest.walletsPubKeys:
                 assert order["partyId"] == pytest.walletsPubKeys[partyId], (
-                    "PartyId mismatch: %s" % order["id"]
+                        "PartyId mismatch: %s" % order["id"]
                 )
             else:
                 assert order["partyId"] == partyId, "PartyId mismatch: %s" % order["id"]
@@ -730,11 +744,11 @@ def Verify_Order(grpc_stub_trd, grpc_stub_trd_data):
             assert order["price"] == str(price), "Price mismatch: %s" % order["id"]
         if remaining:
             assert order["remaining"] == str(remaining), (
-                "Remaining mismatch: %s" % order["id"]
+                    "Remaining mismatch: %s" % order["id"]
             )
         if status:
             assert order["status"] == conftest.statusDict.get(status)["Name"], (
-                "Status mismatch: %s" % order["id"]
+                    "Status mismatch: %s" % order["id"]
             )
         if reason:
             assert order["reason"] == conftest.orderErrorDict.get(reason)["Name"], (
@@ -745,20 +759,20 @@ def Verify_Order(grpc_stub_trd, grpc_stub_trd_data):
             )
         if tif:
             assert order["timeInForce"] == conftest.tifDict.get(tif)["Name"], (
-                "TiF mismatch: %s" % order["id"]
+                    "TiF mismatch: %s" % order["id"]
             )
         if side:
             assert order["side"] == conftest.sideDict.get(side)["Name"], (
-                "Side mismatch: %s" % order["id"]
+                    "Side mismatch: %s" % order["id"]
             )
         if kind:
             assert order["type"] == conftest.orderTypeDict.get(kind)["Name"], (
-                "Type mismatch: %s" % order["id"]
+                    "Type mismatch: %s" % order["id"]
             )
         if version:
             assert order["version"] == str(version), "Version mismatch"
             assert order["updatedAt"] != "", (
-                "updatedAt not set for order: %s" % order["id"]
+                    "updatedAt not set for order: %s" % order["id"]
             )
 
     return _Verify_Order
@@ -837,14 +851,14 @@ def GetOrdersByParty(grpc_stub_trd_data):
 @pytest.fixture(scope="module")
 def VegaOrder():
     def _VegaOrder(
-        marketId=None,
-        price=None,
-        size=None,
-        side=None,
-        ordType=None,
-        tif=None,
-        pegRef=None,
-        pegOff=None,
+            marketId=None,
+            price=None,
+            size=None,
+            side=None,
+            ordType=None,
+            tif=None,
+            pegRef=None,
+            pegOff=None,
     ):
         if pegRef and pegOff:
             vo = vega.Order(
@@ -899,14 +913,14 @@ def CheckOrdersAfterAuctionEnd(GetOrdersByMarket):
         for i in range(0, len(m_orders["orders"])):
             if "time_in_force" in m_orders["orders"][i]:
                 if (
-                    m_orders["orders"][i]["timeInForce"]
-                    == conftest.tifDict.get("GFA")["Val"]
+                        m_orders["orders"][i]["timeInForce"]
+                        == conftest.tifDict.get("GFA")["Val"]
                 ):
                     if (
-                        m_orders["orders"][i]["status"]
-                        != conftest.statusDict.get("Cancelled")["Val"]
-                        or m_orders["orders"][i]["status"]
-                        != conftest.statusDict.get("Filled")["Val"]
+                            m_orders["orders"][i]["status"]
+                            != conftest.statusDict.get("Cancelled")["Val"]
+                            or m_orders["orders"][i]["status"]
+                            != conftest.statusDict.get("Filled")["Val"]
                     ):
                         assert False, "GFA order not Cancelled/Filled: {}".format(
                             m_orders["orders"][i]
@@ -918,13 +932,13 @@ def CheckOrdersAfterAuctionEnd(GetOrdersByMarket):
 @pytest.fixture(scope="module")
 def LiqProvisionSubmission(grpc_stub_trd, wallet_sign_submit_txn_v2):
     def _LiqProvisionSub(
-        marketId=None,
-        trader=None,
-        commitAmt=None,
-        fee=None,
-        sells=None,
-        buys=None,
-        ref=None,
+            marketId=None,
+            trader=None,
+            commitAmt=None,
+            fee=None,
+            sells=None,
+            buys=None,
+            ref=None,
     ):
         req = trd.LiquidityProvisions(
             submission=cmd.LiquidityProvisions(
@@ -967,13 +981,13 @@ def LiqProOrderShapes(grpc_stub_trd):
 @pytest.fixture(scope="module")
 def ProvideLiquidity(grpc_stub_trd, LiqProOrderShapes, LiqProvisionSubmission):
     def _ProvideLiquidity(
-        marketId=None,
-        trader=None,
-        commitment=None,
-        fee=None,
-        buyshape=None,
-        sellshape=None,
-        ref="",
+            marketId=None,
+            trader=None,
+            commitment=None,
+            fee=None,
+            buyshape=None,
+            sellshape=None,
+            ref="",
     ):
         bshp = LiqProOrderShapes(buyshape)
         sshp = LiqProOrderShapes(sellshape)
@@ -1002,8 +1016,8 @@ def CheckLPOrders(Get_Order_ById):
                     response = catch_rpc_error(lambda: Get_Order_ById(ordId))
                     if isinstance(response, dict):
                         assert (
-                            response.get("status")
-                            == conftest.statusDict[status]["Name"]
+                                response.get("status")
+                                == conftest.statusDict[status]["Name"]
                         ), response
 
     return _CheckLPOrders
@@ -1058,8 +1072,8 @@ def catch_rpc_error(func):
         return func()
     except grpc.RpcError as e:
         if (
-            e.code() == grpc.StatusCode.INTERNAL
-            or e.code() == grpc.StatusCode.INVALID_ARGUMENT
+                e.code() == grpc.StatusCode.INTERNAL
+                or e.code() == grpc.StatusCode.INVALID_ARGUMENT
         ):
             exceptionHandler.get_status_metadata(e)
         else:

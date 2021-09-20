@@ -64,22 +64,23 @@ traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
 async def setup_newMarket(wallet_create_auth,
                           DepositAsset,
                           NewAsset):
-    LOGGER.info('Setup traders/Create Wallets')
-    tradersDict = {}
-    for trader in traders:
-        pubKey = wallet_create_auth(trader, conftest.good_pass)
-        tradersDict[trader] = pubKey
-        pytest.walletsPubKeys[trader] = pubKey
+    # LOGGER.info('Setup traders/Create Wallets')
+    # tradersDict = {}
+    # for trader in traders:
+    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
+    #     tradersDict[trader] = pubKey
+    #     pytest.walletsPubKeys[trader] = pubKey
+    #
+    # pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
+    #
+    # LOGGER.info('Deposit Asset balance for staked wallets')
+    # for sh in pytest.stake_holders:
+    #     DepositAsset(
+    #         partyId=sh, pubKey=pytest.walletsPubKeys[sh],
+    #         assetId=pytest.AssetID_Enacted, amount=10000000
+    #     )
 
-    pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
-
-    LOGGER.info('Deposit Asset balance for staked wallets')
-    for sh in pytest.stake_holders:
-        DepositAsset(
-            partyId=sh, pubKey=pytest.walletsPubKeys[sh],
-            assetId=pytest.AssetID_Enacted, amount=10000000
-        )
-
+    return
 
 #
 # @pytest.fixture(scope="module", autouse=True)
@@ -208,18 +209,18 @@ async def create_Test_Proposals(
     #     tradersDict[trader] = pubKey
 
 
-    pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
-
-    DepositAsset(
-        partyId=pytest.stake_holders[0], pubKey=pytest.walletsPubKeys[pytest.stake_holders[0]], assetId=pytest.AssetID_Enacted, amount=90000000
-    )
-    DepositAsset(
-        partyId=pytest.stake_holders[1], pubKey=pytest.walletsPubKeys[pytest.stake_holders[1]], assetId=pytest.AssetID_Enacted, amount=90000000
-    )
+    # pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
+    #
+    # DepositAsset(
+    #     partyId=pytest.stake_holders[0], pubKey=pytest.walletsPubKeys[pytest.stake_holders[0]], assetId=pytest.AssetID_Enacted, amount=90000000
+    # )
+    # DepositAsset(
+    #     partyId=pytest.stake_holders[1], pubKey=pytest.walletsPubKeys[pytest.stake_holders[1]], assetId=pytest.AssetID_Enacted, amount=90000000
+    # )
 
     global liqProvDict
     # OPEN
-    pytest.MarketID_Open = await NewMarket(
+    pytest.MarketID_Open = NewMarket(
         proposer=pytest.stake_holders[0],
         voter=pytest.stake_holders[1],
         closeTimeOffset=50000,
@@ -1137,7 +1138,7 @@ async def test_Vote_TopUpSmallDuringVote(
     ]
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=70)
     NewMarket_Proposal_Chain_Submission(
-        trader=pytest.stake_holder[2],
+        trader=pytest.stake_holders[2],
         ref=ref,
         tickSize=1,
         closeTimeOffSec=60,

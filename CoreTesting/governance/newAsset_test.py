@@ -109,30 +109,30 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         [13, "bestOfferPrice", 1],
     ]
     # DECLINED
-    pytest.AssetID_Declined = await NewAsset(
-        pytest.stake_holders[0],
-        pytest.stake_holders[1],
-        voteVal="N",
-        state="Declined"
-    )
-
-    # PASSED
-    pytest.AssetID_Passed = await NewAsset(
-        pytest.stake_holders[0],
-        pytest.stake_holders[1],
-        enactTimeOffset=35000,
-        voteVal="Y",
-        state="Passed"
-    )
-    pytest.debug = "Y"
-    pytest.AssetID_Open = await NewAsset(
-        pytest.stake_holders[0],
-        pytest.stake_holders[1],
-        closeTimeOffset=35000,
-        enactTimeOffset=36000,
-        voteVal="Y",
-        state="Open",
-    )
+    # pytest.AssetID_Declined = await NewAsset(
+    #     pytest.stake_holders[0],
+    #     pytest.stake_holders[1],
+    #     voteVal="N",
+    #     state="Declined"
+    # )
+    #
+    # # PASSED
+    # pytest.AssetID_Passed = await NewAsset(
+    #     pytest.stake_holders[0],
+    #     pytest.stake_holders[1],
+    #     enactTimeOffset=35000,
+    #     voteVal="Y",
+    #     state="Passed"
+    # )
+    # pytest.debug = "Y"
+    # pytest.AssetID_Open = await NewAsset(
+    #     pytest.stake_holders[0],
+    #     pytest.stake_holders[1],
+    #     closeTimeOffset=35000,
+    #     enactTimeOffset=36000,
+    #     voteVal="Y",
+    #     state="Open",
+    # )
     pytest.MarketID_Enacted = await NewMarket(
         pytest.stake_holders[0],
         pytest.stake_holders[1],
