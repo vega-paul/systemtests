@@ -51,7 +51,9 @@ def event_loop():
 
 #
 @pytest.fixture(scope="module", autouse=True)
-def setup(EndAuction):
+@pytest.mark.asyncio
+async def setup_BuiltIn_Asset_Market_Proposal(
+        EndAuction, EndOpenAuction, NewMarket, CheckMarketData):
 #     traders = pytest.traders
 #     yield
 
@@ -109,32 +111,30 @@ def setup(EndAuction):
     # )
     #
     # LOGGER.info('Create and enact market using VEGA staked accounts')
-    # liqProvDict = dict()
-    # liqProvDict["provider"] = pytest.stake_holders[0]
-    # liqProvDict["commitment"] = 390500
-    # liqProvDict["fee"] = "0.3"
-    # liqProvDict["bshape"] = [
-    #     [2, "bestBidPrice", -1],
-    # ]
-    # liqProvDict["shape"] = [
-    #     [13, "bestOfferPrice", 1],
-    # ]
+    liqProvDict = dict()
+    liqProvDict["provider"] = pytest.stake_holders[0]
+    liqProvDict["commitment"] = 390500
+    liqProvDict["fee"] = "0.3"
+    liqProvDict["bshape"] = [
+        [2, "bestBidPrice", -1],
+    ]
+    liqProvDict["shape"] = [
+        [13, "bestOfferPrice", 1],
+    ]
     # # Enacted Market
-    # pytest.MarketID_Enacted = await NewMarket(
-    #     proposer=pytest.stake_holders[0],
-    #     voter=pytest.stake_holders[1],
-    #     assetId=pytest.AssetID_Enacted,
-    #     # enactTimeOffset=5,
-    #     # state="Passed",
-    #     liqProv=liqProvDict,
-    # )
+    pytest.MarketID_Enacted = await NewMarket(
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
+        assetId=pytest.AssetID_Enacted,
+        liqProv=liqProvDict,
+    )
     # LOGGER.info('EndOpenAuction')
-    # EndOpenAuction(pytest.MarketID_Enacted, traders)
+    EndOpenAuction(pytest.MarketID_Enacted, traders)
     # LOGGER.info('EndAuction')
     EndAuction(pytest.MarketID_Enacted, traders, bestBid=50000, bestAsk=100100)
-    # time.sleep(2)
+    time.sleep(2)
     # LOGGER.info('Check Market has been created and is continuous')
-    # CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
+    CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
     # yield
     # assert GetActiveNetworkOrder() is None
 
@@ -1247,6 +1247,8 @@ def test_FilledIOCOrder(
     Limit_Order_Submit,
     CheckTradeByOrderId,
     AssertMarkPrice,
+    CheckMarketData
+
 ):
     """
     User submits IOC Market order which is matched
@@ -1700,11 +1702,12 @@ async def test_OpenAuction_Trade(
 @pytest.mark.full
 @pytest.mark.commit
 def test_SubmitGFNGTTOrder(
-    rp_logger, CheckOrderOnStream, Limit_Order_Submit, AssertMarkPrice, GetMarkPrice
+    rp_logger, CheckOrderOnStream, Limit_Order_Submit, AssertMarkPrice, GetMarkPrice, NewMarket, CheckMarketData
 ):
     """
     User submits a GFN and GTT orders that will not match.
     """
+
     rp_logger.info("Step1. Submit Limit Order of type GFN")
     ord_ref = Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
@@ -1729,6 +1732,7 @@ def test_SubmitGFNGTTOrder(
         is not None
     )
 
+    CheckMarketData(marketId=pytest.MarketID_Enacted)
     ord_ref = Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
         size=10,

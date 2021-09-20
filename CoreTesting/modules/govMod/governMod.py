@@ -1,4 +1,5 @@
 import calendar
+import queue
 import sys
 import grpc
 import json
@@ -88,9 +89,9 @@ def NewMarket(
             proposer,
             voter,
             assetId=None,
-            closeTimeOffset=30,
-            enactTimeOffset=32,
-            validTimeOffset=12,
+            closeTimeOffset=10,
+            enactTimeOffset=12,
+            validTimeOffset=4,
             ravp=0.001,
             r=0.016,
             sgm=1.5,
@@ -163,7 +164,7 @@ def NewMarket(
             )
             return prop_id
         LOGGER.info("COMMITMENT: {} -> ".format(liqProv.get("commitment"), type(liqProv.get("commitment"))))
-        prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state='Open')
+        prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state='Open')
 
         assert SubmitVoteForProposal(
             None, trader=voter, propID=prop_id, voteYN=voteVal
@@ -172,7 +173,7 @@ def NewMarket(
             ebus_v, trader=voter, propID=prop_id, voteYN=voteVal
         )
         assert (
-                GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state=state) is not None
+                await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state=state) is not None
         )
 
         print("{} Market with Id: {}".format(state, prop_id))
@@ -195,8 +196,8 @@ def NewAsset(
     async def _NewAsset(
             proposer,
             voter,
-            closeTimeOffset=30,
-            enactTimeOffset=32,
+            closeTimeOffset=20,
+            enactTimeOffset=22,
             voteVal="Y",
             state="Enacted",
             maxDep=100000000,
@@ -226,7 +227,7 @@ def NewAsset(
             decimals=5,
             maxDeposit=maxDep,
         )
-        prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
+        prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
         assert prop_id is not None, "Open asset proposal event not found"
 
         if state == "Open":
@@ -244,7 +245,7 @@ def NewAsset(
         except:
             pass
         assert (
-                GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state=state) is not None
+                await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state=state) is not None
         ), "Asset proposal: {} not {}".format(prop_id, state)
         #
         # found_errors = GetBusErrStream(ebuserrs)
@@ -295,11 +296,11 @@ def UpdateNetworkParam(
             val=valChange,
         )
         if state == "Rejected":
-            prop_id = GetNewMarketIdFromPropStream(
+            prop_id = await GetNewMarketIdFromPropStream(
                 stream=ebus, ref=ref, state="Rejected"
             )
             return prop_id
-        prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
+        prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
         if state == "Open":
             return prop_id
         assert SubmitVoteForProposal(
@@ -310,7 +311,7 @@ def UpdateNetworkParam(
             ebus, trader=voter, propID=prop_id, voteYN=voteVal
         )
         assert (
-                GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state=state) is not None
+                await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state=state) is not None
         )
 
         print("{} Proposal with Id: {}".format(state, prop_id))
@@ -815,26 +816,21 @@ def FindProposalVoteOnStream(
                 break
             LOGGER.info("%s secs elapsed" % (time.time() - start))
             try:
-                for vote in vstream:
-                    evts = vote.events
-                    # LOGGER.info('Vote Events are:%s ' % evts)
-                    for event in evts:
-                        LOGGER.info("Found vote:%s" % event)
-                        if event.vote.party_id == pytest.walletsPubKeys[trader]:
-                            if (
-                                    event.vote.proposal_id == propID
-                                    and event.vote.value == voteVal
-                            ):
-                                assert event.vote.timestamp != ""
-                                LOGGER.info("Found vote event %s %s" % (propID, voteVal))
-                                return event
-                return False
-            except Exception as err:
-                LOGGER.info(err)# time.sleep(1)
+                events = next(vstream)
             except grpc.RpcError as e:
-                LOGGER.info(f"Received std RPC error: code={e.code()} message={e.details()}")
-                assert False, "Vote not found on the event bus stream"
-                # if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                    continue
+            for event in events.events:
+                LOGGER.info("Found vote:%s" % event)
+                if event.vote.party_id == pytest.walletsPubKeys[trader]:
+                    if (
+                            event.vote.proposal_id == propID
+                            and event.vote.value == voteVal
+                    ):
+                        assert event.vote.timestamp != ""
+                        LOGGER.info("Found vote event %s %s" % (propID, voteVal))
+                        return event
+                   # if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
                 #     if voteYN.lower() == 'y':
                 #         voteArr = 'yes'
                 #     elif voteYN.lower() == 'n':
@@ -954,7 +950,7 @@ def GetVoteCountForParty(grpc_stub_trd_data):
 
 @pytest.fixture(scope="module")
 def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
-    def _GetNewMarketIdFromPropStream(stream=None, ref=None, state=None):
+    async def _GetNewMarketIdFromPropStream(stream=None, ref=None, state=None):
         start = time.time()
         search_state = conftest.proposalStateDict.get(state)["Val"]
         LOGGER.info("Waiting for proposal event %s at state %s" % (ref, conftest.proposalStateDict.get(state)["Val"]))
@@ -963,25 +959,20 @@ def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
             if elapsed > conftest.max_wait:
                 break
             LOGGER.info("%s secs elapsed" % (time.time() - start))
-            # try:
             try:
-                for pprop in stream:
-                    LOGGER.debug('New Market prop Event is: %s ' % pprop)
-                    evts = pprop.events
-                    LOGGER.info('New Market prop Event is:%s ' % evts)
-                    for event in evts:
-                        if event.proposal.reference == ref:
-                            if event.proposal.state == search_state:
-                                LOGGER.debug(event)
-                                LOGGER.info("Proposal event found at state %s for ref %s" %
-                                            (event.proposal.state, event.proposal.reference))
+                events = next(stream)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                    continue
+            for event in events.events:
+                LOGGER.info("Found %s %s" % (event.proposal.reference, event.proposal.state))
+                if event.proposal.reference == ref:
+                    if event.proposal.state == search_state:
+                        LOGGER.debug(event)
+                        LOGGER.info("Proposal event found at state %s for ref %s" %
+                                    (event.proposal.state, event.proposal.reference))
 
-                                return event.proposal.id
-                            else:
-                                break
-            except:
-                pass
-
+                        return event.proposal.id
         return None
 
     return _GetNewMarketIdFromPropStream
