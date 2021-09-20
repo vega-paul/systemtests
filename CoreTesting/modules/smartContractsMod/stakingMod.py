@@ -179,8 +179,6 @@ def issueToken(fix_w3):
 
         # balance = token_instance.functions.balanceOf(eth_wallet).call()
 
-        if main_eth_account == to_eth_account:
-            return
         LOGGER.info("Issuing %s tokens to eth_account %s", tokens, to_eth_account)
         try:
             txn_hash = token_instance.functions.issue(
@@ -255,7 +253,7 @@ def stakeAssetToStakingBridge(fix_w3):
             emit Stake_Deposited(msg.sender, amount, vega_public_key);
           }
         """
-        LOGGER.info("Staking %s tokens to eth_account %s" % (staking_amt, wallet_public_key))
+        LOGGER.info("Staking %s tokens using wallet pubkey %s from eth_account %s" % (staking_amt, wallet_public_key, target_account))
         txn_hash = None
         c = 0
         while True:

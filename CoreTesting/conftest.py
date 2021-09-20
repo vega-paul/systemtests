@@ -115,8 +115,9 @@ async def setUp(NewAsset,
         main_eth_account = fix_all_eth_accounts[0]
         test_eth_account = fix_all_eth_accounts[fix_worker_id]
         no_of_stakeholders = 3
-
+        LOGGER.info("%"*70)
         LOGGER.info('Setup VEGA Staked Accounts')
+        LOGGER.info("%"*70)
         for tr in range(no_of_stakeholders):
             stake_holder = stringRand(10)
             pubKey = wallet_create_auth(stake_holder, good_pass)
@@ -143,12 +144,10 @@ async def setUp(NewAsset,
                                                tokens_to_mint, test_eth_account)
             assert receipt.status == 1
 
-            bridge_address = web3_instances['bridge'][0]
+            bridge_instance = web3_instances['bridge'][0]
             pubkey = walletsPubKeys[stake_holder]
-            LOGGER.info('Iteration %s - Transfer %s VEGA to staking bridge address %s wallet %s eth_account %s' %
-                        (tr, tokens_to_mint, bridge_address, pubkey, test_eth_account))
 
-            stake_receipt = stakeAssetToStakingBridge(web3_instances['bridge'][0],
+            stake_receipt = stakeAssetToStakingBridge(bridge_instance,
                                                             tokens_to_mint,
                                                             pubkey,
                                                             test_eth_account)
