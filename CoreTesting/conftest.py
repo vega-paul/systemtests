@@ -143,10 +143,14 @@ async def setUp(NewAsset,
                                                tokens_to_mint, test_eth_account)
             assert receipt.status == 1
 
-            LOGGER.info('%s Transfer VEGA to staking bridge' % tr)
+            bridge_address = web3_instances['bridge'][0]
+            pubkey = walletsPubKeys[stake_holder]
+            LOGGER.info('Iteration %s - Transfer %s VEGA to staking bridge address %s wallet %s eth_account %s' %
+                        (tr, tokens_to_mint, bridge_address, pubkey, test_eth_account))
+
             stake_receipt = stakeAssetToStakingBridge(web3_instances['bridge'][0],
                                                             tokens_to_mint,
-                                                            walletsPubKeys[stake_holder],
+                                                            pubkey,
                                                             test_eth_account)
             assert stake_receipt.status == 1
 
