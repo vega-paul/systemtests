@@ -346,6 +346,7 @@ def depositAssetToWallet(fix_w3):
             except:
                 pass
             time.sleep(3)
+            count += 1
 
         return deposit_receipt, txn_hash
 
