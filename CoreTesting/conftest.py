@@ -1204,7 +1204,8 @@ def data_grpc_channel():
     try:
         grpc.channel_ready_future(channel).result(timeout=10)
     except grpc.FutureTimeoutError:
-        sys.exit("Error connecting to server")
+        LOGGER.info("Error connecting to server")
+        sys.exit(1)
     yield channel
 
 

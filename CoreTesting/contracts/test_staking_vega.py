@@ -442,13 +442,27 @@ def test_confirm_node_balances_after_delegation(get_node_details):
     stakedByOperator = int(node_details['stakedByOperator'])
     stakedByDelegator = int(node_details['stakedByDelegates'])
     stakedTotal = int(node_details['stakedTotal'])
-    assert stakedByOperator>0
+    assert stakedByOperator > 0
     return
 
 
 @then("we confirm the delegation balance for the party for the given node has updated")
 def test_confirm_party_balances_after_delegation():
     return
+
+
+@then("the delegation rest endpoint holds the correct details including balance")
+def test_delegations_endpoint(get_delegation_details, context):
+    party = context['wallet_public_key']
+    delegation_details = get_delegation_details(party)
+    assert party == delegation_details["party"]
+    assert context['node_stake'].get("id") == delegation_details["node"]
+    assert context["staked_amount"] == delegation_details["amount"]
+    assert delegation_details["epochSeq"] != ""
+    return
+
+
+
 
 
 @then("we submit a undelegate command to a party and node in the network")
