@@ -384,6 +384,7 @@ def withdrawAssetToBridge(fix_w3):
             except:
                 pass
             time.sleep(3)
+            count += 1
         return withdrawal_receipt, txn_hash
 
     return _withdrawAssetToBridge
