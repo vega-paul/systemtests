@@ -132,7 +132,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     EndOpenAuction(pytest.MarketID_Enacted, traders)
     # LOGGER.info('EndAuction')
     EndAuction(pytest.MarketID_Enacted, traders, bestBid=50000, bestAsk=100100)
-    time.sleep(2)
+    time.sleep(5)
     # LOGGER.info('Check Market has been created and is continuous')
     CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
     # yield
