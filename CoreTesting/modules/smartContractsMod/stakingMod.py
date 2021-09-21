@@ -579,6 +579,30 @@ def get_node_details(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope='module')
+def get_delegation_details(grpc_stub_trd_data):
+    def _get_delegation_details(party=None):
+        try:
+            response = grpc_stub_trd_data.Delegations(Empty())
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
+        assert response is not None
+        delegation_details = json.loads(MessageToJson(response, including_default_value_fields=True))['delegations']
+        if party:
+            delegation_detail = (deleg["party"] == party for deleg in delegation_details)
+        else:
+            delegation_detail = delegation_details
+        return delegation_detail
+
+    return _get_delegation_details
+
+
+
+@pytest.fixture(scope='module')
 def context():
     return {}
 

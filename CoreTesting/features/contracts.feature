@@ -44,6 +44,7 @@ Feature: Smart contract tests
     And we check the epoch length to 5s
     When we submit a delegation command to a party and node in the network
     Then we get the vega delegation events and confirm ok
+    And the delegation rest endpoint holds the correct details including balance
     And we confirm the stake for the target node contains the correct total stake
     And we confirm the delegation balance for the party for the given node has updated
     And we submit a undelegate command to a party and node in the network
