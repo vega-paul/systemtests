@@ -59,11 +59,11 @@ for n in range(5):
 
 traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
 
-@pytest.fixture(scope="module", autouse=True)
-@pytest.mark.asyncio
-async def setup_newMarket(wallet_create_auth,
-                          DepositAsset,
-                          NewAsset):
+# @pytest.fixture(scope="module", autouse=True)
+# @pytest.mark.asyncio
+# async def setup_newMarket(wallet_create_auth,
+#                           DepositAsset,
+#                           NewAsset):
     # LOGGER.info('Setup traders/Create Wallets')
     # tradersDict = {}
     # for trader in traders:
@@ -80,7 +80,7 @@ async def setup_newMarket(wallet_create_auth,
     #         assetId=pytest.AssetID_Enacted, amount=10000000
     #     )
 
-    return
+    # return
 
 #
 # @pytest.fixture(scope="module", autouse=True)
@@ -328,7 +328,7 @@ async def test_Vote_N_Decline(
     )
     # time.sleep(3)
     rp_logger.info("Step2. Check proposal state changed" "to Open")
-    prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
+    prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
     rp_logger.info("Step3. Succesfully Vote N for the" "proposal")
     assert SubmitVoteForProposal(
         None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="N"
@@ -336,7 +336,7 @@ async def test_Vote_N_Decline(
     assert FindProposalVoteOnStream(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="N")
     rp_logger.info("Step3. Check that proposal is" "in state Declined")
     assert (
-            GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Declined") is not None
+            await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Declined") is not None
     )
 
 #
@@ -438,7 +438,7 @@ async def test_Vote_N_Decline(
 #     )
 #     # time.sleep(3)
 #     rp_logger.info("Step2. Check proposal state changed" "to Open")
-#     prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
+#     prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
 #     print(prop_id)
 #     rp_logger.info("Step3. Succesfully Vote Y for the" "proposal")
 #     assert SubmitVoteForProposal(
@@ -629,7 +629,7 @@ async def test_Future_Expired_Reject(
 #         lp_sells=liqProvDict.get("shape"),
 #         lp_buys=liqProvDict.get("bshape"),
 #     )
-#     # prop_id = GetNewMarketIdFromPropStream(
+#     # prop_id = await GetNewMarketIdFromPropStream(
 #     #     stream=ebus,
 #     #     ref=ref,
 #     #     state='Declined')
@@ -692,7 +692,7 @@ async def test_Vote_YN_Proposal_Draw(
         lp_sells=liqProvDict.get("shape"),
         lp_buys=liqProvDict.get("bshape"),
     )
-    prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
+    prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
     assert SubmitVoteForProposal(
         None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
     )
@@ -702,7 +702,7 @@ async def test_Vote_YN_Proposal_Draw(
     )
     assert FindProposalVoteOnStream(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="N")
     assert (
-            GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Declined") is not None
+            await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Declined") is not None
     )
 #
 #
@@ -751,7 +751,7 @@ async def test_Vote_YYN_Proposal_Pass(
         lp_sells=liqProvDict.get("shape"),
         lp_buys=liqProvDict.get("bshape"),
     )
-    prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
+    prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
     assert SubmitVoteForProposal(
         None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
     )
@@ -818,7 +818,7 @@ async def test_NewMarketVOTEAssetProposal(
         lp_sells=liqProvDict.get("shape"),
         lp_buys=liqProvDict.get("bshape"),
     )
-    prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
+    prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
     print(prop_id)
     assert SubmitVoteForProposal(
         None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
@@ -1027,7 +1027,7 @@ async def test_Vote_Y_SmallHolder(
         lp_sells=liqProvDict.get("shape"),
         lp_buys=liqProvDict.get("bshape"),
     )
-    prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
+    prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
     votersList = [
         ("pt_7", "Y"),
         ("pt_8", "Y"),
@@ -1092,7 +1092,7 @@ async def test_Vote_Y_Medium_N_SmallHolder(
         lp_sells=liqProvDict.get("shape"),
         lp_buys=liqProvDict.get("bshape"),
     )
-    prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
+    prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
     votersList = [
         ("pt_8", "N"),
         ("pt_9", "N"),
@@ -1161,7 +1161,7 @@ async def test_Vote_TopUpSmallDuringVote(
         lp_sells=liqProvDict.get("shape"),
         lp_buys=liqProvDict.get("bshape"),
     )
-    prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
+    prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
     assert prop_id is not None, "Proposal is None!"
     votersList = [
         ("pt_7", "Y"),
@@ -1246,7 +1246,7 @@ async def test_Vote_YN_NoFunds_Proposal(
         lp_sells=liqProvDict.get("shape"),
         lp_buys=liqProvDict.get("bshape"),
     )
-    prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
+    prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
     votersList = [(pytest.stake_holders[0], "Y"), (pytest.stake_holders[0], "N")]
     for vote in votersList:
         assert SubmitVoteForProposal(
@@ -2048,7 +2048,7 @@ async def test_SubmitProposalVote_Y_TaintKey(
         lp_sells=liqProvDict.get("shape"),
         lp_buys=liqProvDict.get("bshape"),
     )
-    prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
+    prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
     assert SubmitVoteForProposal(
         None, trader=ruser, propID=prop_id, voteYN="Y"
     )
@@ -2303,7 +2303,7 @@ async def test_HundredYesVoteProposal(
         lp_sells=liqProvDict.get("shape"),
         lp_buys=liqProvDict.get("bshape"),
     )
-    propId = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
+    propId = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
     for voter in voters:
         assert SubmitVoteForProposal(
             None, trader=voter, propID=propId, voteYN="Y"
@@ -2368,7 +2368,7 @@ async def test_Vote_WithdrawAllDuringVote(
         lp_sells=liqProvDict.get("shape"),
         lp_buys=liqProvDict.get("bshape"),
     )
-    prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
+    prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
     votersList = [
         ("lt_1", "Y"),
         ("lt_2", "Y"),
@@ -2439,7 +2439,7 @@ async def test_DeclineNoMajorityStake(
         lp_sells=liqProvDict.get("shape"),
         lp_buys=liqProvDict.get("bshape"),
     )
-    prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
+    prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
     votersList = [(ref, "Y")]
     for vote in votersList:
         assert SubmitVoteForProposal(
@@ -2517,7 +2517,7 @@ async def test_WithdrawYesVoteFundsDuringVote(
         lp_sells=liqProvDict.get("shape"),
         lp_buys=liqProvDict.get("bshape"),
     )
-    prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
+    prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
     votersList = [
         ("lt_10", "Y"),
         ("lt_20", "Y"),
@@ -2618,7 +2618,7 @@ async def test_ExpiredMarketSubmitOrders(
     )
     # time.sleep(3)
     rp_logger.info("Step2. Check proposal state changed" "to Open")
-    prop_id = GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
+    prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
     rp_logger.info("Step3. Succesfully Vote Y for the" "proposal")
     assert SubmitVoteForProposal(
         None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
