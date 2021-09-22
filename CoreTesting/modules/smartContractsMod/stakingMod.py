@@ -458,8 +458,10 @@ def ContractEventStreamCheck():
         match_event = None
         print(field_dict)
         for event in ebus_events:
-            event_property = getattr(event, objectref)
-
+            try:
+                event_property = getattr(event, objectref)
+            except:
+                continue
             field_mismatch = False
             for key, value in field_dict.items():
                 if str(getattr(event_property, key)).replace("\n", "") != value:
@@ -621,6 +623,14 @@ def random_token_amount():
 def event_stream(context):
     return context.get('ebus_evnts')
 
+@pytest.fixture()
+def event_stream_linking(context):
+    return context.get('ebus_evnts_linking')
+
+@pytest.fixture()
+def event_stream_delegation(context):
+    return context.get('ebus_evnts_delegation')
+
 
 @pytest.fixture(scope='module')
 def bridge_instance(context):
@@ -675,3 +685,48 @@ def main_eth_account(context):
 @pytest.fixture(scope='module')
 def fix_all_eth_accounts(fix_w3):
     return fix_w3.eth.get_accounts()
+
+
+@pytest.fixture(scope="module")
+def set_stake_holder(wallet_create_auth,
+                     fix_worker_id,
+                     fix_all_eth_accounts,
+                     fix_web3_instance,
+                     issueToken,
+                     approveTransaction,
+                     stakeAssetToStakingBridge):
+    async def _set_stake_holder(no_tokens):
+        stake_holder = conftest.stringRand(10)
+        pubKey = wallet_create_auth(stake_holder, conftest.good_pass)
+        pytest.walletsPubKeys[stake_holder] = pubKey
+
+        main_eth_account = fix_all_eth_accounts[0]
+        test_eth_account = fix_all_eth_accounts[fix_worker_id]
+
+        web3_instances = {
+            'token': fix_web3_instance('VEGA', 'Base_Faucet_Token_ABI'),
+            'bridge': fix_web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
+        }
+
+        LOGGER.info('Issue VEGA %s tokens to main eth account' % no_tokens)
+        issueToken(no_tokens, web3_instances['token'][0], test_eth_account, main_eth_account)
+
+        LOGGER.info('Approve staking of VEGA %s tokens to staking bridge' % no_tokens)
+        receipt = await approveTransaction(web3_instances['token'][0],
+                                           web3_instances['bridge'][1],
+                                           no_tokens, test_eth_account)
+        assert receipt.status == 1
+
+        bridge_instance = web3_instances['bridge'][0]
+        pubkey = pytest.walletsPubKeys[stake_holder]
+
+        LOGGER.info('Stake VEGA %s tokens to staking bridge for wallet %s' % (no_tokens, pubkey))
+        stake_receipt = stakeAssetToStakingBridge(bridge_instance,
+                                                  no_tokens,
+                                                  pubkey,
+                                                  test_eth_account)
+        assert stake_receipt.status == 1
+
+        return stake_holder
+    return _set_stake_holder
+
