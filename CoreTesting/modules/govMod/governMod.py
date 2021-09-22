@@ -1,4 +1,5 @@
 import calendar
+from datetime import datetime
 import queue
 import sys
 import grpc
@@ -33,29 +34,6 @@ import logging
 LOGGER = logging.getLogger(__name__)
 LOGGER.info('Entered module: %s' % __name__)
 
-class MySmarterRequestIterator(object):
-
-    def __init__(self):
-        self._lock = threading.Lock()
-        self._responses_so_far = []
-
-    def __iter__(self):
-        return self
-
-    def _next(self):
-        # some logic that depends upon what responses have been seen
-        # before returning the next request message
-        return "next"
-
-    def __next__(self):  # Python 3
-        return self._next()
-
-    def next(self):  # Python 2
-        return self._next()
-
-    def add_response(self, response):
-        with self._lock:
-            self._responses.append(response)
 
 def logger(fn):
     from functools import wraps
@@ -204,6 +182,8 @@ def NewAsset(
     ):
 
         LOGGER.info("Proposer %s proposing new asset at state %s" % (pytest.walletsPubKeys[proposer], state))
+        now = datetime.datetime.now()
+        LOGGER.info(now.strftime("%d/%m/%Y %H:%M:%S"))
         # ENACTED Asset
         ref = conftest.stringRand(15)
         print("Reference for new asset: {}".format(ref))
@@ -301,8 +281,12 @@ def UpdateNetworkParam(
             )
             return prop_id
         prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
+        if not prop_id:
+            return
+
         if state == "Open":
             return prop_id
+
         assert SubmitVoteForProposal(
             None, trader=voter, propID=prop_id, voteYN=voteVal
         )
@@ -311,7 +295,7 @@ def UpdateNetworkParam(
             ebus, trader=voter, propID=prop_id, voteYN=voteVal
         )
         assert (
-                await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state=state) is not None
+                await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state=state) is not None, f"Proposal at state {state} not found"
         )
 
         print("{} Proposal with Id: {}".format(state, prop_id))
@@ -950,13 +934,17 @@ def GetVoteCountForParty(grpc_stub_trd_data):
 
 @pytest.fixture(scope="module")
 def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
-    async def _GetNewMarketIdFromPropStream(stream=None, ref=None, state=None):
+    async def _GetNewMarketIdFromPropStream(stream=None, ref=None, state=None, wait_override=None):
         start = time.time()
         search_state = conftest.proposalStateDict.get(state)["Val"]
         LOGGER.info("Waiting for proposal event %s at state %s" % (ref, conftest.proposalStateDict.get(state)["Val"]))
+        if wait_override:
+            max_wait = wait_override
+        else:
+            max_wait = conftest.max_wait
         while True:
             elapsed = time.time() - start
-            if elapsed > conftest.max_wait:
+            if elapsed > max_wait:
                 break
             LOGGER.info("%s secs elapsed" % (time.time() - start))
             try:
@@ -971,8 +959,8 @@ def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
                         LOGGER.debug(event)
                         LOGGER.info("Proposal event found at state %s for ref %s" %
                                     (event.proposal.state, event.proposal.reference))
-
                         return event.proposal.id
+
         return None
 
     return _GetNewMarketIdFromPropStream

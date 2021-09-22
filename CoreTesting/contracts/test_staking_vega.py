@@ -1,12 +1,8 @@
 import time
-
 import pytest
-from CoreTesting import conftest
-from google.protobuf.empty_pb2 import Empty
 from proto.vega import events as events
-from web3 import Web3, HTTPProvider
 from pytest_bdd import given, when, then, scenario, scenarios
-from CoreTesting import conftest, exceptionHandler
+from CoreTesting import conftest
 import logging
 
 LOGGER = logging.getLogger(__name__)
@@ -396,7 +392,10 @@ def test_get_node_info(context, get_node_details):
 
 @given("vega event bus stream is open for delegations")
 async def test_vega_event_stream_delegations(grpc_stub_trd_data, context):
-    evtBusTypeList = [conftest.busEventTypeDict.get("Staking")["Val"]]
+    evtBusTypeList = [
+        conftest.busEventTypeDict.get("Staking")["Val"],
+        conftest.busEventTypeDict.get("Delegation")["Val"]
+    ]
     ebus_evnts = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=50
     )
@@ -419,12 +418,13 @@ def test_submit_delegation_command(Delegate_Submission, context, staked_amount):
 
 
 @then("we get the vega delegation events and confirm ok")
-def test_get_delegate_evens(EBusGetAllEvents, event_stream, ContractEventStreamCheck, context):
+def test_get_delegate_events(EBusGetAllEvents, event_stream, ContractEventStreamCheck, context):
     Evts = EBusGetAllEvents(event_stream)
     assert Evts != [], "No events from event bus"
+
     pubkey = context['wallet_public_key']
     delegated_amt = str(context["staked_amount"])
-
+    node_id = context['node_stake'].get("id")
     # chk events contain withdraw event STATUS_ACCEPTED
     finalised_event = {
         'status': str(events.events.StakeLinking.STATUS_ACCEPTED),
@@ -434,6 +434,16 @@ def test_get_delegate_evens(EBusGetAllEvents, event_stream, ContractEventStreamC
     }
     found, match_event = ContractEventStreamCheck(Evts, 'stake_linking', finalised_event)
     assert found, "unable to match withdrawal STATUS_ACCEPTED event"
+
+    delegation_event = {
+        'party': pubkey,
+        'node_id': node_id,
+        'amount': str(delegated_amt)
+    }
+
+    found, match_event = ContractEventStreamCheck(Evts, 'delegation_balance', delegation_event)
+    assert found, "unable to match delegationBalance event"
+
     return
 
 @then("we confirm the stake for the target node contains the correct total stake")

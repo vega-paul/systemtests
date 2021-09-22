@@ -77,7 +77,6 @@ def fix_worker_id(request):
         LOGGER.info('thread=%s' % request.config.slaveinput['slaveid'])
         return int(request.config.slaveinput['slaveid'][2:])
     else:
-        LOGGER.info('thread=master')
         return 0
 
 
@@ -1014,6 +1013,13 @@ busEventTypeDict = {
             events.events.BUS_EVENT_TYPE_STAKE_LINKING
         ),
     },
+    "Delegation": {
+        "Val": events.events.BusEventType.BUS_EVENT_TYPE_DELEGATION_BALANCE,
+        "Name": events.events.BusEventType.Name(
+            events.events.BUS_EVENT_TYPE_DELEGATION_BALANCE
+        ),
+
+    }
 }
 
 liqProvisionDict = {
