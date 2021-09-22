@@ -71,12 +71,12 @@ async def test_proposal_3_proposals_with_epoch(
     Epoc length network param is updated
     Check on chain events
     """
-    # await UpdateNetworkParam(
-    #     proposer=pytest.stake_holders[0],
-    #     voter=pytest.stake_holders[1],
-    #     keyChange="validators.epoch.length",
-    #     valChange="5m",
-    # )
+    await UpdateNetworkParam(
+        proposer=pytest.stake_holders[0],
+        voter=pytest.stake_holders[1],
+        keyChange="validators.epoch.length",
+        valChange="5m",
+    )
     #
     # # epoch should be defaulting to 1m on zero-genesis.json
     # CheckNetworkParam('validators.epoch.length', '5m')
