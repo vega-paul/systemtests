@@ -1,6 +1,6 @@
 import concurrent.futures
-import time
-
+import datetime
+import logging
 import asyncio
 from asyncio.locks import Semaphore
 
@@ -9,6 +9,8 @@ import pytest
 from multiprocessing.pool import ThreadPool
 semaphore = Semaphore(2)
 
+
+LOGGER = logging.getLogger(__name__)
 
 @pytest.fixture(scope="module", autouse=True)
 async def setupTestData(set_stake_holder,
@@ -82,8 +84,8 @@ async def test_proposal_3_proposals_with_epoch(
     # CheckNetworkParam('validators.epoch.length', '5m')
     loop = asyncio.get_event_loop()
     loop.run_until_complete(asyncio.gather(
-        NewAsset(pytest.stake_holders[0],pytest.stake_holders[1]),
-        NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
+        test_par(1),
+        test_par(2)
     ))
 
     # coros = [NewAsset(pytest.stake_holders[0],pytest.stake_holders[1]) for _ in range(2)]
@@ -91,7 +93,10 @@ async def test_proposal_3_proposals_with_epoch(
 
     return
 
-
+async def test_par(no):
+    now = datetime.datetime.now()
+    LOGGER.info(no)
+    LOGGER.info(now.strftime("%d/%m/%Y %H:%M:%S"))
 
 
 
