@@ -29,6 +29,11 @@ from proto.data_node.api import trading_proxy as trd_proxy, trading_proxy_grpc
 
 LOGGER = logging.getLogger(__name__)
 
+
+use_cache_toggle = os.getenv("use_cache", None)
+
+
+
 env = os.getenv("SYSTEM_TESTS_ENV", "custom")
 port_base = int(os.getenv("SYSTEM_TESTS_PORTBASE", 1000))
 non_validators = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 1))
@@ -118,7 +123,7 @@ async def setUp(NewAsset,
 
     sh_cache = request.config.cache.get("stakeholder_data", None)
 
-    if sh_cache is None:
+    if sh_cache is None or not use_cache_toggle:
         walletsPubKeys = {}
         stake_holders = []
         stake_holder_keys = {}
@@ -204,7 +209,7 @@ async def setUp(NewAsset,
 
     tr_cache = request.config.cache.get("trader_data", None)
 
-    if tr_cache is None:
+    if tr_cache is None or not use_cache_toggle:
 
         traders = []
         tradersDict = {}
