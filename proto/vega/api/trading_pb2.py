@@ -30,15 +30,15 @@ DESCRIPTOR = _descriptor.FileDescriptor(
   syntax='proto3',
   serialized_options=b'Z$code.vegaprotocol.io/protos/vega/api',
   create_key=_descriptor._internal_create_key,
-  serialized_pb=b'\n\x1cproto/vega/api/trading.proto\x12\x06\x61pi.v1\x1a\x15proto/vega/vega.proto\x1a\x18proto/vega/markets.proto\x1a\x1bproto/vega/governance.proto\x1a\x17proto/vega/assets.proto\x1a\x1eproto/vega/events/events.proto\x1a\x1dproto/vega/oracles/spec.proto\x1a\x1dproto/vega/oracles/data.proto\x1a\"proto/vega/commands/commands.proto\x1a%proto/vega/commands/transaction.proto\x1a,proto/vega/commands/validator_commands.proto\x1a\x36github.com/mwitkow/go-proto-validators/validator.proto\"O\n\x1aPropagateChainEventRequest\x12\r\n\x05\x65vent\x18\x01 \x01(\x0c\x12\x0f\n\x07pub_key\x18\x02 \x01(\t\x12\x11\n\tsignature\x18\x03 \x01(\x0c\".\n\x1bPropagateChainEventResponse\x12\x0f\n\x07success\x18\x01 \x01(\x08\"\xcc\x01\n\x1aSubmitTransactionV2Request\x12)\n\x02tx\x18\x01 \x01(\x0b\x32\x1d.vega.commands.v1.Transaction\x12\x35\n\x04type\x18\x02 \x01(\x0e\x32\'.api.v1.SubmitTransactionV2Request.Type\"L\n\x04Type\x12\x14\n\x10TYPE_UNSPECIFIED\x10\x00\x12\x0e\n\nTYPE_ASYNC\x10\x01\x12\r\n\tTYPE_SYNC\x10\x02\x12\x0f\n\x0bTYPE_COMMIT\x10\x03\".\n\x1bSubmitTransactionV2Response\x12\x0f\n\x07success\x18\x01 \x01(\x08\"\x14\n\x12GetVegaTimeRequest\"(\n\x13GetVegaTimeResponse\x12\x11\n\ttimestamp\x18\x01 \x01(\x03\"}\n\x16ObserveEventBusRequest\x12*\n\x04type\x18\x01 \x03(\x0e\x32\x1c.vega.events.v1.BusEventType\x12\x11\n\tmarket_id\x18\x02 \x01(\t\x12\x10\n\x08party_id\x18\x03 \x01(\t\x12\x12\n\nbatch_size\x18\x04 \x01(\x03\"C\n\x17ObserveEventBusResponse\x12(\n\x06\x65vents\x18\x01 \x03(\x0b\x32\x18.vega.events.v1.BusEvent\"\x13\n\x11StatisticsRequest\"<\n\x12StatisticsResponse\x12&\n\nstatistics\x18\x01 \x01(\x0b\x32\x12.api.v1.Statistics\"\xda\x06\n\nStatistics\x12\x14\n\x0c\x62lock_height\x18\x01 \x01(\x04\x12\x16\n\x0e\x62\x61\x63klog_length\x18\x02 \x01(\x04\x12\x13\n\x0btotal_peers\x18\x03 \x01(\x04\x12\x14\n\x0cgenesis_time\x18\x04 \x01(\t\x12\x14\n\x0c\x63urrent_time\x18\x05 \x01(\t\x12\x11\n\tvega_time\x18\x06 \x01(\t\x12!\n\x06status\x18\x07 \x01(\x0e\x32\x11.vega.ChainStatus\x12\x14\n\x0ctx_per_block\x18\x08 \x01(\x04\x12\x18\n\x10\x61verage_tx_bytes\x18\t \x01(\x04\x12 \n\x18\x61verage_orders_per_block\x18\n \x01(\x04\x12\x19\n\x11trades_per_second\x18\x0b \x01(\x04\x12\x19\n\x11orders_per_second\x18\x0c \x01(\x04\x12\x15\n\rtotal_markets\x18\r \x01(\x04\x12\x19\n\x11total_amend_order\x18\x10 \x01(\x04\x12\x1a\n\x12total_cancel_order\x18\x11 \x01(\x04\x12\x1a\n\x12total_create_order\x18\x12 \x01(\x04\x12\x14\n\x0ctotal_orders\x18\x13 \x01(\x04\x12\x14\n\x0ctotal_trades\x18\x14 \x01(\x04\x12\x1b\n\x13order_subscriptions\x18\x15 \x01(\r\x12\x1b\n\x13trade_subscriptions\x18\x16 \x01(\r\x12\x1c\n\x14\x63\x61ndle_subscriptions\x18\x17 \x01(\r\x12\"\n\x1amarket_depth_subscriptions\x18\x18 \x01(\r\x12\x1f\n\x17positions_subscriptions\x18\x19 \x01(\r\x12\x1d\n\x15\x61\x63\x63ount_subscriptions\x18\x1a \x01(\r\x12!\n\x19market_data_subscriptions\x18\x1b \x01(\r\x12\x18\n\x10\x61pp_version_hash\x18\x1c \x01(\t\x12\x13\n\x0b\x61pp_version\x18\x1d \x01(\t\x12\x15\n\rchain_version\x18\x1e \x01(\t\x12\x16\n\x0e\x62lock_duration\x18\x1f \x01(\x04\x12\x0e\n\x06uptime\x18  \x01(\t\x12\x10\n\x08\x63hain_id\x18! \x01(\t\x12*\n\"market_depth_updates_subscriptions\x18\" \x01(\r\"\x18\n\x16LastBlockHeightRequest\")\n\x17LastBlockHeightResponse\x12\x0e\n\x06height\x18\x01 \x01(\x04\x32\x89\x04\n\x0eTradingService\x12^\n\x13SubmitTransactionV2\x12\".api.v1.SubmitTransactionV2Request\x1a#.api.v1.SubmitTransactionV2Response\x12^\n\x13PropagateChainEvent\x12\".api.v1.PropagateChainEventRequest\x1a#.api.v1.PropagateChainEventResponse\x12\x43\n\nStatistics\x12\x19.api.v1.StatisticsRequest\x1a\x1a.api.v1.StatisticsResponse\x12R\n\x0fLastBlockHeight\x12\x1e.api.v1.LastBlockHeightRequest\x1a\x1f.api.v1.LastBlockHeightResponse\x12\x46\n\x0bGetVegaTime\x12\x1a.api.v1.GetVegaTimeRequest\x1a\x1b.api.v1.GetVegaTimeResponse\x12V\n\x0fObserveEventBus\x12\x1e.api.v1.ObserveEventBusRequest\x1a\x1f.api.v1.ObserveEventBusResponse(\x01\x30\x01\x42&Z$code.vegaprotocol.io/protos/vega/apib\x06proto3'
+  serialized_pb=b'\n\x1cproto/vega/api/trading.proto\x12\x06\x61pi.v1\x1a\x15proto/vega/vega.proto\x1a\x18proto/vega/markets.proto\x1a\x1bproto/vega/governance.proto\x1a\x17proto/vega/assets.proto\x1a\x1eproto/vega/events/events.proto\x1a\x1dproto/vega/oracles/spec.proto\x1a\x1dproto/vega/oracles/data.proto\x1a\"proto/vega/commands/commands.proto\x1a%proto/vega/commands/transaction.proto\x1a,proto/vega/commands/validator_commands.proto\x1a\x36github.com/mwitkow/go-proto-validators/validator.proto\"O\n\x1aPropagateChainEventRequest\x12\r\n\x05\x65vent\x18\x01 \x01(\x0c\x12\x0f\n\x07pub_key\x18\x02 \x01(\t\x12\x11\n\tsignature\x18\x03 \x01(\x0c\".\n\x1bPropagateChainEventResponse\x12\x0f\n\x07success\x18\x01 \x01(\x08\"\xc8\x01\n\x18SubmitTransactionRequest\x12)\n\x02tx\x18\x01 \x01(\x0b\x32\x1d.vega.commands.v1.Transaction\x12\x33\n\x04type\x18\x02 \x01(\x0e\x32%.api.v1.SubmitTransactionRequest.Type\"L\n\x04Type\x12\x14\n\x10TYPE_UNSPECIFIED\x10\x00\x12\x0e\n\nTYPE_ASYNC\x10\x01\x12\r\n\tTYPE_SYNC\x10\x02\x12\x0f\n\x0bTYPE_COMMIT\x10\x03\",\n\x19SubmitTransactionResponse\x12\x0f\n\x07success\x18\x01 \x01(\x08\"\x14\n\x12GetVegaTimeRequest\"(\n\x13GetVegaTimeResponse\x12\x11\n\ttimestamp\x18\x01 \x01(\x03\"}\n\x16ObserveEventBusRequest\x12*\n\x04type\x18\x01 \x03(\x0e\x32\x1c.vega.events.v1.BusEventType\x12\x11\n\tmarket_id\x18\x02 \x01(\t\x12\x10\n\x08party_id\x18\x03 \x01(\t\x12\x12\n\nbatch_size\x18\x04 \x01(\x03\"C\n\x17ObserveEventBusResponse\x12(\n\x06\x65vents\x18\x01 \x03(\x0b\x32\x18.vega.events.v1.BusEvent\"\x13\n\x11StatisticsRequest\"<\n\x12StatisticsResponse\x12&\n\nstatistics\x18\x01 \x01(\x0b\x32\x12.api.v1.Statistics\"\xda\x06\n\nStatistics\x12\x14\n\x0c\x62lock_height\x18\x01 \x01(\x04\x12\x16\n\x0e\x62\x61\x63klog_length\x18\x02 \x01(\x04\x12\x13\n\x0btotal_peers\x18\x03 \x01(\x04\x12\x14\n\x0cgenesis_time\x18\x04 \x01(\t\x12\x14\n\x0c\x63urrent_time\x18\x05 \x01(\t\x12\x11\n\tvega_time\x18\x06 \x01(\t\x12!\n\x06status\x18\x07 \x01(\x0e\x32\x11.vega.ChainStatus\x12\x14\n\x0ctx_per_block\x18\x08 \x01(\x04\x12\x18\n\x10\x61verage_tx_bytes\x18\t \x01(\x04\x12 \n\x18\x61verage_orders_per_block\x18\n \x01(\x04\x12\x19\n\x11trades_per_second\x18\x0b \x01(\x04\x12\x19\n\x11orders_per_second\x18\x0c \x01(\x04\x12\x15\n\rtotal_markets\x18\r \x01(\x04\x12\x19\n\x11total_amend_order\x18\x10 \x01(\x04\x12\x1a\n\x12total_cancel_order\x18\x11 \x01(\x04\x12\x1a\n\x12total_create_order\x18\x12 \x01(\x04\x12\x14\n\x0ctotal_orders\x18\x13 \x01(\x04\x12\x14\n\x0ctotal_trades\x18\x14 \x01(\x04\x12\x1b\n\x13order_subscriptions\x18\x15 \x01(\r\x12\x1b\n\x13trade_subscriptions\x18\x16 \x01(\r\x12\x1c\n\x14\x63\x61ndle_subscriptions\x18\x17 \x01(\r\x12\"\n\x1amarket_depth_subscriptions\x18\x18 \x01(\r\x12\x1f\n\x17positions_subscriptions\x18\x19 \x01(\r\x12\x1d\n\x15\x61\x63\x63ount_subscriptions\x18\x1a \x01(\r\x12!\n\x19market_data_subscriptions\x18\x1b \x01(\r\x12\x18\n\x10\x61pp_version_hash\x18\x1c \x01(\t\x12\x13\n\x0b\x61pp_version\x18\x1d \x01(\t\x12\x15\n\rchain_version\x18\x1e \x01(\t\x12\x16\n\x0e\x62lock_duration\x18\x1f \x01(\x04\x12\x0e\n\x06uptime\x18  \x01(\t\x12\x10\n\x08\x63hain_id\x18! \x01(\t\x12*\n\"market_depth_updates_subscriptions\x18\" \x01(\r\"\x18\n\x16LastBlockHeightRequest\")\n\x17LastBlockHeightResponse\x12\x0e\n\x06height\x18\x01 \x01(\x04\x32\x83\x04\n\x0eTradingService\x12X\n\x11SubmitTransaction\x12 .api.v1.SubmitTransactionRequest\x1a!.api.v1.SubmitTransactionResponse\x12^\n\x13PropagateChainEvent\x12\".api.v1.PropagateChainEventRequest\x1a#.api.v1.PropagateChainEventResponse\x12\x43\n\nStatistics\x12\x19.api.v1.StatisticsRequest\x1a\x1a.api.v1.StatisticsResponse\x12R\n\x0fLastBlockHeight\x12\x1e.api.v1.LastBlockHeightRequest\x1a\x1f.api.v1.LastBlockHeightResponse\x12\x46\n\x0bGetVegaTime\x12\x1a.api.v1.GetVegaTimeRequest\x1a\x1b.api.v1.GetVegaTimeResponse\x12V\n\x0fObserveEventBus\x12\x1e.api.v1.ObserveEventBusRequest\x1a\x1f.api.v1.ObserveEventBusResponse(\x01\x30\x01\x42&Z$code.vegaprotocol.io/protos/vega/apib\x06proto3'
   ,
   dependencies=[proto_dot_vega_dot_vega__pb2.DESCRIPTOR,proto_dot_vega_dot_markets__pb2.DESCRIPTOR,proto_dot_vega_dot_governance__pb2.DESCRIPTOR,proto_dot_vega_dot_assets__pb2.DESCRIPTOR,proto_dot_vega_dot_events_dot_events__pb2.DESCRIPTOR,proto_dot_vega_dot_oracles_dot_spec__pb2.DESCRIPTOR,proto_dot_vega_dot_oracles_dot_data__pb2.DESCRIPTOR,proto_dot_vega_dot_commands_dot_commands__pb2.DESCRIPTOR,proto_dot_vega_dot_commands_dot_transaction__pb2.DESCRIPTOR,proto_dot_vega_dot_commands_dot_validator__commands__pb2.DESCRIPTOR,github_dot_com_dot_mwitkow_dot_go__proto__validators_dot_validator__pb2.DESCRIPTOR,])
 
 
 
-_SUBMITTRANSACTIONV2REQUEST_TYPE = _descriptor.EnumDescriptor(
+_SUBMITTRANSACTIONREQUEST_TYPE = _descriptor.EnumDescriptor(
   name='Type',
-  full_name='api.v1.SubmitTransactionV2Request.Type',
+  full_name='api.v1.SubmitTransactionRequest.Type',
   filename=None,
   file=DESCRIPTOR,
   create_key=_descriptor._internal_create_key,
@@ -66,10 +66,10 @@ _SUBMITTRANSACTIONV2REQUEST_TYPE = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=672,
-  serialized_end=748,
+  serialized_start=668,
+  serialized_end=744,
 )
-_sym_db.RegisterEnumDescriptor(_SUBMITTRANSACTIONV2REQUEST_TYPE)
+_sym_db.RegisterEnumDescriptor(_SUBMITTRANSACTIONREQUEST_TYPE)
 
 
 _PROPAGATECHAINEVENTREQUEST = _descriptor.Descriptor(
@@ -150,23 +150,23 @@ _PROPAGATECHAINEVENTRESPONSE = _descriptor.Descriptor(
 )
 
 
-_SUBMITTRANSACTIONV2REQUEST = _descriptor.Descriptor(
-  name='SubmitTransactionV2Request',
-  full_name='api.v1.SubmitTransactionV2Request',
+_SUBMITTRANSACTIONREQUEST = _descriptor.Descriptor(
+  name='SubmitTransactionRequest',
+  full_name='api.v1.SubmitTransactionRequest',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='tx', full_name='api.v1.SubmitTransactionV2Request.tx', index=0,
+      name='tx', full_name='api.v1.SubmitTransactionRequest.tx', index=0,
       number=1, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='type', full_name='api.v1.SubmitTransactionV2Request.type', index=1,
+      name='type', full_name='api.v1.SubmitTransactionRequest.type', index=1,
       number=2, type=14, cpp_type=8, label=1,
       has_default_value=False, default_value=0,
       message_type=None, enum_type=None, containing_type=None,
@@ -177,7 +177,7 @@ _SUBMITTRANSACTIONV2REQUEST = _descriptor.Descriptor(
   ],
   nested_types=[],
   enum_types=[
-    _SUBMITTRANSACTIONV2REQUEST_TYPE,
+    _SUBMITTRANSACTIONREQUEST_TYPE,
   ],
   serialized_options=None,
   is_extendable=False,
@@ -186,20 +186,20 @@ _SUBMITTRANSACTIONV2REQUEST = _descriptor.Descriptor(
   oneofs=[
   ],
   serialized_start=544,
-  serialized_end=748,
+  serialized_end=744,
 )
 
 
-_SUBMITTRANSACTIONV2RESPONSE = _descriptor.Descriptor(
-  name='SubmitTransactionV2Response',
-  full_name='api.v1.SubmitTransactionV2Response',
+_SUBMITTRANSACTIONRESPONSE = _descriptor.Descriptor(
+  name='SubmitTransactionResponse',
+  full_name='api.v1.SubmitTransactionResponse',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='success', full_name='api.v1.SubmitTransactionV2Response.success', index=0,
+      name='success', full_name='api.v1.SubmitTransactionResponse.success', index=0,
       number=1, type=8, cpp_type=7, label=1,
       has_default_value=False, default_value=False,
       message_type=None, enum_type=None, containing_type=None,
@@ -217,8 +217,8 @@ _SUBMITTRANSACTIONV2RESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=750,
-  serialized_end=796,
+  serialized_start=746,
+  serialized_end=790,
 )
 
 
@@ -242,8 +242,8 @@ _GETVEGATIMEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=798,
-  serialized_end=818,
+  serialized_start=792,
+  serialized_end=812,
 )
 
 
@@ -274,8 +274,8 @@ _GETVEGATIMERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=820,
-  serialized_end=860,
+  serialized_start=814,
+  serialized_end=854,
 )
 
 
@@ -327,8 +327,8 @@ _OBSERVEEVENTBUSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=862,
-  serialized_end=987,
+  serialized_start=856,
+  serialized_end=981,
 )
 
 
@@ -359,8 +359,8 @@ _OBSERVEEVENTBUSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=989,
-  serialized_end=1056,
+  serialized_start=983,
+  serialized_end=1050,
 )
 
 
@@ -384,8 +384,8 @@ _STATISTICSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1058,
-  serialized_end=1077,
+  serialized_start=1052,
+  serialized_end=1071,
 )
 
 
@@ -416,8 +416,8 @@ _STATISTICSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1079,
-  serialized_end=1139,
+  serialized_start=1073,
+  serialized_end=1133,
 )
 
 
@@ -665,8 +665,8 @@ _STATISTICS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1142,
-  serialized_end=2000,
+  serialized_start=1136,
+  serialized_end=1994,
 )
 
 
@@ -690,8 +690,8 @@ _LASTBLOCKHEIGHTREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2002,
-  serialized_end=2026,
+  serialized_start=1996,
+  serialized_end=2020,
 )
 
 
@@ -722,21 +722,21 @@ _LASTBLOCKHEIGHTRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2028,
-  serialized_end=2069,
+  serialized_start=2022,
+  serialized_end=2063,
 )
 
-_SUBMITTRANSACTIONV2REQUEST.fields_by_name['tx'].message_type = proto_dot_vega_dot_commands_dot_transaction__pb2._TRANSACTION
-_SUBMITTRANSACTIONV2REQUEST.fields_by_name['type'].enum_type = _SUBMITTRANSACTIONV2REQUEST_TYPE
-_SUBMITTRANSACTIONV2REQUEST_TYPE.containing_type = _SUBMITTRANSACTIONV2REQUEST
+_SUBMITTRANSACTIONREQUEST.fields_by_name['tx'].message_type = proto_dot_vega_dot_commands_dot_transaction__pb2._TRANSACTION
+_SUBMITTRANSACTIONREQUEST.fields_by_name['type'].enum_type = _SUBMITTRANSACTIONREQUEST_TYPE
+_SUBMITTRANSACTIONREQUEST_TYPE.containing_type = _SUBMITTRANSACTIONREQUEST
 _OBSERVEEVENTBUSREQUEST.fields_by_name['type'].enum_type = proto_dot_vega_dot_events_dot_events__pb2._BUSEVENTTYPE
 _OBSERVEEVENTBUSRESPONSE.fields_by_name['events'].message_type = proto_dot_vega_dot_events_dot_events__pb2._BUSEVENT
 _STATISTICSRESPONSE.fields_by_name['statistics'].message_type = _STATISTICS
 _STATISTICS.fields_by_name['status'].enum_type = proto_dot_vega_dot_vega__pb2._CHAINSTATUS
 DESCRIPTOR.message_types_by_name['PropagateChainEventRequest'] = _PROPAGATECHAINEVENTREQUEST
 DESCRIPTOR.message_types_by_name['PropagateChainEventResponse'] = _PROPAGATECHAINEVENTRESPONSE
-DESCRIPTOR.message_types_by_name['SubmitTransactionV2Request'] = _SUBMITTRANSACTIONV2REQUEST
-DESCRIPTOR.message_types_by_name['SubmitTransactionV2Response'] = _SUBMITTRANSACTIONV2RESPONSE
+DESCRIPTOR.message_types_by_name['SubmitTransactionRequest'] = _SUBMITTRANSACTIONREQUEST
+DESCRIPTOR.message_types_by_name['SubmitTransactionResponse'] = _SUBMITTRANSACTIONRESPONSE
 DESCRIPTOR.message_types_by_name['GetVegaTimeRequest'] = _GETVEGATIMEREQUEST
 DESCRIPTOR.message_types_by_name['GetVegaTimeResponse'] = _GETVEGATIMERESPONSE
 DESCRIPTOR.message_types_by_name['ObserveEventBusRequest'] = _OBSERVEEVENTBUSREQUEST
@@ -762,19 +762,19 @@ PropagateChainEventResponse = _reflection.GeneratedProtocolMessageType('Propagat
   })
 _sym_db.RegisterMessage(PropagateChainEventResponse)
 
-SubmitTransactionV2Request = _reflection.GeneratedProtocolMessageType('SubmitTransactionV2Request', (_message.Message,), {
-  'DESCRIPTOR' : _SUBMITTRANSACTIONV2REQUEST,
+SubmitTransactionRequest = _reflection.GeneratedProtocolMessageType('SubmitTransactionRequest', (_message.Message,), {
+  'DESCRIPTOR' : _SUBMITTRANSACTIONREQUEST,
   '__module__' : 'proto.vega.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.SubmitTransactionV2Request)
+  # @@protoc_insertion_point(class_scope:api.v1.SubmitTransactionRequest)
   })
-_sym_db.RegisterMessage(SubmitTransactionV2Request)
+_sym_db.RegisterMessage(SubmitTransactionRequest)
 
-SubmitTransactionV2Response = _reflection.GeneratedProtocolMessageType('SubmitTransactionV2Response', (_message.Message,), {
-  'DESCRIPTOR' : _SUBMITTRANSACTIONV2RESPONSE,
+SubmitTransactionResponse = _reflection.GeneratedProtocolMessageType('SubmitTransactionResponse', (_message.Message,), {
+  'DESCRIPTOR' : _SUBMITTRANSACTIONRESPONSE,
   '__module__' : 'proto.vega.api.trading_pb2'
-  # @@protoc_insertion_point(class_scope:api.v1.SubmitTransactionV2Response)
+  # @@protoc_insertion_point(class_scope:api.v1.SubmitTransactionResponse)
   })
-_sym_db.RegisterMessage(SubmitTransactionV2Response)
+_sym_db.RegisterMessage(SubmitTransactionResponse)
 
 GetVegaTimeRequest = _reflection.GeneratedProtocolMessageType('GetVegaTimeRequest', (_message.Message,), {
   'DESCRIPTOR' : _GETVEGATIMEREQUEST,
@@ -849,16 +849,16 @@ _TRADINGSERVICE = _descriptor.ServiceDescriptor(
   index=0,
   serialized_options=None,
   create_key=_descriptor._internal_create_key,
-  serialized_start=2072,
-  serialized_end=2593,
+  serialized_start=2066,
+  serialized_end=2581,
   methods=[
   _descriptor.MethodDescriptor(
-    name='SubmitTransactionV2',
-    full_name='api.v1.TradingService.SubmitTransactionV2',
+    name='SubmitTransaction',
+    full_name='api.v1.TradingService.SubmitTransaction',
     index=0,
     containing_service=None,
-    input_type=_SUBMITTRANSACTIONV2REQUEST,
-    output_type=_SUBMITTRANSACTIONV2RESPONSE,
+    input_type=_SUBMITTRANSACTIONREQUEST,
+    output_type=_SUBMITTRANSACTIONRESPONSE,
     serialized_options=None,
     create_key=_descriptor._internal_create_key,
   ),

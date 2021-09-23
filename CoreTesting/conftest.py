@@ -25,7 +25,7 @@ from proto.vega import (
     events,
 )
 from proto.data_node.api import trading_data as trd, trading_data_grpc
-from proto.data_node.api import trading_proxy as trd_proxy, trading_proxy_grpc
+from proto.vega.api import trading as trd_svc, trading_grpc
 
 LOGGER = logging.getLogger(__name__)
 
@@ -1227,7 +1227,7 @@ def grpc_stub_trd_data(data_grpc_channel):
 
 @pytest.fixture(scope="session")
 def grpc_stub_trd(data_grpc_channel):
-    return trading_proxy_grpc.TradingProxyServiceStub(data_grpc_channel)
+    return trading_grpc.TradingServiceStub(data_grpc_channel)
 
 
 @pytest.fixture(scope="module")
@@ -1516,5 +1516,3 @@ def fix_w3():
 @pytest.fixture(scope='module')
 def event_listener(grpc_stub_trd_data):
     return
-
-
