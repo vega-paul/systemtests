@@ -119,7 +119,8 @@ async def setUp(NewAsset,
                 CheckNetworkParam,
                 EndOpenAuction,
                 EndAuction,
-                request):
+                request,
+                GetMarketData):
 
     sh_cache = request.config.cache.get("stakeholder_data", None)
 
@@ -275,7 +276,13 @@ async def setUp(NewAsset,
         LOGGER.info('EndAuction')
         EndAuction(pytest.MarketID_Enacted, traders, bestBid=50000, bestAsk=100100)
 
-        time.sleep(10)
+        market_status = ''
+        count = 0
+        while market_status != 'TRADING_MODE_CONTINUOUS' and count < 20:
+            market_status = GetMarketData(marketId=pytest.MarketID_Enacted, marketData='marketTradMode')
+            LOGGER.info("Market is now %s" % market_status)
+            time.sleep(1)
+            count += 1
 
         LOGGER.info('Check Market has been created and is continuous')
         CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
