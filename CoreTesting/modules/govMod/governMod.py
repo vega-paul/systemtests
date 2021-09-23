@@ -161,6 +161,7 @@ def NewMarket(
     return _NewMarket
 
 
+
 @pytest.fixture(scope="module")
 def NewAsset(
         grpc_stub_trd_data,
@@ -170,7 +171,7 @@ def NewAsset(
         FindProposalVoteOnStream,
         GetBusErrStream, send_message
 ):
-    @pytest.mark.asyncio
+
     async def _NewAsset(
             proposer,
             voter,
@@ -179,6 +180,7 @@ def NewAsset(
             voteVal="Y",
             state="Enacted",
             maxDep=100000000,
+            log=False
     ):
 
         LOGGER.info("Proposer %s proposing new asset at state %s" % (pytest.walletsPubKeys[proposer], state))
@@ -208,7 +210,8 @@ def NewAsset(
             maxDeposit=maxDep,
         )
         prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
-        assert prop_id is not None, "Open asset proposal event not found"
+        if prop_id is None:
+            return None
 
         if state == "Open":
             return prop_id
