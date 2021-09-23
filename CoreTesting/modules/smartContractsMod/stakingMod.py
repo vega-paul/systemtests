@@ -355,6 +355,10 @@ def depositAssetToWallet(fix_w3):
 
 @pytest.fixture(scope="module")
 def withdrawAssetToBridge(fix_w3):
+
+    """
+    User withdraws VEGA tokens from the eth account back to the staking bridge address
+    """
     def _withdrawAssetToBridge(
             bridge_instance,
             test_eth_account,
@@ -687,6 +691,7 @@ def fix_all_eth_accounts(fix_w3):
     return fix_w3.eth.get_accounts()
 
 
+
 @pytest.fixture(scope="module")
 def set_stake_holder(wallet_create_auth,
                      fix_worker_id,
@@ -727,6 +732,8 @@ def set_stake_holder(wallet_create_auth,
                                                   test_eth_account)
         assert stake_receipt.status == 1
 
-        return stake_holder
+        return stake_holder, test_eth_account
     return _set_stake_holder
+
+
 

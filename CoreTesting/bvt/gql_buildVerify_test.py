@@ -42,6 +42,7 @@ async def setup_AccountsMarketAsset(
                  amount=50000000)
 
 
+@pytest.mark.skip("moved")
 def test_Assets():
     """
     Checks that assets graphQl schema
