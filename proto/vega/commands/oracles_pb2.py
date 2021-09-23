@@ -19,7 +19,7 @@ DESCRIPTOR = _descriptor.FileDescriptor(
   syntax='proto3',
   serialized_options=b'Z,code.vegaprotocol.io/protos/vega/commands/v1',
   create_key=_descriptor._internal_create_key,
-  serialized_pb=b'\n!proto/vega/commands/oracles.proto\x12\x10vega.commands.v1\"\xba\x01\n\x14OracleDataSubmission\x12\x43\n\x06source\x18\x01 \x01(\x0e\x32\x33.vega.commands.v1.OracleDataSubmission.OracleSource\x12\x0f\n\x07payload\x18\x02 \x01(\x0c\"L\n\x0cOracleSource\x12\x1d\n\x19ORACLE_SOURCE_UNSPECIFIED\x10\x00\x12\x1d\n\x19ORACLE_SOURCE_OPEN_ORACLE\x10\x01\x42.Z,code.vegaprotocol.io/protos/vega/commands/v1b\x06proto3'
+  serialized_pb=b'\n!proto/vega/commands/oracles.proto\x12\x10vega.commands.v1\"\xd2\x01\n\x14OracleDataSubmission\x12\x43\n\x06source\x18\x01 \x01(\x0e\x32\x33.vega.commands.v1.OracleDataSubmission.OracleSource\x12\x0f\n\x07payload\x18\x02 \x01(\x0c\"d\n\x0cOracleSource\x12\x1d\n\x19ORACLE_SOURCE_UNSPECIFIED\x10\x00\x12\x1d\n\x19ORACLE_SOURCE_OPEN_ORACLE\x10\x01\x12\x16\n\x12ORACLE_SOURCE_JSON\x10\x02\x42.Z,code.vegaprotocol.io/protos/vega/commands/v1b\x06proto3'
 )
 
 
@@ -41,11 +41,16 @@ _ORACLEDATASUBMISSION_ORACLESOURCE = _descriptor.EnumDescriptor(
       serialized_options=None,
       type=None,
       create_key=_descriptor._internal_create_key),
+    _descriptor.EnumValueDescriptor(
+      name='ORACLE_SOURCE_JSON', index=2, number=2,
+      serialized_options=None,
+      type=None,
+      create_key=_descriptor._internal_create_key),
   ],
   containing_type=None,
   serialized_options=None,
   serialized_start=166,
-  serialized_end=242,
+  serialized_end=266,
 )
 _sym_db.RegisterEnumDescriptor(_ORACLEDATASUBMISSION_ORACLESOURCE)
 
@@ -86,7 +91,7 @@ _ORACLEDATASUBMISSION = _descriptor.Descriptor(
   oneofs=[
   ],
   serialized_start=56,
-  serialized_end=242,
+  serialized_end=266,
 )
 
 _ORACLEDATASUBMISSION.fields_by_name['source'].enum_type = _ORACLEDATASUBMISSION_ORACLESOURCE

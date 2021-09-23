@@ -68,7 +68,7 @@ proto:
 		-e 's#^from proto.vega import#from .. import#' \
 		-e 's#^from proto.vega.api import#from . import#' \
 		"$(PYTHON_GENERATED_DIR)/proto/vega/api"/*.py
-	@echo -e 'from . import trading_data_pb2 as trading_data\nfrom . import trading_data_pb2_grpc as trading_data_grpc\nfrom . import trading_proxy_pb2 as trading_proxy\nfrom . import trading_proxy_pb2_grpc as trading_proxy_grpc\n\n__all__ = ["trading_proxy", "trading_proxy_grpc", "trading_data", "trading_data_grpc"]' \
+	@echo -e 'from . import trading_data_pb2 as trading_data\nfrom . import trading_data_pb2_grpc as trading_data_grpc\n\n__all__ = ["trading_data", "trading_data_grpc"]' \
 		>"$(PYTHON_GENERATED_DIR)/proto/data_node/api/__init__.py"
 	@echo -e 'from . import trading_pb2 as trading\nfrom . import trading_pb2_grpc as trading_grpc\n\n__all__ = ["trading", "trading_grpc"]' \
 		>"$(PYTHON_GENERATED_DIR)/proto/vega/api/__init__.py"

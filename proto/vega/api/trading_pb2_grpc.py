@@ -14,10 +14,10 @@ class TradingServiceStub(object):
         Args:
             channel: A grpc.Channel.
         """
-        self.SubmitTransactionV2 = channel.unary_unary(
-                '/api.v1.TradingService/SubmitTransactionV2',
-                request_serializer=proto_dot_vega_dot_api_dot_trading__pb2.SubmitTransactionV2Request.SerializeToString,
-                response_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.SubmitTransactionV2Response.FromString,
+        self.SubmitTransaction = channel.unary_unary(
+                '/api.v1.TradingService/SubmitTransaction',
+                request_serializer=proto_dot_vega_dot_api_dot_trading__pb2.SubmitTransactionRequest.SerializeToString,
+                response_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.SubmitTransactionResponse.FromString,
                 )
         self.PropagateChainEvent = channel.unary_unary(
                 '/api.v1.TradingService/PropagateChainEvent',
@@ -49,8 +49,8 @@ class TradingServiceStub(object):
 class TradingServiceServicer(object):
     """Missing associated documentation comment in .proto file."""
 
-    def SubmitTransactionV2(self, request, context):
-        """Submit a signed transaction (v2)
+    def SubmitTransaction(self, request, context):
+        """Submit a signed transaction
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -94,10 +94,10 @@ class TradingServiceServicer(object):
 
 def add_TradingServiceServicer_to_server(servicer, server):
     rpc_method_handlers = {
-            'SubmitTransactionV2': grpc.unary_unary_rpc_method_handler(
-                    servicer.SubmitTransactionV2,
-                    request_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.SubmitTransactionV2Request.FromString,
-                    response_serializer=proto_dot_vega_dot_api_dot_trading__pb2.SubmitTransactionV2Response.SerializeToString,
+            'SubmitTransaction': grpc.unary_unary_rpc_method_handler(
+                    servicer.SubmitTransaction,
+                    request_deserializer=proto_dot_vega_dot_api_dot_trading__pb2.SubmitTransactionRequest.FromString,
+                    response_serializer=proto_dot_vega_dot_api_dot_trading__pb2.SubmitTransactionResponse.SerializeToString,
             ),
             'PropagateChainEvent': grpc.unary_unary_rpc_method_handler(
                     servicer.PropagateChainEvent,
@@ -135,7 +135,7 @@ class TradingService(object):
     """Missing associated documentation comment in .proto file."""
 
     @staticmethod
-    def SubmitTransactionV2(request,
+    def SubmitTransaction(request,
             target,
             options=(),
             channel_credentials=None,
@@ -145,9 +145,9 @@ class TradingService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingService/SubmitTransactionV2',
-            proto_dot_vega_dot_api_dot_trading__pb2.SubmitTransactionV2Request.SerializeToString,
-            proto_dot_vega_dot_api_dot_trading__pb2.SubmitTransactionV2Response.FromString,
+        return grpc.experimental.unary_unary(request, target, '/api.v1.TradingService/SubmitTransaction',
+            proto_dot_vega_dot_api_dot_trading__pb2.SubmitTransactionRequest.SerializeToString,
+            proto_dot_vega_dot_api_dot_trading__pb2.SubmitTransactionResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 

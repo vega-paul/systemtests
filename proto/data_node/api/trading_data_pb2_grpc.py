@@ -219,11 +219,6 @@ class TradingDataServiceStub(object):
                 request_serializer=proto_dot_data__node_dot_api_dot_trading__data__pb2.GetEpochRequest.SerializeToString,
                 response_deserializer=proto_dot_data__node_dot_api_dot_trading__data__pb2.GetEpochResponse.FromString,
                 )
-        self.LastBlockHeight = channel.unary_unary(
-                '/datanode.api.v1.TradingDataService/LastBlockHeight',
-                request_serializer=proto_dot_data__node_dot_api_dot_trading__data__pb2.LastBlockHeightRequest.SerializeToString,
-                response_deserializer=proto_dot_data__node_dot_api_dot_trading__data__pb2.LastBlockHeightResponse.FromString,
-                )
         self.GetVegaTime = channel.unary_unary(
                 '/datanode.api.v1.TradingDataService/GetVegaTime',
                 request_serializer=proto_dot_data__node_dot_api_dot_trading__data__pb2.GetVegaTimeRequest.SerializeToString,
@@ -688,16 +683,10 @@ class TradingDataServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def LastBlockHeight(self, request, context):
+    def GetVegaTime(self, request, context):
         """-- Misc --
 
-        """
-        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
-        context.set_details('Method not implemented!')
-        raise NotImplementedError('Method not implemented!')
-
-    def GetVegaTime(self, request, context):
-        """Get Time
+        Get Time
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -1112,11 +1101,6 @@ def add_TradingDataServiceServicer_to_server(servicer, server):
                     servicer.GetEpoch,
                     request_deserializer=proto_dot_data__node_dot_api_dot_trading__data__pb2.GetEpochRequest.FromString,
                     response_serializer=proto_dot_data__node_dot_api_dot_trading__data__pb2.GetEpochResponse.SerializeToString,
-            ),
-            'LastBlockHeight': grpc.unary_unary_rpc_method_handler(
-                    servicer.LastBlockHeight,
-                    request_deserializer=proto_dot_data__node_dot_api_dot_trading__data__pb2.LastBlockHeightRequest.FromString,
-                    response_serializer=proto_dot_data__node_dot_api_dot_trading__data__pb2.LastBlockHeightResponse.SerializeToString,
             ),
             'GetVegaTime': grpc.unary_unary_rpc_method_handler(
                     servicer.GetVegaTime,
@@ -1972,23 +1956,6 @@ class TradingDataService(object):
         return grpc.experimental.unary_unary(request, target, '/datanode.api.v1.TradingDataService/GetEpoch',
             proto_dot_data__node_dot_api_dot_trading__data__pb2.GetEpochRequest.SerializeToString,
             proto_dot_data__node_dot_api_dot_trading__data__pb2.GetEpochResponse.FromString,
-            options, channel_credentials,
-            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
-
-    @staticmethod
-    def LastBlockHeight(request,
-            target,
-            options=(),
-            channel_credentials=None,
-            call_credentials=None,
-            insecure=False,
-            compression=None,
-            wait_for_ready=None,
-            timeout=None,
-            metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/datanode.api.v1.TradingDataService/LastBlockHeight',
-            proto_dot_data__node_dot_api_dot_trading__data__pb2.LastBlockHeightRequest.SerializeToString,
-            proto_dot_data__node_dot_api_dot_trading__data__pb2.LastBlockHeightResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
