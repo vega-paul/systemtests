@@ -162,6 +162,7 @@ def NewMarket(
 
 
 
+
 @pytest.fixture(scope="module")
 def NewAsset(
         grpc_stub_trd_data,
@@ -183,7 +184,7 @@ def NewAsset(
             log=False
     ):
 
-        LOGGER.info("Proposer %s proposing new asset at state %s" % (pytest.walletsPubKeys[proposer], state))
+        LOGGER.info("NEWASSET Proposer %s proposing new asset at state %s" % (pytest.walletsPubKeys[proposer], state))
         now = datetime.datetime.now()
         LOGGER.info(now.strftime("%d/%m/%Y %H:%M:%S"))
         # ENACTED Asset
@@ -712,7 +713,7 @@ def UpdateNetworkParam_Chain_Submission(
     def _NetworkParameter_Chain_Submission(
             trader, ref, closeTimeOffSec, enactTimeOffSec, validTimeOffSec, key, val
     ):
-
+        LOGGER.info("UPDATENETWORKPARAM")
         if validTimeOffSec >= closeTimeOffSec:
             sys.exit("validTimeOffSec >= closeTimeOffSec")
         submission = cmd.ProposalSubmission(
@@ -955,15 +956,17 @@ def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
             except grpc.RpcError as e:
                 if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
                     continue
-            for event in events.events:
-                LOGGER.info("Found %s %s" % (event.proposal.reference, event.proposal.state))
-                if event.proposal.reference == ref:
-                    if event.proposal.state == search_state:
-                        LOGGER.debug(event)
-                        LOGGER.info("Proposal event found at state %s for ref %s" %
-                                    (event.proposal.state, event.proposal.reference))
-                        return event.proposal.id
-
+            try:
+                for event in events.events:
+                    LOGGER.info("Found %s %s" % (event.proposal.reference, event.proposal.state))
+                    if event.proposal.reference == ref:
+                        if event.proposal.state == search_state:
+                            LOGGER.debug(event)
+                            LOGGER.info("Proposal event found at state %s for ref %s" %
+                                        (event.proposal.state, event.proposal.reference))
+                            return event.proposal.id
+            except:
+                continue
         return None
 
     return _GetNewMarketIdFromPropStream

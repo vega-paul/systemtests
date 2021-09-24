@@ -368,6 +368,7 @@ def withdrawAssetToBridge(fix_w3):
             nonce,
             signatures):
 
+        LOGGER.info("WithdrawAssetToBridge signatures %s" % signatures)
         eth_target_address = Web3.toChecksumAddress(test_eth_account)
         bytes_signature = signatures
         txn_hash = bridge_instance.functions.withdraw_asset(

@@ -30,6 +30,8 @@ from proto.vega.api import trading as trd_svc, trading_grpc
 LOGGER = logging.getLogger(__name__)
 
 
+
+
 use_cache_toggle = os.getenv("use_cache", None)
 
 
@@ -120,7 +122,9 @@ async def setUp(NewAsset,
                 EndOpenAuction,
                 EndAuction,
                 request,
-                GetMarketData):
+                GetMarketData,
+                pause_until_new_epoch,
+                getEpochData):
 
     sh_cache = request.config.cache.get("stakeholder_data", None)
 
@@ -189,6 +193,10 @@ async def setUp(NewAsset,
                     sys.exit('Unable to confirm party stake for %s' % walletsPubKeys[stake_holder])
 
         request.config.cache.set("stakeholder_data", [stake_holders, stake_holder_keys])
+
+        LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
+        pause_until_new_epoch()
+        LOGGER.info("New EPOCH seq %s" % getEpochData().epoch.seq)
 
     else:
         walletsPubKeys = {}
@@ -285,7 +293,6 @@ async def setUp(NewAsset,
             count += 1
 
         LOGGER.info('Check Market has been created and is continuous')
-        CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
 
     else:
         LOGGER.info("Loading Traders ,Wallet Keys, Asset and Markets from cache")
@@ -1525,3 +1532,33 @@ def fix_w3():
 @pytest.fixture(scope='module')
 def event_listener(grpc_stub_trd_data):
     return
+
+
+@pytest.fixture(scope="module")
+def pause_until_new_epoch(grpc_stub_trd_data):
+        def _pause_until_new_epoch():
+            epochresponse = grpc_stub_trd_data.GetEpoch(Empty())
+            epoch_expirytime = int(str(epochresponse.epoch.timestamps.expiry_time)[:-9])
+            time_to_sleep = (epoch_expirytime + 10) - time.time()
+            LOGGER.info("Pausing until new epoch in %s secs" % time_to_sleep)
+            if time_to_sleep > 0:
+                time.sleep(time_to_sleep)
+            LOGGER.info("We are now in a new epoch")
+            return
+        return _pause_until_new_epoch
+
+
+@pytest.fixture(scope='module')
+def getEpochData(grpc_stub_trd_data):
+    def _getEpochData():
+        response = grpc_stub_trd_data.GetEpoch(Empty())
+        return response
+    return _getEpochData
+
+
+@pytest.fixture(scope='module')
+def getStakeBalance(grpc_stub_trd_data, partyId):
+    def _getStakeBalance():
+        response = grpc_stub_trd_data.PartyStake(partyId=partyId)
+        return response
+    return _getStakeBalance

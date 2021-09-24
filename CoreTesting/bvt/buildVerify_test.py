@@ -1770,13 +1770,15 @@ def test_SubmitGFNGTTOrder(
     ),
     indirect=True,
 )
-def test_SubmitPeggedOrders(
-    rp_logger, Pegged_Order_Submit, CheckOrderOnStream, order_param, GetMarketData
+@pytest.mark.asyncio
+async def test_SubmitPeggedOrders(
+    rp_logger, Pegged_Order_Submit, CheckOrderOnStream, order_param, GetMarketData, NewMarket, EndOpenAuction, EndAuction
 ):
     """
     Submits different types of Pegged orders and check that
     they are Active.
     """
+
     expireAt = None
     if order_param[3] == "GTT":
         expireAt = 60

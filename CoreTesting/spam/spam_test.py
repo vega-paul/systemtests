@@ -1,16 +1,32 @@
-import time
-from concurrent.futures import ThreadPoolExecutor
-from proto.data_node.api import trading_data as trd
-import logging
-import asyncio
-from asyncio.locks import Semaphore
 
+import time
+import asyncio
+import pause as pause
+from google.protobuf.empty_pb2 import Empty
+import logging
+from asyncio.locks import Semaphore
 from CoreTesting import conftest
 import pytest
+
+import itertools
+def logging_decorator(fn):
+    def func(*a, **kw):
+        LOGGER.info('%s', fn)
+        return fn
+
+    return func
+
 
 semaphore = Semaphore(2)
 
 LOGGER = logging.getLogger(__name__)
+
+
+def a(z):
+    time.sleep(1)
+    return z*12
+
+
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -18,7 +34,17 @@ async def setupSpamTestData(set_stake_holder,
                             GetNetworkParams,
                             grpc_stub_trd_data,
                             stakingBridgeBalance,
-                            fix_web3_instance):
+                            fix_web3_instance,
+                            UpdateNetworkParam,
+                            CheckNetworkParam,
+                            request,
+                            pause_until_new_epoch,
+                            getEpochData):
+
+
+
+
+
 
     pytest.networkparams = GetNetworkParams()["networkParameters"]
     spam_protection_proposal_min_tokens = \
@@ -26,38 +52,40 @@ async def setupSpamTestData(set_stake_holder,
     less_min_tokens = int(spam_protection_proposal_min_tokens) - int(spam_protection_proposal_min_tokens[:-1])
     pytest.min_stake_for_proposals = int(spam_protection_proposal_min_tokens)
 
-    pytest.proposer_less_min_wallet, pytest.proposer_less_min_eth_account = await set_stake_holder(less_min_tokens)
-    pytest.voter_less_min_wallet, pytest.voter_less_min_eth_account = await set_stake_holder(less_min_tokens)
-    pytest.proposer_min_stake_wallet, pytest.proposer_min_stake_eth_account = await set_stake_holder(
-        int(spam_protection_proposal_min_tokens))
-    pytest.voter_min_stake_wallet, pytest.voter_min_stake_eth_account = await set_stake_holder(
-        int(spam_protection_proposal_min_tokens))
+    stake = int(spam_protection_proposal_min_tokens)
+    lt_stake = less_min_tokens
 
-    bridge_instance, bridge_contract_address = fix_web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
-    token_instance, token_contract_address = fix_web3_instance('VEGA', 'Base_Faucet_Token_ABI')
-    dps = token_instance.functions.decimals().call()
+    stake_profiles = [stake, stake, stake, lt_stake, lt_stake, lt_stake]
 
-    bal = stakingBridgeBalance(bridge_instance,pytest.proposer_less_min_eth_account,pytest.walletsPubKeys[pytest.proposer_less_min_wallet])
-    LOGGER.info("Staking Bridge balance for proposer <min %s is %s tokens" % (pytest.proposer_less_min_wallet, bal))
-    assert bal == less_min_tokens
+    start = time.time()
+    LOGGER.info("Setup stakeholders - start")
+    loop = asyncio.get_event_loop()
+    co_routines = [
+        asyncio.ensure_future(set_stake_holder(profile)) for profile in stake_profiles]
+    responses = loop.run_until_complete(asyncio.gather(*co_routines))
+    LOGGER.info("Setup stakeholders - end %s secs" % (time.time() - start))
 
+    LOGGER.info("Responses for staking setup %s" % responses)
+    request.config.cache.set("spam_stakeholder_data", {"proposers":
+                                                           [r[0] for r in responses],
+                                                       "proposer_eth":
+                                                           [r[1] for r in responses],
+                                                       })
 
-    bal = stakingBridgeBalance(bridge_instance, pytest.voter_less_min_eth_account,
-                               pytest.walletsPubKeys[pytest.voter_less_min_wallet])
-    LOGGER.info("Staking Bridge balance for voter <min %s is %s tokens" % (pytest.voter_less_min_wallet, bal))
-    assert bal == less_min_tokens
+    LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
+    pause_until_new_epoch()
+    LOGGER.info("New EPOCH seq %s" % getEpochData().epoch.seq)
+    await UpdateNetworkParam(
+        proposer=responses[0][0],
+        voter=responses[1][0],
+        keyChange="validators.epoch.length",
+        valChange="2m",
+    )
 
-
-    bal = stakingBridgeBalance(bridge_instance, pytest.proposer_min_stake_eth_account,
-                               pytest.walletsPubKeys[pytest.proposer_min_stake_wallet])
-    LOGGER.info("Staking Bridge balance for proposer =min %s is %s tokens" % (pytest.proposer_min_stake_wallet, bal))
-    assert bal == int(spam_protection_proposal_min_tokens)
-
-    bal = stakingBridgeBalance(bridge_instance, pytest.voter_min_stake_eth_account,
-                               pytest.walletsPubKeys[pytest.voter_min_stake_wallet])
-    LOGGER.info("Staking Bridge balance for voter =min %s is %s tokens" % (pytest.voter_min_stake_wallet, bal))
-    assert bal == int(spam_protection_proposal_min_tokens)
+    CheckNetworkParam('validators.epoch.length', '2m')
     time.sleep(5)
+
+
 """
 Submitting a proposal with not enough vote tokens - (Available tokens < min_proposing_tokens (100,000))
 """
@@ -67,14 +95,17 @@ Submitting a proposal with not enough vote tokens - (Available tokens < min_prop
 @pytest.mark.asyncio
 async def test_spam_proposal_under_min_votes(NewBuiltInAsset_Proposal_Chain_Submission,
                                              GetNewMarketIdFromPropStream,
-                                             grpc_stub_trd_data):
+                                             grpc_stub_trd_data,
+                                             request):
+    proposers = request.config.cache.get('spam_stakeholder_data', None)["proposers"]
+
     evtBusTypeList = [conftest.busEventTypeDict.get("Proposal")["Val"]]
     ebus_evnts = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=50
     )
     ref = conftest.stringRand(15)
     NewBuiltInAsset_Proposal_Chain_Submission(
-        trader=pytest.proposer_less_min_wallet,
+        trader=proposers[4],
         ref=ref,
         closeTimeOffSec=30,
         enactTimeOffSec=35,
@@ -96,37 +127,29 @@ User A submits 3 proposal in different blocks but within an epoch. All 3 proposa
 """
 
 
+
 @pytest.mark.spam2
 @pytest.mark.asyncio
 async def test_spam_proposal_3_proposals_within_epoch(
         grpc_stub_trd_data,
         UpdateNetworkParam,
         CheckNetworkParam,
-        NewAsset):
-    """
-    Epoc length network param is updated
-    Check on chain events
-    """
-    await UpdateNetworkParam(
-        proposer=pytest.proposer_min_stake_wallet,
-        voter=pytest.voter_min_stake_wallet,
-        keyChange="validators.epoch.length",
-        valChange="5m",
-    )
-    #
-    # # epoch should be defaulting to 1m on zero-genesis.json
-    CheckNetworkParam('validators.epoch.length', '5m')
+        NewAsset,
+        request):
+    proposers = request.config.cache.get('spam_stakeholder_data', None)["proposers"]
 
-    a1 = asyncio.ensure_future(NewAsset(pytest.stake_holders[0], "n/a", state='Open'))
-    a2 = asyncio.ensure_future(NewAsset(pytest.stake_holders[0], "n/a", state='Open'))
-
+    proposals = 3
+    start = time.time()
+    LOGGER.info("Submitting %s proposals in epoch (start)")
     loop = asyncio.get_event_loop()
-    loop.run_forever()
+    co_routines = [
+        asyncio.ensure_future(NewAsset(proposers[2], "n/a", state='Open')) for i in range(3)]
+    responses = loop.run_until_complete(asyncio.gather(*co_routines))
+    LOGGER.info("Submitting %s proposals in epoch (end) %s secs" % (proposals, time.time() - start))
 
-    time.sleep(5)
-    for na in range(3):
-        prop_id = await NewAsset(pytest.stake_holders[0], "n/a", state='Open')
-        assert prop_id is not None
+    assert len(responses) == 3, ""
+    print(responses)
+
     return
 
 
@@ -143,27 +166,20 @@ async def test_spam_proposal_4rejected_proposals_within_epoch(
         grpc_stub_trd_data,
         UpdateNetworkParam,
         CheckNetworkParam,
-        NewAsset):
-    """
-    Epoc length network param is updated
-    Check on chain events
-    """
+        NewAsset,
+        request):
+    proposers = request.config.cache.get('spam_stakeholder_data', None)["proposers"]
 
-    await UpdateNetworkParam(
-        proposer=pytest.proposer_min_stake_wallet,
-        voter=pytest.voter_min_stake_wallet,
-        keyChange="validators.epoch.length",
-        valChange="5m",
-    )
-    #
-    # # epoch should be defaulting to 1m on zero-genesis.json
-    chk = CheckNetworkParam('validators.epoch.length', '5m')
-    time.sleep(5)
-    for na in range(3):
-        prop_id = await NewAsset(pytest.proposer_min_stake_wallet, "n/a", state='Open')
-        assert prop_id is not None
-    rejected_prop_id = await NewAsset(pytest.proposer_min_stake_wallet, "n/a", state='Open')
-    assert rejected_prop_id is None
+    start = time.time()
+    LOGGER.info("Submitting 4 stakeholders - start")
+    loop = asyncio.get_event_loop()
+    co_routines = [
+        asyncio.ensure_future(NewAsset(proposers[1], "n/a", state='Open')) for i in range(4)]
+    responses = loop.run_until_complete(asyncio.gather(*co_routines))
+    LOGGER.info("Submitting 4 stakeholders - end %s secs" % (time.time() - start) )
+
+    assert [prop_id for prop_id in itertools.islice(responses , 0, 2)] != None, "Proposals 1 to 3 (which spam should not reject) do not all have propId"
+    assert responses[1] == None, "Fourth proposal (which spam should reject) has a propId"
 
     return
 
@@ -188,32 +204,27 @@ async def test_spam_unstake_during_epoch(
         CheckNetworkParam,
         NewAsset,
         removeStakeFromStakingBridge,
-        fix_web3_instance):
-    """
-    Epoc length network param is updated
-    Check on chain events
-    """
-    await UpdateNetworkParam(
-        proposer=pytest.proposer_min_stake_wallet,
-        voter=pytest.voter_min_stake_wallet,
-        keyChange="validators.epoch.length",
-        valChange="5m",
-    )
-    #
-    # # epoch should be defaulting to 1m on zero-genesis.json
-    chk = CheckNetworkParam('validators.epoch.length', '5m')
-    time.sleep(10)
+        fix_web3_instance,
+        request,
+        getStakeBalance):
+    proposers = request.config.cache.get('spam_stakeholder_data', None)["proposers"]
+    proposer_eth = request.config.cache.get('spam_stakeholder_data', None)["proposer_eth"]
 
-    bridge_instance, bridge_contract_address = fix_web3_instance('logic_1', 'ERC20_bridge_ABI')
+
+    pubkey = pytest.walletsPubKeys[proposers[0]]
+    bridge_instance, bridge_contract_address = fix_web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
+
+    LOGGER.info("Party Stake balance before:%s" % getStakeBalance(partyId=pubkey)["currentStakeAvailable"])
 
     stake_receipt, txn_hash = removeStakeFromStakingBridge(bridge_instance,
                                                            pytest.min_stake_for_proposals,
-                                                           pytest.stake_holder_has_min_stake_wallet_pubkey,
-                                                           pytest.stake_holder_has_min_stake_eth_acc)
+                                                           pubkey,
+                                                           proposer_eth[0])
 
     assert stake_receipt.status == 1, 'removeStakeFromStakingBridge for spam test has not been successful'
-    # submit propsal which should be successful
-    assert await NewAsset(pytest.stake_holder_has_min_stake, pytest.stake_holders[3], state='Open') is not None
+    LOGGER.info("Party Stake balance now:%s" % getStakeBalance(partyId=pubkey)["currentStakeAvailable"])
+    # submit proposal which should be successful
+    assert await NewAsset(proposers[0], "n/a", state='Open') is not None
 
     return
 
