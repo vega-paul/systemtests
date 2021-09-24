@@ -5,6 +5,10 @@ from CoreTesting.modules.smartContractsMod.stakingMod import ContractsClient
 from proto.vega import vega_pb2 as vega
 import json
 import os
+import logging
+
+LOGGER = logging.getLogger(__name__)
+
 from proto.data_node.api import trading_data as trd
 
 
@@ -113,17 +117,22 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
         'ext': 'erc20 {  receiver_address: "' + to_eth_account + '"}'
     }
 
+
     found, event = ContractEventStreamCheck(Evts, 'withdrawal', open_event)
     assert found, "unable to match withdrawal STATUS_OPEN event"
+    LOGGER.info("Found Withdrawal Open Event %s" % event)
 
     evtBusTypeList = [conftest.busEventTypeDict.get("Withdrawal")["Val"]]
     ebus_evnts = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=30
     )
 
+
     # call API grpc ERC20WithdrawalApproval returns asset_source, etc, signature
     request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=event.withdrawal.id)
     response_ERC20_vega = grpc_stub_trd_data.ERC20WithdrawalApproval(request)
+
+    LOGGER.info("ERC20WithdrawalApproval response %s" % response_ERC20_vega)
 
     # call ERC20 bridge withdraw_asset
     withdrawal_logs = await ERC20Withdrawal(

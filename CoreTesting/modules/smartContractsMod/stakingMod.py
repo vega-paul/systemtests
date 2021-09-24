@@ -185,7 +185,7 @@ def issueToken(fix_w3):
                 to_eth_account, tokens).transact({'from': main_eth_account})
         except exceptions.SolidityError as exc:
             raise Exception(
-                f"failed to issue {tokens} [@{token_instance.address}] from "
+                f"failed to issue {tokens} [{token_instance.address}] from "
                 f"{main_eth_account} to {to_eth_account}"
             ) from exc
 
@@ -368,8 +368,19 @@ def withdrawAssetToBridge(fix_w3):
             nonce,
             signatures):
 
+
         eth_target_address = Web3.toChecksumAddress(test_eth_account)
         bytes_signature = signatures
+
+        LOGGER.info("withdraw_asset function params %s %s %s %s %s %s %s" %
+                    (address,
+                     int(amount),
+                     int(expiry),
+                     eth_target_address,
+                     int(nonce),
+                     bytes_signature,
+                     test_eth_account))
+
         txn_hash = bridge_instance.functions.withdraw_asset(
             address,
             int(amount),
