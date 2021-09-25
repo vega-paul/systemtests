@@ -1759,6 +1759,7 @@ def test_SubmitGFNGTTOrder(
     )
 
 
+@pytest.mark.skip(reason="https://github.com/vegaprotocol/system-tests/issues/193")
 @pytest.mark.full
 @pytest.mark.commit
 @pytest.mark.parametrize(
