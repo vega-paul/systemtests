@@ -8,7 +8,9 @@ from CoreTesting import conftest, exceptionHandler
 import time
 from proto.vega import events, vega_pb2
 from proto.data_node.api import trading_data as trd
+import logging
 
+LOGGER = logging.getLogger(__name__)
 
 @pytest.fixture(scope="module")
 def CheckSubMarginLevels():
@@ -1218,16 +1220,20 @@ def EBusTrades(grpc_stub_trd_data, TradeStreamCheck):
 def EBusGetAllEvents(grpc_stub_trd_data):
     def _EBusAllTrades(evtstrm=None):
         eventsList = []
-        try:
-            for evts in evtstrm:
-                subEvents = evts.events
-                for event in subEvents:
-                    eventsList.append(event)
-        except grpc.RpcError as e:
-            if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-                return eventsList
+        start = time.time()
+        while True:
+            elapsed = time.time() - start
+            if elapsed > conftest.max_wait:
+                break
+            LOGGER.info("%s secs elapsed" % (time.time() - start))
+            try:
+                events = next(evtstrm)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                    continue
+            for event in events.events:
+                eventsList.append(event)
         return eventsList
-
     return _EBusAllTrades
 
 

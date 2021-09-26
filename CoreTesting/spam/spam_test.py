@@ -1,14 +1,14 @@
-
+from proto.data_node.api import trading_data as trd
 import time
 import asyncio
-import pause as pause
-from google.protobuf.empty_pb2 import Empty
 import logging
 from asyncio.locks import Semaphore
 from CoreTesting import conftest
 import pytest
 
 import itertools
+
+
 def logging_decorator(fn):
     def func(*a, **kw):
         LOGGER.info('%s', fn)
@@ -24,9 +24,7 @@ LOGGER = logging.getLogger(__name__)
 
 def a(z):
     time.sleep(1)
-    return z*12
-
-
+    return z * 12
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -40,12 +38,6 @@ async def setupSpamTestData(set_stake_holder,
                             request,
                             pause_until_new_epoch,
                             getEpochData):
-
-
-
-
-
-
     pytest.networkparams = GetNetworkParams()["networkParameters"]
     spam_protection_proposal_min_tokens = \
         [x["value"] for x in pytest.networkparams if x["key"] == "spam.protection.proposal.min.tokens"][0]
@@ -84,6 +76,18 @@ async def setupSpamTestData(set_stake_holder,
 
     CheckNetworkParam('validators.epoch.length', '2m')
     time.sleep(5)
+    yield
+    await UpdateNetworkParam(
+        proposer=responses[0][0],
+        voter=responses[1][0],
+        keyChange="validators.epoch.length",
+        valChange="5s",
+    )
+    CheckNetworkParam('validators.epoch.length', '5s')
+    LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
+    pause_until_new_epoch()
+    LOGGER.info("New EPOCH seq %s" % getEpochData().epoch.seq)
+
 
 
 """
@@ -125,7 +129,6 @@ async def test_spam_proposal_under_min_votes(NewBuiltInAsset_Proposal_Chain_Subm
 Submitting a proposal with a user (A) enough vote tokens - (Available tokens > min_proposing_tokens (100,000))
 User A submits 3 proposal in different blocks but within an epoch. All 3 proposals are accepted into the block and put forward for voting.
 """
-
 
 
 @pytest.mark.spam2
@@ -176,9 +179,10 @@ async def test_spam_proposal_4rejected_proposals_within_epoch(
     co_routines = [
         asyncio.ensure_future(NewAsset(proposers[1], "n/a", state='Open')) for i in range(4)]
     responses = loop.run_until_complete(asyncio.gather(*co_routines))
-    LOGGER.info("Submitting 4 stakeholders - end %s secs" % (time.time() - start) )
+    LOGGER.info("Submitting 4 stakeholders - end %s secs" % (time.time() - start))
 
-    assert [prop_id for prop_id in itertools.islice(responses , 0, 2)] != None, "Proposals 1 to 3 (which spam should not reject) do not all have propId"
+    assert [prop_id for prop_id in itertools.islice(responses, 0,
+                                                    2)] != None, "Proposals 1 to 3 (which spam should not reject) do not all have propId"
     assert responses[1] == None, "Fourth proposal (which spam should reject) has a propId"
 
     return
@@ -190,6 +194,7 @@ Moving proposal tokens after epoch starts for proposals
 User A creates a valid proposal, had enough propose tokens at epoch start to submit a proposal but they
  are all moved out of their account. They are still able to submit proposal because the proposing amount
   at epoch start defines their proposal count for the whole epoch
+  
 User A did not have any propose tokens at the start of the epoch. Enough tokens are transferred to them
 before they submit a proposal. The proposal is rejected because they did not have enough tokens at the start of the epoch.
 
@@ -206,15 +211,19 @@ async def test_spam_unstake_during_epoch(
         removeStakeFromStakingBridge,
         fix_web3_instance,
         request,
-        getStakeBalance):
+        pause_until_new_epoch,
+        getEpochData,
+        transferStake):
+
     proposers = request.config.cache.get('spam_stakeholder_data', None)["proposers"]
     proposer_eth = request.config.cache.get('spam_stakeholder_data', None)["proposer_eth"]
-
 
     pubkey = pytest.walletsPubKeys[proposers[0]]
     bridge_instance, bridge_contract_address = fix_web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
 
-    LOGGER.info("Party Stake balance before:%s" % getStakeBalance(partyId=pubkey)["currentStakeAvailable"])
+    req = trd.PartyStakeRequest(party=pubkey)
+    current_stake = grpc_stub_trd_data.PartyStake(req).current_stake_available
+    LOGGER.info("Party Stake balance before:%s" % current_stake)
 
     stake_receipt, txn_hash = removeStakeFromStakingBridge(bridge_instance,
                                                            pytest.min_stake_for_proposals,
@@ -222,15 +231,54 @@ async def test_spam_unstake_during_epoch(
                                                            proposer_eth[0])
 
     assert stake_receipt.status == 1, 'removeStakeFromStakingBridge for spam test has not been successful'
-    LOGGER.info("Party Stake balance now:%s" % getStakeBalance(partyId=pubkey)["currentStakeAvailable"])
-    # submit proposal which should be successful
+
+    current_stake = grpc_stub_trd_data.PartyStake(req).current_stake_available
+    LOGGER.info("Party Stake balance after:%s" % current_stake)
+    # User creates a valid proposal, had enough propose tokens at epoch start to submit a proposal but they are all moved out of their account
     assert await NewAsset(proposers[0], "n/a", state='Open') is not None
+
+    LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
+    pause_until_new_epoch()
+    LOGGER.info("New EPOCH seq %s" % getEpochData().epoch.seq)
+
+    from_eth_account = proposer_eth[1]
+    to_eth_account = proposer_eth[0]
+    # User did not have any propose tokens at the start of the epoch. Enough tokens are transferred to them before they submit a proposal
+    pubkey = pytest.walletsPubKeys[proposers[0]]
+    stake_receipt, txn_hash = transferStake(bridge_instance,
+                                            pytest.min_stake_for_proposals,
+                                            pubkey,
+                                            from_eth_account,
+                                            to_eth_account)
+    assert stake_receipt.status == 1
+    # The proposal is rejected because they did not have enough tokens at the start of the epoch
+    assert await NewAsset(proposers[1], "n/a", state='Open') is not None
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
     return
 
 
 """
 Voting with not enough tokens - (Available tokens < min_voting_tokens (100))
+User A creates a valid proposal, user B attempts to vote on it but does not have enough vote tokens. The message is rejected due to a lack of vote tokens.
 """
 
 """

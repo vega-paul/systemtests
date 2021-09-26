@@ -1348,7 +1348,7 @@ def mdepth_sub(marketId, grpc_stub_trd_data):
 
 @pytest.mark.asyncio
 async def events_bus_sub(
-        grpc_stub_trd_data, evts, marketId=None, trader=None, bsize=0, tmout=40
+        grpc_stub_trd_data, evts, marketId=None, trader=None, bsize=0, tmout=40, pubkey=None
 ):
 
 
@@ -1375,6 +1375,10 @@ async def events_bus_sub(
     elif trader is not None and marketId is None:
         req = trd.ObserveEventBusRequest(
             type=evts, party_id=walletsPubKeys[trader], batch_size=bsize
+        )
+    elif pubkey is not None:
+        req = trd.ObserveEventBusRequest(
+            type=evts, party_id=pubkey, batch_size=bsize
         )
     else:
         req = trd.ObserveEventBusRequest(type=evts, batch_size=bsize)
@@ -1510,7 +1514,9 @@ def pytest_bdd_step_error(request, feature, scenario, step, step_func, step_func
 def pytest_bdd_before_step(request, feature, scenario, step, step_func):
     report = request.node.__scenario_report__.current_step_report
     line = 'Step: {step.name}'.format(step=report.step)
-
+    write_line("?" * 120)
+    write_line(line)
+    write_line("?" * 120)
 
 def pytest_bdd_after_step(request, feature, scenario, step, step_func, step_func_args):
     report = request.node.__scenario_report__.current_step_report
@@ -1556,9 +1562,3 @@ def getEpochData(grpc_stub_trd_data):
     return _getEpochData
 
 
-@pytest.fixture(scope='module')
-def getStakeBalance(grpc_stub_trd_data, partyId):
-    def _getStakeBalance():
-        response = grpc_stub_trd_data.PartyStake(partyId=partyId)
-        return response
-    return _getStakeBalance

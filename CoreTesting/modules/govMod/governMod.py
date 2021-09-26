@@ -32,7 +32,6 @@ _executor = ThreadPoolExecutor(20)
 import logging
 
 LOGGER = logging.getLogger(__name__)
-LOGGER.info('Entered module: %s' % __name__)
 
 
 def logger(fn):

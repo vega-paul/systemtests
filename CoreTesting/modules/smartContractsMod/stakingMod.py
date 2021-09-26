@@ -15,6 +15,7 @@ from google.protobuf.json_format import MessageToDict, MessageToJson
 from proto.vega.commands import commands as cmd
 from web3 import Web3, exceptions
 
+
 LOGGER = logging.getLogger(__name__)
 
 nest_asyncio.apply()
@@ -192,14 +193,14 @@ def issueToken(fix_w3):
         # txn_hash = token_instance.functions.faucet().transact({'from': originator_wallet})
         txn_receipt = None
         count = 0
-        while txn_receipt is None and (count < 5):
+        while txn_receipt is None and (count < 10):
             LOGGER.info("No receipt")
             try:
                 count += 1
                 txn_receipt = fix_w3.eth.getTransactionReceipt(txn_hash)
             except:
                 pass
-            time.sleep(2)
+            time.sleep(1)
         # time.sleep(2)
         assert txn_receipt is not None
         LOGGER.info("Receipt received")
@@ -278,11 +279,11 @@ def stakeAssetToStakingBridge(fix_w3):
             c += 1
             try:
                 stake_receipt = fix_w3.eth.getTransactionReceipt(txn_hash)
+                if stake_receipt.status == 1:
+                    break
             except:
                 pass
             LOGGER.debug(stake_receipt)
-            if stake_receipt_status == 1:
-                break
             time.sleep(1)
 
         assert stake_receipt is not None
@@ -314,7 +315,7 @@ def removeStakeFromStakingBridge(fix_w3):
             {'from': eth_account})
         stake_receipt_status = 0
         count = 0
-        while stake_receipt_status == 0 and (count < 5):
+        while stake_receipt_status == 0 and (count < 10):
             LOGGER.info("No Receipt")
             try:
                 stake_receipt = fix_w3.eth.getTransactionReceipt(txn_hash)
@@ -322,7 +323,7 @@ def removeStakeFromStakingBridge(fix_w3):
                 print(stake_receipt_status)
             except:
                 pass
-            time.sleep(3)
+            time.sleep(1)
         assert stake_receipt is not None
         LOGGER.info("Receipt received")
         return stake_receipt, txn_hash
@@ -424,7 +425,11 @@ def stakingBridgeBalance():
             return  stakes[target][vega_public_key];
           }
         """
-        balance = bridge_instance.functions.stake_balance(target_address, vega_pub_key).call()
+        balance = 0
+        try:
+           balance = bridge_instance.functions.stake_balance(target_address, vega_pub_key).call()
+        except:
+            pass
         return balance
 
     return _stakingBridgeBalance
@@ -461,15 +466,21 @@ def ContractEventStreamCheck():
 
         found_event = False
         match_event = None
-        print(field_dict)
         for event in ebus_events:
+
+            LOGGER.debug(event)
             try:
                 event_property = getattr(event, objectref)
             except:
                 continue
             field_mismatch = False
             for key, value in field_dict.items():
-                if str(getattr(event_property, key)).replace("\n", "") != value:
+                try:
+                    # if key found found causes error then we picked up an unrelated event so get the next
+                    if str(getattr(event_property, key)).replace("\n", "") != value:
+                        field_mismatch = True
+                        break
+                except:
                     field_mismatch = True
                     break
             if not field_mismatch:
@@ -477,7 +488,6 @@ def ContractEventStreamCheck():
                 match_event = event
                 break
 
-            print(event)
         return found_event, match_event
 
     return _ContractEventStreamCheck
@@ -512,7 +522,7 @@ def transferStake(fix_w3):
             try:
                 stake_receipt = fix_w3.eth.getTransactionReceipt(txn_hash)
                 stake_receipt_status = stake_receipt.status
-                print(stake_receipt_status)
+                LOGGER.debug(stake_receipt_status)
             except:
                 pass
             time.sleep(1)
@@ -672,20 +682,6 @@ def eth_beginning_balance(context):
     return context.get('eth_beginning_balance')
 
 
-@pytest.fixture()
-def to_eth_account(context):
-    return context.get("to_eth_account")
-
-
-@pytest.fixture()
-def from_eth_account(context):
-    return context.get("from_eth_account")
-
-
-@pytest.fixture()
-def main_eth_account(context):
-    return context.get("main_eth_account")
-
 
 @pytest.fixture(scope='module')
 def fix_all_eth_accounts(fix_w3):
@@ -735,6 +731,5 @@ def set_stake_holder(wallet_create_auth,
 
         return stake_holder, test_eth_account
     return _set_stake_holder
-
 
 
