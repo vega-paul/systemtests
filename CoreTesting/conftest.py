@@ -1506,17 +1506,17 @@ def pytest_bdd_after_scenario(request, feature, scenario):
 def pytest_bdd_step_error(request, feature, scenario, step, step_func, step_func_args, exception):
     report = request.node.__scenario_report__.current_step_report
     line = 'Step: {step.name} FAILED'.format(step=report.step)
-    write_line("?" * 120)
+    write_line("Err/" * 120)
     write_line(line)
-    write_line("?" * 120)
+    write_line("Err/" * 120)
 
 
 def pytest_bdd_before_step(request, feature, scenario, step, step_func):
     report = request.node.__scenario_report__.current_step_report
     line = 'Step: {step.name}'.format(step=report.step)
-    write_line("?" * 120)
+    write_line("-" * 120)
     write_line(line)
-    write_line("?" * 120)
+    write_line("-" * 120)
 
 def pytest_bdd_after_step(request, feature, scenario, step, step_func, step_func_args):
     report = request.node.__scenario_report__.current_step_report

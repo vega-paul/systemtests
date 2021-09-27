@@ -194,7 +194,7 @@ Moving proposal tokens after epoch starts for proposals
 User A creates a valid proposal, had enough propose tokens at epoch start to submit a proposal but they
  are all moved out of their account. They are still able to submit proposal because the proposing amount
   at epoch start defines their proposal count for the whole epoch
-  
+
 User A did not have any propose tokens at the start of the epoch. Enough tokens are transferred to them
 before they submit a proposal. The proposal is rejected because they did not have enough tokens at the start of the epoch.
 

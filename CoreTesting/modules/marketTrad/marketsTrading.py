@@ -1218,10 +1218,11 @@ def EBusTrades(grpc_stub_trd_data, TradeStreamCheck):
 
 @pytest.fixture(scope="module")
 def EBusGetAllEvents(grpc_stub_trd_data):
-    def _EBusAllTrades(evtstrm=None):
+    def _EBusAllTrades(evtstrm=None, party=None):
         eventsList = []
         start = time.time()
         while True:
+            time.sleep(1)
             elapsed = time.time() - start
             if elapsed > conftest.max_wait:
                 break
@@ -1230,8 +1231,12 @@ def EBusGetAllEvents(grpc_stub_trd_data):
                 events = next(evtstrm)
             except grpc.RpcError as e:
                 if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-                    continue
+                    break
             for event in events.events:
+                if party is not None:
+                    if event.delegation_balance.party != party:
+                        continue
+                print(event)
                 eventsList.append(event)
         return eventsList
     return _EBusAllTrades

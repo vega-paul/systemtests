@@ -10,19 +10,19 @@ LOGGER = logging.getLogger(__name__)
 scenarios("../features/contracts.feature")
 
 
-@pytest.mark.stakebdd
+# @pytest.mark.stakebdd1
 @scenario("../features/contracts.feature", "Stake ERC20 Token and confirm balances and events")
 def test_Stake_ERC20_Token_and_confirm_balances_and_events():
     pass
 
 
-@pytest.mark.stakebdd
+# @pytest.mark.stakebdd
 @scenario("../features/contracts.feature", "Transfer Stake Token and confirm balances and events")
 def test_Transfer_Stake_Token_and_confirm_balances_and_events():
     pass
 
 
-@pytest.mark.stakebdd
+# @pytest.mark.stakebdd
 @scenario("../features/contracts.feature", "Unstake Tokens and confirm balances and events")
 def test_Unstake_Tokens_and_confirm_balances_and_events():
     pass
@@ -353,32 +353,17 @@ async def test_vega_event_stream_delegations(grpc_stub_trd_data, context):
         conftest.busEventTypeDict.get("Delegation")["Val"]
     ]
     ebus_evnts = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, pubkey=context["wallet_public_key"], tmout=50
+        grpc_stub_trd_data, evtBusTypeList, tmout=20
     )
     context["ebus_evnts"] = ebus_evnts
     return test_vega_event_stream_delegations
 
 
-@given("we check the epoch length to 5s and sleep 5s")
-async def test_set_low_epoch(context, getEpochData, pause_until_new_epoch, UpdateNetworkParam, CheckNetworkParam):
-    # epoch should be set in zero-genesis.json
-    CheckNetworkParam('validators.epoch.length', '5s')
-    time.sleep(5)
-
-
-@when("we submit a delegation command to a party and node in the network")
-def test_submit_delegation_command(Delegate_Submission, context, staked_amount):
-    node_details = context['nodes']
-    resp = Delegate_Submission(node_details.get('id'), context['trader'], str(context["staked_tokens"]).encode('utf-8'))
-    if "errors" in resp:
-        return False
-    return
-
-
 @then("we get the vega delegation_balance event and confirm ok")
 def test_get_delegate_events(EBusGetAllEvents, event_stream, ContractEventStreamCheck, context):
 
-    Evts = EBusGetAllEvents(context["ebus_evnts"])
+    stream = context["ebus_evnts"]
+    Evts = EBusGetAllEvents(stream, party=context["wallet_public_key"])
     assert Evts != [], "No events from event bus"
 
     delegated_amt = str(context["staked_tokens"])
@@ -394,14 +379,71 @@ def test_get_delegate_events(EBusGetAllEvents, event_stream, ContractEventStream
 
     return
 
+@given("we check the epoch length to 5s and sleep 5s")
+async def test_set_low_epoch(context, getEpochData, pause_until_new_epoch, UpdateNetworkParam, CheckNetworkParam):
+    # epoch should be set in zero-genesis.json
+    CheckNetworkParam('validators.epoch.length', '5s')
+    time.sleep(5)
 
-@then("we confirm the stake for the target node contains the correct total stake")
-def test_confirm_node_balances_after_delegation(get_node_details):
+
+@given("we check the core has seen the staking balance")
+def test_check_staking_balance_on_core(get_parties_stake, context):
+    LOGGER.info("Waiting for core to recognise partyStake stake_tokens pubkey %s" % context["wallet_public_key"])
+    c = 0
+    start = time.time()
+    found = False
+    while c < 30:
+        stake = get_parties_stake(partyId=context["wallet_public_key"])
+        if int(stake['currentStakeAvailable']) == int(context["staked_tokens"]):
+            found = True
+            break
+        else:
+            time.sleep(1)
+            LOGGER.info("currentStakeAvailable=%s, %s secs elapsed" % (stake['currentStakeAvailable'], time.time() - start))
+            c += 1
+    assert found, "partyStake not updated on core"
+    LOGGER.info("Core has been updated with currentStakeAvailable %s" % stake['currentStakeAvailable'])
+
+    return
+
+
+
+
+
+@when("we submit a delegation command to a party and node in the network")
+def test_submit_delegation_command(Delegate_Submission, context, staked_amount):
+    node_details = context['nodes']
+    resp = Delegate_Submission(node_details.get('id'), context['trader'], str(context["staked_tokens"]).encode('utf-8'))
+    if "errors" in resp:
+        return False
+    return
+
+
+
+@given("we get the stake balances for the target node")
+def test_confirm_node_balances_before_delegation(get_node_details, context):
     node_details = get_node_details(node=0)
     stakedByOperator = int(node_details['stakedByOperator'])
     stakedByDelegator = int(node_details['stakedByDelegates'])
     stakedTotal = int(node_details['stakedTotal'])
-    assert stakedByOperator > 0
+    context["node_balances"] = {'stakedByOperator': stakedByOperator,
+                                'stakedByDelegator': stakedByDelegator,
+                                'stakedTotal': stakedTotal}
+    return
+
+@then("we confirm the stake for the target node contains the correct total stake")
+def test_confirm_node_balances_after_delegation(get_node_details, context):
+    node_details = get_node_details(node=0)
+    stakedByOperator = int(node_details['stakedByOperator'])
+    stakedByDelegator = int(node_details['stakedByDelegates'])
+    stakedTotal = int(node_details['stakedTotal'])
+
+    prev_stakedByOperator = context["node_balances"].get('stakedByOperator')
+    prev_stakedByDelegator = context["node_balances"].get('stakedByDelegator')
+    prev_stakedTotal = context["node_balances"].get('stakedTotal')
+
+    staked_tokens = context["staked_tokens"]
+    # assert prev_stakedByOperator + context[""] > 0
     return
 
 
@@ -414,10 +456,11 @@ def test_confirm_party_balances_after_delegation():
 def test_delegations_endpoint(get_delegation_details, context):
     party = context['wallet_public_key']
     delegation_details = get_delegation_details(party)
-    assert party == delegation_details["party"]
-    assert context['node_stake'].get("id") == delegation_details["node"]
-    assert context["staked_amount"] == delegation_details["amount"]
-    assert delegation_details["epochSeq"] != ""
+    for d in delegation_details:
+        assert party == d["party"]
+        assert context['nodes'].get("id") == d["nodeId"]
+        assert context["staked_tokens"] == int(d["amount"])
+        assert d["epochSeq"] != ""
     return
 
 
@@ -446,3 +489,25 @@ def test_unstake_all_tokens(test_get_eth_current_staked_balance,
                                                                test_eth_account1)
         assert stake_receipt.status == 1
     return
+
+
+@given("we pause for a new epoch")
+def test_pause_for_epoch(getEpochData, pause_until_new_epoch):
+    LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
+    pause_until_new_epoch()
+    LOGGER.info("New EPOCH seq %s" % getEpochData().epoch.seq)
+    return
+
+
+
+
+@when("we reduce the delegation balance according to the max delegation competitionLevel")
+def test_apply_competitionlevel_factor(GetNetworkParams, context):
+    key = "reward.staking.delegation.competitionLevel"
+    resp = GetNetworkParams()
+    paramVal = [x["value"] for x in resp["networkParameters"] if x["key"] == key]
+
+
+
+    return
+

@@ -14,6 +14,8 @@ from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToDict, MessageToJson
 from proto.vega.commands import commands as cmd
 from web3 import Web3, exceptions
+from proto.data_node.api import trading_data as trd
+
 
 
 LOGGER = logging.getLogger(__name__)
@@ -104,7 +106,7 @@ def ERC20Deposit(fix_web3_instance, issueToken, approveTransaction, depositAsset
 @pytest.fixture(scope="module")
 def processApprovalReceipt():
     def _processApprovalReceipt(token_instance, receipt):
-        LOGGER.info("Waiting for approval receipt...")
+        LOGGER.info("Waiting for logs from approval receipt...")
         c = 0
         logs = None
         log_dict = {}
@@ -114,6 +116,8 @@ def processApprovalReceipt():
             log_dict = dict(logs_args)
             c += 1
             time.sleep(1)
+        assert log_dict is not {}
+        LOGGER.info("Received for logs from approval receipt...")
         return log_dict
 
     return _processApprovalReceipt
@@ -610,10 +614,10 @@ def get_delegation_details(grpc_stub_trd_data):
         assert response is not None
         delegation_details = json.loads(MessageToJson(response, including_default_value_fields=True))['delegations']
         if party:
-            delegation_detail = (deleg["party"] == party for deleg in delegation_details)
+            dele = [d for d in delegation_details if d["party"] == party]
         else:
-            delegation_detail = delegation_details
-        return delegation_detail
+            dele = delegation_details
+        return dele
 
     return _get_delegation_details
 
@@ -733,3 +737,21 @@ def set_stake_holder(wallet_create_auth,
     return _set_stake_holder
 
 
+@pytest.fixture(scope='module')
+def get_parties_stake(grpc_stub_trd_data):
+    def _get_parties_stake(partyId):
+        try:
+            request = trd.PartyStakeRequest(party=partyId)
+            response = grpc_stub_trd_data.PartyStake(request)
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
+        assert response is not None
+        stake_details = json.loads(MessageToJson(response, including_default_value_fields=True))
+        return stake_details
+
+    return _get_parties_stake

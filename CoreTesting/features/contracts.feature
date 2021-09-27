@@ -43,9 +43,15 @@ Feature: Smart contract tests
     Given mint a random number of tokens and confirm balance
     And Approve and Stake some tokens to staking bridge and confirm staked balance is correct
     And we get the list of available nodes
-    And vega event bus stream is open for delegations
+    And we get the stake balances for the target node
     And we check the epoch length to 5s and sleep 5s
+    And we check the core has seen the staking balance
+    And we pause for a new epoch
+    And vega event bus stream is open for delegations
+
     When we submit a delegation command to a party and node in the network
+
+    And we apply the competitionLevel param to the delegated
     Then we get the vega delegation_balance event and confirm ok
     And the delegation rest endpoint holds the correct details including balance
     And we confirm the stake for the target node contains the correct total stake
