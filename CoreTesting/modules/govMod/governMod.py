@@ -1,3 +1,4 @@
+import asyncio
 import calendar
 from datetime import datetime
 import queue
@@ -32,7 +33,6 @@ _executor = ThreadPoolExecutor(20)
 import logging
 
 LOGGER = logging.getLogger(__name__)
-LOGGER.info('Entered module: %s' % __name__)
 
 
 def logger(fn):
@@ -162,6 +162,7 @@ def NewMarket(
 
 
 
+
 @pytest.fixture(scope="module")
 def NewAsset(
         grpc_stub_trd_data,
@@ -169,8 +170,7 @@ def NewAsset(
         GetNewMarketIdFromPropStream,
         SubmitVoteForProposal,
         FindProposalVoteOnStream,
-        GetBusErrStream, send_message
-):
+        GetBusErrStream):
 
     async def _NewAsset(
             proposer,
@@ -183,7 +183,7 @@ def NewAsset(
             log=False
     ):
 
-        LOGGER.info("Proposer %s proposing new asset at state %s" % (pytest.walletsPubKeys[proposer], state))
+        LOGGER.info("NEWASSET Proposer %s proposing new asset at state %s" % (pytest.walletsPubKeys[proposer], state))
         now = datetime.datetime.now()
         LOGGER.info(now.strftime("%d/%m/%Y %H:%M:%S"))
         # ENACTED Asset
@@ -216,9 +216,9 @@ def NewAsset(
         if state == "Open":
             return prop_id
 
-        assert SubmitVoteForProposal(
+        assert asyncio.create_subprocess_exec(SubmitVoteForProposal(
             None, trader=voter, propID=prop_id, voteYN=voteVal
-        )
+        ))
         FindProposalVoteOnStream(
             vstream=ebus, trader=voter, propID=prop_id, voteYN=voteVal
         )
@@ -712,7 +712,7 @@ def UpdateNetworkParam_Chain_Submission(
     def _NetworkParameter_Chain_Submission(
             trader, ref, closeTimeOffSec, enactTimeOffSec, validTimeOffSec, key, val
     ):
-
+        LOGGER.info("UPDATENETWORKPARAM")
         if validTimeOffSec >= closeTimeOffSec:
             sys.exit("validTimeOffSec >= closeTimeOffSec")
         submission = cmd.ProposalSubmission(
@@ -954,16 +954,18 @@ def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
                 events = next(stream)
             except grpc.RpcError as e:
                 if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-                    continue
-            for event in events.events:
-                LOGGER.info("Found %s %s" % (event.proposal.reference, event.proposal.state))
-                if event.proposal.reference == ref:
-                    if event.proposal.state == search_state:
-                        LOGGER.debug(event)
-                        LOGGER.info("Proposal event found at state %s for ref %s" %
-                                    (event.proposal.state, event.proposal.reference))
-                        return event.proposal.id
-
+                    break
+            try:
+                for event in events.events:
+                    LOGGER.info("Found %s %s" % (event.proposal.reference, event.proposal.state))
+                    if event.proposal.reference == ref:
+                        if event.proposal.state == search_state:
+                            LOGGER.debug(event)
+                            LOGGER.info("Proposal event found at state %s for ref %s" %
+                                        (event.proposal.state, event.proposal.reference))
+                            return event.proposal.id
+            except:
+                continue
         return None
 
     return _GetNewMarketIdFromPropStream
@@ -1073,7 +1075,7 @@ def CheckFinalProposalState(grpc_stub_trd_data):
                 if e.code() == grpc.StatusCode.INTERNAL:
                     # exceptionHandler.get_status_metadata(e)
                     print("Core - Internal error...Retry")
-                time.sleep(5)
+                asyncio.sleep(5)
         return None
 
     return _CheckFinalProposalState
