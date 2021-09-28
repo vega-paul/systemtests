@@ -808,14 +808,14 @@ def FindProposalVoteOnStream(
                 if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
                     continue
             for event in events.events:
-                LOGGER.info("Found vote:%s" % event)
+                LOGGER.debug("Found vote:%s" % event)
                 if event.vote.party_id == pytest.walletsPubKeys[trader]:
                     if (
                             event.vote.proposal_id == propID
                             and event.vote.value == voteVal
                     ):
                         assert event.vote.timestamp != ""
-                        LOGGER.info("Found vote event %s %s" % (propID, voteVal))
+                        LOGGER.debug("Found vote event %s %s" % (propID, voteVal))
                         return event
                    # if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
                 #     if voteYN.lower() == 'y':
@@ -957,7 +957,7 @@ def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
                     break
             try:
                 for event in events.events:
-                    LOGGER.info("Found %s %s" % (event.proposal.reference, event.proposal.state))
+                    LOGGER.debug("Found %s %s" % (event.proposal.reference, event.proposal.state))
                     if event.proposal.reference == ref:
                         if event.proposal.state == search_state:
                             LOGGER.debug(event)

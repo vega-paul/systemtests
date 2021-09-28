@@ -36,7 +36,7 @@ def event_loop():
 @pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def createWallets_topUpAccounts(
-    rp_logger,
+    
     grpc_stub_trd_data,
     grpc_stub_trd,
     EndLiqMonAuct,
@@ -155,7 +155,7 @@ def test_CancelOrderWashedTrade(
 )
 @pytest.mark.asyncio
 async def test_CancelFullyFilledPeggedOrder(
-    rp_logger,
+    
     grpc_stub_trd_data,
     CheckOrderOnStream,
     Limit_Order_Submit,
@@ -171,7 +171,7 @@ async def test_CancelFullyFilledPeggedOrder(
     Pegged Orders are FullyFilled with normal orders.
     Attempt to cancel Pegged Orders fails.
     """
-    rp_logger.info("Step1. Submit Limit order that PartiallyFills with Pegged")
+    LOGGER.info("Step1. Submit Limit order that PartiallyFills with Pegged")
     expireAt = None
     if order_param[4] == "GTT":
         expireAt = 60
@@ -363,7 +363,7 @@ def test_CancelPartiallyFilledIOCOrder(
 
 
 def test_CancelPartiallyFilledGFNOrder(
-    rp_logger,
+    
     CheckOrderOnStream,
     Limit_Order_Submit,
     Cancel_Order,
@@ -378,7 +378,7 @@ def test_CancelPartiallyFilledGFNOrder(
     Cancelled.
     """
     EndLiqMonAuct(pytest.MrktID_Enacted, traders)
-    rp_logger.info("Step1. Submit Limit Order of type GFN")
+    LOGGER.info("Step1. Submit Limit Order of type GFN")
     ord_ref = Limit_Order_Submit(
         market=pytest.MrktID_Enacted,
         size=5,
@@ -387,7 +387,7 @@ def test_CancelPartiallyFilledGFNOrder(
         trader=traders[1],
         tforce="GFN",
     )
-    rp_logger.info("Step2. Check order received on stream")
+    LOGGER.info("Step2. Check order received on stream")
     assert (
         CheckOrderOnStream(
             market=pytest.MrktID_Enacted,
@@ -410,7 +410,7 @@ def test_CancelPartiallyFilledGFNOrder(
         trader=traders[2],
         tforce="GFN",
     )
-    rp_logger.info("Step3. Check order received on stream")
+    LOGGER.info("Step3. Check order received on stream")
     ord_id = CheckOrderOnStream(
         market=pytest.MrktID_Enacted,
         trader=traders[2],
@@ -422,9 +422,9 @@ def test_CancelPartiallyFilledGFNOrder(
         tforce="GFN",
         ordtype="Limit",
     )
-    rp_logger.info("Step4. Cancel the order")
+    LOGGER.info("Step4. Cancel the order")
     Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[2], orderId=ord_id)
-    rp_logger.info("Step5. Check order is cancelled")
+    LOGGER.info("Step5. Check order is cancelled")
     CheckOrderOnStream(
         market=pytest.MrktID_Enacted,
         trader=traders[2],
@@ -435,7 +435,7 @@ def test_CancelPartiallyFilledGFNOrder(
         tforce="GFN",
         ordtype="Limit",
     )
-    rp_logger.info("Step4. Check markPrice has changed")
+    LOGGER.info("Step4. Check markPrice has changed")
     AssertMarkPrice(pytest.MrktID_Enacted, "11500")
     Limit_Order_Submit(
         market=pytest.MrktID_Enacted,

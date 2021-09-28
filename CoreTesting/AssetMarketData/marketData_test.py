@@ -37,7 +37,7 @@ def event_loop():
 @pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def createWallets_topUpAccounts(
-    rp_logger,
+    
     grpc_stub_trd,
     Limit_Order_Submit,
     wallet_create_auth,
@@ -883,7 +883,7 @@ async def test_MarketCrossedBook(
     indirect=True,
 )
 def test_GetOrderByMarketAndId(
-    rp_logger,
+    
     Limit_Order_Submit,
     grpc_stub_trd_data,
     CheckOrderOnStream,
@@ -895,7 +895,7 @@ def test_GetOrderByMarketAndId(
     Retrieve order using OrderBypytest.MrktID_Enacted
     and check fields and values.
     """
-    rp_logger.info("Step1. Submit GTC Limit Order")
+    LOGGER.info("Step1. Submit GTC Limit Order")
     ord_ref = Limit_Order_Submit(
         market=pytest.MrktID_Enacted,
         size=order_param[0],
@@ -904,7 +904,7 @@ def test_GetOrderByMarketAndId(
         trader=order_param[3],
         tforce=order_param[4],
     )
-    rp_logger.info("Step2. Check Order received on stream")
+    LOGGER.info("Step2. Check Order received on stream")
     ord_id = CheckOrderOnStream(
         market=pytest.MrktID_Enacted,
         trader=order_param[3],
@@ -916,29 +916,29 @@ def test_GetOrderByMarketAndId(
     )
     print(ord_ref)
     assert isinstance(ord_id, str), "No order id on the stream"
-    rp_logger.info("Step3. Fetch Order by Market and ID Request")
+    LOGGER.info("Step3. Fetch Order by Market and ID Request")
     request = trd.OrderByMarketAndIDRequest(
         market_id=pytest.MrktID_Enacted, order_id=ord_id
     )
     response = grpc_stub_trd_data.OrderByMarketAndID(request)
     order = json.loads(MessageToJson(response, including_default_value_fields=True))
-    rp_logger.info("Step4. Check all order fields present in response")
+    LOGGER.info("Step4. Check all order fields present in response")
     OrderHasAllFields(order)
 
 
-def test_OrdersByMarket(rp_logger, grpc_stub_trd_data, OrderListHasAllFields):
+def test_OrdersByMarket(grpc_stub_trd_data, OrderListHasAllFields):
     """
     Retrieves all the orders for the Market.
     Checks that all of the order fields are
     present.
     """
-    rp_logger.info("Step1. Call OrdersByMarketRequest for single market")
+    LOGGER.info("Step1. Call OrdersByMarketRequest for single market")
     request = trd.OrdersByMarketRequest(market_id=pytest.MrktID_Enacted)
     response = grpc_stub_trd_data.OrdersByMarket(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     if not jsons["orders"]:
         assert False, "Expected orders but got none"
-    rp_logger.info("Step2. Go through the list of all orders, check all fields present")
+    LOGGER.info("Step2. Go through the list of all orders, check all fields present")
     for i in range(0, len(jsons["orders"])):
         OrderListHasAllFields(jsons["orders"][i])
 

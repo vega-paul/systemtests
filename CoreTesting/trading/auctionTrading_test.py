@@ -42,7 +42,7 @@ def event_loop():
 @pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def setup_BuiltIn_Asset_AuctionMarkets(
-    rp_logger,
+    
     NewMarket,
     CheckMrktDataStream,
     DepositAsset,
@@ -1577,7 +1577,7 @@ async def test_WithdrawAllFundsDuringAuction(
 
 @pytest.mark.asyncio
 async def test_NoCloseOutInOpenAuction(
-    rp_logger,
+    
     Limit_Order_Submit,
     Market_Order_Submit,
     EBusGetAllEvents,
@@ -1675,7 +1675,7 @@ async def test_NoCloseOutInOpenAuction(
         tforce="GTC",
     )
     time.sleep(3)
-    rp_logger.info("Step1. Trade orders at markPrice 150")
+    LOGGER.info("Step1. Trade orders at markPrice 150")
     for i in range(0, 2):
         Limit_Order_Submit(
             market=newMarketId,
@@ -1720,7 +1720,7 @@ async def test_NoCloseOutInOpenAuction(
             tforce="GTC",
         )
     time.sleep(3)
-    rp_logger.info(
+    LOGGER.info(
         "Step2. Trade orders at markPrice 120 " "creating volume for traders closeout"
     )
     Limit_Order_Submit(

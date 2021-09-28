@@ -57,7 +57,8 @@ def ERC20Deposit(fix_web3_instance, issueToken, approveTransaction, depositAsset
             token_contract,
             wallet_public_key,
             test_eth_account,
-            main_eth_account
+            main_eth_account,
+            no_of_tokens_to_mint_override=None
     ):
         token_instance, token_address_checksum = fix_web3_instance(token_contract[0], token_contract[1])
         bridge_instance, bridge_contract_address = fix_web3_instance(bridge_contract[0], bridge_contract[1])
@@ -67,7 +68,12 @@ def ERC20Deposit(fix_web3_instance, issueToken, approveTransaction, depositAsset
         # Get balance of account [0] wallet created by ganache
         original_token_balance = getTokenWalletBalance(token_instance, test_eth_account)
         if original_token_balance == 0:
-            tokens = random_token_amount(token_instance)
+
+            if not no_of_tokens_to_mint_override:
+                tokens = random_token_amount(token_instance)
+            else:
+                tokens = no_of_tokens_to_mint_override
+
             #  minting tokens into local wallet
             issueToken(tokens, token_instance, test_eth_account, main_eth_account)
             updated_token_balance = getTokenWalletBalance(token_instance, test_eth_account)
@@ -77,7 +83,7 @@ def ERC20Deposit(fix_web3_instance, issueToken, approveTransaction, depositAsset
         updated_token_balance = getTokenWalletBalance(token_instance, test_eth_account)
 
         # use token contract to approve the bridge to spend
-        approval_receipt = await approveTransaction(token_instance, bridge_contract_address, updated_token_balance,
+        approval_receipt = approveTransaction(token_instance, bridge_contract_address, updated_token_balance,
                                                     test_eth_account)
 
         assert approval_receipt.status == 1
@@ -147,7 +153,7 @@ def ERC20Withdrawal(fix_web3_instance,
         # get new balance of from on chain token wallet
 
         # use token contract to approve the bridge to spend
-        await approveTransaction(token_instance, bridge_contract_address, token_balance, test_eth_account)
+        approveTransaction(token_instance, bridge_contract_address, token_balance, test_eth_account)
 
         withdraw_receipt, txn_hash = withdrawAssetToBridge(
             bridge_instance=bridge_instance,
@@ -637,9 +643,12 @@ def context():
 
 @pytest.fixture(scope='module')
 def random_token_amount():
-    def _random_token_amount(token_instance):
+    def _random_token_amount(token_instance, fixed=None):
         dps = token_instance.functions.decimals().call()
-        tokens = int(str(random.randint(1, 9)) + ("0" * dps))
+        if fixed is None:
+            tokens = int(str(random.randint(1, 9)) + ("0" * dps))
+        else:
+            tokens = int(str(fixed) + ("0" * dps))
         return tokens
 
     return _random_token_amount
@@ -707,7 +716,8 @@ def set_stake_holder(wallet_create_auth,
                      fix_web3_instance,
                      issueToken,
                      approveTransaction,
-                     stakeAssetToStakingBridge):
+                     stakeAssetToStakingBridge,
+                     fix_contract_info):
     async def _set_stake_holder(no_tokens,
                                 eth_account=None):
         stake_holder = conftest.stringRand(10)
@@ -720,21 +730,16 @@ def set_stake_holder(wallet_create_auth,
         else:
             test_eth_account = fix_all_eth_accounts[fix_worker_id]
 
-        web3_instances = {
-            'token': fix_web3_instance('VEGA', 'Base_Faucet_Token_ABI'),
-            'bridge': fix_web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
-        }
+        issueToken(no_tokens, fix_contract_info['token'][0], test_eth_account, main_eth_account)
 
-        issueToken(no_tokens, web3_instances['token'][0], test_eth_account, main_eth_account)
-
-        token_instance = web3_instances['token'][0]
-        bridge_checksum = web3_instances['bridge'][1]
+        token_instance = fix_contract_info['token'][0]
+        bridge_checksum = fix_contract_info['bridge'][1]
 
         approveTransaction(token_instance,
                            bridge_checksum,
                            no_tokens, test_eth_account)
 
-        bridge_instance = web3_instances['bridge'][0]
+        bridge_instance = fix_contract_info['bridge'][0]
         pubkey = pytest.walletsPubKeys[stake_holder]
 
         LOGGER.info('Stake VEGA %s tokens to staking bridge for wallet %s' % (no_tokens, pubkey))
@@ -749,21 +754,19 @@ def set_stake_holder(wallet_create_auth,
     return _set_stake_holder
 
 
-@pytest.fixture(scope='module')
-def get_parties_stake(grpc_stub_trd_data):
-    def _get_parties_stake(partyId):
-        try:
-            request = trd.PartyStakeRequest(party=partyId)
-            response = grpc_stub_trd_data.PartyStake(request)
-        except grpc.RpcError as e:
-            if e.code() == grpc.StatusCode.INTERNAL:
-                exceptionHandler.get_status_metadata(e)
-            else:
-                raise e
-        except Exception as e:
-            raise e
-        assert response is not None
-        stake_details = json.loads(MessageToJson(response, including_default_value_fields=True))
-        return stake_details
 
-    return _get_parties_stake
+
+
+
+@pytest.fixture(scope='module')
+def fix_contract_info(fix_web3_instance):
+    web3_instances = {
+        'token': fix_web3_instance('VEGA', 'Base_Faucet_Token_ABI'),
+        'bridge': fix_web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
+    }
+    return web3_instances
+
+
+@pytest.fixture(scope="module")
+def fix_return_erc20_asset_id():
+    return "VEGA","b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b"

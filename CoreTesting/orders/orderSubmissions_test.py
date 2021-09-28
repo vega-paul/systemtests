@@ -682,7 +682,7 @@ async def test_MDepthParkUnParkFillPeggedOrder(
 
 
 def test_ActiveGTCOrder(
-    rp_logger,
+    
     CheckOrderOnStream,
     Limit_Order_Submit,
     AssertMarkPrice,
@@ -696,9 +696,9 @@ def test_ActiveGTCOrder(
     """
     EndAuction(pytest.MrktID_Enacted, traders)
     time.sleep(4)
-    rp_logger.info("Step1. Get current markPrice")
+    LOGGER.info("Step1. Get current markPrice")
     mprice = GetMarkPrice(pytest.MrktID_Enacted)
-    rp_logger.info("Step2. Submit Limit Order")
+    LOGGER.info("Step2. Submit Limit Order")
     ord_ref_1 = Limit_Order_Submit(
         market=pytest.MrktID_Enacted,
         size=10,
@@ -707,7 +707,7 @@ def test_ActiveGTCOrder(
         trader=traders[1],
         tforce="GTC",
     )
-    rp_logger.info("Step3. Check order received on stream")
+    LOGGER.info("Step3. Check order received on stream")
     ordId = CheckOrderOnStream(
         market=pytest.MrktID_Enacted,
         trader=traders[1],
@@ -720,7 +720,7 @@ def test_ActiveGTCOrder(
     )
     assert ordId is not None, f"Expected orderId for: {ord_ref_1}"
     Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[1], orderId=ordId)
-    rp_logger.info("Step3. Check markPrice remains the same")
+    LOGGER.info("Step3. Check markPrice remains the same")
     AssertMarkPrice(pytest.MrktID_Enacted, mprice)
 
 
@@ -1849,15 +1849,15 @@ async def test_WithdrawAllRejectGTCOrder(
 
 
 def test_FillGFNToGFNOrder(
-    rp_logger, CheckOrderOnStream, Limit_Order_Submit, AssertMarkPrice, GetMarkPrice
+    CheckOrderOnStream, Limit_Order_Submit, AssertMarkPrice, GetMarkPrice
 ):
     """
     User submits Active GFN order.
     Order is Filled with another Active GFN order.
     """
-    rp_logger.info("Step1. Get current markPrice")
+    LOGGER.info("Step1. Get current markPrice")
     mprice = GetMarkPrice(pytest.MrktID_Enacted)
-    rp_logger.info("Step2. Submit Limit Order of type GFN")
+    LOGGER.info("Step2. Submit Limit Order of type GFN")
     ord_ref_1 = Limit_Order_Submit(
         market=pytest.MrktID_Enacted,
         size=21,
@@ -1866,7 +1866,7 @@ def test_FillGFNToGFNOrder(
         trader=traders[1],
         tforce="GFN",
     )
-    rp_logger.info("Step3. Check order received on stream")
+    LOGGER.info("Step3. Check order received on stream")
     assert (
         CheckOrderOnStream(
             market=pytest.MrktID_Enacted,
@@ -1881,7 +1881,7 @@ def test_FillGFNToGFNOrder(
         is not None
     )
     time.sleep(4)
-    rp_logger.info("Step3. Check markPrice remains the same")
+    LOGGER.info("Step3. Check markPrice remains the same")
     AssertMarkPrice(pytest.MrktID_Enacted, mprice)
     Limit_Order_Submit(
         market=pytest.MrktID_Enacted,
@@ -2217,7 +2217,7 @@ def test_EstimateMarginsOnOrders(
 
 @pytest.mark.asyncio
 async def test_PartiallyFilledGFNOrder(
-    rp_logger,
+    
     grpc_stub_trd_data,
     CheckOrderOnStream,
     Limit_Order_Submit,
@@ -2230,7 +2230,7 @@ async def test_PartiallyFilledGFNOrder(
     User submits a GFN order.
     Order is PartiallyFilled with another order.
     """
-    rp_logger.info("Step1. Submit Limit Order of type GFN")
+    LOGGER.info("Step1. Submit Limit Order of type GFN")
     ord_ref = Limit_Order_Submit(
         market=pytest.MrktID_Enacted,
         size=5,
@@ -2239,7 +2239,7 @@ async def test_PartiallyFilledGFNOrder(
         trader=traders[1],
         tforce="GFN",
     )
-    rp_logger.info("Step2. Check order received on stream")
+    LOGGER.info("Step2. Check order received on stream")
     assert (
         CheckOrderOnStream(
             market=pytest.MrktID_Enacted,
@@ -2262,7 +2262,7 @@ async def test_PartiallyFilledGFNOrder(
         trader=traders[3],
         tforce="GFN",
     )
-    rp_logger.info("Step3. Check order received on stream")
+    LOGGER.info("Step3. Check order received on stream")
     assert (
         CheckOrderOnStream(
             market=pytest.MrktID_Enacted,
@@ -2278,7 +2278,7 @@ async def test_PartiallyFilledGFNOrder(
         is not None
     )
     time.sleep(4)
-    rp_logger.info("Step4. Check markPrice remains the same")
+    LOGGER.info("Step4. Check markPrice remains the same")
     AssertMarkPrice(pytest.MrktID_Enacted, "11500")
     ord_ref = Limit_Order_Submit(
         market=pytest.MrktID_Enacted,
@@ -2295,7 +2295,7 @@ async def test_PartiallyFilledGFNOrder(
         trader=traders[4],
         tforce="IOC",
     )
-    rp_logger.info("Step5. Check order received on stream")
+    LOGGER.info("Step5. Check order received on stream")
     assert (
         CheckOrderOnStream(
             market=pytest.MrktID_Enacted,
@@ -2411,7 +2411,7 @@ def test_SubmitActivePeggedOrders(
 )
 @pytest.mark.asyncio
 async def test_FullyFilledPeggedOrder(
-    rp_logger,
+    
     grpc_stub_trd_data,
     CheckOrderOnStream,
     Limit_Order_Submit,
@@ -2424,7 +2424,7 @@ async def test_FullyFilledPeggedOrder(
     """
     Pegged Orders are FullyFilled with normal orders.
     """
-    rp_logger.info("Step1. Submit Limit order that Fills with Pegged")
+    LOGGER.info("Step1. Submit Limit order that Fills with Pegged")
     expireAt = None
     if order_param[4] == "GTT":
         expireAt = 60
@@ -2677,7 +2677,7 @@ def test_SizeAmendCancelPeggedOrder(
 )
 @pytest.mark.asyncio
 async def test_PartiallyFilledPeggedOrder(
-    rp_logger,
+    
     grpc_stub_trd_data,
     CheckOrderOnStream,
     Limit_Order_Submit,
@@ -2740,7 +2740,7 @@ async def test_PartiallyFilledPeggedOrder(
         pegOrdOff=order_param[5],
     )
 
-    rp_logger.info("Step1. Submit Limit order that PartiallyFills with Pegged")
+    LOGGER.info("Step1. Submit Limit order that PartiallyFills with Pegged")
     expireAt = None
     if order_param[4] == "GTT":
         expireAt = 60

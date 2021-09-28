@@ -1,41 +1,28 @@
-import threading
-import grpc
-import json
-import random
-import string
-import queue
-from google.protobuf.json_format import MessageToJson
-from google.protobuf.empty_pb2 import Empty
-from concurrent.futures import ThreadPoolExecutor
-import logging
-import sys
-import pytest
-import time
-from pytest_reportportal import RPLogger, RPLogHandler
-import asyncio
-from web3 import Web3, HTTPProvider
-import os
-import logging
-from proto.vega import (
-    governance as gov,
-    vega as vega_pb2,
-    markets_pb2 as markets,
-    oracles,
-    events,
-)
-from proto.data_node.api import trading_data as trd, trading_data_grpc
-from proto.vega.api import trading as trd_svc, trading_grpc
 from CoreTesting.modules.govMod.governMod import *
 from CoreTesting.modules.smartContractsMod.stakingMod import *
 from CoreTesting.modules.assetsMod.astsMod import *
 from CoreTesting.modules.marketTrad.marketsTrading import *
+from CoreTesting.modules.apiMod.apiMod import *
+from CoreTesting.modules.walletMod.walletsMod import *
+from CoreTesting.modules.acctsMod.accountsMod import *
+from definitions import ROOT_DIR
+from proto.data_node.api import trading_data as trd, trading_data_grpc
+from CoreTesting.conftest import grpc_stub_trd_data, data_grpc_channel, grpc_stub_trd, fix_worker_id, fix_w3, \
+    getEpochData, pause_until_new_epoch
+from proto.data_node.api import trading_data as trd, trading_data_grpc
+from proto.vega.api import trading as trd_svc, trading_grpc
+import shutil
 
 LOGGER = logging.getLogger(__name__)
+
+output_folder = os.getenv('SYSTEM_TESTS_LNL_STATE', '/LNL/system_state/')
+LOGGER.info("Removing output folder %s" % output_folder)
+shutil.rmtree(ROOT_DIR + output_folder, ignore_errors=True)
 
 
 @pytest.mark.lnl_create
 @pytest.mark.asyncio
-async def test_create(
+async def test_lnl_create(
         NewAsset,
         UpdateNetworkParam,
         GetNetworkParams,
@@ -43,11 +30,32 @@ async def test_create(
         set_stake_holder,
         getEpochData,
         pause_until_new_epoch,
-get_node_details):
-    # users/wallets
+        get_node_details,
+        Delegate_Submission,
+        ERC20Deposit,
+        ERC20Withdrawal,
+        fix_w3,
+        random_token_amount,
+        fix_contract_info,
+        grpc_stub_trd_data,
+        WithdrawAsset,
+        ContractEventStreamCheck,
+        fix_return_erc20_asset_id,
+        EBusGetAllEvents,
+        get_api_delegations,
+        CheckNetworkParam,
+        get_api_parties,
+        get_parties_stake,
+        get_parties_stake_linkings,
+        get_api_rewards):
+    LOGGER.info("LNL Generate data step - start")
+    test_start = time.time()
+    #
+    # # users/wallets
     LOGGER.info("Setting up traders/wallets - start")
     start = time.time()
     walletsPubKeys = {}
+    traders = []
     users_to_create = 10
     for u in range(users_to_create):
         r_user = conftest.stringRand(10)
@@ -55,33 +63,62 @@ get_node_details):
         walletsPubKeys[r_user] = pubKey
         LOGGER.info("Setup User %s pubkey %s" % (r_user, pubKey))
     pytest.walletsPubKeys = walletsPubKeys
-    LOGGER.info("Setting up traders/wallets- end %s secs" % (time.time() - start))
+    LOGGER.info("Setting up traders/wallets - end %s secs" % (time.time() - start))
 
     # set up stakingbalances
 
     LOGGER.info("Setup stakeholders - start")
     start = time.time()
-    users_to_stake = 4
+
     networkparams = GetNetworkParams()["networkParameters"]
     spam_protection_proposal_min_tokens = \
         [x["value"] for x in networkparams if x["key"] == "spam.protection.proposal.min.tokens"][0]
-    less_min_tokens = int(spam_protection_proposal_min_tokens) - int(spam_protection_proposal_min_tokens[:-1])
     min_stake_for_proposals = int(spam_protection_proposal_min_tokens)
-    eth_account = [1,2,3,4]
+
+    staking_profile = [{"stake": min_stake_for_proposals, "eth_account": 1},
+                       {"stake": min_stake_for_proposals * 2, "eth_account": 2},
+                       {"stake": min_stake_for_proposals * 3, "eth_account": 3},
+                       {"stake": min_stake_for_proposals * 4, "eth_account": 4}]
+
     loop = asyncio.get_event_loop()
     co_routines = [
-        asyncio.ensure_future(set_stake_holder(min_stake_for_proposals, eth_account[do_stake])) for do_stake in range(users_to_stake)]
+        asyncio.ensure_future(set_stake_holder(stake["stake"], stake["eth_account"]))
+        for stake in staking_profile]
+
     responses = loop.run_until_complete(asyncio.gather(*co_routines))
     LOGGER.info("Setup stakeholders - end %s secs" % (time.time() - start))
-    LOGGER.info("\n" * 10)
+    LOGGER.info("\n" * 3)
 
     proposers = [r[0] for r in responses]
     proposers_eth = [r[1] for r in responses]
+
+    LOGGER.info("Updating epoch - start")
+    start = time.time()
+    time.sleep(5)
+
     LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
-    pause_until_new_epoch()
+    # change epoch to contain all updates which reduces delegation duplication across epochs
+    await UpdateNetworkParam(
+        proposer=proposers[0],
+        voter=proposers[1],
+        keyChange="validators.epoch.length",
+        valChange="5m",
+    )
+    CheckNetworkParam('validators.epoch.length', '5m')
+
+    time.sleep(5)
     LOGGER.info("New EPOCH seq %s" % getEpochData().epoch.seq)
-    LOGGER.info("\n" * 10)
-    # adjust network params to enacted
+
+    # LOGGER.info("Updating epoch - end %s secs" % (time.time() - start))
+
+
+    # pause_until_new_epoch()
+
+    # LOGGER.info("\n" * 3)
+    #
+    # #
+    # # adjust network params to enacted
+    #
 
     LOGGER.info("Adjust parameters - start")
     start = time.time()
@@ -108,68 +145,170 @@ get_node_details):
     loop = asyncio.get_event_loop()
     proposer = proposers[0][0]
     voter = proposers[1][0]
-    # co_routines = [
-    #     asyncio.ensure_future(UpdateNetworkParam(proposer=np['proposer'],
-    #                                              voter=np['proposer'],
-    #                                              enactTimeOffset=np["enactTimeOffset"],
-    #                                              keyChange=np["keyChange"],
-    #                                              valChange=np["valChange"]))
-    #     for np in network_params]
-    # responses = loop.run_until_complete(asyncio.gather(*co_routines))
+    co_routines = [
+        asyncio.ensure_future(UpdateNetworkParam(proposer=np['proposer'],
+                                                 voter=np['proposer'],
+                                                 enactTimeOffset=np["enactTimeOffset"],
+                                                 keyChange=np["keyChange"],
+                                                 valChange=np["valChange"]))
+        for np in network_params]
+    responses = loop.run_until_complete(asyncio.gather(*co_routines))
     LOGGER.info("Adjust parameters - end %s secs" % (time.time() - start))
-    LOGGER.info("\n" * 10)
+    LOGGER.info("\n" * 3)
+    #
+    # # LOGGER.info("Setup Assets - start")
+    # # start = time.time()
+    # # assets = [{"proposer": proposers[0], "voter": proposers[1], "voteVal": "Y", "state": "Enacted","enactTimeOffset": 22},
+    # #           {"proposer": proposers[1], "voter": proposers[2], "voteVal": "N", "state": "Declined", "enactTimeOffset": 22},
+    # #           {"proposer": proposers[2], "voter": proposers[3], "voteVal": "Y", "state": "Passed",
+    # #            "enactTimeOffset": 999999},
+    # #           {"proposer": proposers[3], "voter": proposers[0], "voteVal": "Y", "state": "Open",
+    # #            "closeTimeOffset": 35000, "enactTimeOffset": 36000}]
+    # # co_routines = [
+    # #     asyncio.ensure_future(NewAsset(proposer=ass['proposer'],
+    # #                                    voter=ass['proposer'],
+    # #                                    enactTimeOffset=ass["enactTimeOffset"],
+    # #                                    voteVal=ass["voteVal"],
+    # #                                    state=ass["state"]))
+    # #     for ass in assets]
+    # # responses = loop.run_until_complete(asyncio.gather(*co_routines))
+    # # LOGGER.info("Setup Assets - end %s secs" % (time.time() - start))
+    # # LOGGER.info("\n" * 10)
 
-    # LOGGER.info("Setup Assets - start")
-    # start = time.time()
-    # assets = [{"proposer": proposers[0], "voter": proposers[1], "voteVal": "Y", "state": "Enacted","enactTimeOffset": 22},
-    #           {"proposer": proposers[1], "voter": proposers[2], "voteVal": "N", "state": "Declined", "enactTimeOffset": 22},
-    #           {"proposer": proposers[2], "voter": proposers[3], "voteVal": "Y", "state": "Passed",
-    #            "enactTimeOffset": 999999},
-    #           {"proposer": proposers[3], "voter": proposers[0], "voteVal": "Y", "state": "Open",
-    #            "closeTimeOffset": 35000, "enactTimeOffset": 36000}]
-    # co_routines = [
-    #     asyncio.ensure_future(NewAsset(proposer=ass['proposer'],
-    #                                    voter=ass['proposer'],
-    #                                    enactTimeOffset=ass["enactTimeOffset"],
-    #                                    voteVal=ass["voteVal"],
-    #                                    state=ass["state"]))
-    #     for ass in assets]
-    # responses = loop.run_until_complete(asyncio.gather(*co_routines))
-    # LOGGER.info("Setup Assets - end %s secs" % (time.time() - start))
-    # LOGGER.info("\n" * 10)
-
-
-# create market proposals for opening auction
-# create market proposals for cancellation
-
-# delegations
-# stakedelegate balances to nodes
+    # # delegations
+    # # stakedelegate balances to nodes
     LOGGER.info("Delegate stake to nodes - start")
-    delegation_profile = [{'node':0, 'trader': 0, 'vega_tokens':min_stake_for_proposals },
-                        {'node':1, 'trader': 1, 'vega_tokens':(min_stake_for_proposals/2)}]
+    start = time.time()
+    delegation_profile = [{'node': 0, 'trader': 0, 'vega_tokens': min_stake_for_proposals},
+                          {'node': 1, 'trader': 1, 'vega_tokens': min_stake_for_proposals}]
     all_nodes = get_node_details()
     for delegate in delegation_profile:
-        resp = Delegate_Submission(all_nodes[delegate['node'].get('id'),
-                                             delegate['trader'],
-                                             delegate['vega_tokens']).encode('utf-8'))
+        node_id = all_nodes[delegate['node']].get('id')
+        trader = proposers[delegate['trader']]
+        tokens = format(delegate["vega_tokens"], '.0f')
+        resp = Delegate_Submission(node_id, trader, str(tokens).encode('utf-8'))
+        if "errors" in resp:
+            LOGGER.info("Delegate_Submission returned an error %s" % resp)
+            return False
+
     LOGGER.info("Delegate stake to nodes - end %s secs" % (time.time() - start))
-    LOGGER.info("\n" * 10)
+    LOGGER.info("\n" * 3)
 
+    # # erc20 balances
+    # # token deposits erc20 bridge
+    LOGGER.info("ERC20 Token deposits for users - start")
+    deposit_profiles = [{"proposer": 2, "tokens": 4},
+                        {"proposer": 3, "tokens": 20}]
 
+    token_instance = fix_contract_info["token"][0]
 
-return
+    for dep in deposit_profiles:
+        deposit_logs = await ERC20Deposit(
+            bridge_contract=('logic_1', 'ERC20_bridge_ABI'),
+            token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
+            wallet_public_key=pytest.walletsPubKeys[proposers[dep["proposer"]]],
+            test_eth_account=proposers_eth[dep["proposer"]],
+            main_eth_account=fix_w3.eth.get_accounts()[0],
+            no_of_tokens_to_mint_override=random_token_amount(token_instance, fixed=dep["tokens"])
+        )
+    LOGGER.info("ERC20 Token deposits for users - end %s secs" % (time.time() - start))
+    LOGGER.info("\n" * 3)
 
+    # partial withdrawals to leave tokens on erc20 bridge
+    LOGGER.info("ERC20 Token withdrawals for users - start")
+    start = time.time()
+    withdrawal_profiles = [{"proposer": 2, "tokens": 2},
+                           {"proposer": 3, "tokens": 10}]
 
-# erc20 balances
-# token deposits erc20 bridge
-# deposit (20) withdrawal (10) = 10 on bridge
+    ERC20_asset, ERC20_asset_id = fix_return_erc20_asset_id
 
-# account balances for parties
+    for wth in withdrawal_profiles:
+        evtBusTypeList = [conftest.busEventTypeDict.get("Withdrawal")["Val"]]
+        ebus_evnts = await conftest.events_bus_sub(
+            grpc_stub_trd_data, evtBusTypeList, tmout=20
+        )
 
+        withdrawal_amt = random_token_amount(token_instance, wth['tokens'])
+        client = ContractsClient(conftest.envs[conftest.env]["smart_contracts"])
+        # ERC20_address = client.getAddresses(ERC20_asset)
 
-def grpc_stub_trd_data(data_grpc_channel):
-    return trading_data_grpc.TradingDataServiceStub(data_grpc_channel)
+        # sign withdraw submission
+        WithdrawAsset(trader=proposers[wth["proposer"]],
+                      assetId=ERC20_asset_id,
+                      amount=withdrawal_amt,
+                      erc20_address=proposers_eth[wth["proposer"]])
 
+        time.sleep(10)
 
-def grpc_stub_trd(data_grpc_channel):
-    return trading_grpc.TradingServiceStub(data_grpc_channel)
+        Evts = EBusGetAllEvents(ebus_evnts)
+        assert Evts is not [], "No events found - grpc event stream is empty "
+
+        # obtain withdrawal Id from event
+        open_event = {
+            'status': str(vega.Withdrawal.STATUS_OPEN),  # STATUS_OPEN
+            'party_id': pytest.walletsPubKeys[proposers[wth["proposer"]]],
+            'asset': ERC20_asset_id,
+            'amount': str(withdrawal_amt),
+            'ext': 'erc20 {  receiver_address: "' + proposers_eth[wth["proposer"]] + '"}'
+        }
+        found, event = ContractEventStreamCheck(Evts, 'withdrawal', open_event)
+        assert found, "unable to match withdrawal STATUS_OPEN event"
+
+        request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=event.withdrawal.id)
+        response_ERC20_vega = grpc_stub_trd_data.ERC20WithdrawalApproval(request)
+
+        withdrawal_logs = await ERC20Withdrawal(
+            bridge_contract=('logic_1', 'ERC20_bridge_ABI'),
+            token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
+            wallet_public_key=pytest.walletsPubKeys[proposers[wth["proposer"]]],
+            response_ERC20_vega=response_ERC20_vega,
+            test_eth_account=proposers_eth[wth["proposer"]]
+        )
+
+    LOGGER.info("ERC20 Token withdrawals for users - end %s secs" % (time.time() - start))
+    LOGGER.info("\n" * 3)
+    #
+    LOGGER.info("LNL Generate data step - end %s secs" % (time.time() - test_start))
+
+    LOGGER.info("Need to wait for next epoch for APIS to pick up")
+    LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
+    pause_until_new_epoch()
+    LOGGER.info("New EPOCH seq %s" % getEpochData().epoch.seq)
+    LOGGER.info("\n" * 3)
+    #
+    # # run APIS to extract data for checking
+
+    LOGGER.info("Output json data - start")
+    json_start = time.time()
+    output_path = ROOT_DIR + output_folder
+    try:
+        os.stat(output_path)
+    except:
+        os.mkdir(output_path)
+
+    parties_json = get_api_parties()
+    with open(output_path + 'parties.json', 'w+') as outfile:
+        json.dump(parties_json, outfile)
+
+    networkparams_json = GetNetworkParams()
+    with open(output_path + 'networkparams.json', 'w+') as outfile:
+        json.dump(networkparams_json, outfile)
+
+    delegations_json = get_api_delegations()
+    with open(output_path + 'delegations.json', 'w+') as outfile:
+        json.dump(delegations_json, outfile)
+
+    for delegate in delegation_profile:
+        trader = proposers[delegate['trader']]
+        pubKey = pytest.walletsPubKeys[trader]
+        response = get_parties_stake_linkings(partyId=pubKey)
+        with open(output_path + 'partiesStakeLinkings_' + pubKey + '.json', 'w+') as outfile:
+            json.dump(response, outfile)
+
+        rewards_json = get_api_rewards(partyId=pubKey)
+        with open(output_path + 'rewards.json', 'w+') as outfile:
+            json.dump(rewards_json, outfile)
+
+    LOGGER.info("Output json data - end %s secs" % (time.time() - json_start))
+
+    return
