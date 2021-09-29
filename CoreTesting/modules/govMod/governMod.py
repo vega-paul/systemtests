@@ -965,7 +965,9 @@ def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
                                         (event.proposal.state, event.proposal.reference))
                             return event.proposal.id
             except:
+                time.sleep(1)
                 continue
+            time.sleep(1)
         return None
 
     return _GetNewMarketIdFromPropStream

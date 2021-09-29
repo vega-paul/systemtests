@@ -1231,7 +1231,7 @@ def EBusGetAllEvents(grpc_stub_trd_data):
                 events = next(evtstrm)
             except grpc.RpcError as e:
                 if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-                    break
+                    continue
             for event in events.events:
                 if party is not None:
                     if party not in MessageToJson(event, including_default_value_fields=True):
