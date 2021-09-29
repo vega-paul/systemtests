@@ -1234,9 +1234,9 @@ def EBusGetAllEvents(grpc_stub_trd_data):
                     break
             for event in events.events:
                 if party is not None:
-                    if event.delegation_balance.party != party:
+                    if party not in MessageToJson(event, including_default_value_fields=True):
                         continue
-                print(event)
+                LOGGER.debug(event)
                 eventsList.append(event)
         return eventsList
     return _EBusAllTrades

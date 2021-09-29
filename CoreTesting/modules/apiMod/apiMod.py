@@ -106,3 +106,22 @@ def get_api_rewards(grpc_stub_trd_data):
         assert response is not None
         return json.loads(MessageToJson(response, including_default_value_fields=True))
     return _get_api_rewards
+
+
+@pytest.fixture(scope='module')
+def get_api_accounts(grpc_stub_trd_data):
+    def _get_api_accounts(partyId):
+        try:
+            request = trd.PartyAccountsRequest(party=partyId)
+            response = grpc_stub_trd_data.Party(request)
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                return {}
+        except Exception as e:
+            raise e
+        assert response is not None
+        return json.loads(MessageToJson(response, including_default_value_fields=True))
+    return _get_api_accounts
+

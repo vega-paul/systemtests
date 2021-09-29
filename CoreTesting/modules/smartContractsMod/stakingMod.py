@@ -92,6 +92,9 @@ def ERC20Deposit(fix_web3_instance, issueToken, approveTransaction, depositAsset
         deposit_receipt, txn_hash = depositAssetToWallet(bridge_instance, token_address_checksum, updated_token_balance,
                                                          wallet_public_key, test_eth_account)
 
+        assert deposit_receipt.status == 1, "unable to get receipt for erc20 token deposit"
+        LOGGER.info("Deposited %s erc20 to pubkey %s" % (updated_token_balance, wallet_public_key) )
+
         logs = bridge_instance.events.Asset_Deposited().processReceipt(deposit_receipt)
         logs_args = logs[0].get("args")
         log_dict = dict(logs_args)
@@ -749,7 +752,7 @@ def set_stake_holder(wallet_create_auth,
                                                   test_eth_account)
         assert stake_receipt.status == 1
 
-        return stake_holder, test_eth_account
+        return stake_holder, test_eth_account, no_tokens
 
     return _set_stake_holder
 

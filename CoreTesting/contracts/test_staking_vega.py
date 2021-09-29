@@ -223,7 +223,6 @@ def test_check_finalised_stake_event(EBusGetAllEvents,
         'type': str(events.events.StakeLinking.TYPE_LINK)
     }
     found, match_event = ContractEventStreamCheck(event_stream, 'stake_linking', finalised_event)
-    assert found, "unable to match withdrawal STATUS_PENDING event"
 
     finalised_event = {
         'status': str(events.events.StakeLinking.STATUS_ACCEPTED),

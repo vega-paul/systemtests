@@ -1515,14 +1515,21 @@ def event_listener(grpc_stub_trd_data):
 @pytest.fixture(scope="module")
 def pause_until_new_epoch(grpc_stub_trd_data):
         def _pause_until_new_epoch():
-            epochresponse = grpc_stub_trd_data.GetEpoch(Empty())
-            epoch_expirytime = int(str(epochresponse.epoch.timestamps.expiry_time)[:-9])
-            time_to_sleep = (epoch_expirytime + 10) - time.time()
-            LOGGER.info("Pausing until new epoch in %s secs" % time_to_sleep)
-            if time_to_sleep > 0:
-                time.sleep(time_to_sleep)
-            LOGGER.info("We are now in a new epoch")
-            return
+            c = 1
+            while True or c < 20:
+                try:
+                    epochresponse = grpc_stub_trd_data.GetEpoch(Empty())
+                    epoch_expirytime = int(str(epochresponse.epoch.timestamps.expiry_time)[:-9])
+                except Exception as err:
+                    c += 1
+                    continue
+
+                time_to_sleep = (epoch_expirytime + 10) - time.time()
+                LOGGER.info("Pausing until new epoch in %s secs" % time_to_sleep)
+                if time_to_sleep > 0:
+                    time.sleep(time_to_sleep)
+                LOGGER.info("We are now in a new epoch")
+                return
         return _pause_until_new_epoch
 
 
