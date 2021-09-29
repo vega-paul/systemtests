@@ -1,14 +1,15 @@
 import logging
 import os
+import re
 import pytest
 import json
 from CoreTesting.modules.govMod.governMod import *
-from CoreTesting.modules.smartContractsMod.stakingMod import *
-from CoreTesting.modules.assetsMod.astsMod import *
+# from CoreTesting.modules.smartContractsMod.stakingMod import *
+# from CoreTesting.modules.assetsMod.astsMod import *
 from CoreTesting.modules.marketTrad.marketsTrading import *
 from CoreTesting.modules.apiMod.apiMod import *
-from CoreTesting.modules.walletMod.walletsMod import *
-from CoreTesting.modules.acctsMod.accountsMod import *
+# from CoreTesting.modules.walletMod.walletsMod import *
+# from CoreTesting.modules.acctsMod.accountsMod import *
 from definitions import ROOT_DIR
 from proto.data_node.api import trading_data as trd, trading_data_grpc
 from CoreTesting.conftest import grpc_stub_trd_data, data_grpc_channel, grpc_stub_trd, fix_worker_id, fix_w3, \
@@ -22,12 +23,15 @@ output_folder = os.getenv('SYSTEM_TESTS_LNL_STATE', '/LNL/system_state/')
 LOGGER.info("Restoring from output folder %s" % output_folder)
 
 
+@pytest.mark.lnl_assert
 @pytest.mark.asyncio
 async def test_lnl_check(get_api_parties,
                          GetNetworkParams,
                          get_api_delegations,
                          get_parties_stake_linkings,
                          get_api_rewards,
+                         get_api_accounts,
+                         getEpochData
                          ):
     output_path = ROOT_DIR + output_folder
 
@@ -41,39 +45,63 @@ async def test_lnl_check(get_api_parties,
 
     with open(output_path + 'delegations.json') as infile:
         delegations_json = json.load(infile)
+    # filter latest epoch
+
+    latest_epoch = sorted(delegations_json["delegations"], key=lambda k: k['epochSeq'], reverse=True)[0]["epochSeq"]
+    delegations_json_sorted = [x for x in delegations_json["delegations"] if x["epochSeq"] == latest_epoch]
 
     LOGGER.info("Retrieve and compare data using APIs from new network")
+    mismatch = False
 
     for filename in os.listdir(output_path):
         if filename.startswith('partiesStakeLinkings'):
-            pubKey = filename.partition("_")[-1]
-            response = get_parties_stake_linkings(partyId=pubKey)
-            with open(output_path + 'partiesStakeLinkings_' + pubKey + '.json') as infile:
+            pubKey = re.search('_(.*).json', filename).group(1)
+            with open(output_path + filename) as infile:
                 parties_stake_linkings_json = json.load(infile)
                 new_parties_stake_linkings_json = get_parties_stake_linkings(partyId=pubKey)
-                if ordered(parties_stake_linkings_json) != new_parties_stake_linkings_json:
-                    LOGGER.info("parties_stake_linkings mismatch")
+                if ordered(parties_stake_linkings_json) != ordered(new_parties_stake_linkings_json):
+                    LOGGER.info("parties_stake_linkings for %s mismatch" % pubKey)
+                    mismatch = True
                 else:
-                    LOGGER.info("parties_stake_linkings match!")
+                    LOGGER.info("parties_stake_linkings for %s match!" % pubKey)
+        if filename.startswith('accounts'):
+            pubKey = re.search('_(.*).json', filename).group(1)
+            with open(output_path + filename) as infile:
+                accounts_json = json.load(infile)
+                new_accounts_json = get_api_accounts(partyId=pubKey)
+                if ordered(accounts_json) != ordered(new_accounts_json):
+                    LOGGER.info("accounts for key %s mismatch" % pubKey)
+                    mismatch = True
+                else:
+                    LOGGER.info("accounts for key %s match!" % pubKey)
 
     new_parties_json = get_api_parties()
     if ordered(new_parties_json) != ordered(parties_json):
         LOGGER.info("Parties mismatch")
+        mismatch = True
     else:
         LOGGER.info("Parties match!")
 
     new_delegations_json = get_api_delegations()
-    if ordered(new_delegations_json) != ordered(delegations_json):
+    new_delegations_json_sorted = [x for x in new_delegations_json["delegations"] if x["epochSeq"] == latest_epoch]
+    if ordered(new_delegations_json_sorted) != ordered(delegations_json_sorted):
         LOGGER.info("Delegations mismatch")
+        mismatch = True
     else:
         LOGGER.info("Delegations match!")
 
     new_networkparams_json = GetNetworkParams()
     if ordered(new_networkparams_json) != ordered(networkparams_json):
         LOGGER.info("Network Params mismatch")
+        mismatch = True
     else:
         LOGGER.info("Network Params match!")
 
+
+    if mismatch:
+        LOGGER.info("AT LEAST ONE API DATASET MISMATCHES AFTER CHECKPOINT LOAD - INVESTIGATE")
+    else:
+        LOGGER.info("NO MISMATCHES BETWEEN API DATASETS AFTER CHECKPOINT LOAD  - WERE GOOD!")
     return
 
 

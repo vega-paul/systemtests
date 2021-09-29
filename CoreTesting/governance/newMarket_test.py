@@ -1591,7 +1591,7 @@ async def test_InvalidAuctionDuration(Exception_NewMarket_Proposal):
         ref=conftest.stringRand(15),
         tickSize=1,
         closeTimeOffSec=500000,
-        enactTimeOffSec=1860000,
+        enactTimeOffSec=14515201,
         validTimeOffSec=1,
         ins_code="CRYPTO:GBPUSD/AUG20",
         ins_name="Aug 2020 GBP vs USD future",

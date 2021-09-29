@@ -112,8 +112,8 @@ def get_api_rewards(grpc_stub_trd_data):
 def get_api_accounts(grpc_stub_trd_data):
     def _get_api_accounts(partyId):
         try:
-            request = trd.PartyAccountsRequest(party=partyId)
-            response = grpc_stub_trd_data.Party(request)
+            request = trd.PartyAccountsRequest(party_id=partyId)
+            response = grpc_stub_trd_data.PartyAccounts(request)
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.INTERNAL:
                 exceptionHandler.get_status_metadata(e)

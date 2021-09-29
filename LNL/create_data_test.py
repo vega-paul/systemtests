@@ -15,10 +15,6 @@ import shutil
 
 LOGGER = logging.getLogger(__name__)
 
-output_folder = os.getenv('SYSTEM_TESTS_LNL_STATE', '/LNL/system_state/')
-LOGGER.info("Removing output folder %s" % output_folder)
-shutil.rmtree(ROOT_DIR + output_folder, ignore_errors=True)
-
 
 @pytest.mark.lnl_create
 @pytest.mark.asyncio
@@ -47,10 +43,17 @@ async def test_lnl_create(
         get_api_parties,
         get_parties_stake,
         get_parties_stake_linkings,
-        get_api_rewards):
+        get_api_rewards,
+        get_api_accounts):
+
+    output_folder = os.getenv('SYSTEM_TESTS_LNL_STATE', '/LNL/system_state/')
+    LOGGER.info("Removing output folder %s" % output_folder)
+    shutil.rmtree(ROOT_DIR + output_folder, ignore_errors=True)
+
     LOGGER.info("LNL Generate data step - start")
     test_start = time.time()
     #
+
     # # users/wallets
     LOGGER.info("Setting up traders/wallets - start")
     start = time.time()
@@ -75,6 +78,11 @@ async def test_lnl_create(
         [x["value"] for x in networkparams if x["key"] == "spam.protection.proposal.min.tokens"][0]
     min_stake_for_proposals = int(spam_protection_proposal_min_tokens)
 
+    evtBusTypeList = [conftest.busEventTypeDict.get("Staking")["Val"]]
+    staking_events = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=100
+    )
+
     staking_profile = [{"stake": min_stake_for_proposals, "eth_account": 1},
                        {"stake": min_stake_for_proposals * 2, "eth_account": 2},
                        {"stake": min_stake_for_proposals * 3, "eth_account": 3},
@@ -86,17 +94,36 @@ async def test_lnl_create(
         for stake in staking_profile]
 
     responses = loop.run_until_complete(asyncio.gather(*co_routines))
+
+    Evts = EBusGetAllEvents(staking_events)
+    assert Evts != []
+
+    for r in responses:
+        trader = r[0]
+        pubKey = walletsPubKeys[trader]
+        amount = r[2]
+        LOGGER.info("Finding stake confirmation events for %s" % pubKey)
+        finalised_event = {
+            'status': str(events.events.StakeLinking.STATUS_PENDING),
+            'party': pubKey,
+            'amount': str(amount),
+            'type': str(events.events.StakeLinking.TYPE_LINK)
+        }
+        found, match_event = ContractEventStreamCheck(Evts, 'stake_linking', finalised_event)
+        assert found, "Cant find finalised event for staking %s %s" % (pubKey, amount)
+
     LOGGER.info("Setup stakeholders - end %s secs" % (time.time() - start))
     LOGGER.info("\n" * 3)
+    LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
 
+    pause_until_new_epoch() # ensures future proposals find stakeholders balances
+
+    LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
     proposers = [r[0] for r in responses]
     proposers_eth = [r[1] for r in responses]
 
-    LOGGER.info("Updating epoch - start")
     start = time.time()
-    time.sleep(5)
 
-    LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
     # change epoch to contain all updates which reduces delegation duplication across epochs
     await UpdateNetworkParam(
         proposer=proposers[0],
@@ -106,19 +133,14 @@ async def test_lnl_create(
     )
     CheckNetworkParam('validators.epoch.length', '5m')
 
-    time.sleep(5)
-    LOGGER.info("New EPOCH seq %s" % getEpochData().epoch.seq)
-
     # LOGGER.info("Updating epoch - end %s secs" % (time.time() - start))
 
-
-    # pause_until_new_epoch()
-
-    # LOGGER.info("\n" * 3)
     #
-    # #
-    # # adjust network params to enacted
+    # #LOGGER.info("\n" * 3)
+
     #
+    # adjust network params to enacted
+
 
     LOGGER.info("Adjust parameters - start")
     start = time.time()
@@ -199,9 +221,9 @@ async def test_lnl_create(
     LOGGER.info("ERC20 Token deposits for users - start")
     deposit_profiles = [{"proposer": 2, "tokens": 4},
                         {"proposer": 3, "tokens": 20}]
-
+    #
     token_instance = fix_contract_info["token"][0]
-
+    #
     for dep in deposit_profiles:
         deposit_logs = await ERC20Deposit(
             bridge_contract=('logic_1', 'ERC20_bridge_ABI'),
@@ -274,6 +296,7 @@ async def test_lnl_create(
     LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
     pause_until_new_epoch()
     LOGGER.info("New EPOCH seq %s" % getEpochData().epoch.seq)
+
     LOGGER.info("\n" * 3)
     #
     # # run APIS to extract data for checking
@@ -298,16 +321,19 @@ async def test_lnl_create(
     with open(output_path + 'delegations.json', 'w+') as outfile:
         json.dump(delegations_json, outfile)
 
+    for dep in deposit_profiles:
+        trader = proposers[dep['proposer']]
+        pubKey = pytest.walletsPubKeys[trader]
+        accounts_json = get_api_accounts(partyId=pubKey)
+        with open(output_path + 'accounts_' + pubKey + '.json', 'w+') as outfile:
+            json.dump(accounts_json, outfile)
+
     for delegate in delegation_profile:
         trader = proposers[delegate['trader']]
         pubKey = pytest.walletsPubKeys[trader]
         response = get_parties_stake_linkings(partyId=pubKey)
         with open(output_path + 'partiesStakeLinkings_' + pubKey + '.json', 'w+') as outfile:
             json.dump(response, outfile)
-
-        rewards_json = get_api_rewards(partyId=pubKey)
-        with open(output_path + 'rewards.json', 'w+') as outfile:
-            json.dump(rewards_json, outfile)
 
     LOGGER.info("Output json data - end %s secs" % (time.time() - json_start))
 
