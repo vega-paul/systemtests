@@ -228,6 +228,25 @@ start-dockerised-vega:
 	@echo "Start dockerised-vega: End"
 
 
+.PHONY: resume-restart-dockerised-vega
+resume-restart-dockerised-vega:
+	@echo "Resume-Retart dockerised-vega: Start"
+	@echo "validators count: ${VALIDATOR_NODE_COUNT}"
+	@echo "non-validators count: ${NON_VALIDATOR_NODE_COUNT}"
+	@"${DEVOPS_DIR}/scripts/dockerisedvega.sh" \
+		--vega-loglevel "${VEGA_LOG_LEVEL}" \
+		--prefix "${DOCKERISED_VEGA_NAME}" \
+		--vega-version "${VEGA_CORE_IMAGE_TAG}" \
+		--datanode-version "${DATA_NODE_IMAGE_TAG}" \
+		--genesis "${SYSTEM_TEST_DIR}/docker/zero-genesis.json" \
+		--portbase "${SYSTEM_TESTS_PORTBASE}" \
+		--nonvalidators "${NON_VALIDATOR_NODE_COUNT}" \
+		--validators "${VALIDATOR_NODE_COUNT}" \
+		--resume \
+		restart
+	@echo "Resume-Restart dockerised-vega: End"
+
+
 .PHONY: stop-dockerised-vega
 stop-dockerised-vega:
 	@echo "Stop dockerised-vega: Start"
@@ -277,6 +296,7 @@ print-docker-containers-logs:
 	@echo "Print Docker Container Logs: End"
 
 
+resume-restart: resume-restart-dockerised-vega
 start: start-dockerised-vega
 test: run-tests
 tests: test
