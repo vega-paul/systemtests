@@ -61,7 +61,13 @@ Feature: Smart contract tests
     And we get the vega undelegation events and confirm ok
 
 
-
+  Scenario:Rewards withdrawal
+    Given The staking rewards (vega tokens) are deposited into the reward pool
+    And A user delegates stake to a validator in the network
+    And We allow an epoch to pass so that the rewards are distributed to users
+    When We allow the delay for the distibution of the reward after epoch to pass too
+    Then User have now a balance in the reward asset available (can see throiugh the REST endpoint GET /parties/PARTY_ID/accounts on the data node)
+    And User can withdraw their rewards successfully
 
 
 
