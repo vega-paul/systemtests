@@ -61,6 +61,8 @@ async def test_lnl_check(get_api_parties,
                 new_parties_stake_linkings_json = get_parties_stake_linkings(partyId=pubKey)
                 if ordered(parties_stake_linkings_json) != ordered(new_parties_stake_linkings_json):
                     LOGGER.info("parties_stake_linkings for %s mismatch" % pubKey)
+                    with open(output_path + 'restored_partiesStakeLinkings_' + pubKey + '.json', 'w+') as outfile:
+                        json.dump(new_parties_stake_linkings_json, outfile)
                     mismatch = True
                 else:
                     LOGGER.info("parties_stake_linkings for %s match!" % pubKey)
@@ -71,6 +73,9 @@ async def test_lnl_check(get_api_parties,
                 new_accounts_json = get_api_accounts(partyId=pubKey)
                 if ordered(accounts_json) != ordered(new_accounts_json):
                     LOGGER.info("accounts for key %s mismatch" % pubKey)
+                    with open(output_path + 'restored_accounts_' + pubKey + '.json', 'w+') as outfile:
+                        json.dump(new_accounts_json, outfile)
+
                     mismatch = True
                 else:
                     LOGGER.info("accounts for key %s match!" % pubKey)
@@ -78,6 +83,8 @@ async def test_lnl_check(get_api_parties,
     new_parties_json = get_api_parties()
     if ordered(new_parties_json) != ordered(parties_json):
         LOGGER.info("Parties mismatch")
+        with open(output_path + 'restored_parties.json', 'w+') as outfile:
+            json.dump(new_parties_json, outfile)
         mismatch = True
     else:
         LOGGER.info("Parties match!")
@@ -86,6 +93,8 @@ async def test_lnl_check(get_api_parties,
     new_delegations_json_sorted = [x for x in new_delegations_json["delegations"] if x["epochSeq"] == latest_epoch]
     if ordered(new_delegations_json_sorted) != ordered(delegations_json_sorted):
         LOGGER.info("Delegations mismatch")
+        with open(output_path + 'restored_delegations.json', 'w+') as outfile:
+            json.dump(new_delegations_json, outfile)
         mismatch = True
     else:
         LOGGER.info("Delegations match!")
@@ -93,6 +102,8 @@ async def test_lnl_check(get_api_parties,
     new_networkparams_json = GetNetworkParams()
     if ordered(new_networkparams_json) != ordered(networkparams_json):
         LOGGER.info("Network Params mismatch")
+        with open(output_path + 'restored_networkparams.json', 'w+') as outfile:
+            json.dump(new_networkparams_json, outfile)
         mismatch = True
     else:
         LOGGER.info("Network Params match!")
