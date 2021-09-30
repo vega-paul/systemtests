@@ -61,7 +61,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
 
 # @pytest.mark.asyncio
 # async def setup_BuiltIn_Asset_Market_Proposal(
-#     
+#
 #     GetActiveNetworkOrder,
 #     grpc_stub_trd_data,
 #     DepositAsset,
@@ -321,7 +321,7 @@ def test_Markets(grpc_stub_trd_data):
 @pytest.mark.asyncio
 async def test_Withdraw_Enacted_BuiltIn_Asset(
     grpc_stub_trd_data,
-    
+
     wallet_create_auth,
     WithdrawAsset,
     GetPartyAccountBal,
@@ -353,7 +353,7 @@ async def test_Withdraw_Enacted_BuiltIn_Asset(
 @pytest.mark.skip(reason="Needs to be replaced with integration test")
 @pytest.mark.asyncio
 async def test_CheckFeesAggressiveSell(
-    
+
     grpc_stub_trd_data,
     CheckOrderOnStream,
     GetFeeFactorForMarket,
@@ -488,7 +488,7 @@ async def test_CheckFeesAggressiveSell(
 @pytest.mark.skip(reason="Needs to be replaced with integration test")
 @pytest.mark.asyncio
 async def test_CheckFeesAggressiveBuy(
-    
+
     grpc_stub_trd_data,
     CheckBalTransfers,
     CheckOrderOnStream,
@@ -615,7 +615,7 @@ async def test_CheckFeesAggressiveBuy(
 @pytest.mark.skip(reason="Needs to be replaced with integration test")
 @pytest.mark.asyncio
 async def test_MultiCloseOutTradersBuy(
-    
+
     Limit_Order_Submit,
     Market_Order_Submit,
     DepositAsset,
@@ -958,7 +958,7 @@ def test_PartiallyFilledGTC(
 
 @pytest.mark.skip(reason="Needs to be replaced with integration test")
 def test_ExpiredGTTOrder(
-    
+
     CheckOrderOnStream,
     Limit_Order_Submit,
     AssertMarkPrice,
@@ -1059,7 +1059,7 @@ def test_RejectedGTT_MarginCheckFail(CheckOrderOnStream, Limit_Order_Submit):
     indirect=True,
 )
 def test_GetOrderByMarketAndId(
-    
+
     Limit_Order_Submit,
     grpc_stub_trd_data,
     CheckOrderOnStream,
@@ -1131,7 +1131,7 @@ def test_OrdersByMarket(
     indirect=True,
 )
 def test_OrdersByPartyId(
-    
+
     Limit_Order_Submit,
     grpc_stub_trd_data,
     order_param,
@@ -1193,7 +1193,7 @@ def test_StoppedFOK_NonMatch(Market_Order_Submit, CheckOrderOnStream):
 @pytest.mark.full
 @pytest.mark.commit
 def test_StoppedFOK_MatchPartially(
-    
+
     Market_Order_Submit,
     Limit_Order_Submit,
     CheckOrderOnStream,
@@ -1243,7 +1243,7 @@ def test_StoppedFOK_MatchPartially(
 @pytest.mark.full
 @pytest.mark.commit
 def test_FilledIOCOrder(
-    
+
     CheckOrderOnStream,
     Limit_Order_Submit,
     CheckTradeByOrderId,
@@ -1451,7 +1451,7 @@ def test_WashGTTOrder(
 def test_AmendSizeIncreaseGTCOrder(
     CheckOrderOnStream,
     Limit_Order_Submit,
-    
+
     Amend_Order,
     Get_Order_ById,
     Verify_Order,
@@ -1522,7 +1522,7 @@ async def test_OpenAuction_Trade(
     grpc_stub_trd_data,
     EBusGetAllEvents,
     CheckOrderOnStream,
-    
+
     Limit_Order_Submit,
     FindTradeInEventBus,
     GetMarkPrice,
@@ -1557,7 +1557,7 @@ async def test_OpenAuction_Trade(
         conftest.busEventTypeDict.get("RiskFactor")["Val"],
         conftest.busEventTypeDict.get("MarketData")["Val"],
     ]
-    ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=32)
+    ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=40)
     LOGGER.info("Step3. Get markPrice")
     oref = Limit_Order_Submit(
         market=marketId, size=5, price=9000, side="Buy", trader=pytest.traders[0], tforce="GFA"
@@ -1658,6 +1658,7 @@ async def test_OpenAuction_Trade(
         trader=pytest.traders[1],
         tforce="GTC",
     )
+
     allEvents = EBusGetAllEvents(ebus)
     assert FindTradeInEventBus(
         allEvents,

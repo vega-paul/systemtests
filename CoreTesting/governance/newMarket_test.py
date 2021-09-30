@@ -283,7 +283,6 @@ async def create_Test_Proposals(
 
 @pytest.mark.asyncio
 async def test_Vote_N_Decline(
-        rp_logger,
         grpc_stub_trd_data,
         NewMarket_Proposal_Chain_Submission,
         SubmitVoteForProposal,
@@ -2552,7 +2551,6 @@ async def test_WithdrawYesVoteFundsDuringVote(
 )
 @pytest.mark.asyncio
 async def test_ExpiredMarketSubmitOrders(
-        rp_logger,
         grpc_stub_trd_data,
         Cancel_Order,
         NewMarket_Proposal_Chain_Submission,

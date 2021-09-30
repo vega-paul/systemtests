@@ -105,6 +105,7 @@ def ERC20Deposit(fix_web3_instance, issueToken, approveTransaction, depositAsset
         final_token_balance = getTokenWalletBalance(token_instance, test_eth_account)
 
         assert final_token_balance < updated_token_balance, "Account token balance has not been reduced"
+        LOGGER.info("Deposit to pubkey %s successful" % wallet_public_key)
         return log_dict
 
     return _ERC20Deposit
@@ -169,6 +170,8 @@ def ERC20Withdrawal(fix_web3_instance,
 
         # check final balance on token instance for from account
 
+        LOGGER.info("Withdrew %s tokens from pubkey %s" % (response_ERC20_vega.amount, wallet_public_key))
+
         final_token_balance = getTokenWalletBalance(token_instance, test_eth_account)
         logs = bridge_instance.events.Asset_Withdrawn().processReceipt(withdraw_receipt)
         logs_args = logs[0].get("args")
@@ -177,6 +180,7 @@ def ERC20Withdrawal(fix_web3_instance,
         log_dict["asset_id"] = asset_id
 
         assert final_token_balance > token_balance, "Account token balance has not been increased due to withdrawal"
+        LOGGER.info("Withdrawal from pubkey %s successful" % wallet_public_key)
         return log_dict
 
     return _ERC20Withdrawal

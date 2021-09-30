@@ -32,7 +32,7 @@ LOGGER = logging.getLogger(__name__)
 
 
 
-use_cache_toggle = os.getenv("use_cache", None)
+use_cache_toggle = os.getenv("use_cache", None) == 'True'
 
 
 
@@ -125,11 +125,10 @@ async def setUp(NewAsset,
                 request,
                 GetMarketData,
                 pause_until_new_epoch,
-                getEpochData):
+                getEpochData,
+                ):
 
-    sh_cache = request.config.cache.get("stakeholder_data", None)
-
-    if sh_cache is None or not use_cache_toggle:
+    if not use_cache_toggle:
         walletsPubKeys = {}
         stake_holders = []
         stake_holder_keys = {}
@@ -200,6 +199,7 @@ async def setUp(NewAsset,
         LOGGER.info("New EPOCH seq %s" % getEpochData().epoch.seq)
 
     else:
+        sh_cache = request.config.cache.get("stakeholder_data", None)
         walletsPubKeys = {}
         LOGGER.info("Found cached stakeholders")
         stake_holders = sh_cache[0]
@@ -1539,5 +1539,15 @@ def getEpochData(grpc_stub_trd_data):
         response = grpc_stub_trd_data.GetEpoch(Empty())
         return response
     return _getEpochData
+
+
+@pytest.fixture(scope='session')
+def propstate():
+    def _propstate(in_state):
+        if type(in_state) == int:
+            return gov._PROPOSAL_STATE.values_by_number[in_state].name
+        else:
+            return proposalStateDict[in_state].get("Name")
+    return _propstate
 
 

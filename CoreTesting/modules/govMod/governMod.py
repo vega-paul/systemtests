@@ -10,6 +10,7 @@ import random
 import time
 import datetime
 import pytz
+from enum import Enum
 from _pytest.outcomes import Failed
 from proto.vega import (
     governance as gov,
@@ -61,6 +62,7 @@ def NewMarket(
         FindProposalVoteOnStream,
         CheckFinalProposalState,
         ProvideLiquidity,
+        propstate
 ):
     @pytest.mark.asyncio
     async def _NewMarket(
@@ -108,7 +110,7 @@ def NewMarket(
             now = datetime.datetime.now()
             t = now + datetime.timedelta(seconds=(86400 * 90))
             maturity = datetime.datetime.strftime(t, fmt)
-        LOGGER.info("Submitted New Market Proposal - Reference: {} - End State: {}".format(ref, state))
+        LOGGER.info("Submitted New Market Proposal - Reference: {} - End State: {}".format(ref, propstate(state)))
         NewMarket_Proposal_Chain_Submission(
             trader=proposer,
             ref=ref,
@@ -170,7 +172,8 @@ def NewAsset(
         GetNewMarketIdFromPropStream,
         SubmitVoteForProposal,
         FindProposalVoteOnStream,
-        GetBusErrStream):
+        GetBusErrStream,
+        propstate):
 
     async def _NewAsset(
             proposer,
@@ -183,7 +186,7 @@ def NewAsset(
             log=False
     ):
 
-        LOGGER.info("NEWASSET Proposer %s proposing new asset at state %s" % (pytest.walletsPubKeys[proposer], state))
+        LOGGER.info("NEWASSET Proposer %s proposing new asset at state %s" % (pytest.walletsPubKeys[proposer], propstate(state)))
         now = datetime.datetime.now()
         LOGGER.info(now.strftime("%d/%m/%Y %H:%M:%S"))
         # ENACTED Asset
@@ -936,11 +939,11 @@ def GetVoteCountForParty(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope="module")
-def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
+def GetNewMarketIdFromPropStream(grpc_stub_trd_data, propstate):
     async def _GetNewMarketIdFromPropStream(stream=None, ref=None, state=None, wait_override=None):
         start = time.time()
         search_state = conftest.proposalStateDict.get(state)["Val"]
-        LOGGER.info("Waiting for proposal event %s at state %s" % (ref, conftest.proposalStateDict.get(state)["Val"]))
+        LOGGER.info("Waiting for proposal event %s at state %s" % (ref, propstate(search_state)))
         if wait_override:
             max_wait = wait_override
         else:
@@ -962,7 +965,7 @@ def GetNewMarketIdFromPropStream(grpc_stub_trd_data):
                         if event.proposal.state == search_state:
                             LOGGER.debug(event)
                             LOGGER.info("Proposal event found at state %s for ref %s" %
-                                        (event.proposal.state, event.proposal.reference))
+                                        (propstate(event.proposal.state), event.proposal.reference))
                             return event.proposal.id
             except:
                 time.sleep(1)
