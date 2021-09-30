@@ -8,7 +8,7 @@ import "github.com/mwitkow/go-proto-validators/validator.proto";
 import "proto/vega/markets.proto";
 import "proto/vega/vega.proto";
 import "proto/vega/assets.proto";
-import "proto/vega/oracles/spec.proto";
+import "proto/vega/oracles/v1/spec.proto";
 
 // Future product configuration
 message FutureProduct {

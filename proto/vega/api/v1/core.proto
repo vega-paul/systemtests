@@ -1,23 +1,22 @@
 syntax = "proto3";
 
-option go_package = "code.vegaprotocol.io/protos/vega/api";
+package vega.api.v1;
+
+option go_package = "code.vegaprotocol.io/protos/vega/api/v1";
 
 import "proto/vega/vega.proto";
 import "proto/vega/markets.proto";
 import "proto/vega/governance.proto";
 import "proto/vega/assets.proto";
-import "proto/vega/events/events.proto";
-import "proto/vega/oracles/spec.proto";
-import "proto/vega/oracles/data.proto";
-import "proto/vega/commands/commands.proto";
-import "proto/vega/commands/transaction.proto";
-import "proto/vega/commands/validator_commands.proto";
-
-package api.v1;
-
+import "proto/vega/events/v1/events.proto";
+import "proto/vega/oracles/v1/spec.proto";
+import "proto/vega/oracles/v1/data.proto";
+import "proto/vega/commands/v1/commands.proto";
+import "proto/vega/commands/v1/transaction.proto";
+import "proto/vega/commands/v1/validator_commands.proto";
 import "github.com/mwitkow/go-proto-validators/validator.proto";
 
-service TradingService {
+service CoreService {
   // Submit a signed transaction
   rpc SubmitTransaction(SubmitTransactionRequest) returns (SubmitTransactionResponse);
   // Propagate a chain event

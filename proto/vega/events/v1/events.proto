@@ -7,10 +7,10 @@ import "proto/vega/markets.proto";
 import "proto/vega/assets.proto";
 import "proto/vega/governance.proto";
 import "proto/vega/vega.proto";
-import "proto/vega/oracles/spec.proto";
-import "proto/vega/oracles/data.proto";
-import "proto/vega/commands/commands.proto";
-import "proto/vega/commands/validator_commands.proto";
+import "proto/vega/oracles/v1/spec.proto";
+import "proto/vega/oracles/v1/data.proto";
+import "proto/vega/commands/v1/commands.proto";
+import "proto/vega/commands/v1/validator_commands.proto";
 
 // StakeLinking - an event notifying of stake being deposited or removed for a given party
 // These events are emitted for every Staking deposit or removed accepted by the network

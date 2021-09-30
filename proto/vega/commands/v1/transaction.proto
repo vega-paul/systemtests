@@ -3,9 +3,9 @@ syntax = "proto3";
 package vega.commands.v1;
 option go_package = "code.vegaprotocol.io/protos/vega/commands/v1";
 
-import "proto/vega/commands/commands.proto";
-import "proto/vega/commands/validator_commands.proto";
-import "proto/vega/commands/oracles.proto";
+import "proto/vega/commands/v1/commands.proto";
+import "proto/vega/commands/v1/validator_commands.proto";
+import "proto/vega/commands/v1/oracles.proto";
 
 message InputData {
   // A random number used to provided uniqueness and prevents against replay
