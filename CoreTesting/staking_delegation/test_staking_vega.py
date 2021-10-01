@@ -7,31 +7,34 @@ import logging
 
 LOGGER = logging.getLogger(__name__)
 
-scenarios("../features/contracts.feature")
+scenarios("../features/staking_delegation.feature")
 
 
-# @pytest.mark.stakebdd1
-@scenario("../features/contracts.feature", "Stake ERC20 Token and confirm balances and events")
+@pytest.mark.stakebdd1
+@scenario("../features/staking_delegation.feature", "Stake ERC20 Token and confirm balances and events")
 def test_Stake_ERC20_Token_and_confirm_balances_and_events():
     pass
 
 
-# @pytest.mark.stakebdd
-@scenario("../features/contracts.feature", "Transfer Stake Token and confirm balances and events")
+@pytest.mark.stakebdd
+@scenario("../features/staking_delegation.feature", "Transfer Stake Token and confirm balances and events")
 def test_Transfer_Stake_Token_and_confirm_balances_and_events():
     pass
 
 
-# @pytest.mark.stakebdd
-@scenario("../features/contracts.feature", "Unstake Tokens and confirm balances and events")
+@pytest.mark.stakebdd
+@scenario("../features/staking_delegation.feature", "Unstake Tokens and confirm balances and events")
 def test_Unstake_Tokens_and_confirm_balances_and_events():
     pass
 
 
 @pytest.mark.stakebdd
-@scenario("../features/contracts.feature", "Delegate and Undelegate stake to a valid party on valid node")
+@scenario("../features/staking_delegation.feature", "Delegate and Undelegate stake to a valid party on valid node")
 def test_Delegate_and_Undelegate_stake_to_a_valid_party_on_valid_node():
     pass
+
+
+
 
 
 @given("Create web3 token and staking bridge instances for token and staking bridge")

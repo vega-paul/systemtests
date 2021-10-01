@@ -34,72 +34,107 @@ async def test_lnl_check(get_api_parties,
 
     LOGGER.info("Loading saved data from pre-checkpoint")
 
-    with open(output_path + 'parties.json') as infile:
-        parties_json = json.load(infile)
-
-    with open(output_path + 'networkparams.json') as infile:
-        networkparams_json = json.load(infile)
-
-    with open(output_path + 'delegations.json') as infile:
-        delegations_json = json.load(infile)
-    # filter latest epoch
-
-    latest_epoch = sorted(delegations_json["delegations"], key=lambda k: k['epochSeq'], reverse=True)[0]["epochSeq"]
-    delegations_json_sorted = [x for x in delegations_json["delegations"] if x["epochSeq"] == latest_epoch]
 
     LOGGER.info("Retrieve and compare data using APIs from new network")
     mismatch = False
 
-    for filename in os.listdir(output_path):
-        if filename.startswith('partiesStakeLinkings'):
-            pubKey = re.search('_(.*).json', filename).group(1)
-            with open(output_path + filename) as infile:
-                parties_stake_linkings_json = json.load(infile)
-                new_parties_stake_linkings_json = get_parties_stake_linkings(partyId=pubKey)
-                LOGGER.info("\n")
-                LOGGER.info(filename)
-                mismatch = json_compare(parties_stake_linkings_json, parties_stake_linkings_json, exclude="id")
-                if mismatch:
-                    LOGGER.info("parties_stake_linkings for %s mismatch" % pubKey)
-                with open(output_path + 'restored_partiesStakeLinkings_' + pubKey + '.json', 'w+') as outfile:
-                    json.dump(new_parties_stake_linkings_json, outfile)
 
+    for filename in os.listdir(output_path):
+        if os.path.getsize(output_path + filename) > 2:
+
+            # stake linkings
+            if filename.startswith('partiesStakeLinkings'):
+                pubKey = re.search('_(.*).json', filename).group(1)
+                with open(output_path + filename) as infile:
+                    parties_stake_linkings_json = json.load(infile)
+                    new_parties_stake_linkings_json = get_parties_stake_linkings(partyId=pubKey)
+                    if len(json.dumps(new_parties_stake_linkings_json)) > 2:
+                        LOGGER.info("\n"+filename)
+                        mismatch = json_compare(parties_stake_linkings_json, parties_stake_linkings_json, exclude="id")
+                        if mismatch:
+                            LOGGER.info("parties_stake_linkings for %s mismatch" % pubKey)
+                        with open(output_path + 'restored_partiesStakeLinkings_' + pubKey + '.json', 'w+') as outfile:
+                            json.dump(new_parties_stake_linkings_json, outfile)
+                    else:
+                        LOGGER.info("Cant compare empty file %s" % output_path + filename)
+                        mismatch = True
+        else:
+            LOGGER.info("Cant compare empty file %s" % output_path + filename)
+            mismatch = True
+            break
+
+        # account balances
         if filename.startswith('accounts'):
             pubKey = re.search('_(.*).json', filename).group(1)
             with open(output_path + filename) as infile:
                 accounts_json = json.load(infile)
                 new_accounts_json = get_api_accounts(partyId=pubKey)
-                LOGGER.info("\n")
-                LOGGER.info(filename)
-                mismatch = json_compare(accounts_json, new_accounts_json, exclude="id")
-                if mismatch:
-                    LOGGER.info("accounts for key %s mismatch" % pubKey)
-                with open(output_path + 'restored_accounts_' + pubKey + '.json', 'w+') as outfile:
-                    json.dump(new_accounts_json, outfile)
+                if len(json.dumps(new_accounts_json)) > 2:
+                    LOGGER.info("\n"+filename)
+                    mismatch = json_compare(accounts_json, new_accounts_json, exclude="id")
+                    if mismatch:
+                        LOGGER.info("accounts for key %s mismatch" % pubKey)
+                    with open(output_path + 'restored_accounts_' + pubKey + '.json', 'w+') as outfile:
+                        json.dump(new_accounts_json, outfile)
+                else:
+                    LOGGER.info("Cant compare empty file %s" % output_path + filename)
+                    mismatch = True
 
+    # parties
+    filename = output_path + 'parties.json'
+    with open(filename) as infile:
+        parties_json = json.load(infile)
     new_parties_json = get_api_parties()
     with open(output_path + 'restored_parties.json', 'w+') as outfile:
         json.dump(new_parties_json, outfile)
+    if len(json.dumps(new_parties_json)) <= 2:
+        LOGGER.info("File %s is empty cannot compare" % filename)
+        mismatch = True
+    if len(json.dumps(parties_json)) <= 2:
+        LOGGER.info("File %s is empty cannot compare" % (output_path + 'restored_parties.json'))
+        mismatch = True
     if ordered(new_parties_json) != ordered(parties_json):
         LOGGER.info("Parties mismatch")
         mismatch = True
     else:
         LOGGER.info("Parties match!")
 
+    # delegations
+    filename = output_path + 'delegations.json'
+    with open(filename) as infile:
+        delegations_json = json.load(infile)
+    # filter latest epoch
+    latest_epoch = sorted(delegations_json["delegations"], key=lambda k: k['epochSeq'], reverse=True)[0]["epochSeq"]
+    delegations_json_sorted = [x for x in delegations_json["delegations"] if x["epochSeq"] == latest_epoch]
     new_delegations_json = get_api_delegations()
     new_delegations_json_sorted = [x for x in new_delegations_json["delegations"] if x["epochSeq"] == latest_epoch]
     with open(output_path + 'restored_delegations.json', 'w+') as outfile:
         json.dump(new_delegations_json, outfile)
+    if len(json.dumps(delegations_json_sorted)) <= 2:
+        LOGGER.info("File %s is empty cannot compare" % filename)
+        mismatch = True
+    if len(json.dumps(new_delegations_json_sorted)) <= 2:
+        LOGGER.info("File %s is empty cannot compare" % (output_path + 'restored_delegations.json'))
+        mismatch = True
     if ordered(new_delegations_json_sorted) != ordered(delegations_json_sorted):
         LOGGER.info("Delegations mismatch")
         mismatch = True
     else:
         LOGGER.info("Delegations match!")
 
+    # network params
+    filename = output_path + 'networkparams.json'
+    with open(filename) as infile:
+        networkparams_json = json.load(infile)
     new_networkparams_json = GetNetworkParams()
     with open(output_path + 'restored_networkparams.json', 'w+') as outfile:
         json.dump(new_networkparams_json, outfile)
-
+    if len(json.dumps(delegations_json_sorted)) <= 2:
+        LOGGER.info("File %s is empty cannot compare" % filename)
+        mismatch = True
+    if len(json.dumps(new_networkparams_json)) <= 2:
+        LOGGER.info("File %s is empty cannot compare" % (output_path + 'restored_networkparams.json'))
+        mismatch = True
     if ordered(new_networkparams_json) != ordered(networkparams_json):
         ddiff = DeepDiff(networkparams_json, new_networkparams_json, ignore_order=True, report_repetition=True)
         LOGGER.info(ddiff)
