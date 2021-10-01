@@ -46,7 +46,7 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
     # Mint token if needed and approve/deposit of ERC20 token to local vega wallet
 
     deposit_logs = await ERC20Deposit(
-        bridge_contract=('logic_1', 'ERC20_bridge_ABI'),
+        bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
         token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
         wallet_public_key=wallet_public_key,
         test_eth_account=from_eth_account,
@@ -136,7 +136,7 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
 
     # call ERC20 bridge withdraw_asset
     withdrawal_logs = await ERC20Withdrawal(
-        bridge_contract=('logic_1', 'ERC20_bridge_ABI'),
+        bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
         token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
         wallet_public_key=wallet_public_key,
         response_ERC20_vega=response_ERC20_vega,
