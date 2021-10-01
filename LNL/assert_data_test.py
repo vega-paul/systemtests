@@ -3,13 +3,10 @@ import os
 import re
 import pytest
 import json
+from deepdiff import DeepDiff
 from CoreTesting.modules.govMod.governMod import *
-# from CoreTesting.modules.smartContractsMod.stakingMod import *
-# from CoreTesting.modules.assetsMod.astsMod import *
 from CoreTesting.modules.marketTrad.marketsTrading import *
 from CoreTesting.modules.apiMod.apiMod import *
-# from CoreTesting.modules.walletMod.walletsMod import *
-# from CoreTesting.modules.acctsMod.accountsMod import *
 from definitions import ROOT_DIR
 from proto.data_node.api import trading_data as trd, trading_data_grpc
 from CoreTesting.conftest import grpc_stub_trd_data, data_grpc_channel, grpc_stub_trd, fix_worker_id, fix_w3, \
@@ -67,7 +64,6 @@ async def test_lnl_check(get_api_parties,
                 with open(output_path + 'restored_partiesStakeLinkings_' + pubKey + '.json', 'w+') as outfile:
                     json.dump(new_parties_stake_linkings_json, outfile)
 
-
         if filename.startswith('accounts'):
             pubKey = re.search('_(.*).json', filename).group(1)
             with open(output_path + filename) as infile:
@@ -81,7 +77,6 @@ async def test_lnl_check(get_api_parties,
                 with open(output_path + 'restored_accounts_' + pubKey + '.json', 'w+') as outfile:
                     json.dump(new_accounts_json, outfile)
 
-
     new_parties_json = get_api_parties()
     with open(output_path + 'restored_parties.json', 'w+') as outfile:
         json.dump(new_parties_json, outfile)
@@ -93,29 +88,35 @@ async def test_lnl_check(get_api_parties,
 
     new_delegations_json = get_api_delegations()
     new_delegations_json_sorted = [x for x in new_delegations_json["delegations"] if x["epochSeq"] == latest_epoch]
+    with open(output_path + 'restored_delegations.json', 'w+') as outfile:
+        json.dump(new_delegations_json, outfile)
     if ordered(new_delegations_json_sorted) != ordered(delegations_json_sorted):
         LOGGER.info("Delegations mismatch")
-        with open(output_path + 'restored_delegations.json', 'w+') as outfile:
-            json.dump(new_delegations_json, outfile)
         mismatch = True
     else:
         LOGGER.info("Delegations match!")
 
     new_networkparams_json = GetNetworkParams()
+    with open(output_path + 'restored_networkparams.json', 'w+') as outfile:
+        json.dump(new_networkparams_json, outfile)
+
     if ordered(new_networkparams_json) != ordered(networkparams_json):
+        ddiff = DeepDiff(networkparams_json, new_networkparams_json, ignore_order=True, report_repetition=True)
+        LOGGER.info(ddiff)
         LOGGER.info("Network Params mismatch")
-        with open(output_path + 'restored_networkparams.json', 'w+') as outfile:
-            json.dump(new_networkparams_json, outfile)
         mismatch = True
     else:
         LOGGER.info("Network Params match!")
 
-
     if mismatch:
-        LOGGER.info("AT LEAST ONE API DATASET MISMATCHES AFTER CHECKPOINT LOAD - INVESTIGATE")
+        assert False, "AT LEAST ONE API DATASET MISMATCHES AFTER CHECKPOINT LOAD - INVESTIGATE"
     else:
         LOGGER.info("NO MISMATCHES BETWEEN API DATASETS AFTER CHECKPOINT LOAD  - WERE GOOD!")
     return
+
+
+
+
 
 
 def ordered(obj):
@@ -148,14 +149,13 @@ def json_compare(json1, json2, exclude=None, mismatch=False):
                     LOGGER.info('FAIL Compare--->%s key values ***MISMATCH*** %s %s' % (key, json1[key], json2[key]))
                     mismatch = True
                 else:
-                    LOGGER.info("OK Compare--->%s key values %s %s match" % (key, json1[key],json2[key]))
+                    LOGGER.info("OK Compare--->%s key values %s %s match" % (key, json1[key], json2[key]))
         else:
             LOGGER.info("***MISMATCH*** Comparing json found a missing key %s in json2" % (key))
             mismatch = True
 
         if 'mismatch' in locals():
-                if mismatch:
-                    LOGGER.info(json1)
-                    LOGGER.info(json2)
+            if mismatch:
+                LOGGER.info(json1)
+                LOGGER.info(json2)
     return mismatch
-
