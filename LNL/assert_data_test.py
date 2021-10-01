@@ -59,32 +59,34 @@ async def test_lnl_check(get_api_parties,
             with open(output_path + filename) as infile:
                 parties_stake_linkings_json = json.load(infile)
                 new_parties_stake_linkings_json = get_parties_stake_linkings(partyId=pubKey)
-                if ordered(parties_stake_linkings_json) != ordered(new_parties_stake_linkings_json):
+                LOGGER.info("\n")
+                LOGGER.info(filename)
+                mismatch = json_compare(parties_stake_linkings_json, parties_stake_linkings_json, exclude="id")
+                if mismatch:
                     LOGGER.info("parties_stake_linkings for %s mismatch" % pubKey)
-                    with open(output_path + 'restored_partiesStakeLinkings_' + pubKey + '.json', 'w+') as outfile:
-                        json.dump(new_parties_stake_linkings_json, outfile)
-                    mismatch = True
-                else:
-                    LOGGER.info("parties_stake_linkings for %s match!" % pubKey)
+                with open(output_path + 'restored_partiesStakeLinkings_' + pubKey + '.json', 'w+') as outfile:
+                    json.dump(new_parties_stake_linkings_json, outfile)
+
+
         if filename.startswith('accounts'):
             pubKey = re.search('_(.*).json', filename).group(1)
             with open(output_path + filename) as infile:
                 accounts_json = json.load(infile)
                 new_accounts_json = get_api_accounts(partyId=pubKey)
-                if ordered(accounts_json) != ordered(new_accounts_json):
+                LOGGER.info("\n")
+                LOGGER.info(filename)
+                mismatch = json_compare(accounts_json, new_accounts_json, exclude="id")
+                if mismatch:
                     LOGGER.info("accounts for key %s mismatch" % pubKey)
-                    with open(output_path + 'restored_accounts_' + pubKey + '.json', 'w+') as outfile:
-                        json.dump(new_accounts_json, outfile)
+                with open(output_path + 'restored_accounts_' + pubKey + '.json', 'w+') as outfile:
+                    json.dump(new_accounts_json, outfile)
 
-                    mismatch = True
-                else:
-                    LOGGER.info("accounts for key %s match!" % pubKey)
 
     new_parties_json = get_api_parties()
+    with open(output_path + 'restored_parties.json', 'w+') as outfile:
+        json.dump(new_parties_json, outfile)
     if ordered(new_parties_json) != ordered(parties_json):
         LOGGER.info("Parties mismatch")
-        with open(output_path + 'restored_parties.json', 'w+') as outfile:
-            json.dump(new_parties_json, outfile)
         mismatch = True
     else:
         LOGGER.info("Parties match!")
@@ -123,3 +125,37 @@ def ordered(obj):
         return sorted(ordered(x) for x in obj)
     else:
         return obj
+
+
+def json_compare(json1, json2, exclude=None, mismatch=False):
+    # Compare all keys
+    for key in json1.keys():
+        # if key exist in json2:
+        if exclude is not None:
+            if key in exclude:
+                continue
+        if key in json2.keys():
+            # If subjson
+            if type(json1[key]) == list:
+                l = 0
+                for obj in json1[key]:
+                    json_compare(obj, json2[key][l], exclude=exclude)
+                    l += 1
+            if type(json1[key]) == dict:
+                json_compare(json1[key], json2[key], exclude=exclude)
+            else:
+                if json1[key] != json2[key]:
+                    LOGGER.info('FAIL Compare--->%s key values ***MISMATCH*** %s %s' % (key, json1[key], json2[key]))
+                    mismatch = True
+                else:
+                    LOGGER.info("OK Compare--->%s key values %s %s match" % (key, json1[key],json2[key]))
+        else:
+            LOGGER.info("***MISMATCH*** Comparing json found a missing key %s in json2" % (key))
+            mismatch = True
+
+        if 'mismatch' in locals():
+                if mismatch:
+                    LOGGER.info(json1)
+                    LOGGER.info(json2)
+    return mismatch
+

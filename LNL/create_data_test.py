@@ -177,28 +177,28 @@ async def test_lnl_create(
     responses = loop.run_until_complete(asyncio.gather(*co_routines))
     LOGGER.info("Adjust parameters - end %s secs" % (time.time() - start))
     LOGGER.info("\n" * 3)
+    # #
+    # # # LOGGER.info("Setup Assets - start")
+    # # # start = time.time()
+    # # # assets = [{"proposer": proposers[0], "voter": proposers[1], "voteVal": "Y", "state": "Enacted","enactTimeOffset": 22},
+    # # #           {"proposer": proposers[1], "voter": proposers[2], "voteVal": "N", "state": "Declined", "enactTimeOffset": 22},
+    # # #           {"proposer": proposers[2], "voter": proposers[3], "voteVal": "Y", "state": "Passed",
+    # # #            "enactTimeOffset": 999999},
+    # # #           {"proposer": proposers[3], "voter": proposers[0], "voteVal": "Y", "state": "Open",
+    # # #            "closeTimeOffset": 35000, "enactTimeOffset": 36000}]
+    # # # co_routines = [
+    # # #     asyncio.ensure_future(NewAsset(proposer=ass['proposer'],
+    # # #                                    voter=ass['proposer'],
+    # # #                                    enactTimeOffset=ass["enactTimeOffset"],
+    # # #                                    voteVal=ass["voteVal"],
+    # # #                                    state=ass["state"]))
+    # # #     for ass in assets]
+    # # # responses = loop.run_until_complete(asyncio.gather(*co_routines))
+    # # # LOGGER.info("Setup Assets - end %s secs" % (time.time() - start))
+    # # # LOGGER.info("\n" * 10)
     #
-    # # LOGGER.info("Setup Assets - start")
-    # # start = time.time()
-    # # assets = [{"proposer": proposers[0], "voter": proposers[1], "voteVal": "Y", "state": "Enacted","enactTimeOffset": 22},
-    # #           {"proposer": proposers[1], "voter": proposers[2], "voteVal": "N", "state": "Declined", "enactTimeOffset": 22},
-    # #           {"proposer": proposers[2], "voter": proposers[3], "voteVal": "Y", "state": "Passed",
-    # #            "enactTimeOffset": 999999},
-    # #           {"proposer": proposers[3], "voter": proposers[0], "voteVal": "Y", "state": "Open",
-    # #            "closeTimeOffset": 35000, "enactTimeOffset": 36000}]
-    # # co_routines = [
-    # #     asyncio.ensure_future(NewAsset(proposer=ass['proposer'],
-    # #                                    voter=ass['proposer'],
-    # #                                    enactTimeOffset=ass["enactTimeOffset"],
-    # #                                    voteVal=ass["voteVal"],
-    # #                                    state=ass["state"]))
-    # #     for ass in assets]
-    # # responses = loop.run_until_complete(asyncio.gather(*co_routines))
-    # # LOGGER.info("Setup Assets - end %s secs" % (time.time() - start))
-    # # LOGGER.info("\n" * 10)
-
-    # # delegations
-    # # stakedelegate balances to nodes
+    # # # delegations
+    # # # stakedelegate balances to nodes
     LOGGER.info("Delegate stake to nodes - start")
     start = time.time()
     delegation_profile = [{'node': 0, 'trader': 0, 'vega_tokens': min_stake_for_proposals},
@@ -237,7 +237,7 @@ async def test_lnl_create(
     LOGGER.info("\n" * 3)
 
     # partial withdrawals to leave tokens on erc20 bridge
-    LOGGER.info("ERC20 Token withdrawals for users - start")
+    # LOGGER.info("ERC20 Token withdrawals for users - start")
     start = time.time()
     withdrawal_profiles = [{"proposer": 2, "tokens": 2},
                            {"proposer": 3, "tokens": 10}]
@@ -251,7 +251,6 @@ async def test_lnl_create(
         )
 
         withdrawal_amt = random_token_amount(token_instance, wth['tokens'])
-        client = ContractsClient(conftest.envs[conftest.env]["smart_contracts"])
         # ERC20_address = client.getAddresses(ERC20_asset)
 
         # sign withdraw submission
@@ -289,7 +288,7 @@ async def test_lnl_create(
 
     LOGGER.info("ERC20 Token withdrawals for users - end %s secs" % (time.time() - start))
     LOGGER.info("\n" * 3)
-    #
+    # #
     LOGGER.info("LNL Generate data step - end %s secs" % (time.time() - test_start))
 
     LOGGER.info("Need to wait for next epoch for APIS to pick up")

@@ -73,3 +73,5 @@ dmypy.json
 
 CoreTesting/modules/orderMod/.DS_Store
 proto/
+
+LNL/system_state

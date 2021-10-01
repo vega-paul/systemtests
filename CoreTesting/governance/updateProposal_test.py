@@ -101,7 +101,7 @@ async def create_Test_Proposals(
 
 @pytest.mark.asyncio
 async def test_UpdateNetParam_InfraFee(
-        
+
         CheckNetworkParam,
         UpdateNetworkParam,
         Limit_Order_Submit,

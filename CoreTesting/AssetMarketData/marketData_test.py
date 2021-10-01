@@ -37,7 +37,7 @@ def event_loop():
 @pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def createWallets_topUpAccounts(
-    
+
     grpc_stub_trd,
     Limit_Order_Submit,
     wallet_create_auth,
@@ -883,7 +883,7 @@ async def test_MarketCrossedBook(
     indirect=True,
 )
 def test_GetOrderByMarketAndId(
-    
+
     Limit_Order_Submit,
     grpc_stub_trd_data,
     CheckOrderOnStream,

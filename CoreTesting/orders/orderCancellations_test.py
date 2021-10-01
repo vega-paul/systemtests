@@ -36,7 +36,7 @@ def event_loop():
 @pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def createWallets_topUpAccounts(
-    
+
     grpc_stub_trd_data,
     grpc_stub_trd,
     EndLiqMonAuct,
@@ -155,7 +155,7 @@ def test_CancelOrderWashedTrade(
 )
 @pytest.mark.asyncio
 async def test_CancelFullyFilledPeggedOrder(
-    
+
     grpc_stub_trd_data,
     CheckOrderOnStream,
     Limit_Order_Submit,
@@ -363,7 +363,7 @@ def test_CancelPartiallyFilledIOCOrder(
 
 
 def test_CancelPartiallyFilledGFNOrder(
-    
+
     CheckOrderOnStream,
     Limit_Order_Submit,
     Cancel_Order,

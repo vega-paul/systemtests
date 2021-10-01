@@ -38,7 +38,7 @@ global mdstream
 @pytest.mark.asyncio
 @pytest.fixture(scope="module", autouse=True)
 async def createWallets_topUpAccounts(
-    
+
     grpc_stub_trd,
     wallet_create_auth,
     Limit_Order_Submit,

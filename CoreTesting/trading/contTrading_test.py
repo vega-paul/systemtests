@@ -69,7 +69,7 @@ def party_positions_sub(pubKey, grpc_stub_trd_data):
 @pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def setup_AccountsMarketAsset(
-    
+
     grpc_stub_trd_data,
     Limit_Order_Submit,
     wallet_create_auth,
@@ -179,7 +179,7 @@ async def setup_AccountsMarketAsset(
 @pytest.mark.asyncio
 async def test_CheckFeesAggressiveSell(
     grpc_stub_trd_data,
-    
+
     GetMarketAcctBal,
     CheckOrderOnStream,
     Limit_Order_Submit,
@@ -300,7 +300,7 @@ async def test_CheckFeesAggressiveBuy(
     grpc_stub_trd_data,
     FindTradeInEventBus,
     CheckOrderOnStream,
-    
+
     Limit_Order_Submit,
     EndLiqMonAuct,
     CheckBalTransfers,

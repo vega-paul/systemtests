@@ -62,7 +62,7 @@ def event_loop():
 @pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def setup_BuiltIn_Asset_Market_Proposal(
-    
+
     grpc_stub_trd_data,
     DepositAsset,
     NewAsset,

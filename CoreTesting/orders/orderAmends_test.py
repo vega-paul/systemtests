@@ -35,7 +35,7 @@ def event_loop():
 @pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def createWallets_topUpAccounts(
-    
+
     grpc_stub_trd_data,
     grpc_stub_trd,
     NewMarket_Proposal_Chain_Submission,
@@ -5084,7 +5084,7 @@ def test_Amend_RetryMarginCheckFail(
 )
 @pytest.mark.asyncio
 async def test_AmendPartiallyFilledPeggedOrder(
-    
+
     grpc_stub_trd_data,
     CheckOrderOnStream,
     Limit_Order_Submit,
@@ -5240,7 +5240,7 @@ async def test_AmendPartiallyFilledPeggedOrder(
 )
 @pytest.mark.asyncio
 async def test_AmendPartFilledRefOffsetPeggedOrder(
-    
+
     grpc_stub_trd_data,
     CheckOrderOnStream,
     Limit_Order_Submit,

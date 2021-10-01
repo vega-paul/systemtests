@@ -49,7 +49,7 @@ def party_votes_sub(pubKey, grpc_stub_trd_data):
 @pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def createWallets_topUpAccounts(
-    
+
     grpc_stub_trd,
     NewAsset,
     grpc_stub_trd_data,

@@ -42,7 +42,7 @@ def event_loop():
 @pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def setup_BuiltIn_Asset_AuctionMarkets(
-    
+
     NewMarket,
     CheckMrktDataStream,
     DepositAsset,
@@ -1577,7 +1577,7 @@ async def test_WithdrawAllFundsDuringAuction(
 
 @pytest.mark.asyncio
 async def test_NoCloseOutInOpenAuction(
-    
+
     Limit_Order_Submit,
     Market_Order_Submit,
     EBusGetAllEvents,

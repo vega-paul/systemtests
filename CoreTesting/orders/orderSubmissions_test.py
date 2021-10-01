@@ -682,7 +682,7 @@ async def test_MDepthParkUnParkFillPeggedOrder(
 
 
 def test_ActiveGTCOrder(
-    
+
     CheckOrderOnStream,
     Limit_Order_Submit,
     AssertMarkPrice,
@@ -2217,7 +2217,7 @@ def test_EstimateMarginsOnOrders(
 
 @pytest.mark.asyncio
 async def test_PartiallyFilledGFNOrder(
-    
+
     grpc_stub_trd_data,
     CheckOrderOnStream,
     Limit_Order_Submit,
@@ -2411,7 +2411,7 @@ def test_SubmitActivePeggedOrders(
 )
 @pytest.mark.asyncio
 async def test_FullyFilledPeggedOrder(
-    
+
     grpc_stub_trd_data,
     CheckOrderOnStream,
     Limit_Order_Submit,
@@ -2677,7 +2677,7 @@ def test_SizeAmendCancelPeggedOrder(
 )
 @pytest.mark.asyncio
 async def test_PartiallyFilledPeggedOrder(
-    
+
     grpc_stub_trd_data,
     CheckOrderOnStream,
     Limit_Order_Submit,

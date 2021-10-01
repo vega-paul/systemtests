@@ -29,7 +29,7 @@ for n in range(4):
 @pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def createWallets_topUpAccounts(
-    
+
     grpc_stub_trd_data,
     NewAsset,
     NewMarket,
