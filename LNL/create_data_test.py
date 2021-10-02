@@ -226,7 +226,7 @@ async def test_lnl_create(
     #
     for dep in deposit_profiles:
         deposit_logs = await ERC20Deposit(
-            bridge_contract=('logic_1', 'ERC20_bridge_ABI'),
+            bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
             token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
             wallet_public_key=pytest.walletsPubKeys[proposers[dep["proposer"]]],
             test_eth_account=proposers_eth[dep["proposer"]],
@@ -279,7 +279,7 @@ async def test_lnl_create(
         response_ERC20_vega = grpc_stub_trd_data.ERC20WithdrawalApproval(request)
 
         withdrawal_logs = await ERC20Withdrawal(
-            bridge_contract=('logic_1', 'ERC20_bridge_ABI'),
+            bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
             token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
             wallet_public_key=pytest.walletsPubKeys[proposers[wth["proposer"]]],
             response_ERC20_vega=response_ERC20_vega,
