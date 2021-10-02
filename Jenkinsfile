@@ -138,7 +138,9 @@ pipeline {
     }
     post {
         always  {
-            slack.slackSendCIStatus name: 'System-Tests CI', channel: '#qa-notify'
+            script {
+                slack.slackSendCIStatus name: 'System-Tests CI', channel: '#qa-notify'
+            }
         }
     }
 }
