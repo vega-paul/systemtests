@@ -1,87 +1,30 @@
+@Library('vega-shared-library') _
+
 pipeline {
-    agent { label 'system-tests' }
+    agent any
     options {
-        skipDefaultCheckout true
         timestamps()
         timeout(time: 2, unit: 'HOURS')
     }
     parameters {
         string(name: 'VEGA_CORE_BRANCH', defaultValue: 'develop', description: 'Git branch name of the vegaprotocol/vega repository')
         string(name: 'DATA_NODE_BRANCH', defaultValue: 'develop', description: 'Git branch name of the vegaprotocol/data-node repository')
+        string(name: 'GO_WALLET_BRANCH', defaultValue: 'develop', description: 'Git branch name of the vegaprotocol/go-wallet repository')
+        string(name: 'VEGATOOLS_BRANCH', defaultValue: 'develop', description: 'Git branch name of the vegaprotocol/vegatools repository')
         string(name: 'DEVOPS_INFRA_BRANCH', defaultValue: 'master', description: 'Git branch name of the vegaprotocol/devops-infra repository')
         string(name: 'PROTOS_BRANCH', defaultValue: 'develop', description: 'Git branch name of the vegaprotocol/protos repository')
-        string(name: 'SYSTEM_TESTS_VALIDATOR_NODE_COUNT', defaultValue: '2', description: 'Number of validator nodes when running system-tests')
-        string(name: 'SYSTEM_TESTS_NON_VALIDATOR_NODE_COUNT', defaultValue: '1', description: 'Number of non-validator nodes when running system-tests')
+        string(name: 'VALIDATOR_NODE_COUNT', defaultValue: '2', description: 'Number of validator nodes when running system-tests')
+        string(name: 'NON_VALIDATOR_NODE_COUNT', defaultValue: '1', description: 'Number of non-validator nodes when running system-tests')
         string(name: 'SYSTEM_TESTS_TEST_FUNCTION', defaultValue: '', description: 'Run only a tests with a specified function name. This is actually a "pytest -k $TEST_FUNCTION_NAME" command-line argument, see more: https://docs.pytest.org/en/stable/usage.html')
         string(name: 'SYSTEM_TESTS_TEST_DIRECTORY', defaultValue: '', description: 'Run tests from files in this directory and all sub-directories')
-    }
-    environment {
-        CGO_ENABLED = 0
-        GO111MODULE = 'on'
-        SLACK_MESSAGE = "System-Tests CI » <${RUN_DISPLAY_URL}|Jenkins ${BRANCH_NAME} Job>${ env.CHANGE_URL ? " » <${CHANGE_URL}|GitHub PR #${CHANGE_ID}>" : '' }"
-        // Note: make sure the tag name is not too long
-        // Reason: it is used by system-tests for hostnames in dockerised vega, and
-        //         there is a limit of 64 characters for hostname
-        DOCKER_IMAGE_TAG_LOCAL = "st-${ env.JOB_BASE_NAME.replaceAll('[^A-Za-z0-9\\._]','-') }-${BUILD_NUMBER}-${EXECUTOR_NUMBER}"
-        DOCKER_IMAGE_VEGA_CORE_LOCAL = "docker.pkg.github.com/vegaprotocol/vega/vega:${DOCKER_IMAGE_TAG_LOCAL}"
-        DOCKER_IMAGE_DATA_NODE_LOCAL = "docker.pkg.github.com/vegaprotocol/data-node/data-node:${DOCKER_IMAGE_TAG_LOCAL}"
-
-        // Used by system-tests/scripts/Makefile
-        SYSTEM_TESTS_PORTBASE = "${ Integer.parseInt(env.EXECUTOR_NUMBER) * 1000 + 1000}"
-        SYSTEM_TESTS_DOCKER_IMAGE_TAG = "${DOCKER_IMAGE_TAG_LOCAL}"
-        VEGA_CORE_IMAGE_TAG = "${DOCKER_IMAGE_TAG_LOCAL}"
-        DATA_NODE_IMAGE_TAG = "${DOCKER_IMAGE_TAG_LOCAL}"
-        VALIDATOR_NODE_COUNT = "${params.SYSTEM_TESTS_VALIDATOR_NODE_COUNT}"
-        NON_VALIDATOR_NODE_COUNT = "${params.SYSTEM_TESTS_NON_VALIDATOR_NODE_COUNT}"
-        TEST_FUNCTION = "${params.SYSTEM_TESTS_TEST_FUNCTION}"
-        DOCKER_GOCACHE = "${env.GOCACHE}"
+        booleanParam(name: 'SYSTEM_TESTS_DEBUG', defaultValue: false, description: 'Enable debug logs for system-tests execution')
     }
 
     stages {
-        stage('Git Clone') {
-            parallel {
-                stage('system-tests') {
-                    options { retry(3) }
-                    steps {
-                        sh 'printenv'
-                        echo "${params}"
-                        dir('system-tests') {
-                            checkout scm
-                        }
-                    }
-                }
-                stage('vega core') {
-                    options { retry(3) }
-                    steps {
-                        dir('vega') {
-                            git branch: "${params.VEGA_CORE_BRANCH}", credentialsId: 'vega-ci-bot', url: 'git@github.com:vegaprotocol/vega.git'
-                        }
-                    }
-                }
-                stage('data-node') {
-                    options { retry(3) }
-                    steps {
-                        dir('data-node') {
-                            git branch: "${params.DATA_NODE_BRANCH}", credentialsId: 'vega-ci-bot', url: 'git@github.com:vegaprotocol/data-node.git'
-                        }
-                    }
-                }
-                stage('protos') {
-                    options { retry(3) }
-                    steps {
-                        dir('protos') {
-                            git branch: "${params.PROTOS_BRANCH}", credentialsId: 'vega-ci-bot', url: 'git@github.com:vegaprotocol/protos.git'
-                        }
-                    }
-                }
-                stage('devops-infra') {
-                    options { retry(3) }
-                    steps {
-                        dir('devops-infra') {
-                            git branch: "${params.DEVOPS_INFRA_BRANCH}", credentialsId: 'vega-ci-bot', url: 'git@github.com:vegaprotocol/devops-infra.git'
-                        }
-                    }
-                }
+        stage('Config') {
+            steps {
+                sh 'printenv'
+                echo "${params}"
             }
         }
 
@@ -91,208 +34,111 @@ pipeline {
                     options { retry(3) }
                     steps {
                         echo "TODO: enable linter and fix all the issues"
-                        // dir('system-tests') {
-                        //     sh "git ls-files '*.py'"
-                        //     sh "git ls-files '*.py' | xargs flake8"
-                        //     sh "git ls-files '*.py' | xargs black -l 79 --check --diff"
-                        // }
+                        // sh "git ls-files '*.py'"
+                        // sh "git ls-files '*.py' | xargs flake8"
+                        // sh "git ls-files '*.py' | xargs black -l 79 --check --diff"
                     }
                 }
                 stage('[FIXME] shellcheck') {
                     options { retry(3) }
                     steps {
                         echo "TODO: enable linter and fix all the issues"
-                        // dir('system-tests') {
-                        //     sh "git ls-files '*.sh'"
-                        //     sh "git ls-files '*.sh' | xargs shellcheck"
-                        // }
+                        // sh "git ls-files '*.sh'"
+                        // sh "git ls-files '*.sh' | xargs shellcheck"
                     }
                 }
                 stage('yamllint') {
                     options { retry(3) }
                     steps {
-                        dir('system-tests') {
-                            sh "git ls-files '*.yml' '*.yaml'"
-                            sh "git ls-files '*.yml' '*.yaml' | xargs yamllint -s -d '{extends: default, rules: {line-length: {max: 160}}}'"
-                        }
+                        sh "git ls-files '*.yml' '*.yaml'"
+                        sh "git ls-files '*.yml' '*.yaml' | xargs yamllint -s -d '{extends: default, rules: {line-length: {max: 160}}}'"
                     }
                 }
                 stage('json format') {
                     options { retry(3) }
                     steps {
-                        dir('system-tests') {
-                            sh "git ls-files '*.json'"
-                            sh "for f in \$(git ls-files '*.json'); do echo \"check \$f\"; jq empty \"\$f\"; done"
-                        }
+                        sh "git ls-files '*.json'"
+                        sh "for f in \$(git ls-files '*.json'); do echo \"check \$f\"; jq empty \"\$f\"; done"
                     }
                 }
                 stage('markdown spellcheck') {
                     options { retry(3) }
                     steps {
-                        dir('system-tests') {
-                            sh 'mdspell --en-gb --ignore-acronyms --ignore-numbers --no-suggestions --report "**/*.md"'
-                        }
+                        sh 'mdspell --en-gb --ignore-acronyms --ignore-numbers --no-suggestions --report "**/*.md"'
                     }
-                }
-            }
-        }
-
-        stage('Check') {
-            steps {
-                dir('system-tests/scripts') {
-                    sh label: 'Check setup', script: '''
-                        make check
-                    '''
                 }
             }
         }
 
         stage('Determine tests to run') {
             steps {
-                dir('system-tests') {
-                    script {
-                        if ( ! params.SYSTEM_TESTS_TEST_DIRECTORY.isEmpty() ) {
-                            // Pipeline input Parameter set by user
-                            env.TEST_DIRECTORY = params.SYSTEM_TESTS_TEST_DIRECTORY
-                        } else if ( env.CHANGE_TARGET ) {
-                            // if on PR branch
-                            sh label: 'List modified files', script: '''
-                                git diff --name-only origin/${CHANGE_TARGET}... --
-                            '''
-                            env.TEST_DIRECTORY = sh (returnStdout: true, script: "git diff --name-only origin/${CHANGE_TARGET}... -- | grep '_test\\.py\$' | xargs echo").trim()
-                            if ( env.TEST_DIRECTORY.isEmpty() ) {
-                                env.TEST_DIRECTORY = "CoreTesting/bvt"
-                            }
-                        } else {
-                            // everything else: e.g. merge to develop
-                            env.TEST_DIRECTORY = "CoreTesting"
-                        }
+                script {
+                    if ( ! params.SYSTEM_TESTS_TEST_DIRECTORY.isEmpty() ) {
+                        // Pipeline input Parameter set by user
+                        env.TEST_DIRECTORY = params.SYSTEM_TESTS_TEST_DIRECTORY
+                    } else if ( env.CHANGE_TARGET ) {
+                        // if on PR branch
+                        sh label: 'List modified files', script: '''
+                            git diff --name-only origin/${CHANGE_TARGET}... --
+                        '''
+                        env.TEST_DIRECTORY = sh (returnStdout: true, script: "git diff --name-only origin/${CHANGE_TARGET}... -- | grep '_test\\.py\$' | xargs echo").trim()
+                        env.TEST_DIRECTORY += ' CoreTesting/bvt'
+                    } else {
+                        // everything else: e.g. merge to develop
+                        env.TEST_DIRECTORY = "CoreTesting"
                     }
-                    echo "TEST_DIRECTORY=${TEST_DIRECTORY}"
                 }
+                echo "TEST_DIRECTORY=${TEST_DIRECTORY}"
             }
         }
 
-        stage('Docker Pull') {
-            // Pull common docker images used by dockerised vega
-            options { retry(3) }
-            steps {
-                dir('system-tests/scripts') {
-                    withDockerRegistry([credentialsId: 'github-vega-ci-bot-artifacts', url: "https://docker.pkg.github.com"]) {
-                        sh 'make prepare-docker-pull'
-                    }
-                }
+        stage(' ') {
+            environment {
+                SYSTEM_TESTS_BRANCH = "${ env.CHANGE_BRANCH ?: 'develop' }"
             }
-        }
-
-        stage('Get Vega Core & Data-Node') {
             parallel {
-                stage('Build Vega Core') {
-                    options { retry(3) }
+                stage('System Tests') {
+                    options { retry(2) }
                     steps {
-                        dir('system-tests/scripts') {
-                            sh label: 'Build vega core app', script: '''
-                                make build-vega-core
-                            '''
-                            withDockerRegistry([credentialsId: 'github-vega-ci-bot-artifacts', url: "https://docker.pkg.github.com"]) {
-                                sh label: 'Build vega core container', script: '''
-                                    make build-vega-core-docker-image
-                                '''
-                            }
+                        script {
+                            systemTests systemTests: env.SYSTEM_TESTS_BRANCH,
+                                testDirectory: env.TEST_DIRECTORY,
+                                testFunction: params.SYSTEM_TESTS_TEST_FUNCTION,
+                                vegaCore: params.VEGA_CORE_BRANCH,
+                                dataNode: params.DATA_NODE_BRANCH,
+                                goWallet: params.GO_WALLET_BRANCH,
+                                vegatools: params.VEGATOOLS_BRANCH,
+                                devopsInfra: params.DEVOPS_INFRA_BRANCH,
+                                protos: params.PROTOS_BRANCH,
+                                validators: params.VALIDATOR_NODE_COUNT,
+                                nonValidators: params.NON_VALIDATOR_NODE_COUNT,
+                                systemTestsDebug: params.SYSTEM_TESTS_DEBUG
                         }
                     }
                 }
-                stage('Build Data-Node') {
-                    options { retry(3) }
+                stage('LNL System Tests') {
+                    options { retry(2) }
                     steps {
-                        dir('system-tests/scripts') {
-                            sh label: 'Build data-node app', script: '''
-                                make build-data-node
-                            '''
-                            withDockerRegistry([credentialsId: 'github-vega-ci-bot-artifacts', url: "https://docker.pkg.github.com"]) {
-                                sh label: 'Build data-node container', script: '''
-                                    make build-data-node-docker-image
-                                '''
-                            }
+                        script {
+                            systemTestsLNL systemTests: env.SYSTEM_TESTS_BRANCH,
+                                vegaCore: params.VEGA_CORE_BRANCH,
+                                dataNode: params.DATA_NODE_BRANCH,
+                                goWallet: params.GO_WALLET_BRANCH,
+                                vegatools: params.VEGATOOLS_BRANCH,
+                                devopsInfra: params.DEVOPS_INFRA_BRANCH,
+                                protos: params.PROTOS_BRANCH,
+                                validators: params.VALIDATOR_NODE_COUNT,
+                                nonValidators: params.NON_VALIDATOR_NODE_COUNT,
+                                systemTestsDebug: params.SYSTEM_TESTS_DEBUG
                         }
                     }
                 }
             }
         }
-
-        stage('Prepare Tests') {
-            options { retry(3) }
-            steps {
-                dir('system-tests/scripts') {
-                    withDockerRegistry([credentialsId: 'github-vega-ci-bot-artifacts', url: "https://docker.pkg.github.com"]) {
-                        sh label: 'build test container', script: '''
-                            make prepare-test-docker-image
-                        '''
-                    }
-                    sh label: 'make proto', script: '''
-                        make build-test-proto
-                    '''
-                }
-            }
-        }
-
-        stage('Start Dockerised Vega') {
-            options {
-                retry(2)
-                timeout(time: 10, unit: 'MINUTES')
-            }
-            steps {
-                dir('system-tests/scripts') {
-                    sh label: 'make sure dockerised-vega is not running', script: '''
-                        make stop-dockerised-vega
-                    '''
-                    withDockerRegistry([credentialsId: 'github-vega-ci-bot-artifacts', url: "https://docker.pkg.github.com"]) {
-                        sh label: 'start dockerised-vega', script: '''
-                            make start-dockerised-vega
-                        '''
-                    }
-                }
-            }
-        }
-
-        stage('Run System Tests') {
-            steps {
-                dir('system-tests/scripts') {
-                    sh label: 'run system-tests', script: '''
-                        make run-tests || touch ../build/test-reports/system-test-results.xml
-                    '''
-                }
-                junit checksName: 'System Tests', testResults: 'system-tests/build/test-reports/system-test-results.xml'
-            }
-        }
-
     }
     post {
-        success {
-            retry(3) {
-                slackSend(channel: "#qa-notify", color: "good", message: ":white_check_mark: ${SLACK_MESSAGE} (${currentBuild.durationString.minus(' and counting')})")
-            }
-        }
-        unsuccessful {
-            retry(3) {
-                slackSend(channel: "#qa-notify", color: "danger", message: ":red_circle: ${SLACK_MESSAGE} (${currentBuild.durationString.minus(' and counting')})")
-            }
-        }
         always  {
-            retry(3) {
-                dir('system-tests/scripts') {
-                    sh label: 'print logs from all the containers', script: '''
-                        make logs
-                    '''
-                    sh label: 'stop dockerised-vega', script: '''
-                        make stop-dockerised-vega
-                    '''
-                }
-                sh label: 'Clean docker images', script: '''#!/bin/bash -e
-                    [ -z "$(docker images -q "${DOCKER_IMAGE_VEGA_CORE_LOCAL}")" ] || docker rmi "${DOCKER_IMAGE_VEGA_CORE_LOCAL}"
-                    [ -z "$(docker images -q "${DOCKER_IMAGE_DATA_NODE_LOCAL}")" ] || docker rmi "${DOCKER_IMAGE_DATA_NODE_LOCAL}"
-                '''
-            }
+            slack.slackSendCIStatus name: 'System-Tests CI', channel: '#qa-notify'
         }
     }
 }
