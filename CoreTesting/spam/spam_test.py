@@ -204,7 +204,7 @@ async def test_spam_unstake_during_epoch(
     chk = CheckNetworkParam('validators.epoch.length', '5m')
     time.sleep(10)
 
-    bridge_instance, bridge_contract_address = fix_web3_instance('logic_1', 'ERC20_bridge_ABI')
+    bridge_instance, bridge_contract_address = fix_web3_instance('erc20_bridge_1', 'ERC20_bridge_ABI')
 
     stake_receipt, txn_hash = removeStakeFromStakingBridge(bridge_instance,
                                                            pytest.min_stake_for_proposals,
