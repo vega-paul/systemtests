@@ -26,7 +26,7 @@ class ContractsClient(object):
         self.url = url
         self._httpsession = requests.Session()
 
-    def getAddresses(self, contract: str) -> str:
+    def getEthereumAddresses(self, contract: str) -> str:
         """
         Retrieve contract addresses
         """
@@ -34,7 +34,7 @@ class ContractsClient(object):
         r = self._httpsession.get(url)
         if r.status_code != 200:
             assert False, "Unable to retrieve contract addresses"
-        return json.loads(r.text)[contract]
+        return json.loads(r.text)[contract]['Ethereum']
 
     def getContractABI(self, contract):
         """
@@ -552,7 +552,7 @@ def transferStake(fix_w3):
 def fix_web3_instance(fix_w3):
     def _fix_web3_instance(contract_address, contract_abi):
         client = ContractsClient(conftest.envs[conftest.env]["smart_contracts"])
-        _address = client.getAddresses(contract=contract_address)
+        _address = client.getEthereumAddresses(contract=contract_address)
         _abi = client.getContractABI(contract=contract_abi)
         _address_checksum = Web3.toChecksumAddress(_address)
         instance = fix_w3.eth.contract(_address_checksum, abi=_abi)

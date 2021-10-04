@@ -253,26 +253,6 @@ async def test_spam_unstake_during_epoch(
     assert stake_receipt.status == 1
     # The proposal is rejected because they did not have enough tokens at the start of the epoch
     assert await NewAsset(proposers[1], "n/a", state='Open') is not None
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
     return
 
 
