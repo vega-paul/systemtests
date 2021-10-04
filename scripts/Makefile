@@ -107,8 +107,8 @@ prepare-docker-pull:
 	@echo "Pull docker images: Start"
 	@docker pull docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline:1.16.2
 	@docker pull docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline:latest
-	@docker pull docker.pkg.github.com/vegaprotocol/devops-infra/geth:1.9.25
-	@docker pull docker.pkg.github.com/vegaprotocol/devops-infra/dlv:1.5.0
+	@docker pull docker.pkg.github.com/vegaprotocol/devops-infra/geth:1.10.8
+	@docker pull docker.pkg.github.com/vegaprotocol/devops-infra/dlv:1.6.1
 	@"${DEVOPS_DIR}/scripts/dockerisedvega.sh" pull
 	@docker pull docker.pkg.github.com/vegaprotocol/vega/vega:develop
 	@docker pull docker.pkg.github.com/vegaprotocol/data-node/data-node:develop
@@ -182,7 +182,7 @@ build-test-proto:
 	@docker run --rm -t \
 		-u "${UID}:${GID}" \
 		-e "VEGACORE=/workspace/vega" \
-		-e "PROTOS=/workspace/protos" \
+		-e "VEGAPROTOS=/workspace/protos" \
 		-e "HOME=/tmp" \
 		-v "${SYSTEM_TEST_DIR}:/workspace/system-tests" \
 		-v "${VEGA_CORE_DIR}:/workspace/vega" \
