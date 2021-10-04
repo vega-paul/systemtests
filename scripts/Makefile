@@ -108,6 +108,7 @@ prepare-docker-pull:
 	@docker pull docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline:1.16.2
 	@docker pull docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline:latest
 	@docker pull docker.pkg.github.com/vegaprotocol/devops-infra/geth:1.10.8
+	@docker pull docker.pkg.github.com/vegaprotocol/devops-infra/grpc-plugins:1.41.0
 	@docker pull docker.pkg.github.com/vegaprotocol/devops-infra/dlv:1.6.1
 	@"${DEVOPS_DIR}/scripts/dockerisedvega.sh" pull
 	@docker pull docker.pkg.github.com/vegaprotocol/vega/vega:develop
