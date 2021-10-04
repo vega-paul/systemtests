@@ -1233,6 +1233,7 @@ def EBusGetAllEvents(grpc_stub_trd_data):
                 if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
                     continue
             for event in events.events:
+                LOGGER.debug("Found event %s" % event)
                 if party is not None:
                     if party not in MessageToJson(event, including_default_value_fields=True):
                         continue
@@ -1240,6 +1241,45 @@ def EBusGetAllEvents(grpc_stub_trd_data):
                 eventsList.append(event)
         return eventsList
     return _EBusAllTrades
+
+
+@pytest.fixture(scope="module")
+def EBusGetMatchingEvents(grpc_stub_trd_data):
+    def _EBusGetMatchingEvents(evtstrm=None, object=None, values=None, debug=False):
+        eventsList = []
+        start = time.time()
+        found_event = False
+        while not found_event:
+            elapsed = time.time() - start
+            if elapsed > 60:
+                break
+            LOGGER.debug("%s secs elapsed" % (time.time() - start))
+            try:
+                events = next(evtstrm)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                    continue
+            mismatch = False
+            for event in events.events:
+                mtj = MessageToJson(getattr(event, object), including_default_value_fields=True)
+                LOGGER.info("event.id %s %s" % (event.id, json.dumps(mtj)))
+                jevent = json.loads(mtj)
+
+                # LOGGER.info("Found event %s" % event)
+                if values is not None:
+                    for k, v in values.items():
+                        if debug:
+                            LOGGER.info("%s %s %s" % (k, v, jevent[k]))
+                        if str(jevent[k]) != str(v):
+                            mismatch = True
+                            break
+
+                if not mismatch:
+                    eventsList.append(event)
+                    found_event = True
+                    break
+        return eventsList
+    return _EBusGetMatchingEvents
 
 
 @pytest.fixture(scope="module")

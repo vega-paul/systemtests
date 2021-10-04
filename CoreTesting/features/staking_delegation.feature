@@ -42,30 +42,28 @@ Feature: Smart contract tests
 
     Given mint a random number of tokens and confirm balance
     And Approve and Stake some tokens to staking bridge and confirm staked balance is correct
-    And we get the list of available nodes
-    And we get the stake balances for the target node
+    And we get the list of available nodes and identify one for use
     And we check the epoch length to 5s and sleep 5s
     And we check the core has seen the staking balance
     And we pause for a new epoch
-    And vega event bus stream is open for delegations
-
+    And we get the stake balances for the target node
+    And vega event bus stream is open to listen to delegations
     When we submit a delegation command to a party and node in the network
-
-    And we apply the competitionLevel param to the delegated
-    Then we get the vega delegation_balance event and confirm ok
-    And the delegation rest endpoint holds the correct details including balance
-    And we confirm the stake for the target node contains the correct total stake
-    And we confirm the delegation balance for the party for the given node has updated
-    And we submit a undelegate command to a party and node in the network
+    And we pause for a new epoch
+    And we get the vega delegation_balance event and confirm ok
+    And we confirm the staked balances on the node after delegation
+    And the parties delegation details including balance are correct
+    Then submit a undelegate command to a party and node in the network
+    And we pause for a new epoch
     And we confirm the node staking balance (after the undelegation) for the party has updated
-    And we get the vega undelegation events and confirm ok
+    And we get the post undelegation delegation_balance event and confirm new balance reflected
 
 
 #  Scenario:Rewards withdrawal
 #    Given The staking rewards (vega tokens) are deposited into the reward pool
 #    And A user delegates stake to a validator in the network
 #    And We allow an epoch to pass so that the rewards are distributed to users
-#    When We allow the delay for the distibution of the reward after epoch to pass too
+#    When We allow the delay for the distribution of the reward after epoch to pass too
 #    Then User have now a balance in the reward asset available (can see throiugh the REST endpoint GET /parties/PARTY_ID/accounts on the data node)
 #    And User can withdraw their rewards successfully
 

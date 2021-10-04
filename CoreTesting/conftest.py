@@ -127,8 +127,9 @@ async def setUp(NewAsset,
                 pause_until_new_epoch,
                 getEpochData,
                 ):
+    sh_cache = request.config.cache.get("stakeholder_data", None)
 
-    if not use_cache_toggle:
+    if not use_cache_toggle or sh_cache == None:
         walletsPubKeys = {}
         stake_holders = []
         stake_holder_keys = {}

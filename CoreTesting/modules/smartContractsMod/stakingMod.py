@@ -610,7 +610,7 @@ def get_node_details(grpc_stub_trd_data):
         except Exception as e:
             raise e
         assert response is not None
-        if node:
+        if node is not None:
             node_details = json.loads(MessageToJson(response, including_default_value_fields=True))['nodes'][node]
         else:
             node_details = json.loads(MessageToJson(response, including_default_value_fields=True))['nodes']
