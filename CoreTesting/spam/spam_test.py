@@ -1,6 +1,6 @@
 import time
 from concurrent.futures import ThreadPoolExecutor
-from proto.data_node.api import trading_data as trd
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 import logging
 import asyncio
 from asyncio.locks import Semaphore

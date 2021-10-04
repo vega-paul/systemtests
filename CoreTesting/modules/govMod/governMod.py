@@ -15,9 +15,9 @@ from vegaapiclient.generated.vega import (
     markets as mrkt,
     vega,
     assets,
-    oracles,
 )
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
+import vegaapiclient.generated.vega.oracles.v1 as oracles
 
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.json_format import MessageToDict
