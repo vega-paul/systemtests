@@ -105,14 +105,19 @@ check:
 .PHONY: prepare-docker-pull
 prepare-docker-pull:
 	@echo "Pull docker images: Start"
-	@docker pull docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline:1.16.2
-	@docker pull docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline:latest
-	@docker pull docker.pkg.github.com/vegaprotocol/devops-infra/geth:1.10.8
-	@docker pull docker.pkg.github.com/vegaprotocol/devops-infra/grpc-plugins:1.41.0
-	@docker pull docker.pkg.github.com/vegaprotocol/devops-infra/dlv:1.6.1
+	@for pkg in \
+		docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline:1.16.2 \
+		docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline:latest \
+		docker.pkg.github.com/vegaprotocol/devops-infra/geth:1.10.8 \
+		docker.pkg.github.com/vegaprotocol/devops-infra/grpc-plugins:1.41.0 \
+		docker.pkg.github.com/vegaprotocol/devops-infra/dlv:1.6.1 \
+		docker.pkg.github.com/vegaprotocol/vega/vega:develop \
+		docker.pkg.github.com/vegaprotocol/data-node/data-node:develop ; \
+	do \
+		echo ">> Pulling $$pkg" ; \
+		docker pull "$$pkg" || exit 1 ; \
+	done
 	@"${DEVOPS_DIR}/scripts/dockerisedvega.sh" pull
-	@docker pull docker.pkg.github.com/vegaprotocol/vega/vega:develop
-	@docker pull docker.pkg.github.com/vegaprotocol/data-node/data-node:develop
 	@echo "Pull docker images: End"
 
 
