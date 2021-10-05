@@ -1,5 +1,6 @@
 import time
 import logging
+import pytest
 from pytest_bdd import given, when, then, scenario, scenarios
 from CoreTesting.modules.apiMod.apiMod import *
 
