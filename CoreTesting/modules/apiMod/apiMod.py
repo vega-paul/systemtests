@@ -2,7 +2,7 @@ import pytest
 import grpc
 import json
 from CoreTesting import conftest, exceptionHandler
-from proto.data_node.api import trading_data as trd
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from google.protobuf.json_format import MessageToDict, MessageToJson
 
 

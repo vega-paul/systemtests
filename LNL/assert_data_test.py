@@ -8,7 +8,7 @@ from CoreTesting.modules.govMod.governMod import *
 from CoreTesting.modules.marketTrad.marketsTrading import *
 from CoreTesting.modules.apiMod.apiMod import *
 from definitions import ROOT_DIR
-from proto.data_node.api import trading_data as trd, trading_data_grpc
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from CoreTesting.conftest import grpc_stub_trd_data, data_grpc_channel, grpc_stub_trd, fix_worker_id, fix_w3, \
     getEpochData, pause_until_new_epoch
 from proto.data_node.api import trading_data as trd, trading_data_grpc

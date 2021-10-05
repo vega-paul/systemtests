@@ -14,7 +14,7 @@ from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToDict, MessageToJson
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 from web3 import Web3, exceptions
-from proto.data_node.api import trading_data as trd
+
 
 LOGGER = logging.getLogger(__name__)
 
