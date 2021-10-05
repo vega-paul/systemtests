@@ -5,7 +5,7 @@ from CoreTesting.modules.walletMod import walletsMod as Wallet
 import time
 import math
 import asyncio
-from vegaapiclient.generated.vega.api.v1 import trading as trd
+from vegaapiclient.generated.vega.api.v1 import core as trd
 from concurrent.futures import ThreadPoolExecutor
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 
