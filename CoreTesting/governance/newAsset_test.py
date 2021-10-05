@@ -2,7 +2,7 @@ import pytest
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest
-from proto.data_node.api import trading_data as trd
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 import binascii
 import os
 

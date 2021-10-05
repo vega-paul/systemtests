@@ -4,7 +4,7 @@ import time
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
 from CoreTesting import conftest
-from proto.data_node.api import trading_data as trd
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 import asyncio
 import random
 import string

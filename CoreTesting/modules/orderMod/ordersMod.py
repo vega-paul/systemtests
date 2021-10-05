@@ -9,9 +9,9 @@ from google.protobuf.json_format import MessageToJson
 from google.protobuf.json_format import MessageToDict
 
 from CoreTesting import conftest, exceptionHandler
-from proto.vega import vega_pb2 as vega
-from proto.data_node.api import trading_data as trd
-from proto.vega.commands import commands as cmd
+from vegaapiclient.generated.vega import vega_pb2 as vega
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 
 LOGGER = logging.getLogger(__name__)
 

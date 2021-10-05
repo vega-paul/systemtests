@@ -2,14 +2,14 @@ import time
 import pytest
 from CoreTesting import conftest
 from CoreTesting.modules.smartContractsMod.stakingMod import ContractsClient
-from proto.vega import vega_pb2 as vega
+from vegaapiclient.generated.vega import vega_pb2 as vega
 import json
 import os
 import logging
 
 LOGGER = logging.getLogger(__name__)
 
-from proto.data_node.api import trading_data as trd
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 
 
 @pytest.mark.asyncio

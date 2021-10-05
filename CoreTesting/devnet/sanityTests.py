@@ -1,6 +1,6 @@
 import pytest
 from CoreTesting import conftest
-from proto.data_node.api import trading as trd
+from vegaapiclient.generated.data_node.api.v1 import trading as trd
 from concurrent.futures import ThreadPoolExecutor
 import asyncio
 import time
