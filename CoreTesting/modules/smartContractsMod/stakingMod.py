@@ -84,7 +84,7 @@ def ERC20Deposit(fix_web3_instance, issueToken, approveTransaction, depositAsset
 
         # use token contract to approve the bridge to spend
         approval_receipt = approveTransaction(token_instance, bridge_contract_address, updated_token_balance,
-                                                    test_eth_account)
+                                              test_eth_account)
 
         assert approval_receipt.status == 1
         # use bridge contract instance to deposit tokens
@@ -93,7 +93,7 @@ def ERC20Deposit(fix_web3_instance, issueToken, approveTransaction, depositAsset
                                                          wallet_public_key, test_eth_account)
 
         assert deposit_receipt.status == 1, "unable to get receipt for erc20 token deposit"
-        LOGGER.info("Deposited %s erc20 to pubkey %s" % (updated_token_balance, wallet_public_key) )
+        LOGGER.info("Deposited %s erc20 to pubkey %s" % (updated_token_balance, wallet_public_key))
 
         logs = bridge_instance.events.Asset_Deposited().processReceipt(deposit_receipt)
         logs_args = logs[0].get("args")
@@ -188,13 +188,36 @@ def ERC20Withdrawal(fix_web3_instance,
 
 @pytest.mark.asyncio
 @pytest.fixture(scope="module")
+def balanceOfToken(fix_w3):
+    def _balanceOfToken(
+            token_instance,
+            to_eth_account):
+        balance = token_instance.functions.balanceOf(to_eth_account).call()
+        return balance
+    return _balanceOfToken
+
+
+@pytest.mark.asyncio
+@pytest.fixture(scope="module")
+def transferToken(fix_w3):
+    def _transferToken(
+            token_instance,
+            to_eth_account,
+            tokens):
+        token_instance.functions.transfer(token_instance.address, tokens).transact({'from': to_eth_account})
+
+    return _transferToken
+
+
+@pytest.mark.asyncio
+@pytest.fixture(scope="module")
 def issueToken(fix_w3):
     def _issueToken(tokens,
                     token_instance,
                     to_eth_account,
                     main_eth_account):
 
-        # balance = token_instance.functions.balanceOf(eth_wallet).call()
+        # balance = token_instance.functions.balanceOf(to_eth_account).call()
 
         LOGGER.info("Issuing %s tokens to eth_account %s", tokens, to_eth_account)
         try:
@@ -610,7 +633,7 @@ def get_node_details(grpc_stub_trd_data):
         except Exception as e:
             raise e
         assert response is not None
-        if node:
+        if node is not None:
             node_details = json.loads(MessageToJson(response, including_default_value_fields=True))['nodes'][node]
         else:
             node_details = json.loads(MessageToJson(response, including_default_value_fields=True))['nodes']
@@ -649,8 +672,8 @@ def context():
 
 
 @pytest.fixture(scope='module')
-def random_token_amount():
-    def _random_token_amount(token_instance, fixed=None):
+def random_token_amount(token_instance):
+    def _random_token_amount(fixed=None):
         dps = token_instance.functions.decimals().call()
         if fixed is None:
             tokens = int(str(random.randint(1, 9)) + ("0" * dps))
@@ -761,10 +784,6 @@ def set_stake_holder(wallet_create_auth,
     return _set_stake_holder
 
 
-
-
-
-
 @pytest.fixture(scope='module')
 def fix_contract_info(fix_web3_instance):
     web3_instances = {
@@ -776,4 +795,4 @@ def fix_contract_info(fix_web3_instance):
 
 @pytest.fixture(scope="module")
 def fix_return_erc20_asset_id():
-    return "VEGA","b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b"
+    return "VEGA", "b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b"
