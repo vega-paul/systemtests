@@ -6,11 +6,9 @@ from CoreTesting.modules.apiMod.apiMod import *
 from CoreTesting.modules.walletMod.walletsMod import *
 from CoreTesting.modules.acctsMod.accountsMod import *
 from definitions import ROOT_DIR
-from proto.data_node.api import trading_data as trd, trading_data_grpc
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from CoreTesting.conftest import grpc_stub_trd_data, data_grpc_channel, grpc_stub_trd, fix_worker_id, fix_w3, \
     getEpochData, pause_until_new_epoch, propstate
-from proto.data_node.api import trading_data as trd, trading_data_grpc
-from proto.vega.api import trading as trd_svc, trading_grpc
 import shutil
 
 LOGGER = logging.getLogger(__name__)
@@ -37,7 +35,7 @@ async def test_lnl_create(
         WithdrawAsset,
         ContractEventStreamCheck,
         fix_return_erc20_asset_id,
-        EBusGetAllEvents,
+        EBusGetMatchingEvents,
         get_api_delegations,
         CheckNetworkParam,
         get_api_parties,
@@ -95,22 +93,21 @@ async def test_lnl_create(
 
     responses = loop.run_until_complete(asyncio.gather(*co_routines))
 
-    Evts = EBusGetAllEvents(staking_events)
-    assert Evts != []
-
     for r in responses:
         trader = r[0]
         pubKey = walletsPubKeys[trader]
         amount = r[2]
         LOGGER.info("Finding stake confirmation events for %s" % pubKey)
         finalised_event = {
-            'status': str(events.events.StakeLinking.STATUS_PENDING),
+            'status': 'STATUS_PENDING',
             'party': pubKey,
             'amount': str(amount),
-            'type': str(events.events.StakeLinking.TYPE_LINK)
+            'type': 'TYPE_LINK'
         }
-        found, match_event = ContractEventStreamCheck(Evts, 'stake_linking', finalised_event)
-        assert found, "Cant find finalised event for staking %s %s" % (pubKey, amount)
+        Evts = EBusGetMatchingEvents(staking_events,
+                                     object='stake_linking',
+                                     values=finalised_event)
+        assert Evts != [], "Cant find finalised event for staking %s %s" % (pubKey, amount)
 
     LOGGER.info("Setup stakeholders - end %s secs" % (time.time() - start))
     LOGGER.info("\n" * 3)
@@ -259,23 +256,26 @@ async def test_lnl_create(
                       amount=withdrawal_amt,
                       erc20_address=proposers_eth[wth["proposer"]])
 
-        time.sleep(10)
-
-        Evts = EBusGetAllEvents(ebus_evnts)
-        assert Evts is not [], "No events found - grpc event stream is empty "
-
         # obtain withdrawal Id from event
+        ext_dict = {'erc20':
+                        {'receiverAddress': proposers_eth[wth["proposer"]]}}
         open_event = {
-            'status': str(vega.Withdrawal.STATUS_OPEN),  # STATUS_OPEN
-            'party_id': pytest.walletsPubKeys[proposers[wth["proposer"]]],
+            'status': 'STATUS_OPEN',  # STATUS_OPEN
+            'partyId': pytest.walletsPubKeys[proposers[wth["proposer"]]],
             'asset': ERC20_asset_id,
             'amount': str(withdrawal_amt),
-            'ext': 'erc20 {  receiver_address: "' + proposers_eth[wth["proposer"]] + '"}'
+            'ext': ext_dict
         }
-        found, event = ContractEventStreamCheck(Evts, 'withdrawal', open_event)
-        assert found, "unable to match withdrawal STATUS_OPEN event"
 
-        request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=event.withdrawal.id)
+        Evts = EBusGetMatchingEvents(ebus_evnts,
+                                     object='withdrawal',
+                                     values=open_event)
+
+        assert Evts is not [], "unable to match withdrawal STATUS_OPEN event"
+
+        time.sleep(3)
+
+        request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=Evts[0].withdrawal.id)
         response_ERC20_vega = grpc_stub_trd_data.ERC20WithdrawalApproval(request)
 
         withdrawal_logs = await ERC20Withdrawal(

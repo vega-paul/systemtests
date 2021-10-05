@@ -64,7 +64,7 @@ def test_establish_eth_accounts(fix_all_eth_accounts,
                                 context,
                                 balanceOfToken,
                                 transferToken,
-                                token_instance):
+                                fix_token_instance):
     main_eth_account = fix_all_eth_accounts[0]
     test_eth_account1 = fix_all_eth_accounts[1]
     test_eth_account2 = fix_all_eth_accounts[2]
@@ -72,22 +72,22 @@ def test_establish_eth_accounts(fix_all_eth_accounts,
     context['test_eth_account2'] = test_eth_account2
     context['main_eth_account'] = main_eth_account
 
-    balance = balanceOfToken(token_instance, main_eth_account)
-    transferToken(token_instance, main_eth_account, balance)
-    balance = balanceOfToken(token_instance, test_eth_account1)
-    transferToken(token_instance, test_eth_account1, balance)
-    balance = balanceOfToken(token_instance, test_eth_account2)
-    transferToken(token_instance, test_eth_account2, balance)
+    balance = balanceOfToken(fix_token_instance, main_eth_account)
+    transferToken(fix_token_instance, main_eth_account, balance)
+    balance = balanceOfToken(fix_token_instance, test_eth_account1)
+    transferToken(fix_token_instance, test_eth_account1, balance)
+    balance = balanceOfToken(fix_token_instance, test_eth_account2)
+    transferToken(fix_token_instance, test_eth_account2, balance)
 
-    balance = balanceOfToken(token_instance, fix_all_eth_accounts[9])
-    transferToken(token_instance, fix_all_eth_accounts[9], balance)
+    balance = balanceOfToken(fix_token_instance, fix_all_eth_accounts[9])
+    transferToken(fix_token_instance, fix_all_eth_accounts[9], balance)
     return
 
 
 @given("we deposit the rewards pool to ERC20 bridge")
 async def test_stake_pool(issueToken,
                           random_token_amount,
-                          token_instance,
+                          fix_token_instance,
                           context,
                           getTokenWalletBalance,
                           fix_all_eth_accounts,
@@ -106,7 +106,7 @@ async def test_stake_pool(issueToken,
         wallet_public_key=wallet_public_key,
         test_eth_account=rewards_eth_wallet,
         main_eth_account=context['main_eth_account'],
-        no_of_tokens_to_mint_override=random_token_amount(fixed=tokens)
+        no_of_tokens_to_mint_override=random_token_amount(fix_token_instance, fixed=tokens)
     )
 
     context["rewards_eth_wallet"] = rewards_eth_wallet
@@ -127,32 +127,32 @@ async def test_vega_event_stream_trf(grpc_stub_trd_data, context):
 @given("Stake <stakes_tokens> to staking bridge and confirm staked balance is correct")
 async def test_check_stake_balance_for_trf(approveTransaction,
                                            stakingBridgeBalance,
-                                           token_instance,
-                                           bridge_checksum,
-                                           bridge_instance,
+                                           fix_token_instance,
+                                           fix_bridge_checksum,
+                                           fix_bridge_instance,
                                            the_wallet_public_key,
                                            context,
                                            stakeAssetToStakingBridge,
                                            stakes_tokens,
                                            random_token_amount):
     eth_balance = context["eth_token_balance"]
-    tokens = random_token_amount(fixed=stakes_tokens)
+    tokens = random_token_amount(fix_token_instance, fixed=stakes_tokens)
     test_eth_account1 = context["test_eth_account1"]
     pubkey = context['wallet_public_key']
-    approve_receipt = approveTransaction(token_instance,
-                                         bridge_checksum,
+    approve_receipt = approveTransaction(fix_token_instance,
+                                         fix_bridge_checksum,
                                          tokens,
                                          test_eth_account1)
     assert approve_receipt.status == 1
 
-    stake_receipt = stakeAssetToStakingBridge(bridge_instance,
+    stake_receipt = stakeAssetToStakingBridge(fix_bridge_instance,
                                               tokens,
                                               pubkey,
                                               test_eth_account1)
     assert stake_receipt.status == 1
     context['stake_logs'] = {'stake_receipt': stake_receipt}
 
-    trf_balance = stakingBridgeBalance(bridge_instance, test_eth_account1,
+    trf_balance = stakingBridgeBalance(fix_bridge_instance, test_eth_account1,
                                        vega_pub_key=pubkey)
     context["staked_tokens"] = tokens
     assert trf_balance == tokens, "Staked balance mismatch"
@@ -164,29 +164,29 @@ async def test_check_stake_balance_for_trf(approveTransaction,
 
 
 @given('mint <tokens> and confirm balance')
-async def test_mint_eth_token_if_zero(fix_w3, random_token_amount, token_instance, getTokenWalletBalance,
+async def test_mint_eth_token_if_zero(fix_w3, random_token_amount, fix_token_instance, getTokenWalletBalance,
                                       issueToken, context, tokens):
-    issueToken(random_token_amount(fixed=tokens), token_instance, to_eth_account=context["test_eth_account1"],
+    issueToken(random_token_amount(fix_token_instance, fixed=tokens), fix_token_instance, to_eth_account=context["test_eth_account1"],
                main_eth_account=context["main_eth_account"])
-    bal = getTokenWalletBalance(token_instance, context["test_eth_account1"])
+    bal = getTokenWalletBalance(fix_token_instance, context["test_eth_account1"])
     assert bal > 0
-    context["eth_token_minted"] = random_token_amount(fixed=tokens)
+    context["eth_token_minted"] = random_token_amount(fix_token_instance, fixed=tokens)
     context['eth_token_balance'] = bal
     return
 
 
 @given("we get the eth account balance")
-async def test_get_eth_balance(getTokenWalletBalance, token_instance, context):
-    bal = getTokenWalletBalance(token_instance, context["test_eth_account1"])
+async def test_get_eth_balance(getTokenWalletBalance, fix_token_instance, context):
+    bal = getTokenWalletBalance(fix_token_instance, context["test_eth_account1"])
     assert bal == context["eth_token_balance"]
     return bal
 
 
 @given("we get the current staked balance")
-def test_get_eth_current_staked_balance(stakingBridgeBalance, bridge_instance, the_wallet_public_key, context):
+def test_get_eth_current_staked_balance(stakingBridgeBalance, fix_bridge_instance, the_wallet_public_key, context):
     test_eth_account1 = context["test_eth_account1"]
     pubkey = context['wallet_public_key']
-    balance = stakingBridgeBalance(bridge_instance, test_eth_account1,
+    balance = stakingBridgeBalance(fix_bridge_instance, test_eth_account1,
                                    vega_pub_key=pubkey)
     LOGGER.info("Current staked balance %s %s is %s tokens" % (pubkey, test_eth_account1, balance))
     return balance
@@ -194,11 +194,11 @@ def test_get_eth_current_staked_balance(stakingBridgeBalance, bridge_instance, t
 
 @given("we use the bridge contract to approve the deposit of the new eth token balance")
 async def test_approve(context,
-                       token_instance,
-                       bridge_checksum,
+                       fix_token_instance,
+                       fix_bridge_checksum,
                        approveTransaction):
     approve_amount = context["eth_token_minted"]
-    response = approveTransaction(token_instance, bridge_checksum,
+    response = approveTransaction(fix_token_instance, fix_bridge_checksum,
                                   approve_amount, context["test_eth_account1"])
     assert response.status == 1
     time.sleep(3)
@@ -208,11 +208,11 @@ async def test_approve(context,
 @when("User <stakes_tokens> from the eth token balance to the bridge contract")
 def test_bridge_stake_token(context,
                             stakeAssetToStakingBridge,
-                            bridge_instance,
+                            fix_bridge_instance,
                             stakes_tokens,
                             random_token_amount):
-    tokens = int(random_token_amount(fixed=stakes_tokens))
-    stake_receipt = stakeAssetToStakingBridge(bridge_instance,
+    tokens = int(random_token_amount(fix_token_instance, fixed=stakes_tokens))
+    stake_receipt = stakeAssetToStakingBridge(fix_bridge_instance,
                                               tokens,
                                               context['wallet_public_key'],
                                               context["test_eth_account1"])
@@ -223,30 +223,30 @@ def test_bridge_stake_token(context,
 
 
 @then("confirm the <new_eth_account_bal> and the <staked_balance>")
-def test_confirm_eth_account_balance(bridge_instance,
+def test_confirm_eth_account_balance(fix_bridge_instance,
                                      stakingBridgeBalance,
                                      getTokenWalletBalance,
                                      context,
                                      new_eth_account_bal,
                                      staked_balance,
                                      random_token_amount,
-                                     token_instance
+                                     fix_token_instance
                                      ):
-    new_balance = stakingBridgeBalance(bridge_instance,
+    new_balance = stakingBridgeBalance(fix_bridge_instance,
                                        context['test_eth_account1'],
                                        vega_pub_key=context['wallet_public_key'])
 
-    assert random_token_amount(fixed=staked_balance) == new_balance
-    eth_bal = getTokenWalletBalance(token_instance, context["test_eth_account1"])
-    assert eth_bal == random_token_amount(fixed=new_eth_account_bal)
+    assert random_token_amount(fix_token_instance, fixed=staked_balance) == new_balance
+    eth_bal = getTokenWalletBalance(fix_token_instance, context["test_eth_account1"])
+    assert eth_bal == random_token_amount(fix_token_instance, fixed=new_eth_account_bal)
     return
 
 
 @then("we get the stake deposited event logs and confirm content")
 def test_get_deposited_event_logs(get_contract_deposit_trx_receipt,
-                                  bridge_instance,
+                                  fix_bridge_instance,
                                   context):
-    logs = get_contract_deposit_trx_receipt(bridge_instance, context['stake_logs']['stake_receipt'])
+    logs = get_contract_deposit_trx_receipt(fix_bridge_instance, context['stake_logs']['stake_receipt'])
     logs_args = logs[0].get("args")
     log_dict = dict(logs_args)
     assert log_dict.get("amount") == context["eth_tokens_staked"]
@@ -257,9 +257,9 @@ def test_get_deposited_event_logs(get_contract_deposit_trx_receipt,
 
 @then("we get the stake withdrawal event logs and confirm content")
 def test_get_withdrawal_event_logs(get_contract_withdrawal_trx_receipt,
-                                   bridge_instance,
+                                   fix_bridge_instance,
                                    context):
-    logs = get_contract_withdrawal_trx_receipt(bridge_instance, context['unstake_logs']['stake_receipt'])
+    logs = get_contract_withdrawal_trx_receipt(fix_bridge_instance, context['unstake_logs']['stake_receipt'])
     logs_args = logs[0].get("args")
     log_dict = dict(logs_args)
     assert log_dict.get("amount") == context["unstaked_tokens"]
@@ -358,9 +358,9 @@ def test_check_finalised_unstake_event(EBusGetMatchingEvents,
 
 # @when("confirm the current staked balance after unstaking has been reduced")
 # def test_get_eth_current_staked_balance_after_withdrawal(stakingBridgeBalance,
-#                                                          bridge_instance,
+#                                                          fix_bridge_instance,
 #                                                          context):
-#     balance = stakingBridgeBalance(bridge_instance,
+#     balance = stakingBridgeBalance(fix_bridge_instance,
 #                                    context["test_eth_account1"],
 #                                    vega_pub_key=context["wallet_public_key"])
 #     assert balance == 0, "Staking token balance for public key is not zero"
@@ -373,13 +373,13 @@ def test_withdraw_stake_from_bridge(approveTransaction,
                                     issueToken,
                                     context, grpc_stub_trd_data,
                                     removeStakeFromStakingBridge,
-                                    bridge_instance,
-                                    token_instance,
-                                    bridge_checksum,
+                                    fix_bridge_instance,
+                                    fix_token_instance,
+                                    fix_bridge_checksum,
                                     random_token_amount,
                                     unstake):
-    unstake_tokens = random_token_amount(fixed=unstake)
-    stake_receipt, txn_hash = removeStakeFromStakingBridge(bridge_instance,
+    unstake_tokens = random_token_amount(fix_token_instance, fixed=unstake)
+    stake_receipt, txn_hash = removeStakeFromStakingBridge(fix_bridge_instance,
                                                            unstake_tokens,
                                                            context["wallet_public_key"],
                                                            context["test_eth_account1"])
@@ -391,14 +391,14 @@ def test_withdraw_stake_from_bridge(approveTransaction,
 
 
 @when("we <transfer_stake> to another ethereum account")
-def test_stake_transfer(bridge_instance,
+def test_stake_transfer(fix_bridge_instance,
                         transferStake,
                         context,
                         transfer_stake,
                         random_token_amount):
     staked_tokens = context["staked_tokens"]
-    trf_tokens = random_token_amount(fixed=transfer_stake)
-    stake_receipt, txn_hash = transferStake(bridge_instance,
+    trf_tokens = random_token_amount(fix_token_instance, fixed=transfer_stake)
+    stake_receipt, txn_hash = transferStake(fix_bridge_instance,
                                             trf_tokens,
                                             context["wallet_public_key"],
                                             context["test_eth_account1"],
@@ -417,23 +417,23 @@ def test_wait_for_confirmation(grpc_stub_trd_data):
 
 
 @then("we confirm the <from_balance> and <to_balance> on the eth_accounts")
-def test_check_transfer_balances(bridge_instance,
+def test_check_transfer_balances(fix_bridge_instance,
                                  context,
                                  stakingBridgeBalance,
                                  random_token_amount,
                                  from_balance,
                                  to_balance):
-    from_eth_balance = stakingBridgeBalance(bridge_instance, context["test_eth_account1"],
+    from_eth_balance = stakingBridgeBalance(fix_bridge_instance, context["test_eth_account1"],
                                             vega_pub_key=context["wallet_public_key"])
     LOGGER.info("Balance of 'from' eth_account %s is %s" % (context["test_eth_account1"],
                                                             from_eth_balance))
-    assert from_eth_balance == random_token_amount(fixed=from_balance)
+    assert from_eth_balance == random_token_amount(fix_token_instance, fixed=from_balance)
 
-    to_eth_balance = stakingBridgeBalance(bridge_instance, context["test_eth_account2"],
+    to_eth_balance = stakingBridgeBalance(fix_bridge_instance, context["test_eth_account2"],
                                           vega_pub_key=context["wallet_public_key"])
     LOGGER.info("Balance of 'to' eth_account %s is %s" % (context["test_eth_account2"],
                                                           to_eth_balance))
-    assert to_eth_balance == random_token_amount(fixed=to_balance)
+    assert to_eth_balance == random_token_amount(fix_token_instance, fixed=to_balance)
     return from_balance, to_balance
 
 
@@ -495,7 +495,7 @@ def test_check_staking_balance_on_core(get_parties_stake, context):
 @when("we submit a delegation command to a party and node in the network for <delegated_tokens>")
 def test_submit_delegation_command(Delegate_Submission, context, staked_amount, delegated_tokens, random_token_amount):
     node_details = context['nodes']
-    context["delegated_tokens"] = random_token_amount(fixed=delegated_tokens)
+    context["delegated_tokens"] = random_token_amount(fix_token_instance, fixed=delegated_tokens)
     resp = Delegate_Submission(node_details.get('id'), context['trader'], str(context["delegated_tokens"]).encode('utf-8'))
     if "errors" in resp:
         return False
@@ -630,13 +630,13 @@ def test_undelegate_stake_confirm(context, get_node_details):
 @given("we unstake the staked balance to begin the tests")
 def test_unstake_all_tokens(test_get_eth_current_staked_balance,
                             removeStakeFromStakingBridge,
-                            bridge_instance,
+                            fix_bridge_instance,
                             context):
     if test_get_eth_current_staked_balance != 0:
         test_eth_account1 = context["test_eth_account1"]
         pubkey = context['wallet_public_key']
         unstake_bal = test_get_eth_current_staked_balance
-        stake_receipt, txn_hash = removeStakeFromStakingBridge(bridge_instance,
+        stake_receipt, txn_hash = removeStakeFromStakingBridge(fix_bridge_instance,
                                                                unstake_bal,
                                                                pubkey,
                                                                test_eth_account1)
