@@ -5,6 +5,8 @@ FROM python:3.8 AS pybuilder
 # # #
 
 FROM ubuntu:20.04
+# Set permissions 1777 on /tmp (which appear as 0755 on AWS VMs otherwise)
+RUN chmod 1777 /tmp
 RUN apt update && DEBIAN_FRONTEND=noninteractive apt install -y --no-install-recommends \
 		ca-certificates \
 		curl \
