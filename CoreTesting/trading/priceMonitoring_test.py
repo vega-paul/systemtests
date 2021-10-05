@@ -40,7 +40,7 @@ def event_loop():
 @pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def setup_BuiltIn_Asset_AuctionMarkets(
-    rp_logger,
+
     NewMarket,
     CheckMrktDataStream,
     DepositAsset,

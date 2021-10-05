@@ -69,7 +69,7 @@ def party_positions_sub(pubKey, grpc_stub_trd_data):
 @pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def setup_AccountsMarketAsset(
-    rp_logger,
+
     grpc_stub_trd_data,
     Limit_Order_Submit,
     wallet_create_auth,
@@ -179,7 +179,7 @@ async def setup_AccountsMarketAsset(
 @pytest.mark.asyncio
 async def test_CheckFeesAggressiveSell(
     grpc_stub_trd_data,
-    rp_logger,
+
     GetMarketAcctBal,
     CheckOrderOnStream,
     Limit_Order_Submit,
@@ -207,7 +207,7 @@ async def test_CheckFeesAggressiveSell(
     smkrFee = float(pytest.Mfee * 110000 * 6)
     sinfraFee = float(pytest.Ifee * 110000 * 6)
     sliqFee = float(pytest.Lfee * 110000 * 6)
-    rp_logger.info("Step0. Calculate expected fees for the market/order")
+    LOGGER.info("Step0. Calculate expected fees for the market/order")
     evtBusTypeList = [
         conftest.busEventTypeDict.get("Txfer")["Val"],
         conftest.busEventTypeDict.get("Trade")["Val"],
@@ -253,7 +253,7 @@ async def test_CheckFeesAggressiveSell(
         allEvents, fromAcct=pytest.walletsPubKeys[traders[1]]
     )
     assert (conftest.txferTypeDict.get("PayMakerFee")["Name"], smkrFee) in txfrList
-    rp_logger.info("Step5. Check MakerFee amt received into " "account via stream")
+    LOGGER.info("Step5. Check MakerFee amt received into " "account via stream")
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
         fromAcct=pytest.walletsPubKeys[traders[0]],
@@ -300,7 +300,7 @@ async def test_CheckFeesAggressiveBuy(
     grpc_stub_trd_data,
     FindTradeInEventBus,
     CheckOrderOnStream,
-    rp_logger,
+
     Limit_Order_Submit,
     EndLiqMonAuct,
     CheckBalTransfers,
@@ -365,7 +365,7 @@ async def test_CheckFeesAggressiveBuy(
         allEvents, fromAcct=pytest.walletsPubKeys[traders[0]]
     )
     assert (conftest.txferTypeDict.get("PayMakerFee")["Name"], bmkrFee) in txfrList
-    rp_logger.info("Step5. Check MakerFee amt received into " "account via stream")
+    LOGGER.info("Step5. Check MakerFee amt received into " "account via stream")
     txfrList = GetTxfrBalListFromEBus(
         allEvents, toAcct=pytest.walletsPubKeys[traders[1]]
     )

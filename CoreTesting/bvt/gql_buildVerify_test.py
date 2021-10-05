@@ -12,7 +12,7 @@ for n in range(2):
 @pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def setup_AccountsMarketAsset(
-    rp_logger,
+
     grpc_stub_trd_data,
     Limit_Order_Submit,
     wallet_create_auth,

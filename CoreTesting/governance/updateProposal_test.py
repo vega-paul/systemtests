@@ -101,7 +101,7 @@ async def create_Test_Proposals(
 
 @pytest.mark.asyncio
 async def test_UpdateNetParam_InfraFee(
-        rp_logger,
+
         CheckNetworkParam,
         UpdateNetworkParam,
         Limit_Order_Submit,
@@ -123,7 +123,7 @@ async def test_UpdateNetParam_InfraFee(
         keyChange="market.fee.factors.infrastructureFee",
         valChange="0.001",
     )
-    rp_logger.info("Step1. Submit proposal for the " "update of the Network Parameter")
+    LOGGER.info("Step1. Submit proposal for the " "update of the Network Parameter")
     await UpdateNetworkParam(
         proposer=pytest.stake_holders[0],
         voter=pytest.stake_holders[1],
@@ -143,7 +143,7 @@ async def test_UpdateNetParam_InfraFee(
         valChange="1h",
     )
     time.sleep(3)
-    rp_logger.info("Step2. Check that network param has been updated")
+    LOGGER.info("Step2. Check that network param has been updated")
     CheckNetworkParam("market.fee.factors.infrastructureFee", "0.0011")
     (pytest.Mfee, pytest.Lfee, pytest.Ifee) = GetFeeFactorForMarket(
         pytest.MrktID_Enacted
@@ -246,13 +246,13 @@ async def test_UpdateNetParam_InfraFee(
 
 @pytest.mark.asyncio
 async def test_UpdateNetParam_ScalingFactor(
-        rp_logger, CheckNetworkParam, UpdateNetworkParam
+        CheckNetworkParam, UpdateNetworkParam
 ):
     """
     Update of the Network Parameter ScalingFactors.
     Update is voted with a single Yes vote and Enacted.
     """
-    rp_logger.info("Step1. Submit proposal for the " "update of the Network Parameter")
+    LOGGER.info("Step1. Submit proposal for the " "update of the Network Parameter")
     await UpdateNetworkParam(
         proposer=pytest.stake_holders[0],
         voter=pytest.stake_holders[1],
@@ -261,7 +261,7 @@ async def test_UpdateNetParam_ScalingFactor(
                   '"collateral_release": 2}',
     )
     time.sleep(3)
-    rp_logger.info("Step2. Check that network param has been updated")
+    LOGGER.info("Step2. Check that network param has been updated")
     CheckNetworkParam(
         "market.margin.scalingFactors",
         '{"search_level": 1.5, "initial_margin": 1.7, ' '"collateral_release": 2}',
@@ -281,9 +281,9 @@ async def test_UpdateNetParam_ScalingFactor(
 
 @pytest.mark.asyncio
 async def test_UpdateNetParam_TimeBasedParam(
-        rp_logger, CheckNetworkParam, UpdateNetworkParam
+        CheckNetworkParam, UpdateNetworkParam
 ):
-    rp_logger.info("Step1. Submit proposal for the " "update of the Network Parameter")
+    LOGGER.info("Step1. Submit proposal for the " "update of the Network Parameter")
     await UpdateNetworkParam(
         proposer=pytest.stake_holders[0],
         voter=pytest.stake_holders[1],
@@ -291,7 +291,7 @@ async def test_UpdateNetParam_TimeBasedParam(
         valChange="100s",
     )
     time.sleep(3)
-    rp_logger.info("Step2. Check that network param has been updated")
+    LOGGER.info("Step2. Check that network param has been updated")
     CheckNetworkParam("governance.proposal.updateMarket.maxEnact", "100s")
     await UpdateNetworkParam(
         proposer=pytest.stake_holders[0],
@@ -303,8 +303,8 @@ async def test_UpdateNetParam_TimeBasedParam(
 
 
 @pytest.mark.asyncio
-async def test_UpdateNetParam_NoVote(rp_logger, CheckNetworkParam, UpdateNetworkParam):
-    rp_logger.info("Step1. Submit proposal for the " "update of the Network Parameter")
+async def test_UpdateNetParam_NoVote(CheckNetworkParam, UpdateNetworkParam):
+    LOGGER.info("Step1. Submit proposal for the " "update of the Network Parameter")
     await UpdateNetworkParam(
         proposer=pytest.stake_holders[0],
         voter=pytest.stake_holders[1],
@@ -314,19 +314,19 @@ async def test_UpdateNetParam_NoVote(rp_logger, CheckNetworkParam, UpdateNetwork
         valChange="100s",
     )
     time.sleep(3)
-    rp_logger.info("Step2. Check that network param has not been updated")
+    LOGGER.info("Step2. Check that network param has not been updated")
     CheckNetworkParam("governance.proposal.updateMarket.maxEnact", "8760h0m0s")
 
 
 @pytest.mark.asyncio
 async def test_UpdateNetParam_2Simultaneous(
-        rp_logger, CheckNetworkParam, UpdateNetworkParam, SubmitVoteForProposal
+        CheckNetworkParam, UpdateNetworkParam, SubmitVoteForProposal
 ):
     """
     Opens multiple proposals to update the same network param.
     Both proposals have been voted with the Yes vote.
     """
-    rp_logger.info("Step1. Submit proposal for the " "update of the Network Parameter")
+    LOGGER.info("Step1. Submit proposal for the " "update of the Network Parameter")
     prop_id = await UpdateNetworkParam(
         proposer=pytest.stake_holders[0],
         voter=pytest.stake_holders[1],
@@ -348,7 +348,7 @@ async def test_UpdateNetParam_2Simultaneous(
         None, trader=pytest.stake_holders[1], propID=p_id, voteYN="Y"
     )
     time.sleep(15)
-    rp_logger.info("Step2. Check that network param has not been updated")
+    LOGGER.info("Step2. Check that network param has not been updated")
     CheckNetworkParam("governance.proposal.updateNetParam.requiredMajority", "0.66")
 
 

@@ -35,7 +35,7 @@ def event_loop():
 @pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def createWallets_topUpAccounts(
-    rp_logger,
+
     grpc_stub_trd_data,
     grpc_stub_trd,
     NewMarket_Proposal_Chain_Submission,
@@ -5084,7 +5084,7 @@ def test_Amend_RetryMarginCheckFail(
 )
 @pytest.mark.asyncio
 async def test_AmendPartiallyFilledPeggedOrder(
-    rp_logger,
+
     grpc_stub_trd_data,
     CheckOrderOnStream,
     Limit_Order_Submit,
@@ -5151,7 +5151,7 @@ async def test_AmendPartiallyFilledPeggedOrder(
         pegOrdOff=order_param[5],
     )
 
-    rp_logger.info("Step1. Submit Limit order that PartiallyFills with Pegged")
+    LOGGER.info("Step1. Submit Limit order that PartiallyFills with Pegged")
     expireAt = None
     if order_param[4] == "GTT":
         expireAt = 60
@@ -5240,7 +5240,7 @@ async def test_AmendPartiallyFilledPeggedOrder(
 )
 @pytest.mark.asyncio
 async def test_AmendPartFilledRefOffsetPeggedOrder(
-    rp_logger,
+
     grpc_stub_trd_data,
     CheckOrderOnStream,
     Limit_Order_Submit,
@@ -5308,7 +5308,7 @@ async def test_AmendPartFilledRefOffsetPeggedOrder(
         pegOrdOff=order_param[5],
     )
 
-    rp_logger.info("Step1. Submit Limit order that PartiallyFills with Pegged")
+    LOGGER.info("Step1. Submit Limit order that PartiallyFills with Pegged")
     expireAt = None
     if order_param[4] == "GTT":
         expireAt = 60

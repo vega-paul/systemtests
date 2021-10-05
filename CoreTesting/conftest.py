@@ -31,7 +31,9 @@ from vegaapiclient.generated.vega.api.v1 import core as trd_svc, core_grpc as tr
 LOGGER = logging.getLogger(__name__)
 
 
-use_cache_toggle = os.getenv("use_cache", None)
+
+
+use_cache_toggle = os.getenv("use_cache", None) == 'True'
 
 
 
@@ -68,7 +70,8 @@ pytest_plugins = (
     "CoreTesting.modules.acctsMod.accountsMod",
     "CoreTesting.modules.assetsMod.astsMod",
     "CoreTesting.modules.gQLRestMod.gqlRestFixtures",
-    "CoreTesting.modules.smartContractsMod.stakingMod"
+    "CoreTesting.modules.smartContractsMod.stakingMod",
+    "CoreTesting.modules.apiMod.apiMod",
 )
 
 _executor = ThreadPoolExecutor(20)
@@ -121,11 +124,12 @@ async def setUp(NewAsset,
                 EndOpenAuction,
                 EndAuction,
                 request,
-                GetMarketData):
+                GetMarketData,
+                pause_until_new_epoch,
+                getEpochData,
+                ):
 
-    sh_cache = request.config.cache.get("stakeholder_data", None)
-
-    if sh_cache is None or not use_cache_toggle:
+    if not use_cache_toggle:
         walletsPubKeys = {}
         stake_holders = []
         stake_holder_keys = {}
@@ -156,7 +160,7 @@ async def setUp(NewAsset,
             issueToken(tokens_to_mint, web3_instances['token'][0], test_eth_account, main_eth_account)
 
             LOGGER.info('%s Approve transfer of VEGA to staking bridge' % tr)
-            receipt = await approveTransaction(web3_instances['token'][0],
+            receipt = approveTransaction(web3_instances['token'][0],
                                                web3_instances['bridge'][1],
                                                tokens_to_mint, test_eth_account)
             assert receipt.status == 1
@@ -191,7 +195,12 @@ async def setUp(NewAsset,
 
         request.config.cache.set("stakeholder_data", [stake_holders, stake_holder_keys])
 
+        LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
+        pause_until_new_epoch()
+        LOGGER.info("New EPOCH seq %s" % getEpochData().epoch.seq)
+
     else:
+        sh_cache = request.config.cache.get("stakeholder_data", None)
         walletsPubKeys = {}
         LOGGER.info("Found cached stakeholders")
         stake_holders = sh_cache[0]
@@ -286,7 +295,6 @@ async def setUp(NewAsset,
             count += 1
 
         LOGGER.info('Check Market has been created and is continuous')
-        CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
 
     else:
         LOGGER.info("Loading Traders ,Wallet Keys, Asset and Markets from cache")
@@ -1188,28 +1196,6 @@ oracleSpecStatus = {
 
 
 @pytest.fixture(scope="session")
-def rp_logger(request):
-    logger = logging.getLogger(__name__)
-    logger.setLevel(logging.DEBUG)
-    # Create handler for Report Portal if the service has been
-    # configured and started.
-    if hasattr(request.node.config, "py_test_service"):
-        # Import Report Portal logger and handler to the test module.
-        logging.setLoggerClass(RPLogger)
-
-        rp_handler = RPLogHandler(request.node.config.py_test_service)
-        # Add additional handlers if it is necessary
-        console_handler = logging.StreamHandler(sys.stdout)
-        console_handler.setLevel(logging.INFO)
-        logger.addHandler(console_handler)
-    else:
-        rp_handler = logging.StreamHandler(sys.stdout)
-    # Set INFO level for Report Portal handler.
-    rp_handler.setLevel(logging.INFO)
-    return logger
-
-
-@pytest.fixture(scope="session")
 def core_grpc_channel():
     channel = grpc.insecure_channel(envs[env]["core_grpc_node"])
     try:
@@ -1342,7 +1328,7 @@ def mdepth_sub(marketId, grpc_stub_trd_data):
 
 @pytest.mark.asyncio
 async def events_bus_sub(
-        grpc_stub_trd_data, evts, marketId=None, trader=None, bsize=0, tmout=40
+        grpc_stub_trd_data, evts, marketId=None, trader=None, bsize=0, tmout=40, pubkey=None
 ):
 
 
@@ -1370,6 +1356,10 @@ async def events_bus_sub(
         req = trd.ObserveEventBusRequest(
             type=evts, party_id=walletsPubKeys[trader], batch_size=bsize
         )
+    elif pubkey is not None:
+        req = trd.ObserveEventBusRequest(
+            type=evts, party_id=pubkey, batch_size=bsize
+        )
     else:
         req = trd.ObserveEventBusRequest(type=evts, batch_size=bsize)
     send_queue.put(req,block=False)
@@ -1380,14 +1370,7 @@ async def events_bus_sub(
 
 
 
-@pytest.fixture(scope='module')
-def send_message(grpc_stub_trd_data):
-    def _send_message():
-        responses = grpc_stub_trd_data.ObserveEventBus(MySmarterRequestIterator)
-        for response in responses:
-            print("Hello from the server received your %s" % response.message)
 
-    return _send_message
 
 
 def transfers_subscribe_req(grpc_stub_trd_data):
@@ -1496,15 +1479,17 @@ def pytest_bdd_after_scenario(request, feature, scenario):
 def pytest_bdd_step_error(request, feature, scenario, step, step_func, step_func_args, exception):
     report = request.node.__scenario_report__.current_step_report
     line = 'Step: {step.name} FAILED'.format(step=report.step)
-    write_line("?" * 120)
+    write_line("Err/" * 120)
     write_line(line)
-    write_line("?" * 120)
+    write_line("Err/" * 120)
 
 
 def pytest_bdd_before_step(request, feature, scenario, step, step_func):
     report = request.node.__scenario_report__.current_step_report
     line = 'Step: {step.name}'.format(step=report.step)
-
+    write_line("-" * 120)
+    write_line(line)
+    write_line("-" * 120)
 
 def pytest_bdd_after_step(request, feature, scenario, step, step_func, step_func_args):
     report = request.node.__scenario_report__.current_step_report
@@ -1526,3 +1511,44 @@ def fix_w3():
 @pytest.fixture(scope='module')
 def event_listener(grpc_stub_trd_data):
     return
+
+
+@pytest.fixture(scope="module")
+def pause_until_new_epoch(grpc_stub_trd_data):
+        def _pause_until_new_epoch():
+            c = 1
+            while True or c < 20:
+                try:
+                    epochresponse = grpc_stub_trd_data.GetEpoch(Empty())
+                    epoch_expirytime = int(str(epochresponse.epoch.timestamps.expiry_time)[:-9])
+                except Exception as err:
+                    c += 1
+                    continue
+
+                time_to_sleep = (epoch_expirytime + 10) - time.time()
+                LOGGER.info("Pausing until new epoch in %s secs" % time_to_sleep)
+                if time_to_sleep > 0:
+                    time.sleep(time_to_sleep)
+                LOGGER.info("We are now in a new epoch")
+                return
+        return _pause_until_new_epoch
+
+
+@pytest.fixture(scope='module')
+def getEpochData(grpc_stub_trd_data):
+    def _getEpochData():
+        response = grpc_stub_trd_data.GetEpoch(Empty())
+        return response
+    return _getEpochData
+
+
+@pytest.fixture(scope='session')
+def propstate():
+    def _propstate(in_state):
+        if type(in_state) == int:
+            return gov._PROPOSAL_STATE.values_by_number[in_state].name
+        else:
+            return proposalStateDict[in_state].get("Name")
+    return _propstate
+
+

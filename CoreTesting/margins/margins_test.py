@@ -38,7 +38,7 @@ global mdstream
 @pytest.mark.asyncio
 @pytest.fixture(scope="module", autouse=True)
 async def createWallets_topUpAccounts(
-    rp_logger,
+
     grpc_stub_trd,
     wallet_create_auth,
     Limit_Order_Submit,
@@ -1663,21 +1663,21 @@ async def test_ActivePeggedMargin(
 
 
 # @pytest.mark.marg
-# def test_PartiallyFilledGFNMargin(rp_logger, CheckOrderOnStream,
+# def test_PartiallyFilledGFNMargin(CheckOrderOnStream,
 #                                  Limit_Order_Submit,
 #                                  AssertMarkPrice, GetMarkPrice):
 #     """
 #     User submits a GFN order.
 #     Order is PartiallyFilled with another order.
 #     """
-#     rp_logger.info("Step1. Submit Limit Order of type GFN")
+#     LOGGER.info("Step1. Submit Limit Order of type GFN")
 #     Limit_Order_Submit(market=pytest.MrktID_Enacted,
 #                        size=1,
 #                        price=215000,
 #                        side='Buy',
 #                        trader=traders[3],
 #                        tforce='GFN')
-#     rp_logger.info("Step2. Check order received on stream")
+#     LOGGER.info("Step2. Check order received on stream")
 #     # assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
 #     #                           trader=traders[1],
 #     #                           size=5,

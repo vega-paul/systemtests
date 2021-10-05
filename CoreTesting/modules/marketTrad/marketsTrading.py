@@ -6,9 +6,12 @@ from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
 from CoreTesting import conftest, exceptionHandler
 import time
+import logging
 from vegaapiclient.generated.vega import events, vega_pb2
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 
+
+LOGGER = logging.getLogger(__name__)
 
 @pytest.fixture(scope="module")
 def CheckSubMarginLevels():
@@ -644,6 +647,11 @@ def GetOrdersByMarket(grpc_stub_trd_data):
     return _GetOrdersByMarket
 
 
+
+
+
+
+
 @pytest.fixture(scope="module")
 def CheckMarketData(grpc_stub_trd_data):
     def _CheckMarketData(
@@ -1211,18 +1219,27 @@ def EBusTrades(grpc_stub_trd_data, TradeStreamCheck):
 
 @pytest.fixture(scope="module")
 def EBusGetAllEvents(grpc_stub_trd_data):
-    def _EBusAllTrades(evtstrm=None):
+    def _EBusAllTrades(evtstrm=None, party=None):
         eventsList = []
-        try:
-            for evts in evtstrm:
-                subEvents = evts.events
-                for event in subEvents:
-                    eventsList.append(event)
-        except grpc.RpcError as e:
-            if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-                return eventsList
+        start = time.time()
+        while True:
+            time.sleep(1)
+            elapsed = time.time() - start
+            if elapsed > conftest.max_wait:
+                break
+            LOGGER.info("%s secs elapsed" % (time.time() - start))
+            try:
+                events = next(evtstrm)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                    continue
+            for event in events.events:
+                if party is not None:
+                    if party not in MessageToJson(event, including_default_value_fields=True):
+                        continue
+                LOGGER.debug(event)
+                eventsList.append(event)
         return eventsList
-
     return _EBusAllTrades
 
 
@@ -1362,3 +1379,4 @@ def GetLPResponseData():
         }
 
     return _GetLPResponseData
+

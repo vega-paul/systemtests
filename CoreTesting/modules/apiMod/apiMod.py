@@ -1,0 +1,127 @@
+import pytest
+import grpc
+import json
+from CoreTesting import conftest, exceptionHandler
+from proto.data_node.api import trading_data as trd
+from google.protobuf.json_format import MessageToDict, MessageToJson
+
+
+@pytest.fixture(scope='module')
+def get_api_delegations(grpc_stub_trd_data):
+    def _get_delegations(partyId=None):
+        try:
+            if partyId is not None:
+                request = trd.DelegationsRequest(party=partyId)
+            else:
+                request = trd.DelegationsRequest()
+            response = grpc_stub_trd_data.Delegations(request)
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
+        assert response is not None
+        delegations = json.loads(MessageToJson(response, including_default_value_fields=True))
+        return delegations
+
+    return _get_delegations
+
+
+@pytest.fixture(scope='module')
+def get_parties_stake(grpc_stub_trd_data):
+    def _get_parties_stake(partyId=None):
+        try:
+            if partyId is not None:
+                request = trd.PartyStakeRequest(party=partyId)
+            else:
+                request = trd.PartyStakeRequest()
+            response = grpc_stub_trd_data.PartyStake(request)
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
+        assert response is not None
+        parties_stake = json.loads(MessageToJson(response, including_default_value_fields=True))
+        return parties_stake
+    return _get_parties_stake
+
+
+@pytest.fixture(scope='module')
+def get_api_parties(grpc_stub_trd_data):
+    def _get_api_parties():
+        try:
+            request = trd.PartiesRequest()
+            response = grpc_stub_trd_data.Parties(request)
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
+        assert response is not None
+        parties = json.loads(MessageToJson(response, including_default_value_fields=True))
+        return parties
+    return _get_api_parties
+
+@pytest.fixture(scope='module')
+def get_parties_stake_linkings(grpc_stub_trd_data):
+    def _get_parties_stake_linkings(partyId=None):
+        try:
+            if partyId is not None:
+                request = trd.PartyStakeRequest(party=partyId)
+            else:
+                request = trd.PartyStakeRequest()
+            response = grpc_stub_trd_data.PartyStake(request)
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
+            raise e
+        assert response is not None
+        return json.loads(MessageToJson(response, including_default_value_fields=True))
+    return _get_parties_stake_linkings
+
+
+@pytest.fixture(scope='module')
+def get_api_rewards(grpc_stub_trd_data):
+    def _get_api_rewards(partyId=None):
+        try:
+            request = trd.GetRewardDetailsRequest(party_id=partyId)
+            response = grpc_stub_trd_data.GetRewardDetails(request)
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                return {}
+        except Exception as e:
+            raise e
+        assert response is not None
+        return json.loads(MessageToJson(response, including_default_value_fields=True))
+    return _get_api_rewards
+
+
+@pytest.fixture(scope='module')
+def get_api_accounts(grpc_stub_trd_data):
+    def _get_api_accounts(partyId):
+        try:
+            request = trd.PartyAccountsRequest(party_id=partyId)
+            response = grpc_stub_trd_data.PartyAccounts(request)
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                return {}
+        except Exception as e:
+            raise e
+        assert response is not None
+        return json.loads(MessageToJson(response, including_default_value_fields=True))
+    return _get_api_accounts
+

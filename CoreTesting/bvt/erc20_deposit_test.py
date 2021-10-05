@@ -22,7 +22,8 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
                                                  WithdrawAsset,
                                                  ERC20Withdrawal,
                                                  fix_w3,
-                                                 fix_worker_id):
+                                                 fix_worker_id,
+                                                 fix_return_erc20_asset_id):
     """
     ERC20 Deposit - mints ERC20 token if needed and deposits using bridge contact
     to a vega wallet
@@ -31,7 +32,6 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
     main_eth_account = fix_w3.eth.get_accounts()[0]
     from_eth_account = fix_w3.eth.get_accounts()[1]
     to_eth_account = fix_w3.eth.get_accounts()[2]
-
 
     # create vega pubkey to deposit to
     r_user = conftest.stringRand(10)
@@ -89,8 +89,7 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
 
     # add a balance to vega wallet / confirm
 
-    ERC20_asset_id = "b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b"
-    ERC20_asset = 'VEGA'
+    ERC20_asset, ERC20_asset_id = fix_return_erc20_asset_id
 
     evtBusTypeList = [conftest.busEventTypeDict.get("Withdrawal")["Val"]]
     ebus_evnts = await conftest.events_bus_sub(
@@ -160,3 +159,11 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
 
 # chk event for above STATUS_FINALISED
 # chk ethereum wallet for balance
+
+
+@pytest.fixture(scope="module")
+def process_erc20_withdrawal():
+
+
+
+    return

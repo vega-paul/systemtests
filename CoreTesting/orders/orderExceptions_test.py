@@ -29,7 +29,7 @@ for n in range(4):
 @pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def createWallets_topUpAccounts(
-    rp_logger,
+
     grpc_stub_trd_data,
     NewAsset,
     NewMarket,
@@ -1439,13 +1439,13 @@ def test_SubmitMarketInsuffAssets(
 
 
 def test_PartiallyFilledGFNOrder(
-    rp_logger, CheckOrderOnStream, Limit_Order_Submit, AssertMarkPrice, GetMarkPrice
+    CheckOrderOnStream, Limit_Order_Submit, AssertMarkPrice, GetMarkPrice
 ):
     """
     User submits a GFN order.
     Order is PartiallyFilled with another order.
     """
-    rp_logger.info("Step1. Submit Limit Order of type GFN")
+    LOGGER.info("Step1. Submit Limit Order of type GFN")
     Limit_Order_Submit(
         market=pytest.MrktID_Enacted,
         size=5,
@@ -1454,7 +1454,7 @@ def test_PartiallyFilledGFNOrder(
         trader=traders[1],
         tforce="GFN",
     )
-    rp_logger.info("Step2. Check order received on stream")
+    LOGGER.info("Step2. Check order received on stream")
     # assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
     #                           trader=traders[1],
     #                           size=5,
@@ -1473,7 +1473,7 @@ def test_PartiallyFilledGFNOrder(
         tforce="GFN",
     )
     time.sleep(5)
-    rp_logger.info("Step3. Check order received on stream")
+    LOGGER.info("Step3. Check order received on stream")
     # assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
     #                           trader=traders[1],
     #                           size=25,

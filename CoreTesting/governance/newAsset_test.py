@@ -62,7 +62,7 @@ def event_loop():
 @pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
 async def setup_BuiltIn_Asset_Market_Proposal(
-    rp_logger,
+
     grpc_stub_trd_data,
     DepositAsset,
     NewAsset,
@@ -176,14 +176,14 @@ def test_NewAssetProposalNoGovTokens(
     NoProposalByRef(ref)
 
 
-def test_Deposit_BuiltIn_Asset(rp_logger, wallet_create_auth, DepositAsset):
+def test_Deposit_BuiltIn_Asset(wallet_create_auth, DepositAsset):
     """
     Deposit funds of the newly created (Enacted) Asset
     """
     ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
-    rp_logger.info("Step1. Deposit 200 for the Enacted Asset - GTK")
+    LOGGER.info("Step1. Deposit 200 for the Enacted Asset - GTK")
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=200
     )

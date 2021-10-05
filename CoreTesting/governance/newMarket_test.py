@@ -283,7 +283,6 @@ async def create_Test_Proposals(
 
 @pytest.mark.asyncio
 async def test_Vote_N_Decline(
-        rp_logger,
         grpc_stub_trd_data,
         NewMarket_Proposal_Chain_Submission,
         SubmitVoteForProposal,
@@ -301,7 +300,7 @@ async def test_Vote_N_Decline(
         conftest.busEventTypeDict.get("Vote")["Val"],
     ]
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
-    rp_logger.info("Step1. Submit new Market proposal")
+    LOGGER.info("Step1. Submit new Market proposal")
     NewMarket_Proposal_Chain_Submission(
         trader=pytest.stake_holders[0],
         ref=ref,
@@ -327,14 +326,14 @@ async def test_Vote_N_Decline(
         lp_buys=liqProvDict.get("bshape"),
     )
     # time.sleep(3)
-    rp_logger.info("Step2. Check proposal state changed" "to Open")
+    LOGGER.info("Step2. Check proposal state changed" "to Open")
     prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
-    rp_logger.info("Step3. Succesfully Vote N for the" "proposal")
+    LOGGER.info("Step3. Succesfully Vote N for the" "proposal")
     assert SubmitVoteForProposal(
         None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="N"
     )
     assert FindProposalVoteOnStream(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="N")
-    rp_logger.info("Step3. Check that proposal is" "in state Declined")
+    LOGGER.info("Step3. Check that proposal is" "in state Declined")
     assert (
             await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Declined") is not None
     )
@@ -411,7 +410,7 @@ async def test_Vote_N_Decline(
 #         conftest.busEventTypeDict.get("Vote")["Val"],
 #     ]
 #     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
-#     rp_logger.info("Step1. Submit new Market proposal")
+#     LOGGER.info("Step1. Submit new Market proposal")
 #     NewMarket_Proposal_Chain_Submission(
 #         trader=pytest.stake_holders[0],
 #         ref=ref,
@@ -437,15 +436,15 @@ async def test_Vote_N_Decline(
 #         lp_buys=liqProvDict.get("bshape"),
 #     )
 #     # time.sleep(3)
-#     rp_logger.info("Step2. Check proposal state changed" "to Open")
+#     LOGGER.info("Step2. Check proposal state changed" "to Open")
 #     prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
 #     print(prop_id)
-#     rp_logger.info("Step3. Succesfully Vote Y for the" "proposal")
+#     LOGGER.info("Step3. Succesfully Vote Y for the" "proposal")
 #     assert SubmitVoteForProposal(
 #         None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
 #     )
 #     assert FindProposalVoteOnStream(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y")
-#     rp_logger.info("Step3. Check that proposal is" "in state Passed")
+#     LOGGER.info("Step3. Check that proposal is" "in state Passed")
 #     assert (
 #             GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Passed") is not None
 #     )
@@ -1591,7 +1590,7 @@ async def test_InvalidAuctionDuration(Exception_NewMarket_Proposal):
         ref=conftest.stringRand(15),
         tickSize=1,
         closeTimeOffSec=500000,
-        enactTimeOffSec=1860000,
+        enactTimeOffSec=14515201,
         validTimeOffSec=1,
         ins_code="CRYPTO:GBPUSD/AUG20",
         ins_name="Aug 2020 GBP vs USD future",
@@ -2552,7 +2551,6 @@ async def test_WithdrawYesVoteFundsDuringVote(
 )
 @pytest.mark.asyncio
 async def test_ExpiredMarketSubmitOrders(
-        rp_logger,
         grpc_stub_trd_data,
         Cancel_Order,
         NewMarket_Proposal_Chain_Submission,
@@ -2591,7 +2589,7 @@ async def test_ExpiredMarketSubmitOrders(
     t = now + datetime.timedelta(seconds=60)
     maturity = datetime.datetime.strftime(t, fmt)
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
-    rp_logger.info("Step1. Submit new Market proposal")
+    LOGGER.info("Step1. Submit new Market proposal")
     NewMarket_Proposal_Chain_Submission(
         trader=pytest.stake_holders[0],
         ref=ref,
@@ -2617,14 +2615,14 @@ async def test_ExpiredMarketSubmitOrders(
         lp_buys=liqProvDict.get("bshape"),
     )
     # time.sleep(3)
-    rp_logger.info("Step2. Check proposal state changed" "to Open")
+    LOGGER.info("Step2. Check proposal state changed" "to Open")
     prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
-    rp_logger.info("Step3. Succesfully Vote Y for the" "proposal")
+    LOGGER.info("Step3. Succesfully Vote Y for the" "proposal")
     assert SubmitVoteForProposal(
         None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
     )
     assert FindProposalVoteOnStream(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y")
-    rp_logger.info("Step3. Check that proposal is" " in state Enacted")
+    LOGGER.info("Step3. Check that proposal is" " in state Enacted")
     assert (
             GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Enacted") is not None
     )
