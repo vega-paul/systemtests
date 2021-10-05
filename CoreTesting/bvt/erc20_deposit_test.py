@@ -15,7 +15,8 @@ from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 @pytest.mark.asyncio
 async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
                                                  EBusGetAllEvents,
-                                                 ERC20Deposit, wallet_create_auth,
+                                                 ERC20Deposit,
+                                                 wallet_create_auth,
                                                  ContractEventStreamCheck,
                                                  prepare_submit_wallet_bal,
                                                  DepositAsset,

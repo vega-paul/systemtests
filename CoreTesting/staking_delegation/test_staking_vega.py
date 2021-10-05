@@ -1,17 +1,11 @@
 import time
-import pytest
-from proto.vega import events as events
-from pytest_bdd import given, when, then, scenario, scenarios
-from CoreTesting import conftest
-from CoreTesting.modules.apiMod.apiMod import *
 import logging
+from pytest_bdd import given, when, then, scenario, scenarios
+from CoreTesting.modules.apiMod.apiMod import *
 
 LOGGER = logging.getLogger(__name__)
 
 scenarios("../features/staking_delegation.feature")
-
-
-#
 
 
 @pytest.mark.stakebdd

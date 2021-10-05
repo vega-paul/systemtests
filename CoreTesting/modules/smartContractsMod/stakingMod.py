@@ -672,8 +672,8 @@ def context():
 
 
 @pytest.fixture(scope='module')
-def random_token_amount(token_instance):
-    def _random_token_amount(fixed=None):
+def random_token_amount():
+    def _random_token_amount(token_instance, fixed=None):
         dps = token_instance.functions.decimals().call()
         if fixed is None:
             tokens = int(str(random.randint(1, 9)) + ("0" * dps))
@@ -700,22 +700,22 @@ def event_stream_delegation(context):
 
 
 @pytest.fixture(scope='module')
-def bridge_instance(context):
+def fix_bridge_instance(context):
     return context.get('web3_instances')['bridge'][0]
 
 
 @pytest.fixture(scope='module')
-def token_instance(context):
+def fix_token_instance(context):
     return context.get('web3_instances')['token'][0]
 
 
 @pytest.fixture(scope='module')
-def bridge_checksum(context):
+def fix_bridge_checksum(context):
     return context.get('web3_instances')['bridge'][1]
 
 
 @pytest.fixture(scope='module')
-def token_checksum(context):
+def fix_token_checksum(context):
     return context.get('web3_instances')['token'][1]
 
 
