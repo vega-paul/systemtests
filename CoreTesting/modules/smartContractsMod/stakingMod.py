@@ -672,8 +672,8 @@ def context():
 
 
 @pytest.fixture(scope='module')
-def random_token_amount(token_instance):
-    def _random_token_amount(fixed=None):
+def random_token_amount():
+    def _random_token_amount(token_instance, fixed=None):
         dps = token_instance.functions.decimals().call()
         if fixed is None:
             tokens = int(str(random.randint(1, 9)) + ("0" * dps))

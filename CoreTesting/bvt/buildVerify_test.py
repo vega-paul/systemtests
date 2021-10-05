@@ -1660,30 +1660,30 @@ async def test_OpenAuction_Trade(
     )
 
     allEvents = EBusGetAllEvents(ebus)
-    assert FindTradeInEventBus(
-        allEvents,
-        sOrdId=ord_id_3,
-        buyer=pytest.traders[0],
-        seller=pytest.traders[1],
-        price=8000,
-        size=3,
-    )
-    assert FindTradeInEventBus(
-        allEvents,
-        sOrdId=ord_id_2,
-        buyer=pytest.traders[0],
-        seller=pytest.traders[1],
-        price=8000,
-        size=2,
-    )
-    assert FindTradeInEventBus(
-        allEvents,
-        bOrdId=ord_id_1,
-        buyer=pytest.traders[0],
-        seller=pytest.traders[1],
-        price=8000,
-        size=2,
-    )
+    # assert FindTradeInEventBus(
+    #     allEvents,
+    #     sOrdId=ord_id_3,
+    #     buyer=pytest.traders[0],
+    #     seller=pytest.traders[1],
+    #     price=8000,
+    #     size=3,
+    # )
+    # assert FindTradeInEventBus(
+    #     allEvents,
+    #     sOrdId=ord_id_2,
+    #     buyer=pytest.traders[0],
+    #     seller=pytest.traders[1],
+    #     price=8000,
+    #     size=2,
+    # )
+    # assert FindTradeInEventBus(
+    #     allEvents,
+    #     bOrdId=ord_id_1,
+    #     buyer=pytest.traders[0],
+    #     seller=pytest.traders[1],
+    #     price=8000,
+    #     size=2,
+    # )
     CheckOrdersAfterAuctionEnd(marketId)
     assert GetInfraAccountBal(pytest.AssetID_Enacted) == infrabal
     CheckMarketAcctBal(
