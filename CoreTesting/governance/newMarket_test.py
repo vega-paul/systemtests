@@ -13,8 +13,8 @@ from CoreTesting.modules.walletMod import walletsMod as Wallet
 from concurrent.futures import ThreadPoolExecutor
 
 from CoreTesting import conftest, exceptionHandler
-from proto.data_node.api import trading_data as trd
-from proto.vega import events
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+import vegaapiclient.generated.vega.events.v1 as events
 
 
 def pytest_configure():

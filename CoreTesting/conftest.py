@@ -17,15 +17,16 @@ import asyncio
 from web3 import Web3, HTTPProvider
 import os
 import logging
-from proto.vega import (
+import vegaapiclient as vac
+from vegaapiclient.generated.vega import (
     governance as gov,
     vega as vega_pb2,
     markets_pb2 as markets,
-    oracles,
-    events,
 )
-from proto.data_node.api import trading_data as trd, trading_data_grpc
-from proto.vega.api import trading as trd_svc, trading_grpc
+import vegaapiclient.generated.vega.events.v1 as events
+import vegaapiclient.generated.vega.oracles.v1 as oracles
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd, trading_data_grpc
+from vegaapiclient.generated.vega.api.v1 import core as trd_svc, core_grpc as trading_grpc
 
 LOGGER = logging.getLogger(__name__)
 
@@ -1236,7 +1237,7 @@ def grpc_stub_trd_data(data_grpc_channel):
 
 @pytest.fixture(scope="session")
 def grpc_stub_trd(data_grpc_channel):
-    return trading_grpc.TradingServiceStub(data_grpc_channel)
+    return trading_grpc.CoreServiceStub(data_grpc_channel)
 
 
 @pytest.fixture(scope="module")

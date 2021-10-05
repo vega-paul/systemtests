@@ -10,20 +10,18 @@ import time
 import datetime
 import pytz
 from _pytest.outcomes import Failed
-from proto.vega import (
+from vegaapiclient.generated.vega import (
     governance as gov,
     markets as mrkt,
     vega,
     assets,
-    oracles,
-
-
 )
-from proto.vega.commands import commands as cmd
+from vegaapiclient.generated.vega.commands.v1 import commands as cmd
+import vegaapiclient.generated.vega.oracles.v1 as oracles
 
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.json_format import MessageToDict
-from proto.data_node.api import trading_data as trd
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from CoreTesting import conftest, exceptionHandler
 from concurrent.futures import ThreadPoolExecutor
 

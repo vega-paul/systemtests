@@ -12,7 +12,7 @@ import requests
 from CoreTesting import conftest, exceptionHandler
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToDict, MessageToJson
-from proto.vega.commands import commands as cmd
+from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 from web3 import Web3, exceptions
 
 LOGGER = logging.getLogger(__name__)

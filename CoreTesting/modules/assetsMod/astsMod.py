@@ -9,8 +9,8 @@ import pytest
 import requests
 
 from CoreTesting import conftest
-from proto.data_node.api import trading_data as trd
-from proto.vega.commands import commands as cmd
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 
 
 LOGGER = logging.getLogger(__name__)

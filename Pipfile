@@ -5,14 +5,19 @@ name = "pypi"
 
 [packages]
 asyncio = "*"
+coverage = "*"
 googleapis-common-protos = "*"
 grpcio = "*"
 grpcio-tools = "*"
+importlib-metadata = "*"
+jinja2 = ">=2.11.3"
+pylint = "*"
 pytest = "*"
+pytest-cov = "*"
 pytest-reportportal = "*"
 requests = "*"
 
 [dev-packages]
 
 [requires]
-python_version = "3.8"
+python_version = "3"

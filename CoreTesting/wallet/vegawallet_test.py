@@ -10,9 +10,9 @@ from google.protobuf.json_format import MessageToJson
 
 from CoreTesting import conftest
 from CoreTesting.modules.walletMod import walletsMod as Wallet
-from proto.vega import vega
-from proto.vega.api import trading as trd
-from proto.vega.commands import commands as cmd
+from vegaapiclient.generated.vega import vega
+from vegaapiclient.generated.vega.api.v1 import core as trd
+from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 
 _executor = ThreadPoolExecutor(20)
 

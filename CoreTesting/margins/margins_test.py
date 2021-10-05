@@ -2,7 +2,7 @@ import asyncio
 import pytest
 import time
 from CoreTesting import conftest
-from proto.data_node.api import trading_data as trd
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from concurrent.futures import ThreadPoolExecutor
 import json
 from google.protobuf.json_format import MessageToJson
