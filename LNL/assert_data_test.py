@@ -104,10 +104,18 @@ async def test_lnl_check(get_api_parties,
     # filter latest epoch
     latest_epoch = sorted(delegations_json["delegations"], key=lambda k: k['epochSeq'], reverse=True)[0]["epochSeq"]
     delegations_json_sorted = [x for x in delegations_json["delegations"] if x["epochSeq"] == latest_epoch]
+
+
+
+
     new_delegations_json = get_api_delegations()
     new_delegations_json_sorted = [x for x in new_delegations_json["delegations"] if x["epochSeq"] == latest_epoch]
     with open(output_path + 'restored_delegations.json', 'w+') as outfile:
-        json.dump(new_delegations_json, outfile)
+        json.dump(new_delegations_json_sorted, outfile)
+
+    LOGGER.info("restored_delegations_json %s" % new_delegations_json_sorted)
+    LOGGER.info("delegations_json %s" % delegations_json_sorted)
+
     if len(json.dumps(delegations_json_sorted)) <= 2:
         LOGGER.info("File %s is empty cannot compare" % filename)
         mismatch = True
