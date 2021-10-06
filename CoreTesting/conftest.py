@@ -187,7 +187,7 @@ async def setUp(NewAsset,
             while True:
                 response = grpc_stub_trd_data.PartyStake(req)
                 LOGGER.debug("stake linkings %s" % response.stake_linkings)
-                if int(response.current_stake_available) > 0 and len(response.stake_linkings) >= 2:
+                if int(response.current_stake_available) > 0 and len(response.stake_linkings) >= 1 and response.stake_linkings[0].status == events.events.StakeLinking.STATUS_ACCEPTED:
                     break
                 time.sleep(1)
                 c += 1
@@ -1551,5 +1551,3 @@ def propstate():
         else:
             return proposalStateDict[in_state].get("Name")
     return _propstate
-
-
