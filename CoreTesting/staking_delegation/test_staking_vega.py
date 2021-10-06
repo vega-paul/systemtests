@@ -27,7 +27,7 @@ def test_Unstake_tokens_and_confirm_balances_and_events():
     pass
 
 
-@pytest.mark.stakebdd1
+@pytest.mark.stakebdd
 @scenario("../features/staking_delegation.feature", "Delegate and Undelegate stake to a valid party on valid node")
 def test_Delegate_and_Undelegate_stake_to_a_valid_party_on_valid_node():
     pass
@@ -210,7 +210,8 @@ def test_bridge_stake_token(context,
                             stakeAssetToStakingBridge,
                             fix_bridge_instance,
                             stakes_tokens,
-                            random_token_amount):
+                            random_token_amount,
+                            fix_token_instance):
     tokens = int(random_token_amount(fix_token_instance, fixed=stakes_tokens))
     stake_receipt = stakeAssetToStakingBridge(fix_bridge_instance,
                                               tokens,
@@ -395,7 +396,8 @@ def test_stake_transfer(fix_bridge_instance,
                         transferStake,
                         context,
                         transfer_stake,
-                        random_token_amount):
+                        random_token_amount,
+                        fix_token_instance):
     staked_tokens = context["staked_tokens"]
     trf_tokens = random_token_amount(fix_token_instance, fixed=transfer_stake)
     stake_receipt, txn_hash = transferStake(fix_bridge_instance,
@@ -422,7 +424,8 @@ def test_check_transfer_balances(fix_bridge_instance,
                                  stakingBridgeBalance,
                                  random_token_amount,
                                  from_balance,
-                                 to_balance):
+                                 to_balance,
+                                 fix_token_instance):
     from_eth_balance = stakingBridgeBalance(fix_bridge_instance, context["test_eth_account1"],
                                             vega_pub_key=context["wallet_public_key"])
     LOGGER.info("Balance of 'from' eth_account %s is %s" % (context["test_eth_account1"],
@@ -493,7 +496,7 @@ def test_check_staking_balance_on_core(get_parties_stake, context):
 
 
 @when("we submit a delegation command to a party and node in the network for <delegated_tokens>")
-def test_submit_delegation_command(Delegate_Submission, context, staked_amount, delegated_tokens, random_token_amount):
+def test_submit_delegation_command(Delegate_Submission, context, staked_amount, delegated_tokens, random_token_amount, fix_token_instance):
     node_details = context['nodes']
     context["delegated_tokens"] = random_token_amount(fix_token_instance, fixed=delegated_tokens)
     resp = Delegate_Submission(node_details.get('id'), context['trader'], str(context["delegated_tokens"]).encode('utf-8'))

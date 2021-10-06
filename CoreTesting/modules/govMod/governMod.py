@@ -756,8 +756,7 @@ def SubmitVoteForProposal(
         grpc_stub_trd,
         grpc_stub_trd_data,
         wallet_sign_submit_txn_v2,
-        CheckVoteForProposalId,
-        FindProposalVoteOnStream,
+        CheckVoteForProposalId
 ):
     def _SubmitVoteForProposal(vstrm, trader, propID, voteYN):
         LOGGER.info("Submitting vote on stream...")
@@ -809,7 +808,7 @@ def FindProposalVoteOnStream(
                 if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
                     continue
             for event in events.events:
-                LOGGER.debug("Found vote:%s" % event)
+                LOGGER.info("vote event:%s" % event)
                 if event.vote.party_id == pytest.walletsPubKeys[trader]:
                     if (
                             event.vote.proposal_id == propID
