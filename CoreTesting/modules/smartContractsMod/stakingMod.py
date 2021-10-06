@@ -240,7 +240,6 @@ def issueToken(fix_w3):
             except:
                 pass
             time.sleep(1)
-        # time.sleep(2)
         assert txn_receipt is not None
         LOGGER.info("Receipt received")
 
@@ -260,14 +259,14 @@ def approveTransaction(fix_w3, processApprovalReceipt):
 
         approve_receipt = None
         count = 0
-        while approve_receipt is None and (count < 5):
+        while approve_receipt is None and (count < 10):
             LOGGER.info("No receipt")
             try:
                 count += 1
                 approve_receipt = fix_w3.eth.getTransactionReceipt(approve_hash)
             except:
                 pass
-            time.sleep(2)
+            time.sleep(1)
         assert approve_receipt is not None
         LOGGER.info("Receipt received")
 
@@ -379,14 +378,14 @@ def depositAssetToWallet(fix_w3):
             {'from': eth_account})
         deposit_receipt_status = 0
         count = 0
-        while deposit_receipt_status is 0 and (count < 5):
+        while deposit_receipt_status is 0 and (count < 15):
             try:
                 deposit_receipt = fix_w3.eth.getTransactionReceipt(txn_hash)
                 deposit_receipt_status = deposit_receipt.status
                 print(deposit_receipt_status)
             except:
                 pass
-            time.sleep(3)
+            time.sleep(1)
             count += 1
 
         return deposit_receipt, txn_hash
@@ -422,14 +421,14 @@ def withdrawAssetToBridge(fix_w3):
 
         withdrawal_receipt_status = 0
         count = 0
-        while withdrawal_receipt_status is 0 and (count < 5):
+        while withdrawal_receipt_status is 0 and (count < 15):
             try:
                 withdrawal_receipt = fix_w3.eth.getTransactionReceipt(txn_hash)
                 withdrawal_receipt_status = withdrawal_receipt.status
                 print(withdrawal_receipt_status)
             except:
                 pass
-            time.sleep(3)
+            time.sleep(1)
             count += 1
         return withdrawal_receipt, txn_hash
 

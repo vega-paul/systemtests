@@ -54,10 +54,10 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
     time.sleep(5)
     values = {
         'status': 'STATUS_OPEN',  # STATUS_OPEN
-        'party_id': bytearray(deposit_logs['vega_public_key']).hex(),
+        'partyId': bytearray(deposit_logs['vega_public_key']).hex(),
         'asset': bytearray(deposit_logs['asset_id']).hex(),
         'amount': str(deposit_logs['amount']),
-        'tx_hash': '0x' + deposit_logs['txn_hash'],
+        'txHash': '0x' + deposit_logs['txn_hash'],
     }
     LOGGER.info("Searching for events matching %s" % values)
     Evts = EBusGetMatchingEvents(ebus_evnts,
@@ -67,10 +67,10 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
 
     values = {
         'status': 'STATUS_FINALIZED',
-        'party_id': bytearray(deposit_logs['vega_public_key']).hex(),
+        'partyId': bytearray(deposit_logs['vega_public_key']).hex(),
         'asset': bytearray(deposit_logs['asset_id']).hex(),
         'amount': str(deposit_logs['amount']),
-        'tx_hash': '0x' + deposit_logs['txn_hash'],
+        'txHash': '0x' + deposit_logs['txn_hash'],
     }
     LOGGER.info("Searching for events matching %s" % values)
     Evts = EBusGetMatchingEvents(ebus_evnts,
@@ -104,27 +104,30 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
 
     WithdrawAsset(trader=r_user, assetId=ERC20_asset_id, amount=withdrawal_amt, erc20_address=to_eth_account)
 
+    ext_dict = {'erc20':
+                    {'receiverAddress': to_eth_account}}
     open_event = {
         'status': 'STATUS_OPEN',  # STATUS_OPEN
-        'party_id': wallet_public_key,
+        'partyId': wallet_public_key,
         'asset': ERC20_asset_id,
         'amount': str(withdrawal_amt),
-        'ext': 'erc20 {  receiver_address: "' + to_eth_account + '"}'
+        'ext': ext_dict
     }
     LOGGER.info("Searching for events matching %s" % open_event)
     Evts = EBusGetMatchingEvents(ebus_evnts,
                                  object='withdrawal',
                                  values=open_event)
 
-    assert Evts != "",  "unable to match withdrawal STATUS_OPEN event"
+    assert Evts != [],  "unable to match withdrawal STATUS_OPEN event"
 
     evtBusTypeList = [conftest.busEventTypeDict.get("Withdrawal")["Val"]]
     ebus_evnts = await conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, tmout=30
     )
 
+    time.sleep(3)
     # call API grpc ERC20WithdrawalApproval returns asset_source, etc, signature
-    request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=Evts.withdrawal.id)
+    request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=Evts[0].withdrawal.id)
     response_ERC20_vega = grpc_stub_trd_data.ERC20WithdrawalApproval(request)
 
     LOGGER.info("ERC20WithdrawalApproval response %s" % response_ERC20_vega)
@@ -144,7 +147,7 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
     # chk events contain withdraw event STATUS_FINALISED
     finalised_event = {
         'status': 'STATUS_FINALIZED',
-        'party_id': wallet_public_key,
+        'partyId': wallet_public_key,
         'asset': ERC20_asset_id,
         'amount': str(withdrawal_amt)
     }
@@ -153,12 +156,3 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
                                  values=finalised_event)
     assert Evts != "", "unable to match withdrawal STATUS_FINALIZED event"
 
-
-
-
-@pytest.fixture(scope="module")
-def process_erc20_withdrawal():
-
-
-
-    return
