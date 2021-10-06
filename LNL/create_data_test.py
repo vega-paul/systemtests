@@ -44,7 +44,7 @@ async def test_lnl_create(
         get_api_rewards,
         get_api_accounts):
 
-    output_folder = os.getenv('SYSTEM_TESTS_LNL_STATE', '/LNL/system_state/')
+    output_folder = os.getenv('SYSTEM_TESTS_LNL_STATE', ROOT_DIR + '/LNL/system_state/')
     LOGGER.info("Removing output folder %s" % output_folder)
     shutil.rmtree(ROOT_DIR + output_folder, ignore_errors=True)
 
