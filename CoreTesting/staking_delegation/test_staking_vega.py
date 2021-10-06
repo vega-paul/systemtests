@@ -27,7 +27,7 @@ def test_Unstake_tokens_and_confirm_balances_and_events():
     pass
 
 
-@pytest.mark.stakebdd
+@pytest.mark.stakebdd_rewards
 @scenario("../features/staking_delegation.feature", "Delegate and Undelegate stake to a valid party on valid node")
 def test_Delegate_and_Undelegate_stake_to_a_valid_party_on_valid_node():
     pass

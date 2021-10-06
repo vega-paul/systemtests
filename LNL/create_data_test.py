@@ -6,6 +6,7 @@ from CoreTesting.modules.apiMod.apiMod import *
 from CoreTesting.modules.walletMod.walletsMod import *
 from CoreTesting.modules.acctsMod.accountsMod import *
 from definitions import ROOT_DIR
+from pathlib import Path
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from CoreTesting.conftest import grpc_stub_trd_data, data_grpc_channel, grpc_stub_trd, fix_worker_id, fix_w3, \
     getEpochData, pause_until_new_epoch, propstate
@@ -45,8 +46,8 @@ async def test_lnl_create(
         get_api_accounts):
 
     output_folder = os.getenv('SYSTEM_TESTS_LNL_STATE', ROOT_DIR + '/LNL/system_state/')
-    LOGGER.info("Removing output folder %s" % output_folder)
-    shutil.rmtree(ROOT_DIR + output_folder, ignore_errors=True)
+    LOGGER.info("Clearing output folder %s" % output_folder)
+    [f.unlink() for f in Path(output_folder).glob("*") if f.is_file()]
 
     LOGGER.info("LNL Generate data step - start")
     test_start = time.time()
@@ -306,36 +307,35 @@ async def test_lnl_create(
 
     LOGGER.info("Output json data - start")
     json_start = time.time()
-    output_path = ROOT_DIR + output_folder
     try:
-        os.stat(output_path)
+        os.stat(output_folder)
     except:
-        os.mkdir(output_path)
+        os.mkdir(output_folder)
 
     parties_json = get_api_parties()
-    with open(output_path + 'parties.json', 'w+') as outfile:
+    with open(output_folder + 'parties.json', 'w+') as outfile:
         json.dump(parties_json, outfile)
 
     networkparams_json = GetNetworkParams()
-    with open(output_path + 'networkparams.json', 'w+') as outfile:
+    with open(output_folder + 'networkparams.json', 'w+') as outfile:
         json.dump(networkparams_json, outfile)
 
     delegations_json = get_api_delegations()
-    with open(output_path + 'delegations.json', 'w+') as outfile:
+    with open(output_folder + 'delegations.json', 'w+') as outfile:
         json.dump(delegations_json, outfile)
 
     for dep in deposit_profiles:
         trader = proposers[dep['proposer']]
         pubKey = pytest.walletsPubKeys[trader]
         accounts_json = get_api_accounts(partyId=pubKey)
-        with open(output_path + 'accounts_' + pubKey + '.json', 'w+') as outfile:
+        with open(output_folder + 'accounts_' + pubKey + '.json', 'w+') as outfile:
             json.dump(accounts_json, outfile)
 
     for delegate in delegation_profile:
         trader = proposers[delegate['trader']]
         pubKey = pytest.walletsPubKeys[trader]
         response = get_parties_stake_linkings(partyId=pubKey)
-        with open(output_path + 'partiesStakeLinkings_' + pubKey + '.json', 'w+') as outfile:
+        with open(output_folder + 'partiesStakeLinkings_' + pubKey + '.json', 'w+') as outfile:
             json.dump(response, outfile)
 
     LOGGER.info("Output json data - end %s secs" % (time.time() - json_start))
