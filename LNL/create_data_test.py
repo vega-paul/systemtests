@@ -276,12 +276,26 @@ async def test_lnl_create(
 
         LOGGER.info("Found withdrawal event %s" % Evts)
 
-        time.sleep(5)
+        time.sleep(10)
 
         request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=Evts[0].withdrawal.id)
         LOGGER.info("ERC20WithdrawalApprovalRequest %s" % request)
-        response_ERC20_vega = grpc_stub_trd_data.ERC20WithdrawalApproval(request)
-        LOGGER.info("ERC20WithdrawalApproval respinse %s" % response_ERC20_vega)
+
+        c = 0
+        while True:
+            try:
+                response_ERC20_vega = grpc_stub_trd_data.ERC20WithdrawalApproval(request)
+                break
+            except Exception as err:
+                LOGGER.info("Error retrieving response from grpc %s" % err)
+                c += 1
+                if c > 20:
+                    LOGGER.info("Giving up")
+                    sys.exit(1)
+                time.sleep(1)
+                continue
+
+        LOGGER.info("ERC20WithdrawalApproval response %s" % response_ERC20_vega)
 
         withdrawal_logs = await ERC20Withdrawal(
             bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),

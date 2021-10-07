@@ -4,6 +4,7 @@ from CoreTesting import conftest
 from CoreTesting.modules.smartContractsMod.stakingMod import ContractsClient
 from vegaapiclient.generated.vega import vega_pb2 as vega
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+from google.protobuf.json_format import MessageToJson
 import json
 import os
 import logging

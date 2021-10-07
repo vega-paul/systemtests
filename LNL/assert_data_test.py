@@ -14,9 +14,6 @@ from CoreTesting.conftest import grpc_stub_trd_data, data_grpc_channel, grpc_stu
 
 LOGGER = logging.getLogger(__name__)
 
-output_folder = os.getenv('SYSTEM_TESTS_LNL_STATE', '/LNL/system_state/')
-LOGGER.info("Restoring from output folder %s" % output_folder)
-
 
 @pytest.mark.lnl_assert
 @pytest.mark.asyncio
@@ -28,68 +25,67 @@ async def test_lnl_check(get_api_parties,
                          get_api_accounts,
                          getEpochData
                          ):
-    output_path = ROOT_DIR + output_folder
+    input_folder = os.getenv('SYSTEM_TESTS_LNL_STATE', ROOT_DIR + '/LNL/system_state/')
+    LOGGER.info("Setting input folder %s" % input_folder)
 
     LOGGER.info("Loading saved data from pre-checkpoint")
-
-
     LOGGER.info("Retrieve and compare data using APIs from new network")
     mismatch = False
 
 
-    for filename in os.listdir(output_path):
-        if os.path.getsize(output_path + filename) > 2:
+    for filename in os.listdir(input_folder):
+        if os.path.getsize(input_folder + filename) > 2:
 
             # stake linkings
             if filename.startswith('partiesStakeLinkings'):
                 pubKey = re.search('_(.*).json', filename).group(1)
-                with open(output_path + filename) as infile:
+                with open(input_folder + filename) as infile:
                     parties_stake_linkings_json = json.load(infile)
                     new_parties_stake_linkings_json = get_parties_stake_linkings(partyId=pubKey)
+                    with open(input_folder + 'restored_partiesStakeLinkings_' + pubKey + '.json', 'w+') as outfile:
+                        json.dump(new_parties_stake_linkings_json, outfile)
                     if len(json.dumps(new_parties_stake_linkings_json)) > 2:
                         LOGGER.info("\n"+filename)
                         mismatch = json_compare(parties_stake_linkings_json, parties_stake_linkings_json, exclude="id")
                         if mismatch:
                             LOGGER.info("parties_stake_linkings for %s mismatch" % pubKey)
-                        with open(output_path + 'restored_partiesStakeLinkings_' + pubKey + '.json', 'w+') as outfile:
-                            json.dump(new_parties_stake_linkings_json, outfile)
                     else:
-                        LOGGER.info("Cant compare empty file %s" % output_path + filename)
+                        LOGGER.info("Cant compare empty file %s" % input_folder + filename)
                         mismatch = True
         else:
-            LOGGER.info("Cant compare empty file %s" % output_path + filename)
+            LOGGER.info("Cant compare empty file %s" % input_folder + filename)
             mismatch = True
             break
 
         # account balances
         if filename.startswith('accounts'):
             pubKey = re.search('_(.*).json', filename).group(1)
-            with open(output_path + filename) as infile:
+            with open(input_folder + filename) as infile:
                 accounts_json = json.load(infile)
                 new_accounts_json = get_api_accounts(partyId=pubKey)
+                with open(input_folder + 'restored_accounts_' + pubKey + '.json', 'w+') as outfile:
+                    json.dump(new_accounts_json, outfile)
                 if len(json.dumps(new_accounts_json)) > 2:
                     LOGGER.info("\n"+filename)
                     mismatch = json_compare(accounts_json, new_accounts_json, exclude="id")
                     if mismatch:
                         LOGGER.info("accounts for key %s mismatch" % pubKey)
-                    with open(output_path + 'restored_accounts_' + pubKey + '.json', 'w+') as outfile:
-                        json.dump(new_accounts_json, outfile)
                 else:
-                    LOGGER.info("Cant compare empty file %s" % output_path + filename)
+                    LOGGER.info("Cant compare empty file %s" % input_folder + filename)
                     mismatch = True
 
     # parties
-    filename = output_path + 'parties.json'
+    filename = input_folder + 'parties.json'
     with open(filename) as infile:
         parties_json = json.load(infile)
     new_parties_json = get_api_parties()
-    with open(output_path + 'restored_parties.json', 'w+') as outfile:
+    with open(input_folder + 'restored_parties.json', 'w+') as outfile:
         json.dump(new_parties_json, outfile)
     if len(json.dumps(new_parties_json)) <= 2:
         LOGGER.info("File %s is empty cannot compare" % filename)
         mismatch = True
     if len(json.dumps(parties_json)) <= 2:
-        LOGGER.info("File %s is empty cannot compare" % (output_path + 'restored_parties.json'))
+        LOGGER.info("File %s is empty cannot compare" % (input_folder + 'restored_parties.json'))
         mismatch = True
     if ordered(new_parties_json) != ordered(parties_json):
         LOGGER.info("Parties mismatch")
@@ -98,7 +94,7 @@ async def test_lnl_check(get_api_parties,
         LOGGER.info("Parties match!")
 
     # delegations
-    filename = output_path + 'delegations.json'
+    filename = input_folder + 'delegations.json'
     with open(filename) as infile:
         delegations_json = json.load(infile)
     # filter latest epoch
@@ -110,7 +106,7 @@ async def test_lnl_check(get_api_parties,
 
     new_delegations_json = get_api_delegations()
     new_delegations_json_sorted = [x for x in new_delegations_json["delegations"] if x["epochSeq"] == latest_epoch]
-    with open(output_path + 'restored_delegations.json', 'w+') as outfile:
+    with open(input_folder + 'restored_delegations.json', 'w+') as outfile:
         json.dump(new_delegations_json_sorted, outfile)
 
     LOGGER.info("restored_delegations_json %s" % new_delegations_json_sorted)
@@ -120,7 +116,7 @@ async def test_lnl_check(get_api_parties,
         LOGGER.info("File %s is empty cannot compare" % filename)
         mismatch = True
     if len(json.dumps(new_delegations_json_sorted)) <= 2:
-        LOGGER.info("File %s is empty cannot compare" % (output_path + 'restored_delegations.json'))
+        LOGGER.info("File %s is empty cannot compare" % (input_folder + 'restored_delegations.json'))
         mismatch = True
     if ordered(new_delegations_json_sorted) != ordered(delegations_json_sorted):
         LOGGER.info("Delegations mismatch")
@@ -129,17 +125,17 @@ async def test_lnl_check(get_api_parties,
         LOGGER.info("Delegations match!")
 
     # network params
-    filename = output_path + 'networkparams.json'
+    filename = input_folder + 'networkparams.json'
     with open(filename) as infile:
         networkparams_json = json.load(infile)
     new_networkparams_json = GetNetworkParams()
-    with open(output_path + 'restored_networkparams.json', 'w+') as outfile:
+    with open(input_folder + 'restored_networkparams.json', 'w+') as outfile:
         json.dump(new_networkparams_json, outfile)
     if len(json.dumps(delegations_json_sorted)) <= 2:
         LOGGER.info("File %s is empty cannot compare" % filename)
         mismatch = True
     if len(json.dumps(new_networkparams_json)) <= 2:
-        LOGGER.info("File %s is empty cannot compare" % (output_path + 'restored_networkparams.json'))
+        LOGGER.info("File %s is empty cannot compare" % (input_folder + 'restored_networkparams.json'))
         mismatch = True
     if ordered(new_networkparams_json) != ordered(networkparams_json):
         ddiff = DeepDiff(networkparams_json, new_networkparams_json, ignore_order=True, report_repetition=True)
@@ -171,6 +167,7 @@ def ordered(obj):
 
 def json_compare(json1, json2, exclude=None, mismatch=False):
     # Compare all keys
+
     for key in json1.keys():
         # if key exist in json2:
         if exclude is not None:
@@ -181,8 +178,14 @@ def json_compare(json1, json2, exclude=None, mismatch=False):
             if type(json1[key]) == list:
                 l = 0
                 for obj in json1[key]:
-                    json_compare(obj, json2[key][l], exclude=exclude)
+                    try:
+                        json_compare(obj, json2[key][l], exclude=exclude)
+                    except IndexError:
+                        LOGGER.info("Cannot find key %s" % key in json2)
+                        mismatch = True
+                        return
                     l += 1
+
             if type(json1[key]) == dict:
                 json_compare(json1[key], json2[key], exclude=exclude)
             else:

@@ -59,6 +59,7 @@ Feature: Staking and Delegation Scenarios
     And vega event bus stream is open to listen to delegations
     When we submit a delegation command to a party and node in the network for <delegated_tokens>
     And we pause for a new epoch
+    And we apply the competitionlevel factor
     And we get the vega delegation_balance event and confirm ok
     And we confirm the staked balances on the node after delegation
 

@@ -1,3 +1,4 @@
+import math
 import time
 import logging
 import pytest
@@ -564,6 +565,13 @@ def test_confirm_node_balances_after_delegation(get_node_details, context):
 @then("we confirm the delegation balance for the party for the given node has updated")
 def test_confirm_party_balances_after_delegation():
     return
+
+
+@when("we apply the competitionlevel factor")
+def test_apply_reward_factor(context):
+    context["delegated_tokens"] = math.floor(context["delegated_tokens"] / 5)
+    return
+
 
 
 @when("the parties delegation details including balance are correct")
