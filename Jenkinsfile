@@ -98,7 +98,6 @@ pipeline {
             }
             parallel {
                 stage('System Tests') {
-                    options { retry(2) }
                     steps {
                         script {
                             systemTests systemTests: env.SYSTEM_TESTS_BRANCH,
@@ -117,7 +116,6 @@ pipeline {
                     }
                 }
                 stage('LNL System Tests') {
-                    options { retry(2) }
                     steps {
                         script {
                             systemTestsLNL systemTests: env.SYSTEM_TESTS_BRANCH,
