@@ -83,10 +83,10 @@ pipeline {
                             git diff --name-only origin/${CHANGE_TARGET}... --
                         '''
                         env.TEST_DIRECTORY = sh (returnStdout: true, script: "git diff --name-only origin/${CHANGE_TARGET}... -- | grep '^CoreTesting/.*_test\\.py\$' | xargs echo").trim()
-                        env.TEST_DIRECTORY += ' CoreTesting/bvt CoreTesting/governance'
+                        env.TEST_DIRECTORY += ' CoreTesting/bvt'
                     } else {
                         // everything else: e.g. merge to develop
-                        env.TEST_DIRECTORY = "CoreTesting/bvt CoreTesting/governance"
+                        env.TEST_DIRECTORY = "CoreTesting/bvt"
                     }
                 }
                 echo "TEST_DIRECTORY=${TEST_DIRECTORY}"
