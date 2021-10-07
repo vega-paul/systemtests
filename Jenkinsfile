@@ -25,6 +25,7 @@ pipeline {
             steps {
                 sh 'printenv'
                 echo "${params}"
+                sh 'git rev-parse HEAD'
             }
         }
 
