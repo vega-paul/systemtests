@@ -1262,22 +1262,28 @@ def EBusGetMatchingEvents(grpc_stub_trd_data):
                     continue
             mismatch = False
             for event in events.events:
-                mtj = MessageToJson(getattr(event, object), including_default_value_fields=True)
-                LOGGER.info("event.id %s %s" % (event.id, json.dumps(mtj)))
-                jevent = json.loads(mtj)
-
-                # LOGGER.info("Found event %s" % event)
-                if values is not None:
-                    for k, v in values.items():
-                        if debug:
-                            LOGGER.info("%s %s %s" % (k, v, jevent[k]))
-                        if str(jevent[k]) != str(v):
-                            mismatch = True
-                            break
+                try:
+                    LOGGER.info(event)
+                    mtj = MessageToJson(getattr(event, object), including_default_value_fields=True)
+                    LOGGER.info("event.id %s %s" % (event.id, json.dumps(mtj)))
+                    jevent = json.loads(mtj)
+                    mismatch = False
+                    # LOGGER.info("Found event %s" % event)
+                    if values is not None:
+                        for k, v in values.items():
+                            if debug:
+                                LOGGER.info("%s %s %s" % (k, v, jevent[k]))
+                            if str(jevent[k]) != str(v):
+                                LOGGER.debug("mismatch event %s with %s" % (str(jevent[k]), str(v)))
+                                mismatch = True
+                                break
+                except AttributeError as err:
+                    continue
 
                 if not mismatch:
                     eventsList.append(event)
                     found_event = True
+                    LOGGER.debug("matched event")
                     break
         return eventsList
     return _EBusGetMatchingEvents

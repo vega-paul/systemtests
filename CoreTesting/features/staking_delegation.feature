@@ -8,6 +8,8 @@ Feature: Staking and Delegation Scenarios
     And we deposit the rewards pool to ERC20 bridge
 
 
+
+
   Scenario Outline: Stake ERC20 Token and confirm balances and events
 
     Given mint <tokens> and confirm balance
@@ -52,28 +54,34 @@ Feature: Staking and Delegation Scenarios
     Given mint <tokens> and confirm balance
     And Stake <stakes_tokens> to staking bridge and confirm staked balance is correct
     And we get the list of available nodes and identify one for use
+    And we total all delegation balances for the all nodes
     And we check the epoch length to 5s and sleep 5s
     And we check the core has seen the staking balance
     And we pause for a new epoch
+    And we load the genesis rewards params required for calcs
     And we get the historic stake balances for the target node
     And vega event bus stream is open to listen to delegations
-    When we submit a delegation command to a party and node in the network for <delegated_tokens>
+    And vega event bus stream is open to listen to rewards
+    When we submit the delegation to a party and node in the network for <delegated_tokens>
     And we pause for a new epoch
-    And we apply the competitionlevel factor
-    And we get the vega delegation_balance event and confirm ok
+    And we apply the competitionlevel factor and use existing party node balance
+    And we confirm the vega delegation_balance event and confirm ok
     And we confirm the staked balances on the node after delegation
+    And the parties delegation details including balance are correct
+    Then using <undelegate_tokens> submit a undelegate command to a party and node in the network
+    And we calculate the new expected balances after undelegation
+    And we get the post undelegation delegation_balance event and confirm new balance reflected
+    And we pause for a new epoch after undelegation
+    And we confirm the node delegation balances (after the undelegation)
+    And we pause for a new epoch to see rewards
+    And we calculate the expected rewards
+    And we listen for reward payout events for the delegated node
 
-#    And the parties delegation details including balance are correct
-#    Then submit a undelegate command to a party and node in the network
-#    And we pause for a new epoch
-#    And we confirm the node staking balance (after the undelegation) for the party has updated
-#    And we get the post undelegation delegation_balance event and confirm new balance reflected
-#    And we pause for a new epoch
-#    And we get the parties account balance
-#     And we check reward <asset_balance> in the parties account
+    And we get the parties account balance
+    And we check reward <asset_balance> in the parties account
     Examples:
-      | tokens | stakes_tokens|delegated_tokens|
-      |50      | 14            |7               |
+      | tokens | stakes_tokens|delegated_tokens|undelegate_tokens| asset_balance|
+      |50      | 40            |38               |2                   |1        |
 
 #  Scenario:Rewards withdrawal
 #    Given The staking rewards (vega tokens) are deposited into the reward pool

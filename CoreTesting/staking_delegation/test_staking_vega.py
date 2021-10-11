@@ -1,13 +1,23 @@
 import math
+import sys
 import time
 import logging
 import pytest
+from definitions import ROOT_DIR
 from pytest_bdd import given, when, then, scenario, scenarios
 from CoreTesting.modules.apiMod.apiMod import *
+from decimal import *
 
 LOGGER = logging.getLogger(__name__)
 
 scenarios("../features/staking_delegation.feature")
+
+
+def truncate(f, n):
+    '''Truncates/pads a float f to n decimal places without rounding'''
+    s = '%.12f' % f
+    i, p, d = s.partition('.')
+    return '.'.join([i, (d+'0'*n)[:n]])
 
 
 @pytest.mark.stakebdd
@@ -93,24 +103,27 @@ async def test_stake_pool(issueToken,
                           getTokenWalletBalance,
                           fix_all_eth_accounts,
                           ERC20Deposit,
-                          wallet_create_auth):
-    vega_pool = '0000000000000000000000000000000000000000000000000000000000000000'
+                          wallet_create_auth,
+                          grpc_stub_trd_data):
+    vega_pool = '0' * 64
     rewards_eth_wallet = fix_all_eth_accounts[9]
     tokens = 100
 
-    r_user = conftest.stringRand(10)
-    wallet_public_key = wallet_create_auth(r_user, conftest.good_pass)
+    # r_user = conftest.stringRand(10)
+    # wallet_public_key = wallet_create_auth(r_user, conftest.good_pass)
 
     deposit_logs = await ERC20Deposit(
         bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
         token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
-        wallet_public_key=wallet_public_key,
+        wallet_public_key=vega_pool,
         test_eth_account=rewards_eth_wallet,
         main_eth_account=context['main_eth_account'],
         no_of_tokens_to_mint_override=random_token_amount(fix_token_instance, fixed=tokens)
     )
 
     context["rewards_eth_wallet"] = rewards_eth_wallet
+    request = trd.AssetsRequest()
+    response = grpc_stub_trd_data.Assets(request)
 
     return
 
@@ -167,7 +180,8 @@ async def test_check_stake_balance_for_trf(approveTransaction,
 @given('mint <tokens> and confirm balance')
 async def test_mint_eth_token_if_zero(fix_w3, random_token_amount, fix_token_instance, getTokenWalletBalance,
                                       issueToken, context, tokens):
-    issueToken(random_token_amount(fix_token_instance, fixed=tokens), fix_token_instance, to_eth_account=context["test_eth_account1"],
+    issueToken(random_token_amount(fix_token_instance, fixed=tokens), fix_token_instance,
+               to_eth_account=context["test_eth_account1"],
                main_eth_account=context["main_eth_account"])
     bal = getTokenWalletBalance(fix_token_instance, context["test_eth_account1"])
     assert bal > 0
@@ -300,24 +314,6 @@ def test_check_finalised_stake_event(
                                  values=values)
     assert Evts != [], "No events from event bus"
 
-    # # chk events contain withdraw event STATUS_ACCEPTED
-    # finalised_event = {
-    #     'status': str(events.events.StakeLinking.STATUS_PENDING),
-    #     'party': context['wallet_public_key'],
-    #     'amount': str(context["eth_tokens_staked"]),
-    #     'type': str(events.events.StakeLinking.TYPE_LINK)
-    # }
-    # found, match_event = ContractEventStreamCheck(Evts, 'stake_linking', finalised_event)
-    #
-    # finalised_event = {
-    #     'status': str(events.events.StakeLinking.STATUS_ACCEPTED),
-    #     'party': context['wallet_public_key'],
-    #     'amount': str(context["eth_tokens_staked"]),
-    #     'type': str(events.events.StakeLinking.TYPE_LINK)
-    # }
-    # found, match_event = ContractEventStreamCheck(Evts, 'stake_linking', finalised_event)
-    # assert found, "unable to match withdrawal STATUS_ACCEPTED event"
-
     return
 
 
@@ -326,16 +322,6 @@ def test_check_finalised_unstake_event(EBusGetMatchingEvents,
                                        event_stream,
                                        context,
                                        ContractEventStreamCheck):
-    # Evts = EBusGetMatchingEvents(event_stream,
-    #                              object='stake_linking',
-    #                              values={
-    #                                  'status': 'STATUS_PENDING',
-    #                                  'party': context["wallet_public_key"],
-    #                                  'amount': str(context["staked_tokens"]),
-    #                                  'type': 'TYPE_UNLINK'
-    #                              }
-    #                              )
-    # assert Evts != [], "unable to match withdrawal STATUS_PENDING event"
     values = {
         'status': 'STATUS_ACCEPTED',
         'party': context["wallet_public_key"],
@@ -448,18 +434,40 @@ def test_get_node_info(context, get_node_details):
     return
 
 
-@when("we get the vega delegation_balance event and confirm ok")
+@given("we total all delegation balances for the all nodes")
+def test_total_balances(context, get_node_details):
+    # bal = 0
+    party_node_balance = 0
+    total_delegation_for_node = 0
+    total_delegation_in_circulation = 0
+    node_details = get_node_details()
+    for n in node_details:
+        total_delegation_in_circulation += int(n["stakedTotal"])
+        if n["id"] == context["node_id"]:
+            total_delegation_for_node += int(n["stakedTotal"])
+            # for p in n["delegations"]:
+            #     if p["party"] == context["wallet_public_key"]:
+            #         party_node_balance = int(p["amount"])
+            #         break
+
+    context["total_delegation_in_circulation"] = total_delegation_in_circulation
+    context["total_delegation_for_node"] = total_delegation_for_node
+
+    return
+
+
+@when("we confirm the vega delegation_balance event and confirm ok")
 def test_get_delegate_events(EBusGetMatchingEvents, event_stream, ContractEventStreamCheck, context):
-    delegated_amt = str(context["delegated_tokens"])
+    tokens = str(context["proposed_party_node_balance"])
     node_id = context['nodes'].get("id")
 
-    LOGGER.info("Searching for event node:%s pk:%s amt:%s" % (node_id, context["wallet_public_key"], delegated_amt))
+    LOGGER.info("Searching for event node:%s pk:%s amt:%s" % (node_id, context["wallet_public_key"], tokens))
 
     stream = context["ebus_evnts_delegate"]
     Evts = EBusGetMatchingEvents(stream,
                                  object='delegation_balance',
                                  values={"party": context["wallet_public_key"],
-                                         "amount": str(delegated_amt),
+                                         "amount": str(tokens),
                                          "nodeId": node_id}
                                  )
     assert Evts != [], "No matching delegation events from event bus"
@@ -469,7 +477,7 @@ def test_get_delegate_events(EBusGetMatchingEvents, event_stream, ContractEventS
 @given("we check the epoch length to 5s and sleep 5s")
 async def test_set_low_epoch(context, getEpochData, pause_until_new_epoch, UpdateNetworkParam, CheckNetworkParam):
     # epoch should be set in zero-genesis.json
-    CheckNetworkParam('validators.epoch.length', '5s')
+    # CheckNetworkParam('validators.epoch.length', '5s')
     time.sleep(5)
 
 
@@ -496,11 +504,13 @@ def test_check_staking_balance_on_core(get_parties_stake, context):
     return
 
 
-@when("we submit a delegation command to a party and node in the network for <delegated_tokens>")
-def test_submit_delegation_command(Delegate_Submission, context, staked_amount, delegated_tokens, random_token_amount, fix_token_instance):
+@when("we submit the delegation to a party and node in the network for <delegated_tokens>")
+def test_submit_delegation_command(Delegate_Submission, context, staked_amount, delegated_tokens, random_token_amount,
+                                   fix_token_instance):
     node_details = context['nodes']
     context["delegated_tokens"] = random_token_amount(fix_token_instance, fixed=delegated_tokens)
-    resp = Delegate_Submission(node_details.get('id'), context['trader'], str(context["delegated_tokens"]).encode('utf-8'))
+    resp = Delegate_Submission(node_details.get('id'), context['trader'],
+                               str(context["delegated_tokens"]).encode('utf-8'))
     if "errors" in resp:
         return False
     return
@@ -542,6 +552,9 @@ def test_confirm_node_balances_after_delegation(get_node_details, context):
     for n in node_details:
         if n["id"] == context["node_id"]:
             node_details = n
+            for p in n["delegations"]:
+                if p["party"] == context["wallet_public_key"]:
+                    assert int(p["amount"]) == int(context["proposed_party_node_balance"])
             break
 
     stakedByOperator = int(node_details['stakedByOperator'])
@@ -552,9 +565,7 @@ def test_confirm_node_balances_after_delegation(get_node_details, context):
     LOGGER.info("node balances post delegation now stakedByOperator: %s" % stakedByOperator)
     LOGGER.info("node balances post delegation now stakedTotal: %s" % stakedTotal)
 
-    delegated_tokens = context["delegated_tokens"]
-    LOGGER.info("Delegating %s tokens" % delegated_tokens)
-    assert (stakedByDelegator - prev_stakedByDelegator) == delegated_tokens
+    assert stakedByDelegator == context["proposed_total_node_balance"]
 
     context["node_balances_post_delegation"] = {'stakedByOperator': stakedByOperator,
                                                 'stakedByDelegator': stakedByDelegator,
@@ -567,11 +578,23 @@ def test_confirm_party_balances_after_delegation():
     return
 
 
-@when("we apply the competitionlevel factor")
+@when("we apply the competitionlevel factor and use existing party node balance")
 def test_apply_reward_factor(context):
-    context["delegated_tokens"] = math.floor(context["delegated_tokens"] / 5)
-    return
+    total_delegation_in_circulation = int(context["total_delegation_in_circulation"])
+    total_delegation_for_node = int(context["total_delegation_for_node"])
+    user_tokens = int(context["delegated_tokens"])
+    max_per_node = int(math.floor(total_delegation_in_circulation + int(context["delegated_tokens"])) / 5)
 
+    context["delegated_tokens"] = min(user_tokens, max(0, max_per_node - total_delegation_for_node))
+    context["proposed_total_node_balance"] = total_delegation_for_node + context["delegated_tokens"]
+    context["proposed_party_node_balance"] = context["delegated_tokens"]
+
+    LOGGER.info("total_delegation_in_circulation %s" % total_delegation_in_circulation)
+    LOGGER.info("total_delegation_for_node %s" % total_delegation_for_node)
+    LOGGER.info("max_per_node %s" % max_per_node)
+    LOGGER.info("proposed_total_node_balance %s" % context["proposed_total_node_balance"])
+    LOGGER.info("proposed_party_node_balance %s" % context["proposed_party_node_balance"])
+    return
 
 
 @when("the parties delegation details including balance are correct")
@@ -588,26 +611,40 @@ def test_delegations_endpoint(get_api_delegations, context):
     return test_delegations_endpoint
 
 
-@then("submit a undelegate command to a party and node in the network")
+@then("using <undelegate_tokens> submit a undelegate command to a party and node in the network")
 def test_submit_undelegate(undelegate_Submission,
                            context,
                            get_node_details,
-                           grpc_stub_trd_data):
+                           grpc_stub_trd_data,
+                           undelegate_tokens,
+                           random_token_amount,
+                           fix_token_instance):
     LOGGER.info("Submitting undelegation %s" % context['trader'])
     node_details = get_node_details()
     for n in node_details:
         if n["id"] == context["node_id"]:
             node_details = n
             break
+    tokens = str(random_token_amount(fix_token_instance, fixed=undelegate_tokens))
     resp = undelegate_Submission(node_details.get('id'), context['trader'],
-                                 str(context["delegated_tokens"]).encode('utf-8'))
+                                 tokens.encode('utf-8'))
     if "errors" in resp:
         return False
-    context["undelegated_tokens"] = context["delegated_tokens"]
+    context["undelegated_tokens"] = tokens
     return test_submit_undelegate
 
 
-@then("we confirm the node staking balance (after the undelegation) for the party has updated")
+@then("we calculate the new expected balances after undelegation")
+def test_calc_undelegated_bals(context):
+    requested_undelegation = int(context["undelegated_tokens"])
+    context["delegation_balance"] = max(0, int(context["proposed_party_node_balance"]) - requested_undelegation)
+    context["node_balance"] = int(context["proposed_total_node_balance"]) - requested_undelegation
+    LOGGER.info("delegation_balance %s" % context["delegation_balance"])
+    LOGGER.info("node_balance %s" % context["node_balance"])
+    return
+
+
+@then("we confirm the node delegation balances (after the undelegation)")
 def test_undelegate_stake_confirm(context, get_node_details):
     prev_stakedByOperator = context["node_balances_post_delegation"].get('stakedByOperator')
     prev_stakedByDelegator = context["node_balances_post_delegation"].get('stakedByDelegator')
@@ -624,7 +661,12 @@ def test_undelegate_stake_confirm(context, get_node_details):
     for n in node_details:
         if n["id"] == context["node_id"]:
             node_details = n
+            for p in node_details["delegations"]:
+                if p["party"] == context["wallet_public_key"]:
+                    party_node_balance = p["amount"]
             break
+
+    # can we assert the party/node balance after undelegation
 
     stakedByOperator = int(node_details['stakedByOperator'])
     stakedByDelegator = int(node_details['stakedByDelegates'])
@@ -634,7 +676,12 @@ def test_undelegate_stake_confirm(context, get_node_details):
     LOGGER.info("node balances post undelegation stakedByOperator: %s" % stakedByOperator)
     LOGGER.info("node balances post undelegation stakedTotal: %s" % stakedTotal)
 
-    assert (prev_stakedByDelegator - stakedByDelegator) == undelegated_tokens
+    assert (prev_stakedByDelegator - stakedByDelegator) == int(undelegated_tokens)
+
+    context["node_balances_post_undelegation"] = {'stakedByOperator': stakedByOperator,
+                                                  'stakedByDelegator': stakedByDelegator,
+                                                  'stakedTotal': stakedTotal}
+
     return
 
 
@@ -667,13 +714,21 @@ def test_pause_for_epoch_given(getEpochData, pause_until_new_epoch):
 def test_pause_for_epoch_when(getEpochData, pause_until_new_epoch):
     LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
     pause_until_new_epoch()
-    pause_until_new_epoch()
     LOGGER.info("New EPOCH seq %s" % getEpochData().epoch.seq)
     return
 
 
-@then("we pause for a new epoch")
+@then("we pause for a new epoch after undelegation")
 def test_pause_for_epoch_then(getEpochData, pause_until_new_epoch):
+    LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
+    pause_until_new_epoch()
+    time.sleep(5)
+    LOGGER.info("New EPOCH seq %s" % getEpochData().epoch.seq)
+    return
+
+
+@then("we pause for a new epoch to see rewards")
+def test_pause_epoch_rewards(getEpochData, pause_until_new_epoch):
     LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
     pause_until_new_epoch()
     LOGGER.info("New EPOCH seq %s" % getEpochData().epoch.seq)
@@ -692,13 +747,13 @@ def test_apply_competitionlevel_factor(GetNetworkParams, context):
 def test_events_after_undelegate(EBusGetMatchingEvents, event_stream, ContractEventStreamCheck, context):
     node_id = context['nodes'].get("id")
     stream = context["ebus_evnts_delegate"]
-    balance_tokens = context["delegated_tokens"] - context["undelegated_tokens"]
-    LOGGER.info("Searching for event node:%s pk:%s amt:%s" % (node_id, context["wallet_public_key"], balance_tokens))
+    tokens = str(context["delegation_balance"])
+    LOGGER.info("Searching for event node:%s pk:%s amt:%s" % (node_id, context["wallet_public_key"], tokens))
 
     Evts = EBusGetMatchingEvents(stream,
                                  object='delegation_balance',
                                  values={"party": context["wallet_public_key"],
-                                         "amount": balance_tokens,
+                                         "amount": tokens,
                                          "nodeId": node_id}, debug=True
                                  )
     assert Evts != [], "unable to find undelegation balance event"
@@ -711,28 +766,101 @@ async def test_listen_for_delegations(grpc_stub_trd_data, context):
         conftest.busEventTypeDict.get("Delegation")["Val"]
     ]
     ebus_evnts = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=80
+        grpc_stub_trd_data, evtBusTypeList, tmout=500
     )
     context["ebus_evnts_delegate"] = ebus_evnts
     LOGGER.info("Delegate stream started....")
     return test_listen_for_delegations
 
 
+@given("vega event bus stream is open to listen to rewards")
+async def test_setup_listener_for_rewards(context, grpc_stub_trd_data):
+    evtBusTypeList = [
+        conftest.busEventTypeDict.get("Rewards")["Val"]
+    ]
+    ebus_evnts = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=500
+    )
+    context["ebus_evnts_rewards"] = ebus_evnts
+    LOGGER.info("Reward stream started....")
+    return test_setup_listener_for_rewards
+
+
+@given("we load the genesis rewards params required for calcs")
+def test_load_rewards_params(context, get_api_asset_reward_pool):
+    with open(ROOT_DIR + '/docker/zero-genesis.json') as f:
+        genesis = json.load(f)
+        np = genesis["app_state"]["network_parameters"]
+        context["delegatorShare"] = np["reward.staking.delegation.delegatorShare"]
+        context["payoutFraction"] = np["reward.staking.delegation.payoutFraction"]
+        context["rewardAsset"] = np["reward.asset"]
+        rewardPool = get_api_asset_reward_pool(context["rewardAsset"])["balance"]
+        context["rewardAssetId"] = get_api_asset_reward_pool(context["rewardAsset"])["asset"]
+        context["rewardPool"] = rewardPool
+    return
+
+
+@then("we calculate the expected rewards")
+def test_calc_rewards(context, get_api_asset_reward_pool):
+    delegatorShare = Decimal(context["delegatorShare"])
+    payoutFraction = Decimal(context["payoutFraction"])
+    validatorShare = format(100 - float(context["delegatorShare"]) * 100, '.6f')
+    rewardPool = int(context["rewardPool"])
+    # getcontext().prec = 20
+    payoutAmount = int(Decimal(rewardPool) * Decimal(payoutFraction))
+    delegatorAmount = (payoutAmount * delegatorShare)
+    validatorAmount = (payoutAmount - delegatorAmount)
+
+    context["delegatorAmount"] = format(delegatorAmount, '.0f')
+    context["validatorAmount"] = format(validatorAmount, '.0f')
+    context["delegatorPercent"] = format(float(context["delegatorShare"]) * 100, '.6f')
+    context["validatorPercent"] = validatorShare
+
+    LOGGER.info("rewardPool %s" % rewardPool)
+    LOGGER.info("delegatorShare %s" % context["delegatorPercent"])
+    LOGGER.info("validatorShare %s" % context["validatorPercent"])
+    LOGGER.info("payoutFraction %s" % context["payoutFraction"])
+    LOGGER.info("payoutAmount %s" % payoutAmount)
+    LOGGER.info("delegatorAmount %s" % context["delegatorAmount"] )
+    LOGGER.info("validatorAmount %s" % context["validatorAmount"])
+    return
+
+
+@then("we listen for reward payout events for the delegated node")
+def test_Listen_reward_events(EBusGetMatchingEvents, ContractEventStreamCheck, context):
+    stream = context["ebus_evnts_rewards"]
+    values = {"party": context["wallet_public_key"],
+              "asset": context["rewardAssetId"],
+              "amount": context["delegatorAmount"],
+              "percentOfTotalReward": context["delegatorPercent"]
+              }
+    LOGGER.info("Searching for event values:%s" % values)
+    Evts = EBusGetMatchingEvents(stream,
+                                 object='reward_payout',
+                                 values=values)
+    assert Evts != [], "unable to find reward_payout balance event for delegator"
+
+    values = {"party": context["node_id"],
+              "asset": context["rewardAssetId"],
+              "amount": str(context["validatorAmount"]),
+              "percentOfTotalReward": context["validatorPercent"]
+              }
+    LOGGER.info("Searching for event values:%s" % values)
+    Evts = EBusGetMatchingEvents(stream,
+                                 object='reward_payout',
+                                 values=values)
+    assert Evts != [], "unable to find reward_payout balance event for validator(node)"
+
+    return
+
+
 @then("we get the parties account balance")
 def test_parties_account_balance(context, get_api_accounts):
     response = get_api_accounts(partyId=context['wallet_public_key'])
-
-
 
     return
 
 
 @then("we check reward <asset_balance> in the parties account")
-def test_rewards_balance():
-
-
-
-
-
+def test_rewards_balance(context):
     return
-

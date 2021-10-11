@@ -145,6 +145,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     EndOpenAuction(pytest.MarketID_Enacted, traders)
 
 
+
 def test_NewAssetProposalNoGovTokens(
     wallet_create_auth,
     grpc_stub_trd_data,

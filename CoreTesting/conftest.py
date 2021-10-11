@@ -1042,7 +1042,12 @@ busEventTypeDict = {
         "Name": events.events.BusEventType.Name(
             events.events.BUS_EVENT_TYPE_DELEGATION_BALANCE
         ),
-
+    },
+    "Rewards": {
+        "Val": events.events.BusEventType.BUS_EVENT_TYPE_REWARD_PAYOUT_EVENT,
+        "Name": events.events.BusEventType.Name(
+            events.events.BUS_EVENT_TYPE_REWARD_PAYOUT_EVENT
+        ),
     }
 }
 

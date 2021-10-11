@@ -1,6 +1,7 @@
 import pytest
 import grpc
 import json
+import requests
 from CoreTesting import conftest, exceptionHandler
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from google.protobuf.json_format import MessageToDict, MessageToJson
@@ -48,6 +49,7 @@ def get_parties_stake(grpc_stub_trd_data):
         assert response is not None
         parties_stake = json.loads(MessageToJson(response, including_default_value_fields=True))
         return parties_stake
+
     return _get_parties_stake
 
 
@@ -67,7 +69,9 @@ def get_api_parties(grpc_stub_trd_data):
         assert response is not None
         parties = json.loads(MessageToJson(response, including_default_value_fields=True))
         return parties
+
     return _get_api_parties
+
 
 @pytest.fixture(scope='module')
 def get_parties_stake_linkings(grpc_stub_trd_data):
@@ -87,6 +91,7 @@ def get_parties_stake_linkings(grpc_stub_trd_data):
             raise e
         assert response is not None
         return json.loads(MessageToJson(response, including_default_value_fields=True))
+
     return _get_parties_stake_linkings
 
 
@@ -105,6 +110,7 @@ def get_api_rewards(grpc_stub_trd_data):
             raise e
         assert response is not None
         return json.loads(MessageToJson(response, including_default_value_fields=True))
+
     return _get_api_rewards
 
 
@@ -123,5 +129,14 @@ def get_api_accounts(grpc_stub_trd_data):
             raise e
         assert response is not None
         return json.loads(MessageToJson(response, including_default_value_fields=True))
+
     return _get_api_accounts
 
+
+@pytest.fixture(scope="module")
+def get_api_asset_reward_pool(grpc_stub_trd_data):
+    def _get_api_asset_reward_pool(asset_Id):
+        url = conftest.envs[conftest.env].get("data_rest_url") + '/assets/' + asset_Id + '/globalRewardPoolAccount'
+        resp = json.loads(requests.get(url).text)["accounts"][0]
+        return resp
+    return _get_api_asset_reward_pool

@@ -125,6 +125,7 @@ def processApprovalReceipt():
             c += 1
             time.sleep(1)
         assert log_dict is not {}
+        LOGGER.info("Received for logs from approval receipt...")
         return log_dict
 
     return _processApprovalReceipt
