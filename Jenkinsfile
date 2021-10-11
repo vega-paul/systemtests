@@ -25,6 +25,7 @@ pipeline {
             steps {
                 sh 'printenv'
                 echo "${params}"
+                sh 'git rev-parse HEAD'
             }
         }
 
@@ -85,7 +86,7 @@ pipeline {
                         env.TEST_DIRECTORY += ' CoreTesting/bvt'
                     } else {
                         // everything else: e.g. merge to develop
-                        env.TEST_DIRECTORY = "CoreTesting"
+                        env.TEST_DIRECTORY = "CoreTesting/bvt"
                     }
                 }
                 echo "TEST_DIRECTORY=${TEST_DIRECTORY}"
@@ -94,14 +95,13 @@ pipeline {
 
         stage(' ') {
             environment {
-                SYSTEM_TESTS_BRANCH = "${ env.CHANGE_BRANCH ?: 'develop' }"
+                SYSTEM_TESTS_COMMIT_HASH = "${sh(script:'git rev-parse HEAD', returnStdout: true).trim()}"
             }
             parallel {
                 stage('System Tests') {
-                    options { retry(2) }
                     steps {
                         script {
-                            systemTests systemTests: env.SYSTEM_TESTS_BRANCH,
+                            systemTests systemTests: env.SYSTEM_TESTS_COMMIT_HASH,
                                 testDirectory: env.TEST_DIRECTORY,
                                 testFunction: params.SYSTEM_TESTS_TEST_FUNCTION,
                                 vegaCore: params.VEGA_CORE_BRANCH,
@@ -117,10 +117,9 @@ pipeline {
                     }
                 }
                 stage('LNL System Tests') {
-                    options { retry(2) }
                     steps {
                         script {
-                            systemTestsLNL systemTests: env.SYSTEM_TESTS_BRANCH,
+                            systemTestsLNL systemTests: env.SYSTEM_TESTS_COMMIT_HASH,
                                 vegaCore: params.VEGA_CORE_BRANCH,
                                 dataNode: params.DATA_NODE_BRANCH,
                                 goWallet: params.GO_WALLET_BRANCH,
