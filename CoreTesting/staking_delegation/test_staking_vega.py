@@ -3,8 +3,12 @@ import sys
 import time
 import logging
 import pytest
+import asyncio
+from google.protobuf.empty_pb2 import Empty
 from definitions import ROOT_DIR
 from pytest_bdd import given, when, then, scenario, scenarios
+from CoreTesting.modules.walletMod import walletsMod as Wallet
+from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 from CoreTesting.modules.apiMod.apiMod import *
 from decimal import *
 
@@ -13,14 +17,23 @@ LOGGER = logging.getLogger(__name__)
 scenarios("../features/staking_delegation.feature")
 
 
+# async def backgroundTask():
+#     print('Hello...')
+#     await asyncio.sleep(1)
+#     print('... World!')
+#
+# # Python 3.7+
+# asyncio.run(backgroundTask())
+
+
 def truncate(f, n):
     '''Truncates/pads a float f to n decimal places without rounding'''
     s = '%.12f' % f
     i, p, d = s.partition('.')
-    return '.'.join([i, (d+'0'*n)[:n]])
+    return '.'.join([i, (d + '0' * n)[:n]])
 
 
-@pytest.mark.stakebdd
+@pytest.mark.stakebdd1
 @scenario("../features/staking_delegation.feature", "Stake ERC20 Token and confirm balances and events")
 def test_Stake_ERC20_Token_and_confirm_balances_and_events():
     pass
@@ -44,6 +57,12 @@ def test_Delegate_and_Undelegate_stake_to_a_valid_party_on_valid_node():
     pass
 
 
+@pytest.mark.stakebdd_rewards_val
+@scenario("../features/staking_delegation.feature", "Self Delegation reward payment and withdrawal to eth wallet")
+def test_self_delegation_rewards_and_withdrawal():
+    pass
+
+
 # @pytest.mark.stakebdd
 # @scenario("../features/staking_delegation.feature", "Rewards withdrawal")
 # def test_reward_withdrawal_to_user():
@@ -60,13 +79,15 @@ def test_create_instances(fix_web3_instance, context):
     return
 
 
+@pytest.mark.asyncio
 @given("Create vega user wallet and pubic key")
-def test_prepare_users_wallets(wallet_create_auth, context):
-    r_user = conftest.stringRand(10)
+async def test_prepare_users_wallets(wallet_create_auth, context):
+    r_user = await conftest.stringRand(10)
     wallet_public_key = wallet_create_auth(r_user, conftest.good_pass)
-    pytest.walletsPubKeys[r_user] = wallet_public_key
+    context["walletsPubKeys"][r_user] = wallet_public_key
     context['wallet_public_key'] = wallet_public_key
     context['trader'] = r_user
+    LOGGER.info(f"Created trader for delegation {r_user}")
     return
 
 
@@ -96,7 +117,7 @@ def test_establish_eth_accounts(fix_all_eth_accounts,
 
 
 @given("we deposit the rewards pool to ERC20 bridge")
-async def test_stake_pool(issueToken,
+async def test_stake_pool(
                           random_token_amount,
                           fix_token_instance,
                           context,
@@ -109,7 +130,7 @@ async def test_stake_pool(issueToken,
     rewards_eth_wallet = fix_all_eth_accounts[9]
     tokens = 100
 
-    # r_user = conftest.stringRand(10)
+    # r_user = await conftest.stringRand(10)
     # wallet_public_key = wallet_create_auth(r_user, conftest.good_pass)
 
     deposit_logs = await ERC20Deposit(
@@ -122,8 +143,6 @@ async def test_stake_pool(issueToken,
     )
 
     context["rewards_eth_wallet"] = rewards_eth_wallet
-    request = trd.AssetsRequest()
-    response = grpc_stub_trd_data.Assets(request)
 
     return
 
@@ -131,8 +150,8 @@ async def test_stake_pool(issueToken,
 @given("vega event bus stream is open for staking events")
 async def test_vega_event_stream_trf(grpc_stub_trd_data, context):
     evtBusTypeList = [conftest.busEventTypeDict.get("Staking")["Val"]]
-    ebus_evnts = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=50
+    ebus_evnts = conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, context, tmout=50
     )
     context["ebus_evnts"] = ebus_evnts
     return test_vega_event_stream_trf
@@ -153,10 +172,10 @@ async def test_check_stake_balance_for_trf(approveTransaction,
     tokens = random_token_amount(fix_token_instance, fixed=stakes_tokens)
     test_eth_account1 = context["test_eth_account1"]
     pubkey = context['wallet_public_key']
-    approve_receipt = approveTransaction(fix_token_instance,
-                                         fix_bridge_checksum,
-                                         tokens,
-                                         test_eth_account1)
+    approve_receipt = await approveTransaction(fix_token_instance,
+                                               fix_bridge_checksum,
+                                               tokens,
+                                               test_eth_account1)
     assert approve_receipt.status == 1
 
     stake_receipt = stakeAssetToStakingBridge(fix_bridge_instance,
@@ -180,9 +199,9 @@ async def test_check_stake_balance_for_trf(approveTransaction,
 @given('mint <tokens> and confirm balance')
 async def test_mint_eth_token_if_zero(fix_w3, random_token_amount, fix_token_instance, getTokenWalletBalance,
                                       issueToken, context, tokens):
-    issueToken(random_token_amount(fix_token_instance, fixed=tokens), fix_token_instance,
-               to_eth_account=context["test_eth_account1"],
-               main_eth_account=context["main_eth_account"])
+    await issueToken(random_token_amount(fix_token_instance, fixed=tokens), fix_token_instance,
+                     to_eth_account=context["test_eth_account1"],
+                     main_eth_account=context["main_eth_account"])
     bal = getTokenWalletBalance(fix_token_instance, context["test_eth_account1"])
     assert bal > 0
     context["eth_token_minted"] = random_token_amount(fix_token_instance, fixed=tokens)
@@ -213,10 +232,10 @@ async def test_approve(context,
                        fix_bridge_checksum,
                        approveTransaction):
     approve_amount = context["eth_token_minted"]
-    response = approveTransaction(fix_token_instance, fix_bridge_checksum,
-                                  approve_amount, context["test_eth_account1"])
+    response = await approveTransaction(fix_token_instance, fix_bridge_checksum,
+                                        approve_amount, context["test_eth_account1"])
     assert response.status == 1
-    time.sleep(3)
+    # time.sleep(3)
     return
 
 
@@ -287,7 +306,6 @@ def test_get_withdrawal_event_logs(get_contract_withdrawal_trx_receipt,
 @then("we get the STATUS_PENDING & STATUS_ACCEPTED stake event from vega event bus")
 def test_check_finalised_stake_event(
         event_stream,
-        ContractEventStreamCheck,
         context,
         EBusGetMatchingEvents):
     values = {
@@ -320,8 +338,8 @@ def test_check_finalised_stake_event(
 @then("we get the STATUS_ACCEPTED unstake event from vega event bus")
 def test_check_finalised_unstake_event(EBusGetMatchingEvents,
                                        event_stream,
-                                       context,
-                                       ContractEventStreamCheck):
+                                       context
+                                       ):
     values = {
         'status': 'STATUS_ACCEPTED',
         'party': context["wallet_public_key"],
@@ -357,8 +375,6 @@ def test_check_finalised_unstake_event(EBusGetMatchingEvents,
 
 @when("we <unstake> the tokens")
 def test_withdraw_stake_from_bridge(approveTransaction,
-                                    stakeAssetToStakingBridge,
-                                    issueToken,
                                     context, grpc_stub_trd_data,
                                     removeStakeFromStakingBridge,
                                     fix_bridge_instance,
@@ -457,7 +473,7 @@ def test_total_balances(context, get_node_details):
 
 
 @when("we confirm the vega delegation_balance event and confirm ok")
-def test_get_delegate_events(EBusGetMatchingEvents, event_stream, ContractEventStreamCheck, context):
+def test_get_delegate_events(EBusGetMatchingEvents, event_stream, context):
     tokens = str(context["proposed_party_node_balance"])
     node_id = context['nodes'].get("id")
 
@@ -474,11 +490,17 @@ def test_get_delegate_events(EBusGetMatchingEvents, event_stream, ContractEventS
     return
 
 
-@given("we check the epoch length to 5s and sleep 5s")
+@given("we check the epoch length to 1m")
 async def test_set_low_epoch(context, getEpochData, pause_until_new_epoch, UpdateNetworkParam, CheckNetworkParam):
-    # epoch should be set in zero-genesis.json
-    # CheckNetworkParam('validators.epoch.length', '5s')
-    time.sleep(5)
+    await UpdateNetworkParam(
+        proposer=context["stake_holders"][0],
+        voter=context["stake_holders"][1],
+        keyChange="validators.epoch.length",
+        valChange="1m",
+    )
+    CheckNetworkParam('validators.epoch.length', '1m')
+    pause_until_new_epoch()
+    return
 
 
 @given("we check the core has seen the staking balance")
@@ -497,7 +519,7 @@ def test_check_staking_balance_on_core(get_parties_stake, context):
             time.sleep(1)
             LOGGER.info(
                 "currentStakeAvailable=%s, %s secs elapsed" % (stake['currentStakeAvailable'], time.time() - start))
-            c += 1
+            c += minVal
     assert found, "partyStake not updated on core"
     LOGGER.info("Core has been updated with currentStakeAvailable %s" % stake['currentStakeAvailable'])
 
@@ -703,35 +725,28 @@ def test_unstake_all_tokens(test_get_eth_current_staked_balance,
 
 
 @given("we pause for a new epoch")
-def test_pause_for_epoch_given(getEpochData, pause_until_new_epoch):
-    LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
+async def test_pause_for_epoch_given(getEpochData, pause_until_new_epoch):
     pause_until_new_epoch()
-    LOGGER.info("New EPOCH seq %s" % getEpochData().epoch.seq)
     return
 
 
 @when("we pause for a new epoch")
 def test_pause_for_epoch_when(getEpochData, pause_until_new_epoch):
-    LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
     pause_until_new_epoch()
-    LOGGER.info("New EPOCH seq %s" % getEpochData().epoch.seq)
     return
 
 
 @then("we pause for a new epoch after undelegation")
-def test_pause_for_epoch_then(getEpochData, pause_until_new_epoch):
-    LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
+def test_pause_for_epoch_then(getEpochData, pause_until_new_epoch, context):
+    new_epoch = getEpochData().epoch.seq
+    context["epoch_first_rewards"] = new_epoch
     pause_until_new_epoch()
-    time.sleep(5)
-    LOGGER.info("New EPOCH seq %s" % getEpochData().epoch.seq)
     return
 
 
 @then("we pause for a new epoch to see rewards")
 def test_pause_epoch_rewards(getEpochData, pause_until_new_epoch):
-    LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
     pause_until_new_epoch()
-    LOGGER.info("New EPOCH seq %s" % getEpochData().epoch.seq)
     return
 
 
@@ -744,7 +759,7 @@ def test_apply_competitionlevel_factor(GetNetworkParams, context):
 
 
 @then("we get the post undelegation delegation_balance event and confirm new balance reflected")
-def test_events_after_undelegate(EBusGetMatchingEvents, event_stream, ContractEventStreamCheck, context):
+def test_events_after_undelegate(EBusGetMatchingEvents, event_stream, context):
     node_id = context['nodes'].get("id")
     stream = context["ebus_evnts_delegate"]
     tokens = str(context["delegation_balance"])
@@ -765,8 +780,8 @@ async def test_listen_for_delegations(grpc_stub_trd_data, context):
     evtBusTypeList = [
         conftest.busEventTypeDict.get("Delegation")["Val"]
     ]
-    ebus_evnts = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=500
+    ebus_evnts = conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, context, tmout=200
     )
     context["ebus_evnts_delegate"] = ebus_evnts
     LOGGER.info("Delegate stream started....")
@@ -778,8 +793,8 @@ async def test_setup_listener_for_rewards(context, grpc_stub_trd_data):
     evtBusTypeList = [
         conftest.busEventTypeDict.get("Rewards")["Val"]
     ]
-    ebus_evnts = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=500
+    ebus_evnts = conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, context, tmout=240
     )
     context["ebus_evnts_rewards"] = ebus_evnts
     LOGGER.info("Reward stream started....")
@@ -788,71 +803,103 @@ async def test_setup_listener_for_rewards(context, grpc_stub_trd_data):
 
 @given("we load the genesis rewards params required for calcs")
 def test_load_rewards_params(context, get_api_asset_reward_pool):
-    with open(ROOT_DIR + '/docker/zero-genesis.json') as f:
+    with open(ROOT_DIR / 'docker/zero-genesis.json') as f:
         genesis = json.load(f)
         np = genesis["app_state"]["network_parameters"]
         context["delegatorShare"] = np["reward.staking.delegation.delegatorShare"]
         context["payoutFraction"] = np["reward.staking.delegation.payoutFraction"]
         context["rewardAsset"] = np["reward.asset"]
-        rewardPool = get_api_asset_reward_pool(context["rewardAsset"])["balance"]
         context["rewardAssetId"] = get_api_asset_reward_pool(context["rewardAsset"])["asset"]
-        context["rewardPool"] = rewardPool
+    return
+
+
+@given("we wait for the start of a new epoch to get the reward pool")
+def test_start_new_epoch(pause_until_new_epoch, context, get_api_asset_reward_pool):
+    pause_until_new_epoch()
+    rewardPool = get_api_asset_reward_pool(context["rewardAsset"])["balance"]
+    context["rewardPool"] = rewardPool
+    LOGGER.info(f"Reward Pool {rewardPool}")
     return
 
 
 @then("we calculate the expected rewards")
-def test_calc_rewards(context, get_api_asset_reward_pool):
-    rewardPool = int(context["rewardPool"])
-
-    delegatorShare = Decimal(context["delegatorShare"])
+def test_calc_rewards(context, grpc_stub_trd_data):
+    rewardPool = Decimal(context["rewardPool"])
     payoutFraction = Decimal(context["payoutFraction"])
-    validatorShare = format(100 - float(context["delegatorShare"]) * 100, '.6f')
+    epoch_data = grpc_stub_trd_data.GetEpoch(Empty())
 
-    # getcontext().prec = 20
-    payoutAmount = int(Decimal(rewardPool) * Decimal(payoutFraction))
-    delegatorAmount = (payoutAmount * delegatorShare)
-    validatorAmount = (payoutAmount - delegatorAmount)
+    LOGGER.info(f"epoch data {epoch_data}")
 
-    context["delegatorAmount"] = format(delegatorAmount, '.0f')
-    context["validatorAmount"] = format(validatorAmount, '.0f')
-    context["delegatorPercent"] = format(float(context["delegatorShare"]) * 100, '.6f')
-    context["validatorPercent"] = validatorShare
+    new_epoch_seq = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
+    rewardPoolFrac = rewardPool * payoutFraction
+    share = context["delegatorShare"]
 
-    LOGGER.info("rewardPool %s" % rewardPool)
-    LOGGER.info("delegatorShare %s" % context["delegatorPercent"])
-    LOGGER.info("validatorShare %s" % context["validatorPercent"])
-    LOGGER.info("payoutFraction %s" % context["payoutFraction"])
-    LOGGER.info("payoutAmount %s" % payoutAmount)
-    LOGGER.info("delegatorAmount %s" % context["delegatorAmount"] )
-    LOGGER.info("validatorAmount %s" % context["validatorAmount"])
+    LOGGER.info(f"rewardPool {rewardPool}")
+    LOGGER.info(f"payoutFraction {payoutFraction}")
+
+    del_reward_share = Decimal(int(context["delegation_balance"]) / Decimal(context["node_balance"]))
+    del_reward_percent = 100 * Decimal(share) * Decimal(0.5) * del_reward_share
+    del_reward_amount = Decimal(rewardPoolFrac * del_reward_percent) / 100
+
+    LOGGER.info(f"delegatorShare {share}")
+    LOGGER.info(f"del_reward_share (delegation_balance / node_balance) ({del_reward_share}")
+    LOGGER.info(f"del_reward_percent (delegatorShare * 1 * del_reward_share) {del_reward_percent}")
+    LOGGER.info(f"del_reward_amount (rewardPoolFrac * del_reward_percent) / 100) {del_reward_amount}")
+
+    val_reward_amount = Decimal(rewardPoolFrac - del_reward_amount)
+    val_reward_percent = format(100 - float(del_reward_percent), '.6f')
+
+    LOGGER.info(f"val_reward_amount (rewardPoolFrac - del_reward_amount) {val_reward_amount}")
+    LOGGER.info(f"val_reward_percent (100 - float(del_reward_percent){val_reward_percent}")
+
+    context["del_reward_amount"] = format(del_reward_amount, '.0f')
+    context["val_reward_amount"] = format(val_reward_amount, '.0f')
+    context["del_reward_percent"] = format(del_reward_percent, '.6f')
+    context["val_reward_percent"] = val_reward_percent
+
+    LOGGER.info(f"Rewards for epoch {new_epoch_seq}")
+    LOGGER.info("rewardPoolFrac %s" % rewardPoolFrac)
+    LOGGER.info("del_reward_share %s" % del_reward_share)
+    LOGGER.info("del_reward_percent %s" % del_reward_percent)
+    LOGGER.info("del_reward_amount %s" % del_reward_amount)
+
     return
 
 
 @then("we listen for expected reward payout events for the delegated node")
 def test_Listen_reward_events(EBusGetMatchingEvents, ContractEventStreamCheck, context):
     stream = context["ebus_evnts_rewards"]
-    values = {"party": context["wallet_public_key"],
-              "asset": context["rewardAssetId"],
-              "amount": context["delegatorAmount"],
-              "percentOfTotalReward": context["delegatorPercent"]
-              }
-    LOGGER.info("Searching for event values:%s" % values)
+    LOGGER.info("Searching for party/node rewards events")
     Evts = EBusGetMatchingEvents(stream,
                                  object='reward_payout',
-                                 values=values)
-    assert Evts != [], "unable to find reward_payout balance event for delegator"
+                                 towait=120)
+    assert Evts != [], "unable to find reward_payout balance events"
+
+    values = {"party": context["wallet_public_key"],
+              "asset": context["rewardAssetId"],
+              "amount": context["del_reward_amount"],
+              "percentOfTotalReward": context["del_reward_percent"],
+              "epochSeq": str(context["epoch_first_rewards"])}
+    LOGGER.info("Searching for event values:%s" % values)
+    found = ContractEventStreamCheck(Evts, 'reward_payout', values)
+    assert not found, "Unable to locate %s" % values
+    LOGGER.info("Found reward event %s" % values)
+
+    Evts = EBusGetMatchingEvents(stream,
+                                 object='reward_payout',
+                                 towait=60)
 
     values = {"party": context["node_id"],
               "asset": context["rewardAssetId"],
-              "amount": str(context["validatorAmount"]),
-              "percentOfTotalReward": context["validatorPercent"]
+              "amount": str(context["val_reward_amount"]),
+              "percentOfTotalReward": context["val_reward_percent"]
               }
     LOGGER.info("Searching for event values:%s" % values)
-    Evts = EBusGetMatchingEvents(stream,
-                                 object='reward_payout',
-                                 values=values)
-    assert Evts != [], "unable to find reward_payout balance event for validator(node)"
-
+    found = ContractEventStreamCheck(stream,
+                                     object='reward_payout',
+                                     values=values)
+    assert not found, "Unable to locate %s" % values
+    LOGGER.info("Found reward event %s" % values)
     return
 
 
@@ -866,4 +913,189 @@ def test_parties_account_balance(context, get_api_accounts):
 @then("we check reward <asset_balance> in the parties account")
 def test_rewards_balance(context):
     return
+
+
+@given("Validator is given reward.staking.delegation.minimumValidatorStake")
+async def test_issue_to_validator(issueToken,
+                            random_token_amount,
+                            fix_contract_info,
+                            getTokenWalletBalance,
+                            GetNetworkParams,
+                            context):
+    val_eth_wallet = context["test_eth_account1"]
+    params = GetNetworkParams()
+    nps = params["networkParameters"]
+    min_stake_tokens = int([x["value"] for x in nps if
+         x["key"] == "reward.staking.delegation.minimumValidatorStake"][0])
+    context["val_tokens"] = min_stake_tokens
+    context["val_eth_wallet"] = val_eth_wallet
+
+    await issueToken(min_stake_tokens, fix_contract_info['token'][0], val_eth_wallet, context["main_eth_account"])
+    bal = getTokenWalletBalance(fix_contract_info['token'][0], val_eth_wallet)
+    assert bal > 0, f"No token balance in validators wallet?"
+    return
+
+
+@given("validator associates this $VEGA to their Vega key")
+async def test_stake_validator(approveTransaction,
+                               stakingBridgeBalance,
+                               fix_token_instance,
+                               fix_bridge_checksum,
+                               fix_bridge_instance,
+                               the_wallet_public_key,
+                               context,
+                               stakeAssetToStakingBridge,
+                               random_token_amount,
+                               GetNetworkParams,
+                               get_node_details):
+    tokens = context["val_tokens"]
+    node = get_node_details(node=0)
+    context["validator_node"] = node
+    pubkey = node.get("pubKey")
+    context["val_pubkey"] = pubkey
+    eth_wallet = context["val_eth_wallet"]
+
+    before_balance = stakingBridgeBalance(fix_bridge_instance, eth_wallet,
+                                       vega_pub_key=pubkey)
+
+    approve_receipt = await approveTransaction(fix_token_instance,
+                                               fix_bridge_checksum,
+                                               tokens,
+                                               eth_wallet)
+    assert approve_receipt.status == 1
+    stake_receipt = stakeAssetToStakingBridge(fix_bridge_instance,
+                                              tokens,
+                                              pubkey,
+                                              eth_wallet)
+    assert stake_receipt.status == 1
+    trf_balance = stakingBridgeBalance(fix_bridge_instance, eth_wallet,
+                                       vega_pub_key=pubkey)
+    assert before_balance + tokens == trf_balance, f"Staked balance mismatch {trf_balance} {tokens}"
+    LOGGER.info(f"Staked VEGA tk={tokens} to staking bridge ew={eth_wallet} vpk={pubkey}")
+    return
+
+
+@given("validator self-delegates to their node")
+async def test_validator_self_delegates(context,
+                                        Delegate_Submission,
+                                        wallet_sign_submit_txn_v2):
+    node_id = context["validator_node"].get('id')
+    amount = context["val_tokens"]
+    bytes_amount = str(amount).encode('utf-8')
+    submission = cmd.DelegateSubmission(node_id=node_id, amount=bytes_amount)
+    req = {
+        'delegateSubmission': MessageToDict(submission, including_default_value_fields=True)
+    }
+    trader = await conftest.stringRand(10)
+    context["walletsPubKeys"][trader] = context["val_pubkey"]
+
+    passphrase = await conftest.stringRand(10)
+    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
+    # r = wcli.create(walletname=trader, passphrase=passphrase)
+    # assert r.status_code == 200
+    # r = wcli.login(walletname=trader, passphrase=passphrase)
+    # assert r.status_code == 200
+    r = wcli.importMnemonic(walletname=trader, passphrase=passphrase)
+    assert r.status_code == 200
+    r = wcli.generatekey(passphrase, [])
+    assert r.status_code == 200
+    context["validator_trader"] = trader
+    resp = wallet_sign_submit_txn_v2(trader, req)
+    if "errors" in resp:
+        return False
+    return
+
+
+@then("validator observes reward paid into their Vega general account")
+def test_validator_reward_balance(grpc_stub_trd_data, context):
+    pk = context["val_pubkey"]
+    request = trd.PartyAccountsRequest(party_id=pk)
+    response = grpc_stub_trd_data.PartyAccounts(request)
+    reward = 0
+    if response:
+        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+        i = 0
+        for i in range(0, len(jsons["accounts"])):
+            if "type" in jsons["accounts"][i]:
+                if jsons["accounts"][i]["type"] == "GENERAL" and (
+                        jsons["accounts"][i]["asset"] is not None
+                ):
+                    reward = 0
+
+    context["reward_balance"] = reward
+    return
+
+
+@then("validator withdraws the reward via the ERC20 bridge into a Ropsten ethereum wallet of their choice")
+async def test_validator_withdraws(context,
+                             WithdrawAsset,
+                             fix_return_erc20_asset_id,
+                             EBusGetMatchingEvents,
+                             grpc_stub_trd_data,
+                             ERC20Withdrawal):
+
+    pk = context["val_pubkey"]
+    trader = context["validator_trader"]
+    tokens = context["val_tokens"]
+    eth_wallet = context["val_eth_wallet"]
+    reward_balance = context["reward_balance"]
+
+    evtBusTypeList = [conftest.busEventTypeDict.get("Withdrawal")["Val"]]
+    ebus_evnts = conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, context, tmout=40
+    )
+
+    ERC20_asset, ERC20_asset_id = fix_return_erc20_asset_id
+    # sign withdraw submission
+    await WithdrawAsset(trader=trader,
+                        assetId=ERC20_asset_id,
+                        amount=reward_balance,
+                        erc20_address=eth_wallet)
+
+    # obtain withdrawal Id from event
+    ext_dict = {'erc20':
+                    {'receiverAddress': eth_wallet}}
+    open_event = {
+        'status': 'STATUS_OPEN',  # STATUS_OPEN
+        'partyId': pk,
+        'asset': ERC20_asset_id,
+        'amount': str(reward_balance),
+        'ext': ext_dict
+    }
+    LOGGER.info(f"Search event stream for {open_event}")
+    Evts = EBusGetMatchingEvents(ebus_evnts,
+                                 object='withdrawal',
+                                 values=open_event, debug=True)
+
+    assert len(Evts) == 1, "unable to match withdrawal STATUS_OPEN event"
+
+    LOGGER.info("Found withdrawal event %s" % Evts)
+
+    request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=Evts[0].withdrawal.id)
+    LOGGER.info("ERC20WithdrawalApprovalRequest %s" % request)
+
+    c = 0
+    while True:
+        try:
+            response_ERC20_vega = grpc_stub_trd_data.ERC20WithdrawalApproval(request)
+            break
+        except Exception as err:
+            LOGGER.info("Error retrieving response from grpc %s" % err)
+            c += 1
+            if c > 20:
+                LOGGER.info("Giving up")
+                sys.exit(1)
+            time.sleep(1)
+            continue
+
+    LOGGER.info("ERC20WithdrawalApproval response %s" % response_ERC20_vega)
+
+    withdrawal_logs = await ERC20Withdrawal(
+        bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
+        token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
+        wallet_public_key=pk,
+        response_ERC20_vega=response_ERC20_vega,
+        test_eth_account=eth_wallet
+    )
+
 

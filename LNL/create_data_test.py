@@ -113,7 +113,7 @@ async def test_lnl_create(
         amount = r[2]
         LOGGER.info("Finding stake confirmation events for %s" % pubKey)
         finalised_event = {
-            'status': 'STATUS_PENDING',
+            'status': 'STATUS_ACCEPTED',
             'party': pubKey,
             'amount': str(amount),
             'type': 'TYPE_LINK'

@@ -9,6 +9,7 @@ import grpc
 import nest_asyncio
 import pytest
 import requests
+
 from CoreTesting import conftest, exceptionHandler
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToDict, MessageToJson
@@ -377,7 +378,7 @@ def depositAssetToWallet(fix_w3):
             {'from': eth_account})
         deposit_receipt_status = 0
         count = 0
-        while deposit_receipt_status is 0 and (count < 15):
+        while deposit_receipt_status == 0 and (count < 15):
             try:
                 deposit_receipt = fix_w3.eth.getTransactionReceipt(txn_hash)
                 deposit_receipt_status = deposit_receipt.status
@@ -409,16 +410,26 @@ def withdrawAssetToBridge(fix_w3):
         LOGGER.info("WithdrawAssetToBridge signatures %s" % signatures)
         eth_target_address = Web3.toChecksumAddress(test_eth_account)
         bytes_signature = signatures
-        txn_hash = bridge_instance.functions.withdraw_asset(
-            address,
-            int(amount),
-            eth_target_address,
-            int(nonce),
-            bytes_signature).transact({'from': test_eth_account})
-
+        try_count = 0
+        while try_count < 10:
+            try:
+                txn_hash = bridge_instance.functions.withdraw_asset(
+                    address,
+                    int(amount),
+                    eth_target_address,
+                    int(nonce),
+                    bytes_signature).transact({'from': test_eth_account})
+            except exceptions.SolidityError as exc:
+                raise Exception(
+                    f"failed to withdraw token assets from bridge contract to eth wallet {eth_target_address}"
+                    f" transact by {test_eth_account}"
+                ) from exc
+            time.sleep(1)
+            if txn_hash is not None:
+                break
         withdrawal_receipt_status = 0
         count = 0
-        while withdrawal_receipt_status is 0 and (count < 15):
+        while withdrawal_receipt_status == 0 and (count < 15):
             try:
                 withdrawal_receipt = fix_w3.eth.getTransactionReceipt(txn_hash)
                 withdrawal_receipt_status = withdrawal_receipt.status

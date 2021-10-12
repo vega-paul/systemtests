@@ -254,18 +254,16 @@ def UpdateNetworkParam(
     async def _UpdateNetworkParam(
             proposer,
             voter,
-            closeTimeOffset=20,
-            enactTimeOffset=22,
-            valTimeOffset=10,
+            closeTimeOffset=10,
+            enactTimeOffset=12,
+            valTimeOffset=0,
             voteVal="Y",
             state="Enacted",
             keyChange=None,
             valChange=None,
     ):
         evtBusTypeList = [
-            conftest.busEventTypeDict.get("Proposal")["Val"],
-            conftest.busEventTypeDict.get("Vote")["Val"],
-            conftest.busEventTypeDict.get("NetworkParam")["Val"]
+            conftest.busEventTypeDict.get("Proposal")["Val"]
         ]
         ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
         ref = conftest.stringRand(15)
