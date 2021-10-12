@@ -96,12 +96,14 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
                         break
                     else:
                         time.sleep(2)
-
-                success = response.json()["success"]
-                assert (
-                    success
-                ), f"Unable to mint from faucet: {pkey} {response.text}"
-                pytest.walletsPubKeys[trdr] = pkey
+                try:
+                    success = response.json()["success"]
+                    assert (
+                        success
+                    ), f"Unable to mint from faucet: {pkey} {response.text}"
+                    pytest.walletsPubKeys[trdr] = pkey
+                except KeyError:
+                   assert False, f"Unable to get response success status from faucet: {pkey}"
             with ThreadPool(max_workers=len(tDict)) as executor:
                 for trader in tDict.keys():
                     executor.submit(

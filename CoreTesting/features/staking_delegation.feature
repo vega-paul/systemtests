@@ -75,13 +75,17 @@ Feature: Staking and Delegation Scenarios
     And we confirm the node delegation balances (after the undelegation)
     And we pause for a new epoch to see rewards
     And we calculate the expected rewards
-    And we listen for reward payout events for the delegated node
+    And we listen for expected reward payout events for the delegated node
+
+    And we pause for a new epoch to see rewards
+    And we calculate the expected rewards
+    And we listen for expected reward payout events for the delegated node
 
     And we get the parties account balance
     And we check reward <asset_balance> in the parties account
     Examples:
       | tokens | stakes_tokens|delegated_tokens|undelegate_tokens| asset_balance|
-      |50      | 40            |38               |2                   |1        |
+      |50      | 40            |30               |2                   |1        |
 
 #  Scenario:Rewards withdrawal
 #    Given The staking rewards (vega tokens) are deposited into the reward pool

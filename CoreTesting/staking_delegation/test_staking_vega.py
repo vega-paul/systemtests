@@ -802,10 +802,12 @@ def test_load_rewards_params(context, get_api_asset_reward_pool):
 
 @then("we calculate the expected rewards")
 def test_calc_rewards(context, get_api_asset_reward_pool):
+    rewardPool = int(context["rewardPool"])
+
     delegatorShare = Decimal(context["delegatorShare"])
     payoutFraction = Decimal(context["payoutFraction"])
     validatorShare = format(100 - float(context["delegatorShare"]) * 100, '.6f')
-    rewardPool = int(context["rewardPool"])
+
     # getcontext().prec = 20
     payoutAmount = int(Decimal(rewardPool) * Decimal(payoutFraction))
     delegatorAmount = (payoutAmount * delegatorShare)
@@ -826,7 +828,7 @@ def test_calc_rewards(context, get_api_asset_reward_pool):
     return
 
 
-@then("we listen for reward payout events for the delegated node")
+@then("we listen for expected reward payout events for the delegated node")
 def test_Listen_reward_events(EBusGetMatchingEvents, ContractEventStreamCheck, context):
     stream = context["ebus_evnts_rewards"]
     values = {"party": context["wallet_public_key"],
@@ -864,3 +866,4 @@ def test_parties_account_balance(context, get_api_accounts):
 @then("we check reward <asset_balance> in the parties account")
 def test_rewards_balance(context):
     return
+
