@@ -16,6 +16,8 @@ DEVOPS_DIR ?= "${WORK_DIR}/devops-infra"
 UID=$(shell id -u)
 GID=$(shell id -g)
 
+SYSTEM_TESTS_LNL_STATE ?= "${SYSTEM_TEST_DIR}/LNL/system_state"
+
 # set value only if not set
 DOCKER_GOCACHE ?= "${SYSTEM_TEST_DIR}/go/cache"
 export GOPATH ?= "${GOROOT}"
@@ -271,7 +273,9 @@ run-tests:
 		-e "SYSTEM_TESTS_PORTBASE=${SYSTEM_TESTS_PORTBASE}" \
 		-e "NON_VALIDATOR_NODE_COUNT=${NON_VALIDATOR_NODE_COUNT}" \
 		-e "VALIDATOR_NODE_COUNT=${VALIDATOR_NODE_COUNT}" \
+		-e "SYSTEM_TESTS_LNL_STATE=/lnl_system_state" \
 		-v "${SYSTEM_TEST_DIR}:/workspace" \
+		-v "${SYSTEM_TESTS_LNL_STATE}:/lnl_system_state" \
 		-w "/workspace" \
 		--network="host" \
 		"system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \

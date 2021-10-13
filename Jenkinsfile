@@ -7,9 +7,12 @@ pipeline {
         timeout(time: 2, unit: 'HOURS')
     }
     parameters {
-        string(name: 'VEGA_CORE_BRANCH', defaultValue: 'develop', description: 'Git branch name of the vegaprotocol/vega repository')
-        string(name: 'DATA_NODE_BRANCH', defaultValue: 'develop', description: 'Git branch name of the vegaprotocol/data-node repository')
-        string(name: 'GO_WALLET_BRANCH', defaultValue: 'develop', description: 'Git branch name of the vegaprotocol/go-wallet repository')
+        string(name: 'VEGA_CORE_BRANCH', defaultValue: '', description: '''Git branch name of the vegaprotocol/vega repository.
+        e.g. "develop", "v0.44.0 or commit hash. Default empty: use latests published version.''')
+        string(name: 'DATA_NODE_BRANCH', defaultValue: '', description: '''Git branch name of the vegaprotocol/data-node repository.
+        e.g. "develop", "v0.44.0" or commit hash. Default empty: use latests published version''')
+        string(name: 'GO_WALLET_BRANCH', defaultValue: '', description: '''Git branch name of the vegaprotocol/go-wallet repository.
+        e.g. "develop", "v0.9.0" or commit hash. Default empty: use latest published version.''')
         string(name: 'VEGATOOLS_BRANCH', defaultValue: 'develop', description: 'Git branch name of the vegaprotocol/vegatools repository')
         string(name: 'DEVOPS_INFRA_BRANCH', defaultValue: 'master', description: 'Git branch name of the vegaprotocol/devops-infra repository')
         string(name: 'PROTOS_BRANCH', defaultValue: 'develop', description: 'Git branch name of the vegaprotocol/protos repository')

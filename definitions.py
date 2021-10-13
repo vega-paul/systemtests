@@ -1,3 +1,3 @@
-import os
+from pathlib import Path
 
-ROOT_DIR = os.path.dirname(os.path.abspath(__file__)) # This is your Project Root
+ROOT_DIR: Path = Path(__file__).resolve().parent

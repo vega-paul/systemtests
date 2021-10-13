@@ -1,3 +1,13 @@
+import pytest
+import logging
+import os
+from timeit import default_timer as get_time
+from pathlib import Path
+import asyncio
+from time import sleep
+import sys
+import json
+
 from CoreTesting.modules.govMod.governMod import *
 from CoreTesting.modules.smartContractsMod.stakingMod import *
 from CoreTesting.modules.assetsMod.astsMod import *
@@ -10,7 +20,7 @@ from pathlib import Path
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from CoreTesting.conftest import grpc_stub_trd_data, data_grpc_channel, grpc_stub_trd, fix_worker_id, fix_w3, \
     getEpochData, pause_until_new_epoch, propstate
-import shutil
+from CoreTesting import conftest
 
 LOGGER = logging.getLogger(__name__)
 
@@ -45,17 +55,20 @@ async def test_lnl_create(
         get_api_rewards,
         get_api_accounts):
 
-    output_folder = os.getenv('SYSTEM_TESTS_LNL_STATE', ROOT_DIR + '/LNL/system_state/')
+    output_folder = Path(
+        os.getenv('SYSTEM_TESTS_LNL_STATE', ROOT_DIR / 'LNL' / 'system_state')
+    )
     LOGGER.info("Clearing output folder %s" % output_folder)
-    [f.unlink() for f in Path(output_folder).glob("*") if f.is_file()]
+    output_folder.mkdir(parents=True, exist_ok=True)
+    [f.unlink() for f in output_folder.glob("*") if f.is_file()]
 
     LOGGER.info("LNL Generate data step - start")
-    test_start = time.time()
+    test_start = get_time()
     #
 
     # # users/wallets
     LOGGER.info("Setting up traders/wallets - start")
-    start = time.time()
+    start = get_time()
     walletsPubKeys = {}
     traders = []
     users_to_create = 10
@@ -65,12 +78,12 @@ async def test_lnl_create(
         walletsPubKeys[r_user] = pubKey
         LOGGER.info("Setup User %s pubkey %s" % (r_user, pubKey))
     pytest.walletsPubKeys = walletsPubKeys
-    LOGGER.info("Setting up traders/wallets - end %s secs" % (time.time() - start))
+    LOGGER.info("Setting up traders/wallets - end %s secs" % (get_time() - start))
 
     # set up stakingbalances
 
     LOGGER.info("Setup stakeholders - start")
-    start = time.time()
+    start = get_time()
 
     networkparams = GetNetworkParams()["networkParameters"]
     spam_protection_proposal_min_tokens = \
@@ -110,7 +123,7 @@ async def test_lnl_create(
                                      values=finalised_event)
         assert Evts != [], "Cant find finalised event for staking %s %s" % (pubKey, amount)
 
-    LOGGER.info("Setup stakeholders - end %s secs" % (time.time() - start))
+    LOGGER.info("Setup stakeholders - end %s secs" % (get_time() - start))
     LOGGER.info("\n" * 3)
     LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
 
@@ -120,7 +133,7 @@ async def test_lnl_create(
     proposers = [r[0] for r in responses]
     proposers_eth = [r[1] for r in responses]
 
-    start = time.time()
+    start = get_time()
 
     # change epoch to contain all updates which reduces delegation duplication across epochs
     await UpdateNetworkParam(
@@ -131,7 +144,7 @@ async def test_lnl_create(
     )
     CheckNetworkParam('validators.epoch.length', '5m')
 
-    # LOGGER.info("Updating epoch - end %s secs" % (time.time() - start))
+    # LOGGER.info("Updating epoch - end %s secs" % (get_time() - start))
 
     #
     # #LOGGER.info("\n" * 3)
@@ -141,7 +154,7 @@ async def test_lnl_create(
 
 
     LOGGER.info("Adjust parameters - start")
-    start = time.time()
+    start = get_time()
     get_all_params = GetNetworkParams()
     network_params = [{"proposer": proposers[0], "keyChange": "spam.protection.max.votes", "valChange": "5",
                        "enactTimeOffset": 22, "voteVal": "Y"},
@@ -173,11 +186,11 @@ async def test_lnl_create(
                                                  valChange=np["valChange"]))
         for np in network_params]
     responses = loop.run_until_complete(asyncio.gather(*co_routines))
-    LOGGER.info("Adjust parameters - end %s secs" % (time.time() - start))
+    LOGGER.info("Adjust parameters - end %s secs" % (get_time() - start))
     LOGGER.info("\n" * 3)
     # #
     # # # LOGGER.info("Setup Assets - start")
-    # # # start = time.time()
+    # # # start = get_time()
     # # # assets = [{"proposer": proposers[0], "voter": proposers[1], "voteVal": "Y", "state": "Enacted","enactTimeOffset": 22},
     # # #           {"proposer": proposers[1], "voter": proposers[2], "voteVal": "N", "state": "Declined", "enactTimeOffset": 22},
     # # #           {"proposer": proposers[2], "voter": proposers[3], "voteVal": "Y", "state": "Passed",
@@ -192,13 +205,13 @@ async def test_lnl_create(
     # # #                                    state=ass["state"]))
     # # #     for ass in assets]
     # # # responses = loop.run_until_complete(asyncio.gather(*co_routines))
-    # # # LOGGER.info("Setup Assets - end %s secs" % (time.time() - start))
+    # # # LOGGER.info("Setup Assets - end %s secs" % (get_time() - start))
     # # # LOGGER.info("\n" * 10)
     #
     # # # delegations
     # # # stakedelegate balances to nodes
     LOGGER.info("Delegate stake to nodes - start")
-    start = time.time()
+    start = get_time()
     delegation_profile = [{'node': 0, 'trader': 0, 'vega_tokens': min_stake_for_proposals},
                           {'node': 1, 'trader': 1, 'vega_tokens': min_stake_for_proposals}]
     all_nodes = get_node_details()
@@ -211,7 +224,7 @@ async def test_lnl_create(
             LOGGER.info("Delegate_Submission returned an error %s" % resp)
             return False
 
-    LOGGER.info("Delegate stake to nodes - end %s secs" % (time.time() - start))
+    LOGGER.info("Delegate stake to nodes - end %s secs" % (get_time() - start))
     LOGGER.info("\n" * 3)
 
     # # erc20 balances
@@ -231,12 +244,12 @@ async def test_lnl_create(
             main_eth_account=fix_w3.eth.get_accounts()[0],
             no_of_tokens_to_mint_override=random_token_amount(token_instance, fixed=dep["tokens"])
         )
-    LOGGER.info("ERC20 Token deposits for users - end %s secs" % (time.time() - start))
+    LOGGER.info("ERC20 Token deposits for users - end %s secs" % (get_time() - start))
     LOGGER.info("\n" * 3)
 
     # partial withdrawals to leave tokens on erc20 bridge
     # LOGGER.info("ERC20 Token withdrawals for users - start")
-    start = time.time()
+    start = get_time()
     withdrawal_profiles = [{"proposer": 2, "tokens": 2},
                            {"proposer": 3, "tokens": 10}]
 
@@ -276,7 +289,7 @@ async def test_lnl_create(
 
         LOGGER.info("Found withdrawal event %s" % Evts)
 
-        time.sleep(10)
+        sleep(10)
 
         request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=Evts[0].withdrawal.id)
         LOGGER.info("ERC20WithdrawalApprovalRequest %s" % request)
@@ -292,7 +305,7 @@ async def test_lnl_create(
                 if c > 20:
                     LOGGER.info("Giving up")
                     sys.exit(1)
-                time.sleep(1)
+                sleep(1)
                 continue
 
         LOGGER.info("ERC20WithdrawalApproval response %s" % response_ERC20_vega)
@@ -305,10 +318,10 @@ async def test_lnl_create(
             test_eth_account=proposers_eth[wth["proposer"]]
         )
 
-    LOGGER.info("ERC20 Token withdrawals for users - end %s secs" % (time.time() - start))
+    LOGGER.info("ERC20 Token withdrawals for users - end %s secs" % (get_time() - start))
     LOGGER.info("\n" * 3)
     # #
-    LOGGER.info("LNL Generate data step - end %s secs" % (time.time() - test_start))
+    LOGGER.info("LNL Generate data step - end %s secs" % (get_time() - test_start))
 
     LOGGER.info("Need to wait for next epoch for APIS to pick up")
     LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
@@ -320,38 +333,39 @@ async def test_lnl_create(
     # # run APIS to extract data for checking
 
     LOGGER.info("Output json data - start")
-    json_start = time.time()
-    try:
-        os.stat(output_folder)
-    except:
-        os.mkdir(output_folder)
+    json_start = get_time()
 
     parties_json = get_api_parties()
-    with open(output_folder + 'parties.json', 'w+') as outfile:
-        json.dump(parties_json, outfile)
+    (output_folder / 'parties.json').write_text(
+        json.dumps(parties_json)
+    )
 
     networkparams_json = GetNetworkParams()
-    with open(output_folder + 'networkparams.json', 'w+') as outfile:
-        json.dump(networkparams_json, outfile)
+    (output_folder / 'networkparams.json').write_text(
+        json.dumps(networkparams_json)
+    )
 
     delegations_json = get_api_delegations()
-    with open(output_folder + 'delegations.json', 'w+') as outfile:
-        json.dump(delegations_json, outfile)
+    (output_folder / 'delegations.json').write_text(
+        json.dumps(delegations_json)
+    )
 
     for dep in deposit_profiles:
         trader = proposers[dep['proposer']]
         pubKey = pytest.walletsPubKeys[trader]
         accounts_json = get_api_accounts(partyId=pubKey)
-        with open(output_folder + 'accounts_' + pubKey + '.json', 'w+') as outfile:
-            json.dump(accounts_json, outfile)
+        (output_folder / f"accounts_{pubKey}.json").write_text(
+            json.dumps(accounts_json)
+        )
 
     for delegate in delegation_profile:
         trader = proposers[delegate['trader']]
         pubKey = pytest.walletsPubKeys[trader]
         response = get_parties_stake_linkings(partyId=pubKey)
-        with open(output_folder + 'partiesStakeLinkings_' + pubKey + '.json', 'w+') as outfile:
-            json.dump(response, outfile)
+        (output_folder / f"partiesStakeLinkings_{pubKey}.json").write_text(
+            json.dumps(response)
+        )
 
-    LOGGER.info("Output json data - end %s secs" % (time.time() - json_start))
+    LOGGER.info("Output json data - end %s secs" % (get_time() - json_start))
 
     return
