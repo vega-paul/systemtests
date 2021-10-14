@@ -1,20 +1,39 @@
 @Library('vega-shared-library') _
 
+/* properties of scmVars (example):
+    - GIT_BRANCH:PR-40-head
+    - GIT_COMMIT:05a1c6fbe7d1ff87cfc40a011a63db574edad7e6
+    - GIT_PREVIOUS_COMMIT:5d02b46fdb653f789e799ff6ad304baccc32cbf9
+    - GIT_PREVIOUS_SUCCESSFUL_COMMIT:5d02b46fdb653f789e799ff6ad304baccc32cbf9
+    - GIT_URL:https://github.com/vegaprotocol/vega.git
+*/
+def scmVars = null
+def version = 'UNKNOWN'
+def versionHash = 'UNKNOWN'
+def commitHash = 'UNKNOWN'
+
 pipeline {
     agent any
     options {
+        skipDefaultCheckout true
         timestamps()
         timeout(time: 2, unit: 'HOURS')
     }
     parameters {
-        string(name: 'VEGA_CORE_BRANCH', defaultValue: '', description: '''Git branch name of the vegaprotocol/vega repository.
-        e.g. "develop", "v0.44.0 or commit hash. Default empty: use latests published version.''')
-        string(name: 'DATA_NODE_BRANCH', defaultValue: '', description: '''Git branch name of the vegaprotocol/data-node repository.
-        e.g. "develop", "v0.44.0" or commit hash. Default empty: use latests published version''')
-        string(name: 'GO_WALLET_BRANCH', defaultValue: '', description: '''Git branch name of the vegaprotocol/go-wallet repository.
-        e.g. "develop", "v0.9.0" or commit hash. Default empty: use latest published version.''')
-        string(name: 'VEGATOOLS_BRANCH', defaultValue: 'develop', description: 'Git branch name of the vegaprotocol/vegatools repository')
+        string( name: 'VEGA_CORE_BRANCH', defaultValue: '',
+                description: '''Git branch, tag or hash of the vegaprotocol/vega repository.
+                    e.g. "develop", "v0.44.0 or commit hash. Default empty: use latests published version.''')
+        string( name: 'DATA_NODE_BRANCH', defaultValue: '',
+                description: '''Git branch, tag or hash of the vegaprotocol/data-node repository.
+                    e.g. "develop", "v0.44.0" or commit hash. Default empty: use latests published version.''')
+        string( name: 'GO_WALLET_BRANCH', defaultValue: '',
+                description: '''Git branch, tag or hash of the vegaprotocol/go-wallet repository.
+                    e.g. "develop", "v0.9.0" or commit hash. Default empty: use latest published version.''')
+        string( name: 'ETHEREUM_EVENT_FORWARDER_BRANCH', defaultValue: '',
+                description: '''Git branch, tag or hash of the vegaprotocol/ethereum-event-forwarder repository.
+                    e.g. "main", "v0.44.0" or commit hash. Default empty: use latest published version.''')
         string(name: 'DEVOPS_INFRA_BRANCH', defaultValue: 'master', description: 'Git branch name of the vegaprotocol/devops-infra repository')
+        string(name: 'VEGATOOLS_BRANCH', defaultValue: 'develop', description: 'Git branch name of the vegaprotocol/vegatools repository')
         string(name: 'PROTOS_BRANCH', defaultValue: 'develop', description: 'Git branch name of the vegaprotocol/protos repository')
         string(name: 'VALIDATOR_NODE_COUNT', defaultValue: '2', description: 'Number of validator nodes when running system-tests')
         string(name: 'NON_VALIDATOR_NODE_COUNT', defaultValue: '1', description: 'Number of non-validator nodes when running system-tests')
@@ -26,9 +45,22 @@ pipeline {
     stages {
         stage('Config') {
             steps {
+                cleanWs()
                 sh 'printenv'
-                echo "${params}"
-                sh 'git rev-parse HEAD'
+                echo "params=${params}"
+            }
+        }
+        stage('Git Clone') {
+            options { retry(3) }
+            steps {
+                script {
+                    scmVars = checkout(scm)
+                    versionHash = sh (returnStdout: true, script: "echo \"${scmVars.GIT_COMMIT}\"|cut -b1-8").trim()
+                    version = sh (returnStdout: true, script: "git describe --tags 2>/dev/null || echo ${versionHash}").trim()
+                    commitHash = getCommitHash()
+                }
+                echo "scmVars=${scmVars}"
+                echo "commitHash=${commitHash}"
             }
         }
 
@@ -97,14 +129,11 @@ pipeline {
         }
 
         stage(' ') {
-            environment {
-                SYSTEM_TESTS_COMMIT_HASH = "${sh(script:'git rev-parse HEAD', returnStdout: true).trim()}"
-            }
             parallel {
                 stage('System Tests') {
                     steps {
                         script {
-                            systemTests systemTests: env.SYSTEM_TESTS_COMMIT_HASH,
+                            systemTests systemTests: commitHash,
                                 testDirectory: env.TEST_DIRECTORY,
                                 testFunction: params.SYSTEM_TESTS_TEST_FUNCTION,
                                 vegaCore: params.VEGA_CORE_BRANCH,
@@ -122,7 +151,7 @@ pipeline {
                 stage('LNL System Tests') {
                     steps {
                         script {
-                            systemTestsLNL systemTests: env.SYSTEM_TESTS_COMMIT_HASH,
+                            systemTestsLNL systemTests: commitHash,
                                 vegaCore: params.VEGA_CORE_BRANCH,
                                 dataNode: params.DATA_NODE_BRANCH,
                                 goWallet: params.GO_WALLET_BRANCH,
@@ -139,9 +168,18 @@ pipeline {
         }
     }
     post {
-        always  {
-            script {
-                slack.slackSendCIStatus name: 'System-Tests CI', channel: '#qa-notify'
+        success {
+            retry(3) {
+                script {
+                    slack.slackSendCISuccess name: 'System-Tests Repo CI', channel: '#qa-notify'
+                }
+            }
+        }
+        unsuccessful {
+            retry(3) {
+                script {
+                    slack.slackSendCIFailure name: 'System-Tests Repo CI', channel: '#qa-notify'
+                }
             }
         }
     }
