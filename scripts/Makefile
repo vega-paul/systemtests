@@ -280,9 +280,6 @@ run-tests:
 		--network="host" \
 		"system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
 			pytest -v \
-				-n 1 \
-				--instafail \
-				--dist loadfile \
 				--junitxml /workspace/build/test-reports/system-test-results.xml \
 				-k "${TEST_FUNCTION}" \
 				${TEST_DIRECTORY}
