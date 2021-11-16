@@ -164,7 +164,6 @@ def ERC20Withdrawal(fix_web3_instance,
             test_eth_account=test_eth_account,
             address=token_address_checksum,
             amount=response_ERC20_vega.amount,
-            expiry=response_ERC20_vega.expiry,
             nonce=response_ERC20_vega.nonce,
             signatures=response_ERC20_vega.signatures)
 
@@ -404,7 +403,6 @@ def withdrawAssetToBridge(fix_w3):
             test_eth_account,
             address,
             amount,
-            expiry,
             nonce,
             signatures):
 
@@ -414,7 +412,6 @@ def withdrawAssetToBridge(fix_w3):
         txn_hash = bridge_instance.functions.withdraw_asset(
             address,
             int(amount),
-            int(expiry),
             eth_target_address,
             int(nonce),
             bytes_signature).transact({'from': test_eth_account})
