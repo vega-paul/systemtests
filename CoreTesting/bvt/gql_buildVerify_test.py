@@ -4,10 +4,6 @@ import time
 import pytest
 from CoreTesting import conftest
 
-traders = []
-for n in range(2):
-    traders.append(conftest.stringRand(10))
-
 
 @pytest.fixture(scope="module", autouse=True)
 @pytest.mark.asyncio
@@ -23,22 +19,18 @@ async def setup_AccountsMarketAsset(
     DepositAsset,
     NewAsset,
     EBusCheckAuctionEnd,
+        context
 ):
-    tradersDict = {}
-    for trader in traders[:3]:
-        pubKey = wallet_create_auth(trader, conftest.good_pass)
-        tradersDict[trader] = pubKey
 
-
-    # DepositAsset(tDict=tradersDict, assetId="VOTE", amount=100)
-    pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0],
-                                            pytest.stake_holders[1])
-    for trader in traders:
-        if trader not in tradersDict:
+    # DepositAsset(tDict=context["tradersDict"], assetId="VOTE", amount=100)
+    context["AssetID_Enacted"] = await NewAsset(context["stake_holders"][0],
+                                            context["stake_holders"][1])
+    for trader in context["traders"]:
+        if trader not in context["tradersDict"]:
             pubKey = wallet_create_auth(trader, conftest.good_pass)
-            tradersDict[trader] = pubKey
-    DepositAsset(tDict=tradersDict,
-                 assetId=pytest.AssetID_Enacted,
+            context["tradersDict"][trader] = pubKey
+    DepositAsset(tDict=context["tradersDict"],
+                 assetId=context["AssetID_Enacted"],
                  amount=50000000)
 
 
@@ -101,28 +93,29 @@ async def test_NewMarketProposeWithLP(
     Limit_Order_Submit,
     grpc_stub_trd_data,
     CheckOrderOnStream,
+        context
 ):
     """
     Makes new market proposal with the LP submission.
     """
-    ref = conftest.stringRand(15)
+    ref = await conftest.stringRand(15)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
-    pytest.walletsPubKeys[ref] = pubKey
+    context["walletsPubKeys"][ref] = pubKey
     DepositAsset(
         partyId=ref,
-        pubKey=pytest.walletsPubKeys[ref],
-        assetId=pytest.AssetID_Enacted,
+        pubKey=context["walletsPubKeys"][ref],
+        assetId=context["AssetID_Enacted"],
         amount=2000000,
     )
     # DepositAsset(
-    #     partyId=ref, pubKey=pytest.walletsPubKeys[ref], assetId="VOTE", amount=100
+    #     partyId=ref, pubKey=context["walletsPubKeys"][ref], assetId="VOTE", amount=100
     # )
     buys = {"ref": "BestBid", "prop": "2", "off": "-50"}
     sells = {"ref": "BestAsk", "prop": "5", "off": "50"}
     prepare_submit_new_market_proposal(
         ref,
-        pytest.stake_holder_keys[pytest.stake_holders[0]],
-        pytest.AssetID_Enacted,
+        context["stake_holder_keys"][context["stake_holders"][0]],
+        context["AssetID_Enacted"],
         150000,
         0.001,
         sells,
@@ -134,7 +127,7 @@ async def test_NewMarketProposeWithLP(
     pid = r.json()["data"]["proposal"]["id"]
     prepare_submit_vote(ref,
                         "Yes",
-                        pytest.stake_holder_keys[pytest.stake_holders[0]],
+                        context["stake_holder_keys"][context["stake_holders"][0]],
                         pid)
     subscribe_proposals()
     time.sleep(3)
@@ -143,7 +136,7 @@ async def test_NewMarketProposeWithLP(
 
     # prepare_submit_lp(ref, marketId=pid, amount="150000", fee="0.1",
     #                   buys=buys, sells=sells)
-    EndOpenAuction(pid, traders, openBook=True)
+    EndOpenAuction(pid, openBook=True)
     time.sleep(3)
     lp = GetLiqProvOrders(partyId=ref, marketId=pid)
     lpdict = GetLPResponseData(lp)

@@ -29,7 +29,7 @@ def rest_sign_submit_tnx(wallet_sign_tx):
     def _rest_sign_submit_tnx(trader, blob):
         # Sign the tx
         resp = wallet_sign_tx(
-            trader, conftest.good_pass, blob, pytest.walletsPubKeys[trader]
+            trader, conftest.good_pass, blob, context["walletsPubKeys"][trader]
         )
         rc = RestClient(conftest.envs[conftest.env]["rest_url"])
         response = rc.submit_tnx(resp["tx"], resp["sig"])

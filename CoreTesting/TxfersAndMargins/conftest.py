@@ -130,7 +130,7 @@ def OrderPlacement(Limit_Order_Submit, CheckOrderOnStream, Amend_Order):
 
 @pytest.fixture(scope="module")
 def StartEventBusMonitor(
-    grpc_stub_trd_data, GetTxfrBalListFromEBus, EBusGetAllEvents, GetAccBalListFromEBus
+    grpc_stub_trd_data, GetTxfrBalListFromEBus, EBusGetAllEvents, GetAccBalListFromEBus, context
 ):
     @pytest.mark.asyncio
     async def _EventBusMonitor():
@@ -142,7 +142,7 @@ def StartEventBusMonitor(
             coreConftest.busEventTypeDict.get("MarginLevs")["Val"],
         ]
         ebus = await coreConftest.events_bus_sub(
-            grpc_stub_trd_data, evtBusTypeList, tmout=15
+            grpc_stub_trd_data, evtBusTypeList, context, tmout=15
         )
         return ebus
 
@@ -166,7 +166,7 @@ def ValidateAccsTxfersViaEbus(
             allEvents,
             asset=assetId,
             accType="General",
-            owner=corepytest.walletsPubKeys[trader],
+            owner=corecontext["walletsPubKeys"][trader],
         )
         genAccBalsToCheck = [
             {k: v} for k, v in expected.items() if "Gen" in k and expected[k] != ""
@@ -188,7 +188,7 @@ def ValidateAccsTxfersViaEbus(
             marketId=marketId,
             asset=assetId,
             accType="Margin",
-            owner=corepytest.walletsPubKeys[trader],
+            owner=corecontext["walletsPubKeys"][trader],
         )
         mrgAccBalsToCheck = [
             {k: v}
@@ -210,8 +210,8 @@ def ValidateAccsTxfersViaEbus(
 
         txfrList = GetTxfrBalListFromEBus(
             allEvents,
-            fromAcct=corepytest.walletsPubKeys[trader],
-            toAcct=corepytest.walletsPubKeys[trader],
+            fromAcct=corecontext["walletsPubKeys"][trader],
+            toAcct=corecontext["walletsPubKeys"][trader],
         )
         txfrsToCheck = [
             {k: v} for k, v in expected.items() if "Txfer" in k and expected[k] != ""

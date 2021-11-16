@@ -2,11 +2,14 @@ import pytest
 import asyncio
 import time
 import math
+import logging
 from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest
 
 
-def pytest_configure():
+LOGGER = logging.getLogger(__name__)
+
+def pytest_configure(context):
     pytest.MarketID_Enacted = (None,)
     pytest.MarketID_Declined = (None,)
     pytest.MarketID_Open = (None,)
@@ -17,7 +20,7 @@ def pytest_configure():
     pytest.ProposalID_Passed = (None,)
     pytest.MarketID_Rejected = (None,)
     pytest.ProposalID_Rejected = (None,)
-    pytest.AssetID_Enacted = None
+    context["AssetID_Enacted"] = None
 
 
 voters = set()
@@ -26,20 +29,17 @@ testpropMarkets = {}
 tradersTokenBal = {}
 _executor = ThreadPoolExecutor(200)
 
-traders = []
-for n in range(3):
-    traders.append(conftest.stringRand(10))
 
 
 @pytest.fixture(scope="module", autouse=True)
 def createWallets_topUpAccounts(
-        grpc_stub_trd, wallet_create_auth, GetAccBalance, GenNewWalletKey, DepositAsset
+        grpc_stub_trd, wallet_create_auth, GetAccBalance, GenNewWalletKey, DepositAsset, context
 ):
-    # tradersDict = {}
+    # context["tradersDict"] = {}
     # for trader in traders:
     #     pubKey = wallet_create_auth(trader, conftest.good_pass)
-    #     tradersDict[trader] = pubKey
-    # DepositAsset(tDict=tradersDict, assetId="VOTE", amount=1000)
+    #     context["tradersDict"][trader] = pubKey
+    # DepositAsset(tDict=context["tradersDict"], assetId="VOTE", amount=1000)
     return
 
 
@@ -66,19 +66,17 @@ async def create_Test_Proposals(
         Limit_Order_Submit,
         FindProposalVoteOnStream,
         EndAuction,
+        context
 ):
     """
     Setup 3 NewMarket Proposals in State: OPEN, DECLINED
     and ENACTED
     """
 
-    pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
-    tradersDict = {}
-    for trader in traders:
-        if trader not in tradersDict:
-            pubKey = wallet_create_auth(trader, conftest.good_pass)
-            tradersDict[trader] = pubKey
-    DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=100000000)
+    context["AssetID_Enacted"] = await NewAsset(context["stake_holders"][0], context["stake_holders"][1])
+    context["tradersDict"] = {}
+
+    DepositAsset(tDict=context["tradersDict"], assetId=context["AssetID_Enacted"], amount=100000000)
     liqProvDict = dict()
     liqProvDict["commitment"] = 2500
     liqProvDict["fee"] = "0.3"
@@ -89,14 +87,14 @@ async def create_Test_Proposals(
         [13, "bestOfferPrice", 10],
     ]
     # Enacted Market
-    pytest.MrktID_Enacted = await NewMarket(
-        proposer=pytest.stake_holders[0],
-        voter=pytest.stake_holders[1],
-        assetId=pytest.AssetID_Enacted,
+    context["MrktID_Enacted"] = await NewMarket(
+        proposer=context["stake_holders"][0],
+        voter=context["stake_holders"][1],
+        assetId=context["AssetID_Enacted"],
         liqProv=liqProvDict,
     )
-    EndOpenAuction(pytest.MrktID_Enacted, traders)
-    EndAuction(pytest.MrktID_Enacted, traders)
+    EndOpenAuction(context["MrktID_Enacted"])
+    EndAuction(context["MrktID_Enacted"])
 
 
 @pytest.mark.asyncio
@@ -112,21 +110,22 @@ async def test_UpdateNetParam_InfraFee(
         GetFeeFactorForMarket,
         CheckMarketAcctBal,
         GetMarketAcctBal,
+        context
 ):
     """
     Update of the Network Parameter Infrastructure Fees.
     Update is voted with a single Yes vote and Enacted.
     """
     await UpdateNetworkParam(
-        proposer=pytest.stake_holders[0],
-        voter=pytest.stake_holders[1],
+        proposer=context["stake_holders"][0],
+        voter=context["stake_holders"][1],
         keyChange="market.fee.factors.infrastructureFee",
         valChange="0.001",
     )
     LOGGER.info("Step1. Submit proposal for the " "update of the Network Parameter")
     await UpdateNetworkParam(
-        proposer=pytest.stake_holders[0],
-        voter=pytest.stake_holders[1],
+        proposer=context["stake_holders"][0],
+        voter=context["stake_holders"][1],
         enactTimeOffset=7,
         closeTimeOffset=7,
         valTimeOffset=6,
@@ -134,8 +133,8 @@ async def test_UpdateNetParam_InfraFee(
         valChange="0.0011",
     )
     await UpdateNetworkParam(
-        proposer=pytest.stake_holders[0],
-        voter=pytest.stake_holders[1],
+        proposer=context["stake_holders"][0],
+        voter=context["stake_holders"][1],
         enactTimeOffset=7,
         closeTimeOffset=7,
         valTimeOffset=6,
@@ -143,48 +142,53 @@ async def test_UpdateNetParam_InfraFee(
         valChange="1h",
     )
     time.sleep(3)
+
+    Ifee, Lfee, Mfee = 0,0,0
+
     LOGGER.info("Step2. Check that network param has been updated")
     CheckNetworkParam("market.fee.factors.infrastructureFee", "0.0011")
-    (pytest.Mfee, pytest.Lfee, pytest.Ifee) = GetFeeFactorForMarket(
-        pytest.MrktID_Enacted
+    (Mfee, Lfee, Ifee) = GetFeeFactorForMarket(
+        context["MrktID_Enacted"]
     )
     liqFeeAccBal = GetMarketAcctBal(
-        marketId=pytest.MrktID_Enacted,
+        marketId=context["MrktID_Enacted"],
         acctype="Liquidity",
-        asset=pytest.AssetID_Enacted,
+        asset=context["AssetID_Enacted"],
     )
     # print(pytest.Mfee, pytest.Lfee, pytest.Ifee)
-    smkrFee = math.ceil(float(pytest.Mfee * 5000 * 15))
+
+
+    smkrFee = math.ceil(float(Mfee * 5000 * 15))
     sinfraFee = math.ceil(float(0.0011 * 5000 * 15))
-    sliqFee = math.ceil(float(pytest.Lfee * 5000 * 15))
-    infrBalBeg = GetInfraAccountBal(pytest.AssetID_Enacted)
+    sliqFee = math.ceil(float(Lfee * 5000 * 15))
+    infrBalBeg = GetInfraAccountBal(context["AssetID_Enacted"])
     tstrm = await asyncio.get_event_loop().run_in_executor(
         _executor,
         conftest.trades_subscribe_req,
-        pytest.MrktID_Enacted,
-        pytest.walletsPubKeys[pytest.stake_holders[0]],
+        context["MrktID_Enacted"],
+        context["walletsPubKeys"][context["stake_holders"][0]],
         grpc_stub_trd_data,
     )
     Limit_Order_Submit(
-        market=pytest.MrktID_Enacted,
+        market=context["MrktID_Enacted"],
         size=15,
         price=5000,
         side="Buy",
-        trader=pytest.stake_holders[0],
+        trader=context["stake_holders"][0],
         tforce="GTC",
     )
 
     ord_ref = Limit_Order_Submit(
-        market=pytest.MrktID_Enacted,
+        market=context["MrktID_Enacted"],
         size=15,
         price=5000,
         side="Sell",
-        trader=pytest.stake_holders[1],
+        trader=context["stake_holders"][1],
         tforce="GTC",
     )
     ord_id = CheckOrderOnStream(
-        market=pytest.MrktID_Enacted,
-        trader=pytest.stake_holders[1],
+        market=context["MrktID_Enacted"],
+        trader=context["stake_holders"][1],
         size=15,
         price=5000,
         status="Filled",
@@ -198,8 +202,8 @@ async def test_UpdateNetParam_InfraFee(
             CheckTrade(
                 tstrm,
                 sOrdId=ord_id,
-                buyer=pytest.stake_holders[0],
-                seller=pytest.stake_holders[1],
+                buyer=context["stake_holders"][0],
+                seller=context["stake_holders"][1],
                 price=5000,
                 size=15,
                 smkrFee=smkrFee,
@@ -209,33 +213,33 @@ async def test_UpdateNetParam_InfraFee(
             is True
     )
     time.sleep(5)
-    infrBal = GetInfraAccountBal(pytest.AssetID_Enacted)
+    infrBal = GetInfraAccountBal(context["AssetID_Enacted"])
     assert (
             infrBal == sinfraFee + infrBalBeg
     ), "InfrafeeAcc Bal. expected: {} Got: {}".format(infrBal, infrBalBeg)
     currliqbal = GetMarketAcctBal(
-        marketId=pytest.MrktID_Enacted,
+        marketId=context["MrktID_Enacted"],
         acctype="Liquidity",
-        asset=pytest.AssetID_Enacted,
+        asset=context["AssetID_Enacted"],
     )
     assert currliqbal == (
             liqFeeAccBal + sliqFee
     ), "LiqfeeAcc Bal. expected: {} Got: {}".format(
         (liqFeeAccBal + sliqFee), currliqbal
     )
-    # CheckMarketAcctBal(marketId=pytest.MrktID_Enacted,
+    # CheckMarketAcctBal(marketId=context["MrktID_Enacted"],
     #                    acctype='Liquidity',
-    #                    asset=pytest.AssetID_Enacted,
+    #                    asset=context["AssetID_Enacted"],
     #                    balance=0)
     await UpdateNetworkParam(
-        proposer=pytest.stake_holders[0],
-        voter=pytest.stake_holders[1],
+        proposer=context["stake_holders"][0],
+        voter=context["stake_holders"][1],
         keyChange="market.fee.factors.infrastructureFee",
         valChange="0.001",
     )
     await UpdateNetworkParam(
-        proposer=pytest.stake_holders[0],
-        voter=pytest.stake_holders[1],
+        proposer=context["stake_holders"][0],
+        voter=context["stake_holders"][1],
         enactTimeOffset=7,
         closeTimeOffset=7,
         valTimeOffset=6,
@@ -246,7 +250,7 @@ async def test_UpdateNetParam_InfraFee(
 
 @pytest.mark.asyncio
 async def test_UpdateNetParam_ScalingFactor(
-        CheckNetworkParam, UpdateNetworkParam
+        CheckNetworkParam, UpdateNetworkParam, context
 ):
     """
     Update of the Network Parameter ScalingFactors.
@@ -254,8 +258,8 @@ async def test_UpdateNetParam_ScalingFactor(
     """
     LOGGER.info("Step1. Submit proposal for the " "update of the Network Parameter")
     await UpdateNetworkParam(
-        proposer=pytest.stake_holders[0],
-        voter=pytest.stake_holders[1],
+        proposer=context["stake_holders"][0],
+        voter=context["stake_holders"][1],
         keyChange="market.margin.scalingFactors",
         valChange='{"search_level": 1.5, "initial_margin": 1.7, '
                   '"collateral_release": 2}',
@@ -267,8 +271,8 @@ async def test_UpdateNetParam_ScalingFactor(
         '{"search_level": 1.5, "initial_margin": 1.7, ' '"collateral_release": 2}',
     )
     await UpdateNetworkParam(
-        proposer=pytest.stake_holders[0],
-        voter=pytest.stake_holders[1],
+        proposer=context["stake_holders"][0],
+        voter=context["stake_holders"][1],
         keyChange="market.margin.scalingFactors",
         valChange='{"search_level": 1.1, "initial_margin": 1.2, '
                   '"collateral_release": 1.4}',
@@ -281,12 +285,12 @@ async def test_UpdateNetParam_ScalingFactor(
 
 @pytest.mark.asyncio
 async def test_UpdateNetParam_TimeBasedParam(
-        CheckNetworkParam, UpdateNetworkParam
+        CheckNetworkParam, UpdateNetworkParam, context
 ):
     LOGGER.info("Step1. Submit proposal for the " "update of the Network Parameter")
     await UpdateNetworkParam(
-        proposer=pytest.stake_holders[0],
-        voter=pytest.stake_holders[1],
+        proposer=context["stake_holders"][0],
+        voter=context["stake_holders"][1],
         keyChange="governance.proposal.updateMarket.maxEnact",
         valChange="100s",
     )
@@ -294,8 +298,8 @@ async def test_UpdateNetParam_TimeBasedParam(
     LOGGER.info("Step2. Check that network param has been updated")
     CheckNetworkParam("governance.proposal.updateMarket.maxEnact", "100s")
     await UpdateNetworkParam(
-        proposer=pytest.stake_holders[0],
-        voter=pytest.stake_holders[1],
+        proposer=context["stake_holders"][0],
+        voter=context["stake_holders"][1],
         keyChange="governance.proposal.updateMarket.maxEnact",
         valChange="8760h0m0s",
     )
@@ -303,11 +307,11 @@ async def test_UpdateNetParam_TimeBasedParam(
 
 
 @pytest.mark.asyncio
-async def test_UpdateNetParam_NoVote(CheckNetworkParam, UpdateNetworkParam):
+async def test_UpdateNetParam_NoVote(CheckNetworkParam, UpdateNetworkParam, context):
     LOGGER.info("Step1. Submit proposal for the " "update of the Network Parameter")
     await UpdateNetworkParam(
-        proposer=pytest.stake_holders[0],
-        voter=pytest.stake_holders[1],
+        proposer=context["stake_holders"][0],
+        voter=context["stake_holders"][1],
         voteVal="N",
         state="Declined",
         keyChange="governance.proposal.updateMarket.maxEnact",
@@ -320,7 +324,7 @@ async def test_UpdateNetParam_NoVote(CheckNetworkParam, UpdateNetworkParam):
 
 @pytest.mark.asyncio
 async def test_UpdateNetParam_2Simultaneous(
-        CheckNetworkParam, UpdateNetworkParam, SubmitVoteForProposal
+        CheckNetworkParam, UpdateNetworkParam, SubmitVoteForProposal, context
 ):
     """
     Opens multiple proposals to update the same network param.
@@ -328,24 +332,24 @@ async def test_UpdateNetParam_2Simultaneous(
     """
     LOGGER.info("Step1. Submit proposal for the " "update of the Network Parameter")
     prop_id = await UpdateNetworkParam(
-        proposer=pytest.stake_holders[0],
-        voter=pytest.stake_holders[1],
+        proposer=context["stake_holders"][0],
+        voter=context["stake_holders"][1],
         state="Passed",
         keyChange="governance.proposal.updateNetParam.requiredMajority",
         valChange="0.55",
     )
     assert SubmitVoteForProposal(
-        None, trader=pytest.stake_holders[1], propID=prop_id, voteYN="Y"
+        None, trader=context["stake_holders"][1], propID=prop_id, voteYN="Y"
     )
     p_id = await UpdateNetworkParam(
-        proposer=pytest.stake_holders[0],
-        voter=pytest.stake_holders[1],
+        proposer=context["stake_holders"][0],
+        voter=context["stake_holders"][1],
         state="Passed",
         keyChange="governance.proposal.updateNetParam.requiredMajority",
         valChange="0.66",
     )
     assert SubmitVoteForProposal(
-        None, trader=pytest.stake_holders[1], propID=p_id, voteYN="Y"
+        None, trader=context["stake_holders"][1], propID=p_id, voteYN="Y"
     )
     time.sleep(15)
     LOGGER.info("Step2. Check that network param has not been updated")
@@ -365,27 +369,28 @@ async def test_UpdateMaxAuctionDuration(
         CheckMarketData,
         CheckNetworkParam,
         grpc_stub_trd_data,
+        context
 ):
     """
     Max Opening Auction duration network param is updated
     during an Opening Auction
     """
     newMarketId = await NewMarket(
-        proposer=pytest.stake_holders[1],
-        voter=pytest.stake_holders[1],
-        assetId=pytest.AssetID_Enacted,
+        proposer=context["stake_holders"][1],
+        voter=context["stake_holders"][1],
+        assetId=context["AssetID_Enacted"],
         openAuctDur=30,
     )
     CheckMarketData(marketId=newMarketId, state="OpenAuction")
     evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
-    ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=30)
+    ebus = conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=30)
     for i in range(5):
         Limit_Order_Submit(
             market=newMarketId,
             size=5,
             price=2000,
             side="Buy",
-            trader=pytest.stake_holders[0],
+            trader=context["stake_holders"][0],
             tforce="GFA",
         )
         Limit_Order_Submit(
@@ -393,12 +398,12 @@ async def test_UpdateMaxAuctionDuration(
             size=5,
             price=2000,
             side="Sell",
-            trader=pytest.stake_holders[1],
+            trader=context["stake_holders"][1],
             tforce="GFA",
         )
     await UpdateNetworkParam(
-        proposer=pytest.stake_holders[0],
-        voter=pytest.stake_holders[1],
+        proposer=context["stake_holders"][0],
+        voter=context["stake_holders"][1],
         keyChange="market.auction.maximumDuration",
         valChange="20s",
     )
@@ -406,10 +411,10 @@ async def test_UpdateMaxAuctionDuration(
     CheckNetworkParam("market.auction.maximumDuration", "20s")
 
     Exception_NewMarket_Proposal(
-        trader=pytest.stake_holders[0],
+        trader=context["stake_holders"][0],
         errMsg={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.product.future.maturity': [
             'must be a RFC3339 date']}},
-        ref=conftest.stringRand(15),
+        ref=await conftest.stringRand(15),
         tickSize=1,
         closeTimeOffSec=500000,
         enactTimeOffSec=860000,
@@ -419,7 +424,7 @@ async def test_UpdateMaxAuctionDuration(
         ins_base="GBP",
         ins_quote="BTC",
         f_maturity="2021-12-30T22:59:59Z",
-        f_asset=pytest.AssetID_Enacted,
+        f_asset=context["AssetID_Enacted"],
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,
@@ -432,8 +437,8 @@ async def test_UpdateMaxAuctionDuration(
     auct_evts = EBusGetAllEvents(ebus)
     # print(auct_evts)
     await UpdateNetworkParam(
-        proposer=pytest.stake_holders[0],
-        voter=pytest.stake_holders[1],
+        proposer=context["stake_holders"][0],
+        voter=context["stake_holders"][1],
         keyChange="market.auction.maximumDuration",
         valChange="168h0m0s",
     )
@@ -456,14 +461,15 @@ async def test_UpdateEpochDuration(
         EBusGetAllEvents,
         CheckNetworkParam,
         grpc_stub_trd_data,
+        context
 ):
     """
     Epoc length network param is updated
     Check on chain events
     """
     await UpdateNetworkParam(
-        proposer=pytest.stake_holders[0],
-        voter=pytest.stake_holders[1],
+        proposer=context["stake_holders"][0],
+        voter=context["stake_holders"][1],
         keyChange="validators.epoch.length",
         valChange="1m",
     )
@@ -475,12 +481,12 @@ async def test_UpdateEpochDuration(
         conftest.busEventTypeDict.get("EpochUpdate")["Val"],
         # conftest.busEventTypeDict.get("NetworkParam")["Val"]
     ]
-    ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
+    ebus = conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
 
     valChange = "10s"
     prop_id = await UpdateNetworkParam(
-        proposer=pytest.stake_holders[0],
-        voter=pytest.stake_holders[1],
+        proposer=context["stake_holders"][0],
+        voter=context["stake_holders"][1],
         keyChange="validators.epoch.length",
         valChange=valChange,
     )
@@ -508,8 +514,8 @@ async def test_UpdateEpochDuration(
 
     # Set back to standard 1m
     await UpdateNetworkParam(
-        proposer=pytest.stake_holders[0],
-        voter=pytest.stake_holders[1],
+        proposer=context["stake_holders"][0],
+        voter=context["stake_holders"][1],
         keyChange="validators.epoch.length",
         valChange="1m",
     )
@@ -531,8 +537,8 @@ async def test_UpdateEpochDuration(
 #     """
 #
 #     await UpdateNetworkParam(
-#         proposer=pytest.stake_holders[0],
-#         voter=pytest.stake_holders[1],
+#         proposer=context["stake_holders"][0],
+#         voter=context["stake_holders"][1],
 #         keyChange="validators.epoch.length",
 #         valChange="1m",
 #     )
@@ -545,12 +551,12 @@ async def test_UpdateEpochDuration(
 #         conftest.busEventTypeDict.get("EpochUpdate")["Val"],
 #         # conftest.busEventTypeDict.get("NetworkParam")["Val"]
 #     ]
-#     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
+#     ebus = conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
 #
 #     valChange = "0"
 #     prop_id = await UpdateNetworkParam(
-#         proposer=pytest.stake_holders[0],
-#         voter=pytest.stake_holders[1],
+#         proposer=context["stake_holders"][0],
+#         voter=context["stake_holders"][1],
 #         keyChange="validators.epoch.length",
 #         valChange=valChange,
 #     )

@@ -29,6 +29,11 @@ class TradingDataServiceStub(object):
                 request_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.FeeInfrastructureAccountsRequest.SerializeToString,
                 response_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.FeeInfrastructureAccountsResponse.FromString,
                 )
+        self.GlobalRewardPoolAccounts = channel.unary_unary(
+                '/datanode.api.v1.TradingDataService/GlobalRewardPoolAccounts',
+                request_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GlobalRewardPoolAccountsRequest.SerializeToString,
+                response_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GlobalRewardPoolAccountsResponse.FromString,
+                )
         self.Candles = channel.unary_unary(
                 '/datanode.api.v1.TradingDataService/Candles',
                 request_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.CandlesRequest.SerializeToString,
@@ -349,6 +354,11 @@ class TradingDataServiceStub(object):
                 request_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.OracleDataBySpecRequest.SerializeToString,
                 response_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.OracleDataBySpecResponse.FromString,
                 )
+        self.ObserveRewardDetails = channel.unary_stream(
+                '/datanode.api.v1.TradingDataService/ObserveRewardDetails',
+                request_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveRewardDetailsRequest.SerializeToString,
+                response_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveRewardDetailsResponse.FromString,
+                )
         self.GetRewardDetails = channel.unary_unary(
                 '/datanode.api.v1.TradingDataService/GetRewardDetails',
                 request_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetRewardDetailsRequest.SerializeToString,
@@ -363,6 +373,11 @@ class TradingDataServiceStub(object):
                 '/datanode.api.v1.TradingDataService/Delegations',
                 request_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.DelegationsRequest.SerializeToString,
                 response_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.DelegationsResponse.FromString,
+                )
+        self.ObserveDelegations = channel.unary_stream(
+                '/datanode.api.v1.TradingDataService/ObserveDelegations',
+                request_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveDelegationsRequest.SerializeToString,
+                response_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveDelegationsResponse.FromString,
                 )
         self.PartyStake = channel.unary_unary(
                 '/datanode.api.v1.TradingDataService/PartyStake',
@@ -393,6 +408,15 @@ class TradingDataServiceServicer(object):
     def FeeInfrastructureAccounts(self, request, context):
         """Get a list of accounts holding infrastructure fees.
         Can be filtered by asset, there will be 1 infrastructure fee account per
+        asset in the network.
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GlobalRewardPoolAccounts(self, request, context):
+        """Get a list of accounts holding reward pools
+        Can be filtered by asset, there will be 1 reward pool account per
         asset in the network.
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
@@ -868,8 +892,15 @@ class TradingDataServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def ObserveRewardDetails(self, request, context):
+        """subscribe to reward details
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def GetRewardDetails(self, request, context):
-        """Get Rewards data
+        """Get Reward data
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -883,6 +914,13 @@ class TradingDataServiceServicer(object):
 
     def Delegations(self, request, context):
         """Get delegation data
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def ObserveDelegations(self, request, context):
+        """subscribe to delegation events
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -911,6 +949,11 @@ def add_TradingDataServiceServicer_to_server(servicer, server):
                     servicer.FeeInfrastructureAccounts,
                     request_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.FeeInfrastructureAccountsRequest.FromString,
                     response_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.FeeInfrastructureAccountsResponse.SerializeToString,
+            ),
+            'GlobalRewardPoolAccounts': grpc.unary_unary_rpc_method_handler(
+                    servicer.GlobalRewardPoolAccounts,
+                    request_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GlobalRewardPoolAccountsRequest.FromString,
+                    response_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GlobalRewardPoolAccountsResponse.SerializeToString,
             ),
             'Candles': grpc.unary_unary_rpc_method_handler(
                     servicer.Candles,
@@ -1232,6 +1275,11 @@ def add_TradingDataServiceServicer_to_server(servicer, server):
                     request_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.OracleDataBySpecRequest.FromString,
                     response_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.OracleDataBySpecResponse.SerializeToString,
             ),
+            'ObserveRewardDetails': grpc.unary_stream_rpc_method_handler(
+                    servicer.ObserveRewardDetails,
+                    request_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveRewardDetailsRequest.FromString,
+                    response_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveRewardDetailsResponse.SerializeToString,
+            ),
             'GetRewardDetails': grpc.unary_unary_rpc_method_handler(
                     servicer.GetRewardDetails,
                     request_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetRewardDetailsRequest.FromString,
@@ -1246,6 +1294,11 @@ def add_TradingDataServiceServicer_to_server(servicer, server):
                     servicer.Delegations,
                     request_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.DelegationsRequest.FromString,
                     response_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.DelegationsResponse.SerializeToString,
+            ),
+            'ObserveDelegations': grpc.unary_stream_rpc_method_handler(
+                    servicer.ObserveDelegations,
+                    request_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveDelegationsRequest.FromString,
+                    response_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveDelegationsResponse.SerializeToString,
             ),
             'PartyStake': grpc.unary_unary_rpc_method_handler(
                     servicer.PartyStake,
@@ -1310,6 +1363,23 @@ class TradingDataService(object):
         return grpc.experimental.unary_unary(request, target, '/datanode.api.v1.TradingDataService/FeeInfrastructureAccounts',
             data__node_dot_api_dot_v1_dot_trading__data__pb2.FeeInfrastructureAccountsRequest.SerializeToString,
             data__node_dot_api_dot_v1_dot_trading__data__pb2.FeeInfrastructureAccountsResponse.FromString,
+            options, channel_credentials,
+            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
+    def GlobalRewardPoolAccounts(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(request, target, '/datanode.api.v1.TradingDataService/GlobalRewardPoolAccounts',
+            data__node_dot_api_dot_v1_dot_trading__data__pb2.GlobalRewardPoolAccountsRequest.SerializeToString,
+            data__node_dot_api_dot_v1_dot_trading__data__pb2.GlobalRewardPoolAccountsResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
@@ -2402,6 +2472,23 @@ class TradingDataService(object):
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
     @staticmethod
+    def ObserveRewardDetails(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_stream(request, target, '/datanode.api.v1.TradingDataService/ObserveRewardDetails',
+            data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveRewardDetailsRequest.SerializeToString,
+            data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveRewardDetailsResponse.FromString,
+            options, channel_credentials,
+            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
     def GetRewardDetails(request,
             target,
             options=(),
@@ -2449,6 +2536,23 @@ class TradingDataService(object):
         return grpc.experimental.unary_unary(request, target, '/datanode.api.v1.TradingDataService/Delegations',
             data__node_dot_api_dot_v1_dot_trading__data__pb2.DelegationsRequest.SerializeToString,
             data__node_dot_api_dot_v1_dot_trading__data__pb2.DelegationsResponse.FromString,
+            options, channel_credentials,
+            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
+    def ObserveDelegations(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_stream(request, target, '/datanode.api.v1.TradingDataService/ObserveDelegations',
+            data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveDelegationsRequest.SerializeToString,
+            data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveDelegationsResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
