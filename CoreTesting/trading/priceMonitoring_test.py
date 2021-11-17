@@ -7,23 +7,23 @@ from CoreTesting import conftest
 _executor = ThreadPoolExecutor(2)
 traders = []
 for n in range(5):
-    traders.append(await conftest.stringRand(10))
+    traders.append(conftest.stringRand(10))
 
 
-def pytest_configure(context):
-    context["AssetID_Declined"] = None
-    context["AssetID_Open"] = None
-    context["AssetID_Passed"] = None
+def pytest_configure():
+    pytest.AssetID_Declined = None
+    pytest.AssetID_Open = None
+    pytest.AssetID_Passed = None
     pytest.AssetID_Rejected = None
 
 
-def get_test_asset_id(state, context):
+def get_test_asset_id(state):
     if state == "Declined":
-        return context["AssetID_Declined"]
+        return pytest.AssetID_Declined
     if state == "Open":
-        return context["AssetID_Open"]
+        return pytest.AssetID_Open
     if state == "Passed":
-        return context["AssetID_Passed"]
+        return pytest.AssetID_Passed
     if state == "Rejected":
         return pytest.AssetID_Rejected
     return None
@@ -41,31 +41,30 @@ def event_loop():
 @pytest.mark.asyncio
 async def setup_BuiltIn_Asset_AuctionMarkets(
 
-        NewMarket,
-        CheckMrktDataStream,
-        DepositAsset,
-        grpc_stub_trd_data,
-        EBusMarketAccounts,
-        NewAsset,
-        Limit_Order_Submit,
-        wallet_create_auth,
-        CheckOrderOnStream,
-        CheckMarketData,
-        EBusCheckAuctionEnd,
-        EndLiqMonAuct,
-        context
+    NewMarket,
+    CheckMrktDataStream,
+    DepositAsset,
+    grpc_stub_trd_data,
+    EBusMarketAccounts,
+    NewAsset,
+    Limit_Order_Submit,
+    wallet_create_auth,
+    CheckOrderOnStream,
+    CheckMarketData,
+    EBusCheckAuctionEnd,
+    EndLiqMonAuct,
 ):
     tradersDict = {}
     for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         tradersDict[trader] = pubKey
     DepositAsset(tDict=tradersDict, assetId="VOTE", amount=100)
-    context["AssetID_Enacted"] = await NewAsset(traders[0], traders[1])
+    pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
     for trader in traders:
         if trader not in tradersDict:
             pubKey = wallet_create_auth(trader, conftest.good_pass)
             tradersDict[trader] = pubKey
-    DepositAsset(tDict=tradersDict, assetId=context["AssetID_Enacted"], amount=100000000)
+    DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=100000000)
     liqProvDict = dict()
     liqProvDict["commitment"] = 16000000
     liqProvDict["fee"] = "0.3"
@@ -76,13 +75,13 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
         [13, "bestOfferPrice", 10],
     ]
     auct_evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
-    auct_ebus = conftest.events_bus_sub(
-        grpc_stub_trd_data, auct_evtBusTypeList, context, tmout=35
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=35
     )
     pytest.MarketID_Enacted = await NewMarket(
         proposer=traders[0],
         voter=traders[2],
-        assetId=context["AssetID_Enacted"],
+        assetId=pytest.AssetID_Enacted,
         sgm=2.0,
         enactTimeOffset=20,
         state="Passed",
@@ -101,17 +100,17 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
         tforce="GFA",
     )
     assert (
-            CheckOrderOnStream(
-                market=pytest.MarketID_Enacted,
-                trader=traders[0],
-                size=1,
-                price=100000,
-                status="Active",
-                ordRef=oref,
-                tforce="GFA",
-                ordtype="Limit",
-            )
-            is not None
+        CheckOrderOnStream(
+            market=pytest.MarketID_Enacted,
+            trader=traders[0],
+            size=1,
+            price=100000,
+            status="Active",
+            ordRef=oref,
+            tforce="GFA",
+            ordtype="Limit",
+        )
+        is not None
     )
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
@@ -144,19 +143,18 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
 
 @pytest.mark.asyncio
 async def test_TriggerBreachNonPersistentOrder(
-        grpc_stub_trd_data,
-        CheckOrderOnStream,
-        GetTxfrBalListFromEBus,
-        Limit_Order_Submit,
-        Cancel_Order,
-        NewMarket,
-        EBusCheckAuctionEnd,
-        GetMarketData,
-        CheckMarketData,
-        EBusMarketAccounts,
-        EBusGetAllEvents,
-        WaitMarkPriceUpdate,
-        context
+    grpc_stub_trd_data,
+    CheckOrderOnStream,
+    GetTxfrBalListFromEBus,
+    Limit_Order_Submit,
+    Cancel_Order,
+    NewMarket,
+    EBusCheckAuctionEnd,
+    GetMarketData,
+    CheckMarketData,
+    EBusMarketAccounts,
+    EBusGetAllEvents,
+    WaitMarkPriceUpdate,
 ):
     """
     Both triggers have been hit and auction is extended.
@@ -194,8 +192,8 @@ async def test_TriggerBreachNonPersistentOrder(
         conftest.busEventTypeDict.get("Auction")["Val"],
         conftest.busEventTypeDict.get("Txfer")["Val"],
     ]
-    auct_ebus = conftest.events_bus_sub(
-        grpc_stub_trd_data, auct_evtBusTypeList, context, tmout=15
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=15
     )
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
@@ -219,44 +217,44 @@ async def test_TriggerBreachNonPersistentOrder(
     assert len(a) > 0
     assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 100291) is True
     txfrList = GetTxfrBalListFromEBus(
-        allevts, fromAcct=context["walletsPubKeys"][traders[0]]
+        allevts, fromAcct=pytest.walletsPubKeys[traders[0]]
     )
     assert (conftest.txferTypeDict.get("InfraPayFee")["Name"], 51) in txfrList
     txfrList = GetTxfrBalListFromEBus(
-        allevts, fromAcct=context["walletsPubKeys"][traders[1]]
+        allevts, fromAcct=pytest.walletsPubKeys[traders[1]]
     )
     assert (conftest.txferTypeDict.get("InfraPayFee")["Name"], 51) in txfrList
     txfrList = GetTxfrBalListFromEBus(
-        allevts, fromAcct=context["walletsPubKeys"][traders[0]]
+        allevts, fromAcct=pytest.walletsPubKeys[traders[0]]
     )
     assert (conftest.txferTypeDict.get("LiqPayFee")["Name"], 15044) in txfrList
     txfrList = GetTxfrBalListFromEBus(
-        allevts, fromAcct=context["walletsPubKeys"][traders[1]]
+        allevts, fromAcct=pytest.walletsPubKeys[traders[1]]
     )
     assert (conftest.txferTypeDict.get("LiqPayFee")["Name"], 15044) in txfrList
 
 
 def is_auction_event_for_enacted_market(x):
     return (
-            hasattr(x, "auction")
-            and x.auction.market_id == pytest.MarketID_Enacted
-            and x.auction.trigger == conftest.auctionTriggerDict.get("Price")["Val"]
+        hasattr(x, "auction")
+        and x.auction.market_id == pytest.MarketID_Enacted
+        and x.auction.trigger == conftest.auctionTriggerDict.get("Price")["Val"]
     )
 
 
 @pytest.mark.asyncio
 async def test_NoAuctionOutOfBounds(
-        grpc_stub_trd_data,
-        GetMarketData,
-        CheckOrderOnStream,
-        EBusCheckAuctionEnd,
-        Limit_Order_Submit,
-        Cancel_Order,
-        NewMarket,
-        GetMarkPrice,
-        EBusGetAllEvents,
-        CheckMarketData,
-        WaitMarkPriceUpdate,
+    grpc_stub_trd_data,
+    GetMarketData,
+    CheckOrderOnStream,
+    EBusCheckAuctionEnd,
+    Limit_Order_Submit,
+    Cancel_Order,
+    NewMarket,
+    GetMarkPrice,
+    EBusGetAllEvents,
+    CheckMarketData,
+    WaitMarkPriceUpdate,
 ):
     """
     Prices for submitted orders are out of bounds so
@@ -285,19 +283,19 @@ async def test_NoAuctionOutOfBounds(
 
 @pytest.mark.asyncio
 async def test_TriggerWithMarketOrder(
-        grpc_stub_trd_data,
-        GetMarketData,
-        CheckOrderOnStream,
-        EBusCheckAuctionEnd,
-        Limit_Order_Submit,
-        Cancel_Order,
-        NewMarket,
-        GetMarkPrice,
-        EBusGetAllEvents,
-        CheckMarketData,
-        EBusMarketAccounts,
-        GetFeeFactorForMarket,
-        Market_Order_Submit,
+    grpc_stub_trd_data,
+    GetMarketData,
+    CheckOrderOnStream,
+    EBusCheckAuctionEnd,
+    Limit_Order_Submit,
+    Cancel_Order,
+    NewMarket,
+    GetMarkPrice,
+    EBusGetAllEvents,
+    CheckMarketData,
+    EBusMarketAccounts,
+    GetFeeFactorForMarket,
+    Market_Order_Submit,
 ):
     """
     Auction is extended as the new trigger has been hit
@@ -322,18 +320,18 @@ async def test_TriggerWithMarketOrder(
     )
     # ensure the orders are on stream, and are crossed
     assert (
-            CheckOrderOnStream(
-                market=pytest.MarketID_Enacted,
-                trader=traders[0],
-                size=1,
-                side="Buy",
-                status="Filled",
-                tforce="GTC",
-                ordtype="Limit",
-                ordRef=ref,
-                first=False,
-            )
-            is not None
+        CheckOrderOnStream(
+            market=pytest.MarketID_Enacted,
+            trader=traders[0],
+            size=1,
+            side="Buy",
+            status="Filled",
+            tforce="GTC",
+            ordtype="Limit",
+            ordRef=ref,
+            first=False,
+        )
+        is not None
     )
     CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
     Limit_Order_Submit(
@@ -362,38 +360,37 @@ async def test_TriggerWithMarketOrder(
         tforce="FOK",
     )
     assert (
-            CheckOrderOnStream(
-                market=pytest.MarketID_Enacted,
-                trader=traders[1],
-                size=3,
-                side="Sell",
-                status="Stopped",
-                tforce="FOK",
-                ordtype="Market",
-                ordRef=ref,
-            )
-            is not None
+        CheckOrderOnStream(
+            market=pytest.MarketID_Enacted,
+            trader=traders[1],
+            size=3,
+            side="Sell",
+            status="Stopped",
+            tforce="FOK",
+            ordtype="Market",
+            ordRef=ref,
+        )
+        is not None
     )
 
 
 @pytest.mark.skip(reason="replaced with integration test")
 @pytest.mark.asyncio
 async def test_TriggerWithLowerBounds(
-        grpc_stub_trd_data,
-        GetMarketData,
-        CheckOrderOnStream,
-        EBusCheckAuctionEnd,
-        Limit_Order_Submit,
-        Cancel_Order,
-        WaitMarkPriceUpdate,
-        NewMarket,
-        GetMarkPrice,
-        EBusGetAllEvents,
-        CheckMarketData,
-        EBusMarketAccounts,
-        GetFeeFactorForMarket,
-        Market_Order_Submit,
-        context
+    grpc_stub_trd_data,
+    GetMarketData,
+    CheckOrderOnStream,
+    EBusCheckAuctionEnd,
+    Limit_Order_Submit,
+    Cancel_Order,
+    WaitMarkPriceUpdate,
+    NewMarket,
+    GetMarkPrice,
+    EBusGetAllEvents,
+    CheckMarketData,
+    EBusMarketAccounts,
+    GetFeeFactorForMarket,
+    Market_Order_Submit,
 ):
     """
     Auction is triggered
@@ -440,18 +437,18 @@ async def test_TriggerWithLowerBounds(
     auct_evtBusTypeList = [
         conftest.busEventTypeDict.get("Auction")["Val"],
     ]
-    auct_ebus = conftest.events_bus_sub(grpc_stub_trd_data, auct_evtBusTypeList, context)
+    auct_ebus = await conftest.events_bus_sub(grpc_stub_trd_data, auct_evtBusTypeList)
     assert EBusCheckAuctionEnd(auct_ebus, marketId=pytest.MarketID_Enacted) is True
 
     # ensure the mark price is what we expect it to be
     assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 100160) is True
     # make sure we received an auction end event
     assert (
-            EBusCheckAuctionEnd(
-                auct_ebus,
-                marketId=pytest.MarketID_Enacted,
-            )
-            is True
+        EBusCheckAuctionEnd(
+            auct_ebus,
+            marketId=pytest.MarketID_Enacted,
+        )
+        is True
     )
     CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
 
@@ -459,17 +456,16 @@ async def test_TriggerWithLowerBounds(
 @pytest.mark.skip(reason="replaced with integration test")
 @pytest.mark.asyncio
 async def test_TriggerWithGTT(
-        grpc_stub_trd_data,
-        Pegged_Order_Submit,
-        CheckOrderOnStream,
-        EBusCheckAuctionEnd,
-        Limit_Order_Submit,
-        WaitMarkPriceUpdate,
-        GetMarkPrice,
-        EBusGetAllEvents,
-        CheckMarketData,
-        GetMarketData,
-        context
+    grpc_stub_trd_data,
+    Pegged_Order_Submit,
+    CheckOrderOnStream,
+    EBusCheckAuctionEnd,
+    Limit_Order_Submit,
+    WaitMarkPriceUpdate,
+    GetMarkPrice,
+    EBusGetAllEvents,
+    CheckMarketData,
+    GetMarketData,
 ):
     """
     Auction is extended as the new trigger has been hit
@@ -495,10 +491,9 @@ async def test_TriggerWithGTT(
 
     # set up the event stream for auction events
     auct_evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
-    auct_ebus = conftest.events_bus_sub(
+    auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data,
         auct_evtBusTypeList,
-        context
     )
 
     # GTT order out of price range
@@ -532,11 +527,11 @@ async def test_TriggerWithGTT(
     assert WaitMarkPriceUpdate(pytest.MarketID_Enacted, 99475) is True
     # make sure we received an auction end event
     assert (
-            EBusCheckAuctionEnd(
-                auct_ebus,
-                marketId=pytest.MarketID_Enacted,
-            )
-            is True
+        EBusCheckAuctionEnd(
+            auct_ebus,
+            marketId=pytest.MarketID_Enacted,
+        )
+        is True
     )
     CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
 
@@ -544,18 +539,17 @@ async def test_TriggerWithGTT(
 @pytest.mark.skip(reason="replaced with integration test")
 @pytest.mark.asyncio
 async def test_TriggerWithAmendOrder(
-        grpc_stub_trd_data,
-        Pegged_Order_Submit,
-        CheckOrderOnStream,
-        EBusCheckAuctionEnd,
-        Limit_Order_Submit,
-        WaitMarkPriceUpdate,
-        GetMarkPrice,
-        EBusGetAllEvents,
-        Amend_Order,
-        CheckMarketData,
-        GetMarketData,
-        context
+    grpc_stub_trd_data,
+    Pegged_Order_Submit,
+    CheckOrderOnStream,
+    EBusCheckAuctionEnd,
+    Limit_Order_Submit,
+    WaitMarkPriceUpdate,
+    GetMarkPrice,
+    EBusGetAllEvents,
+    Amend_Order,
+    CheckMarketData,
+    GetMarketData,
 ):
     """
     Auction is triggered by amending an order's price.
@@ -590,28 +584,28 @@ async def test_TriggerWithAmendOrder(
     auct_evtBusTypeList = [
         conftest.busEventTypeDict.get("Auction")["Val"],
     ]
-    auct_ebus = conftest.events_bus_sub(grpc_stub_trd_data, auct_evtBusTypeList)
-    ebus_ord = conftest.events_bus_sub(
-        grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], context, tmout=17
+    auct_ebus = await conftest.events_bus_sub(grpc_stub_trd_data, auct_evtBusTypeList)
+    ebus_ord = await conftest.events_bus_sub(
+        grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=17
     )
     Amend_Order(
         market=pytest.MarketID_Enacted, trader=traders[3], orderId=ordId, price=100100
     )
     ordEvts = EBusGetAllEvents(ebus_ord)
     assert (
-            CheckOrderOnStream(
-                market=pytest.MarketID_Enacted,
-                trader=traders[3],
-                size=5,
-                side="Buy",
-                price=100100,  # 99900
-                status="Filled",
-                ordRef=oref,
-                tforce="GTC",
-                ordtype="Limit",
-                ebusOrdList=ordEvts,
-            )
-            is not None
+        CheckOrderOnStream(
+            market=pytest.MarketID_Enacted,
+            trader=traders[3],
+            size=5,
+            side="Buy",
+            price=100100,  # 99900
+            status="Filled",
+            ordRef=oref,
+            tforce="GTC",
+            ordtype="Limit",
+            ebusOrdList=ordEvts,
+        )
+        is not None
     )
 
     # Auction will end in ~6s, new price is 99970
@@ -624,57 +618,57 @@ async def test_TriggerWithAmendOrder(
 @pytest.mark.parametrize(
     "order_param",
     (
-            [
-                35,
-                "Buy",
-                traders[3],
-                "GTC",
-                "bestBidPrice",
-                -1000,
-                "bestStaticBidPrice",
-                35,
-                "Sell",
-                traders[2],
-                "GTC",
-                "bestOfferPrice",
-                3000,
-            ],
+        [
+            35,
+            "Buy",
+            traders[3],
+            "GTC",
+            "bestBidPrice",
+            -1000,
+            "bestStaticBidPrice",
+            35,
+            "Sell",
+            traders[2],
+            "GTC",
+            "bestOfferPrice",
+            3000,
+        ],
     ),
     indirect=True,
 )
 @pytest.mark.asyncio
 async def test_TriggerCloseOut(
-        grpc_stub_trd_data,
-        CheckTradesForParty,
-        Pegged_Order_Submit,
-        CheckOrderOnStream,
-        EBusCheckAuctionEnd,
-        CheckPositionsForParty,
-        Limit_Order_Submit,
-        DepositAsset,
-        WaitMarkPriceUpdate,
-        GetMarkPrice,
-        EBusGetAllEvents,
-        wallet_create_auth,
-        CheckNetworkOrder,
-        CheckMarketData,
-        order_param,
-        GetMarketData,
-        CheckTraderAcctBal,
-        AssertMarkPrice,
-        GetMarketAcctBal,
-        GetTxfrBalListFromEBus,
+    grpc_stub_trd_data,
+    CheckTradesForParty,
+    Pegged_Order_Submit,
+    CheckOrderOnStream,
+    EBusCheckAuctionEnd,
+    CheckPositionsForParty,
+    Limit_Order_Submit,
+    DepositAsset,
+    WaitMarkPriceUpdate,
+    GetMarkPrice,
+    EBusGetAllEvents,
+    wallet_create_auth,
+    CheckNetworkOrder,
+    CheckMarketData,
+    order_param,
+    GetMarketData,
+    CheckTraderAcctBal,
+    AssertMarkPrice,
+    GetMarketAcctBal,
+    GetTxfrBalListFromEBus,
 ):
     """
     Auction is triggered and distressed trader needs to be closed out
     once the auction ends.
     """
     # 100000
-    ruser = await conftest.stringRand(10)
+    ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=800000
+        partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=800000
     )
     CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
 
@@ -682,7 +676,7 @@ async def test_TriggerCloseOut(
         conftest.busEventTypeDict.get("Auction")["Val"],
         conftest.busEventTypeDict.get("Order")["Val"],
     ]
-    ebus = conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, context, tmout=20)
+    ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=20)
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
         size=15,
@@ -709,8 +703,8 @@ async def test_TriggerCloseOut(
         x
         for x in allevts
         if hasattr(x, "auction")
-           and x.auction.market_id == pytest.MarketID_Enacted
-           and x.auction.trigger == conftest.auctionTriggerDict.get("Price")["Val"]
+        and x.auction.market_id == pytest.MarketID_Enacted
+        and x.auction.trigger == conftest.auctionTriggerDict.get("Price")["Val"]
     ]
     assert len(a) > 0, "Price Mon auction not started..."
     evtBusTypeList = [
@@ -718,8 +712,8 @@ async def test_TriggerCloseOut(
         conftest.busEventTypeDict.get("Order")["Val"],
         conftest.busEventTypeDict.get("Txfer")["Val"],
     ]
-    ebus_auct = conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, context, tmout=25
+    ebus_auct = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=25
     )
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
@@ -738,8 +732,8 @@ async def test_TriggerCloseOut(
         tforce="GTC",
     )
     # CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
-    ebus = conftest.events_bus_sub(
-        grpc_stub_trd_data, [conftest.busEventTypeDict.get("Auction")["Val"]], context, tmout=20
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, [conftest.busEventTypeDict.get("Auction")["Val"]], tmout=20
     )
     Limit_Order_Submit(
         market=pytest.MarketID_Enacted,
@@ -836,53 +830,52 @@ async def test_TriggerCloseOut(
     allevts = EBusGetAllEvents(ebus_auct)
     # print(allevts)
     time.sleep(3)
-    txfrList = GetTxfrBalListFromEBus(allevts, fromAcct=context["walletsPubKeys"][ruser])
+    txfrList = GetTxfrBalListFromEBus(allevts, fromAcct=pytest.walletsPubKeys[ruser])
 
     assert (conftest.txferTypeDict.get("LiqPayFee")["Name"], 795000) in txfrList
     assert (conftest.txferTypeDict.get("InfraPayFee")["Name"], 2650) in txfrList
     assert (conftest.txferTypeDict.get("PayMakerFee")["Name"], 2350) in txfrList
     assert (
-            CheckTradesForParty(
-                partyId=ruser, direction="buyer", nettradeType="CloseOutBad"
-            )
-            == 1
+        CheckTradesForParty(
+            partyId=ruser, direction="buyer", nettradeType="CloseOutBad"
+        )
+        == 1
     )
-    CheckTraderAcctBal(ruser, context["AssetID_Enacted"], "General", 0)
-    CheckTraderAcctBal(ruser, context["AssetID_Enacted"], "Margin", 0)
+    CheckTraderAcctBal(ruser, pytest.AssetID_Enacted, "General", 0)
+    CheckTraderAcctBal(ruser, pytest.AssetID_Enacted, "Margin", 0)
     CheckPositionsForParty(
         ruser, openVolume=0, unrealisedPNL=0, realisedPNL=0, averageEntryPrice=0
     )
     AssertMarkPrice(pytest.MarketID_Enacted, "106000")
     assert (
-            CheckTradesForParty(
-                partyId=traders[3], direction="seller", nettradeType="CloseOutGood"
-            )
-            == 1
+        CheckTradesForParty(
+            partyId=traders[3], direction="seller", nettradeType="CloseOutGood"
+        )
+        == 1
     )
 
 
 @pytest.mark.asyncio
 async def test_RemainPriceMonNoBestAsk(
-        grpc_stub_trd_data,
-        Pegged_Order_Submit,
-        CheckOrderOnStream,
-        EBusCheckAuctionEnd,
-        Limit_Order_Submit,
-        WaitMarkPriceUpdate,
-        GetMarkPrice,
-        EBusGetAllEvents,
-        CheckMarketData,
-        GetMarketData,
-        EBusCheckAuctionExtension,
-        context
+    grpc_stub_trd_data,
+    Pegged_Order_Submit,
+    CheckOrderOnStream,
+    EBusCheckAuctionEnd,
+    Limit_Order_Submit,
+    WaitMarkPriceUpdate,
+    GetMarkPrice,
+    EBusGetAllEvents,
+    CheckMarketData,
+    GetMarketData,
+    EBusCheckAuctionExtension,
 ):
     """
     Remain in the Price Mon auction as no best Ask.
     """
     auct_evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
-    auct_ebus = conftest.events_bus_sub(
+    auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data,
-        auct_evtBusTypeList, context
+        auct_evtBusTypeList,
     )
     CheckMarketData(marketId=pytest.MarketID_Enacted, state="Continuous")
     Limit_Order_Submit(

@@ -2,7 +2,6 @@ import grpc
 import json
 import time
 import pytest
-import pandas as pd
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
 from CoreTesting import conftest
@@ -12,7 +11,6 @@ from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 import logging
 
 LOGGER = logging.getLogger(__name__)
-
 
 @pytest.fixture(scope="module")
 def accounts_subscribe_req(grpc_stub_trd_data):
@@ -37,7 +35,7 @@ def transfers_subscribe_req(grpc_stub_trd_data):
 @pytest.fixture(scope="module")
 def CheckBalTransfers(transfers_subscribe_req):
     def _CheckBalTransfers(
-            tstrm=None, txfrRef=None, asset=None, accType=None, bal=None
+        tstrm=None, txfrRef=None, asset=None, accType=None, bal=None
     ):
 
         for tsub in tstrm:
@@ -57,8 +55,8 @@ def CheckBalTransfers(transfers_subscribe_req):
                         # print(balance.balance)
                         if balance.account.asset == asset:
                             if (
-                                    balance.account.type
-                                    == conftest.accTypeDict.get(accType)["Val"]
+                                balance.account.type
+                                == conftest.accTypeDict.get(accType)["Val"]
                             ):
                                 assert balance.balance == bal
                                 return True
@@ -68,15 +66,15 @@ def CheckBalTransfers(transfers_subscribe_req):
 
 
 @pytest.fixture(scope="module")
-def GetAccBalance(accounts_subscribe_req, context):
+def GetAccBalance(accounts_subscribe_req):
     def _GetAccBalance(market, trader, asset):
-        accs = accounts_subscribe_req(market, context["walletsPubKeys"][trader], asset)
+        accs = accounts_subscribe_req(market, pytest.walletsPubKeys[trader], asset)
         try:
             for acc in accs:
                 # print(acc)
                 if (
-                        acc.account.asset == asset
-                        and acc.account.type == conftest.accTypeDict.get("General")["Val"]
+                    acc.account.asset == asset
+                    and acc.account.type == conftest.accTypeDict.get("General")["Val"]
                 ):
                     return acc.account.balance
         except grpc.RpcError as e:
@@ -93,8 +91,8 @@ def GetSubStreamAcc():
             for acc in stream:
                 # print(acc)
                 if (
-                        acc.account.asset == asset
-                        and acc.account.type == conftest.accTypeDict.get(acctype)["Val"]
+                    acc.account.asset == asset
+                    and acc.account.type == conftest.accTypeDict.get(acctype)["Val"]
                 ):
                     if int(acc.account.balance) == int(bal):
                         # print("Balance matches for acc: ", acc)
@@ -140,9 +138,9 @@ def CheckMarketAcctBal(grpc_stub_trd_data):
             # print("MarketAccounts: ", jsons)
             for i in range(0, len(jsons["accounts"])):
                 if (
-                        jsons["accounts"][i]["type"]
-                        == conftest.accTypeDict.get(acctype)["Name"]
-                        and jsons["accounts"][i]["asset"] == asset
+                    jsons["accounts"][i]["type"]
+                    == conftest.accTypeDict.get(acctype)["Name"]
+                    and jsons["accounts"][i]["asset"] == asset
                 ):
                     if jsons["accounts"][i]["balance"] == str(int(balance)):
                         checked = True
@@ -166,9 +164,9 @@ def GetMarketAcctBal(grpc_stub_trd_data):
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         for i in range(0, len(jsons["accounts"])):
             if (
-                    jsons["accounts"][i]["type"]
-                    == conftest.accTypeDict.get(acctype)["Name"]
-                    and jsons["accounts"][i]["asset"] == asset
+                jsons["accounts"][i]["type"]
+                == conftest.accTypeDict.get(acctype)["Name"]
+                and jsons["accounts"][i]["asset"] == asset
             ):
                 return int(jsons["accounts"][i]["balance"])
         assert False, "Account type: {} not found for market: {}, asset: {}".format(
@@ -179,58 +177,45 @@ def GetMarketAcctBal(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope="module")
-def GetPartyAccountBal(grpc_stub_trd_data, data_grpc_channel, context):
+def GetPartyAccountBal(grpc_stub_trd_data, data_grpc_channel):
     def _GetPartyAccountBal(trader, accType, asset, marketId=None):
-        # start = time.time()
-        # while time.time() - start < conftest.max_wait:
-        request = trd.PartyAccountsRequest(party_id=context["walletsPubKeys"][trader])
-        # request.type = conftest.accTypeDict.get("Unspecified")["Val"]
-        response = grpc_stub_trd_data.PartyAccounts(request)
-        pk = context["walletsPubKeys"][trader]
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True)
-        )
-        df_accounts = pd.json_normalize(jsons['accounts'])
-        if not df_accounts.empty:
-            df_accounts_sel = df_accounts.loc[(df_accounts['owner'] == pk) & (df_accounts['asset'] == asset) &
-                                              (df_accounts['type'] == conftest.accTypeDict.get(accType)["Name"])]
-            if not df_accounts_sel.empty:
-                return int(df_accounts_sel.balance.iloc[0])
-        return 0
-
-        #
-        #     # LOGGER.info("Party %s account balance %s" % (trader, response))
-        #     if response:
-        #         print(response)
-        #         jsons = json.loads(
-        #             MessageToJson(response, including_default_value_fields=True)
-        #         )
-        #         # print(jsons['accounts'])
-        #         for i in range(0, len(jsons["accounts"])):
-        #             # print(jsons['accounts'][i])
-        #             assert (
-        #                 jsons["accounts"][i]["owner"] == context["walletsPubKeys"][trader]
-        #             )
-        #             if (
-        #                 jsons["accounts"][i]["type"]
-        #                 == conftest.accTypeDict.get(accType)["Name"]
-        #             ):
-        #                 if jsons["accounts"][i].get("asset") == str(asset):
-        #                     if marketId:
-        #                         if jsons["accounts"][i]["marketId"] == marketId:
-        #                             return jsons["accounts"][i]["balance"]
-        #                     else:
-        #                         return jsons["accounts"][i]["balance"]
-        #     time.sleep(1)
-        # return None
+        start = time.time()
+        while time.time() - start < conftest.max_wait:
+            request = trd.PartyAccountsRequest(party_id=pytest.walletsPubKeys[trader])
+            request.type = conftest.accTypeDict.get("Unspecified")["Val"]
+            response = grpc_stub_trd_data.PartyAccounts(request)
+            # LOGGER.info("Party %s account balance %s" % (trader, response))
+            if response:
+                print(response)
+                jsons = json.loads(
+                    MessageToJson(response, including_default_value_fields=True)
+                )
+                # print(jsons['accounts'])
+                for i in range(0, len(jsons["accounts"])):
+                    # print(jsons['accounts'][i])
+                    assert (
+                        jsons["accounts"][i]["owner"] == pytest.walletsPubKeys[trader]
+                    )
+                    if (
+                        jsons["accounts"][i]["type"]
+                        == conftest.accTypeDict.get(accType)["Name"]
+                    ):
+                        if jsons["accounts"][i].get("asset") == str(asset):
+                            if marketId:
+                                if jsons["accounts"][i]["marketId"] == marketId:
+                                    return jsons["accounts"][i]["balance"]
+                            else:
+                                return jsons["accounts"][i]["balance"]
+            time.sleep(1)
+        return None
 
     return _GetPartyAccountBal
 
 
 @pytest.fixture(scope="module")
-def CheckTraderAcctBal(grpc_stub_trd_data, context):
+def CheckTraderAcctBal(grpc_stub_trd_data):
     def _CheckTraderAcctBal(trader, asset, kind, balance):
-        request = trd.PartyAccountsRequest(party_id=context["walletsPubKeys"][trader])
+        request = trd.PartyAccountsRequest(party_id=pytest.walletsPubKeys[trader])
         response = grpc_stub_trd_data.PartyAccounts(request)
         if response:
             jsons = json.loads(
@@ -240,11 +225,11 @@ def CheckTraderAcctBal(grpc_stub_trd_data, context):
             checked = False
             # print(jsons['accounts'])
             for i in range(0, len(jsons["accounts"])):
-                assert jsons["accounts"][i]["owner"] == context["walletsPubKeys"][trader]
+                assert jsons["accounts"][i]["owner"] == pytest.walletsPubKeys[trader]
                 if (
-                        jsons["accounts"][i]["asset"] == asset
-                        and jsons["accounts"][i]["type"]
-                        == conftest.accTypeDict.get(kind)["Name"]
+                    jsons["accounts"][i]["asset"] == asset
+                    and jsons["accounts"][i]["type"]
+                    == conftest.accTypeDict.get(kind)["Name"]
                 ):
                     assert jsons["accounts"][i]["balance"] == str(
                         balance
@@ -276,9 +261,9 @@ def GetInfraAccountBal(grpc_stub_trd_data):
                 # print(jsons)
                 for i in range(0, len(jsons["accounts"])):
                     if (
-                            jsons["accounts"][i]["asset"] == assetId
-                            and jsons["accounts"][i]["type"]
-                            == conftest.accTypeDict.get("Infra")["Name"]
+                        jsons["accounts"][i]["asset"] == assetId
+                        and jsons["accounts"][i]["type"]
+                        == conftest.accTypeDict.get("Infra")["Name"]
                     ):
                         return int(jsons["accounts"][i]["balance"])
             time.sleep(1)

@@ -42,7 +42,6 @@ htmlcov/
 .tox/
 .nox/
 .coverage
-reports/
 .coverage.*
 .cache
 nosetests.xml

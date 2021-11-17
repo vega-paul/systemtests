@@ -1,7 +1,6 @@
 import time
 from concurrent.futures import ThreadPoolExecutor
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
-from google.protobuf.empty_pb2 import Empty
 import logging
 import asyncio
 import logging
@@ -40,13 +39,12 @@ async def setupSpamTestData(set_stake_holder,
                             CheckNetworkParam,
                             request,
                             pause_until_new_epoch,
-                            getEpochData,
-                            context):
+                            getEpochData):
     pytest.networkparams = GetNetworkParams()["networkParameters"]
     spam_protection_proposal_min_tokens = \
         [x["value"] for x in pytest.networkparams if x["key"] == "spam.protection.proposal.min.tokens"][0]
     less_min_tokens = int(spam_protection_proposal_min_tokens) - int(spam_protection_proposal_min_tokens[:-1])
-    context["min_stake_for_proposals"] = int(spam_protection_proposal_min_tokens)
+    pytest.min_stake_for_proposals = int(spam_protection_proposal_min_tokens)
 
     stake = int(spam_protection_proposal_min_tokens)
     lt_stake = less_min_tokens
@@ -54,9 +52,7 @@ async def setupSpamTestData(set_stake_holder,
     stake_profiles = [stake, stake, stake, lt_stake, lt_stake, lt_stake]
 
     start = time.time()
-    LOGGER.info("--------------------------")
     LOGGER.info("Setup stakeholders - start")
-    LOGGER.info("--------------------------")
     loop = asyncio.get_event_loop()
     co_routines = [
         asyncio.ensure_future(set_stake_holder(profile)) for profile in stake_profiles]
@@ -70,23 +66,19 @@ async def setupSpamTestData(set_stake_holder,
                                                            [r[1] for r in responses],
                                                        })
 
-    # pause_until_new_epoch()
-    new_len = '2m'
-    params = GetNetworkParams()["networkParameters"]
-    epoch_len = [x["value"] for x in params if x["key"] == "validators.epoch.length"][0]
-    if epoch_len != new_len:
-        LOGGER.info(f"Updating networkparam validators.epoch.length to {new_len}")
-        await UpdateNetworkParam(
-            proposer=responses[0][0],
-            voter=responses[1][0],
-            keyChange="validators.epoch.length",
-            valChange=new_len,
-        )
+    LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
+    pause_until_new_epoch()
+    LOGGER.info("New EPOCH seq %s" % getEpochData().epoch.seq)
+    await UpdateNetworkParam(
+        proposer=responses[0][0],
+        voter=responses[1][0],
+        keyChange="validators.epoch.length",
+        valChange="2m",
+    )
 
-    CheckNetworkParam(GetNetworkParams, new_len)
+    CheckNetworkParam('validators.epoch.length', '2m')
     time.sleep(5)
     yield
-    LOGGER.info("Resetting networkparam validators.epoch.length")
     await UpdateNetworkParam(
         proposer=responses[0][0],
         voter=responses[1][0],
@@ -94,7 +86,9 @@ async def setupSpamTestData(set_stake_holder,
         valChange="5s",
     )
     CheckNetworkParam('validators.epoch.length', '5s')
+    LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
     pause_until_new_epoch()
+    LOGGER.info("New EPOCH seq %s" % getEpochData().epoch.seq)
 
 
 
@@ -103,20 +97,19 @@ Submitting a proposal with not enough vote tokens - (Available tokens < min_prop
 """
 
 
-@pytest.mark.spam
+@pytest.mark.spam1
 @pytest.mark.asyncio
 async def test_spam_proposal_under_min_votes(NewBuiltInAsset_Proposal_Chain_Submission,
                                              GetNewMarketIdFromPropStream,
                                              grpc_stub_trd_data,
-                                             request,
-                                             context):
+                                             request):
     proposers = request.config.cache.get('spam_stakeholder_data', None)["proposers"]
 
     evtBusTypeList = [conftest.busEventTypeDict.get("Proposal")["Val"]]
-    ebus_evnts = conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, context, tmout=50
+    ebus_evnts = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, tmout=50
     )
-    ref = await conftest.stringRand(15)
+    ref = conftest.stringRand(15)
     NewBuiltInAsset_Proposal_Chain_Submission(
         trader=proposers[4],
         ref=ref,
@@ -140,7 +133,7 @@ User A submits 3 proposal in different blocks but within an epoch. All 3 proposa
 """
 
 
-@pytest.mark.spam
+@pytest.mark.spam2
 @pytest.mark.asyncio
 async def test_spam_proposal_3_proposals_within_epoch(
         grpc_stub_trd_data,
@@ -172,7 +165,7 @@ User A creates a valid proposal. They then create a second and third proposal.
 """
 
 
-@pytest.mark.spam
+@pytest.mark.spam3
 @pytest.mark.asyncio
 async def test_spam_proposal_4rejected_proposals_within_epoch(
         grpc_stub_trd_data,
@@ -182,27 +175,17 @@ async def test_spam_proposal_4rejected_proposals_within_epoch(
         request):
     proposers = request.config.cache.get('spam_stakeholder_data', None)["proposers"]
 
-    # wait for new epoch
-    LOGGER.info("Waiting for start of epoch....")
-    new_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
-    cur_epoch = new_epoch
-    while cur_epoch == new_epoch:
-        cur_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
-
     start = time.time()
-    LOGGER.info(f"Epoch {cur_epoch} submitting 4 NewAsset proposals in epoch - {start}")
+    LOGGER.info("Submitting 4 stakeholders - start")
     loop = asyncio.get_event_loop()
     co_routines = [
         asyncio.ensure_future(NewAsset(proposers[1], "n/a", state='Open')) for i in range(4)]
     responses = loop.run_until_complete(asyncio.gather(*co_routines))
-
-    cur_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
-    elapsed = (time.time() - start)
-    LOGGER.info(f"Epoch {cur_epoch} submitting 4 NewAsset proposals in epoch {elapsed}")
+    LOGGER.info("Submitting 4 stakeholders - end %s secs" % (time.time() - start))
 
     assert [prop_id for prop_id in itertools.islice(responses, 0,
                                                     2)] != None, "Proposals 1 to 3 (which spam should not reject) do not all have propId"
-    assert responses[3] == None, "Fourth proposal (which spam should reject) has a propId"
+    assert responses[1] == None, "Fourth proposal (which spam should reject) has a propId"
 
     return
 
@@ -220,7 +203,7 @@ before they submit a proposal. The proposal is rejected because they did not hav
 """
 
 
-@pytest.mark.spam
+@pytest.mark.spam4
 @pytest.mark.asyncio
 async def test_spam_unstake_during_epoch(
         grpc_stub_trd_data,
@@ -232,13 +215,12 @@ async def test_spam_unstake_during_epoch(
         request,
         pause_until_new_epoch,
         getEpochData,
-        transferStake,
-        context):
+        transferStake):
 
     proposers = request.config.cache.get('spam_stakeholder_data', None)["proposers"]
     proposer_eth = request.config.cache.get('spam_stakeholder_data', None)["proposer_eth"]
 
-    pubkey = context["walletsPubKeys"][proposers[0]]
+    pubkey = pytest.walletsPubKeys[proposers[0]]
     bridge_instance, bridge_contract_address = fix_web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
 
     req = trd.PartyStakeRequest(party=pubkey)
@@ -246,7 +228,7 @@ async def test_spam_unstake_during_epoch(
     LOGGER.info("Party Stake balance before:%s" % current_stake)
 
     stake_receipt, txn_hash = removeStakeFromStakingBridge(bridge_instance,
-                                                           context["min_stake_for_proposals"],
+                                                           pytest.min_stake_for_proposals,
                                                            pubkey,
                                                            proposer_eth[0])
 
@@ -264,9 +246,9 @@ async def test_spam_unstake_during_epoch(
     from_eth_account = proposer_eth[1]
     to_eth_account = proposer_eth[0]
     # User did not have any propose tokens at the start of the epoch. Enough tokens are transferred to them before they submit a proposal
-    pubkey = context["walletsPubKeys"][proposers[0]]
+    pubkey = pytest.walletsPubKeys[proposers[0]]
     stake_receipt, txn_hash = transferStake(bridge_instance,
-                                            context["min_stake_for_proposals"],
+                                            pytest.min_stake_for_proposals,
                                             pubkey,
                                             from_eth_account,
                                             to_eth_account)

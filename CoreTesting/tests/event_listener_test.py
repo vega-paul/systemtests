@@ -21,13 +21,13 @@ LOGGER = logging.getLogger(__name__)
 
 
 @pytest.mark.asyncio
-async def test_listener(grpc_stub_trd_data, context):
+async def test_listener(grpc_stub_trd_data):
     evtBusTypeList = [
         conftest.busEventTypeDict.get("All")["Val"]]
 
 
-    ebus = conftest.events_bus_sub(
-        grpc_stub_trd_data, evts=evtBusTypeList, context=context
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evts=evtBusTypeList
     )
 
     while True:

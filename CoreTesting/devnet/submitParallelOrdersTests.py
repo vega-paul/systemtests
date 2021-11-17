@@ -45,7 +45,7 @@ def setup_Wallets(grpc_stub_trd, wallet_create_auth, DepositAsset, CheckMarketDa
     def _setup_Wallet(traders):
         for trader in traders:
             pubKey = wallet_create_auth(trader, conftest.good_pass)
-            context["walletsPubKeys"][trader] = pubKey
+            pytest.walletsPubKeys[trader] = pubKey
             DepositAsset(
                 partyId=trader, pubKey=pubKey, assetId=pytest.VUSD_ID, amount=10000000
             )
@@ -387,11 +387,11 @@ async def test_EnactBuiltInAsset(
     CheckFinalProposalState,
     FindProposalVoteOnStream,
 ):
-    ruser = await conftest.stringRand(10)
+    ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=100)
-    ref = await conftest.stringRand(15)
+    ref = conftest.stringRand(15)
     print(ref)
     sym = "GTK"
     NewBuiltInAsset_Proposal_Chain_Submission(
@@ -410,7 +410,7 @@ async def test_EnactBuiltInAsset(
     prop_id = None
 
     vstrm = await asyncio.get_event_loop().run_in_executor(
-        _executor, party_votes_sub, context["walletsPubKeys"][ruser], grpc_stub_trd_data
+        _executor, party_votes_sub, pytest.walletsPubKeys[ruser], grpc_stub_trd_data
     )
     assert SubmitVoteForProposal(
         None, trader=ruser, propID=prop_id, voteYN="Y"
@@ -433,11 +433,11 @@ async def test_NewMarketProposal_Enacted(
     Votes Yes on an Open New Market Proposal.
     Proposal is Enacted
     """
-    ruser = await conftest.stringRand(10)
+    ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     print(pubKey)
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
-    ref = await conftest.stringRand(15)
+    ref = conftest.stringRand(15)
     print(ref)
     NewMarket_Proposal_Chain_Submission(
         trader=ruser,
@@ -461,7 +461,7 @@ async def test_NewMarketProposal_Enacted(
     )
     prop_id = None
     vstrm = await asyncio.get_event_loop().run_in_executor(
-        _executor, party_votes_sub, context["walletsPubKeys"][ruser], grpc_stub_trd_data
+        _executor, party_votes_sub, pytest.walletsPubKeys[ruser], grpc_stub_trd_data
     )
     assert SubmitVoteForProposal(
         None, trader=ruser, propID=prop_id, voteYN="Y"

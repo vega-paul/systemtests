@@ -2,31 +2,32 @@ import pytest
 import asyncio
 import time
 import math
-import logging
 from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest
 import vegaapiclient.generated.vega.events.v1 as events
 
 _executor = ThreadPoolExecutor(2)
-
-LOGGER = logging.getLogger(__name__)
-
-def pytest_configure(context):
-    context["AssetID_Declined"] = None
-    context["AssetID_Open"] = None
-    context["AssetID_Passed"] = None
-    context["AssetID_Rejected"] = None
+traders = []
+for n in range(5):
+    traders.append(conftest.stringRand(10))
 
 
-def get_test_asset_id(state, context):
+def pytest_configure():
+    pytest.AssetID_Declined = None
+    pytest.AssetID_Open = None
+    pytest.AssetID_Passed = None
+    pytest.AssetID_Rejected = None
+
+
+def get_test_asset_id(state):
     if state == "Declined":
-        return context["AssetID_Declined"]
+        return pytest.AssetID_Declined
     if state == "Open":
-        return context["AssetID_Open"]
+        return pytest.AssetID_Open
     if state == "Passed":
-        return context["AssetID_Passed"]
+        return pytest.AssetID_Passed
     if state == "Rejected":
-        return context["AssetID_Rejected"]
+        pytest.AssetID_Rejected
     return None
 
 
@@ -38,27 +39,69 @@ def event_loop():
     loop.close()
 
 
+@pytest.fixture(scope="module", autouse=True)
+@pytest.mark.asyncio
+async def setup_BuiltIn_Asset_AuctionMarkets(
+
+    NewMarket,
+    CheckMrktDataStream,
+    DepositAsset,
+    grpc_stub_trd_data,
+    EBusMarketAccounts,
+    NewAsset,
+    wallet_create_auth,
+    CheckMarketData,
+):
+    tradersDict = {}
+    for trader in traders[:3]:
+        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict, assetId="VOTE", amount=100)
+    pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1])
+    for trader in traders:
+        if trader not in tradersDict:
+            pubKey = wallet_create_auth(trader, conftest.good_pass)
+            tradersDict[trader] = pubKey
+    DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=100000000)
+    liqProvDict = dict()
+    liqProvDict["commitment"] = 390500
+    liqProvDict["fee"] = "0.3"
+    liqProvDict["bshape"] = [
+        [2, "bestBidPrice", -1],
+    ]
+    liqProvDict["shape"] = [
+        [13, "bestOfferPrice", 1],
+    ]
+    pytest.MarketID_Enacted = await NewMarket(
+        proposer=traders[1],
+        voter=traders[2],
+        enactTimeOffset=160,
+        state="Passed",
+        assetId=pytest.AssetID_Enacted,
+        liqProv=liqProvDict,
+    )
+
 
 @pytest.mark.parametrize("param_req", ["IOC", "FOK"], indirect=True)
 def test_RejectLimitOrdersInAuction(
-    param_req, Limit_Order_Submit, CheckOrderOnStream, GetMarkPrice, context
+    param_req, Limit_Order_Submit, CheckOrderOnStream, GetMarkPrice
 ):
     """
     Submit Limit order types which are not allowed during
     the Auction.
     """
     oref = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
+        market=pytest.MarketID_Enacted,
         size=5,
         price=10000,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce=param_req,
     )
     assert (
         CheckOrderOnStream(
-            market=context["MarketID_Enacted"],
-            trader=context["traders"][0],
+            market=pytest.MarketID_Enacted,
+            trader=traders[0],
             ordRef=oref,
             price=10000,
             size=5,
@@ -76,22 +119,22 @@ def test_RejectLimitOrdersInAuction(
     [("IOC", "IOCDuringAuction"), ("FOK", "FOKDuringAuction")],
     indirect=True,
 )
-def test_RejectMarketOrderInAuction(param_req, Market_Order_Submit, CheckOrderOnStream, context):
+def test_RejectMarketOrderInAuction(param_req, Market_Order_Submit, CheckOrderOnStream):
     """
     Submitting Market order during an
     Auction period sets them to Rejected.
     """
     oref = Market_Order_Submit(
-        market=context["MarketID_Enacted"],
+        market=pytest.MarketID_Enacted,
         size=25,
         side="Sell",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce=param_req[0],
     )
     assert (
         CheckOrderOnStream(
-            market=context["MarketID_Enacted"],
-            trader=context["traders"][0],
+            market=pytest.MarketID_Enacted,
+            trader=traders[0],
             ordRef=oref,
             size=25,
             remaining=25,
@@ -110,24 +153,23 @@ async def test_RejectGFNOrders(
     CheckOrderOnStream,
     Limit_Order_Submit,
     GetMarkPrice,
-        context
 ):
     """
     Submits GFN orders during Auctions trading.
     Orders are Rejected.
     """
     ord_ref = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
+        market=pytest.MarketID_Enacted,
         size=5,
         side="Sell",
         price=10000,
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GFN",
     )
     assert (
         CheckOrderOnStream(
-            market=context["MarketID_Enacted"],
-            trader=context["traders"][1],
+            market=pytest.MarketID_Enacted,
+            trader=traders[1],
             ordRef=ord_ref,
             size=5,
             side="Sell",
@@ -140,13 +182,13 @@ async def test_RejectGFNOrders(
     )
 
 
-def test_SubmitNetworkOrderType(PrepSub_Args_Order, context):
+def test_SubmitNetworkOrderType(PrepSub_Args_Order):
     """
     User submits an order where Type is Network
     Order is rejected.
     """
     PrepSub_Args_Order(
-        marketId=context["MarketID_Enacted"],
+        marketId=pytest.MarketID_Enacted,
         size=20,
         side="Buy",
         tif="GTC",
@@ -157,23 +199,23 @@ def test_SubmitNetworkOrderType(PrepSub_Args_Order, context):
 
 @pytest.mark.asyncio
 async def test_Amend_GFA_SizePrice(
-    Amend_Order, CheckOrderOnStream, Limit_Order_Submit, GetMarkPrice, context
+    Amend_Order, CheckOrderOnStream, Limit_Order_Submit, GetMarkPrice
 ):
     """
     Amends size and price of the GFA order.
     """
 
     oref = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
+        market=pytest.MarketID_Enacted,
         size=6,
         price=12000,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GFA",
     )
     ord_id = CheckOrderOnStream(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][0],
+        market=pytest.MarketID_Enacted,
+        trader=traders[0],
         ordRef=oref,
         size=6,
         side="Buy",
@@ -183,16 +225,16 @@ async def test_Amend_GFA_SizePrice(
     )
     time.sleep(2)
     Amend_Order(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][0],
+        market=pytest.MarketID_Enacted,
+        trader=traders[0],
         orderId=ord_id,
         price=5000,
         sizeDelta=-3,
     )
     assert (
         CheckOrderOnStream(
-            market=context["MarketID_Enacted"],
-            trader=context["traders"][0],
+            market=pytest.MarketID_Enacted,
+            trader=traders[0],
             ordRef=oref,
             price=5000,
             size=3,
@@ -207,7 +249,7 @@ async def test_Amend_GFA_SizePrice(
 
 @pytest.mark.asyncio
 async def test_Amend_GFA_ZeroSize(
-    Amend_Order, CheckOrderOnStream, Limit_Order_Submit, GetMarkPrice, context
+    Amend_Order, CheckOrderOnStream, Limit_Order_Submit, GetMarkPrice
 ):
     """
     Amends size of the GFA order to 0.
@@ -215,16 +257,16 @@ async def test_Amend_GFA_ZeroSize(
     """
 
     oref = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
+        market=pytest.MarketID_Enacted,
         size=5,
         price=10000,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GFA",
     )
     ord_id = CheckOrderOnStream(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][0],
+        market=pytest.MarketID_Enacted,
+        trader=traders[0],
         ordRef=oref,
         size=5,
         side="Buy",
@@ -234,12 +276,12 @@ async def test_Amend_GFA_ZeroSize(
     )
     time.sleep(2)
     Amend_Order(
-        market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=ord_id, sizeDelta=-5
+        market=pytest.MarketID_Enacted, trader=traders[0], orderId=ord_id, sizeDelta=-5
     )
     assert (
         CheckOrderOnStream(
-            market=context["MarketID_Enacted"],
-            trader=context["traders"][0],
+            market=pytest.MarketID_Enacted,
+            trader=traders[0],
             ordRef=oref,
             size=5,
             side="Buy",
@@ -253,7 +295,7 @@ async def test_Amend_GFA_ZeroSize(
 
 @pytest.mark.asyncio
 async def test_Amend_GFA_NegSize(
-    Amend_Order, CheckOrderOnStream, Limit_Order_Submit, GetMarkPrice, context
+    Amend_Order, CheckOrderOnStream, Limit_Order_Submit, GetMarkPrice
 ):
     """
     Amends size of the GFA order to less than original
@@ -262,16 +304,16 @@ async def test_Amend_GFA_NegSize(
     """
 
     oref = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
+        market=pytest.MarketID_Enacted,
         size=5,
         price=10000,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GFA",
     )
     ord_id = CheckOrderOnStream(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][0],
+        market=pytest.MarketID_Enacted,
+        trader=traders[0],
         ordRef=oref,
         size=5,
         side="Buy",
@@ -281,12 +323,12 @@ async def test_Amend_GFA_NegSize(
     )
     time.sleep(2)
     Amend_Order(
-        market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=ord_id, sizeDelta=-10
+        market=pytest.MarketID_Enacted, trader=traders[0], orderId=ord_id, sizeDelta=-10
     )
     assert (
         CheckOrderOnStream(
-            market=context["MarketID_Enacted"],
-            trader=context["traders"][0],
+            market=pytest.MarketID_Enacted,
+            trader=traders[0],
             ordRef=oref,
             size=5,
             side="Buy",
@@ -306,7 +348,6 @@ async def test_Amend_GTC_to_GFA(
     Limit_Order_Submit,
     Get_Order_ById,
     GetMarkPrice,
-        context
 ):
     """
     User attempts to amends GTC order to GFA order.
@@ -314,16 +355,16 @@ async def test_Amend_GTC_to_GFA(
     """
 
     oref = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
+        market=pytest.MarketID_Enacted,
         size=5,
         price=8000,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GTC",
     )
     ord_id = CheckOrderOnStream(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][0],
+        market=pytest.MarketID_Enacted,
+        trader=traders[0],
         ordRef=oref,
         size=5,
         side="Buy",
@@ -333,8 +374,8 @@ async def test_Amend_GTC_to_GFA(
     )
     time.sleep(2)
     Exception_Amend_Order(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][0],
+        market=pytest.MarketID_Enacted,
+        trader=traders[0],
         orderId=ord_id,
         timeInForce="GFA",
         errMsg="amend order failure",
@@ -344,8 +385,8 @@ async def test_Amend_GTC_to_GFA(
     Verify_Order(
         order,
         id=ord_id,
-        marketId=context["MarketID_Enacted"],
-        partyId=context["traders"][0],
+        marketId=pytest.MarketID_Enacted,
+        partyId=traders[0],
         size="5",
         price="8000",
         remaining="5",
@@ -364,7 +405,6 @@ async def test_Amend_GTT_to_GFA(
     Limit_Order_Submit,
     Get_Order_ById,
     GetMarkPrice,
-        context
 ):
     """
     User attempts to amends GTT order to GFA order.
@@ -372,17 +412,17 @@ async def test_Amend_GTT_to_GFA(
     """
 
     oref = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
+        market=pytest.MarketID_Enacted,
         size=5,
         price=9000,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GTT",
         expireInSecs=120,
     )
     ord_id = CheckOrderOnStream(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][0],
+        market=pytest.MarketID_Enacted,
+        trader=traders[0],
         ordRef=oref,
         size=5,
         side="Buy",
@@ -392,8 +432,8 @@ async def test_Amend_GTT_to_GFA(
     )
     time.sleep(2)
     Exception_Amend_Order(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][0],
+        market=pytest.MarketID_Enacted,
+        trader=traders[0],
         orderId=ord_id,
         timeInForce="GFA",
         errMsg="amend order failure",
@@ -403,8 +443,8 @@ async def test_Amend_GTT_to_GFA(
     Verify_Order(
         order,
         id=ord_id,
-        marketId=context["MarketID_Enacted"],
-        partyId=context["traders"][0],
+        marketId=pytest.MarketID_Enacted,
+        partyId=traders[0],
         size="5",
         price="9000",
         remaining="5",
@@ -425,7 +465,6 @@ async def test_Amend_GFA_to_FOK_IOC(
     Limit_Order_Submit,
     Get_Order_ById,
     GetMarkPrice,
-        context
 ):
     """
     User attempts to amends GFA order to IOC/FOK order
@@ -434,16 +473,16 @@ async def test_Amend_GFA_to_FOK_IOC(
     """
 
     oref = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
+        market=pytest.MarketID_Enacted,
         size=25,
         price=1500,
         side="Buy",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GFA",
     )
     ord_id = CheckOrderOnStream(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][1],
+        market=pytest.MarketID_Enacted,
+        trader=traders[1],
         ordRef=oref,
         size=25,
         side="Buy",
@@ -453,8 +492,8 @@ async def test_Amend_GFA_to_FOK_IOC(
     )
     time.sleep(2)
     Amend_Order(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][1],
+        market=pytest.MarketID_Enacted,
+        trader=traders[1],
         orderId=ord_id,
         timeInForce=param_req,
     )
@@ -463,8 +502,8 @@ async def test_Amend_GFA_to_FOK_IOC(
     Verify_Order(
         order,
         id=ord_id,
-        marketId=context["MarketID_Enacted"],
-        partyId=context["traders"][1],
+        marketId=pytest.MarketID_Enacted,
+        partyId=traders[1],
         size="25",
         price="1500",
         remaining="25",
@@ -478,9 +517,9 @@ async def test_Amend_GFA_to_FOK_IOC(
 @pytest.mark.parametrize(
     "order_param",
     (
-        [2, "Buy", 0, "GTC", "midPrice", -500],
-        [6, "Buy", 1, "GTC", "bestBidPrice", -20],
-        [2, "Sell", 2, "GTT", "bestOfferPrice", 3000],
+        [2, "Buy", traders[0], "GTC", "midPrice", -500],
+        [6, "Buy", traders[1], "GTC", "bestBidPrice", -20],
+        [2, "Sell", traders[2], "GTT", "bestOfferPrice", 3000],
     ),
     indirect=True,
 )
@@ -493,7 +532,6 @@ async def test_Amend_Pegged_to_GFA(
     Limit_Order_Submit,
     Get_Order_ById,
     Pegged_Order_Submit,
-        context
 ):
     """
     User attempts to amends Pegged order to GFA order.
@@ -505,18 +543,18 @@ async def test_Amend_Pegged_to_GFA(
         expireAt = 60
 
     oref = Pegged_Order_Submit(
-        market=context["MarketID_Enacted"],
+        market=pytest.MarketID_Enacted,
         size=order_param[0],
         side=order_param[1],
-        trader=context["traders"][order_param[2]],
+        trader=order_param[2],
         tforce=order_param[3],
         pegRef=order_param[4],
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
     ordId = CheckOrderOnStream(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][order_param[2]],
+        market=pytest.MarketID_Enacted,
+        trader=order_param[2],
         side=order_param[1],
         size=order_param[0],
         status="Parked",
@@ -528,8 +566,8 @@ async def test_Amend_Pegged_to_GFA(
     )
     time.sleep(2)
     Exception_Amend_Order(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][order_param[2]],
+        market=pytest.MarketID_Enacted,
+        trader=order_param[2],
         orderId=ordId,
         timeInForce="GFA",
         errMsg="amend order failure",
@@ -539,7 +577,7 @@ async def test_Amend_Pegged_to_GFA(
     Verify_Order(
         order,
         id=ordId,
-        marketId=context["MarketID_Enacted"],
+        marketId=pytest.MarketID_Enacted,
         partyId=order_param[2],
         side=order_param[1],
         size=order_param[0],
@@ -559,23 +597,22 @@ async def test_Amend_GFA_Pegged(
     Limit_Order_Submit,
     GetMarkPrice,
     Get_Order_ById,
-        context
 ):
     """
     Fails to amend GFA order to Pegged.
     """
 
     oref = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
+        market=pytest.MarketID_Enacted,
         size=6,
         price=12000,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GFA",
     )
     ord_id = CheckOrderOnStream(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][0],
+        market=pytest.MarketID_Enacted,
+        trader=traders[0],
         ordRef=oref,
         size=6,
         side="Buy",
@@ -585,8 +622,8 @@ async def test_Amend_GFA_Pegged(
     )
     time.sleep(2)
     Amend_Order(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][0],
+        market=pytest.MarketID_Enacted,
+        trader=traders[0],
         orderId=ord_id,
         pegRef="bestBidPrice",
         pegOff=500,
@@ -596,8 +633,8 @@ async def test_Amend_GFA_Pegged(
     Verify_Order(
         order,
         id=ord_id,
-        marketId=context["MarketID_Enacted"],
-        partyId=context["traders"][0],
+        marketId=pytest.MarketID_Enacted,
+        partyId=traders[0],
         side="Buy",
         size=6,
         price=12000,
@@ -609,7 +646,7 @@ async def test_Amend_GFA_Pegged(
 
 @pytest.mark.parametrize("param_req", ["GFA", "GTC", "GTT"])
 def test_Cancel_LimitInAuction(
-    CheckOrderOnStream, Limit_Order_Submit, param_req, Cancel_Order, context
+    CheckOrderOnStream, Limit_Order_Submit, param_req, Cancel_Order
 ):
     """
     User Submits a valid Limit order during an Auction.
@@ -618,26 +655,26 @@ def test_Cancel_LimitInAuction(
     """
     if param_req != "GTT":
         ord_ref_1 = Limit_Order_Submit(
-            market=context["MarketID_Enacted"],
+            market=pytest.MarketID_Enacted,
             size=10,
             price=4000,
             side="Sell",
-            trader=context["traders"][0],
+            trader=traders[0],
             tforce=param_req,
         )
     else:
         ord_ref_1 = Limit_Order_Submit(
-            market=context["MarketID_Enacted"],
+            market=pytest.MarketID_Enacted,
             size=10,
             price=4000,
             side="Sell",
-            trader=context["traders"][0],
+            trader=traders[0],
             tforce=param_req,
             expireInSecs=120,
         )
     ordId = CheckOrderOnStream(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][0],
+        market=pytest.MarketID_Enacted,
+        trader=traders[0],
         size=10,
         price=4000,
         status="Active",
@@ -647,11 +684,11 @@ def test_Cancel_LimitInAuction(
     )
     assert isinstance(ordId, str)
     time.sleep(2)
-    Cancel_Order(market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=ordId)
+    Cancel_Order(market=pytest.MarketID_Enacted, trader=traders[0], orderId=ordId)
     assert (
         CheckOrderOnStream(
-            market=context["MarketID_Enacted"],
-            trader=context["traders"][0],
+            market=pytest.MarketID_Enacted,
+            trader=traders[0],
             size=10,
             price=4000,
             status="Cancelled",
@@ -666,9 +703,9 @@ def test_Cancel_LimitInAuction(
 @pytest.mark.parametrize(
     "order_param",
     (
-        [2, "Buy", 0, "GTC", "midPrice", -500],
-        [6, "Buy", 1, "GTC", "bestBidPrice", -20],
-        [2, "Sell", 2, "GTT", "bestOfferPrice", 3000],
+        [2, "Buy", traders[0], "GTC", "midPrice", -500],
+        [6, "Buy", traders[1], "GTC", "bestBidPrice", -20],
+        [2, "Sell", traders[2], "GTT", "bestOfferPrice", 3000],
     ),
     indirect=True,
 )
@@ -679,7 +716,6 @@ def test_Cancel_PeggedInAuction(
     GetMarketData,
     Cancel_Order,
     order_param,
-        context
 ):
     """
     User Submits Pegged order during an Auction.
@@ -691,18 +727,18 @@ def test_Cancel_PeggedInAuction(
         expireAt = 60
 
     oref = Pegged_Order_Submit(
-        market=context["MarketID_Enacted"],
+        market=pytest.MarketID_Enacted,
         size=order_param[0],
         side=order_param[1],
-        trader=context["traders"][order_param[2]],
+        trader=order_param[2],
         tforce=order_param[3],
         pegRef=order_param[4],
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
     ordId = CheckOrderOnStream(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][order_param[2]],
+        market=pytest.MarketID_Enacted,
+        trader=order_param[2],
         size=order_param[0],
         status="Parked",
         ordRef=oref,
@@ -711,11 +747,11 @@ def test_Cancel_PeggedInAuction(
         pegOrdRef=order_param[4],
         pegOrdOff=order_param[5],
     )
-    Cancel_Order(market=context["MarketID_Enacted"], trader=context["traders"][order_param[2]], orderId=ordId)
+    Cancel_Order(market=pytest.MarketID_Enacted, trader=order_param[2], orderId=ordId)
     assert (
         CheckOrderOnStream(
-            market=context["MarketID_Enacted"],
-            trader=context["traders"][order_param[2]],
+            market=pytest.MarketID_Enacted,
+            trader=order_param[2],
             size=order_param[0],
             status="Cancelled",
             remaining=order_param[0],
@@ -729,7 +765,7 @@ def test_Cancel_PeggedInAuction(
 
 @pytest.mark.parametrize(
     "order_param",
-    [(100, "Buy", 1, "GTT", "bestBidPrice", -10, "bestStaticBidPrice")],
+    [(100, "Buy", traders[1], "GTT", "bestBidPrice", -10, "bestStaticBidPrice")],
     indirect=True,
 )
 @pytest.mark.asyncio
@@ -745,7 +781,6 @@ async def test_Amend_Size_Pegged_InAuction(
     AddSubVegaTime,
     GetMarketData,
     CheckMarketData,
-        context
 ):
     """
     Pegged orders are Parked during the auction.
@@ -755,18 +790,18 @@ async def test_Amend_Size_Pegged_InAuction(
     if order_param[3] == "GTT":
         expireAt = 60
     oref = Pegged_Order_Submit(
-        market=context["MarketID_Enacted"],
+        market=pytest.MarketID_Enacted,
         size=order_param[0],
         side=order_param[1],
-        trader=context["traders"][order_param[2]],
+        trader=order_param[2],
         tforce=order_param[3],
         pegRef=order_param[4],
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
     ord_id = CheckOrderOnStream(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][order_param[2]],
+        market=pytest.MarketID_Enacted,
+        trader=order_param[2],
         size=order_param[0],
         price=0,
         status="Parked",
@@ -777,8 +812,8 @@ async def test_Amend_Size_Pegged_InAuction(
     time.sleep(3)
     expiresAt = AddSubVegaTime(120)
     Amend_Order(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][order_param[2]],
+        market=pytest.MarketID_Enacted,
+        trader=order_param[2],
         orderId=ord_id,
         sizeDelta=15,
         timeInForce=order_param[3],
@@ -786,8 +821,8 @@ async def test_Amend_Size_Pegged_InAuction(
     )
     assert (
         CheckOrderOnStream(
-            market=context["MarketID_Enacted"],
-            trader=context["traders"][order_param[2]],
+            market=pytest.MarketID_Enacted,
+            trader=order_param[2],
             side=order_param[1],
             price=0,
             size=int(order_param[0]) + 15,
@@ -814,14 +849,13 @@ async def test_OpenAuction_Trade(
     CheckMarketAcctBal,
     CheckOrdersAfterAuctionEnd,
     GetInfraAccountBal,
-        context
 ):
     """
     Orders during the Opening Auctions that have
     uncrossed generate the trades
     """
 
-    infrabal = GetInfraAccountBal(context["AssetID_Enacted"])
+    infrabal = GetInfraAccountBal(pytest.AssetID_Enacted)
     evtBusTypeList = [
         conftest.busEventTypeDict.get("Trade")["Val"],
         conftest.busEventTypeDict.get("RiskFactor")["Val"],
@@ -837,20 +871,20 @@ async def test_OpenAuction_Trade(
         [13, "bestOfferPrice", 1],
     ]
     marketId = await NewMarket(
-        proposer=context["stake_holders"][0],
-        voter=context["stake_holders"][1],
+        proposer=traders[1],
+        voter=traders[2],
         enactTimeOffset=40,
         state="Passed",
-        assetId=context["AssetID_Enacted"],
+        assetId=pytest.AssetID_Enacted,
         liqProv=liqProvDict,
     )
-    ebus = conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, context, tmout=35)
+    ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=35)
     oref = Limit_Order_Submit(
-        market=marketId, size=6, price=9000, side="Buy", trader=context["traders"][0], tforce="GFA"
+        market=marketId, size=6, price=9000, side="Buy", trader=traders[0], tforce="GFA"
     )
     ord_id_1 = CheckOrderOnStream(
         market=marketId,
-        trader=context["traders"][0],
+        trader=traders[0],
         size=6,
         price=9000,
         status="Active",
@@ -863,17 +897,17 @@ async def test_OpenAuction_Trade(
         size=5,
         side="Sell",
         price=9000,
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GFA",
     )
 
     oref = Limit_Order_Submit(
-        market=marketId, size=4, price=8000, side="Buy", trader=context["traders"][0], tforce="GFA"
+        market=marketId, size=4, price=8000, side="Buy", trader=traders[0], tforce="GFA"
     )
     assert (
         CheckOrderOnStream(
             market=marketId,
-            trader=context["traders"][0],
+            trader=traders[0],
             size=4,
             price=8000,
             status="Active",
@@ -888,12 +922,12 @@ async def test_OpenAuction_Trade(
         size=7,
         side="Sell",
         price=8000,
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GFA",
     )
     ord_id_2 = CheckOrderOnStream(
         market=marketId,
-        trader=context["traders"][1],
+        trader=traders[1],
         size=7,
         price=8000,
         status="Active",
@@ -906,7 +940,7 @@ async def test_OpenAuction_Trade(
         size=4,
         price=3000,
         side="Buy",
-        trader=context["traders"][2],
+        trader=traders[2],
         tforce="GFA",
     )
 
@@ -915,12 +949,12 @@ async def test_OpenAuction_Trade(
         size=9,
         price=3000,
         side="Sell",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GFA",
     )
     ord_id_3 = CheckOrderOnStream(
         market=marketId,
-        trader=context["traders"][1],
+        trader=traders[1],
         size=9,
         price=3000,
         status="Active",
@@ -933,11 +967,11 @@ async def test_OpenAuction_Trade(
         size=5,
         side="Sell",
         price=12001,
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GTC",
     )
     Limit_Order_Submit(
-        market=marketId, size=5, side="Buy", price=1001, trader=context["traders"][0], tforce="GTC"
+        market=marketId, size=5, side="Buy", price=1001, trader=traders[0], tforce="GTC"
     )
     tradeEvents = EBusGetAllEvents(ebus)
     CalcAssertTargetStakeForMarket(
@@ -946,39 +980,39 @@ async def test_OpenAuction_Trade(
     assert FindTradeInEventBus(
         tradeEvents,
         sOrdId=ord_id_3,
-        buyer=context["traders"][0],
-        seller=context["traders"][1],
+        buyer=traders[0],
+        seller=traders[1],
         price=8000,
         size=6,
     )
     assert FindTradeInEventBus(
         tradeEvents,
         sOrdId=ord_id_2,
-        buyer=context["traders"][0],
-        seller=context["traders"][1],
+        buyer=traders[0],
+        seller=traders[1],
         price=8000,
         size=1,
     )
     assert FindTradeInEventBus(
         tradeEvents,
         bOrdId=ord_id_1,
-        buyer=context["traders"][0],
-        seller=context["traders"][1],
+        buyer=traders[0],
+        seller=traders[1],
         price=8000,
         size=6,
     )
     CheckOrdersAfterAuctionEnd(marketId)
-    assert GetInfraAccountBal(context["AssetID_Enacted"]) == infrabal
+    assert GetInfraAccountBal(pytest.AssetID_Enacted) == infrabal
     CheckMarketAcctBal(
         marketId=marketId,
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=pytest.AssetID_Enacted,
         balance="0",
     )
     CheckMarketAcctBal(
         marketId=marketId,
         acctype="Insurance",
-        asset=context["AssetID_Enacted"],
+        asset=pytest.AssetID_Enacted,
         balance="0",
     )
 
@@ -997,16 +1031,15 @@ async def test_OpenAuction_ContTrade(
     CheckMarketData,
     GetAccBalListFromEBus,
     GetFeeFactorForMarket,
-        context
 ):
     """
     Orders from OpenAuction are first matched.
     Orders during Cont. trading period are then matched.
     """
     evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
-    ebus = conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, context, tmout=25)
+    ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=25)
     liqProvDict = dict()
-    liqProvDict["provider"] = context["traders"][1]
+    liqProvDict["provider"] = traders[1]
     liqProvDict["commitment"] = 5000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
@@ -1016,11 +1049,11 @@ async def test_OpenAuction_ContTrade(
         [13, "bestOfferPrice", 1],
     ]
     newMarketId = await NewMarket(
-        proposer=context["stake_holders"][0],
-        voter=context["stake_holders"][1],
+        proposer=traders[1],
+        voter=traders[2],
         enactTimeOffset=20,
         state="Passed",
-        assetId=context["AssetID_Enacted"],
+        assetId=pytest.AssetID_Enacted,
         liqProv=liqProvDict,
     )
     (Mfee, Lfee, Ifee) = GetFeeFactorForMarket(newMarketId)
@@ -1033,7 +1066,7 @@ async def test_OpenAuction_ContTrade(
         size=5,
         price=2000,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GFA",
     )
     Limit_Order_Submit(
@@ -1041,7 +1074,7 @@ async def test_OpenAuction_ContTrade(
         size=5,
         price=2000,
         side="Sell",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GFA",
     )
     Limit_Order_Submit(
@@ -1049,7 +1082,7 @@ async def test_OpenAuction_ContTrade(
         size=5,
         price=1000,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -1057,28 +1090,28 @@ async def test_OpenAuction_ContTrade(
         size=5,
         price=5000,
         side="Sell",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GTC",
     )
     assert EBusCheckAuctionEnd(ebus, marketId=newMarketId) is True
-    EndLiqMonAuct(newMarketId)
+    EndLiqMonAuct(newMarketId, traders)
     CheckMarketData(marketId=newMarketId, state="Continuous")
     evtBusTypeList = [
         conftest.busEventTypeDict.get("Account")["Val"],
         conftest.busEventTypeDict.get("Trade")["Val"],
     ]
-    ebus = conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, context, tmout=7)
+    ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=7)
     ord_ref = Limit_Order_Submit(
         market=newMarketId,
         size=4,
         price=1200,
         side="Buy",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GTC",
     )
     ord_id = CheckOrderOnStream(
         market=newMarketId,
-        trader=context["traders"][1],
+        trader=traders[1],
         ordRef=ord_ref,
         size=4,
         price=1200,
@@ -1092,13 +1125,13 @@ async def test_OpenAuction_ContTrade(
         size=5,
         price=1200,
         side="Sell",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GTC",
     )
     assert (
         CheckOrderOnStream(
             market=newMarketId,
-            trader=context["traders"][1],
+            trader=traders[1],
             ordRef=ord_ref,
             size=4,
             price=1200,
@@ -1113,8 +1146,8 @@ async def test_OpenAuction_ContTrade(
     assert FindTradeInEventBus(
         allEvents,
         bOrdId=ord_id,
-        buyer=context["traders"][1],
-        seller=context["traders"][0],
+        buyer=traders[1],
+        seller=traders[0],
         price=1200,
         size=4,
         smkrFee=smkrFee,
@@ -1124,14 +1157,14 @@ async def test_OpenAuction_ContTrade(
     # print(allEvents)
     liqaccbalList = GetAccBalListFromEBus(
         allEvents,
-        asset=context["AssetID_Enacted"],
+        asset=pytest.AssetID_Enacted,
         marketId=newMarketId,
         accType="Liquidity",
         owner="*",
     )
     assert 1440 in liqaccbalList
     infraaccbalList = GetAccBalListFromEBus(
-        allEvents, asset=context["AssetID_Enacted"], accType="Infra", owner="*"
+        allEvents, asset=pytest.AssetID_Enacted, accType="Infra", owner="*"
     )
     assert 5 in infraaccbalList
 
@@ -1148,7 +1181,6 @@ async def test_OpenAuction_SelfTrade(
     CheckMarketAcctBal,
     GetInfraAccountBal,
     EBusCheckAuctionEnd,
-        context
 ):
     """
     Self-trade Orders from OpenAuction are matched
@@ -1159,7 +1191,7 @@ async def test_OpenAuction_SelfTrade(
         conftest.busEventTypeDict.get("Account")["Val"],
         conftest.busEventTypeDict.get("MarketData")["Val"],
     ]
-    ebus = conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, context)
+    ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
@@ -1170,9 +1202,9 @@ async def test_OpenAuction_SelfTrade(
         [13, "bestOfferPrice", 1],
     ]
     newMarketId = await NewMarket(
-        proposer=context["stake_holders"][0],
-        voter=context["stake_holders"][1],
-        assetId=context["AssetID_Enacted"],
+        proposer=traders[1],
+        voter=traders[2],
+        assetId=pytest.AssetID_Enacted,
         enactTimeOffset=20,
         state="Passed",
         liqProv=liqProvDict,
@@ -1182,7 +1214,7 @@ async def test_OpenAuction_SelfTrade(
         size=5,
         price=2000,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GFA",
     )
     Limit_Order_Submit(
@@ -1190,7 +1222,7 @@ async def test_OpenAuction_SelfTrade(
         size=5,
         price=2000,
         side="Sell",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GFA",
     )
     Limit_Order_Submit(
@@ -1198,7 +1230,7 @@ async def test_OpenAuction_SelfTrade(
         size=5,
         price=1000,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -1206,25 +1238,25 @@ async def test_OpenAuction_SelfTrade(
         size=5,
         price=6000,
         side="Sell",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GTC",
     )
     assert EBusCheckAuctionEnd(ebus, marketId=newMarketId) is True
     CheckMarketData(marketId=newMarketId, state="Continuous")
     mprice = int(GetMarkPrice(marketId=newMarketId))
-    infrabal = GetInfraAccountBal(context["AssetID_Enacted"])
+    infrabal = GetInfraAccountBal(pytest.AssetID_Enacted)
     ord_ref = Limit_Order_Submit(
         market=newMarketId,
         size=5,
         price=mprice * 2,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GTC",
     )
     assert (
         CheckOrderOnStream(
             market=newMarketId,
-            trader=context["traders"][0],
+            trader=traders[0],
             ordRef=ord_ref,
             size=5,
             price=4000,
@@ -1240,13 +1272,13 @@ async def test_OpenAuction_SelfTrade(
         size=5,
         price=mprice * 2,
         side="Sell",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GTC",
     )
     assert (
         CheckOrderOnStream(
             market=newMarketId,
-            trader=context["traders"][0],
+            trader=traders[0],
             ordRef=oref,
             size=5,
             price=4000,
@@ -1258,11 +1290,11 @@ async def test_OpenAuction_SelfTrade(
         )
         is not None
     )
-    assert GetInfraAccountBal(context["AssetID_Enacted"]) == infrabal
+    assert GetInfraAccountBal(pytest.AssetID_Enacted) == infrabal
     CheckMarketAcctBal(
         marketId=newMarketId,
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=pytest.AssetID_Enacted,
         balance="0",
     )
 
@@ -1276,7 +1308,6 @@ async def test_OpenAuction_MarginCheckFail(
     GetMarkPrice,
     CheckMarketData,
     EBusCheckAuctionEnd,
-        context
 ):
     """
     Orders from OpenAuction have failed Margin check.
@@ -1292,11 +1323,11 @@ async def test_OpenAuction_MarginCheckFail(
         [13, "bestOfferPrice", 1],
     ]
     evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
-    ebus = conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, context)
+    ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
     newMarketId = await NewMarket(
-        proposer=context["stake_holders"][0],
-        voter=context["stake_holders"][1],
-        assetId=context["AssetID_Enacted"],
+        proposer=traders[1],
+        voter=traders[2],
+        assetId=pytest.AssetID_Enacted,
         enactTimeOffset=30,
         state="Passed",
         liqProv=liqProvDict,
@@ -1307,7 +1338,7 @@ async def test_OpenAuction_MarginCheckFail(
             size=50000000,
             price=20000000,
             side="Buy",
-            trader=context["traders"][0],
+            trader=traders[0],
             tforce="GFA",
         )
         Limit_Order_Submit(
@@ -1315,7 +1346,7 @@ async def test_OpenAuction_MarginCheckFail(
             size=50000000,
             price=20000000,
             side="Sell",
-            trader=context["traders"][1],
+            trader=traders[1],
             tforce="GFA",
         )
     Limit_Order_Submit(
@@ -1323,7 +1354,7 @@ async def test_OpenAuction_MarginCheckFail(
         size=5,
         price=1000,
         side="Buy",
-        trader=context["traders"][3],
+        trader=traders[3],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -1331,7 +1362,7 @@ async def test_OpenAuction_MarginCheckFail(
         size=5,
         price=6000,
         side="Sell",
-        trader=context["traders"][4],
+        trader=traders[4],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -1339,7 +1370,7 @@ async def test_OpenAuction_MarginCheckFail(
         size=5,
         price=2000,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -1347,7 +1378,7 @@ async def test_OpenAuction_MarginCheckFail(
         size=5,
         price=2000,
         side="Sell",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GTC",
     )
     assert EBusCheckAuctionEnd(ebus, marketId=newMarketId) is True
@@ -1378,7 +1409,6 @@ async def test_WithdrawAllFundsDuringAuction(
     GetInfraAccountBal,
     GetPartyAccountBal,
     CheckOrdersAfterAuctionEnd,
-        context
 ):
     """
     Orders during the Opening Auctions have been placed.
@@ -1393,18 +1423,18 @@ async def test_WithdrawAllFundsDuringAuction(
     liqProvDict["shape"] = [
         [13, "bestOfferPrice", 1],
     ]
-    newAssetId = await NewAsset(context["stake_holders"][0], context["stake_holders"][1])
-    for trader in context["traders"][:4]:
+    newAssetId = await NewAsset(traders[0], traders[1])
+    for trader in traders[:4]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader, pubKey=pubKey, assetId=newAssetId, amount=100000)
-    infrabalbeg = int(GetInfraAccountBal(context["AssetID_Enacted"]))
+    infrabalbeg = int(GetInfraAccountBal(pytest.AssetID_Enacted))
     auct_evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
-    auct_ebus = conftest.events_bus_sub(
-        grpc_stub_trd_data, auct_evtBusTypeList, context, tmout=60
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=60
     )
     newMarketId = await NewMarket(
-        proposer=context["stake_holders"][0],
-        voter=context["stake_holders"][1],
+        proposer=traders[1],
+        voter=traders[2],
         assetId=newAssetId,
         enactTimeOffset=55,
         state="Passed",
@@ -1415,7 +1445,7 @@ async def test_WithdrawAllFundsDuringAuction(
         size=5,
         price=2000,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -1423,7 +1453,7 @@ async def test_WithdrawAllFundsDuringAuction(
         size=5,
         price=2000,
         side="Sell",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -1431,7 +1461,7 @@ async def test_WithdrawAllFundsDuringAuction(
         size=5,
         price=10000,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GFA",
     )
     ord_ref = Limit_Order_Submit(
@@ -1439,12 +1469,12 @@ async def test_WithdrawAllFundsDuringAuction(
         size=5,
         side="Sell",
         price=10000,
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GFA",
     )
     ord_id = CheckOrderOnStream(
         market=newMarketId,
-        trader=context["traders"][1],
+        trader=traders[1],
         ordRef=ord_ref,
         size=5,
         side="Sell",
@@ -1458,7 +1488,7 @@ async def test_WithdrawAllFundsDuringAuction(
         size=5,
         price=10000,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GFA",
     )
     Limit_Order_Submit(
@@ -1466,7 +1496,7 @@ async def test_WithdrawAllFundsDuringAuction(
         size=5,
         side="Sell",
         price=10100,
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GFA",
     )
     ord_ref_1 = Limit_Order_Submit(
@@ -1474,13 +1504,13 @@ async def test_WithdrawAllFundsDuringAuction(
         size=4,
         price=3000,
         side="Buy",
-        trader=context["traders"][2],
+        trader=traders[2],
         tforce="GFA",
     )
     assert (
         CheckOrderOnStream(
             market=newMarketId,
-            trader=context["traders"][2],
+            trader=traders[2],
             size=4,
             price=3000,
             status="Active",
@@ -1496,13 +1526,13 @@ async def test_WithdrawAllFundsDuringAuction(
         size=3,
         price=3000,
         side="Sell",
-        trader=context["traders"][3],
+        trader=traders[3],
         tforce="GFA",
     )
     assert (
         CheckOrderOnStream(
             market=newMarketId,
-            trader=context["traders"][3],
+            trader=traders[3],
             size=3,
             price=3000,
             status="Active",
@@ -1518,7 +1548,7 @@ async def test_WithdrawAllFundsDuringAuction(
         size=5,
         price=1000,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -1526,21 +1556,21 @@ async def test_WithdrawAllFundsDuringAuction(
         size=5,
         price=60000,
         side="Sell",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GTC",
     )
-    for trader in context["traders"][:4]:
+    for trader in traders[:4]:
         accbal = int(
             GetPartyAccountBal(trader=trader, accType="General", asset=newAssetId)
         )
         if accbal:
             WithdrawAsset(trader=trader, assetId=newAssetId, amount=accbal)
     assert EBusCheckAuctionEnd(auct_ebus, marketId=newMarketId) is True
-    assert GetInfraAccountBal(context["AssetID_Enacted"]) == infrabalbeg
+    assert GetInfraAccountBal(pytest.AssetID_Enacted) == infrabalbeg
     CheckMarketAcctBal(
-        marketId=context["MarketID_Enacted"],
+        marketId=pytest.MarketID_Enacted,
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=pytest.AssetID_Enacted,
         balance="0",
     )
 
@@ -1556,7 +1586,6 @@ async def test_NoCloseOutInOpenAuction(
     wallet_create_auth,
     CheckMarketData,
     NewMarket,
-        context
 ):
     """
     Two traders has a Long orders position.
@@ -1566,49 +1595,49 @@ async def test_NoCloseOutInOpenAuction(
     """
     # Setup Auction
 
-    ruser_4 = await conftest.stringRand(10)
+    ruser_4 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_4, conftest.good_pass)
-    context["walletsPubKeys"][ruser_4] = pubKey
+    pytest.walletsPubKeys[ruser_4] = pubKey
     DepositAsset(
-        partyId=ruser_4, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=500000
+        partyId=ruser_4, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=500000
     )
-    ruser_5 = await conftest.stringRand(10)
+    ruser_5 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_5, conftest.good_pass)
-    context["walletsPubKeys"][ruser_5] = pubKey
+    pytest.walletsPubKeys[ruser_5] = pubKey
     DepositAsset(
-        partyId=ruser_5, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100
+        partyId=ruser_5, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100
     )
     print("5: ", pubKey)
-    ruser_x = await conftest.stringRand(10)
+    ruser_x = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_x, conftest.good_pass)
-    context["walletsPubKeys"][ruser_x] = pubKey
+    pytest.walletsPubKeys[ruser_x] = pubKey
     DepositAsset(
-        partyId=ruser_x, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100
+        partyId=ruser_x, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100
     )
     print("x: ", pubKey)
-    ruser_6 = await conftest.stringRand(10)
+    ruser_6 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_6, conftest.good_pass)
-    context["walletsPubKeys"][ruser_6] = pubKey
+    pytest.walletsPubKeys[ruser_6] = pubKey
     DepositAsset(
-        partyId=ruser_6, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
+        partyId=ruser_6, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
     )
-    ruser_y = await conftest.stringRand(10)
+    ruser_y = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_y, conftest.good_pass)
-    context["walletsPubKeys"][ruser_y] = pubKey
+    pytest.walletsPubKeys[ruser_y] = pubKey
     DepositAsset(
-        partyId=ruser_y, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
+        partyId=ruser_y, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
     )
-    ruser_10 = await conftest.stringRand(10)
+    ruser_10 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_10, conftest.good_pass)
-    context["walletsPubKeys"][ruser_10] = pubKey
+    pytest.walletsPubKeys[ruser_10] = pubKey
     DepositAsset(
-        partyId=ruser_10, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
+        partyId=ruser_10, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000000
     )
-    ruser_11 = await conftest.stringRand(10)
+    ruser_11 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_11, conftest.good_pass)
-    context["walletsPubKeys"][ruser_11] = pubKey
+    pytest.walletsPubKeys[ruser_11] = pubKey
     DepositAsset(
-        partyId=ruser_11, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
+        partyId=ruser_11, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000000
     )
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
@@ -1620,9 +1649,9 @@ async def test_NoCloseOutInOpenAuction(
         [13, "bestOfferPrice", 1],
     ]
     newMarketId = await NewMarket(
-        proposer=context["stake_holders"][0],
-        voter=context["stake_holders"][1],
-        assetId=context["AssetID_Enacted"],
+        proposer=traders[1],
+        voter=traders[2],
+        assetId=pytest.AssetID_Enacted,
         enactTimeOffset=70,
         state="Passed",
         liqProv=liqProvDict,
@@ -1633,7 +1662,7 @@ async def test_NoCloseOutInOpenAuction(
         events.events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
         events.events.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED,
     ]
-    ebus = conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, context)
+    ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
     Limit_Order_Submit(
         market=newMarketId, size=5, price=100, side="Buy", trader=ruser_10, tforce="GTC"
     )
@@ -1718,7 +1747,6 @@ async def test_MultipleOpenAuction(
     EBusCheckAuctionEnd,
     CheckOrdersAfterAuctionEnd,
     GetInfraAccountBal,
-        context
 ):
     """
     Two Opening Auctions are started at a very close time.
@@ -1726,7 +1754,7 @@ async def test_MultipleOpenAuction(
     uncrossed generate the trades in their respective markets.
     """
 
-    infrabal = GetInfraAccountBal(context["AssetID_Enacted"])
+    infrabal = GetInfraAccountBal(pytest.AssetID_Enacted)
     evtBusTypeList = [conftest.busEventTypeDict.get("Trade")["Val"]]
     auct_evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
     liqProvDict = dict()
@@ -1739,34 +1767,34 @@ async def test_MultipleOpenAuction(
         [13, "bestOfferPrice", 1],
     ]
     marketId = await NewMarket(
-        proposer=context["stake_holders"][0],
-        voter=context["stake_holders"][1],
-        assetId=context["AssetID_Enacted"],
+        proposer=traders[1],
+        voter=traders[2],
+        assetId=pytest.AssetID_Enacted,
         state="Passed",
         enactTimeOffset=80,
         liqProv=liqProvDict,
     )
-    auct_ebus = conftest.events_bus_sub(
-        grpc_stub_trd_data, auct_evtBusTypeList, context, tmout=90
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=90
     )
     marketId_1 = await NewMarket(
-        proposer=context["stake_holders"][0],
-        voter=context["stake_holders"][1],
-        assetId=context["AssetID_Enacted"],
+        proposer=traders[1],
+        voter=traders[2],
+        assetId=pytest.AssetID_Enacted,
         state="Passed",
         enactTimeOffset=60,
         liqProv=liqProvDict,
     )
-    auct_ebus_1 = conftest.events_bus_sub(
-        grpc_stub_trd_data, auct_evtBusTypeList, context, tmout=70
+    auct_ebus_1 = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=70
     )
-    ebus = conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=75)
+    ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=75)
     oref = Limit_Order_Submit(
-        market=marketId, size=5, price=9000, side="Buy", trader=context["traders"][0], tforce="GFA"
+        market=marketId, size=5, price=9000, side="Buy", trader=traders[0], tforce="GFA"
     )
     ord_id_1 = CheckOrderOnStream(
         market=marketId,
-        trader=context["traders"][0],
+        trader=traders[0],
         size=5,
         price=9000,
         status="Active",
@@ -1780,12 +1808,12 @@ async def test_MultipleOpenAuction(
         size=5,
         price=9000,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GFA",
     )
     ord_id_4 = CheckOrderOnStream(
         market=marketId_1,
-        trader=context["traders"][0],
+        trader=traders[0],
         size=5,
         price=9000,
         status="Active",
@@ -1798,7 +1826,7 @@ async def test_MultipleOpenAuction(
         size=5,
         side="Sell",
         price=9000,
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GFA",
     )
     Limit_Order_Submit(
@@ -1806,16 +1834,16 @@ async def test_MultipleOpenAuction(
         size=5,
         side="Sell",
         price=9000,
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GFA",
     )
     oref = Limit_Order_Submit(
-        market=marketId, size=4, price=8000, side="Buy", trader=context["traders"][0], tforce="GFA"
+        market=marketId, size=4, price=8000, side="Buy", trader=traders[0], tforce="GFA"
     )
     assert (
         CheckOrderOnStream(
             market=marketId,
-            trader=context["traders"][0],
+            trader=traders[0],
             size=4,
             price=8000,
             status="Active",
@@ -1830,13 +1858,13 @@ async def test_MultipleOpenAuction(
         size=4,
         price=8000,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GFA",
     )
     assert (
         CheckOrderOnStream(
             market=marketId_1,
-            trader=context["traders"][0],
+            trader=traders[0],
             size=4,
             price=8000,
             status="Active",
@@ -1851,12 +1879,12 @@ async def test_MultipleOpenAuction(
         size=4,
         side="Sell",
         price=8000,
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GFA",
     )
     ord_id_2 = CheckOrderOnStream(
         market=marketId,
-        trader=context["traders"][1],
+        trader=traders[1],
         size=4,
         price=8000,
         status="Active",
@@ -1869,12 +1897,12 @@ async def test_MultipleOpenAuction(
         size=4,
         side="Sell",
         price=8000,
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GFA",
     )
     ord_id_5 = CheckOrderOnStream(
         market=marketId_1,
-        trader=context["traders"][1],
+        trader=traders[1],
         size=4,
         price=8000,
         status="Active",
@@ -1887,7 +1915,7 @@ async def test_MultipleOpenAuction(
         size=4,
         price=3000,
         side="Buy",
-        trader=context["traders"][2],
+        trader=traders[2],
         tforce="GFA",
     )
     Limit_Order_Submit(
@@ -1895,7 +1923,7 @@ async def test_MultipleOpenAuction(
         size=4,
         price=3000,
         side="Buy",
-        trader=context["traders"][2],
+        trader=traders[2],
         tforce="GFA",
     )
     oref = Limit_Order_Submit(
@@ -1903,12 +1931,12 @@ async def test_MultipleOpenAuction(
         size=3,
         price=3000,
         side="Sell",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GFA",
     )
     ord_id_3 = CheckOrderOnStream(
         market=marketId,
-        trader=context["traders"][1],
+        trader=traders[1],
         size=3,
         price=3000,
         status="Active",
@@ -1921,12 +1949,12 @@ async def test_MultipleOpenAuction(
         size=3,
         price=3000,
         side="Sell",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GFA",
     )
     ord_id_6 = CheckOrderOnStream(
         market=marketId_1,
-        trader=context["traders"][1],
+        trader=traders[1],
         size=3,
         price=3000,
         status="Active",
@@ -1939,7 +1967,7 @@ async def test_MultipleOpenAuction(
         size=5,
         side="Sell",
         price=10000,
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GFA",
     )
     Limit_Order_Submit(
@@ -1947,7 +1975,7 @@ async def test_MultipleOpenAuction(
         size=5,
         side="Buy",
         price=15100,
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GFA",
     )
     Limit_Order_Submit(
@@ -1955,7 +1983,7 @@ async def test_MultipleOpenAuction(
         size=5,
         side="Sell",
         price=10100,
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GFA",
     )
     Limit_Order_Submit(
@@ -1963,18 +1991,18 @@ async def test_MultipleOpenAuction(
         size=5,
         side="Buy",
         price=15000,
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GFA",
     )
     Limit_Order_Submit(
-        market=marketId, size=5, price=2000, side="Buy", trader=context["traders"][0], tforce="GTC"
+        market=marketId, size=5, price=2000, side="Buy", trader=traders[0], tforce="GTC"
     )
     Limit_Order_Submit(
         market=marketId,
         size=5,
         price=15500,
         side="Sell",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -1982,7 +2010,7 @@ async def test_MultipleOpenAuction(
         size=5,
         price=2000,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -1990,7 +2018,7 @@ async def test_MultipleOpenAuction(
         size=5,
         price=15500,
         side="Sell",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GTC",
     )
     assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId) is True
@@ -2001,76 +2029,76 @@ async def test_MultipleOpenAuction(
     assert FindTradeInEventBus(
         tradeEvents,
         sOrdId=ord_id_3,
-        buyer=context["traders"][0],
-        seller=context["traders"][1],
+        buyer=traders[0],
+        seller=traders[1],
         price=9000,
         size=3,
     )
     assert FindTradeInEventBus(
         tradeEvents,
         sOrdId=ord_id_2,
-        buyer=context["traders"][0],
-        seller=context["traders"][1],
+        buyer=traders[0],
+        seller=traders[1],
         price=9000,
         size=2,
     )
     assert FindTradeInEventBus(
         tradeEvents,
         bOrdId=ord_id_1,
-        buyer=context["traders"][0],
-        seller=context["traders"][1],
+        buyer=traders[0],
+        seller=traders[1],
         price=9000,
         size=2,
     )
     assert FindTradeInEventBus(
         tradeEvents,
         sOrdId=ord_id_6,
-        buyer=context["traders"][0],
-        seller=context["traders"][1],
+        buyer=traders[0],
+        seller=traders[1],
         price=9000,
         size=3,
     )
     assert FindTradeInEventBus(
         tradeEvents,
         sOrdId=ord_id_5,
-        buyer=context["traders"][0],
-        seller=context["traders"][1],
+        buyer=traders[0],
+        seller=traders[1],
         price=9000,
         size=2,
     )
     assert FindTradeInEventBus(
         tradeEvents,
         bOrdId=ord_id_4,
-        buyer=context["traders"][0],
-        seller=context["traders"][1],
+        buyer=traders[0],
+        seller=traders[1],
         price=9000,
         size=2,
     )
     CheckOrdersAfterAuctionEnd(marketId)
     CheckOrdersAfterAuctionEnd(marketId_1)
-    assert GetInfraAccountBal(context["AssetID_Enacted"]) == infrabal
+    assert GetInfraAccountBal(pytest.AssetID_Enacted) == infrabal
     CheckMarketAcctBal(
         marketId=marketId,
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=pytest.AssetID_Enacted,
         balance="0",
     )
     CheckMarketAcctBal(
         marketId=marketId,
         acctype="Insurance",
-        asset=context["AssetID_Enacted"],
+        asset=pytest.AssetID_Enacted,
         balance="0",
     )
     CheckMarketAcctBal(
         marketId=marketId_1,
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=pytest.AssetID_Enacted,
         balance="0",
     )
     CheckMarketAcctBal(
         marketId=marketId_1,
         acctype="Insurance",
-        asset=context["AssetID_Enacted"],
+        asset=pytest.AssetID_Enacted,
         balance="0",
     )
 
@@ -2089,24 +2117,23 @@ async def test_OpenAuction_CancelAllOrders(
     EBusGetAllEvents,
     GetOrdersByParty,
     CalcAssertTargetStakeForMarket,
-        context
 ):
     """
     Orders during the Opening Auctions have been
     cancelled before they managed to uncross.
     No trades are generated for the market.
     """
-    ruser = await conftest.stringRand(10)
+    ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
+        partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000000
     )
-    ruser_1 = await conftest.stringRand(10)
+    ruser_1 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
-    context["walletsPubKeys"][ruser_1] = pubKey
+    pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
-        partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
+        partyId=ruser_1, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000000
     )
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
@@ -2118,9 +2145,9 @@ async def test_OpenAuction_CancelAllOrders(
         [13, "bestOfferPrice", 1],
     ]
     marketId = await NewMarket(
-        proposer=context["stake_holders"][0],
-        voter=context["stake_holders"][1],
-        assetId=context["AssetID_Enacted"],
+        proposer=traders[1],
+        voter=traders[2],
+        assetId=pytest.AssetID_Enacted,
         state="Passed",
         enactTimeOffset=40,
         liqProv=liqProvDict,
@@ -2129,12 +2156,12 @@ async def test_OpenAuction_CancelAllOrders(
         conftest.busEventTypeDict.get("RiskFactor")["Val"],
         conftest.busEventTypeDict.get("MarketData")["Val"],
     ]
-    ebus = conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, context, marketId=marketId, tmout=35
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, marketId=marketId, tmout=35
     )
     auct_evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
-    auct_ebus = conftest.events_bus_sub(
-        grpc_stub_trd_data, auct_evtBusTypeList, context, tmout=32
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=32
     )
     oref = Limit_Order_Submit(
         market=marketId, size=5, price=9000, side="Buy", trader=ruser, tforce="GFA"
@@ -2213,25 +2240,25 @@ async def test_OpenAuction_CancelAllOrders(
     Cancel_Order(market=marketId, trader=ruser)
     Cancel_Order(market=marketId, trader=ruser_1)
     Limit_Order_Submit(
-        market=marketId, size=5, price=2000, side="Buy", trader=context["traders"][1], tforce="GTC"
+        market=marketId, size=5, price=2000, side="Buy", trader=traders[1], tforce="GTC"
     )
     Limit_Order_Submit(
         market=marketId,
         size=5,
         price=5500,
         side="Sell",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GTC",
     )
     Limit_Order_Submit(
-        market=marketId, size=5, price=3500, side="Buy", trader=context["traders"][2], tforce="GTC"
+        market=marketId, size=5, price=3500, side="Buy", trader=traders[2], tforce="GTC"
     )
     Limit_Order_Submit(
         market=marketId,
         size=5,
         price=2500,
         side="Sell",
-        trader=context["traders"][2],
+        trader=traders[2],
         tforce="GTC",
     )
     assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId) is True
@@ -2269,23 +2296,22 @@ async def test_OpenAuction_PeggedOrders(
     Pegged_Order_Submit,
     GetMarketData,
     GetOrdersByParty,
-        context
 ):
     """
     All of the Orders during the Opening Auctions
     are Pegged orders.
     """
-    ruser = await conftest.stringRand(10)
+    ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
+        partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000000
     )
-    ruser_1 = await conftest.stringRand(10)
+    ruser_1 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
-    context["walletsPubKeys"][ruser_1] = pubKey
+    pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
-        partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
+        partyId=ruser_1, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000000
     )
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
@@ -2297,16 +2323,16 @@ async def test_OpenAuction_PeggedOrders(
         [13, "bestOfferPrice", 1],
     ]
     marketId = await NewMarket(
-        proposer=context["stake_holders"][0],
-        voter=context["stake_holders"][1],
-        assetId=context["AssetID_Enacted"],
+        proposer=traders[1],
+        voter=traders[2],
+        assetId=pytest.AssetID_Enacted,
         state="Passed",
         enactTimeOffset=30,
         liqProv=liqProvDict,
     )
     auct_evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
-    auct_ebus = conftest.events_bus_sub(
-        grpc_stub_trd_data, auct_evtBusTypeList, context, tmout=22
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=22
     )
 
     for i in range(1, 10):
@@ -2365,7 +2391,7 @@ async def test_OpenAuction_PeggedOrders(
             size=i,
             side="Buy",
             price=100 * i,
-            trader=context["traders"][1],
+            trader=traders[1],
             tforce="GTC",
         )
 
@@ -2386,23 +2412,22 @@ async def test_OpenAuction_AmendOrders(
     GetOrdersByParty,
     EBusGetAllEvents,
     CalcAssertTargetStakeForMarket,
-        context
 ):
     """
     Orders during the Opening Auctions have been
     amended before the uncrossing.
     """
-    ruser = await conftest.stringRand(10)
+    ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
+        partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
     )
-    ruser_1 = await conftest.stringRand(10)
+    ruser_1 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
-    context["walletsPubKeys"][ruser_1] = pubKey
+    pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
-        partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
+        partyId=ruser_1, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
     )
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
@@ -2414,9 +2439,9 @@ async def test_OpenAuction_AmendOrders(
         [13, "bestOfferPrice", 1],
     ]
     marketId = await NewMarket(
-        proposer=context["stake_holders"][0],
-        voter=context["stake_holders"][1],
-        assetId=context["AssetID_Enacted"],
+        proposer=traders[1],
+        voter=traders[2],
+        assetId=pytest.AssetID_Enacted,
         state="Passed",
         enactTimeOffset=40,
         liqProv=liqProvDict,
@@ -2425,12 +2450,12 @@ async def test_OpenAuction_AmendOrders(
         conftest.busEventTypeDict.get("RiskFactor")["Val"],
         conftest.busEventTypeDict.get("MarketData")["Val"],
     ]
-    ebus = conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, context, marketId=marketId, tmout=35
+    ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, marketId=marketId, tmout=35
     )
     auct_evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
-    auct_ebus = conftest.events_bus_sub(
-        grpc_stub_trd_data, auct_evtBusTypeList, context, tmout=32
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=32
     )
     oref = Limit_Order_Submit(
         market=marketId, size=15, price=7500, side="Buy", trader=ruser, tforce="GTC"
@@ -2557,25 +2582,25 @@ async def test_OpenAuction_AmendOrders(
         market=marketId, size=95, side="Buy", price=3970, trader=ruser, tforce="GTC"
     )
     Limit_Order_Submit(
-        market=marketId, size=5, price=3500, side="Buy", trader=context["traders"][0], tforce="GTC"
+        market=marketId, size=5, price=3500, side="Buy", trader=traders[0], tforce="GTC"
     )
     Limit_Order_Submit(
         market=marketId,
         size=5,
         price=2500,
         side="Sell",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GTC",
     )
     Limit_Order_Submit(
-        market=marketId, size=5, price=1000, side="Buy", trader=context["traders"][2], tforce="GTC"
+        market=marketId, size=5, price=1000, side="Buy", trader=traders[2], tforce="GTC"
     )
     Limit_Order_Submit(
         market=marketId,
         size=5,
         price=10000,
         side="Sell",
-        trader=context["traders"][3],
+        trader=traders[3],
         tforce="GTC",
     )
     assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId) is True
@@ -2605,29 +2630,27 @@ async def test_NoFundsPeggedOrdersAuction(
     GetPartyAccountBal,
     CheckOrdersAfterAuctionEnd,
     GetOrdersByParty,
-        context
 ):
     """
     Pegged Orders during the Opening Auctions have been placed.
     with the user who have no funds in General account.
     """
 
-    newAssetId = await NewAsset(context["stake_holders"][0], context["stake_holders"][1])
-    for trader in context["traders"][:3]:
+    newAssetId = await NewAsset(traders[0], traders[1])
+    for trader in traders[:3]:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(
             partyId=trader, pubKey=pubKey, assetId=newAssetId, amount=100000000
         )
     users = []
-    rn  = await conftest.stringRand(10)
     for j in range(2):
-        users.append(rn)
+        users.append(conftest.stringRand(10))
     for trader in users:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader, pubKey=pubKey, assetId=newAssetId, amount=1)
     auct_evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
-    auct_ebus = conftest.events_bus_sub(
-        grpc_stub_trd_data, auct_evtBusTypeList, context, tmout=45
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=45
     )
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
@@ -2639,8 +2662,8 @@ async def test_NoFundsPeggedOrdersAuction(
         [13, "bestOfferPrice", 1],
     ]
     newMarketId = await NewMarket(
-        proposer=context["stake_holders"][0],
-        voter=context["stake_holders"][1],
+        proposer=traders[1],
+        voter=traders[2],
         assetId=newAssetId,
         state="Passed",
         enactTimeOffset=35,
@@ -2670,7 +2693,7 @@ async def test_NoFundsPeggedOrdersAuction(
         size=5,
         price=2500,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -2678,7 +2701,7 @@ async def test_NoFundsPeggedOrdersAuction(
         size=5,
         price=2500,
         side="Sell",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -2686,7 +2709,7 @@ async def test_NoFundsPeggedOrdersAuction(
         size=5,
         price=2000,
         side="Buy",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -2694,7 +2717,7 @@ async def test_NoFundsPeggedOrdersAuction(
         size=5,
         price=9500,
         side="Sell",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GTC",
     )
     assert EBusCheckAuctionEnd(auct_ebus, marketId=newMarketId) is True
@@ -2703,7 +2726,7 @@ async def test_NoFundsPeggedOrdersAuction(
         size=10,
         price=20000,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -2711,7 +2734,7 @@ async def test_NoFundsPeggedOrdersAuction(
         size=20,
         price=21000,
         side="Sell",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -2719,7 +2742,7 @@ async def test_NoFundsPeggedOrdersAuction(
         size=10,
         price=19500,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -2727,7 +2750,7 @@ async def test_NoFundsPeggedOrdersAuction(
         size=20,
         price=19000,
         side="Sell",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GTC",
     )
     time.sleep(3)
@@ -2754,7 +2777,6 @@ async def test_OpenAuction_MatchAll(
     CheckMarketAcctBal,
     CheckOrdersAfterAuctionEnd,
     GetInfraAccountBal,
-        context
 ):
     """
     All of the Orders during the Opening Auctions have
@@ -2770,11 +2792,11 @@ async def test_OpenAuction_MatchAll(
     liqProvDict["shape"] = [
         [13, "bestOfferPrice", 5],
     ]
-    infrabal = GetInfraAccountBal(context["AssetID_Enacted"])
+    infrabal = GetInfraAccountBal(pytest.AssetID_Enacted)
     marketId = await NewMarket(
-        proposer=context["stake_holders"][0],
-        voter=context["stake_holders"][1],
-        assetId=context["AssetID_Enacted"],
+        proposer=traders[1],
+        voter=traders[2],
+        assetId=pytest.AssetID_Enacted,
         state="Passed",
         enactTimeOffset=40,
         liqProv=liqProvDict,
@@ -2785,13 +2807,13 @@ async def test_OpenAuction_MatchAll(
             size=3 + i,
             price=(i + 1) * 5000,
             side="Buy",
-            trader=context["traders"][i],
+            trader=traders[i],
             tforce="GFA",
         )
         assert (
             CheckOrderOnStream(
                 market=marketId,
-                trader=context["traders"][i],
+                trader=traders[i],
                 size=3 + i,
                 price=(i + 1) * 5000,
                 status="Active",
@@ -2807,13 +2829,13 @@ async def test_OpenAuction_MatchAll(
             size=3 + i,
             price=(i + 1) * 1000,
             side="Sell",
-            trader=context["traders"][i],
+            trader=traders[i],
             tforce="GFA",
         )
         assert (
             CheckOrderOnStream(
                 market=marketId,
-                trader=context["traders"][i],
+                trader=traders[i],
                 size=3 + i,
                 price=(i + 1) * 1000,
                 status="Active",
@@ -2824,17 +2846,17 @@ async def test_OpenAuction_MatchAll(
             is not None
         )
     CheckOrdersAfterAuctionEnd(marketId)
-    assert GetInfraAccountBal(context["AssetID_Enacted"]) == infrabal
+    assert GetInfraAccountBal(pytest.AssetID_Enacted) == infrabal
     CheckMarketAcctBal(
         marketId=marketId,
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=pytest.AssetID_Enacted,
         balance="0",
     )
     CheckMarketAcctBal(
         marketId=marketId,
         acctype="Insurance",
-        asset=context["AssetID_Enacted"],
+        asset=pytest.AssetID_Enacted,
         balance="0",
     )
 
@@ -2855,25 +2877,24 @@ async def test_OpenAuct_WithdrawAllPeggedOrders(
     GetOrdersByParty,
     WithdrawAsset,
     GetPartyAccountBal,
-        context
 ):
     """
     All of the Orders during the Opening Auctions
     are Pegged orders. At the end of the auction
     traders with Pegged orders withdraw all of the funds.
     """
-    ruser = await conftest.stringRand(10)
+    ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
+        partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000000
     )
-    ruser_1 = await conftest.stringRand(10)
+    ruser_1 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
     print(pubKey)
-    context["walletsPubKeys"][ruser_1] = pubKey
+    pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
-        partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
+        partyId=ruser_1, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000000
     )
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
@@ -2885,16 +2906,16 @@ async def test_OpenAuct_WithdrawAllPeggedOrders(
         [13, "bestOfferPrice", 1],
     ]
     marketId = await NewMarket(
-        proposer=context["stake_holders"][0],
-        voter=context["stake_holders"][1],
-        assetId=context["AssetID_Enacted"],
+        proposer=traders[1],
+        voter=traders[2],
+        assetId=pytest.AssetID_Enacted,
         state="Passed",
         enactTimeOffset=40,
         liqProv=liqProvDict,
     )
     auct_evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
-    auct_ebus = conftest.events_bus_sub(
-        grpc_stub_trd_data, auct_evtBusTypeList, context, tmout=42
+    auct_ebus = await conftest.events_bus_sub(
+        grpc_stub_trd_data, auct_evtBusTypeList, tmout=42
     )
 
     for i in range(1, 2):
@@ -2927,17 +2948,17 @@ async def test_OpenAuct_WithdrawAllPeggedOrders(
     time.sleep(3)
     accbal = int(
         GetPartyAccountBal(
-            trader=ruser_1, accType="General", asset=context["AssetID_Enacted"]
+            trader=ruser_1, accType="General", asset=pytest.AssetID_Enacted
         )
     )
     if accbal:
-        WithdrawAsset(trader=ruser_1, assetId=context["AssetID_Enacted"], amount=accbal)
+        WithdrawAsset(trader=ruser_1, assetId=pytest.AssetID_Enacted, amount=accbal)
     Limit_Order_Submit(
         market=marketId,
         size=10,
         price=2500,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -2945,7 +2966,7 @@ async def test_OpenAuct_WithdrawAllPeggedOrders(
         size=20,
         price=2100,
         side="Sell",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -2953,7 +2974,7 @@ async def test_OpenAuct_WithdrawAllPeggedOrders(
         size=10,
         price=1950,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -2961,7 +2982,7 @@ async def test_OpenAuct_WithdrawAllPeggedOrders(
         size=20,
         price=5900,
         side="Sell",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GTC",
     )
     assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId) is True
@@ -2970,7 +2991,7 @@ async def test_OpenAuct_WithdrawAllPeggedOrders(
         size=100,
         price=6500,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -2978,7 +2999,7 @@ async def test_OpenAuct_WithdrawAllPeggedOrders(
         size=20,
         price=7000,
         side="Sell",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GTC",
     )
 
@@ -2996,7 +3017,6 @@ async def test_AuctPosCloseNoCollateral(
     GetSubStreamAcc,
     NewMarket,
     EBusCheckAuctionEnd,
-        context
 ):
     """
     During an Opening Auction trader places trades
@@ -3004,11 +3024,11 @@ async def test_AuctPosCloseNoCollateral(
     Both General and Margin accounts are as just before
     the auction.
     """
-    ruser = await conftest.stringRand(10)
+    ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=17000
+        partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=17000
     )
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
@@ -3020,15 +3040,15 @@ async def test_AuctPosCloseNoCollateral(
         [13, "bestOfferPrice", 1],
     ]
     marketId = await NewMarket(
-        proposer=context["stake_holders"][0],
-        voter=context["stake_holders"][1],
-        assetId=context["AssetID_Enacted"],
+        proposer=traders[1],
+        voter=traders[2],
+        assetId=pytest.AssetID_Enacted,
         state="Passed",
         enactTimeOffset=20,
         liqProv=liqProvDict,
     )
     auct_evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
-    auct_ebus = conftest.events_bus_sub(
+    auct_ebus = await conftest.events_bus_sub(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=22
     )
     ord_ref_1 = Limit_Order_Submit(
@@ -3052,13 +3072,13 @@ async def test_AuctPosCloseNoCollateral(
         size=10,
         price=2500,
         side="Sell",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GTC",
     )
     assert (
         CheckOrderOnStream(
             market=marketId,
-            trader=context["traders"][1],
+            trader=traders[1],
             size=10,
             price=2500,
             status="Active",
@@ -3073,7 +3093,7 @@ async def test_AuctPosCloseNoCollateral(
         size=10,
         side="Buy",
         price=2500,
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -3084,7 +3104,7 @@ async def test_AuctPosCloseNoCollateral(
         size=10,
         price=1950,
         side="Buy",
-        trader=context["traders"][0],
+        trader=traders[0],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -3092,15 +3112,15 @@ async def test_AuctPosCloseNoCollateral(
         size=20,
         price=5900,
         side="Sell",
-        trader=context["traders"][1],
+        trader=traders[1],
         tforce="GTC",
     )
     assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId) is True
     time.sleep(5)
     ov = int(GetPartyPosition(trader=ruser, posFld="openVolume"))
     assert ov == 0, f"Expected Open Vol: {ov}"
-    assert GetPartyAccountBal(ruser, "General", context["AssetID_Enacted"]) == "17000"
-    assert GetPartyAccountBal(ruser, "Margin", context["AssetID_Enacted"]) == "0"
+    assert GetPartyAccountBal(ruser, "General", pytest.AssetID_Enacted) == "17000"
+    assert GetPartyAccountBal(ruser, "Margin", pytest.AssetID_Enacted) == "0"
 
 
 @pytest.mark.skip(reason="https://github.com/vegaprotocol/vega/issues/3347")
@@ -3120,24 +3140,23 @@ async def test_LiqMonAuction_NoUncrossOnGFA(
     CheckMarketData,
     GetOrdersByParty,
     CalcAssertTargetStakeForMarket,
-        context
 ):
     """
     GFA Orders during the Liq Mon Auctions have been
     placed.
     Market is in Liq Mon auction until bestBid/Ask are set.
     """
-    ruser = await conftest.stringRand(10)
+    ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
+        partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000000
     )
-    ruser_1 = await conftest.stringRand(10)
+    ruser_1 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
-    context["walletsPubKeys"][ruser_1] = pubKey
+    pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
-        partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
+        partyId=ruser_1, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000000
     )
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
@@ -3149,23 +3168,23 @@ async def test_LiqMonAuction_NoUncrossOnGFA(
         [13, "bestOfferPrice", 1],
     ]
     marketId = await NewMarket(
-        proposer=context["stake_holders"][0],
-        voter=context["stake_holders"][1],
-        assetId=context["AssetID_Enacted"],
+        proposer=traders[1],
+        voter=traders[2],
+        assetId=pytest.AssetID_Enacted,
         state="Passed",
         enactTimeOffset=20,
         liqProv=liqProvDict,
     )
-    EndOpenAuction(marketId)
+    EndOpenAuction(marketId, traders)
     CheckMarketData(marketId=marketId, state="MonitorAuction")
     # evtBusTypeList = [conftest.busEventTypeDict.get('RiskFactor')['Val'],
     #                   conftest.busEventTypeDict.get('MarketData')['Val']]
-    # ebus = conftest.events_bus_sub(
+    # ebus = await conftest.events_bus_sub(
     #     grpc_stub_trd_data, evtBusTypeList,
     #     marketId=marketId,
     #     tmout=35)
     # auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
-    # auct_ebus = conftest.events_bus_sub(
+    # auct_ebus = await conftest.events_bus_sub(
     #     grpc_stub_trd_data, auct_evtBusTypeList, tmout=32)
     oref = Limit_Order_Submit(
         market=marketId, size=5, price=9000, side="Buy", trader=ruser, tforce="GFA"
@@ -3255,25 +3274,25 @@ async def test_LiqMonAuction_NoUncrossOnGFA(
     #                    size=5,
     #                    price=2000,
     #                    side='Buy',
-    #                    trader=context["traders"][1],
+    #                    trader=traders[1],
     #                    tforce='GTC')
     # Limit_Order_Submit(market=marketId,
     #                    size=5,
     #                    price=5500,
     #                    side='Sell',
-    #                    trader=context["traders"][1],
+    #                    trader=traders[1],
     #                    tforce='GTC')
     # Limit_Order_Submit(market=marketId,
     #                    size=5,
     #                    price=3500,
     #                    side='Buy',
-    #                    trader=context["traders"][2],
+    #                    trader=traders[2],
     #                    tforce='GTC')
     # Limit_Order_Submit(market=marketId,
     #                    size=5,
     #                    price=2500,
     #                    side='Sell',
-    #                    trader=context["traders"][2],
+    #                    trader=traders[2],
     #                    tforce='GTC')
     # assert EBusCheckAuctionEnd(auct_ebus, marketId=marketId) is True
     # allEvents = EBusGetAllEvents(ebus)
@@ -3311,17 +3330,16 @@ async def test_LiqMonAuction_SelfTrade(
     EndOpenAuction,
     GetLPResponseData,
     EBusGetAllEvents,
-        context
 ):
     """
     Self-trade Orders from Liq Mon Auction are matched
     on Uncrossing
     """
-    ruser = await conftest.stringRand(10)
+    ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=5000000
+        partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=5000000
     )
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
     evtBusTypeList = [
@@ -3339,15 +3357,15 @@ async def test_LiqMonAuction_SelfTrade(
     ]
     newMarketId = await NewMarket(
         proposer=ruser,
-        voter=context["stake_holders"][1],
-        assetId=context["AssetID_Enacted"],
+        voter=traders[2],
+        assetId=pytest.AssetID_Enacted,
         enactTimeOffset=20,
         state="Passed",
         liqProv=liqProvDict,
     )
-    EndOpenAuction(newMarketId)
+    EndOpenAuction(newMarketId, traders)
     CheckMarketData(marketId=newMarketId, state="MonitorAuction")
-    ebus = conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=7)
+    ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=7)
     Limit_Order_Submit(
         market=newMarketId, size=5, price=2000, side="Buy", trader=ruser, tforce="GTC"
     )
@@ -3383,7 +3401,7 @@ async def test_LiqMonAuction_SelfTrade(
     assert len(lpdict.get("buys")) == len(lpdict.get("sells")) == 1
     CheckLPOrders(lpd=lpdict, status="Active")
     assert (
-        GetPartyAccountBal(ruser, "Bond", context["AssetID_Enacted"], marketId=newMarketId)
+        GetPartyAccountBal(ruser, "Bond", pytest.AssetID_Enacted, marketId=newMarketId)
         == "26000"
     )
     lpPartyList = GetMarketData(newMarketId, "liqProviderParties")

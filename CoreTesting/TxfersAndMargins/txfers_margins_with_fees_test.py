@@ -6,9 +6,9 @@ from CoreTesting import conftest
 from CoreTesting import conftest as coreConftest
 
 
-def pytest_configure(context):
-    context["AssetID_Enacted"] = (None,)
-    context["MrktID_Enacted"] = None
+def pytest_configure():
+    pytest.AssetID_Enacted = (None,)
+    pytest.MrktID_Enacted = None
 
 
 @pytest.fixture(scope="module")
@@ -50,20 +50,20 @@ async def ScenarioSetup(
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader, pubKey=pubKey, assetId="VOTE", amount=1000)
-    context["AssetID_Enacted"] = await NewAsset(traders[0], traders[1], maxDep=10000000000)
+    pytest.AssetID_Enacted = await NewAsset(traders[0], traders[1], maxDep=10000000000)
 
     step = testScenList[0].get("Step")
     if "Fund" in step:
         for trader in traders:
             act = testScenList[0].get(trader)
-            if "Deposit" in act and context["AssetID_Enacted"]:
+            if "Deposit" in act and pytest.AssetID_Enacted:
                 amount = int("".join(filter(lambda d: str.isdigit(d) or d == ".", act)))
                 pubKey = wallet_create_auth(trader, conftest.good_pass)
-                context["walletsPubKeys"][trader] = pubKey
+                pytest.walletsPubKeys[trader] = pubKey
                 DepositAsset(
                     partyId=trader,
                     pubKey=pubKey,
-                    assetId=context["AssetID_Enacted"],
+                    assetId=pytest.AssetID_Enacted,
                     amount=amount,
                 )
     # Enacted Market
@@ -77,12 +77,12 @@ async def ScenarioSetup(
     liqProvDict["shape"] = [
         [13, "bestOfferPrice", 100],
     ]
-    context["MrktID_Enacted"] = await NewMarket(
+    pytest.MrktID_Enacted = await NewMarket(
         proposer=traders[0],
         voter=traders[1],
         enactTimeOffset=35,
         state="Passed",
-        assetId=context["AssetID_Enacted"],
+        assetId=pytest.AssetID_Enacted,
         ravp=0.001,
         sgm=2.5,
         mu=0,
@@ -117,7 +117,7 @@ async def test_Margin_Transfers_Fees_Scenario_1(
     for testItem in testScenList[1:]:
         print("running step:", testItem.get("Step"))
         if "Wait Auction End" in testItem.get("Step"):
-            assert EBusCheckAuctionEnd(eBusAuct, marketId=context["MrktID_Enacted"]) is True
+            assert EBusCheckAuctionEnd(eBusAuct, marketId=pytest.MrktID_Enacted) is True
         elif "Slippage" in testItem["Step"]:
             stepReorder = {
                 k: v
@@ -136,7 +136,7 @@ async def test_Margin_Transfers_Fees_Scenario_1(
                         ordDet[0],
                         ordDet[1],
                         trader,
-                        context["MrktID_Enacted"],
+                        pytest.MrktID_Enacted,
                         tradOrdDict[trader],
                         slippage=True,
                     )
@@ -154,14 +154,14 @@ async def test_Margin_Transfers_Fees_Scenario_1(
                         ordDet[0],
                         ordDet[1],
                         trader,
-                        context["MrktID_Enacted"],
+                        pytest.MrktID_Enacted,
                         tradOrdDict[trader],
                     )
                     if ordId:
                         tradOrdDict[trader] = ordId
             ValidateAccsTxfersViaEbus(
                 eBusMon,
-                marketId=context["MrktID_Enacted"],
-                assetId=context["AssetID_Enacted"],
+                marketId=pytest.MrktID_Enacted,
+                assetId=pytest.AssetID_Enacted,
                 expected=testItem,
             )
