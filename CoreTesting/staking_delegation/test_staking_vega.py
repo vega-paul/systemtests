@@ -926,7 +926,7 @@ async def test_issue_to_validator(issueToken,
     params = GetNetworkParams()
     nps = params["networkParameters"]
     min_stake_tokens = int([x["value"] for x in nps if
-         x["key"] == "reward.staking.delegation.minimumValidatorStake"][0])
+         x["key"] == "spam.protection.delegation.min.tokens"][0])
     context["val_tokens"] = min_stake_tokens
     context["val_eth_wallet"] = val_eth_wallet
 
@@ -988,17 +988,16 @@ async def test_validator_self_delegates(context,
     }
     trader = await conftest.stringRand(10)
     context["walletsPubKeys"][trader] = context["val_pubkey"]
-
-    passphrase = await conftest.stringRand(10)
-    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
+    # passphrase = await conftest.stringRand(10)
+    # wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     # r = wcli.create(walletname=trader, passphrase=passphrase)
     # assert r.status_code == 200
     # r = wcli.login(walletname=trader, passphrase=passphrase)
     # assert r.status_code == 200
-    r = wcli.importMnemonic(walletname=trader, passphrase=passphrase)
-    assert r.status_code == 200
-    r = wcli.generatekey(passphrase, [])
-    assert r.status_code == 200
+    # r = wcli.importMnemonic(walletname=trader, passphrase=passphrase)
+    # assert r.status_code == 200
+    # r = wcli.generatekey(passphrase, [])
+    # assert r.status_code == 200
     context["validator_trader"] = trader
     resp = wallet_sign_submit_txn_v2(trader, req)
     if "errors" in resp:

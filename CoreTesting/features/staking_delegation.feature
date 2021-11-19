@@ -93,7 +93,7 @@ Feature: Staking and Delegation Scenarios
 
     Given Validator is given reward.staking.delegation.minimumValidatorStake
     And validator associates this $VEGA to their Vega key
-    And c
+    And validator self-delegates to their node
     When we pause for a new epoch
     Then validator observes reward paid into their Vega general account
     And validator withdraws the reward via the ERC20 bridge into a Ropsten ethereum wallet of their choice

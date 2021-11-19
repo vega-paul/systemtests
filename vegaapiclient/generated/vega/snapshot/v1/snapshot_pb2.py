@@ -18,6 +18,7 @@ from ... import assets_pb2 as vega_dot_assets__pb2
 from ... import chain_events_pb2 as vega_dot_chain__events__pb2
 from ... import governance_pb2 as vega_dot_governance__pb2
 from ...events.v1 import events_pb2 as vega_dot_events_dot_v1_dot_events__pb2
+from ...commands.v1 import validator_commands_pb2 as vega_dot_commands_dot_v1_dot_validator__commands__pb2
 
 
 DESCRIPTOR = _descriptor.FileDescriptor(
@@ -26,9 +27,9 @@ DESCRIPTOR = _descriptor.FileDescriptor(
   syntax='proto3',
   serialized_options=b'Z,code.vegaprotocol.io/protos/vega/snapshot/v1',
   create_key=_descriptor._internal_create_key,
-  serialized_pb=b'\n\x1fvega/snapshot/v1/snapshot.proto\x12\x10vega.snapshot.v1\x1a\x0fvega/vega.proto\x1a\x12vega/markets.proto\x1a\x11vega/assets.proto\x1a\x17vega/chain_events.proto\x1a\x15vega/governance.proto\x1a\x1bvega/events/v1/events.proto\"\x9c\x01\n\x08Snapshot\x12\x16\n\x06height\x18\x01 \x01(\x04R\x06height\x12\x30\n\x06\x66ormat\x18\x02 \x01(\x0e\x32\x18.vega.snapshot.v1.FormatR\x06\x66ormat\x12\x16\n\x06\x63hunks\x18\x03 \x01(\rR\x06\x63hunks\x12\x12\n\x04hash\x18\x04 \x01(\x0cR\x04hash\x12\x1a\n\x08metadata\x18\x05 \x01(\x0cR\x08metadata\"i\n\x08NodeHash\x12\x19\n\x08\x66ull_key\x18\x01 \x01(\tR\x07\x66ullKey\x12\x1c\n\tnamespace\x18\x02 \x01(\tR\tnamespace\x12\x10\n\x03key\x18\x03 \x01(\tR\x03key\x12\x12\n\x04hash\x18\x04 \x01(\tR\x04hash\"\x84\x01\n\x08Metadata\x12\x18\n\x07version\x18\x01 \x01(\x03R\x07version\x12!\n\x0c\x63hunk_hashes\x18\x02 \x03(\tR\x0b\x63hunkHashes\x12;\n\x0bnode_hashes\x18\x03 \x03(\x0b\x32\x1a.vega.snapshot.v1.NodeHashR\nnodeHashes\"V\n\x05\x43hunk\x12-\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x19.vega.snapshot.v1.PayloadR\x04\x64\x61ta\x12\x0e\n\x02nr\x18\x02 \x01(\x03R\x02nr\x12\x0e\n\x02of\x18\x03 \x01(\x03R\x02of\"\xf3\x0c\n\x07Payload\x12\x45\n\ractive_assets\x18\x01 \x01(\x0b\x32\x1e.vega.snapshot.v1.ActiveAssetsH\x00R\x0c\x61\x63tiveAssets\x12H\n\x0epending_assets\x18\x02 \x01(\x0b\x32\x1f.vega.snapshot.v1.PendingAssetsH\x00R\rpendingAssets\x12W\n\x13\x62\x61nking_withdrawals\x18\x03 \x01(\x0b\x32$.vega.snapshot.v1.BankingWithdrawalsH\x00R\x12\x62\x61nkingWithdrawals\x12N\n\x10\x62\x61nking_deposits\x18\x04 \x01(\x0b\x32!.vega.snapshot.v1.BankingDepositsH\x00R\x0f\x62\x61nkingDeposits\x12\x42\n\x0c\x62\x61nking_seen\x18\x05 \x01(\x0b\x32\x1d.vega.snapshot.v1.BankingSeenH\x00R\x0b\x62\x61nkingSeen\x12>\n\ncheckpoint\x18\x06 \x01(\x0b\x32\x1c.vega.snapshot.v1.CheckpointH\x00R\ncheckpoint\x12W\n\x13\x63ollateral_accounts\x18\x07 \x01(\x0b\x32$.vega.snapshot.v1.CollateralAccountsH\x00R\x12\x63ollateralAccounts\x12Q\n\x11\x63ollateral_assets\x18\x08 \x01(\x0b\x32\".vega.snapshot.v1.CollateralAssetsH\x00R\x10\x63ollateralAssets\x12Q\n\x11\x64\x65legation_active\x18\t \x01(\x0b\x32\".vega.snapshot.v1.DelegationActiveH\x00R\x10\x64\x65legationActive\x12T\n\x12\x64\x65legation_pending\x18\n \x01(\x0b\x32#.vega.snapshot.v1.DelegationPendingH\x00R\x11\x64\x65legationPending\x12K\n\x0f\x64\x65legation_auto\x18\x0b \x01(\x0b\x32 .vega.snapshot.v1.DelegationAutoH\x00R\x0e\x64\x65legationAuto\x12Q\n\x11governance_active\x18\x0c \x01(\x0b\x32\".vega.snapshot.v1.GovernanceActiveH\x00R\x10governanceActive\x12T\n\x12governance_enacted\x18\r \x01(\x0b\x32#.vega.snapshot.v1.GovernanceEnactedH\x00R\x11governanceEnacted\x12N\n\x10staking_accounts\x18\x0e \x01(\x0b\x32!.vega.snapshot.v1.StakingAccountsH\x00R\x0fstakingAccounts\x12\x45\n\rmatching_book\x18\x0f \x01(\x0b\x32\x1e.vega.snapshot.v1.MatchingBookH\x00R\x0cmatchingBook\x12L\n\x12network_parameters\x18\x10 \x01(\x0b\x32\x1b.vega.snapshot.v1.NetParamsH\x00R\x11networkParameters\x12Q\n\x11\x65xecution_markets\x18\x11 \x01(\x0b\x32\".vega.snapshot.v1.ExecutionMarketsH\x00R\x10\x65xecutionMarkets\x12N\n\x10market_positions\x18\x12 \x01(\x0b\x32!.vega.snapshot.v1.MarketPositionsH\x00R\x0fmarketPositions\x12\x39\n\tapp_state\x18\x13 \x01(\x0b\x32\x1a.vega.snapshot.v1.AppStateH\x00R\x08\x61ppState\x12\x34\n\x05\x65poch\x18\x14 \x01(\x0b\x32\x1c.vega.snapshot.v1.EpochStateH\x00R\x05\x65poch\x12^\n\x16\x65xecution_id_generator\x18\x15 \x01(\x0b\x32&.vega.snapshot.v1.ExecutionIDGeneratorH\x00R\x14\x65xecutionIdGeneratorB\x06\n\x04\x64\x61ta\"?\n\x12\x43ollateralAccounts\x12)\n\x08\x61\x63\x63ounts\x18\x01 \x03(\x0b\x32\r.vega.AccountR\x08\x61\x63\x63ounts\"7\n\x10\x43ollateralAssets\x12#\n\x06\x61ssets\x18\x01 \x03(\x0b\x32\x0b.vega.AssetR\x06\x61ssets\"3\n\x0c\x41\x63tiveAssets\x12#\n\x06\x61ssets\x18\x01 \x03(\x0b\x32\x0b.vega.AssetR\x06\x61ssets\"4\n\rPendingAssets\x12#\n\x06\x61ssets\x18\x01 \x03(\x0b\x32\x0b.vega.AssetR\x06\x61ssets\"P\n\nWithdrawal\x12\x10\n\x03ref\x18\x01 \x01(\tR\x03ref\x12\x30\n\nwithdrawal\x18\x02 \x01(\x0b\x32\x10.vega.WithdrawalR\nwithdrawal\"B\n\x07\x44\x65posit\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\'\n\x07\x64\x65posit\x18\x02 \x01(\x0b\x32\r.vega.DepositR\x07\x64\x65posit\"i\n\x05TxRef\x12\x14\n\x05\x61sset\x18\x01 \x01(\tR\x05\x61sset\x12\x19\n\x08\x62lock_nr\x18\x02 \x01(\x04R\x07\x62lockNr\x12\x12\n\x04hash\x18\x03 \x01(\tR\x04hash\x12\x1b\n\tlog_index\x18\x04 \x01(\x04R\x08logIndex\"T\n\x12\x42\x61nkingWithdrawals\x12>\n\x0bwithdrawals\x18\x01 \x03(\x0b\x32\x1c.vega.snapshot.v1.WithdrawalR\x0bwithdrawals\"F\n\x0f\x42\x61nkingDeposits\x12\x33\n\x07\x64\x65posit\x18\x01 \x03(\x0b\x32\x19.vega.snapshot.v1.DepositR\x07\x64\x65posit\":\n\x0b\x42\x61nkingSeen\x12+\n\x04refs\x18\x01 \x03(\x0b\x32\x17.vega.snapshot.v1.TxRefR\x04refs\"%\n\nCheckpoint\x12\x17\n\x07next_cp\x18\x01 \x01(\x03R\x06nextCp\"F\n\x10\x44\x65legationActive\x12\x32\n\x0b\x64\x65legations\x18\x01 \x03(\x0b\x32\x10.vega.DelegationR\x0b\x64\x65legations\"}\n\x11\x44\x65legationPending\x12\x32\n\x0b\x64\x65legations\x18\x01 \x03(\x0b\x32\x10.vega.DelegationR\x0b\x64\x65legations\x12\x34\n\x0cundelegation\x18\x02 \x03(\x0b\x32\x10.vega.DelegationR\x0cundelegation\"*\n\x0e\x44\x65legationAuto\x12\x18\n\x07parties\x18\x01 \x03(\tR\x07parties\"\x9d\x01\n\x0fPendingProposal\x12*\n\x08proposal\x18\x01 \x01(\x0b\x32\x0e.vega.ProposalR\x08proposal\x12\x1c\n\x03yes\x18\x02 \x03(\x0b\x32\n.vega.VoteR\x03yes\x12\x1a\n\x02no\x18\x03 \x03(\x0b\x32\n.vega.VoteR\x02no\x12$\n\x07invalid\x18\x04 \x03(\x0b\x32\n.vega.VoteR\x07invalid\"A\n\x11GovernanceEnacted\x12,\n\tproposals\x18\x01 \x03(\x0b\x32\x0e.vega.ProposalR\tproposals\"S\n\x10GovernanceActive\x12?\n\tproposals\x18\x01 \x03(\x0b\x32!.vega.snapshot.v1.PendingProposalR\tproposals\"v\n\x0eStakingAccount\x12\x14\n\x05party\x18\x01 \x01(\tR\x05party\x12\x18\n\x07\x62\x61lance\x18\x02 \x01(\tR\x07\x62\x61lance\x12\x34\n\x06\x65vents\x18\x03 \x03(\x0b\x32\x1c.vega.events.v1.StakeLinkingR\x06\x65vents\"O\n\x0fStakingAccounts\x12<\n\x08\x61\x63\x63ounts\x18\x01 \x03(\x0b\x32 .vega.snapshot.v1.StakingAccountR\x08\x61\x63\x63ounts\"\xcc\x01\n\x0cMatchingBook\x12\x1b\n\tmarket_id\x18\x01 \x01(\tR\x08marketId\x12\x1d\n\x03\x62uy\x18\x02 \x03(\x0b\x32\x0b.vega.OrderR\x03\x62uy\x12\x1f\n\x04sell\x18\x03 \x03(\x0b\x32\x0b.vega.OrderR\x04sell\x12*\n\x11last_traded_price\x18\x04 \x01(\tR\x0flastTradedPrice\x12\x18\n\x07\x61uction\x18\x05 \x01(\x08R\x07\x61uction\x12\x19\n\x08\x62\x61tch_id\x18\x06 \x01(\x04R\x07\x62\x61tchId\";\n\tNetParams\x12.\n\x06params\x18\x01 \x03(\x0b\x32\x16.vega.NetworkParameterR\x06params\"0\n\nDecimalMap\x12\x10\n\x03key\x18\x01 \x01(\x03R\x03key\x12\x10\n\x03val\x18\x02 \x01(\tR\x03val\"5\n\tTimePrice\x12\x12\n\x04time\x18\x01 \x01(\x03R\x04time\x12\x14\n\x05price\x18\x02 \x01(\tR\x05price\";\n\x0bPriceVolume\x12\x14\n\x05price\x18\x01 \x01(\tR\x05price\x12\x16\n\x06volume\x18\x02 \x01(\x04R\x06volume\"B\n\nPriceRange\x12\x10\n\x03min\x18\x01 \x01(\tR\x03min\x12\x10\n\x03max\x18\x02 \x01(\tR\x03max\x12\x10\n\x03ref\x18\x03 \x01(\tR\x03ref\"\x9a\x01\n\nPriceBound\x12\x16\n\x06\x61\x63tive\x18\x01 \x01(\x08R\x06\x61\x63tive\x12\x1b\n\tup_factor\x18\x02 \x01(\tR\x08upFactor\x12\x1f\n\x0b\x64own_factor\x18\x03 \x01(\tR\ndownFactor\x12\x36\n\x07trigger\x18\x04 \x01(\x0b\x32\x1c.vega.PriceMonitoringTriggerR\x07trigger\"y\n\x0fPriceRangeCache\x12\x32\n\x05\x62ound\x18\x01 \x01(\x0b\x32\x1c.vega.snapshot.v1.PriceBoundR\x05\x62ound\x12\x32\n\x05range\x18\x02 \x01(\x0b\x32\x1c.vega.snapshot.v1.PriceRangeR\x05range\"\xca\x03\n\x0cPriceMonitor\x12 \n\x0binitialised\x18\x03 \x01(\x08R\x0binitialised\x12=\n\x0b\x66p_horizons\x18\x04 \x03(\x0b\x32\x1c.vega.snapshot.v1.DecimalMapR\nfpHorizons\x12\x10\n\x03now\x18\x05 \x01(\x03R\x03now\x12\x16\n\x06update\x18\x06 \x01(\x03R\x06update\x12\x34\n\x06\x62ounds\x18\x07 \x03(\x0b\x32\x1c.vega.snapshot.v1.PriceBoundR\x06\x62ounds\x12\x33\n\x16price_range_cache_time\x18\x08 \x01(\x03R\x13priceRangeCacheTime\x12M\n\x11price_range_cache\x18\t \x03(\x0b\x32!.vega.snapshot.v1.PriceRangeCacheR\x0fpriceRangeCache\x12/\n\x14ref_price_cache_time\x18\n \x01(\x03R\x11refPriceCacheTime\x12\x44\n\x0fref_price_cache\x18\x0b \x03(\x0b\x32\x1c.vega.snapshot.v1.DecimalMapR\rrefPriceCache\"\xc6\x02\n\x0c\x41uctionState\x12,\n\x04mode\x18\x01 \x01(\x0e\x32\x18.vega.Market.TradingModeR\x04mode\x12;\n\x0c\x64\x65\x66\x61ult_mode\x18\x02 \x01(\x0e\x32\x18.vega.Market.TradingModeR\x0b\x64\x65\x66\x61ultMode\x12.\n\x07trigger\x18\x03 \x01(\x0e\x32\x14.vega.AuctionTriggerR\x07trigger\x12\x14\n\x05\x62\x65gin\x18\x04 \x01(\x03R\x05\x62\x65gin\x12\'\n\x03\x65nd\x18\x05 \x01(\x0b\x32\x15.vega.AuctionDurationR\x03\x65nd\x12\x14\n\x05start\x18\x06 \x01(\x08R\x05start\x12\x12\n\x04stop\x18\x07 \x01(\x08R\x04stop\x12\x32\n\textension\x18\x08 \x01(\x0e\x32\x14.vega.AuctionTriggerR\textension\"]\n\rEquityShareLP\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n\x05stake\x18\x02 \x01(\tR\x05stake\x12\x14\n\x05share\x18\x03 \x01(\tR\x05share\x12\x10\n\x03\x61vg\x18\x04 \x01(\tR\x03\x61vg\"\x86\x01\n\x0b\x45quityShare\x12\x10\n\x03mvp\x18\x01 \x01(\tR\x03mvp\x12\x32\n\x15opening_auction_ended\x18\x02 \x01(\x08R\x13openingAuctionEnded\x12\x31\n\x03lps\x18\x03 \x03(\x0b\x32\x1f.vega.snapshot.v1.EquityShareLPR\x03lps\"\x96\x05\n\x06Market\x12$\n\x06market\x18\x01 \x01(\x0b\x32\x0c.vega.MarketR\x06market\x12\x43\n\rprice_monitor\x18\x02 \x01(\x0b\x32\x1e.vega.snapshot.v1.PriceMonitorR\x0cpriceMonitor\x12\x43\n\rauction_state\x18\x03 \x01(\x0b\x32\x1e.vega.snapshot.v1.AuctionStateR\x0c\x61uctionState\x12\x30\n\rpegged_orders\x18\x04 \x03(\x0b\x32\x0b.vega.OrderR\x0cpeggedOrders\x12\x34\n\x0f\x65xpiring_orders\x18\x05 \x03(\x0b\x32\x0b.vega.OrderR\x0e\x65xpiringOrders\x12\"\n\rlast_best_bid\x18\x06 \x01(\tR\x0blastBestBid\x12\"\n\rlast_best_ask\x18\x07 \x01(\tR\x0blastBestAsk\x12 \n\x0clast_mid_bid\x18\x08 \x01(\tR\nlastMidBid\x12 \n\x0clast_mid_ask\x18\t \x01(\tR\nlastMidAsk\x12\x35\n\x17last_market_value_proxy\x18\n \x01(\tR\x14lastMarketValueProxy\x12\x41\n\x1dlast_equity_share_distributed\x18\x0b \x01(\x03R\x1alastEquityShareDistributed\x12@\n\x0c\x65quity_share\x18\x0c \x01(\x0b\x32\x1d.vega.snapshot.v1.EquityShareR\x0b\x65quityShare\x12,\n\x12\x63urrent_mark_price\x18\r \x01(\tR\x10\x63urrentMarkPrice\"F\n\x10\x45xecutionMarkets\x12\x32\n\x07markets\x18\x01 \x03(\x0b\x32\x18.vega.snapshot.v1.MarketR\x07markets\"\xbb\x01\n\x08Position\x12\x19\n\x08party_id\x18\x01 \x01(\tR\x07partyId\x12\x12\n\x04size\x18\x02 \x01(\x03R\x04size\x12\x10\n\x03\x62uy\x18\x03 \x01(\x03R\x03\x62uy\x12\x12\n\x04sell\x18\x04 \x01(\x03R\x04sell\x12\x14\n\x05price\x18\x05 \x01(\tR\x05price\x12 \n\x0cvw_buy_price\x18\x06 \x01(\tR\nvwBuyPrice\x12\"\n\rvw_sell_price\x18\x07 \x01(\tR\x0bvwSellPrice\"h\n\x0fMarketPositions\x12\x1b\n\tmarket_id\x18\x01 \x01(\tR\x08marketId\x12\x38\n\tpositions\x18\x02 \x03(\x0b\x32\x1a.vega.snapshot.v1.PositionR\tpositions\"L\n\x08\x41ppState\x12\x16\n\x06height\x18\x01 \x01(\x04R\x06height\x12\x14\n\x05\x62lock\x18\x02 \x01(\tR\x05\x62lock\x12\x12\n\x04time\x18\x03 \x01(\x03R\x04time\"\xc3\x01\n\nEpochState\x12\x10\n\x03seq\x18\x01 \x01(\x04R\x03seq\x12\x1d\n\nstart_time\x18\x03 \x01(\x03R\tstartTime\x12\x1f\n\x0b\x65xpire_time\x18\x04 \x01(\x03R\nexpireTime\x12\x36\n\x18ready_to_start_new_epoch\x18\x06 \x01(\x08R\x14readyToStartNewEpoch\x12+\n\x12ready_to_end_epoch\x18\x07 \x01(\x08R\x0freadyToEndEpoch\"f\n\x14\x45xecutionIDGenerator\x12\x18\n\x07\x62\x61tches\x18\x01 \x01(\x04R\x07\x62\x61tches\x12\x16\n\x06orders\x18\x02 \x01(\x04R\x06orders\x12\x1c\n\tproposals\x18\x03 \x01(\x04R\tproposals*`\n\x06\x46ormat\x12\x16\n\x12\x46ORMAT_UNSPECIFIED\x10\x00\x12\x10\n\x0c\x46ORMAT_PROTO\x10\x01\x12\x1b\n\x17\x46ORMAT_PROTO_COMPRESSED\x10\x02\x12\x0f\n\x0b\x46ORMAT_JSON\x10\x03\x42.Z,code.vegaprotocol.io/protos/vega/snapshot/v1b\x06proto3'
+  serialized_pb=b'\n\x1fvega/snapshot/v1/snapshot.proto\x12\x10vega.snapshot.v1\x1a\x0fvega/vega.proto\x1a\x12vega/markets.proto\x1a\x11vega/assets.proto\x1a\x17vega/chain_events.proto\x1a\x15vega/governance.proto\x1a\x1bvega/events/v1/events.proto\x1a)vega/commands/v1/validator_commands.proto\"\x9c\x01\n\x08Snapshot\x12\x16\n\x06height\x18\x01 \x01(\x04R\x06height\x12\x30\n\x06\x66ormat\x18\x02 \x01(\x0e\x32\x18.vega.snapshot.v1.FormatR\x06\x66ormat\x12\x16\n\x06\x63hunks\x18\x03 \x01(\rR\x06\x63hunks\x12\x12\n\x04hash\x18\x04 \x01(\x0cR\x04hash\x12\x1a\n\x08metadata\x18\x05 \x01(\x0cR\x08metadata\"i\n\x08NodeHash\x12\x19\n\x08\x66ull_key\x18\x01 \x01(\tR\x07\x66ullKey\x12\x1c\n\tnamespace\x18\x02 \x01(\tR\tnamespace\x12\x10\n\x03key\x18\x03 \x01(\tR\x03key\x12\x12\n\x04hash\x18\x04 \x01(\tR\x04hash\"\x84\x01\n\x08Metadata\x12\x18\n\x07version\x18\x01 \x01(\x03R\x07version\x12!\n\x0c\x63hunk_hashes\x18\x02 \x03(\tR\x0b\x63hunkHashes\x12;\n\x0bnode_hashes\x18\x03 \x03(\x0b\x32\x1a.vega.snapshot.v1.NodeHashR\nnodeHashes\"V\n\x05\x43hunk\x12-\n\x04\x64\x61ta\x18\x01 \x03(\x0b\x32\x19.vega.snapshot.v1.PayloadR\x04\x64\x61ta\x12\x0e\n\x02nr\x18\x02 \x01(\x03R\x02nr\x12\x0e\n\x02of\x18\x03 \x01(\x03R\x02of\"\xd7\x1b\n\x07Payload\x12\x45\n\ractive_assets\x18\x01 \x01(\x0b\x32\x1e.vega.snapshot.v1.ActiveAssetsH\x00R\x0c\x61\x63tiveAssets\x12H\n\x0epending_assets\x18\x02 \x01(\x0b\x32\x1f.vega.snapshot.v1.PendingAssetsH\x00R\rpendingAssets\x12W\n\x13\x62\x61nking_withdrawals\x18\x03 \x01(\x0b\x32$.vega.snapshot.v1.BankingWithdrawalsH\x00R\x12\x62\x61nkingWithdrawals\x12N\n\x10\x62\x61nking_deposits\x18\x04 \x01(\x0b\x32!.vega.snapshot.v1.BankingDepositsH\x00R\x0f\x62\x61nkingDeposits\x12\x42\n\x0c\x62\x61nking_seen\x18\x05 \x01(\x0b\x32\x1d.vega.snapshot.v1.BankingSeenH\x00R\x0b\x62\x61nkingSeen\x12[\n\x15\x62\x61nking_asset_actions\x18\x06 \x01(\x0b\x32%.vega.snapshot.v1.BankingAssetActionsH\x00R\x13\x62\x61nkingAssetActions\x12>\n\ncheckpoint\x18\x07 \x01(\x0b\x32\x1c.vega.snapshot.v1.CheckpointH\x00R\ncheckpoint\x12W\n\x13\x63ollateral_accounts\x18\x08 \x01(\x0b\x32$.vega.snapshot.v1.CollateralAccountsH\x00R\x12\x63ollateralAccounts\x12Q\n\x11\x63ollateral_assets\x18\t \x01(\x0b\x32\".vega.snapshot.v1.CollateralAssetsH\x00R\x10\x63ollateralAssets\x12Q\n\x11\x64\x65legation_active\x18\n \x01(\x0b\x32\".vega.snapshot.v1.DelegationActiveH\x00R\x10\x64\x65legationActive\x12T\n\x12\x64\x65legation_pending\x18\x0b \x01(\x0b\x32#.vega.snapshot.v1.DelegationPendingH\x00R\x11\x64\x65legationPending\x12K\n\x0f\x64\x65legation_auto\x18\x0c \x01(\x0b\x32 .vega.snapshot.v1.DelegationAutoH\x00R\x0e\x64\x65legationAuto\x12Q\n\x11governance_active\x18\r \x01(\x0b\x32\".vega.snapshot.v1.GovernanceActiveH\x00R\x10governanceActive\x12T\n\x12governance_enacted\x18\x0e \x01(\x0b\x32#.vega.snapshot.v1.GovernanceEnactedH\x00R\x11governanceEnacted\x12N\n\x10staking_accounts\x18\x0f \x01(\x0b\x32!.vega.snapshot.v1.StakingAccountsH\x00R\x0fstakingAccounts\x12\x45\n\rmatching_book\x18\x10 \x01(\x0b\x32\x1e.vega.snapshot.v1.MatchingBookH\x00R\x0cmatchingBook\x12L\n\x12network_parameters\x18\x11 \x01(\x0b\x32\x1b.vega.snapshot.v1.NetParamsH\x00R\x11networkParameters\x12Q\n\x11\x65xecution_markets\x18\x12 \x01(\x0b\x32\".vega.snapshot.v1.ExecutionMarketsH\x00R\x10\x65xecutionMarkets\x12N\n\x10market_positions\x18\x13 \x01(\x0b\x32!.vega.snapshot.v1.MarketPositionsH\x00R\x0fmarketPositions\x12\x39\n\tapp_state\x18\x14 \x01(\x0b\x32\x1a.vega.snapshot.v1.AppStateH\x00R\x08\x61ppState\x12\x34\n\x05\x65poch\x18\x15 \x01(\x0b\x32\x1c.vega.snapshot.v1.EpochStateH\x00R\x05\x65poch\x12\x61\n\x17rewards_pending_payouts\x18\x17 \x01(\x0b\x32\'.vega.snapshot.v1.RewardsPendingPayoutsH\x00R\x15rewardsPendingPayouts\x12K\n\x0fgovernance_node\x18\x18 \x01(\x0b\x32 .vega.snapshot.v1.GovernanceNodeH\x00R\x0egovernanceNode\x12?\n\x0blimit_state\x18\x19 \x01(\x0b\x32\x1c.vega.snapshot.v1.LimitStateH\x00R\nlimitState\x12L\n\x10vote_spam_policy\x18\x1a \x01(\x0b\x32 .vega.snapshot.v1.VoteSpamPolicyH\x00R\x0evoteSpamPolicy\x12R\n\x12simple_spam_policy\x18\x1b \x01(\x0b\x32\".vega.snapshot.v1.SimpleSpamPolicyH\x00R\x10simpleSpamPolicy\x12\x32\n\x06notary\x18\x1c \x01(\x0b\x32\x18.vega.snapshot.v1.NotaryH\x00R\x06notary\x12Q\n\x11replay_protection\x18\x1d \x01(\x0b\x32\".vega.snapshot.v1.ReplayProtectionH\x00R\x10replayProtection\x12\x42\n\x0c\x66uture_state\x18\x1e \x01(\x0b\x32\x1d.vega.snapshot.v1.FutureStateH\x00R\x0b\x66utureState\x12K\n\x0f\x65vent_forwarder\x18\x1f \x01(\x0b\x32 .vega.snapshot.v1.EventForwarderH\x00R\x0e\x65ventForwarder\x12\x64\n\x18stake_verifier_deposited\x18  \x01(\x0b\x32(.vega.snapshot.v1.StakeVerifierDepositedH\x00R\x16stakeVerifierDeposited\x12^\n\x16stake_verifier_removed\x18! \x01(\x0b\x32&.vega.snapshot.v1.StakeVerifierRemovedH\x00R\x14stakeVerifierRemoved\x12\x35\n\x07witness\x18\" \x01(\x0b\x32\x19.vega.snapshot.v1.WitnessH\x00R\x07witness\x12\x83\x01\n#delegation_last_reconciliation_time\x18# \x01(\x0b\x32\x32.vega.snapshot.v1.DelegationLastReconciliationTimeH\x00R delegationLastReconciliationTime\x12\x38\n\x08topology\x18$ \x01(\x0b\x32\x1a.vega.snapshot.v1.TopologyH\x00R\x08topology\x12\x44\n\x0boracle_data\x18% \x01(\x0b\x32!.vega.snapshot.v1.OracleDataBatchH\x00R\noracleData\x12Z\n\x14liquidity_parameters\x18& \x01(\x0b\x32%.vega.snapshot.v1.LiquidityParametersH\x00R\x13liquidityParameters\x12p\n\x1cliquidity_pending_provisions\x18\' \x01(\x0b\x32,.vega.snapshot.v1.LiquidityPendingProvisionsH\x00R\x1aliquidityPendingProvisions\x12\x80\x01\n\"liquidity_parties_liquidity_orders\x18( \x01(\x0b\x32\x31.vega.snapshot.v1.LiquidityPartiesLiquidityOrdersH\x00R\x1fliquidityPartiesLiquidityOrders\x12\x64\n\x18liquidity_parties_orders\x18) \x01(\x0b\x32(.vega.snapshot.v1.LiquidityPartiesOrdersH\x00R\x16liquidityPartiesOrders\x12Z\n\x14liquidity_provisions\x18* \x01(\x0b\x32%.vega.snapshot.v1.LiquidityProvisionsH\x00R\x13liquidityProvisions\x12T\n\x12liquidity_supplied\x18+ \x01(\x0b\x32#.vega.snapshot.v1.LiquiditySuppliedH\x00R\x11liquiditySupplied\x12N\n\x10liquidity_target\x18, \x01(\x0b\x32!.vega.snapshot.v1.LiquidityTargetH\x00R\x0fliquidityTargetB\x06\n\x04\x64\x61ta\"R\n\x17TimestampedOpenInterest\x12#\n\ropen_interest\x18\x01 \x01(\x04R\x0copenInterest\x12\x12\n\x04time\x18\x02 \x01(\x03R\x04time\"\xf2\x02\n\x0fLiquidityTarget\x12\x1b\n\tmarket_id\x18\x01 \x01(\tR\x08marketId\x12!\n\x0c\x63urrent_time\x18\x02 \x01(\x03R\x0b\x63urrentTime\x12-\n\x12scheduled_truncate\x18\x03 \x01(\x03R\x11scheduledTruncate\x12\x34\n\x16\x63urrent_open_interests\x18\x04 \x03(\x04R\x14\x63urrentOpenInterests\x12\x61\n\x17previous_open_interests\x18\x05 \x03(\x0b\x32).vega.snapshot.v1.TimestampedOpenInterestR\x15previousOpenInterests\x12W\n\x12max_open_interests\x18\x06 \x01(\x0b\x32).vega.snapshot.v1.TimestampedOpenInterestR\x10maxOpenInterests\"W\n\x1dLiquidityPriceProbabilityPair\x12\x14\n\x05price\x18\x01 \x01(\tR\x05price\x12 \n\x0bprobability\x18\x02 \x01(\tR\x0bprobability\"\x8a\x02\n\x11LiquiditySupplied\x12\x1b\n\tmarket_id\x18\x01 \x01(\tR\x08marketId\x12\x1d\n\ncached_min\x18\x02 \x01(\tR\tcachedMin\x12\x1d\n\ncached_max\x18\x03 \x01(\tR\tcachedMax\x12L\n\tbid_cache\x18\x04 \x03(\x0b\x32/.vega.snapshot.v1.LiquidityPriceProbabilityPairR\x08\x62idCache\x12L\n\task_cache\x18\x05 \x03(\x0b\x32/.vega.snapshot.v1.LiquidityPriceProbabilityPairR\x08\x61skCache\"P\n\x0fOracleDataBatch\x12=\n\x0boracle_data\x18\x01 \x03(\x0b\x32\x1c.vega.snapshot.v1.OracleDataR\noracleData\"]\n\nOracleData\x12\x19\n\x08pub_keys\x18\x01 \x03(\tR\x07pubKeys\x12\x34\n\x04\x64\x61ta\x18\x02 \x03(\x0b\x32 .vega.snapshot.v1.OracleDataPairR\x04\x64\x61ta\"8\n\x0eOracleDataPair\x12\x10\n\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n\x05value\x18\x02 \x01(\tR\x05value\"w\n\x07Witness\x12\x38\n\tresources\x18\x01 \x03(\x0b\x32\x1a.vega.snapshot.v1.ResourceR\tresources\x12\x32\n\x15need_resend_resources\x18\x02 \x03(\tR\x13needResendResources\"g\n\x08Resource\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x1f\n\x0b\x63heck_until\x18\x02 \x01(\x03R\ncheckUntil\x12\x14\n\x05votes\x18\x03 \x03(\tR\x05votes\x12\x14\n\x05state\x18\x04 \x01(\rR\x05state\"Q\n\x0e\x45ventForwarder\x12?\n\x0c\x61\x63ked_events\x18\x01 \x03(\x0b\x32\x1c.vega.commands.v1.ChainEventR\x0b\x61\x63kedEvents\"?\n\x12\x43ollateralAccounts\x12)\n\x08\x61\x63\x63ounts\x18\x01 \x03(\x0b\x32\r.vega.AccountR\x08\x61\x63\x63ounts\"7\n\x10\x43ollateralAssets\x12#\n\x06\x61ssets\x18\x01 \x03(\x0b\x32\x0b.vega.AssetR\x06\x61ssets\"3\n\x0c\x41\x63tiveAssets\x12#\n\x06\x61ssets\x18\x01 \x03(\x0b\x32\x0b.vega.AssetR\x06\x61ssets\"4\n\rPendingAssets\x12#\n\x06\x61ssets\x18\x01 \x03(\x0b\x32\x0b.vega.AssetR\x06\x61ssets\"P\n\nWithdrawal\x12\x10\n\x03ref\x18\x01 \x01(\tR\x03ref\x12\x30\n\nwithdrawal\x18\x02 \x01(\x0b\x32\x10.vega.WithdrawalR\nwithdrawal\"B\n\x07\x44\x65posit\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\'\n\x07\x64\x65posit\x18\x02 \x01(\x0b\x32\r.vega.DepositR\x07\x64\x65posit\"i\n\x05TxRef\x12\x14\n\x05\x61sset\x18\x01 \x01(\tR\x05\x61sset\x12\x19\n\x08\x62lock_nr\x18\x02 \x01(\x04R\x07\x62lockNr\x12\x12\n\x04hash\x18\x03 \x01(\tR\x04hash\x12\x1b\n\tlog_index\x18\x04 \x01(\x04R\x08logIndex\"\xcd\x02\n\x0b\x41ssetAction\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n\x05state\x18\x02 \x01(\rR\x05state\x12\x14\n\x05\x61sset\x18\x03 \x01(\tR\x05\x61sset\x12!\n\x0c\x62lock_number\x18\x04 \x01(\x04R\x0b\x62lockNumber\x12\x19\n\x08tx_index\x18\x05 \x01(\x04R\x07txIndex\x12\x12\n\x04hash\x18\x06 \x01(\tR\x04hash\x12\x42\n\x0f\x62uiltin_deposit\x18\x07 \x01(\x0b\x32\x19.vega.BuiltinAssetDepositR\x0e\x62uiltinDeposit\x12\x37\n\rerc20_deposit\x18\x08 \x01(\x0b\x32\x12.vega.ERC20DepositR\x0c\x65rc20Deposit\x12\x33\n\nasset_list\x18\t \x01(\x0b\x32\x14.vega.ERC20AssetListR\tassetList\"T\n\x12\x42\x61nkingWithdrawals\x12>\n\x0bwithdrawals\x18\x01 \x03(\x0b\x32\x1c.vega.snapshot.v1.WithdrawalR\x0bwithdrawals\"F\n\x0f\x42\x61nkingDeposits\x12\x33\n\x07\x64\x65posit\x18\x01 \x03(\x0b\x32\x19.vega.snapshot.v1.DepositR\x07\x64\x65posit\":\n\x0b\x42\x61nkingSeen\x12+\n\x04refs\x18\x01 \x03(\x0b\x32\x17.vega.snapshot.v1.TxRefR\x04refs\"W\n\x13\x42\x61nkingAssetActions\x12@\n\x0c\x61sset_action\x18\x01 \x03(\x0b\x32\x1d.vega.snapshot.v1.AssetActionR\x0b\x61ssetAction\"%\n\nCheckpoint\x12\x17\n\x07next_cp\x18\x01 \x01(\x03R\x06nextCp\"\\\n DelegationLastReconciliationTime\x12\x38\n\x18last_reconciliation_time\x18\x01 \x01(\x03R\x16lastReconciliationTime\"F\n\x10\x44\x65legationActive\x12\x32\n\x0b\x64\x65legations\x18\x01 \x03(\x0b\x32\x10.vega.DelegationR\x0b\x64\x65legations\"}\n\x11\x44\x65legationPending\x12\x32\n\x0b\x64\x65legations\x18\x01 \x03(\x0b\x32\x10.vega.DelegationR\x0b\x64\x65legations\x12\x34\n\x0cundelegation\x18\x02 \x03(\x0b\x32\x10.vega.DelegationR\x0cundelegation\"*\n\x0e\x44\x65legationAuto\x12\x18\n\x07parties\x18\x01 \x03(\tR\x07parties\"\x9d\x01\n\x0fPendingProposal\x12*\n\x08proposal\x18\x01 \x01(\x0b\x32\x0e.vega.ProposalR\x08proposal\x12\x1c\n\x03yes\x18\x02 \x03(\x0b\x32\n.vega.VoteR\x03yes\x12\x1a\n\x02no\x18\x03 \x03(\x0b\x32\n.vega.VoteR\x02no\x12$\n\x07invalid\x18\x04 \x03(\x0b\x32\n.vega.VoteR\x07invalid\"A\n\x11GovernanceEnacted\x12,\n\tproposals\x18\x01 \x03(\x0b\x32\x0e.vega.ProposalR\tproposals\"S\n\x10GovernanceActive\x12?\n\tproposals\x18\x01 \x03(\x0b\x32!.vega.snapshot.v1.PendingProposalR\tproposals\">\n\x0eGovernanceNode\x12,\n\tproposals\x18\x01 \x03(\x0b\x32\x0e.vega.ProposalR\tproposals\"v\n\x0eStakingAccount\x12\x14\n\x05party\x18\x01 \x01(\tR\x05party\x12\x18\n\x07\x62\x61lance\x18\x02 \x01(\tR\x07\x62\x61lance\x12\x34\n\x06\x65vents\x18\x03 \x03(\x0b\x32\x1c.vega.events.v1.StakeLinkingR\x06\x65vents\"O\n\x0fStakingAccounts\x12<\n\x08\x61\x63\x63ounts\x18\x01 \x03(\x0b\x32 .vega.snapshot.v1.StakingAccountR\x08\x61\x63\x63ounts\"\xcc\x01\n\x0cMatchingBook\x12\x1b\n\tmarket_id\x18\x01 \x01(\tR\x08marketId\x12\x1d\n\x03\x62uy\x18\x02 \x03(\x0b\x32\x0b.vega.OrderR\x03\x62uy\x12\x1f\n\x04sell\x18\x03 \x03(\x0b\x32\x0b.vega.OrderR\x04sell\x12*\n\x11last_traded_price\x18\x04 \x01(\tR\x0flastTradedPrice\x12\x18\n\x07\x61uction\x18\x05 \x01(\x08R\x07\x61uction\x12\x19\n\x08\x62\x61tch_id\x18\x06 \x01(\x04R\x07\x62\x61tchId\";\n\tNetParams\x12.\n\x06params\x18\x01 \x03(\x0b\x32\x16.vega.NetworkParameterR\x06params\"0\n\nDecimalMap\x12\x10\n\x03key\x18\x01 \x01(\x03R\x03key\x12\x10\n\x03val\x18\x02 \x01(\tR\x03val\"5\n\tTimePrice\x12\x12\n\x04time\x18\x01 \x01(\x03R\x04time\x12\x14\n\x05price\x18\x02 \x01(\tR\x05price\";\n\x0bPriceVolume\x12\x14\n\x05price\x18\x01 \x01(\tR\x05price\x12\x16\n\x06volume\x18\x02 \x01(\x04R\x06volume\"B\n\nPriceRange\x12\x10\n\x03min\x18\x01 \x01(\tR\x03min\x12\x10\n\x03max\x18\x02 \x01(\tR\x03max\x12\x10\n\x03ref\x18\x03 \x01(\tR\x03ref\"\x9a\x01\n\nPriceBound\x12\x16\n\x06\x61\x63tive\x18\x01 \x01(\x08R\x06\x61\x63tive\x12\x1b\n\tup_factor\x18\x02 \x01(\tR\x08upFactor\x12\x1f\n\x0b\x64own_factor\x18\x03 \x01(\tR\ndownFactor\x12\x36\n\x07trigger\x18\x04 \x01(\x0b\x32\x1c.vega.PriceMonitoringTriggerR\x07trigger\"y\n\x0fPriceRangeCache\x12\x32\n\x05\x62ound\x18\x01 \x01(\x0b\x32\x1c.vega.snapshot.v1.PriceBoundR\x05\x62ound\x12\x32\n\x05range\x18\x02 \x01(\x0b\x32\x1c.vega.snapshot.v1.PriceRangeR\x05range\"<\n\x0c\x43urrentPrice\x12\x14\n\x05price\x18\x01 \x01(\tR\x05price\x12\x16\n\x06volume\x18\x02 \x01(\x04R\x06volume\"S\n\tPastPrice\x12\x12\n\x04time\x18\x01 \x01(\x03R\x04time\x12\x32\n\x15volume_weighted_price\x18\x02 \x01(\tR\x13volumeWeightedPrice\"\xc7\x04\n\x0cPriceMonitor\x12 \n\x0binitialised\x18\x03 \x01(\x08R\x0binitialised\x12=\n\x0b\x66p_horizons\x18\x04 \x03(\x0b\x32\x1c.vega.snapshot.v1.DecimalMapR\nfpHorizons\x12\x10\n\x03now\x18\x05 \x01(\x03R\x03now\x12\x16\n\x06update\x18\x06 \x01(\x03R\x06update\x12\x34\n\x06\x62ounds\x18\x07 \x03(\x0b\x32\x1c.vega.snapshot.v1.PriceBoundR\x06\x62ounds\x12\x33\n\x16price_range_cache_time\x18\x08 \x01(\x03R\x13priceRangeCacheTime\x12M\n\x11price_range_cache\x18\t \x03(\x0b\x32!.vega.snapshot.v1.PriceRangeCacheR\x0fpriceRangeCache\x12/\n\x14ref_price_cache_time\x18\n \x01(\x03R\x11refPriceCacheTime\x12\x44\n\x0fref_price_cache\x18\x0b \x03(\x0b\x32\x1c.vega.snapshot.v1.DecimalMapR\rrefPriceCache\x12=\n\nprices_now\x18\x0c \x03(\x0b\x32\x1e.vega.snapshot.v1.CurrentPriceR\tpricesNow\x12<\n\x0bprices_past\x18\r \x03(\x0b\x32\x1b.vega.snapshot.v1.PastPriceR\npricesPast\"\xc6\x02\n\x0c\x41uctionState\x12,\n\x04mode\x18\x01 \x01(\x0e\x32\x18.vega.Market.TradingModeR\x04mode\x12;\n\x0c\x64\x65\x66\x61ult_mode\x18\x02 \x01(\x0e\x32\x18.vega.Market.TradingModeR\x0b\x64\x65\x66\x61ultMode\x12.\n\x07trigger\x18\x03 \x01(\x0e\x32\x14.vega.AuctionTriggerR\x07trigger\x12\x14\n\x05\x62\x65gin\x18\x04 \x01(\x03R\x05\x62\x65gin\x12\'\n\x03\x65nd\x18\x05 \x01(\x0b\x32\x15.vega.AuctionDurationR\x03\x65nd\x12\x14\n\x05start\x18\x06 \x01(\x08R\x05start\x12\x12\n\x04stop\x18\x07 \x01(\x08R\x04stop\x12\x32\n\textension\x18\x08 \x01(\x0e\x32\x14.vega.AuctionTriggerR\textension\"]\n\rEquityShareLP\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n\x05stake\x18\x02 \x01(\tR\x05stake\x12\x14\n\x05share\x18\x03 \x01(\tR\x05share\x12\x10\n\x03\x61vg\x18\x04 \x01(\tR\x03\x61vg\"\x86\x01\n\x0b\x45quityShare\x12\x10\n\x03mvp\x18\x01 \x01(\tR\x03mvp\x12\x32\n\x15opening_auction_ended\x18\x02 \x01(\x08R\x13openingAuctionEnded\x12\x31\n\x03lps\x18\x03 \x03(\x0b\x32\x1f.vega.snapshot.v1.EquityShareLPR\x03lps\"\x96\x05\n\x06Market\x12$\n\x06market\x18\x01 \x01(\x0b\x32\x0c.vega.MarketR\x06market\x12\x43\n\rprice_monitor\x18\x02 \x01(\x0b\x32\x1e.vega.snapshot.v1.PriceMonitorR\x0cpriceMonitor\x12\x43\n\rauction_state\x18\x03 \x01(\x0b\x32\x1e.vega.snapshot.v1.AuctionStateR\x0c\x61uctionState\x12\x30\n\rpegged_orders\x18\x04 \x03(\x0b\x32\x0b.vega.OrderR\x0cpeggedOrders\x12\x34\n\x0f\x65xpiring_orders\x18\x05 \x03(\x0b\x32\x0b.vega.OrderR\x0e\x65xpiringOrders\x12\"\n\rlast_best_bid\x18\x06 \x01(\tR\x0blastBestBid\x12\"\n\rlast_best_ask\x18\x07 \x01(\tR\x0blastBestAsk\x12 \n\x0clast_mid_bid\x18\x08 \x01(\tR\nlastMidBid\x12 \n\x0clast_mid_ask\x18\t \x01(\tR\nlastMidAsk\x12\x35\n\x17last_market_value_proxy\x18\n \x01(\tR\x14lastMarketValueProxy\x12\x41\n\x1dlast_equity_share_distributed\x18\x0b \x01(\x03R\x1alastEquityShareDistributed\x12@\n\x0c\x65quity_share\x18\x0c \x01(\x0b\x32\x1d.vega.snapshot.v1.EquityShareR\x0b\x65quityShare\x12,\n\x12\x63urrent_mark_price\x18\r \x01(\tR\x10\x63urrentMarkPrice\"\x96\x01\n\x10\x45xecutionMarkets\x12\x32\n\x07markets\x18\x01 \x03(\x0b\x32\x18.vega.snapshot.v1.MarketR\x07markets\x12\x18\n\x07\x62\x61tches\x18\x02 \x01(\x04R\x07\x62\x61tches\x12\x16\n\x06orders\x18\x03 \x01(\x04R\x06orders\x12\x1c\n\tproposals\x18\x04 \x01(\x04R\tproposals\"\xbb\x01\n\x08Position\x12\x19\n\x08party_id\x18\x01 \x01(\tR\x07partyId\x12\x12\n\x04size\x18\x02 \x01(\x03R\x04size\x12\x10\n\x03\x62uy\x18\x03 \x01(\x03R\x03\x62uy\x12\x12\n\x04sell\x18\x04 \x01(\x03R\x04sell\x12\x14\n\x05price\x18\x05 \x01(\tR\x05price\x12 \n\x0cvw_buy_price\x18\x06 \x01(\tR\nvwBuyPrice\x12\"\n\rvw_sell_price\x18\x07 \x01(\tR\x0bvwSellPrice\"h\n\x0fMarketPositions\x12\x1b\n\tmarket_id\x18\x01 \x01(\tR\x08marketId\x12\x38\n\tpositions\x18\x02 \x03(\x0b\x32\x1a.vega.snapshot.v1.PositionR\tpositions\"L\n\x08\x41ppState\x12\x16\n\x06height\x18\x01 \x01(\x04R\x06height\x12\x14\n\x05\x62lock\x18\x02 \x01(\tR\x05\x62lock\x12\x12\n\x04time\x18\x03 \x01(\x03R\x04time\"\xc3\x01\n\nEpochState\x12\x10\n\x03seq\x18\x01 \x01(\x04R\x03seq\x12\x1d\n\nstart_time\x18\x03 \x01(\x03R\tstartTime\x12\x1f\n\x0b\x65xpire_time\x18\x04 \x01(\x03R\nexpireTime\x12\x36\n\x18ready_to_start_new_epoch\x18\x06 \x01(\x08R\x14readyToStartNewEpoch\x12+\n\x12ready_to_end_epoch\x18\x07 \x01(\x08R\x0freadyToEndEpoch\"{\n\x15RewardsPendingPayouts\x12\x62\n\x18scheduled_rewards_payout\x18\x01 \x03(\x0b\x32(.vega.snapshot.v1.ScheduledRewardsPayoutR\x16scheduledRewardsPayout\"\x81\x01\n\x16ScheduledRewardsPayout\x12\x1f\n\x0bpayout_time\x18\x01 \x01(\x03R\npayoutTime\x12\x46\n\x0erewards_payout\x18\x02 \x03(\x0b\x32\x1f.vega.snapshot.v1.RewardsPayoutR\rrewardsPayout\"\xfc\x01\n\rRewardsPayout\x12!\n\x0c\x66rom_account\x18\x01 \x01(\tR\x0b\x66romAccount\x12\x14\n\x05\x61sset\x18\x02 \x01(\tR\x05\x61sset\x12T\n\x13reward_party_amount\x18\x03 \x03(\x0b\x32$.vega.snapshot.v1.RewardsPartyAmountR\x11rewardPartyAmount\x12!\n\x0ctotal_reward\x18\x04 \x01(\tR\x0btotalReward\x12\x1b\n\tepoch_seq\x18\x05 \x01(\tR\x08\x65pochSeq\x12\x1c\n\ttimestamp\x18\x06 \x01(\x03R\ttimestamp\"B\n\x12RewardsPartyAmount\x12\x14\n\x05party\x18\x01 \x01(\tR\x05party\x12\x16\n\x06\x61mount\x18\x02 \x01(\tR\x06\x61mount\"\x94\x03\n\nLimitState\x12\x1f\n\x0b\x62lock_count\x18\x01 \x01(\rR\nblockCount\x12,\n\x12\x63\x61n_propose_market\x18\x02 \x01(\x08R\x10\x63\x61nProposeMarket\x12*\n\x11\x63\x61n_propose_asset\x18\x03 \x01(\x08R\x0f\x63\x61nProposeAsset\x12%\n\x0egenesis_loaded\x18\x04 \x01(\x08R\rgenesisLoaded\x12\x34\n\x16propose_market_enabled\x18\x05 \x01(\x08R\x14proposeMarketEnabled\x12\x32\n\x15propose_asset_enabled\x18\x06 \x01(\x08R\x13proposeAssetEnabled\x12=\n\x1bpropose_market_enabled_from\x18\x07 \x01(\x03R\x18proposeMarketEnabledFrom\x12;\n\x1apropose_asset_enabled_from\x18\x08 \x01(\x03R\x17proposeAssetEnabledFrom\"\x94\x04\n\x0eVoteSpamPolicy\x12L\n\rparty_to_vote\x18\x01 \x03(\x0b\x32(.vega.snapshot.v1.PartyProposalVoteCountR\x0bpartyToVote\x12\x44\n\x0e\x62\x61nned_parties\x18\x02 \x03(\x0b\x32\x1d.vega.snapshot.v1.BannedPartyR\rbannedParties\x12H\n\rtoken_balance\x18\x03 \x03(\x0b\x32#.vega.snapshot.v1.PartyTokenBalanceR\x0ctokenBalance\x12_\n\x1arecent_blocks_reject_stats\x18\x04 \x03(\x0b\x32\".vega.snapshot.v1.BlockRejectStatsR\x17recentBlocksRejectStats\x12.\n\x13\x63urrent_block_index\x18\x05 \x01(\x04R\x11\x63urrentBlockIndex\x12.\n\x13last_increase_block\x18\x06 \x01(\x04R\x11lastIncreaseBlock\x12*\n\x11\x63urrent_epoch_seq\x18\x07 \x01(\x04R\x0f\x63urrentEpochSeq\x12\x37\n\x18min_voting_tokens_factor\x18\x08 \x01(\tR\x15minVotingTokensFactor\"`\n\x16PartyProposalVoteCount\x12\x14\n\x05party\x18\x01 \x01(\tR\x05party\x12\x1a\n\x08proposal\x18\x02 \x01(\tR\x08proposal\x12\x14\n\x05\x63ount\x18\x03 \x01(\x04R\x05\x63ount\"D\n\x0b\x42\x61nnedParty\x12\x14\n\x05party\x18\x01 \x01(\tR\x05party\x12\x1f\n\x0buntil_epoch\x18\x02 \x01(\x04R\nuntilEpoch\"C\n\x11PartyTokenBalance\x12\x14\n\x05party\x18\x01 \x01(\tR\x05party\x12\x18\n\x07\x62\x61lance\x18\x02 \x01(\tR\x07\x62\x61lance\"D\n\x10\x42lockRejectStats\x12\x1a\n\x08rejected\x18\x01 \x01(\x04R\x08rejected\x12\x14\n\x05total\x18\x02 \x01(\x04R\x05total\"G\n\x19SpamPartyTransactionCount\x12\x14\n\x05party\x18\x01 \x01(\tR\x05party\x12\x14\n\x05\x63ount\x18\x02 \x01(\x04R\x05\x63ount\"\xc2\x02\n\x10SimpleSpamPolicy\x12\x1f\n\x0bpolicy_name\x18\x01 \x01(\tR\npolicyName\x12Q\n\x0eparty_to_count\x18\x02 \x03(\x0b\x32+.vega.snapshot.v1.SpamPartyTransactionCountR\x0cpartyToCount\x12\x44\n\x0e\x62\x61nned_parties\x18\x03 \x03(\x0b\x32\x1d.vega.snapshot.v1.BannedPartyR\rbannedParties\x12H\n\rtoken_balance\x18\x04 \x03(\x0b\x32#.vega.snapshot.v1.PartyTokenBalanceR\x0ctokenBalance\x12*\n\x11\x63urrent_epoch_seq\x18\x05 \x01(\x04R\x0f\x63urrentEpochSeq\"V\n\nNotarySigs\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n\x04kind\x18\x02 \x01(\x05R\x04kind\x12\x12\n\x04node\x18\x03 \x01(\tR\x04node\x12\x10\n\x03sig\x18\x04 \x01(\tR\x03sig\"G\n\x06Notary\x12=\n\x0bnotary_sigs\x18\x01 \x03(\x0b\x32\x1c.vega.snapshot.v1.NotarySigsR\nnotarySigs\"|\n\x10ReplayProtection\x12h\n\x1arecent_blocks_transactions\x18\x01 \x03(\x0b\x32*.vega.snapshot.v1.RecentBlocksTransactionsR\x18recentBlocksTransactions\"*\n\x18RecentBlocksTransactions\x12\x0e\n\x02tx\x18\x01 \x03(\tR\x02tx\"\x84\x01\n\x0b\x46utureState\x12\x1b\n\tmarket_id\x18\x01 \x01(\tR\x08marketId\x12)\n\x10settlement_price\x18\x02 \x01(\tR\x0fsettlementPrice\x12-\n\x12trading_terminated\x18\x03 \x01(\x08R\x11tradingTerminated\"m\n\x16StakeVerifierDeposited\x12S\n\x11pending_deposited\x18\x01 \x03(\x0b\x32&.vega.snapshot.v1.StakeVerifierPendingR\x10pendingDeposited\"g\n\x14StakeVerifierRemoved\x12O\n\x0fpending_removed\x18\x01 \x03(\x0b\x32&.vega.snapshot.v1.StakeVerifierPendingR\x0ependingRemoved\"\x85\x02\n\x14StakeVerifierPending\x12)\n\x10\x65thereum_address\x18\x01 \x01(\tR\x0f\x65thereumAddress\x12&\n\x0fvega_public_key\x18\x02 \x01(\tR\rvegaPublicKey\x12\x16\n\x06\x61mount\x18\x03 \x01(\tR\x06\x61mount\x12\x1d\n\nblock_time\x18\x04 \x01(\x03R\tblockTime\x12!\n\x0c\x62lock_number\x18\x05 \x01(\x04R\x0b\x62lockNumber\x12\x1b\n\tlog_index\x18\x06 \x01(\x04R\x08logIndex\x12\x13\n\x05tx_id\x18\x07 \x01(\tR\x04txId\x12\x0e\n\x02id\x18\x08 \x01(\tR\x02id\"q\n\x08Topology\x12\x46\n\x0evalidator_data\x18\x01 \x03(\x0b\x32\x1f.vega.events.v1.ValidatorUpdateR\rvalidatorData\x12\x1d\n\nchain_keys\x18\x02 \x03(\tR\tchainKeys\"\xae\x01\n\x13LiquidityParameters\x12\x17\n\x07max_fee\x18\x01 \x01(\tR\x06maxFee\x12$\n\x0emax_shape_size\x18\x02 \x01(\tR\x0cmaxShapeSize\x12;\n\x1astake_to_obligation_factor\x18\x03 \x01(\tR\x17stakeToObligationFactor\x12\x1b\n\tmarket_id\x18\x04 \x01(\tR\x08marketId\"h\n\x1aLiquidityPendingProvisions\x12-\n\x12pending_provisions\x18\x01 \x03(\tR\x11pendingProvisions\x12\x1b\n\tmarket_id\x18\x02 \x01(\tR\x08marketId\"c\n\x1fLiquidityPartiesLiquidityOrders\x12#\n\x06orders\x18\x01 \x03(\x0b\x32\x0b.vega.OrderR\x06orders\x12\x1b\n\tmarket_id\x18\x02 \x01(\tR\x08marketId\"Z\n\x16LiquidityPartiesOrders\x12#\n\x06orders\x18\x01 \x03(\x0b\x32\x0b.vega.OrderR\x06orders\x12\x1b\n\tmarket_id\x18\x02 \x01(\tR\x08marketId\"\x7f\n\x13LiquidityProvisions\x12K\n\x14liquidity_provisions\x18\x01 \x03(\x0b\x32\x18.vega.LiquidityProvisionR\x13liquidityProvisions\x12\x1b\n\tmarket_id\x18\x02 \x01(\tR\x08marketId*`\n\x06\x46ormat\x12\x16\n\x12\x46ORMAT_UNSPECIFIED\x10\x00\x12\x10\n\x0c\x46ORMAT_PROTO\x10\x01\x12\x1b\n\x17\x46ORMAT_PROTO_COMPRESSED\x10\x02\x12\x0f\n\x0b\x46ORMAT_JSON\x10\x03\x42.Z,code.vegaprotocol.io/protos/vega/snapshot/v1b\x06proto3'
   ,
-  dependencies=[vega_dot_vega__pb2.DESCRIPTOR,vega_dot_markets__pb2.DESCRIPTOR,vega_dot_assets__pb2.DESCRIPTOR,vega_dot_chain__events__pb2.DESCRIPTOR,vega_dot_governance__pb2.DESCRIPTOR,vega_dot_events_dot_v1_dot_events__pb2.DESCRIPTOR,])
+  dependencies=[vega_dot_vega__pb2.DESCRIPTOR,vega_dot_markets__pb2.DESCRIPTOR,vega_dot_assets__pb2.DESCRIPTOR,vega_dot_chain__events__pb2.DESCRIPTOR,vega_dot_governance__pb2.DESCRIPTOR,vega_dot_events_dot_v1_dot_events__pb2.DESCRIPTOR,vega_dot_commands_dot_v1_dot_validator__commands__pb2.DESCRIPTOR,])
 
 _FORMAT = _descriptor.EnumDescriptor(
   name='Format',
@@ -60,8 +61,8 @@ _FORMAT = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=7045,
-  serialized_end=7141,
+  serialized_start=15064,
+  serialized_end=15160,
 )
 _sym_db.RegisterEnumDescriptor(_FORMAT)
 
@@ -128,8 +129,8 @@ _SNAPSHOT = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=187,
-  serialized_end=343,
+  serialized_start=230,
+  serialized_end=386,
 )
 
 
@@ -181,8 +182,8 @@ _NODEHASH = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=345,
-  serialized_end=450,
+  serialized_start=388,
+  serialized_end=493,
 )
 
 
@@ -227,8 +228,8 @@ _METADATA = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=453,
-  serialized_end=585,
+  serialized_start=496,
+  serialized_end=628,
 )
 
 
@@ -273,8 +274,8 @@ _CHUNK = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=587,
-  serialized_end=673,
+  serialized_start=630,
+  serialized_end=716,
 )
 
 
@@ -322,117 +323,271 @@ _PAYLOAD = _descriptor.Descriptor(
       is_extension=False, extension_scope=None,
       serialized_options=None, json_name='bankingSeen', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='checkpoint', full_name='vega.snapshot.v1.Payload.checkpoint', index=5,
+      name='banking_asset_actions', full_name='vega.snapshot.v1.Payload.banking_asset_actions', index=5,
       number=6, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='bankingAssetActions', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='checkpoint', full_name='vega.snapshot.v1.Payload.checkpoint', index=6,
+      number=7, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, json_name='checkpoint', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='collateral_accounts', full_name='vega.snapshot.v1.Payload.collateral_accounts', index=6,
-      number=7, type=11, cpp_type=10, label=1,
+      name='collateral_accounts', full_name='vega.snapshot.v1.Payload.collateral_accounts', index=7,
+      number=8, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, json_name='collateralAccounts', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='collateral_assets', full_name='vega.snapshot.v1.Payload.collateral_assets', index=7,
-      number=8, type=11, cpp_type=10, label=1,
+      name='collateral_assets', full_name='vega.snapshot.v1.Payload.collateral_assets', index=8,
+      number=9, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, json_name='collateralAssets', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='delegation_active', full_name='vega.snapshot.v1.Payload.delegation_active', index=8,
-      number=9, type=11, cpp_type=10, label=1,
+      name='delegation_active', full_name='vega.snapshot.v1.Payload.delegation_active', index=9,
+      number=10, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, json_name='delegationActive', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='delegation_pending', full_name='vega.snapshot.v1.Payload.delegation_pending', index=9,
-      number=10, type=11, cpp_type=10, label=1,
+      name='delegation_pending', full_name='vega.snapshot.v1.Payload.delegation_pending', index=10,
+      number=11, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, json_name='delegationPending', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='delegation_auto', full_name='vega.snapshot.v1.Payload.delegation_auto', index=10,
-      number=11, type=11, cpp_type=10, label=1,
+      name='delegation_auto', full_name='vega.snapshot.v1.Payload.delegation_auto', index=11,
+      number=12, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, json_name='delegationAuto', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='governance_active', full_name='vega.snapshot.v1.Payload.governance_active', index=11,
-      number=12, type=11, cpp_type=10, label=1,
+      name='governance_active', full_name='vega.snapshot.v1.Payload.governance_active', index=12,
+      number=13, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, json_name='governanceActive', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='governance_enacted', full_name='vega.snapshot.v1.Payload.governance_enacted', index=12,
-      number=13, type=11, cpp_type=10, label=1,
+      name='governance_enacted', full_name='vega.snapshot.v1.Payload.governance_enacted', index=13,
+      number=14, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, json_name='governanceEnacted', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='staking_accounts', full_name='vega.snapshot.v1.Payload.staking_accounts', index=13,
-      number=14, type=11, cpp_type=10, label=1,
+      name='staking_accounts', full_name='vega.snapshot.v1.Payload.staking_accounts', index=14,
+      number=15, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, json_name='stakingAccounts', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='matching_book', full_name='vega.snapshot.v1.Payload.matching_book', index=14,
-      number=15, type=11, cpp_type=10, label=1,
+      name='matching_book', full_name='vega.snapshot.v1.Payload.matching_book', index=15,
+      number=16, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, json_name='matchingBook', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='network_parameters', full_name='vega.snapshot.v1.Payload.network_parameters', index=15,
-      number=16, type=11, cpp_type=10, label=1,
+      name='network_parameters', full_name='vega.snapshot.v1.Payload.network_parameters', index=16,
+      number=17, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, json_name='networkParameters', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='execution_markets', full_name='vega.snapshot.v1.Payload.execution_markets', index=16,
-      number=17, type=11, cpp_type=10, label=1,
+      name='execution_markets', full_name='vega.snapshot.v1.Payload.execution_markets', index=17,
+      number=18, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, json_name='executionMarkets', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='market_positions', full_name='vega.snapshot.v1.Payload.market_positions', index=17,
-      number=18, type=11, cpp_type=10, label=1,
+      name='market_positions', full_name='vega.snapshot.v1.Payload.market_positions', index=18,
+      number=19, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, json_name='marketPositions', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='app_state', full_name='vega.snapshot.v1.Payload.app_state', index=18,
-      number=19, type=11, cpp_type=10, label=1,
+      name='app_state', full_name='vega.snapshot.v1.Payload.app_state', index=19,
+      number=20, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, json_name='appState', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='epoch', full_name='vega.snapshot.v1.Payload.epoch', index=19,
-      number=20, type=11, cpp_type=10, label=1,
+      name='epoch', full_name='vega.snapshot.v1.Payload.epoch', index=20,
+      number=21, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, json_name='epoch', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
     _descriptor.FieldDescriptor(
-      name='execution_id_generator', full_name='vega.snapshot.v1.Payload.execution_id_generator', index=20,
-      number=21, type=11, cpp_type=10, label=1,
+      name='rewards_pending_payouts', full_name='vega.snapshot.v1.Payload.rewards_pending_payouts', index=21,
+      number=23, type=11, cpp_type=10, label=1,
       has_default_value=False, default_value=None,
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
-      serialized_options=None, json_name='executionIdGenerator', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+      serialized_options=None, json_name='rewardsPendingPayouts', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='governance_node', full_name='vega.snapshot.v1.Payload.governance_node', index=22,
+      number=24, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='governanceNode', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='limit_state', full_name='vega.snapshot.v1.Payload.limit_state', index=23,
+      number=25, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='limitState', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='vote_spam_policy', full_name='vega.snapshot.v1.Payload.vote_spam_policy', index=24,
+      number=26, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='voteSpamPolicy', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='simple_spam_policy', full_name='vega.snapshot.v1.Payload.simple_spam_policy', index=25,
+      number=27, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='simpleSpamPolicy', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='notary', full_name='vega.snapshot.v1.Payload.notary', index=26,
+      number=28, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='notary', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='replay_protection', full_name='vega.snapshot.v1.Payload.replay_protection', index=27,
+      number=29, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='replayProtection', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='future_state', full_name='vega.snapshot.v1.Payload.future_state', index=28,
+      number=30, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='futureState', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='event_forwarder', full_name='vega.snapshot.v1.Payload.event_forwarder', index=29,
+      number=31, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='eventForwarder', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='stake_verifier_deposited', full_name='vega.snapshot.v1.Payload.stake_verifier_deposited', index=30,
+      number=32, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='stakeVerifierDeposited', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='stake_verifier_removed', full_name='vega.snapshot.v1.Payload.stake_verifier_removed', index=31,
+      number=33, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='stakeVerifierRemoved', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='witness', full_name='vega.snapshot.v1.Payload.witness', index=32,
+      number=34, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='witness', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='delegation_last_reconciliation_time', full_name='vega.snapshot.v1.Payload.delegation_last_reconciliation_time', index=33,
+      number=35, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='delegationLastReconciliationTime', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='topology', full_name='vega.snapshot.v1.Payload.topology', index=34,
+      number=36, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='topology', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='oracle_data', full_name='vega.snapshot.v1.Payload.oracle_data', index=35,
+      number=37, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='oracleData', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='liquidity_parameters', full_name='vega.snapshot.v1.Payload.liquidity_parameters', index=36,
+      number=38, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='liquidityParameters', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='liquidity_pending_provisions', full_name='vega.snapshot.v1.Payload.liquidity_pending_provisions', index=37,
+      number=39, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='liquidityPendingProvisions', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='liquidity_parties_liquidity_orders', full_name='vega.snapshot.v1.Payload.liquidity_parties_liquidity_orders', index=38,
+      number=40, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='liquidityPartiesLiquidityOrders', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='liquidity_parties_orders', full_name='vega.snapshot.v1.Payload.liquidity_parties_orders', index=39,
+      number=41, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='liquidityPartiesOrders', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='liquidity_provisions', full_name='vega.snapshot.v1.Payload.liquidity_provisions', index=40,
+      number=42, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='liquidityProvisions', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='liquidity_supplied', full_name='vega.snapshot.v1.Payload.liquidity_supplied', index=41,
+      number=43, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='liquiditySupplied', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='liquidity_target', full_name='vega.snapshot.v1.Payload.liquidity_target', index=42,
+      number=44, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='liquidityTarget', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
   ],
   extensions=[
   ],
@@ -450,8 +605,447 @@ _PAYLOAD = _descriptor.Descriptor(
       create_key=_descriptor._internal_create_key,
     fields=[]),
   ],
-  serialized_start=676,
-  serialized_end=2327,
+  serialized_start=719,
+  serialized_end=4262,
+)
+
+
+_TIMESTAMPEDOPENINTEREST = _descriptor.Descriptor(
+  name='TimestampedOpenInterest',
+  full_name='vega.snapshot.v1.TimestampedOpenInterest',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='open_interest', full_name='vega.snapshot.v1.TimestampedOpenInterest.open_interest', index=0,
+      number=1, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='openInterest', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='time', full_name='vega.snapshot.v1.TimestampedOpenInterest.time', index=1,
+      number=2, type=3, cpp_type=2, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='time', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=4264,
+  serialized_end=4346,
+)
+
+
+_LIQUIDITYTARGET = _descriptor.Descriptor(
+  name='LiquidityTarget',
+  full_name='vega.snapshot.v1.LiquidityTarget',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='market_id', full_name='vega.snapshot.v1.LiquidityTarget.market_id', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='marketId', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='current_time', full_name='vega.snapshot.v1.LiquidityTarget.current_time', index=1,
+      number=2, type=3, cpp_type=2, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='currentTime', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='scheduled_truncate', full_name='vega.snapshot.v1.LiquidityTarget.scheduled_truncate', index=2,
+      number=3, type=3, cpp_type=2, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='scheduledTruncate', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='current_open_interests', full_name='vega.snapshot.v1.LiquidityTarget.current_open_interests', index=3,
+      number=4, type=4, cpp_type=4, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='currentOpenInterests', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='previous_open_interests', full_name='vega.snapshot.v1.LiquidityTarget.previous_open_interests', index=4,
+      number=5, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='previousOpenInterests', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='max_open_interests', full_name='vega.snapshot.v1.LiquidityTarget.max_open_interests', index=5,
+      number=6, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='maxOpenInterests', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=4349,
+  serialized_end=4719,
+)
+
+
+_LIQUIDITYPRICEPROBABILITYPAIR = _descriptor.Descriptor(
+  name='LiquidityPriceProbabilityPair',
+  full_name='vega.snapshot.v1.LiquidityPriceProbabilityPair',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='price', full_name='vega.snapshot.v1.LiquidityPriceProbabilityPair.price', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='price', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='probability', full_name='vega.snapshot.v1.LiquidityPriceProbabilityPair.probability', index=1,
+      number=2, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='probability', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=4721,
+  serialized_end=4808,
+)
+
+
+_LIQUIDITYSUPPLIED = _descriptor.Descriptor(
+  name='LiquiditySupplied',
+  full_name='vega.snapshot.v1.LiquiditySupplied',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='market_id', full_name='vega.snapshot.v1.LiquiditySupplied.market_id', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='marketId', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='cached_min', full_name='vega.snapshot.v1.LiquiditySupplied.cached_min', index=1,
+      number=2, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='cachedMin', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='cached_max', full_name='vega.snapshot.v1.LiquiditySupplied.cached_max', index=2,
+      number=3, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='cachedMax', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='bid_cache', full_name='vega.snapshot.v1.LiquiditySupplied.bid_cache', index=3,
+      number=4, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='bidCache', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='ask_cache', full_name='vega.snapshot.v1.LiquiditySupplied.ask_cache', index=4,
+      number=5, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='askCache', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=4811,
+  serialized_end=5077,
+)
+
+
+_ORACLEDATABATCH = _descriptor.Descriptor(
+  name='OracleDataBatch',
+  full_name='vega.snapshot.v1.OracleDataBatch',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='oracle_data', full_name='vega.snapshot.v1.OracleDataBatch.oracle_data', index=0,
+      number=1, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='oracleData', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=5079,
+  serialized_end=5159,
+)
+
+
+_ORACLEDATA = _descriptor.Descriptor(
+  name='OracleData',
+  full_name='vega.snapshot.v1.OracleData',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='pub_keys', full_name='vega.snapshot.v1.OracleData.pub_keys', index=0,
+      number=1, type=9, cpp_type=9, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='pubKeys', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='data', full_name='vega.snapshot.v1.OracleData.data', index=1,
+      number=2, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='data', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=5161,
+  serialized_end=5254,
+)
+
+
+_ORACLEDATAPAIR = _descriptor.Descriptor(
+  name='OracleDataPair',
+  full_name='vega.snapshot.v1.OracleDataPair',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='key', full_name='vega.snapshot.v1.OracleDataPair.key', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='key', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='value', full_name='vega.snapshot.v1.OracleDataPair.value', index=1,
+      number=2, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='value', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=5256,
+  serialized_end=5312,
+)
+
+
+_WITNESS = _descriptor.Descriptor(
+  name='Witness',
+  full_name='vega.snapshot.v1.Witness',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='resources', full_name='vega.snapshot.v1.Witness.resources', index=0,
+      number=1, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='resources', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='need_resend_resources', full_name='vega.snapshot.v1.Witness.need_resend_resources', index=1,
+      number=2, type=9, cpp_type=9, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='needResendResources', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=5314,
+  serialized_end=5433,
+)
+
+
+_RESOURCE = _descriptor.Descriptor(
+  name='Resource',
+  full_name='vega.snapshot.v1.Resource',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='id', full_name='vega.snapshot.v1.Resource.id', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='id', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='check_until', full_name='vega.snapshot.v1.Resource.check_until', index=1,
+      number=2, type=3, cpp_type=2, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='checkUntil', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='votes', full_name='vega.snapshot.v1.Resource.votes', index=2,
+      number=3, type=9, cpp_type=9, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='votes', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='state', full_name='vega.snapshot.v1.Resource.state', index=3,
+      number=4, type=13, cpp_type=3, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='state', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=5435,
+  serialized_end=5538,
+)
+
+
+_EVENTFORWARDER = _descriptor.Descriptor(
+  name='EventForwarder',
+  full_name='vega.snapshot.v1.EventForwarder',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='acked_events', full_name='vega.snapshot.v1.EventForwarder.acked_events', index=0,
+      number=1, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='ackedEvents', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=5540,
+  serialized_end=5621,
 )
 
 
@@ -482,8 +1076,8 @@ _COLLATERALACCOUNTS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2329,
-  serialized_end=2392,
+  serialized_start=5623,
+  serialized_end=5686,
 )
 
 
@@ -514,8 +1108,8 @@ _COLLATERALASSETS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2394,
-  serialized_end=2449,
+  serialized_start=5688,
+  serialized_end=5743,
 )
 
 
@@ -546,8 +1140,8 @@ _ACTIVEASSETS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2451,
-  serialized_end=2502,
+  serialized_start=5745,
+  serialized_end=5796,
 )
 
 
@@ -578,8 +1172,8 @@ _PENDINGASSETS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2504,
-  serialized_end=2556,
+  serialized_start=5798,
+  serialized_end=5850,
 )
 
 
@@ -617,8 +1211,8 @@ _WITHDRAWAL = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2558,
-  serialized_end=2638,
+  serialized_start=5852,
+  serialized_end=5932,
 )
 
 
@@ -656,8 +1250,8 @@ _DEPOSIT = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2640,
-  serialized_end=2706,
+  serialized_start=5934,
+  serialized_end=6000,
 )
 
 
@@ -709,8 +1303,96 @@ _TXREF = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2708,
-  serialized_end=2813,
+  serialized_start=6002,
+  serialized_end=6107,
+)
+
+
+_ASSETACTION = _descriptor.Descriptor(
+  name='AssetAction',
+  full_name='vega.snapshot.v1.AssetAction',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='id', full_name='vega.snapshot.v1.AssetAction.id', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='id', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='state', full_name='vega.snapshot.v1.AssetAction.state', index=1,
+      number=2, type=13, cpp_type=3, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='state', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='asset', full_name='vega.snapshot.v1.AssetAction.asset', index=2,
+      number=3, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='asset', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='block_number', full_name='vega.snapshot.v1.AssetAction.block_number', index=3,
+      number=4, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='blockNumber', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='tx_index', full_name='vega.snapshot.v1.AssetAction.tx_index', index=4,
+      number=5, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='txIndex', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='hash', full_name='vega.snapshot.v1.AssetAction.hash', index=5,
+      number=6, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='hash', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='builtin_deposit', full_name='vega.snapshot.v1.AssetAction.builtin_deposit', index=6,
+      number=7, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='builtinDeposit', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='erc20_deposit', full_name='vega.snapshot.v1.AssetAction.erc20_deposit', index=7,
+      number=8, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='erc20Deposit', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='asset_list', full_name='vega.snapshot.v1.AssetAction.asset_list', index=8,
+      number=9, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='assetList', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=6110,
+  serialized_end=6443,
 )
 
 
@@ -741,8 +1423,8 @@ _BANKINGWITHDRAWALS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2815,
-  serialized_end=2899,
+  serialized_start=6445,
+  serialized_end=6529,
 )
 
 
@@ -773,8 +1455,8 @@ _BANKINGDEPOSITS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2901,
-  serialized_end=2971,
+  serialized_start=6531,
+  serialized_end=6601,
 )
 
 
@@ -805,8 +1487,40 @@ _BANKINGSEEN = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=2973,
-  serialized_end=3031,
+  serialized_start=6603,
+  serialized_end=6661,
+)
+
+
+_BANKINGASSETACTIONS = _descriptor.Descriptor(
+  name='BankingAssetActions',
+  full_name='vega.snapshot.v1.BankingAssetActions',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='asset_action', full_name='vega.snapshot.v1.BankingAssetActions.asset_action', index=0,
+      number=1, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='assetAction', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=6663,
+  serialized_end=6750,
 )
 
 
@@ -837,8 +1551,40 @@ _CHECKPOINT = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3033,
-  serialized_end=3070,
+  serialized_start=6752,
+  serialized_end=6789,
+)
+
+
+_DELEGATIONLASTRECONCILIATIONTIME = _descriptor.Descriptor(
+  name='DelegationLastReconciliationTime',
+  full_name='vega.snapshot.v1.DelegationLastReconciliationTime',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='last_reconciliation_time', full_name='vega.snapshot.v1.DelegationLastReconciliationTime.last_reconciliation_time', index=0,
+      number=1, type=3, cpp_type=2, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='lastReconciliationTime', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=6791,
+  serialized_end=6883,
 )
 
 
@@ -869,8 +1615,8 @@ _DELEGATIONACTIVE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3072,
-  serialized_end=3142,
+  serialized_start=6885,
+  serialized_end=6955,
 )
 
 
@@ -908,8 +1654,8 @@ _DELEGATIONPENDING = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3144,
-  serialized_end=3269,
+  serialized_start=6957,
+  serialized_end=7082,
 )
 
 
@@ -940,8 +1686,8 @@ _DELEGATIONAUTO = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3271,
-  serialized_end=3313,
+  serialized_start=7084,
+  serialized_end=7126,
 )
 
 
@@ -993,8 +1739,8 @@ _PENDINGPROPOSAL = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3316,
-  serialized_end=3473,
+  serialized_start=7129,
+  serialized_end=7286,
 )
 
 
@@ -1025,8 +1771,8 @@ _GOVERNANCEENACTED = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3475,
-  serialized_end=3540,
+  serialized_start=7288,
+  serialized_end=7353,
 )
 
 
@@ -1057,8 +1803,40 @@ _GOVERNANCEACTIVE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3542,
-  serialized_end=3625,
+  serialized_start=7355,
+  serialized_end=7438,
+)
+
+
+_GOVERNANCENODE = _descriptor.Descriptor(
+  name='GovernanceNode',
+  full_name='vega.snapshot.v1.GovernanceNode',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='proposals', full_name='vega.snapshot.v1.GovernanceNode.proposals', index=0,
+      number=1, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='proposals', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=7440,
+  serialized_end=7502,
 )
 
 
@@ -1103,8 +1881,8 @@ _STAKINGACCOUNT = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3627,
-  serialized_end=3745,
+  serialized_start=7504,
+  serialized_end=7622,
 )
 
 
@@ -1135,8 +1913,8 @@ _STAKINGACCOUNTS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3747,
-  serialized_end=3826,
+  serialized_start=7624,
+  serialized_end=7703,
 )
 
 
@@ -1202,8 +1980,8 @@ _MATCHINGBOOK = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=3829,
-  serialized_end=4033,
+  serialized_start=7706,
+  serialized_end=7910,
 )
 
 
@@ -1234,8 +2012,8 @@ _NETPARAMS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4035,
-  serialized_end=4094,
+  serialized_start=7912,
+  serialized_end=7971,
 )
 
 
@@ -1273,8 +2051,8 @@ _DECIMALMAP = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4096,
-  serialized_end=4144,
+  serialized_start=7973,
+  serialized_end=8021,
 )
 
 
@@ -1312,8 +2090,8 @@ _TIMEPRICE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4146,
-  serialized_end=4199,
+  serialized_start=8023,
+  serialized_end=8076,
 )
 
 
@@ -1351,8 +2129,8 @@ _PRICEVOLUME = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4201,
-  serialized_end=4260,
+  serialized_start=8078,
+  serialized_end=8137,
 )
 
 
@@ -1397,8 +2175,8 @@ _PRICERANGE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4262,
-  serialized_end=4328,
+  serialized_start=8139,
+  serialized_end=8205,
 )
 
 
@@ -1450,8 +2228,8 @@ _PRICEBOUND = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4331,
-  serialized_end=4485,
+  serialized_start=8208,
+  serialized_end=8362,
 )
 
 
@@ -1489,8 +2267,86 @@ _PRICERANGECACHE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4487,
-  serialized_end=4608,
+  serialized_start=8364,
+  serialized_end=8485,
+)
+
+
+_CURRENTPRICE = _descriptor.Descriptor(
+  name='CurrentPrice',
+  full_name='vega.snapshot.v1.CurrentPrice',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='price', full_name='vega.snapshot.v1.CurrentPrice.price', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='price', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='volume', full_name='vega.snapshot.v1.CurrentPrice.volume', index=1,
+      number=2, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='volume', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=8487,
+  serialized_end=8547,
+)
+
+
+_PASTPRICE = _descriptor.Descriptor(
+  name='PastPrice',
+  full_name='vega.snapshot.v1.PastPrice',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='time', full_name='vega.snapshot.v1.PastPrice.time', index=0,
+      number=1, type=3, cpp_type=2, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='time', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='volume_weighted_price', full_name='vega.snapshot.v1.PastPrice.volume_weighted_price', index=1,
+      number=2, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='volumeWeightedPrice', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=8549,
+  serialized_end=8632,
 )
 
 
@@ -1565,6 +2421,20 @@ _PRICEMONITOR = _descriptor.Descriptor(
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, json_name='refPriceCache', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='prices_now', full_name='vega.snapshot.v1.PriceMonitor.prices_now', index=9,
+      number=12, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='pricesNow', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='prices_past', full_name='vega.snapshot.v1.PriceMonitor.prices_past', index=10,
+      number=13, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='pricesPast', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
   ],
   extensions=[
   ],
@@ -1577,8 +2447,8 @@ _PRICEMONITOR = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=4611,
-  serialized_end=5069,
+  serialized_start=8635,
+  serialized_end=9218,
 )
 
 
@@ -1658,8 +2528,8 @@ _AUCTIONSTATE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5072,
-  serialized_end=5398,
+  serialized_start=9221,
+  serialized_end=9547,
 )
 
 
@@ -1711,8 +2581,8 @@ _EQUITYSHARELP = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5400,
-  serialized_end=5493,
+  serialized_start=9549,
+  serialized_end=9642,
 )
 
 
@@ -1757,8 +2627,8 @@ _EQUITYSHARE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5496,
-  serialized_end=5630,
+  serialized_start=9645,
+  serialized_end=9779,
 )
 
 
@@ -1873,8 +2743,8 @@ _MARKET = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=5633,
-  serialized_end=6295,
+  serialized_start=9782,
+  serialized_end=10444,
 )
 
 
@@ -1893,6 +2763,27 @@ _EXECUTIONMARKETS = _descriptor.Descriptor(
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
       serialized_options=None, json_name='markets', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='batches', full_name='vega.snapshot.v1.ExecutionMarkets.batches', index=1,
+      number=2, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='batches', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='orders', full_name='vega.snapshot.v1.ExecutionMarkets.orders', index=2,
+      number=3, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='orders', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='proposals', full_name='vega.snapshot.v1.ExecutionMarkets.proposals', index=3,
+      number=4, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='proposals', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
   ],
   extensions=[
   ],
@@ -1905,8 +2796,8 @@ _EXECUTIONMARKETS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6297,
-  serialized_end=6367,
+  serialized_start=10447,
+  serialized_end=10597,
 )
 
 
@@ -1979,8 +2870,8 @@ _POSITION = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6370,
-  serialized_end=6557,
+  serialized_start=10600,
+  serialized_end=10787,
 )
 
 
@@ -2018,8 +2909,8 @@ _MARKETPOSITIONS = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6559,
-  serialized_end=6663,
+  serialized_start=10789,
+  serialized_end=10893,
 )
 
 
@@ -2064,8 +2955,8 @@ _APPSTATE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6665,
-  serialized_end=6741,
+  serialized_start=10895,
+  serialized_end=10971,
 )
 
 
@@ -2124,40 +3015,26 @@ _EPOCHSTATE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6744,
-  serialized_end=6939,
+  serialized_start=10974,
+  serialized_end=11169,
 )
 
 
-_EXECUTIONIDGENERATOR = _descriptor.Descriptor(
-  name='ExecutionIDGenerator',
-  full_name='vega.snapshot.v1.ExecutionIDGenerator',
+_REWARDSPENDINGPAYOUTS = _descriptor.Descriptor(
+  name='RewardsPendingPayouts',
+  full_name='vega.snapshot.v1.RewardsPendingPayouts',
   filename=None,
   file=DESCRIPTOR,
   containing_type=None,
   create_key=_descriptor._internal_create_key,
   fields=[
     _descriptor.FieldDescriptor(
-      name='batches', full_name='vega.snapshot.v1.ExecutionIDGenerator.batches', index=0,
-      number=1, type=4, cpp_type=4, label=1,
-      has_default_value=False, default_value=0,
+      name='scheduled_rewards_payout', full_name='vega.snapshot.v1.RewardsPendingPayouts.scheduled_rewards_payout', index=0,
+      number=1, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
       message_type=None, enum_type=None, containing_type=None,
       is_extension=False, extension_scope=None,
-      serialized_options=None, json_name='batches', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='orders', full_name='vega.snapshot.v1.ExecutionIDGenerator.orders', index=1,
-      number=2, type=4, cpp_type=4, label=1,
-      has_default_value=False, default_value=0,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, json_name='orders', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
-    _descriptor.FieldDescriptor(
-      name='proposals', full_name='vega.snapshot.v1.ExecutionIDGenerator.proposals', index=2,
-      number=3, type=4, cpp_type=4, label=1,
-      has_default_value=False, default_value=0,
-      message_type=None, enum_type=None, containing_type=None,
-      is_extension=False, extension_scope=None,
-      serialized_options=None, json_name='proposals', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+      serialized_options=None, json_name='scheduledRewardsPayout', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
   ],
   extensions=[
   ],
@@ -2170,8 +3047,1165 @@ _EXECUTIONIDGENERATOR = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=6941,
-  serialized_end=7043,
+  serialized_start=11171,
+  serialized_end=11294,
+)
+
+
+_SCHEDULEDREWARDSPAYOUT = _descriptor.Descriptor(
+  name='ScheduledRewardsPayout',
+  full_name='vega.snapshot.v1.ScheduledRewardsPayout',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='payout_time', full_name='vega.snapshot.v1.ScheduledRewardsPayout.payout_time', index=0,
+      number=1, type=3, cpp_type=2, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='payoutTime', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='rewards_payout', full_name='vega.snapshot.v1.ScheduledRewardsPayout.rewards_payout', index=1,
+      number=2, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='rewardsPayout', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=11297,
+  serialized_end=11426,
+)
+
+
+_REWARDSPAYOUT = _descriptor.Descriptor(
+  name='RewardsPayout',
+  full_name='vega.snapshot.v1.RewardsPayout',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='from_account', full_name='vega.snapshot.v1.RewardsPayout.from_account', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='fromAccount', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='asset', full_name='vega.snapshot.v1.RewardsPayout.asset', index=1,
+      number=2, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='asset', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='reward_party_amount', full_name='vega.snapshot.v1.RewardsPayout.reward_party_amount', index=2,
+      number=3, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='rewardPartyAmount', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='total_reward', full_name='vega.snapshot.v1.RewardsPayout.total_reward', index=3,
+      number=4, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='totalReward', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='epoch_seq', full_name='vega.snapshot.v1.RewardsPayout.epoch_seq', index=4,
+      number=5, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='epochSeq', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='timestamp', full_name='vega.snapshot.v1.RewardsPayout.timestamp', index=5,
+      number=6, type=3, cpp_type=2, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='timestamp', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=11429,
+  serialized_end=11681,
+)
+
+
+_REWARDSPARTYAMOUNT = _descriptor.Descriptor(
+  name='RewardsPartyAmount',
+  full_name='vega.snapshot.v1.RewardsPartyAmount',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='party', full_name='vega.snapshot.v1.RewardsPartyAmount.party', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='party', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='amount', full_name='vega.snapshot.v1.RewardsPartyAmount.amount', index=1,
+      number=2, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='amount', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=11683,
+  serialized_end=11749,
+)
+
+
+_LIMITSTATE = _descriptor.Descriptor(
+  name='LimitState',
+  full_name='vega.snapshot.v1.LimitState',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='block_count', full_name='vega.snapshot.v1.LimitState.block_count', index=0,
+      number=1, type=13, cpp_type=3, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='blockCount', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='can_propose_market', full_name='vega.snapshot.v1.LimitState.can_propose_market', index=1,
+      number=2, type=8, cpp_type=7, label=1,
+      has_default_value=False, default_value=False,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='canProposeMarket', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='can_propose_asset', full_name='vega.snapshot.v1.LimitState.can_propose_asset', index=2,
+      number=3, type=8, cpp_type=7, label=1,
+      has_default_value=False, default_value=False,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='canProposeAsset', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='genesis_loaded', full_name='vega.snapshot.v1.LimitState.genesis_loaded', index=3,
+      number=4, type=8, cpp_type=7, label=1,
+      has_default_value=False, default_value=False,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='genesisLoaded', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='propose_market_enabled', full_name='vega.snapshot.v1.LimitState.propose_market_enabled', index=4,
+      number=5, type=8, cpp_type=7, label=1,
+      has_default_value=False, default_value=False,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='proposeMarketEnabled', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='propose_asset_enabled', full_name='vega.snapshot.v1.LimitState.propose_asset_enabled', index=5,
+      number=6, type=8, cpp_type=7, label=1,
+      has_default_value=False, default_value=False,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='proposeAssetEnabled', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='propose_market_enabled_from', full_name='vega.snapshot.v1.LimitState.propose_market_enabled_from', index=6,
+      number=7, type=3, cpp_type=2, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='proposeMarketEnabledFrom', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='propose_asset_enabled_from', full_name='vega.snapshot.v1.LimitState.propose_asset_enabled_from', index=7,
+      number=8, type=3, cpp_type=2, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='proposeAssetEnabledFrom', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=11752,
+  serialized_end=12156,
+)
+
+
+_VOTESPAMPOLICY = _descriptor.Descriptor(
+  name='VoteSpamPolicy',
+  full_name='vega.snapshot.v1.VoteSpamPolicy',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='party_to_vote', full_name='vega.snapshot.v1.VoteSpamPolicy.party_to_vote', index=0,
+      number=1, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='partyToVote', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='banned_parties', full_name='vega.snapshot.v1.VoteSpamPolicy.banned_parties', index=1,
+      number=2, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='bannedParties', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='token_balance', full_name='vega.snapshot.v1.VoteSpamPolicy.token_balance', index=2,
+      number=3, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='tokenBalance', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='recent_blocks_reject_stats', full_name='vega.snapshot.v1.VoteSpamPolicy.recent_blocks_reject_stats', index=3,
+      number=4, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='recentBlocksRejectStats', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='current_block_index', full_name='vega.snapshot.v1.VoteSpamPolicy.current_block_index', index=4,
+      number=5, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='currentBlockIndex', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='last_increase_block', full_name='vega.snapshot.v1.VoteSpamPolicy.last_increase_block', index=5,
+      number=6, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='lastIncreaseBlock', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='current_epoch_seq', full_name='vega.snapshot.v1.VoteSpamPolicy.current_epoch_seq', index=6,
+      number=7, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='currentEpochSeq', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='min_voting_tokens_factor', full_name='vega.snapshot.v1.VoteSpamPolicy.min_voting_tokens_factor', index=7,
+      number=8, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='minVotingTokensFactor', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=12159,
+  serialized_end=12691,
+)
+
+
+_PARTYPROPOSALVOTECOUNT = _descriptor.Descriptor(
+  name='PartyProposalVoteCount',
+  full_name='vega.snapshot.v1.PartyProposalVoteCount',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='party', full_name='vega.snapshot.v1.PartyProposalVoteCount.party', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='party', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='proposal', full_name='vega.snapshot.v1.PartyProposalVoteCount.proposal', index=1,
+      number=2, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='proposal', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='count', full_name='vega.snapshot.v1.PartyProposalVoteCount.count', index=2,
+      number=3, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='count', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=12693,
+  serialized_end=12789,
+)
+
+
+_BANNEDPARTY = _descriptor.Descriptor(
+  name='BannedParty',
+  full_name='vega.snapshot.v1.BannedParty',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='party', full_name='vega.snapshot.v1.BannedParty.party', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='party', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='until_epoch', full_name='vega.snapshot.v1.BannedParty.until_epoch', index=1,
+      number=2, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='untilEpoch', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=12791,
+  serialized_end=12859,
+)
+
+
+_PARTYTOKENBALANCE = _descriptor.Descriptor(
+  name='PartyTokenBalance',
+  full_name='vega.snapshot.v1.PartyTokenBalance',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='party', full_name='vega.snapshot.v1.PartyTokenBalance.party', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='party', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='balance', full_name='vega.snapshot.v1.PartyTokenBalance.balance', index=1,
+      number=2, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='balance', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=12861,
+  serialized_end=12928,
+)
+
+
+_BLOCKREJECTSTATS = _descriptor.Descriptor(
+  name='BlockRejectStats',
+  full_name='vega.snapshot.v1.BlockRejectStats',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='rejected', full_name='vega.snapshot.v1.BlockRejectStats.rejected', index=0,
+      number=1, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='rejected', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='total', full_name='vega.snapshot.v1.BlockRejectStats.total', index=1,
+      number=2, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='total', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=12930,
+  serialized_end=12998,
+)
+
+
+_SPAMPARTYTRANSACTIONCOUNT = _descriptor.Descriptor(
+  name='SpamPartyTransactionCount',
+  full_name='vega.snapshot.v1.SpamPartyTransactionCount',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='party', full_name='vega.snapshot.v1.SpamPartyTransactionCount.party', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='party', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='count', full_name='vega.snapshot.v1.SpamPartyTransactionCount.count', index=1,
+      number=2, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='count', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=13000,
+  serialized_end=13071,
+)
+
+
+_SIMPLESPAMPOLICY = _descriptor.Descriptor(
+  name='SimpleSpamPolicy',
+  full_name='vega.snapshot.v1.SimpleSpamPolicy',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='policy_name', full_name='vega.snapshot.v1.SimpleSpamPolicy.policy_name', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='policyName', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='party_to_count', full_name='vega.snapshot.v1.SimpleSpamPolicy.party_to_count', index=1,
+      number=2, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='partyToCount', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='banned_parties', full_name='vega.snapshot.v1.SimpleSpamPolicy.banned_parties', index=2,
+      number=3, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='bannedParties', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='token_balance', full_name='vega.snapshot.v1.SimpleSpamPolicy.token_balance', index=3,
+      number=4, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='tokenBalance', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='current_epoch_seq', full_name='vega.snapshot.v1.SimpleSpamPolicy.current_epoch_seq', index=4,
+      number=5, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='currentEpochSeq', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=13074,
+  serialized_end=13396,
+)
+
+
+_NOTARYSIGS = _descriptor.Descriptor(
+  name='NotarySigs',
+  full_name='vega.snapshot.v1.NotarySigs',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='id', full_name='vega.snapshot.v1.NotarySigs.id', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='id', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='kind', full_name='vega.snapshot.v1.NotarySigs.kind', index=1,
+      number=2, type=5, cpp_type=1, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='kind', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='node', full_name='vega.snapshot.v1.NotarySigs.node', index=2,
+      number=3, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='node', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='sig', full_name='vega.snapshot.v1.NotarySigs.sig', index=3,
+      number=4, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='sig', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=13398,
+  serialized_end=13484,
+)
+
+
+_NOTARY = _descriptor.Descriptor(
+  name='Notary',
+  full_name='vega.snapshot.v1.Notary',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='notary_sigs', full_name='vega.snapshot.v1.Notary.notary_sigs', index=0,
+      number=1, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='notarySigs', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=13486,
+  serialized_end=13557,
+)
+
+
+_REPLAYPROTECTION = _descriptor.Descriptor(
+  name='ReplayProtection',
+  full_name='vega.snapshot.v1.ReplayProtection',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='recent_blocks_transactions', full_name='vega.snapshot.v1.ReplayProtection.recent_blocks_transactions', index=0,
+      number=1, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='recentBlocksTransactions', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=13559,
+  serialized_end=13683,
+)
+
+
+_RECENTBLOCKSTRANSACTIONS = _descriptor.Descriptor(
+  name='RecentBlocksTransactions',
+  full_name='vega.snapshot.v1.RecentBlocksTransactions',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='tx', full_name='vega.snapshot.v1.RecentBlocksTransactions.tx', index=0,
+      number=1, type=9, cpp_type=9, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='tx', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=13685,
+  serialized_end=13727,
+)
+
+
+_FUTURESTATE = _descriptor.Descriptor(
+  name='FutureState',
+  full_name='vega.snapshot.v1.FutureState',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='market_id', full_name='vega.snapshot.v1.FutureState.market_id', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='marketId', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='settlement_price', full_name='vega.snapshot.v1.FutureState.settlement_price', index=1,
+      number=2, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='settlementPrice', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='trading_terminated', full_name='vega.snapshot.v1.FutureState.trading_terminated', index=2,
+      number=3, type=8, cpp_type=7, label=1,
+      has_default_value=False, default_value=False,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='tradingTerminated', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=13730,
+  serialized_end=13862,
+)
+
+
+_STAKEVERIFIERDEPOSITED = _descriptor.Descriptor(
+  name='StakeVerifierDeposited',
+  full_name='vega.snapshot.v1.StakeVerifierDeposited',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='pending_deposited', full_name='vega.snapshot.v1.StakeVerifierDeposited.pending_deposited', index=0,
+      number=1, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='pendingDeposited', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=13864,
+  serialized_end=13973,
+)
+
+
+_STAKEVERIFIERREMOVED = _descriptor.Descriptor(
+  name='StakeVerifierRemoved',
+  full_name='vega.snapshot.v1.StakeVerifierRemoved',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='pending_removed', full_name='vega.snapshot.v1.StakeVerifierRemoved.pending_removed', index=0,
+      number=1, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='pendingRemoved', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=13975,
+  serialized_end=14078,
+)
+
+
+_STAKEVERIFIERPENDING = _descriptor.Descriptor(
+  name='StakeVerifierPending',
+  full_name='vega.snapshot.v1.StakeVerifierPending',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='ethereum_address', full_name='vega.snapshot.v1.StakeVerifierPending.ethereum_address', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='ethereumAddress', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='vega_public_key', full_name='vega.snapshot.v1.StakeVerifierPending.vega_public_key', index=1,
+      number=2, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='vegaPublicKey', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='amount', full_name='vega.snapshot.v1.StakeVerifierPending.amount', index=2,
+      number=3, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='amount', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='block_time', full_name='vega.snapshot.v1.StakeVerifierPending.block_time', index=3,
+      number=4, type=3, cpp_type=2, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='blockTime', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='block_number', full_name='vega.snapshot.v1.StakeVerifierPending.block_number', index=4,
+      number=5, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='blockNumber', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='log_index', full_name='vega.snapshot.v1.StakeVerifierPending.log_index', index=5,
+      number=6, type=4, cpp_type=4, label=1,
+      has_default_value=False, default_value=0,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='logIndex', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='tx_id', full_name='vega.snapshot.v1.StakeVerifierPending.tx_id', index=6,
+      number=7, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='txId', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='id', full_name='vega.snapshot.v1.StakeVerifierPending.id', index=7,
+      number=8, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='id', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=14081,
+  serialized_end=14342,
+)
+
+
+_TOPOLOGY = _descriptor.Descriptor(
+  name='Topology',
+  full_name='vega.snapshot.v1.Topology',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='validator_data', full_name='vega.snapshot.v1.Topology.validator_data', index=0,
+      number=1, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='validatorData', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='chain_keys', full_name='vega.snapshot.v1.Topology.chain_keys', index=1,
+      number=2, type=9, cpp_type=9, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='chainKeys', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=14344,
+  serialized_end=14457,
+)
+
+
+_LIQUIDITYPARAMETERS = _descriptor.Descriptor(
+  name='LiquidityParameters',
+  full_name='vega.snapshot.v1.LiquidityParameters',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='max_fee', full_name='vega.snapshot.v1.LiquidityParameters.max_fee', index=0,
+      number=1, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='maxFee', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='max_shape_size', full_name='vega.snapshot.v1.LiquidityParameters.max_shape_size', index=1,
+      number=2, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='maxShapeSize', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='stake_to_obligation_factor', full_name='vega.snapshot.v1.LiquidityParameters.stake_to_obligation_factor', index=2,
+      number=3, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='stakeToObligationFactor', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='market_id', full_name='vega.snapshot.v1.LiquidityParameters.market_id', index=3,
+      number=4, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='marketId', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=14460,
+  serialized_end=14634,
+)
+
+
+_LIQUIDITYPENDINGPROVISIONS = _descriptor.Descriptor(
+  name='LiquidityPendingProvisions',
+  full_name='vega.snapshot.v1.LiquidityPendingProvisions',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='pending_provisions', full_name='vega.snapshot.v1.LiquidityPendingProvisions.pending_provisions', index=0,
+      number=1, type=9, cpp_type=9, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='pendingProvisions', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='market_id', full_name='vega.snapshot.v1.LiquidityPendingProvisions.market_id', index=1,
+      number=2, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='marketId', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=14636,
+  serialized_end=14740,
+)
+
+
+_LIQUIDITYPARTIESLIQUIDITYORDERS = _descriptor.Descriptor(
+  name='LiquidityPartiesLiquidityOrders',
+  full_name='vega.snapshot.v1.LiquidityPartiesLiquidityOrders',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='orders', full_name='vega.snapshot.v1.LiquidityPartiesLiquidityOrders.orders', index=0,
+      number=1, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='orders', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='market_id', full_name='vega.snapshot.v1.LiquidityPartiesLiquidityOrders.market_id', index=1,
+      number=2, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='marketId', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=14742,
+  serialized_end=14841,
+)
+
+
+_LIQUIDITYPARTIESORDERS = _descriptor.Descriptor(
+  name='LiquidityPartiesOrders',
+  full_name='vega.snapshot.v1.LiquidityPartiesOrders',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='orders', full_name='vega.snapshot.v1.LiquidityPartiesOrders.orders', index=0,
+      number=1, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='orders', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='market_id', full_name='vega.snapshot.v1.LiquidityPartiesOrders.market_id', index=1,
+      number=2, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='marketId', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=14843,
+  serialized_end=14933,
+)
+
+
+_LIQUIDITYPROVISIONS = _descriptor.Descriptor(
+  name='LiquidityProvisions',
+  full_name='vega.snapshot.v1.LiquidityProvisions',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='liquidity_provisions', full_name='vega.snapshot.v1.LiquidityProvisions.liquidity_provisions', index=0,
+      number=1, type=11, cpp_type=10, label=3,
+      has_default_value=False, default_value=[],
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='liquidityProvisions', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+    _descriptor.FieldDescriptor(
+      name='market_id', full_name='vega.snapshot.v1.LiquidityProvisions.market_id', index=1,
+      number=2, type=9, cpp_type=9, label=1,
+      has_default_value=False, default_value=b"".decode('utf-8'),
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='marketId', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=14935,
+  serialized_end=15062,
 )
 
 _SNAPSHOT.fields_by_name['format'].enum_type = _FORMAT
@@ -2182,6 +4216,7 @@ _PAYLOAD.fields_by_name['pending_assets'].message_type = _PENDINGASSETS
 _PAYLOAD.fields_by_name['banking_withdrawals'].message_type = _BANKINGWITHDRAWALS
 _PAYLOAD.fields_by_name['banking_deposits'].message_type = _BANKINGDEPOSITS
 _PAYLOAD.fields_by_name['banking_seen'].message_type = _BANKINGSEEN
+_PAYLOAD.fields_by_name['banking_asset_actions'].message_type = _BANKINGASSETACTIONS
 _PAYLOAD.fields_by_name['checkpoint'].message_type = _CHECKPOINT
 _PAYLOAD.fields_by_name['collateral_accounts'].message_type = _COLLATERALACCOUNTS
 _PAYLOAD.fields_by_name['collateral_assets'].message_type = _COLLATERALASSETS
@@ -2197,7 +4232,28 @@ _PAYLOAD.fields_by_name['execution_markets'].message_type = _EXECUTIONMARKETS
 _PAYLOAD.fields_by_name['market_positions'].message_type = _MARKETPOSITIONS
 _PAYLOAD.fields_by_name['app_state'].message_type = _APPSTATE
 _PAYLOAD.fields_by_name['epoch'].message_type = _EPOCHSTATE
-_PAYLOAD.fields_by_name['execution_id_generator'].message_type = _EXECUTIONIDGENERATOR
+_PAYLOAD.fields_by_name['rewards_pending_payouts'].message_type = _REWARDSPENDINGPAYOUTS
+_PAYLOAD.fields_by_name['governance_node'].message_type = _GOVERNANCENODE
+_PAYLOAD.fields_by_name['limit_state'].message_type = _LIMITSTATE
+_PAYLOAD.fields_by_name['vote_spam_policy'].message_type = _VOTESPAMPOLICY
+_PAYLOAD.fields_by_name['simple_spam_policy'].message_type = _SIMPLESPAMPOLICY
+_PAYLOAD.fields_by_name['notary'].message_type = _NOTARY
+_PAYLOAD.fields_by_name['replay_protection'].message_type = _REPLAYPROTECTION
+_PAYLOAD.fields_by_name['future_state'].message_type = _FUTURESTATE
+_PAYLOAD.fields_by_name['event_forwarder'].message_type = _EVENTFORWARDER
+_PAYLOAD.fields_by_name['stake_verifier_deposited'].message_type = _STAKEVERIFIERDEPOSITED
+_PAYLOAD.fields_by_name['stake_verifier_removed'].message_type = _STAKEVERIFIERREMOVED
+_PAYLOAD.fields_by_name['witness'].message_type = _WITNESS
+_PAYLOAD.fields_by_name['delegation_last_reconciliation_time'].message_type = _DELEGATIONLASTRECONCILIATIONTIME
+_PAYLOAD.fields_by_name['topology'].message_type = _TOPOLOGY
+_PAYLOAD.fields_by_name['oracle_data'].message_type = _ORACLEDATABATCH
+_PAYLOAD.fields_by_name['liquidity_parameters'].message_type = _LIQUIDITYPARAMETERS
+_PAYLOAD.fields_by_name['liquidity_pending_provisions'].message_type = _LIQUIDITYPENDINGPROVISIONS
+_PAYLOAD.fields_by_name['liquidity_parties_liquidity_orders'].message_type = _LIQUIDITYPARTIESLIQUIDITYORDERS
+_PAYLOAD.fields_by_name['liquidity_parties_orders'].message_type = _LIQUIDITYPARTIESORDERS
+_PAYLOAD.fields_by_name['liquidity_provisions'].message_type = _LIQUIDITYPROVISIONS
+_PAYLOAD.fields_by_name['liquidity_supplied'].message_type = _LIQUIDITYSUPPLIED
+_PAYLOAD.fields_by_name['liquidity_target'].message_type = _LIQUIDITYTARGET
 _PAYLOAD.oneofs_by_name['data'].fields.append(
   _PAYLOAD.fields_by_name['active_assets'])
 _PAYLOAD.fields_by_name['active_assets'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
@@ -2213,6 +4269,9 @@ _PAYLOAD.fields_by_name['banking_deposits'].containing_oneof = _PAYLOAD.oneofs_b
 _PAYLOAD.oneofs_by_name['data'].fields.append(
   _PAYLOAD.fields_by_name['banking_seen'])
 _PAYLOAD.fields_by_name['banking_seen'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_PAYLOAD.oneofs_by_name['data'].fields.append(
+  _PAYLOAD.fields_by_name['banking_asset_actions'])
+_PAYLOAD.fields_by_name['banking_asset_actions'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
 _PAYLOAD.oneofs_by_name['data'].fields.append(
   _PAYLOAD.fields_by_name['checkpoint'])
 _PAYLOAD.fields_by_name['checkpoint'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
@@ -2259,17 +4318,92 @@ _PAYLOAD.oneofs_by_name['data'].fields.append(
   _PAYLOAD.fields_by_name['epoch'])
 _PAYLOAD.fields_by_name['epoch'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
 _PAYLOAD.oneofs_by_name['data'].fields.append(
-  _PAYLOAD.fields_by_name['execution_id_generator'])
-_PAYLOAD.fields_by_name['execution_id_generator'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+  _PAYLOAD.fields_by_name['rewards_pending_payouts'])
+_PAYLOAD.fields_by_name['rewards_pending_payouts'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_PAYLOAD.oneofs_by_name['data'].fields.append(
+  _PAYLOAD.fields_by_name['governance_node'])
+_PAYLOAD.fields_by_name['governance_node'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_PAYLOAD.oneofs_by_name['data'].fields.append(
+  _PAYLOAD.fields_by_name['limit_state'])
+_PAYLOAD.fields_by_name['limit_state'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_PAYLOAD.oneofs_by_name['data'].fields.append(
+  _PAYLOAD.fields_by_name['vote_spam_policy'])
+_PAYLOAD.fields_by_name['vote_spam_policy'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_PAYLOAD.oneofs_by_name['data'].fields.append(
+  _PAYLOAD.fields_by_name['simple_spam_policy'])
+_PAYLOAD.fields_by_name['simple_spam_policy'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_PAYLOAD.oneofs_by_name['data'].fields.append(
+  _PAYLOAD.fields_by_name['notary'])
+_PAYLOAD.fields_by_name['notary'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_PAYLOAD.oneofs_by_name['data'].fields.append(
+  _PAYLOAD.fields_by_name['replay_protection'])
+_PAYLOAD.fields_by_name['replay_protection'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_PAYLOAD.oneofs_by_name['data'].fields.append(
+  _PAYLOAD.fields_by_name['future_state'])
+_PAYLOAD.fields_by_name['future_state'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_PAYLOAD.oneofs_by_name['data'].fields.append(
+  _PAYLOAD.fields_by_name['event_forwarder'])
+_PAYLOAD.fields_by_name['event_forwarder'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_PAYLOAD.oneofs_by_name['data'].fields.append(
+  _PAYLOAD.fields_by_name['stake_verifier_deposited'])
+_PAYLOAD.fields_by_name['stake_verifier_deposited'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_PAYLOAD.oneofs_by_name['data'].fields.append(
+  _PAYLOAD.fields_by_name['stake_verifier_removed'])
+_PAYLOAD.fields_by_name['stake_verifier_removed'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_PAYLOAD.oneofs_by_name['data'].fields.append(
+  _PAYLOAD.fields_by_name['witness'])
+_PAYLOAD.fields_by_name['witness'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_PAYLOAD.oneofs_by_name['data'].fields.append(
+  _PAYLOAD.fields_by_name['delegation_last_reconciliation_time'])
+_PAYLOAD.fields_by_name['delegation_last_reconciliation_time'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_PAYLOAD.oneofs_by_name['data'].fields.append(
+  _PAYLOAD.fields_by_name['topology'])
+_PAYLOAD.fields_by_name['topology'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_PAYLOAD.oneofs_by_name['data'].fields.append(
+  _PAYLOAD.fields_by_name['oracle_data'])
+_PAYLOAD.fields_by_name['oracle_data'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_PAYLOAD.oneofs_by_name['data'].fields.append(
+  _PAYLOAD.fields_by_name['liquidity_parameters'])
+_PAYLOAD.fields_by_name['liquidity_parameters'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_PAYLOAD.oneofs_by_name['data'].fields.append(
+  _PAYLOAD.fields_by_name['liquidity_pending_provisions'])
+_PAYLOAD.fields_by_name['liquidity_pending_provisions'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_PAYLOAD.oneofs_by_name['data'].fields.append(
+  _PAYLOAD.fields_by_name['liquidity_parties_liquidity_orders'])
+_PAYLOAD.fields_by_name['liquidity_parties_liquidity_orders'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_PAYLOAD.oneofs_by_name['data'].fields.append(
+  _PAYLOAD.fields_by_name['liquidity_parties_orders'])
+_PAYLOAD.fields_by_name['liquidity_parties_orders'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_PAYLOAD.oneofs_by_name['data'].fields.append(
+  _PAYLOAD.fields_by_name['liquidity_provisions'])
+_PAYLOAD.fields_by_name['liquidity_provisions'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_PAYLOAD.oneofs_by_name['data'].fields.append(
+  _PAYLOAD.fields_by_name['liquidity_supplied'])
+_PAYLOAD.fields_by_name['liquidity_supplied'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_PAYLOAD.oneofs_by_name['data'].fields.append(
+  _PAYLOAD.fields_by_name['liquidity_target'])
+_PAYLOAD.fields_by_name['liquidity_target'].containing_oneof = _PAYLOAD.oneofs_by_name['data']
+_LIQUIDITYTARGET.fields_by_name['previous_open_interests'].message_type = _TIMESTAMPEDOPENINTEREST
+_LIQUIDITYTARGET.fields_by_name['max_open_interests'].message_type = _TIMESTAMPEDOPENINTEREST
+_LIQUIDITYSUPPLIED.fields_by_name['bid_cache'].message_type = _LIQUIDITYPRICEPROBABILITYPAIR
+_LIQUIDITYSUPPLIED.fields_by_name['ask_cache'].message_type = _LIQUIDITYPRICEPROBABILITYPAIR
+_ORACLEDATABATCH.fields_by_name['oracle_data'].message_type = _ORACLEDATA
+_ORACLEDATA.fields_by_name['data'].message_type = _ORACLEDATAPAIR
+_WITNESS.fields_by_name['resources'].message_type = _RESOURCE
+_EVENTFORWARDER.fields_by_name['acked_events'].message_type = vega_dot_commands_dot_v1_dot_validator__commands__pb2._CHAINEVENT
 _COLLATERALACCOUNTS.fields_by_name['accounts'].message_type = vega_dot_vega__pb2._ACCOUNT
 _COLLATERALASSETS.fields_by_name['assets'].message_type = vega_dot_assets__pb2._ASSET
 _ACTIVEASSETS.fields_by_name['assets'].message_type = vega_dot_assets__pb2._ASSET
 _PENDINGASSETS.fields_by_name['assets'].message_type = vega_dot_assets__pb2._ASSET
 _WITHDRAWAL.fields_by_name['withdrawal'].message_type = vega_dot_vega__pb2._WITHDRAWAL
 _DEPOSIT.fields_by_name['deposit'].message_type = vega_dot_vega__pb2._DEPOSIT
+_ASSETACTION.fields_by_name['builtin_deposit'].message_type = vega_dot_chain__events__pb2._BUILTINASSETDEPOSIT
+_ASSETACTION.fields_by_name['erc20_deposit'].message_type = vega_dot_chain__events__pb2._ERC20DEPOSIT
+_ASSETACTION.fields_by_name['asset_list'].message_type = vega_dot_chain__events__pb2._ERC20ASSETLIST
 _BANKINGWITHDRAWALS.fields_by_name['withdrawals'].message_type = _WITHDRAWAL
 _BANKINGDEPOSITS.fields_by_name['deposit'].message_type = _DEPOSIT
 _BANKINGSEEN.fields_by_name['refs'].message_type = _TXREF
+_BANKINGASSETACTIONS.fields_by_name['asset_action'].message_type = _ASSETACTION
 _DELEGATIONACTIVE.fields_by_name['delegations'].message_type = vega_dot_vega__pb2._DELEGATION
 _DELEGATIONPENDING.fields_by_name['delegations'].message_type = vega_dot_vega__pb2._DELEGATION
 _DELEGATIONPENDING.fields_by_name['undelegation'].message_type = vega_dot_vega__pb2._DELEGATION
@@ -2279,6 +4413,7 @@ _PENDINGPROPOSAL.fields_by_name['no'].message_type = vega_dot_governance__pb2._V
 _PENDINGPROPOSAL.fields_by_name['invalid'].message_type = vega_dot_governance__pb2._VOTE
 _GOVERNANCEENACTED.fields_by_name['proposals'].message_type = vega_dot_governance__pb2._PROPOSAL
 _GOVERNANCEACTIVE.fields_by_name['proposals'].message_type = _PENDINGPROPOSAL
+_GOVERNANCENODE.fields_by_name['proposals'].message_type = vega_dot_governance__pb2._PROPOSAL
 _STAKINGACCOUNT.fields_by_name['events'].message_type = vega_dot_events_dot_v1_dot_events__pb2._STAKELINKING
 _STAKINGACCOUNTS.fields_by_name['accounts'].message_type = _STAKINGACCOUNT
 _MATCHINGBOOK.fields_by_name['buy'].message_type = vega_dot_vega__pb2._ORDER
@@ -2291,6 +4426,8 @@ _PRICEMONITOR.fields_by_name['fp_horizons'].message_type = _DECIMALMAP
 _PRICEMONITOR.fields_by_name['bounds'].message_type = _PRICEBOUND
 _PRICEMONITOR.fields_by_name['price_range_cache'].message_type = _PRICERANGECACHE
 _PRICEMONITOR.fields_by_name['ref_price_cache'].message_type = _DECIMALMAP
+_PRICEMONITOR.fields_by_name['prices_now'].message_type = _CURRENTPRICE
+_PRICEMONITOR.fields_by_name['prices_past'].message_type = _PASTPRICE
 _AUCTIONSTATE.fields_by_name['mode'].enum_type = vega_dot_markets__pb2._MARKET_TRADINGMODE
 _AUCTIONSTATE.fields_by_name['default_mode'].enum_type = vega_dot_markets__pb2._MARKET_TRADINGMODE
 _AUCTIONSTATE.fields_by_name['trigger'].enum_type = vega_dot_vega__pb2._AUCTIONTRIGGER
@@ -2305,11 +4442,39 @@ _MARKET.fields_by_name['expiring_orders'].message_type = vega_dot_vega__pb2._ORD
 _MARKET.fields_by_name['equity_share'].message_type = _EQUITYSHARE
 _EXECUTIONMARKETS.fields_by_name['markets'].message_type = _MARKET
 _MARKETPOSITIONS.fields_by_name['positions'].message_type = _POSITION
+_REWARDSPENDINGPAYOUTS.fields_by_name['scheduled_rewards_payout'].message_type = _SCHEDULEDREWARDSPAYOUT
+_SCHEDULEDREWARDSPAYOUT.fields_by_name['rewards_payout'].message_type = _REWARDSPAYOUT
+_REWARDSPAYOUT.fields_by_name['reward_party_amount'].message_type = _REWARDSPARTYAMOUNT
+_VOTESPAMPOLICY.fields_by_name['party_to_vote'].message_type = _PARTYPROPOSALVOTECOUNT
+_VOTESPAMPOLICY.fields_by_name['banned_parties'].message_type = _BANNEDPARTY
+_VOTESPAMPOLICY.fields_by_name['token_balance'].message_type = _PARTYTOKENBALANCE
+_VOTESPAMPOLICY.fields_by_name['recent_blocks_reject_stats'].message_type = _BLOCKREJECTSTATS
+_SIMPLESPAMPOLICY.fields_by_name['party_to_count'].message_type = _SPAMPARTYTRANSACTIONCOUNT
+_SIMPLESPAMPOLICY.fields_by_name['banned_parties'].message_type = _BANNEDPARTY
+_SIMPLESPAMPOLICY.fields_by_name['token_balance'].message_type = _PARTYTOKENBALANCE
+_NOTARY.fields_by_name['notary_sigs'].message_type = _NOTARYSIGS
+_REPLAYPROTECTION.fields_by_name['recent_blocks_transactions'].message_type = _RECENTBLOCKSTRANSACTIONS
+_STAKEVERIFIERDEPOSITED.fields_by_name['pending_deposited'].message_type = _STAKEVERIFIERPENDING
+_STAKEVERIFIERREMOVED.fields_by_name['pending_removed'].message_type = _STAKEVERIFIERPENDING
+_TOPOLOGY.fields_by_name['validator_data'].message_type = vega_dot_events_dot_v1_dot_events__pb2._VALIDATORUPDATE
+_LIQUIDITYPARTIESLIQUIDITYORDERS.fields_by_name['orders'].message_type = vega_dot_vega__pb2._ORDER
+_LIQUIDITYPARTIESORDERS.fields_by_name['orders'].message_type = vega_dot_vega__pb2._ORDER
+_LIQUIDITYPROVISIONS.fields_by_name['liquidity_provisions'].message_type = vega_dot_vega__pb2._LIQUIDITYPROVISION
 DESCRIPTOR.message_types_by_name['Snapshot'] = _SNAPSHOT
 DESCRIPTOR.message_types_by_name['NodeHash'] = _NODEHASH
 DESCRIPTOR.message_types_by_name['Metadata'] = _METADATA
 DESCRIPTOR.message_types_by_name['Chunk'] = _CHUNK
 DESCRIPTOR.message_types_by_name['Payload'] = _PAYLOAD
+DESCRIPTOR.message_types_by_name['TimestampedOpenInterest'] = _TIMESTAMPEDOPENINTEREST
+DESCRIPTOR.message_types_by_name['LiquidityTarget'] = _LIQUIDITYTARGET
+DESCRIPTOR.message_types_by_name['LiquidityPriceProbabilityPair'] = _LIQUIDITYPRICEPROBABILITYPAIR
+DESCRIPTOR.message_types_by_name['LiquiditySupplied'] = _LIQUIDITYSUPPLIED
+DESCRIPTOR.message_types_by_name['OracleDataBatch'] = _ORACLEDATABATCH
+DESCRIPTOR.message_types_by_name['OracleData'] = _ORACLEDATA
+DESCRIPTOR.message_types_by_name['OracleDataPair'] = _ORACLEDATAPAIR
+DESCRIPTOR.message_types_by_name['Witness'] = _WITNESS
+DESCRIPTOR.message_types_by_name['Resource'] = _RESOURCE
+DESCRIPTOR.message_types_by_name['EventForwarder'] = _EVENTFORWARDER
 DESCRIPTOR.message_types_by_name['CollateralAccounts'] = _COLLATERALACCOUNTS
 DESCRIPTOR.message_types_by_name['CollateralAssets'] = _COLLATERALASSETS
 DESCRIPTOR.message_types_by_name['ActiveAssets'] = _ACTIVEASSETS
@@ -2317,16 +4482,20 @@ DESCRIPTOR.message_types_by_name['PendingAssets'] = _PENDINGASSETS
 DESCRIPTOR.message_types_by_name['Withdrawal'] = _WITHDRAWAL
 DESCRIPTOR.message_types_by_name['Deposit'] = _DEPOSIT
 DESCRIPTOR.message_types_by_name['TxRef'] = _TXREF
+DESCRIPTOR.message_types_by_name['AssetAction'] = _ASSETACTION
 DESCRIPTOR.message_types_by_name['BankingWithdrawals'] = _BANKINGWITHDRAWALS
 DESCRIPTOR.message_types_by_name['BankingDeposits'] = _BANKINGDEPOSITS
 DESCRIPTOR.message_types_by_name['BankingSeen'] = _BANKINGSEEN
+DESCRIPTOR.message_types_by_name['BankingAssetActions'] = _BANKINGASSETACTIONS
 DESCRIPTOR.message_types_by_name['Checkpoint'] = _CHECKPOINT
+DESCRIPTOR.message_types_by_name['DelegationLastReconciliationTime'] = _DELEGATIONLASTRECONCILIATIONTIME
 DESCRIPTOR.message_types_by_name['DelegationActive'] = _DELEGATIONACTIVE
 DESCRIPTOR.message_types_by_name['DelegationPending'] = _DELEGATIONPENDING
 DESCRIPTOR.message_types_by_name['DelegationAuto'] = _DELEGATIONAUTO
 DESCRIPTOR.message_types_by_name['PendingProposal'] = _PENDINGPROPOSAL
 DESCRIPTOR.message_types_by_name['GovernanceEnacted'] = _GOVERNANCEENACTED
 DESCRIPTOR.message_types_by_name['GovernanceActive'] = _GOVERNANCEACTIVE
+DESCRIPTOR.message_types_by_name['GovernanceNode'] = _GOVERNANCENODE
 DESCRIPTOR.message_types_by_name['StakingAccount'] = _STAKINGACCOUNT
 DESCRIPTOR.message_types_by_name['StakingAccounts'] = _STAKINGACCOUNTS
 DESCRIPTOR.message_types_by_name['MatchingBook'] = _MATCHINGBOOK
@@ -2337,6 +4506,8 @@ DESCRIPTOR.message_types_by_name['PriceVolume'] = _PRICEVOLUME
 DESCRIPTOR.message_types_by_name['PriceRange'] = _PRICERANGE
 DESCRIPTOR.message_types_by_name['PriceBound'] = _PRICEBOUND
 DESCRIPTOR.message_types_by_name['PriceRangeCache'] = _PRICERANGECACHE
+DESCRIPTOR.message_types_by_name['CurrentPrice'] = _CURRENTPRICE
+DESCRIPTOR.message_types_by_name['PastPrice'] = _PASTPRICE
 DESCRIPTOR.message_types_by_name['PriceMonitor'] = _PRICEMONITOR
 DESCRIPTOR.message_types_by_name['AuctionState'] = _AUCTIONSTATE
 DESCRIPTOR.message_types_by_name['EquityShareLP'] = _EQUITYSHARELP
@@ -2347,7 +4518,32 @@ DESCRIPTOR.message_types_by_name['Position'] = _POSITION
 DESCRIPTOR.message_types_by_name['MarketPositions'] = _MARKETPOSITIONS
 DESCRIPTOR.message_types_by_name['AppState'] = _APPSTATE
 DESCRIPTOR.message_types_by_name['EpochState'] = _EPOCHSTATE
-DESCRIPTOR.message_types_by_name['ExecutionIDGenerator'] = _EXECUTIONIDGENERATOR
+DESCRIPTOR.message_types_by_name['RewardsPendingPayouts'] = _REWARDSPENDINGPAYOUTS
+DESCRIPTOR.message_types_by_name['ScheduledRewardsPayout'] = _SCHEDULEDREWARDSPAYOUT
+DESCRIPTOR.message_types_by_name['RewardsPayout'] = _REWARDSPAYOUT
+DESCRIPTOR.message_types_by_name['RewardsPartyAmount'] = _REWARDSPARTYAMOUNT
+DESCRIPTOR.message_types_by_name['LimitState'] = _LIMITSTATE
+DESCRIPTOR.message_types_by_name['VoteSpamPolicy'] = _VOTESPAMPOLICY
+DESCRIPTOR.message_types_by_name['PartyProposalVoteCount'] = _PARTYPROPOSALVOTECOUNT
+DESCRIPTOR.message_types_by_name['BannedParty'] = _BANNEDPARTY
+DESCRIPTOR.message_types_by_name['PartyTokenBalance'] = _PARTYTOKENBALANCE
+DESCRIPTOR.message_types_by_name['BlockRejectStats'] = _BLOCKREJECTSTATS
+DESCRIPTOR.message_types_by_name['SpamPartyTransactionCount'] = _SPAMPARTYTRANSACTIONCOUNT
+DESCRIPTOR.message_types_by_name['SimpleSpamPolicy'] = _SIMPLESPAMPOLICY
+DESCRIPTOR.message_types_by_name['NotarySigs'] = _NOTARYSIGS
+DESCRIPTOR.message_types_by_name['Notary'] = _NOTARY
+DESCRIPTOR.message_types_by_name['ReplayProtection'] = _REPLAYPROTECTION
+DESCRIPTOR.message_types_by_name['RecentBlocksTransactions'] = _RECENTBLOCKSTRANSACTIONS
+DESCRIPTOR.message_types_by_name['FutureState'] = _FUTURESTATE
+DESCRIPTOR.message_types_by_name['StakeVerifierDeposited'] = _STAKEVERIFIERDEPOSITED
+DESCRIPTOR.message_types_by_name['StakeVerifierRemoved'] = _STAKEVERIFIERREMOVED
+DESCRIPTOR.message_types_by_name['StakeVerifierPending'] = _STAKEVERIFIERPENDING
+DESCRIPTOR.message_types_by_name['Topology'] = _TOPOLOGY
+DESCRIPTOR.message_types_by_name['LiquidityParameters'] = _LIQUIDITYPARAMETERS
+DESCRIPTOR.message_types_by_name['LiquidityPendingProvisions'] = _LIQUIDITYPENDINGPROVISIONS
+DESCRIPTOR.message_types_by_name['LiquidityPartiesLiquidityOrders'] = _LIQUIDITYPARTIESLIQUIDITYORDERS
+DESCRIPTOR.message_types_by_name['LiquidityPartiesOrders'] = _LIQUIDITYPARTIESORDERS
+DESCRIPTOR.message_types_by_name['LiquidityProvisions'] = _LIQUIDITYPROVISIONS
 DESCRIPTOR.enum_types_by_name['Format'] = _FORMAT
 _sym_db.RegisterFileDescriptor(DESCRIPTOR)
 
@@ -2385,6 +4581,76 @@ Payload = _reflection.GeneratedProtocolMessageType('Payload', (_message.Message,
   # @@protoc_insertion_point(class_scope:vega.snapshot.v1.Payload)
   })
 _sym_db.RegisterMessage(Payload)
+
+TimestampedOpenInterest = _reflection.GeneratedProtocolMessageType('TimestampedOpenInterest', (_message.Message,), {
+  'DESCRIPTOR' : _TIMESTAMPEDOPENINTEREST,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.TimestampedOpenInterest)
+  })
+_sym_db.RegisterMessage(TimestampedOpenInterest)
+
+LiquidityTarget = _reflection.GeneratedProtocolMessageType('LiquidityTarget', (_message.Message,), {
+  'DESCRIPTOR' : _LIQUIDITYTARGET,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.LiquidityTarget)
+  })
+_sym_db.RegisterMessage(LiquidityTarget)
+
+LiquidityPriceProbabilityPair = _reflection.GeneratedProtocolMessageType('LiquidityPriceProbabilityPair', (_message.Message,), {
+  'DESCRIPTOR' : _LIQUIDITYPRICEPROBABILITYPAIR,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.LiquidityPriceProbabilityPair)
+  })
+_sym_db.RegisterMessage(LiquidityPriceProbabilityPair)
+
+LiquiditySupplied = _reflection.GeneratedProtocolMessageType('LiquiditySupplied', (_message.Message,), {
+  'DESCRIPTOR' : _LIQUIDITYSUPPLIED,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.LiquiditySupplied)
+  })
+_sym_db.RegisterMessage(LiquiditySupplied)
+
+OracleDataBatch = _reflection.GeneratedProtocolMessageType('OracleDataBatch', (_message.Message,), {
+  'DESCRIPTOR' : _ORACLEDATABATCH,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.OracleDataBatch)
+  })
+_sym_db.RegisterMessage(OracleDataBatch)
+
+OracleData = _reflection.GeneratedProtocolMessageType('OracleData', (_message.Message,), {
+  'DESCRIPTOR' : _ORACLEDATA,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.OracleData)
+  })
+_sym_db.RegisterMessage(OracleData)
+
+OracleDataPair = _reflection.GeneratedProtocolMessageType('OracleDataPair', (_message.Message,), {
+  'DESCRIPTOR' : _ORACLEDATAPAIR,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.OracleDataPair)
+  })
+_sym_db.RegisterMessage(OracleDataPair)
+
+Witness = _reflection.GeneratedProtocolMessageType('Witness', (_message.Message,), {
+  'DESCRIPTOR' : _WITNESS,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.Witness)
+  })
+_sym_db.RegisterMessage(Witness)
+
+Resource = _reflection.GeneratedProtocolMessageType('Resource', (_message.Message,), {
+  'DESCRIPTOR' : _RESOURCE,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.Resource)
+  })
+_sym_db.RegisterMessage(Resource)
+
+EventForwarder = _reflection.GeneratedProtocolMessageType('EventForwarder', (_message.Message,), {
+  'DESCRIPTOR' : _EVENTFORWARDER,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.EventForwarder)
+  })
+_sym_db.RegisterMessage(EventForwarder)
 
 CollateralAccounts = _reflection.GeneratedProtocolMessageType('CollateralAccounts', (_message.Message,), {
   'DESCRIPTOR' : _COLLATERALACCOUNTS,
@@ -2435,6 +4701,13 @@ TxRef = _reflection.GeneratedProtocolMessageType('TxRef', (_message.Message,), {
   })
 _sym_db.RegisterMessage(TxRef)
 
+AssetAction = _reflection.GeneratedProtocolMessageType('AssetAction', (_message.Message,), {
+  'DESCRIPTOR' : _ASSETACTION,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.AssetAction)
+  })
+_sym_db.RegisterMessage(AssetAction)
+
 BankingWithdrawals = _reflection.GeneratedProtocolMessageType('BankingWithdrawals', (_message.Message,), {
   'DESCRIPTOR' : _BANKINGWITHDRAWALS,
   '__module__' : 'vega.snapshot.v1.snapshot_pb2'
@@ -2456,12 +4729,26 @@ BankingSeen = _reflection.GeneratedProtocolMessageType('BankingSeen', (_message.
   })
 _sym_db.RegisterMessage(BankingSeen)
 
+BankingAssetActions = _reflection.GeneratedProtocolMessageType('BankingAssetActions', (_message.Message,), {
+  'DESCRIPTOR' : _BANKINGASSETACTIONS,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.BankingAssetActions)
+  })
+_sym_db.RegisterMessage(BankingAssetActions)
+
 Checkpoint = _reflection.GeneratedProtocolMessageType('Checkpoint', (_message.Message,), {
   'DESCRIPTOR' : _CHECKPOINT,
   '__module__' : 'vega.snapshot.v1.snapshot_pb2'
   # @@protoc_insertion_point(class_scope:vega.snapshot.v1.Checkpoint)
   })
 _sym_db.RegisterMessage(Checkpoint)
+
+DelegationLastReconciliationTime = _reflection.GeneratedProtocolMessageType('DelegationLastReconciliationTime', (_message.Message,), {
+  'DESCRIPTOR' : _DELEGATIONLASTRECONCILIATIONTIME,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.DelegationLastReconciliationTime)
+  })
+_sym_db.RegisterMessage(DelegationLastReconciliationTime)
 
 DelegationActive = _reflection.GeneratedProtocolMessageType('DelegationActive', (_message.Message,), {
   'DESCRIPTOR' : _DELEGATIONACTIVE,
@@ -2504,6 +4791,13 @@ GovernanceActive = _reflection.GeneratedProtocolMessageType('GovernanceActive', 
   # @@protoc_insertion_point(class_scope:vega.snapshot.v1.GovernanceActive)
   })
 _sym_db.RegisterMessage(GovernanceActive)
+
+GovernanceNode = _reflection.GeneratedProtocolMessageType('GovernanceNode', (_message.Message,), {
+  'DESCRIPTOR' : _GOVERNANCENODE,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.GovernanceNode)
+  })
+_sym_db.RegisterMessage(GovernanceNode)
 
 StakingAccount = _reflection.GeneratedProtocolMessageType('StakingAccount', (_message.Message,), {
   'DESCRIPTOR' : _STAKINGACCOUNT,
@@ -2575,6 +4869,20 @@ PriceRangeCache = _reflection.GeneratedProtocolMessageType('PriceRangeCache', (_
   })
 _sym_db.RegisterMessage(PriceRangeCache)
 
+CurrentPrice = _reflection.GeneratedProtocolMessageType('CurrentPrice', (_message.Message,), {
+  'DESCRIPTOR' : _CURRENTPRICE,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.CurrentPrice)
+  })
+_sym_db.RegisterMessage(CurrentPrice)
+
+PastPrice = _reflection.GeneratedProtocolMessageType('PastPrice', (_message.Message,), {
+  'DESCRIPTOR' : _PASTPRICE,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.PastPrice)
+  })
+_sym_db.RegisterMessage(PastPrice)
+
 PriceMonitor = _reflection.GeneratedProtocolMessageType('PriceMonitor', (_message.Message,), {
   'DESCRIPTOR' : _PRICEMONITOR,
   '__module__' : 'vega.snapshot.v1.snapshot_pb2'
@@ -2645,12 +4953,187 @@ EpochState = _reflection.GeneratedProtocolMessageType('EpochState', (_message.Me
   })
 _sym_db.RegisterMessage(EpochState)
 
-ExecutionIDGenerator = _reflection.GeneratedProtocolMessageType('ExecutionIDGenerator', (_message.Message,), {
-  'DESCRIPTOR' : _EXECUTIONIDGENERATOR,
+RewardsPendingPayouts = _reflection.GeneratedProtocolMessageType('RewardsPendingPayouts', (_message.Message,), {
+  'DESCRIPTOR' : _REWARDSPENDINGPAYOUTS,
   '__module__' : 'vega.snapshot.v1.snapshot_pb2'
-  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.ExecutionIDGenerator)
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.RewardsPendingPayouts)
   })
-_sym_db.RegisterMessage(ExecutionIDGenerator)
+_sym_db.RegisterMessage(RewardsPendingPayouts)
+
+ScheduledRewardsPayout = _reflection.GeneratedProtocolMessageType('ScheduledRewardsPayout', (_message.Message,), {
+  'DESCRIPTOR' : _SCHEDULEDREWARDSPAYOUT,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.ScheduledRewardsPayout)
+  })
+_sym_db.RegisterMessage(ScheduledRewardsPayout)
+
+RewardsPayout = _reflection.GeneratedProtocolMessageType('RewardsPayout', (_message.Message,), {
+  'DESCRIPTOR' : _REWARDSPAYOUT,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.RewardsPayout)
+  })
+_sym_db.RegisterMessage(RewardsPayout)
+
+RewardsPartyAmount = _reflection.GeneratedProtocolMessageType('RewardsPartyAmount', (_message.Message,), {
+  'DESCRIPTOR' : _REWARDSPARTYAMOUNT,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.RewardsPartyAmount)
+  })
+_sym_db.RegisterMessage(RewardsPartyAmount)
+
+LimitState = _reflection.GeneratedProtocolMessageType('LimitState', (_message.Message,), {
+  'DESCRIPTOR' : _LIMITSTATE,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.LimitState)
+  })
+_sym_db.RegisterMessage(LimitState)
+
+VoteSpamPolicy = _reflection.GeneratedProtocolMessageType('VoteSpamPolicy', (_message.Message,), {
+  'DESCRIPTOR' : _VOTESPAMPOLICY,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.VoteSpamPolicy)
+  })
+_sym_db.RegisterMessage(VoteSpamPolicy)
+
+PartyProposalVoteCount = _reflection.GeneratedProtocolMessageType('PartyProposalVoteCount', (_message.Message,), {
+  'DESCRIPTOR' : _PARTYPROPOSALVOTECOUNT,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.PartyProposalVoteCount)
+  })
+_sym_db.RegisterMessage(PartyProposalVoteCount)
+
+BannedParty = _reflection.GeneratedProtocolMessageType('BannedParty', (_message.Message,), {
+  'DESCRIPTOR' : _BANNEDPARTY,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.BannedParty)
+  })
+_sym_db.RegisterMessage(BannedParty)
+
+PartyTokenBalance = _reflection.GeneratedProtocolMessageType('PartyTokenBalance', (_message.Message,), {
+  'DESCRIPTOR' : _PARTYTOKENBALANCE,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.PartyTokenBalance)
+  })
+_sym_db.RegisterMessage(PartyTokenBalance)
+
+BlockRejectStats = _reflection.GeneratedProtocolMessageType('BlockRejectStats', (_message.Message,), {
+  'DESCRIPTOR' : _BLOCKREJECTSTATS,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.BlockRejectStats)
+  })
+_sym_db.RegisterMessage(BlockRejectStats)
+
+SpamPartyTransactionCount = _reflection.GeneratedProtocolMessageType('SpamPartyTransactionCount', (_message.Message,), {
+  'DESCRIPTOR' : _SPAMPARTYTRANSACTIONCOUNT,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.SpamPartyTransactionCount)
+  })
+_sym_db.RegisterMessage(SpamPartyTransactionCount)
+
+SimpleSpamPolicy = _reflection.GeneratedProtocolMessageType('SimpleSpamPolicy', (_message.Message,), {
+  'DESCRIPTOR' : _SIMPLESPAMPOLICY,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.SimpleSpamPolicy)
+  })
+_sym_db.RegisterMessage(SimpleSpamPolicy)
+
+NotarySigs = _reflection.GeneratedProtocolMessageType('NotarySigs', (_message.Message,), {
+  'DESCRIPTOR' : _NOTARYSIGS,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.NotarySigs)
+  })
+_sym_db.RegisterMessage(NotarySigs)
+
+Notary = _reflection.GeneratedProtocolMessageType('Notary', (_message.Message,), {
+  'DESCRIPTOR' : _NOTARY,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.Notary)
+  })
+_sym_db.RegisterMessage(Notary)
+
+ReplayProtection = _reflection.GeneratedProtocolMessageType('ReplayProtection', (_message.Message,), {
+  'DESCRIPTOR' : _REPLAYPROTECTION,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.ReplayProtection)
+  })
+_sym_db.RegisterMessage(ReplayProtection)
+
+RecentBlocksTransactions = _reflection.GeneratedProtocolMessageType('RecentBlocksTransactions', (_message.Message,), {
+  'DESCRIPTOR' : _RECENTBLOCKSTRANSACTIONS,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.RecentBlocksTransactions)
+  })
+_sym_db.RegisterMessage(RecentBlocksTransactions)
+
+FutureState = _reflection.GeneratedProtocolMessageType('FutureState', (_message.Message,), {
+  'DESCRIPTOR' : _FUTURESTATE,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.FutureState)
+  })
+_sym_db.RegisterMessage(FutureState)
+
+StakeVerifierDeposited = _reflection.GeneratedProtocolMessageType('StakeVerifierDeposited', (_message.Message,), {
+  'DESCRIPTOR' : _STAKEVERIFIERDEPOSITED,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.StakeVerifierDeposited)
+  })
+_sym_db.RegisterMessage(StakeVerifierDeposited)
+
+StakeVerifierRemoved = _reflection.GeneratedProtocolMessageType('StakeVerifierRemoved', (_message.Message,), {
+  'DESCRIPTOR' : _STAKEVERIFIERREMOVED,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.StakeVerifierRemoved)
+  })
+_sym_db.RegisterMessage(StakeVerifierRemoved)
+
+StakeVerifierPending = _reflection.GeneratedProtocolMessageType('StakeVerifierPending', (_message.Message,), {
+  'DESCRIPTOR' : _STAKEVERIFIERPENDING,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.StakeVerifierPending)
+  })
+_sym_db.RegisterMessage(StakeVerifierPending)
+
+Topology = _reflection.GeneratedProtocolMessageType('Topology', (_message.Message,), {
+  'DESCRIPTOR' : _TOPOLOGY,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.Topology)
+  })
+_sym_db.RegisterMessage(Topology)
+
+LiquidityParameters = _reflection.GeneratedProtocolMessageType('LiquidityParameters', (_message.Message,), {
+  'DESCRIPTOR' : _LIQUIDITYPARAMETERS,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.LiquidityParameters)
+  })
+_sym_db.RegisterMessage(LiquidityParameters)
+
+LiquidityPendingProvisions = _reflection.GeneratedProtocolMessageType('LiquidityPendingProvisions', (_message.Message,), {
+  'DESCRIPTOR' : _LIQUIDITYPENDINGPROVISIONS,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.LiquidityPendingProvisions)
+  })
+_sym_db.RegisterMessage(LiquidityPendingProvisions)
+
+LiquidityPartiesLiquidityOrders = _reflection.GeneratedProtocolMessageType('LiquidityPartiesLiquidityOrders', (_message.Message,), {
+  'DESCRIPTOR' : _LIQUIDITYPARTIESLIQUIDITYORDERS,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.LiquidityPartiesLiquidityOrders)
+  })
+_sym_db.RegisterMessage(LiquidityPartiesLiquidityOrders)
+
+LiquidityPartiesOrders = _reflection.GeneratedProtocolMessageType('LiquidityPartiesOrders', (_message.Message,), {
+  'DESCRIPTOR' : _LIQUIDITYPARTIESORDERS,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.LiquidityPartiesOrders)
+  })
+_sym_db.RegisterMessage(LiquidityPartiesOrders)
+
+LiquidityProvisions = _reflection.GeneratedProtocolMessageType('LiquidityProvisions', (_message.Message,), {
+  'DESCRIPTOR' : _LIQUIDITYPROVISIONS,
+  '__module__' : 'vega.snapshot.v1.snapshot_pb2'
+  # @@protoc_insertion_point(class_scope:vega.snapshot.v1.LiquidityProvisions)
+  })
+_sym_db.RegisterMessage(LiquidityProvisions)
 
 
 DESCRIPTOR._options = None
