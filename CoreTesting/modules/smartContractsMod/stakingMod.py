@@ -209,7 +209,6 @@ def transferToken(fix_w3):
     return _transferToken
 
 
-@pytest.mark.asyncio
 @pytest.fixture(scope="module")
 def issueToken(fix_w3):
     def _issueToken(tokens,

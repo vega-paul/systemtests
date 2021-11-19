@@ -186,10 +186,10 @@ async def setUp(NewAsset,
             tokens_to_mint = int(spam_protection_proposal_min_tokens)
 
             LOGGER.info('%s Issue VEGA to main eth account' % tr)
-            await issueToken(tokens_to_mint, web3_instances['token'][0], test_eth_account, main_eth_account)
+            issueToken(tokens_to_mint, web3_instances['token'][0], test_eth_account, main_eth_account)
 
             LOGGER.info('%s Approve transfer of VEGA to staking bridge' % tr)
-            receipt = await approveTransaction(web3_instances['token'][0],
+            receipt = approveTransaction(web3_instances['token'][0],
                                                web3_instances['bridge'][1],
                                                tokens_to_mint, test_eth_account)
             assert receipt.status == 1
