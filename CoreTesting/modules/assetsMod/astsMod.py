@@ -32,10 +32,10 @@ def faucet_mint(key: str, asset: str, amount: str) -> requests.Response:
 
 
 @pytest.fixture(scope="module")
-def GetDepositsForParty(grpc_stub_trd_data):
+def GetDepositsForParty(grpc_stub_trd_data, context):
     def _GetDepositsForParty(partyId=None):
         request = trd.DepositsRequest(
-            party_id=pytest.walletsPubKeys[partyId]
+            party_id=context["walletsPubKeys"][partyId]
         )
         response = grpc_stub_trd_data.Deposits(request)
         if response:
@@ -51,10 +51,10 @@ def GetDepositsForParty(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope="module")
-def GetWithdrawalsForParty(grpc_stub_trd_data):
+def GetWithdrawalsForParty(grpc_stub_trd_data, context):
     def _GetWithdrawalsForParty(partyId=None):
         request = trd.WithdrawalsRequest(
-            party_id=pytest.walletsPubKeys[partyId]
+            party_id=context["walletsPubKeys"][partyId]
         )
         response = grpc_stub_trd_data.Withdrawals(request)
         if response:
@@ -69,9 +69,10 @@ def GetWithdrawalsForParty(grpc_stub_trd_data):
     return _GetWithdrawalsForParty
 
 
+@pytest.mark.asyncio
 @pytest.fixture(scope="module")
-def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
-    def _DepositAsset(
+def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth, context):
+    async def _DepositAsset(
         tDict=None,
         partyId=None,
         pubKey=None,
@@ -101,14 +102,14 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
                     assert (
                         success
                     ), f"Unable to mint from faucet: {pkey} {response.text}"
-                    pytest.walletsPubKeys[trdr] = pkey
+                    context["walletsPubKeys"][trdr] = pkey
                 except KeyError:
                    assert False, f"Unable to get response success status from faucet: {pkey}"
-            with ThreadPool(max_workers=len(tDict)) as executor:
-                for trader in tDict.keys():
-                    executor.submit(
-                        GetPartyAccountBal, trader, "General", assetId
-                    )
+            # with ThreadPool(max_workers=len(tDict)) as executor:
+            #     for trader in tDict.keys():
+            #         executor.submit(
+            #             GetPartyAccountBal, trader, "General", assetId
+            #         )
         else:
             while time.time() - start < conftest.max_wait:
                 LOGGER.info("Minting party=%s" % pubKey)
@@ -122,7 +123,7 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
                 if str(response.text).rstrip("\n") == '{"success":true}':
                     depOk = True
                     if depOk:
-                        pytest.walletsPubKeys[partyId] = pubKey
+                        context["walletsPubKeys"][partyId] = pubKey
                         i = 0
                         accBal = amount + 1
                         # accBal = int(
@@ -133,19 +134,22 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
                                 GetPartyAccountBal(partyId, "General", assetId)
                                 or 0
                             )
-                            print(i, accBal)
+                            LOGGER.debug(i, accBal)
                             if accBal >= int(amount):
                                 break
                             i += 1
-                            if i > 10:
+                            if i > 120:
                                 assert False, (
                                     f"Gen Acc. bal for: {pubKey} = {accBal} "
                                     f"Expected: {amount}"
                                 )
-                            time.sleep(2)
+                            time.sleep(1)
                             LOGGER.info(
                                 "Party %s balance %s" % (pubKey, accBal)
                             )
+                        LOGGER.info(
+                            "Party %s final checked balance %s" % (pubKey, accBal)
+                        )
                         break
                     else:
                         assert (
@@ -156,14 +160,16 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth):
 
                 time.sleep(1)
 
+
     return _DepositAsset
 
 
+@pytest.mark.asyncio
 @pytest.fixture(scope="module")
 def WithdrawAsset(
     grpc_stub_trd, GetPartyAccountBal, wallet_sign_submit_txn_v2
 ):
-    def _WithdrawAsset(
+    async def _WithdrawAsset(
         trader=None,
         assetId=None,
         amount=None,
@@ -176,25 +182,25 @@ def WithdrawAsset(
         if amount:
             withdraw.amount = str(amount)
         withdraw.ext.erc20.receiver_address = erc20_address
-
         req = {
             "withdrawSubmission": MessageToDict(
                 withdraw, including_default_value_fields=True
             )
         }
-        wallet_sign_submit_txn_v2(trader, req)
+        err = wallet_sign_submit_txn_v2(trader, req)
+        LOGGER.info("Submitted WithdrawAsset:%s amount:%s err:%s" % (assetId, amount, err))
 
         if invalidWithdraw:
             return
-        time.sleep(2)
         assert GetPartyAccountBal(trader, "General", assetId) is not None
 
     return _WithdrawAsset
 
 
+@pytest.mark.asyncio
 @pytest.fixture(scope="module")
 def ExceptionWithdrawAsset(grpc_stub_trd, wallet_sign_submit_txn_v2):
-    def _ExceptionWithdrawAsset(
+    async def _ExceptionWithdrawAsset(
         trader=None, assetId=None, amount=None, errMsg=None
     ):
 

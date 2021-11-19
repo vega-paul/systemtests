@@ -16,6 +16,7 @@ import logging
 
 LOGGER = logging.getLogger(__name__)
 
+
 def random_metadata() -> List[Dict[str, str]]:
     return [
         {
@@ -105,7 +106,7 @@ class WalletClient(object):
         return self._httpsession.get(url, headers=self._header())
 
     def generatekey(
-        self, passphrase: str, metadata: List[Dict[str, str]]
+            self, passphrase: str, metadata: List[Dict[str, str]]
     ) -> requests.Response:
         """
         Generate a new keypair with the given metadata.
@@ -137,7 +138,7 @@ class WalletClient(object):
         return self._httpsession.post(url, headers=self._header(), json=req)
 
     def updatekeymetadata(
-        self, pubKey: str, passphrase: str, metadata: List[Dict[str, str]]
+            self, pubKey: str, passphrase: str, metadata: List[Dict[str, str]]
     ) -> requests.Response:
         """
         Update the metadata for a keypair. Any existing metadata is removed,
@@ -149,11 +150,18 @@ class WalletClient(object):
         url = "{}/api/v1/keys/{}/metadata".format(self.url, pubKey)
         return self._httpsession.put(url, headers=self._header(), json=req)
 
+    def importMnemonic(self, walletname: str, passphrase: str) -> requests.Response:
+        req = {"wallet":walletname,"passphrase":passphrase,"mnemonic":"cherry manage trip absorb logic half "
+                        "number test shed logic purpose rifle"}
+        url = "{}/api/v1/wallets/import".format(self.url)
+        return self._httpsession.post(url, headers=self._header(), json=req)
 
 
+
+@pytest.mark.asyncio
 @pytest.fixture(scope="module")
 def wallet_sign_tx():
-    def _wallet_sign_tx(wname, wpass, tnx, pubKey):
+    async def _wallet_sign_tx(wname, wpass, tnx, pubKey):
         wallet = WalletClient(conftest.envs[conftest.env]["walletserver"])
         r = wallet.login(wname, wpass)
         if r.status_code != 200:
@@ -167,6 +175,7 @@ def wallet_sign_tx():
             return r.json()["signedTx"]
 
     return _wallet_sign_tx
+
 
 
 @pytest.fixture(scope="module")
@@ -204,16 +213,14 @@ def wallet_create_auth():
 
 
 @pytest.fixture(scope="module")
-def wallet_sign_submit_txn_v2():
+def wallet_sign_submit_txn_v2(context):
     def _wallet_sign_submit_txn_v2(trader, req):
         req["propagate"] = True
         try:
-            req["pubKey"] = pytest.walletsPubKeys[trader]
+            req["pubKey"] = context["walletsPubKeys"][trader]
         except KeyError:
             LOGGER.info("Pubkey not setup for trader %s" % trader)
-
-        print(req)
-
+        LOGGER.debug("Signing transaction for trader:%s pk:%s" % (trader, req["pubKey"]))
         passw = conftest.good_pass
         wallet = WalletClient(conftest.envs[conftest.env]["walletserver"])
         r = wallet.login(trader, passw)
@@ -221,7 +228,7 @@ def wallet_sign_submit_txn_v2():
             LOGGER.info("Failed to login to wallet status code %s %s" % (r.status_code, r.text))
             return r.text
         else:
-            r = wallet.signtx_v2(req, pytest.walletsPubKeys[trader])
+            r = wallet.signtx_v2(req, context["walletsPubKeys"][trader])
 
             if r.status_code != 200:
                 LOGGER.info("Failed to sign tx because " + r.text)
@@ -232,23 +239,23 @@ def wallet_sign_submit_txn_v2():
 
 
 @pytest.fixture(scope="module")
-def GenNewWalletKey(grpc_stub_trd):
+def GenNewWalletKey(grpc_stub_trd, context):
     def _GenNewWalletKey(trader):
         wcli = WalletClient(conftest.envs[conftest.env]["walletserver"])
         wcli.login(trader, conftest.good_pass)
         meta = random_metadata()
         r = wcli.generatekey(conftest.good_pass, meta)
-        pytest.walletsPubKeys[trader] = r.json()["key"].get("pub")
-        return pytest.walletsPubKeys[trader]
+        context["walletsPubKeys"][trader] = r.json()["key"].get("pub")
+        return context["walletsPubKeys"][trader]
 
     return _GenNewWalletKey
 
 
+@pytest.mark.asyncio
 @pytest.fixture(scope="module")
-def AddWalletFunds(grpc_stub_trd, wallet_create_auth):
-    def _AddWalletFunds(trader):
+def AddWalletFunds(grpc_stub_trd, wallet_create_auth, context):
+    async def _AddWalletFunds(trader):
         pubKey = wallet_create_auth(trader, conftest.good_pass)
-        pytest.walletsPubKeys[trader] = pubKey
+        context["walletsPubKeys"][trader] = pubKey
 
     return _AddWalletFunds
-

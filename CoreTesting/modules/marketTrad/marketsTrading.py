@@ -141,7 +141,7 @@ def WaitMarkPriceUpdate(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope="module")
-def CheckTradeByOrderId(grpc_stub_trd_data):
+def CheckTradeByOrderId(grpc_stub_trd_data, context):
     def _CheckTradeByOrderId(
         direction=None, orderId=None, buyer=None, seller=None, price=None, size=None
     ):
@@ -161,9 +161,9 @@ def CheckTradeByOrderId(grpc_stub_trd_data):
             elif direction.lower() == "buy":
                 assert jsons["trades"][0]["buyOrder"] == orderId
         if buyer:
-            assert jsons["trades"][0]["buyer"] == pytest.walletsPubKeys[buyer]
+            assert jsons["trades"][0]["buyer"] == context["walletsPubKeys"][buyer]
         if seller:
-            assert jsons["trades"][0]["seller"] == pytest.walletsPubKeys[seller]
+            assert jsons["trades"][0]["seller"] == context["walletsPubKeys"][seller]
         if price:
             assert jsons["trades"][0]["price"] == str(price)
         if size:
@@ -174,7 +174,7 @@ def CheckTradeByOrderId(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope="module")
-def TradeStreamCheck():
+def TradeStreamCheck(context):
     def _TradeStreamCheck(
         trade,
         buyer=None,
@@ -190,9 +190,9 @@ def TradeStreamCheck():
     ):
         # print(trade)
         if buyer:
-            assert pytest.walletsPubKeys[buyer] == trade.buyer
+            assert context["walletsPubKeys"][buyer] == trade.buyer
         if seller:
-            assert pytest.walletsPubKeys[seller] == trade.seller
+            assert context["walletsPubKeys"][seller] == trade.seller
         if price:
             assert str(price) == trade.price
         if size:
@@ -303,9 +303,9 @@ def CheckFeesForTrade(grpc_stub_trd_data):
             elif direction.lower() == "buy":
                 assert jsons["trades"][0]["buy_order"] == orderId
         if buyer:
-            assert jsons["trades"][0]["buyer"] == pytest.walletsPubKeys[buyer]
+            assert jsons["trades"][0]["buyer"] == context["walletsPubKeys"][buyer]
         if seller:
-            assert jsons["trades"][0]["seller"] == pytest.walletsPubKeys[seller]
+            assert jsons["trades"][0]["seller"] == context["walletsPubKeys"][seller]
         if price:
             assert jsons["trades"][0]["price"] == str(price)
         if size:
@@ -328,13 +328,13 @@ def AssertLastTrade(grpc_stub_trd_data):
         if price:
             assert jsons["trade"]["price"] == str(price)
         if buyer:
-            if buyer in pytest.walletsPubKeys:
-                assert jsons["trade"]["buyer"] == pytest.walletsPubKeys[buyer]
+            if buyer in context["walletsPubKeys"]:
+                assert jsons["trade"]["buyer"] == context["walletsPubKeys"][buyer]
             else:
                 assert jsons["trade"]["buyer"] == buyer
         if seller:
-            if seller in pytest.walletsPubKeys:
-                assert jsons["trade"]["seller"] == pytest.walletsPubKeys[seller]
+            if seller in context["walletsPubKeys"]:
+                assert jsons["trade"]["seller"] == context["walletsPubKeys"][seller]
             else:
                 assert jsons["trade"]["seller"] == seller
         if size:
@@ -346,7 +346,7 @@ def AssertLastTrade(grpc_stub_trd_data):
 @pytest.fixture(scope="module")
 def CheckTradesForParty(grpc_stub_trd_data):
     def _CheckNetworkTradesForParty(partyId, direction, nettradeType):
-        request = trd.TradesByPartyRequest(party_id=pytest.walletsPubKeys[partyId])
+        request = trd.TradesByPartyRequest(party_id=context["walletsPubKeys"][partyId])
         response = grpc_stub_trd_data.TradesByParty(request)
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         # print(jsons)
@@ -372,7 +372,7 @@ def CheckPositionsForParty(grpc_stub_trd_data):
         realisedPNL=None,
         averageEntryPrice=None,
     ):
-        request = trd.PositionsByPartyRequest(party_id=pytest.walletsPubKeys[trader])
+        request = trd.PositionsByPartyRequest(party_id=context["walletsPubKeys"][trader])
         response = grpc_stub_trd_data.PositionsByParty(request)
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         # print(jsons)
@@ -397,7 +397,7 @@ def CheckPositionsForParty(grpc_stub_trd_data):
 @pytest.fixture(scope="module")
 def GetPartyPosition(grpc_stub_trd_data):
     def _GetPartyPosition(trader, posFld):
-        request = trd.PositionsByPartyRequest(party_id=pytest.walletsPubKeys[trader])
+        request = trd.PositionsByPartyRequest(party_id=context["walletsPubKeys"][trader])
         response = grpc_stub_trd_data.PositionsByParty(request)
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         # print(jsons)
@@ -409,7 +409,7 @@ def GetPartyPosition(grpc_stub_trd_data):
                     posFld, jsons["positions"][0]
                 )
         else:
-            assert False, "{} has no positions".format(pytest.walletsPubKeys[trader])
+            assert False, "{} has no positions".format(context["walletsPubKeys"][trader])
 
     return _GetPartyPosition
 
@@ -417,7 +417,7 @@ def GetPartyPosition(grpc_stub_trd_data):
 @pytest.fixture(scope="module")
 def CheckNetworkOrder(grpc_stub_trd, grpc_stub_trd_data):
     def _CheckNetworkOrder(partyId=None, side=None):
-        request = trd.OrdersByPartyRequest(party_id=pytest.walletsPubKeys[partyId])
+        request = trd.OrdersByPartyRequest(party_id=context["walletsPubKeys"][partyId])
         response = grpc_stub_trd_data.OrdersByParty(request)
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         net_ords_cnt = 0
@@ -541,7 +541,7 @@ def AssertPositions(grpc_stub_trd_data):
             if unrealisedPnL:
                 assert pos.position.unrealised_pnl == int(unrealisedPnL)
             if partyId:
-                assert pos.position.party_id == pytest.walletsPubKeys[partyId]
+                assert pos.position.party_id == context["walletsPubKeys"][partyId]
             return True
         return None
 
@@ -601,8 +601,10 @@ def GetMarketData(grpc_stub_trd_data):
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True)
             )
-            if marketData == "markPrice":
-                return int(jsons["marketData"]["markPrice"])
+            if marketData is None:
+                return jsons["marketData"]
+            if marketData == "marketTradMode":
+                return jsons["marketData"]["marketTradingMode"]
             elif marketData == "bestBidPrice":
                 return int(jsons["marketData"]["bestBidPrice"])
             elif marketData == "bestOfferPrice":
@@ -617,8 +619,8 @@ def GetMarketData(grpc_stub_trd_data):
                 return int(jsons["marketData"]["staticMidPrice"])
             elif marketData == "openInterest":
                 return int(jsons["marketData"]["openInterest"])
-            elif marketData == "marketTradMode":
-                return jsons["marketData"]["marketTradingMode"]
+            elif marketData == "markPrice":
+                return int(jsons["marketData"]["markPrice"])
             elif marketData == "liqProviderParties":
                 plist = []
                 for prov in jsons["marketData"]["liquidityProviderFeeShare"]:
@@ -848,9 +850,9 @@ def GetLiqProvOrders(grpc_stub_trd_data):
         start = time.time()
         while time.time() - start < conftest.max_wait:
             try:
-                if partyId in pytest.walletsPubKeys:
+                if partyId in context["walletsPubKeys"]:
                     request = trd.LiquidityProvisionsRequest(
-                        market=marketId, party=pytest.walletsPubKeys[partyId]
+                        market=marketId, party=context["walletsPubKeys"][partyId]
                     )
                 else:
                     assert False, "party not found in the list"
@@ -876,7 +878,7 @@ def GetLiqProvOrders(grpc_stub_trd_data):
             except Exception as e:
                 raise e
             time.sleep(2)
-        pubKey = pytest.walletsPubKeys[partyId]
+        pubKey = context["walletsPubKeys"][partyId]
         assert False, f"No Liq. Prov for: {pubKey} on market: {marketId}"
 
     return _GetLiqProvOrders
@@ -1219,7 +1221,7 @@ def EBusTrades(grpc_stub_trd_data, TradeStreamCheck):
 
 @pytest.fixture(scope="module")
 def EBusGetAllEvents(grpc_stub_trd_data):
-    def _EBusAllTrades(evtstrm=None, party=None):
+    def _EBusGetAllEvents(evtstrm=None, party=None):
         eventsList = []
         start = time.time()
         while True:
@@ -1227,7 +1229,7 @@ def EBusGetAllEvents(grpc_stub_trd_data):
             elapsed = time.time() - start
             if elapsed > conftest.max_wait:
                 break
-            LOGGER.info("%s secs elapsed" % (time.time() - start))
+            LOGGER.debug("%s secs elapsed" % (time.time() - start))
             try:
                 events = next(evtstrm)
             except grpc.RpcError as e:
@@ -1241,54 +1243,63 @@ def EBusGetAllEvents(grpc_stub_trd_data):
                 LOGGER.debug(event)
                 eventsList.append(event)
         return eventsList
-    return _EBusAllTrades
+    return _EBusGetAllEvents
 
 
 @pytest.fixture(scope="module")
 def EBusGetMatchingEvents(grpc_stub_trd_data):
-    def _EBusGetMatchingEvents(evtstrm=None, object=None, values=None, debug=False):
+    def _EBusGetMatchingEvents(evtstrm=None, object=None, values=None, debug=False, towait = None):
         eventsList = []
         start = time.time()
         found_event = False
+        if towait is not None:
+            wait = towait
+        else:
+            wait = 60
         while not found_event:
             elapsed = time.time() - start
-            if elapsed > 60:
+            if elapsed > wait:
                 break
             LOGGER.debug("%s secs elapsed" % (time.time() - start))
             try:
-                events = next(evtstrm)
+                for events in evtstrm:
+                    mismatch = False
+                    for event in events.events:
+                        try:
+                            mtj = MessageToJson(getattr(event, object), including_default_value_fields=True)
+                            LOGGER.info("event.id %s %s" % (event.id, json.dumps(mtj)))
+                            jevent = json.loads(mtj)
+                            mismatch = False
+                            # LOGGER.info("Found event %s" % event)
+                            if values is not None:
+                                for k, v in values.items():
+                                    if debug:
+                                        LOGGER.info("%s %s %s" % (k, v, jevent[k]))
+                                    if str(jevent[k]) != str(v):
+                                        LOGGER.info("mismatch event %s with %s" % (str(jevent[k]), str(v)))
+                                        mismatch = True
+                                        break
+                        except AttributeError as err:
+                            continue
+
+                        if not mismatch:
+                            eventsList.append(event)
+                            found_event = True
+                            if values is not None:
+                                LOGGER.info(f"matched event {event}")
+                            break
+                    if found_event:
+                        break
+
             except grpc.RpcError as e:
                 if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-                    continue
-            mismatch = False
-            for event in events.events:
-                try:
-                    LOGGER.info(event)
-                    mtj = MessageToJson(getattr(event, object), including_default_value_fields=True)
-                    LOGGER.info("event.id %s %s" % (event.id, json.dumps(mtj)))
-                    jevent = json.loads(mtj)
-                    mismatch = False
-                    # LOGGER.info("Found event %s" % event)
-                    if values is not None:
-                        for k, v in values.items():
-                            if debug:
-                                LOGGER.info("%s %s %s" % (k, v, jevent[k]))
-                            if str(jevent[k]) != str(v):
-                                LOGGER.debug("mismatch event %s with %s" % (str(jevent[k]), str(v)))
-                                mismatch = True
-                                break
-                except AttributeError as err:
-                    continue
-
-                if not mismatch:
-                    eventsList.append(event)
-                    found_event = True
-                    LOGGER.debug("matched event")
                     break
+
         return eventsList
     return _EBusGetMatchingEvents
 
 
+@pytest.mark.asyncio
 @pytest.fixture(scope="module")
 def CalcAssertTargetStakeForMarket(
     grpc_stub_trd_data, GetNetworkParams, GetRiskFactorsFromEBus, GetMDatalListFromEBus
@@ -1298,7 +1309,7 @@ def CalcAssertTargetStakeForMarket(
     based on the data from the event bus
     """
 
-    def _CalcTargetStakeForMarket(validate=False, busEvents=None, marketId=None):
+    async def _CalcTargetStakeForMarket(validate=False, busEvents=None, marketId=None):
         mdList = ["mark_price", "open_interest", "target_stake"]
         mdDict = GetMDatalListFromEBus(
             eventsList=busEvents,
@@ -1364,7 +1375,7 @@ def FindTradeInEventBus(TradeStreamCheck):
         for i in range(0, len(tradesList)):
             if bOrdId:
                 if tradesList[i].trade.buy_order == bOrdId:
-                    if pytest.walletsPubKeys[seller] == tradesList[i].trade.seller:
+                    if context["walletsPubKeys"][seller] == tradesList[i].trade.seller:
                         if TradeStreamCheck(
                             tradesList[i].trade,
                             buyer,
@@ -1381,7 +1392,7 @@ def FindTradeInEventBus(TradeStreamCheck):
                             return True
             elif sOrdId:
                 if tradesList[i].trade.sell_order == sOrdId:
-                    if pytest.walletsPubKeys[buyer] == tradesList[i].trade.buyer:
+                    if context["walletsPubKeys"][buyer] == tradesList[i].trade.buyer:
                         if TradeStreamCheck(
                             tradesList[i].trade,
                             buyer,
@@ -1425,4 +1436,3 @@ def GetLPResponseData():
         }
 
     return _GetLPResponseData
-

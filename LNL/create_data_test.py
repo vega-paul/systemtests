@@ -1,13 +1,5 @@
-import pytest
-import logging
-import os
 from timeit import default_timer as get_time
-from pathlib import Path
-import asyncio
 from time import sleep
-import sys
-import json
-
 from CoreTesting.modules.govMod.governMod import *
 from CoreTesting.modules.smartContractsMod.stakingMod import *
 from CoreTesting.modules.assetsMod.astsMod import *
@@ -53,8 +45,8 @@ async def test_lnl_create(
         get_parties_stake,
         get_parties_stake_linkings,
         get_api_rewards,
-        get_api_accounts):
-
+        get_api_accounts,
+        context):
     output_folder = Path(
         os.getenv('SYSTEM_TESTS_LNL_STATE', ROOT_DIR / 'LNL' / 'system_state')
     )
@@ -69,15 +61,15 @@ async def test_lnl_create(
     # # users/wallets
     LOGGER.info("Setting up traders/wallets - start")
     start = get_time()
-    walletsPubKeys = {}
     traders = []
     users_to_create = 10
+    walletsPubKeys = {}
     for u in range(users_to_create):
-        r_user = conftest.stringRand(10)
+        r_user = await conftest.stringRand(10)
         pubKey = wallet_create_auth(r_user, conftest.good_pass)
         walletsPubKeys[r_user] = pubKey
         LOGGER.info("Setup User %s pubkey %s" % (r_user, pubKey))
-    pytest.walletsPubKeys = walletsPubKeys
+    context["walletsPubKeys"] = walletsPubKeys
     LOGGER.info("Setting up traders/wallets - end %s secs" % (get_time() - start))
 
     # set up stakingbalances
@@ -85,14 +77,15 @@ async def test_lnl_create(
     LOGGER.info("Setup stakeholders - start")
     start = get_time()
 
-    networkparams = GetNetworkParams()["networkParameters"]
+    networkparams = GetNetworkParams()
+    networkparams = networkparams["networkParameters"]
     spam_protection_proposal_min_tokens = \
         [x["value"] for x in networkparams if x["key"] == "spam.protection.proposal.min.tokens"][0]
     min_stake_for_proposals = int(spam_protection_proposal_min_tokens)
 
     evtBusTypeList = [conftest.busEventTypeDict.get("Staking")["Val"]]
-    staking_events = await conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, tmout=100
+    staking_events = conftest.events_bus_sub(
+        grpc_stub_trd_data, evtBusTypeList, context, tmout = 100
     )
 
     staking_profile = [{"stake": min_stake_for_proposals, "eth_account": 1},
@@ -109,7 +102,7 @@ async def test_lnl_create(
 
     for r in responses:
         trader = r[0]
-        pubKey = walletsPubKeys[trader]
+        pubKey = context["walletsPubKeys"][trader]
         amount = r[2]
         LOGGER.info("Finding stake confirmation events for %s" % pubKey)
         finalised_event = {
@@ -125,11 +118,9 @@ async def test_lnl_create(
 
     LOGGER.info("Setup stakeholders - end %s secs" % (get_time() - start))
     LOGGER.info("\n" * 3)
-    LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
 
-    pause_until_new_epoch() # ensures future proposals find stakeholders balances
+    pause_until_new_epoch()  # ensures future proposals find stakeholders balances
 
-    LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
     proposers = [r[0] for r in responses]
     proposers_eth = [r[1] for r in responses]
 
@@ -150,13 +141,12 @@ async def test_lnl_create(
     # #LOGGER.info("\n" * 3)
 
     #
-    # adjust network params to enacted
-
+    # adjust network params to enacted and passed
 
     LOGGER.info("Adjust parameters - start")
     start = get_time()
     get_all_params = GetNetworkParams()
-    network_params = [{"proposer": proposers[0], "keyChange": "spam.protection.max.votes", "valChange": "5",
+    network_params_proposals = [{"proposer": proposers[0], "keyChange": "spam.protection.max.votes", "valChange": "5",
                        "enactTimeOffset": 22, "voteVal": "Y"},
                       {"proposer": proposers[1], "keyChange": "reward.staking.delegation.competitionLevel",
                        "valChange": "1.3", "enactTimeOffset": 22, "voteVal": "Y"},
@@ -184,7 +174,7 @@ async def test_lnl_create(
                                                  enactTimeOffset=np["enactTimeOffset"],
                                                  keyChange=np["keyChange"],
                                                  valChange=np["valChange"]))
-        for np in network_params]
+        for np in network_params_proposals]
     responses = loop.run_until_complete(asyncio.gather(*co_routines))
     LOGGER.info("Adjust parameters - end %s secs" % (get_time() - start))
     LOGGER.info("\n" * 3)
@@ -239,7 +229,7 @@ async def test_lnl_create(
         deposit_logs = await ERC20Deposit(
             bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
             token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
-            wallet_public_key=pytest.walletsPubKeys[proposers[dep["proposer"]]],
+            wallet_public_key=context["walletsPubKeys"][proposers[dep["proposer"]]],
             test_eth_account=proposers_eth[dep["proposer"]],
             main_eth_account=fix_w3.eth.get_accounts()[0],
             no_of_tokens_to_mint_override=random_token_amount(token_instance, fixed=dep["tokens"])
@@ -257,15 +247,15 @@ async def test_lnl_create(
 
     for wth in withdrawal_profiles:
         evtBusTypeList = [conftest.busEventTypeDict.get("Withdrawal")["Val"]]
-        ebus_evnts = await conftest.events_bus_sub(
-            grpc_stub_trd_data, evtBusTypeList, tmout=20
+        ebus_evnts = conftest.events_bus_sub(
+            grpc_stub_trd_data, evtBusTypeList, context, tmout=40
         )
 
         withdrawal_amt = random_token_amount(token_instance, wth['tokens'])
         # ERC20_address = client.getAddresses(ERC20_asset)
 
         # sign withdraw submission
-        WithdrawAsset(trader=proposers[wth["proposer"]],
+        await WithdrawAsset(trader=proposers[wth["proposer"]],
                       assetId=ERC20_asset_id,
                       amount=withdrawal_amt,
                       erc20_address=proposers_eth[wth["proposer"]])
@@ -275,21 +265,23 @@ async def test_lnl_create(
                         {'receiverAddress': proposers_eth[wth["proposer"]]}}
         open_event = {
             'status': 'STATUS_OPEN',  # STATUS_OPEN
-            'partyId': pytest.walletsPubKeys[proposers[wth["proposer"]]],
+            'partyId': context["walletsPubKeys"][proposers[wth["proposer"]]],
             'asset': ERC20_asset_id,
             'amount': str(withdrawal_amt),
             'ext': ext_dict
         }
-
+        LOGGER.info(f"Search event stream for {open_event}")
         Evts = EBusGetMatchingEvents(ebus_evnts,
                                      object='withdrawal',
-                                     values=open_event)
+                                     values=open_event, debug=True)
 
-        assert Evts is not [], "unable to match withdrawal STATUS_OPEN event"
+        assert len(Evts) == 1, "unable to match withdrawal STATUS_OPEN event"
 
         LOGGER.info("Found withdrawal event %s" % Evts)
 
+
         sleep(10)
+
 
         request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=Evts[0].withdrawal.id)
         LOGGER.info("ERC20WithdrawalApprovalRequest %s" % request)
@@ -313,7 +305,7 @@ async def test_lnl_create(
         withdrawal_logs = await ERC20Withdrawal(
             bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
             token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
-            wallet_public_key=pytest.walletsPubKeys[proposers[wth["proposer"]]],
+            wallet_public_key=context["walletsPubKeys"][proposers[wth["proposer"]]],
             response_ERC20_vega=response_ERC20_vega,
             test_eth_account=proposers_eth[wth["proposer"]]
         )
@@ -324,9 +316,7 @@ async def test_lnl_create(
     LOGGER.info("LNL Generate data step - end %s secs" % (get_time() - test_start))
 
     LOGGER.info("Need to wait for next epoch for APIS to pick up")
-    LOGGER.info("Current EPOCH seq %s" % getEpochData().epoch.seq)
     pause_until_new_epoch()
-    LOGGER.info("New EPOCH seq %s" % getEpochData().epoch.seq)
 
     LOGGER.info("\n" * 3)
     #
@@ -344,6 +334,9 @@ async def test_lnl_create(
     (output_folder / 'networkparams.json').write_text(
         json.dumps(networkparams_json)
     )
+    with open(output_folder / 'network_params_proposals.txt', 'w') as f:
+        for item in network_params_proposals:
+            f.write("%s\n" % item)
 
     delegations_json = get_api_delegations()
     (output_folder / 'delegations.json').write_text(
@@ -352,7 +345,7 @@ async def test_lnl_create(
 
     for dep in deposit_profiles:
         trader = proposers[dep['proposer']]
-        pubKey = pytest.walletsPubKeys[trader]
+        pubKey = context["walletsPubKeys"][trader]
         accounts_json = get_api_accounts(partyId=pubKey)
         (output_folder / f"accounts_{pubKey}.json").write_text(
             json.dumps(accounts_json)
@@ -360,7 +353,7 @@ async def test_lnl_create(
 
     for delegate in delegation_profile:
         trader = proposers[delegate['trader']]
-        pubKey = pytest.walletsPubKeys[trader]
+        pubKey = context["walletsPubKeys"][trader]
         response = get_parties_stake_linkings(partyId=pubKey)
         (output_folder / f"partiesStakeLinkings_{pubKey}.json").write_text(
             json.dumps(response)
