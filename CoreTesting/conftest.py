@@ -189,7 +189,7 @@ async def setUp(NewAsset,
             issueToken(tokens_to_mint, web3_instances['token'][0], test_eth_account, main_eth_account)
 
             LOGGER.info('%s Approve transfer of VEGA to staking bridge' % tr)
-            receipt = approveTransaction(web3_instances['token'][0],
+            receipt = await approveTransaction(web3_instances['token'][0],
                                                web3_instances['bridge'][1],
                                                tokens_to_mint, test_eth_account)
             assert receipt.status == 1
