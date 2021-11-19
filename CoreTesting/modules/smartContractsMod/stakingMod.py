@@ -310,6 +310,8 @@ def stakeAssetToStakingBridge(fix_w3):
             if c > 100:
                 break
             try:
+                LOGGER.info(f"bridge_instance.functions.stake {bridge_instance.functions.stake}")
+                LOGGER.info(f"bridge_instance {bridge_instance} staking_amt {staking_amt} wallet_public_key {wallet_public_key} target_account {target_account}")
                 txn_hash = bridge_instance.functions.stake(staking_amt, wallet_public_key).transact(
                     {'from': target_account})
                 # LOGGER.info("txn_hash %s" % txn_hash)
@@ -318,6 +320,7 @@ def stakeAssetToStakingBridge(fix_w3):
                     break
             except exceptions.SolidityError as error:
                 LOGGER.info(error)
+                sys.exit(1)
             time.sleep(1)
         stake_receipt_status = 0
         stake_receipt = None
