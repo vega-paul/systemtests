@@ -197,6 +197,7 @@ async def setUp(NewAsset,
             bridge_instance = web3_instances['bridge'][0]
             pubKey = walletsPubKeys[stake_holder]
 
+            time.sleep(5)
             stake_receipt = stakeAssetToStakingBridge(bridge_instance,
                                                             tokens_to_mint,
                                                             pubKey,
