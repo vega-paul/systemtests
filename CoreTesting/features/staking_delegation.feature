@@ -74,18 +74,10 @@ Feature: Staking and Delegation Scenarios
     And we get the post undelegation delegation_balance event and confirm new balance reflected
     And we pause for a new epoch after undelegation
     And we confirm the node delegation balances (after the undelegation)
-    And we calculate the expected rewards
-    And we listen for expected reward payout events for the delegated node
 
-    And we pause for a new epoch to see rewards
-    And we calculate the expected rewards
-    And we listen for expected reward payout events for the delegated node
-
-    And we get the parties account balance
-    And we check reward <asset_balance> in the parties account
     Examples:
-      | tokens | stakes_tokens|delegated_tokens|undelegate_tokens| asset_balance|
-      |50      | 40            |30               |2                   |1        |
+      | tokens | stakes_tokens|delegated_tokens|undelegate_tokens|
+      |50      | 40            |30               |2                   |
 
 
 

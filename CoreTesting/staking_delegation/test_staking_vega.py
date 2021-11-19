@@ -33,7 +33,7 @@ def truncate(f, n):
     return '.'.join([i, (d + '0' * n)[:n]])
 
 
-@pytest.mark.stakebdd1
+@pytest.mark.stakebdd
 @scenario("../features/staking_delegation.feature", "Stake ERC20 Token and confirm balances and events")
 def test_Stake_ERC20_Token_and_confirm_balances_and_events():
     pass
