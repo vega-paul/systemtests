@@ -186,7 +186,7 @@ async def setUp(NewAsset,
             tokens_to_mint = int(spam_protection_proposal_min_tokens)
 
             LOGGER.info('%s Issue VEGA to main eth account' % tr)
-            issueToken(tokens_to_mint, web3_instances['token'][0], test_eth_account, main_eth_account)
+            await issueToken(tokens_to_mint, web3_instances['token'][0], test_eth_account, main_eth_account)
 
             LOGGER.info('%s Approve transfer of VEGA to staking bridge' % tr)
             receipt = await approveTransaction(web3_instances['token'][0],
@@ -197,7 +197,6 @@ async def setUp(NewAsset,
             bridge_instance = web3_instances['bridge'][0]
             pubKey = walletsPubKeys[stake_holder]
 
-            time.sleep(5)
             stake_receipt = stakeAssetToStakingBridge(bridge_instance,
                                                             tokens_to_mint,
                                                             pubKey,
@@ -331,7 +330,7 @@ async def setUp(NewAsset,
         LOGGER.info('Enacted Market %s' % context["MarketID_Enacted"])
 
         LOGGER.info('EndOpenAuction')
-        EndOpenAuction(context["MarketID_Enacted"], traders, openBook=True)
+        EndOpenAuction(context["MarketID_Enacted"], traders)
         LOGGER.info('EndAuction')
         EndAuction(context["MarketID_Enacted"], traders, bestBid=50000, bestAsk=100100)
 
@@ -1460,7 +1459,6 @@ def EndOpenAuction(Limit_Order_Submit, Cancel_Order, context):
         )
         time.sleep(duration)
         if not openBook:
-            LOGGER.info(f"Cancelling Orders openBook={openBook}")
             Cancel_Order(market=marketId, trader=context["traders"][0])
             Cancel_Order(market=marketId, trader=context["traders"][1])
         time.sleep(2)
@@ -1569,7 +1567,7 @@ def event_listener(grpc_stub_trd_data):
 def pause_until_new_epoch(grpc_stub_trd_data):
     def _pause_until_new_epoch():
         c = 1
-        cur_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
+        cur_epoch = new_epoch_seq = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
         LOGGER.info("Current epoch %s" % cur_epoch)
         while True or c > 100:
             new_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
@@ -1605,11 +1603,10 @@ def propstate():
 
 @pytest.mark.asyncio
 @pytest.fixture(scope="module")
-def fix_market_check(GetMarketData, EndAuction, EndOpenAuction, context):
+def fix_market_check(GetMarketData, EndAuction, context):
     async def _fix_market_check(marketId):
         state = GetMarketData(marketId=marketId, marketData='marketTradMode')
         if state != 'TRADING_MODE_CONTINUOUS':
-            EndOpenAuction(context["MarketID_Enacted"], traders='', openBook=True)
             EndAuction(marketId, context["traders"], bestBid=50000, bestAsk=100100)
         else:
             return True
