@@ -1549,11 +1549,6 @@ def write_line(line):
 
 
 @pytest.fixture(scope='module')
-def fix_w3_a():
-    return Web3(Web3.AsyncHTTPProvider(envs[env]["ganache_url"]), modules={'eth': (AsyncEth,)}, middlewares=[])
-
-
-@pytest.fixture(scope='module')
 def fix_w3():
     return Web3(Web3.HTTPProvider(envs[env]["ganache_url"]))
 
@@ -1567,9 +1562,9 @@ def event_listener(grpc_stub_trd_data):
 def pause_until_new_epoch(grpc_stub_trd_data):
     def _pause_until_new_epoch():
         c = 1
-        cur_epoch = new_epoch_seq = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
+        cur_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
         LOGGER.info("Current epoch %s" % cur_epoch)
-        while True or c > 100:
+        while c < 100:
             new_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
             if new_epoch > cur_epoch:
                 LOGGER.info("New epoch %s" % new_epoch)

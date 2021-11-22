@@ -5,7 +5,6 @@ Feature: Staking and Delegation Scenarios
     Given Create web3 token and staking bridge instances for token and staking bridge
     And Create vega user wallet and pubic key
     And establish eth accounts for test and clear erc20 bridge eth balances
-    And we deposit the rewards pool to ERC20 bridge
 
 
 
@@ -58,11 +57,8 @@ Feature: Staking and Delegation Scenarios
     And we check the epoch length to 1m
     And we check the core has seen the staking balance
     And we pause for a new epoch
-    And we load the genesis rewards params required for calcs
     And we get the historic stake balances for the target node
     And vega event bus stream is open to listen to delegations
-    And vega event bus stream is open to listen to rewards
-    And we wait for the start of a new epoch to get the reward pool
     When we submit the delegation to a party and node in the network for <delegated_tokens>
     And we pause for a new epoch
     And we apply the competitionlevel factor and use existing party node balance
