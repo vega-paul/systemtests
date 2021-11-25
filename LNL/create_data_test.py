@@ -46,9 +46,8 @@ async def test_lnl_create(
         get_parties_stake_linkings,
         get_api_rewards,
         get_api_accounts,
-        fix_all_eth_accounts,
         context):
-
+  
     output_folder = Path(
         os.getenv('SYSTEM_TESTS_LNL_STATE', ROOT_DIR / 'LNL' / 'system_state')
     )
@@ -88,6 +87,7 @@ async def test_lnl_create(
     evtBusTypeList = [conftest.busEventTypeDict.get("Staking")["Val"]]
     staking_events = conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, context, tmout=100
+
     )
 
     staking_profile = [{"stake": min_stake_for_proposals, "eth_account": 1},
@@ -166,6 +166,7 @@ async def test_lnl_create(
                                 {"proposer": proposers[3], "keyChange": "market.stake.target.timeWindow",
                                  "valChange": "15s", "enactTimeOffset": 9999999, "voteVal": "Y"}
                                 ]
+
 
     loop = asyncio.get_event_loop()
     proposer = proposers[0][0]
@@ -259,6 +260,7 @@ async def test_lnl_create(
 
         # sign withdraw submission
         await WithdrawAsset(trader=proposers[wth["proposer"]],
+
                             assetId=ERC20_asset_id,
                             amount=withdrawal_amt,
                             erc20_address=proposers_eth[wth["proposer"]])
@@ -282,7 +284,9 @@ async def test_lnl_create(
 
         LOGGER.info("Found withdrawal event %s" % Evts)
 
+
         sleep(10)
+
 
         request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=Evts[0].withdrawal.id)
         LOGGER.info("ERC20WithdrawalApprovalRequest %s" % request)
@@ -330,7 +334,7 @@ async def test_lnl_create(
 
     # write epoch data
     cur_epoch = getEpochData().epoch.seq
-    (output_folder / f"epoch.txt").write_text(
+    (output_folder / "epoch.txt").write_text(
         str(cur_epoch)
     )
 

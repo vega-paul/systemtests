@@ -84,4 +84,5 @@ message KeyRotateSubmission {
   uint64 target_block = 2;
   // Hash of the public key to rotate too
   string new_pub_key = 3;
+
 }
