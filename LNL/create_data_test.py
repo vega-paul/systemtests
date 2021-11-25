@@ -335,8 +335,8 @@ async def test_lnl_create(
 
     # write epoch data
     cur_epoch = getEpochData().epoch.seq
-    (output_folder / f"epoch.txt").write_text(
-        cur_epoch
+    (output_folder / "epoch.txt").write_text(
+        str(cur_epoch)
     )
 
     parties_json = get_api_parties()
