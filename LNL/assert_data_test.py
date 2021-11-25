@@ -39,10 +39,17 @@ async def test_lnl_check(get_api_parties,
     filename = input_folder / 'epoch.txt'
     reward_epoch_start = filename.read_text()
 
+    networkparams = GetNetworkParams()
+    networkparams = networkparams["networkParameters"]
+    validators_epoch_length = \
+        [x["value"] for x in networkparams if x["key"] == "validators.epoch.length"][0]
+
 
     every_file_in_input_folder = (f for f in input_folder.glob('*') if f.is_file())
 
     for input_file in every_file_in_input_folder:
+        if input_file.name.startswith('epoch.txt'):
+            continue
         if input_file.stat().st_size > 2:
 
             # stake linkings

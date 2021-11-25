@@ -52,26 +52,13 @@ async def test_lnl_create(
     output_folder = Path(
         os.getenv('SYSTEM_TESTS_LNL_STATE', ROOT_DIR / 'LNL' / 'system_state')
     )
+
     LOGGER.info("Clearing output folder %s" % output_folder)
     output_folder.mkdir(parents=True, exist_ok=True)
     [f.unlink() for f in output_folder.glob("*") if f.is_file()]
 
     LOGGER.info("LNL Generate data step - start")
     test_start = get_time()
-    #
-
-    LOGGER.info("Populate reward pool")
-    token_instance = context['web3_instances']['token'][0]
-    tokens = 100
-    vega_pool = '0' * 64
-    deposit_logs = await ERC20Deposit(
-        bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
-        token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
-        wallet_public_key=vega_pool,
-        test_eth_account=fix_all_eth_accounts[0],
-        main_eth_account=fix_all_eth_accounts[0],
-        no_of_tokens_to_mint_override=random_token_amount(token_instance, fixed=tokens)
-    )
 
     # # users/wallets
     LOGGER.info("Setting up traders/wallets - start")
@@ -169,7 +156,6 @@ async def test_lnl_create(
                                  "valChange": "2", "enactTimeOffset": 22, "voteVal": "Y"},
                                 {"proposer": proposers[3], "keyChange": "spam.protection.max.votes", "valChange": "5",
                                  "enactTimeOffset": 22, "voteVal": "Y"},
-
                                 {"proposer": proposers[0],
                                  "keyChange": "reward.staking.delegation.maxPayoutPerParticipant",
                                  "valChange": "1", "enactTimeOffset": 9999999, "voteVal": "Y"},
@@ -345,7 +331,7 @@ async def test_lnl_create(
     # write epoch data
     cur_epoch = getEpochData().epoch.seq
     (output_folder / f"epoch.txt").write_text(
-        cur_epoch
+        str(cur_epoch)
     )
 
     parties_json = get_api_parties()
