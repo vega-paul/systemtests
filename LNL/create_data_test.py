@@ -46,7 +46,9 @@ async def test_lnl_create(
         get_parties_stake_linkings,
         get_api_rewards,
         get_api_accounts,
+        fix_all_eth_accounts,
         context):
+
     output_folder = Path(
         os.getenv('SYSTEM_TESTS_LNL_STATE', ROOT_DIR / 'LNL' / 'system_state')
     )
@@ -57,6 +59,19 @@ async def test_lnl_create(
     LOGGER.info("LNL Generate data step - start")
     test_start = get_time()
     #
+
+    LOGGER.info("Populate reward pool")
+    token_instance = context['web3_instances']['token'][0]
+    tokens = 100
+    vega_pool = '0' * 64
+    deposit_logs = await ERC20Deposit(
+        bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
+        token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
+        wallet_public_key=vega_pool,
+        test_eth_account=fix_all_eth_accounts[0],
+        main_eth_account=fix_all_eth_accounts[0],
+        no_of_tokens_to_mint_override=random_token_amount(token_instance, fixed=tokens)
+    )
 
     # # users/wallets
     LOGGER.info("Setting up traders/wallets - start")
@@ -85,7 +100,7 @@ async def test_lnl_create(
 
     evtBusTypeList = [conftest.busEventTypeDict.get("Staking")["Val"]]
     staking_events = conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, context, tmout = 100
+        grpc_stub_trd_data, evtBusTypeList, context, tmout=100
     )
 
     staking_profile = [{"stake": min_stake_for_proposals, "eth_account": 1},
@@ -147,23 +162,24 @@ async def test_lnl_create(
     start = get_time()
     get_all_params = GetNetworkParams()
     network_params_proposals = [{"proposer": proposers[0], "keyChange": "spam.protection.max.votes", "valChange": "5",
-                       "enactTimeOffset": 22, "voteVal": "Y"},
-                      {"proposer": proposers[1], "keyChange": "reward.staking.delegation.competitionLevel",
-                       "valChange": "1.3", "enactTimeOffset": 22, "voteVal": "Y"},
-                      {"proposer": proposers[2], "keyChange": "governance.proposal.asset.minVoterBalance",
-                       "valChange": "2", "enactTimeOffset": 22, "voteVal": "Y"},
-                      {"proposer": proposers[3], "keyChange": "spam.protection.max.votes", "valChange": "5",
-                       "enactTimeOffset": 22, "voteVal": "Y"},
+                                 "enactTimeOffset": 22, "voteVal": "Y"},
+                                {"proposer": proposers[1], "keyChange": "reward.staking.delegation.competitionLevel",
+                                 "valChange": "1.3", "enactTimeOffset": 22, "voteVal": "Y"},
+                                {"proposer": proposers[2], "keyChange": "governance.proposal.asset.minVoterBalance",
+                                 "valChange": "2", "enactTimeOffset": 22, "voteVal": "Y"},
+                                {"proposer": proposers[3], "keyChange": "spam.protection.max.votes", "valChange": "5",
+                                 "enactTimeOffset": 22, "voteVal": "Y"},
 
-                      {"proposer": proposers[0], "keyChange": "reward.staking.delegation.maxPayoutPerParticipant",
-                       "valChange": "1", "enactTimeOffset": 9999999, "voteVal": "Y"},
-                      {"proposer": proposers[1], "keyChange": "governance.proposal.updateMarket.maxEnact",
-                       "valChange": "1760h0m0s", "enactTimeOffset": 9999999, "voteVal": "Y"},
-                      {"proposer": proposers[2], "keyChange": "market.auction.maximumDuration",
-                       "valChange": "168h0m1s", "enactTimeOffset": 9999999, "voteVal": "Y"},
-                      {"proposer": proposers[3], "keyChange": "market.stake.target.timeWindow",
-                       "valChange": "15s", "enactTimeOffset": 9999999, "voteVal": "Y"}
-                      ]
+                                {"proposer": proposers[0],
+                                 "keyChange": "reward.staking.delegation.maxPayoutPerParticipant",
+                                 "valChange": "1", "enactTimeOffset": 9999999, "voteVal": "Y"},
+                                {"proposer": proposers[1], "keyChange": "governance.proposal.updateMarket.maxEnact",
+                                 "valChange": "1760h0m0s", "enactTimeOffset": 9999999, "voteVal": "Y"},
+                                {"proposer": proposers[2], "keyChange": "market.auction.maximumDuration",
+                                 "valChange": "168h0m1s", "enactTimeOffset": 9999999, "voteVal": "Y"},
+                                {"proposer": proposers[3], "keyChange": "market.stake.target.timeWindow",
+                                 "valChange": "15s", "enactTimeOffset": 9999999, "voteVal": "Y"}
+                                ]
 
     loop = asyncio.get_event_loop()
     proposer = proposers[0][0]
@@ -201,6 +217,7 @@ async def test_lnl_create(
     # # # delegations
     # # # stakedelegate balances to nodes
     LOGGER.info("Delegate stake to nodes - start")
+
     start = get_time()
     delegation_profile = [{'node': 0, 'trader': 0, 'vega_tokens': min_stake_for_proposals},
                           {'node': 1, 'trader': 1, 'vega_tokens': min_stake_for_proposals}]
@@ -256,9 +273,9 @@ async def test_lnl_create(
 
         # sign withdraw submission
         await WithdrawAsset(trader=proposers[wth["proposer"]],
-                      assetId=ERC20_asset_id,
-                      amount=withdrawal_amt,
-                      erc20_address=proposers_eth[wth["proposer"]])
+                            assetId=ERC20_asset_id,
+                            amount=withdrawal_amt,
+                            erc20_address=proposers_eth[wth["proposer"]])
 
         # obtain withdrawal Id from event
         ext_dict = {'erc20':
@@ -279,9 +296,7 @@ async def test_lnl_create(
 
         LOGGER.info("Found withdrawal event %s" % Evts)
 
-
         sleep(10)
-
 
         request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=Evts[0].withdrawal.id)
         LOGGER.info("ERC20WithdrawalApprovalRequest %s" % request)
@@ -313,6 +328,8 @@ async def test_lnl_create(
     LOGGER.info("ERC20 Token withdrawals for users - end %s secs" % (get_time() - start))
     LOGGER.info("\n" * 3)
     # #
+
+
     LOGGER.info("LNL Generate data step - end %s secs" % (get_time() - test_start))
 
     LOGGER.info("Need to wait for next epoch for APIS to pick up")
@@ -324,6 +341,12 @@ async def test_lnl_create(
 
     LOGGER.info("Output json data - start")
     json_start = get_time()
+
+    # write epoch data
+    cur_epoch = getEpochData().epoch.seq
+    (output_folder / f"epoch.txt").write_text(
+        cur_epoch
+    )
 
     parties_json = get_api_parties()
     (output_folder / 'parties.json').write_text(
@@ -358,11 +381,6 @@ async def test_lnl_create(
         (output_folder / f"partiesStakeLinkings_{pubKey}.json").write_text(
             json.dumps(response)
         )
-
-
-
-
-
 
     LOGGER.info("Output json data - end %s secs" % (get_time() - json_start))
 

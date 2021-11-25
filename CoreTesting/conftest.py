@@ -329,8 +329,11 @@ async def setUp(NewAsset,
         assert context["MarketID_Enacted"] is not None
         LOGGER.info('Enacted Market %s' % context["MarketID_Enacted"])
 
+        await DepositAsset(partyId=context["traders"][0], pubKey=walletsPubKeys[context["traders"][0]], assetId=context["AssetID_Enacted"], amount=100000000)
+        await DepositAsset(partyId=context["traders"][1], pubKey=walletsPubKeys[context["traders"][1]], assetId=context["AssetID_Enacted"], amount=100000000)
+
         LOGGER.info('EndOpenAuction')
-        EndOpenAuction(context["MarketID_Enacted"], traders)
+        EndOpenAuction(context["MarketID_Enacted"], traders, openBook=True)
         LOGGER.info('EndAuction')
         EndAuction(context["MarketID_Enacted"], traders, bestBid=50000, bestAsk=100100)
 

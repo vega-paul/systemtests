@@ -106,6 +106,8 @@ async def test_epoch_main_loop(fix_web3_instance,
     compLevel = 1.1
     numVall = 2
 
+    no_of_epochs = 10
+
     # pause_until_new_epoch() # no need to wait for new epoch to be able to delegate
 
     reward_balance = int(
@@ -113,9 +115,14 @@ async def test_epoch_main_loop(fix_web3_instance,
 
     LOGGER.info(f"START Reward Pool {reward_balance}")
 
-    for ep in range(1):
+
+
+    for ep in range(no_of_epochs):
 
         # which stakeholder?
+
+        reward_balance = int(
+            grpc_stub_trd_data.GlobalRewardPoolAccounts(trd.GlobalRewardPoolAccountsRequest()).accounts[0].balance)
 
         stake_holder = random.choice(stake_holders)
 
@@ -136,6 +143,7 @@ async def test_epoch_main_loop(fix_web3_instance,
         stakedByOperator = {}
         stakedByDelegates = {}
         total_party_delegation = {}
+        totalStake = 0
         node_details = get_node_details()
         LOGGER.info(f"Waiting for delegation on node...")
         for n in node_details:
@@ -145,6 +153,7 @@ async def test_epoch_main_loop(fix_web3_instance,
             stakedTotal[n_id] = int(n["stakedTotal"])
             stakedByOperator[n_id] = int(n["stakedByOperator"])
             stakedByDelegates[n_id] = int(n["stakedByDelegates"])
+            totalStake += int(n["stakedTotal"])
             # time.seep(1)
         LOGGER.info("Obtained all delegation data from nodes")
         cur_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
@@ -156,7 +165,7 @@ async def test_epoch_main_loop(fix_web3_instance,
             continue
 
 
-        normalisedScore = get_normalised_score(node_details, node_id, stakedTotal, minVal, numVall, compLevel)
+        normalisedScore = get_normalised_score(node_details, node_id, totalStake, minVal, numVall, compLevel)
 
         # iterate over nodes and aggregate rewards for parties
         node_delegator_per = {}
@@ -187,6 +196,8 @@ async def test_epoch_main_loop(fix_web3_instance,
             LOGGER.info(f'Sum of all Node stakedByDelegates is zero {party_per}')
             continue
 
+
+
         prev_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
         pause_until_new_epoch()
         cur_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
@@ -194,8 +205,6 @@ async def test_epoch_main_loop(fix_web3_instance,
 
         # new epoch but calc rewards for previous
 
-        reward_balance = int(
-            grpc_stub_trd_data.GlobalRewardPoolAccounts(trd.GlobalRewardPoolAccountsRequest()).accounts[0].balance)
 
 
         LOGGER.info(f"Reward Pool {reward_balance}")
@@ -271,7 +280,7 @@ async def test_epoch_main_loop(fix_web3_instance,
     return
 
 
-def get_normalised_score(node_details, node_id, stakedTotal, minVal, numVall, compLevel):
+def get_normalised_score(node_details, node_id, totalStake, minVal, numVall, compLevel):
     valScore = {}
     totalValScore = 0
     for n in node_details:
@@ -279,7 +288,7 @@ def get_normalised_score(node_details, node_id, stakedTotal, minVal, numVall, co
         if int(n["stakedTotal"]) == 0:
             valScore[n_id] = 0
         else:
-            valScore[n_id] = min(int(n["stakedTotal"]) / stakedTotal[n_id], 1 / max(minVal, numVall / compLevel))
+            valScore[n_id] = min(int(n["stakedTotal"]) / totalStake, 1 / max(minVal, numVall / compLevel))
         totalValScore += valScore[n_id]
 
     if totalValScore != 0:
