@@ -110,9 +110,6 @@ async def stringRand(size):
     return uuid.uuid4().hex.upper()[0:size]
 
 
-
-
-
 @pytest.mark.asyncio
 @pytest.fixture(scope="module", autouse=True)
 async def setUp(NewAsset,
@@ -369,8 +366,8 @@ async def setUp(NewAsset,
         await DepositAsset(tDict=walletsPubKeys, assetId=context["AssetID_Enacted"], amount=100000000)
         LOGGER.info('Topped up Asset balances %s' % context["AssetID_Enacted"], )
 
-    LOGGER.info('**TEST STARTUP COMPLETE**')
 
+    LOGGER.info('**TEST STARTUP COMPLETE**')
     yield
     LOGGER.info("teardown")
 
@@ -1552,6 +1549,11 @@ def write_line(line):
 
 
 @pytest.fixture(scope='module')
+def fix_w3_a():
+    return Web3(Web3.AsyncHTTPProvider(envs[env]["ganache_url"]), modules={'eth': (AsyncEth,)}, middlewares=[])
+
+
+@pytest.fixture(scope='module')
 def fix_w3():
     return Web3(Web3.HTTPProvider(envs[env]["ganache_url"]))
 
@@ -1565,6 +1567,7 @@ def event_listener(grpc_stub_trd_data):
 def pause_until_new_epoch(grpc_stub_trd_data):
     def _pause_until_new_epoch():
         c = 1
+
         cur_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
         LOGGER.info("Current epoch %s" % cur_epoch)
         while c < 100:

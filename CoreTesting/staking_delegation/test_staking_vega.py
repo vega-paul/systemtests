@@ -33,7 +33,7 @@ def truncate(f, n):
     return '.'.join([i, (d + '0' * n)[:n]])
 
 
-@pytest.mark.stakebdd
+@pytest.mark.stakebdd1
 @scenario("../features/staking_delegation.feature", "Stake ERC20 Token and confirm balances and events")
 def test_Stake_ERC20_Token_and_confirm_balances_and_events():
     pass
@@ -114,8 +114,7 @@ def test_establish_eth_accounts(fix_all_eth_accounts,
     balance = balanceOfToken(fix_token_instance, fix_all_eth_accounts[9])
     transferToken(fix_token_instance, fix_all_eth_accounts[9], balance)
     return
-
-
+  
 @given("vega event bus stream is open for staking events")
 async def test_vega_event_stream_trf(grpc_stub_trd_data, context):
     evtBusTypeList = [conftest.busEventTypeDict.get("Staking")["Val"]]
@@ -749,7 +748,6 @@ async def test_listen_for_delegations(grpc_stub_trd_data, context):
     LOGGER.info("Delegate stream started....")
     return test_listen_for_delegations
 
-
 @then("we get the parties account balance")
 def test_parties_account_balance(context, get_api_accounts):
     response = get_api_accounts(partyId=context['wallet_public_key'])
@@ -844,7 +842,6 @@ async def test_validator_self_delegates(context,
     if "errors" in resp:
         return False
     return
-
 
 @then("validator observes reward paid into their Vega general account")
 def test_validator_reward_balance(grpc_stub_trd_data, context):

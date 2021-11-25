@@ -71,9 +71,29 @@ Feature: Staking and Delegation Scenarios
     And we pause for a new epoch after undelegation
     And we confirm the node delegation balances (after the undelegation)
 
+
     Examples:
       | tokens | stakes_tokens|delegated_tokens|undelegate_tokens|
       |50      | 40            |30               |2                   |
+
+
+
+  Scenario Outline: Self Delegation reward payment and withdrawal to eth wallet
+
+    Given Validator is given reward.staking.delegation.minimumValidatorStake
+    And validator associates this $VEGA to their Vega key
+    And validator self-delegates to their node
+    When we pause for a new epoch
+    Then validator observes reward paid into their Vega general account
+    And validator withdraws the reward via the ERC20 bridge into a Ropsten ethereum wallet of their choice
+
+
+    Examples:
+      |
+
+
+
+
 
 
 
