@@ -1,5 +1,6 @@
 import math
 import random
+import sys
 import time
 import logging
 from google.protobuf.empty_pb2 import Empty
@@ -115,15 +116,13 @@ async def test_epoch_main_loop(fix_web3_instance,
 
     LOGGER.info(f"START Reward Pool {reward_balance}")
 
-
+    reward_balance = int(
+        grpc_stub_trd_data.GlobalRewardPoolAccounts(trd.GlobalRewardPoolAccountsRequest()).accounts[0].balance)
+    old_rb = reward_balance
 
     for ep in range(no_of_epochs):
 
         # which stakeholder?
-
-        reward_balance = int(
-            grpc_stub_trd_data.GlobalRewardPoolAccounts(trd.GlobalRewardPoolAccountsRequest()).accounts[0].balance)
-
         stake_holder = random.choice(stake_holders)
 
         # which node for delegation?
@@ -133,19 +132,18 @@ async def test_epoch_main_loop(fix_web3_instance,
         node_id = get_node_details()[node_instance]["id"]
         user_delegated_tokens = random_token_amount(web3_instances["token"][0], fixed=delegated_tokens)
         cur_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
-        LOGGER.info(f"{stake_holder} Delegating in epoch {cur_epoch}")
+        LOGGER.debug(f"{stake_holder} Delegating in epoch {cur_epoch}")
 
         # submit delegation for party
         submit_delegation(user_delegated_tokens, node_id, stake_holder)
 
-        node_details = get_node_details()
         stakedTotal = {}
         stakedByOperator = {}
         stakedByDelegates = {}
         total_party_delegation = {}
         totalStake = 0
         node_details = get_node_details()
-        LOGGER.info(f"Waiting for delegation on node...")
+        LOGGER.info(f"Total delegations on all nodes...")
         for n in node_details:
             n_id = n["id"]
             for d in n["delegations"]:
@@ -155,9 +153,9 @@ async def test_epoch_main_loop(fix_web3_instance,
             stakedByDelegates[n_id] = int(n["stakedByDelegates"])
             totalStake += int(n["stakedTotal"])
             # time.seep(1)
-        LOGGER.info("Obtained all delegation data from nodes")
+        LOGGER.debug("Obtained all delegation data from nodes")
         cur_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
-        LOGGER.info(f"Delegation on node - cur_epoch now {cur_epoch}")
+        LOGGER.debug(f"Delegation on node - cur_epoch now {cur_epoch}")
 
         if stakedTotal == {}:
             LOGGER.info("Node details have no delegations - pausing for next epoch")
@@ -203,13 +201,16 @@ async def test_epoch_main_loop(fix_web3_instance,
         cur_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
         LOGGER.info(f"Calculating rewards - cur_epoch now {cur_epoch}")
 
-        # new epoch but calc rewards for previous
-
-
-
+        reward_balance = int(
+            grpc_stub_trd_data.GlobalRewardPoolAccounts(trd.GlobalRewardPoolAccountsRequest()).accounts[0].balance)
+        old_rb = reward_balance
         LOGGER.info(f"Reward Pool {reward_balance}")
         payout_reward = Decimal(reward_balance) * payoutFraction
         LOGGER.info(f"Reward Pool Payout Fraction {payout_reward}")
+
+        # new epoch but calc rewards for previous
+
+
 
         total_rew = Decimal(0)
 
@@ -218,20 +219,11 @@ async def test_epoch_main_loop(fix_web3_instance,
         for party, epoch_percent in node_delegator_per.items():
             (node_epoch, node_percent), = epoch_percent.items()
             pper = f'{node_percent:.6f}'
-            '''
-                          details {
-                asset_id: "b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b"
-                party_id: "e24d1867f0c226b0bcc5f158401dd9dc7df7624c0d0875f70dd42b16cb65f510"
-                epoch: 45
-                amount: "1289642075205534688"
-                percentage_of_total: "17.24228"
-              }'''
-            core_reward_details = {}
             waiting_for_epoch = True
             while waiting_for_epoch:
 
                 try:
-                    LOGGER.info(f"API request GetRewardDetails {party}")
+                    LOGGER.debug(f"API request GetRewardDetails {party}")
                     reward_req = trd.GetRewardDetailsRequest(
                         party_id=party)
                     response = grpc_stub_trd_data.GetRewardDetails(reward_req).reward_details[0]
@@ -245,17 +237,21 @@ async def test_epoch_main_loop(fix_web3_instance,
                         return False
                 rd = json.loads(MessageToJson(response, including_default_value_fields=True))["details"]
 
-                LOGGER.info(f"Processing GetRewardDetailsResponse to find {node_epoch}")
+                LOGGER.debug(f"Processing GetRewardDetailsResponse to find {node_epoch}")
+                found_epoch_object = False
                 for core_reward_details in rd:
                     if int(core_reward_details["epoch"]) == int(node_epoch):
-                        LOGGER.info(
+                        found_epoch_object = True
+                        LOGGER.debug(
                             f"Found GetRewardDetailsResponse containing {party} reward details for {node_epoch}")
                         waiting_for_epoch = False
-                        parties_payment_for_epoch = Decimal(check_reward_Details(party, pper, core_reward_details, context))
+                        parties_payment_for_epoch = Decimal(check_reward_Details(node_epoch, party, pper, core_reward_details, context))
                         total_parties_payment_for_epoch += parties_payment_for_epoch
                         LOGGER.info(
-                            f"Node delegator rewards calculated for Epoch {node_epoch} pk={party} val% {pper} Reward {parties_payment_for_epoch}")
+                            f"***Core rewards calculated for Epoch {node_epoch} pk={party} val% {pper} Reward {parties_payment_for_epoch}")
                         break
+                if not found_epoch_object:
+                    LOGGER.info(f"Cant find {int(node_epoch)} in GetRewardDetails response {rd}")
 
         # now we need to aggregate the node payments
 
@@ -274,9 +270,10 @@ async def test_epoch_main_loop(fix_web3_instance,
         else:
             LOGGER.info(
                 f"********* Total epoch payouts {total_parties_payment_for_epoch} are NOT within tolerance of payout reward {payout_reward} *********")
+            sys.exit(1)
             context['mismatches'] += 1
 
-    LOGGER.info(f"Total mismatches {context['mismatches']}")
+        LOGGER.info(f"Total mismatches {context['mismatches']}")
     return
 
 
@@ -299,18 +296,21 @@ def get_normalised_score(node_details, node_id, totalStake, minVal, numVall, com
     return normalisedScore
 
 
-def check_reward_Details(party, percent,
+def check_reward_Details(node_epoch, party, percent,
                          core_reward_details,
                          context):
     amount = Decimal(core_reward_details["amount"])
-    LOGGER.info(f"Processing reward payment {amount}")
+    LOGGER.debug(f"Processing reward payment {amount}")
     # we found epoch reward payment for party - check percentage reward payment
     core_reward_per = core_reward_details["percentageOfTotal"]
+
+    LOGGER.info(
+        f"***Test rewards calculated for Epoch {node_epoch} pk={party} val% {core_reward_per} Reward {amount}")
+
     if round(float(core_reward_per), 2) != round(float(percent), 2):
-        LOGGER.info(f"********* Found different reward% for {party} expected {percent} found {core_reward_per} *********")
+        LOGGER.info('MISMATCH')
         context['mismatches'] += 1
-    else:
-        LOGGER.info(f"********* Found same reward% for {party} expected {percent} found {core_reward_per} *********")
+        sys.exit(1)
     return amount
 
 
