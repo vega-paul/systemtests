@@ -32,12 +32,24 @@ async def test_lnl_check(get_api_parties,
     LOGGER.info("Setting input folder %s" % input_folder)
 
     LOGGER.info("Loading saved data from pre-checkpoint")
+
     LOGGER.info("Retrieve and compare data using APIs from new network")
     mismatch = False
+
+    filename = input_folder / 'epoch.txt'
+    reward_epoch_start = filename.read_text()
+
+    networkparams = GetNetworkParams()
+    networkparams = networkparams["networkParameters"]
+    validators_epoch_length = \
+        [x["value"] for x in networkparams if x["key"] == "validators.epoch.length"][0]
+
 
     every_file_in_input_folder = (f for f in input_folder.glob('*') if f.is_file())
 
     for input_file in every_file_in_input_folder:
+        if input_file.name.startswith('epoch.txt'):
+            continue
         if input_file.stat().st_size > 2:
 
             # stake linkings
@@ -103,9 +115,6 @@ async def test_lnl_check(get_api_parties,
     # filter latest epoch
     latest_epoch = sorted(delegations_json["delegations"], key=lambda k: k['epochSeq'], reverse=True)[0]["epochSeq"]
     delegations_json_sorted = [x for x in delegations_json["delegations"] if x["epochSeq"] == latest_epoch]
-
-
-
 
     new_delegations_json = get_api_delegations()
     new_delegations_json_sorted = [x for x in new_delegations_json["delegations"] if x["epochSeq"] == latest_epoch]

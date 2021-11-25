@@ -51,7 +51,7 @@ def test_Unstake_tokens_and_confirm_balances_and_events():
     pass
 
 
-@pytest.mark.stakebdd_rewards
+@pytest.mark.stakebdd_delegation
 @scenario("../features/staking_delegation.feature", "Delegate and Undelegate stake to a valid party on valid node")
 def test_Delegate_and_Undelegate_stake_to_a_valid_party_on_valid_node():
     pass
@@ -114,39 +114,7 @@ def test_establish_eth_accounts(fix_all_eth_accounts,
     balance = balanceOfToken(fix_token_instance, fix_all_eth_accounts[9])
     transferToken(fix_token_instance, fix_all_eth_accounts[9], balance)
     return
-
-
-@given("we deposit the rewards pool to ERC20 bridge")
-async def test_stake_pool(
-                          random_token_amount,
-                          fix_token_instance,
-                          context,
-                          getTokenWalletBalance,
-                          fix_all_eth_accounts,
-                          ERC20Deposit,
-                          wallet_create_auth,
-                          grpc_stub_trd_data):
-    vega_pool = '0' * 64
-    rewards_eth_wallet = fix_all_eth_accounts[9]
-    tokens = 100
-
-    # r_user = await conftest.stringRand(10)
-    # wallet_public_key = wallet_create_auth(r_user, conftest.good_pass)
-
-    deposit_logs = await ERC20Deposit(
-        bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
-        token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
-        wallet_public_key=vega_pool,
-        test_eth_account=rewards_eth_wallet,
-        main_eth_account=context['main_eth_account'],
-        no_of_tokens_to_mint_override=random_token_amount(fix_token_instance, fixed=tokens)
-    )
-
-    context["rewards_eth_wallet"] = rewards_eth_wallet
-
-    return
-
-
+  
 @given("vega event bus stream is open for staking events")
 async def test_vega_event_stream_trf(grpc_stub_trd_data, context):
     evtBusTypeList = [conftest.busEventTypeDict.get("Staking")["Val"]]
@@ -601,7 +569,7 @@ def test_confirm_party_balances_after_delegation():
 
 
 @when("we apply the competitionlevel factor and use existing party node balance")
-def test_apply_reward_factor(context):
+def test_apply_competition_factor(context):
     total_delegation_in_circulation = int(context["total_delegation_in_circulation"])
     total_delegation_for_node = int(context["total_delegation_for_node"])
     user_tokens = int(context["delegated_tokens"])
@@ -739,13 +707,6 @@ def test_pause_for_epoch_when(getEpochData, pause_until_new_epoch):
 @then("we pause for a new epoch after undelegation")
 def test_pause_for_epoch_then(getEpochData, pause_until_new_epoch, context):
     new_epoch = getEpochData().epoch.seq
-    context["epoch_first_rewards"] = new_epoch
-    pause_until_new_epoch()
-    return
-
-
-@then("we pause for a new epoch to see rewards")
-def test_pause_epoch_rewards(getEpochData, pause_until_new_epoch):
     pause_until_new_epoch()
     return
 
@@ -787,131 +748,9 @@ async def test_listen_for_delegations(grpc_stub_trd_data, context):
     LOGGER.info("Delegate stream started....")
     return test_listen_for_delegations
 
-
-@given("vega event bus stream is open to listen to rewards")
-async def test_setup_listener_for_rewards(context, grpc_stub_trd_data):
-    evtBusTypeList = [
-        conftest.busEventTypeDict.get("Rewards")["Val"]
-    ]
-    ebus_evnts = conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, context, tmout=240
-    )
-    context["ebus_evnts_rewards"] = ebus_evnts
-    LOGGER.info("Reward stream started....")
-    return test_setup_listener_for_rewards
-
-
-@given("we load the genesis rewards params required for calcs")
-def test_load_rewards_params(context, get_api_asset_reward_pool):
-    with open(ROOT_DIR / 'docker/zero-genesis.json') as f:
-        genesis = json.load(f)
-        np = genesis["app_state"]["network_parameters"]
-        context["delegatorShare"] = np["reward.staking.delegation.delegatorShare"]
-        context["payoutFraction"] = np["reward.staking.delegation.payoutFraction"]
-        context["rewardAsset"] = np["reward.asset"]
-        context["rewardAssetId"] = get_api_asset_reward_pool(context["rewardAsset"])["asset"]
-    return
-
-
-@given("we wait for the start of a new epoch to get the reward pool")
-def test_start_new_epoch(pause_until_new_epoch, context, get_api_asset_reward_pool):
-    pause_until_new_epoch()
-    rewardPool = get_api_asset_reward_pool(context["rewardAsset"])["balance"]
-    context["rewardPool"] = rewardPool
-    LOGGER.info(f"Reward Pool {rewardPool}")
-    return
-
-
-@then("we calculate the expected rewards")
-def test_calc_rewards(context, grpc_stub_trd_data):
-    rewardPool = Decimal(context["rewardPool"])
-    payoutFraction = Decimal(context["payoutFraction"])
-    epoch_data = grpc_stub_trd_data.GetEpoch(Empty())
-
-    LOGGER.info(f"epoch data {epoch_data}")
-
-    new_epoch_seq = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
-    rewardPoolFrac = rewardPool * payoutFraction
-    share = context["delegatorShare"]
-
-    LOGGER.info(f"rewardPool {rewardPool}")
-    LOGGER.info(f"payoutFraction {payoutFraction}")
-
-    del_reward_share = Decimal(int(context["delegation_balance"]) / Decimal(context["node_balance"]))
-    del_reward_percent = 100 * Decimal(share) * Decimal(0.5) * del_reward_share
-    del_reward_amount = Decimal(rewardPoolFrac * del_reward_percent) / 100
-
-    LOGGER.info(f"delegatorShare {share}")
-    LOGGER.info(f"del_reward_share (delegation_balance / node_balance) ({del_reward_share}")
-    LOGGER.info(f"del_reward_percent (delegatorShare * 1 * del_reward_share) {del_reward_percent}")
-    LOGGER.info(f"del_reward_amount (rewardPoolFrac * del_reward_percent) / 100) {del_reward_amount}")
-
-    val_reward_amount = Decimal(rewardPoolFrac - del_reward_amount)
-    val_reward_percent = format(100 - float(del_reward_percent), '.6f')
-
-    LOGGER.info(f"val_reward_amount (rewardPoolFrac - del_reward_amount) {val_reward_amount}")
-    LOGGER.info(f"val_reward_percent (100 - float(del_reward_percent){val_reward_percent}")
-
-    context["del_reward_amount"] = format(del_reward_amount, '.0f')
-    context["val_reward_amount"] = format(val_reward_amount, '.0f')
-    context["del_reward_percent"] = format(del_reward_percent, '.6f')
-    context["val_reward_percent"] = val_reward_percent
-
-    LOGGER.info(f"Rewards for epoch {new_epoch_seq}")
-    LOGGER.info("rewardPoolFrac %s" % rewardPoolFrac)
-    LOGGER.info("del_reward_share %s" % del_reward_share)
-    LOGGER.info("del_reward_percent %s" % del_reward_percent)
-    LOGGER.info("del_reward_amount %s" % del_reward_amount)
-
-    return
-
-
-@then("we listen for expected reward payout events for the delegated node")
-def test_Listen_reward_events(EBusGetMatchingEvents, ContractEventStreamCheck, context):
-    stream = context["ebus_evnts_rewards"]
-    LOGGER.info("Searching for party/node rewards events")
-    Evts = EBusGetMatchingEvents(stream,
-                                 object='reward_payout',
-                                 towait=120)
-    assert Evts != [], "unable to find reward_payout balance events"
-
-    values = {"party": context["wallet_public_key"],
-              "asset": context["rewardAssetId"],
-              "amount": context["del_reward_amount"],
-              "percentOfTotalReward": context["del_reward_percent"],
-              "epochSeq": str(context["epoch_first_rewards"])}
-    LOGGER.info("Searching for event values:%s" % values)
-    found = ContractEventStreamCheck(Evts, 'reward_payout', values)
-    assert not found, "Unable to locate %s" % values
-    LOGGER.info("Found reward event %s" % values)
-
-    Evts = EBusGetMatchingEvents(stream,
-                                 object='reward_payout',
-                                 towait=60)
-
-    values = {"party": context["node_id"],
-              "asset": context["rewardAssetId"],
-              "amount": str(context["val_reward_amount"]),
-              "percentOfTotalReward": context["val_reward_percent"]
-              }
-    LOGGER.info("Searching for event values:%s" % values)
-    found = ContractEventStreamCheck(stream,
-                                     object='reward_payout',
-                                     values=values)
-    assert not found, "Unable to locate %s" % values
-    LOGGER.info("Found reward event %s" % values)
-    return
-
-
 @then("we get the parties account balance")
 def test_parties_account_balance(context, get_api_accounts):
     response = get_api_accounts(partyId=context['wallet_public_key'])
-
-    return
-
-
-@then("we check reward <asset_balance> in the parties account")
-def test_rewards_balance(context):
     return
 
 
@@ -1003,7 +842,6 @@ async def test_validator_self_delegates(context,
     if "errors" in resp:
         return False
     return
-
 
 @then("validator observes reward paid into their Vega general account")
 def test_validator_reward_balance(grpc_stub_trd_data, context):

@@ -5,7 +5,6 @@ Feature: Staking and Delegation Scenarios
     Given Create web3 token and staking bridge instances for token and staking bridge
     And Create vega user wallet and pubic key
     And establish eth accounts for test and clear erc20 bridge eth balances
-    And we deposit the rewards pool to ERC20 bridge
 
 
 
@@ -58,11 +57,8 @@ Feature: Staking and Delegation Scenarios
     And we check the epoch length to 1m
     And we check the core has seen the staking balance
     And we pause for a new epoch
-    And we load the genesis rewards params required for calcs
     And we get the historic stake balances for the target node
     And vega event bus stream is open to listen to delegations
-    And vega event bus stream is open to listen to rewards
-    And we wait for the start of a new epoch to get the reward pool
     When we submit the delegation to a party and node in the network for <delegated_tokens>
     And we pause for a new epoch
     And we apply the competitionlevel factor and use existing party node balance
@@ -74,18 +70,30 @@ Feature: Staking and Delegation Scenarios
     And we get the post undelegation delegation_balance event and confirm new balance reflected
     And we pause for a new epoch after undelegation
     And we confirm the node delegation balances (after the undelegation)
-    And we calculate the expected rewards
-    And we listen for expected reward payout events for the delegated node
 
-    And we pause for a new epoch to see rewards
-    And we calculate the expected rewards
-    And we listen for expected reward payout events for the delegated node
 
-    And we get the parties account balance
-    And we check reward <asset_balance> in the parties account
     Examples:
-      | tokens | stakes_tokens|delegated_tokens|undelegate_tokens| asset_balance|
-      |50      | 40            |30               |2                   |1        |
+      | tokens | stakes_tokens|delegated_tokens|undelegate_tokens|
+      |50      | 40            |30               |2                   |
+
+
+
+  Scenario Outline: Self Delegation reward payment and withdrawal to eth wallet
+
+    Given Validator is given reward.staking.delegation.minimumValidatorStake
+    And validator associates this $VEGA to their Vega key
+    And validator self-delegates to their node
+    When we pause for a new epoch
+    Then validator observes reward paid into their Vega general account
+    And validator withdraws the reward via the ERC20 bridge into a Ropsten ethereum wallet of their choice
+
+
+    Examples:
+      |
+
+
+
+
 
 
 
