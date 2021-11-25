@@ -59,19 +59,6 @@ async def test_lnl_create(
     test_start = get_time()
     #
 
-    LOGGER.info("Populate reward pool")
-    token_instance = context['web3_instances']['token'][0]
-    tokens = 100
-    vega_pool = '0' * 64
-    deposit_logs = await ERC20Deposit(
-        bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
-        token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
-        wallet_public_key=vega_pool,
-        test_eth_account=fix_all_eth_accounts[0],
-        main_eth_account=fix_all_eth_accounts[0],
-        no_of_tokens_to_mint_override=random_token_amount(token_instance, fixed=tokens)
-    )
-
     # # users/wallets
     LOGGER.info("Setting up traders/wallets - start")
     start = get_time()
