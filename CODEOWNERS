@@ -1,7 +1,7 @@
 Dockerfile @ashleyvega
 .dockerignore @ashleyvega
-.drone-github.yml @3jtechtest @ashleyvega
-Makefile @3jtechtest @ashleyvega
-.spelling @3jtechtest @ashleyvega
+.drone-github.yml @fkondej @ashleyvega
+Makefile @fkondej @ashleyvega
+.spelling @fkondej @ashleyvega
 
-* @3jtechtest
+* @vegaprotocol/qa
