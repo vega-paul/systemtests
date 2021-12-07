@@ -1,0 +1,1 @@
+{"id":"1881-30","block":"c3f9a3c1b6d6fd16587ef347369eb62409eb97c4a0ee4f0c91c3345c74313962","type":"BUS_EVENT_TYPE_TX_ERROR","txErrEvent":{"partyId":"804c2d81de8966c091859e7ade5d2beb37ed8b9e68b336965edec2dad587f701","errMsg":"proposal not found","voteSubmission":{"proposalId":"261df7a32c47f23881305796e3c669762527965aab7ca8ef980d125179d7fac9","value":"VALUE_YES"}},"version":1}

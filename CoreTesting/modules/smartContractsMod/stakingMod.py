@@ -839,5 +839,23 @@ def fix_return_erc20_asset_id():
     return "VEGA", "b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b"
 
 
-import threading
-import time
+@pytest.fixture(scope="module")
+def get_normalised_score():
+    def _get_normalised_score(node_details, node_id, totalStake, minVal, numVall, compLevel):
+        valScore = {}
+        totalValScore = 0
+        for n in node_details:
+            n_id = n["id"]
+            if int(n["stakedTotal"]) == 0:
+                valScore[n_id] = 0
+            else:
+                valScore[n_id] = min(int(n["stakedTotal"]) / totalStake, 1 / max(minVal, numVall / compLevel))
+            totalValScore += valScore[n_id]
+
+        if totalValScore != 0:
+            normalisedScore = valScore[node_id] / totalValScore
+        else:
+            normalisedScore = 1.0
+        LOGGER.info(f"normalisedScore is {normalisedScore}")
+        return normalisedScore
+    return _get_normalised_score

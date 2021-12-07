@@ -1,4 +1,5 @@
 import multiprocessing
+import subprocess
 from concurrent.futures import ProcessPoolExecutor
 import uuid
 
@@ -27,8 +28,10 @@ import vegaapiclient.generated.vega.events.v1 as events
 import vegaapiclient.generated.vega.oracles.v1 as oracles
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd, trading_data_grpc
 from vegaapiclient.generated.vega.api.v1 import core as trd_svc, core_grpc as trading_grpc
-
+from settings import ROOT_DIR
+from types import SimpleNamespace
 LOGGER = logging.getLogger(__name__)
+
 
 use_cache_toggle = os.getenv("use_cache", None) == 'True'
 
@@ -137,6 +140,7 @@ async def setUp(NewAsset,
                 event_loop,
                 GetPartyAccountBal,
                 GetNetworkParams):
+
     sh_cache = request.config.cache.get("stakeholder_data", None)
 
     if not use_cache_toggle or sh_cache == None:
@@ -268,7 +272,7 @@ async def setUp(NewAsset,
         LOGGER.info('Enacted Asset %s' % context["AssetID_Enacted"])
 
         LOGGER.info('Decline Asset using VEGA staked wallets')
-        time.sleep(5)
+        # time.sleep(5)
         context["AssetID_Declined"] = await NewAsset(context["stake_holders"][0], context["stake_holders"][1],
                                                      voteVal="N",
                                                      state="Declined")
@@ -276,14 +280,14 @@ async def setUp(NewAsset,
         LOGGER.info('Declined Asset %s' % context["AssetID_Declined"])
 
         LOGGER.info('Passed Asset using VEGA staked wallets')
-        time.sleep(5)
+        # time.sleep(5)
         context["AssetID_Passed"] = await NewAsset(context["stake_holders"][0], context["stake_holders"][1],
                                                    enactTimeOffset=35000, voteVal="Y", state="Passed")
         assert context["AssetID_Passed"]  is not None
         LOGGER.info('Passed Asset %s' % context["AssetID_Passed"])
 
         LOGGER.info('Open Asset using VEGA staked wallets')
-        time.sleep(5)
+        # time.sleep(5)
         context["AssetID_Open"] = await NewAsset(context["stake_holders"][0], context["stake_holders"][1],
                                                  closeTimeOffset=35000, enactTimeOffset=36000, voteVal="Y",
                                                  state="Open")
@@ -1381,39 +1385,83 @@ def mdepth_sub(marketId, grpc_stub_trd_data):
 
 
 def events_bus_sub(
-        grpc_stub_trd_data, evts, context, marketId=None, trader=None, bsize=0, tmout=100, pubkey=None
+        evts,
+        marketId=None,
+        trader=None,
+        tmout=10,
+        pubkey=None,
+        ref=None,
+        prop=None,
+        context=None
 ):
-    send_queue = queue.SimpleQueue()
-    try:
-        stream = grpc_stub_trd_data.ObserveEventBus(
-            iter(send_queue.get, None), timeout=tmout
-        )
-    except Exception as e:
-        pass
-        LOGGER.info(str(e))
-        assert False, "Unable to start event bus stream"
-    if trader is not None and marketId is not None:
-        req = trd.ObserveEventBusRequest(
-            type=evts,
-            market_id=marketId,
-            party_id=context["walletsPubKeys"][trader],
-            batch_size=bsize,
-        )
-    elif marketId is not None and trader is None:
-        req = trd.ObserveEventBusRequest(
-            type=evts, market_id=marketId, batch_size=bsize
-        )
-    elif trader is not None and marketId is None:
-        req = trd.ObserveEventBusRequest(
-            type=evts, party_id=context["walletsPubKeys"][trader], batch_size=bsize
-        )
-    elif pubkey is not None:
-        req = trd.ObserveEventBusRequest(
-            type=evts, party_id=pubkey, batch_size=bsize
-        )
-    else:
-        req = trd.ObserveEventBusRequest(type=evts, batch_size=bsize)
-    send_queue.put_nowait(req)
+
+    # collect events from txt and filter if provided
+    events_selected = []
+    eventscanner_path = f"{ROOT_DIR}/eventscanner/"
+    end_time = time.time() + tmout
+    evts = [evts] if isinstance(evts, str) else evts
+    for event_type in evts:
+        if type(event_type) is str:
+            while time.time() < end_time:
+                try:
+                    with open(eventscanner_path + event_type + '.txt') as e:
+                        for row in e:
+                            # event_row = json.loads(row, object_hook=lambda d: SimpleNamespace(**d))
+                            if row not in events_selected:
+                                add_row = False
+                                if ref is not None and ref in row:
+                                    add_row = True
+                                if not add_row and prop is not None and prop in row:
+                                    add_row = True
+                                if not add_row and pubkey is not None and pubkey in row:
+                                    add_row = True
+                                if not add_row and trader is not None and trader in row:
+                                    add_row = True
+                                if not add_row and marketId is not None and marketId in row:
+                                    add_row = True
+                                if not add_row and prop is None and pubkey is None and trader is None and marketId is None:
+                                    add_row = True
+                                if add_row:
+                                    events_selected.append(row)
+
+                except Exception as err:
+                    LOGGER.info(f"{err} reading {event_type} event file")
+                    sys.exit(1)
+    if len(events_selected) == 0:
+        LOGGER.info(f"No event data found for event types {evts}")
+    stream = events_selected
+
+    # send_queue = queue.SimpleQueue()
+    # try:
+    #     stream = grpc_stub_trd_data.ObserveEventBus(
+    #         iter(send_queue.get, None), timeout=tmout
+    #     )
+    # except Exception as e:
+    #     pass
+    #     LOGGER.info(str(e))
+    #     assert False, "Unable to start event bus stream"
+    # if trader is not None and marketId is not None:
+    #     req = trd.ObserveEventBusRequest(
+    #         type=evts,
+    #         market_id=marketId,
+    #         party_id=context["walletsPubKeys"][trader],
+    #         batch_size=bsize,
+    #     )
+    # elif marketId is not None and trader is None:
+    #     req = trd.ObserveEventBusRequest(
+    #         type=evts, market_id=marketId, batch_size=bsize
+    #     )
+    # elif trader is not None and marketId is None:
+    #     req = trd.ObserveEventBusRequest(
+    #         type=evts, party_id=context["walletsPubKeys"][trader], batch_size=bsize
+    #     )
+    # elif pubkey is not None:
+    #     req = trd.ObserveEventBusRequest(
+    #         type=evts, party_id=pubkey, batch_size=bsize
+    #     )
+    # else:
+    #     req = trd.ObserveEventBusRequest(type=evts, batch_size=bsize)
+    # send_queue.put_nowait(req)
     return stream
 
 

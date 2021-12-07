@@ -1673,11 +1673,11 @@ async def test_OpenAuction_Trade(
         liqProv=liqProvDict,
     )
     evtBusTypeList = [
-        conftest.busEventTypeDict.get("Trade")["Val"],
-        conftest.busEventTypeDict.get("RiskFactor")["Val"],
-        conftest.busEventTypeDict.get("MarketData")["Val"],
+        conftest.busEventTypeDict.get("Trade")["Name"],
+        conftest.busEventTypeDict.get("RiskFactor")["Name"],
+        conftest.busEventTypeDict.get("MarketData")["Name"],
     ]
-    ebus = conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, context, tmout=40)
+
     LOGGER.info("Step3. Get markPrice")
     oref = Limit_Order_Submit(
         market=marketId, size=5, price=9000, side="Buy", trader=context["traders"][0], tforce="GFA"
@@ -1778,32 +1778,32 @@ async def test_OpenAuction_Trade(
         trader=context["traders"][1],
         tforce="GTC",
     )
-
+    ebus = conftest.events_bus_sub(evtBusTypeList, context=context, tmout=10)
     allEvents = EBusGetAllEvents(ebus)
-    # assert FindTradeInEventBus(
-    #     allEvents,
-    #     sOrdId=ord_id_3,
-    #     buyer=context["traders"][0],
-    #     seller=context["traders"][1],
-    #     price=8000,
-    #     size=3,
-    # )
-    # assert FindTradeInEventBus(
-    #     allEvents,
-    #     sOrdId=ord_id_2,
-    #     buyer=context["traders"][0],
-    #     seller=context["traders"][1],
-    #     price=8000,
-    #     size=2,
-    # )
-    # assert FindTradeInEventBus(
-    #     allEvents,
-    #     bOrdId=ord_id_1,
-    #     buyer=context["traders"][0],
-    #     seller=context["traders"][1],
-    #     price=8000,
-    #     size=2,
-    # )
+    assert FindTradeInEventBus(
+        allEvents,
+        sOrdId=ord_id_3,
+        buyer=context["traders"][0],
+        seller=context["traders"][1],
+        price=8000,
+        size=3,
+    )
+    assert FindTradeInEventBus(
+        allEvents,
+        sOrdId=ord_id_2,
+        buyer=context["traders"][0],
+        seller=context["traders"][1],
+        price=8000,
+        size=2,
+    )
+    assert FindTradeInEventBus(
+        allEvents,
+        bOrdId=ord_id_1,
+        buyer=context["traders"][0],
+        seller=context["traders"][1],
+        price=8000,
+        size=2,
+    )
     CheckOrdersAfterAuctionEnd(marketId)
     assert GetInfraAccountBal(context["AssetID_Enacted"]) == infrabal
     CheckMarketAcctBal(

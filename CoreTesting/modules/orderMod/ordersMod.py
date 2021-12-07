@@ -12,19 +12,20 @@ from CoreTesting import conftest, exceptionHandler
 from vegaapiclient.generated.vega import vega_pb2 as vega
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
+from types import SimpleNamespace
 
 LOGGER = logging.getLogger(__name__)
 
 
-@pytest.fixture(scope="module")
-def orders_subscribe_req(grpc_stub_trd_data):
-    def _orders_subscribe_req(market, pubKey):
-        LOGGER.info(f"listening on {pubKey}")
-        orders_sub_req = trd.OrdersSubscribeRequest(party_id=pubKey)
-        ord_subs = grpc_stub_trd_data.OrdersSubscribe(orders_sub_req, timeout=20)
-        return ord_subs
-
-    return _orders_subscribe_req
+# @pytest.fixture(scope="module")
+# def orders_subscribe_req(grpc_stub_trd_data):
+#     def _orders_subscribe_req(market, pubKey):
+#         LOGGER.info(f"listening on {pubKey}")
+#         orders_sub_req = trd.OrdersSubscribeRequest(party_id=pubKey)
+#         ord_subs = grpc_stub_trd_data.OrdersSubscribe(orders_sub_req, timeout=20)
+#         return ord_subs
+# 
+#     return _orders_subscribe_req
 
 
 @pytest.mark.asyncio
@@ -461,7 +462,7 @@ def PrepSub_Args_Order(grpc_stub_trd):
 
 @pytest.fixture(scope="module")
 def CheckOrderOnStream(
-        orders_subscribe_req,
+        # orders_subscribe_req,
         grpc_stub_trd_data,
         Get_Order_ByRef,
         OrderStreamCheck,
@@ -492,130 +493,130 @@ def CheckOrderOnStream(
         if not ordRef:
             assert False, "Order ref must be supplied"
         if ebusOrdList is None:
-            try:
-                ords_sub = orders_subscribe_req(
-                    market, context["walletsPubKeys"][trader])
-                # ords_sub = ebus.events
-                for ordStream in ords_sub:
-                    # print(dir(ordStream))
-                    for i in range(0, len(ordStream.orders)):
-                        if ordStream.orders[i].reference == ordRef:
-                            if amendVer:
-                                if ordStream.orders[i].version != int(amendVer):
-                                    print("Order version not matching")
-                                    continue
-                                assert (
-                                        ordStream.orders[i].updated_at != ""
-                                ), "Order updatedAt not set"
-                            if first and status:
-                                stat = conftest.statusDict.get(status)["Val"]
-                                assert (
-                                        ordStream.orders[i].status == stat
-                                ), "Order status: Expected: {}," " Received: {} - {}".format(
-                                    conftest.statusDict.get(status)["Name"],
-                                    vega.Order.Status.Name(ordStream.orders[i].status),
-                                    ordStream.orders[i],
-                                )
-                            elif status:
-                                stat = conftest.statusDict.get(status)["Val"]
-                                if ordStream.orders[i].status != stat:
-                                    # we're looking for a specific status,
-                                    # now always the first event for this order
-                                    continue
-                                else:
-                                    # The status matches, just assert true
-                                    assert True
-                            if ordtype:
-                                assert (
-                                        ordStream.orders[i].type
-                                        == conftest.orderTypeDict.get(ordtype)["Val"]
-                                ), (
-                                        "Order type mismatch for order: %s"
-                                        % ordStream.orders[i].id
-                                )
-                            if tforce:
-                                assert (
-                                        ordStream.orders[i].time_in_force
-                                        == conftest.tifDict.get(tforce)["Val"]
-                                ), (
-                                        "Order TiF mismatch for order: %s"
-                                        % ordStream.orders[i].id
-                                )
-                            if price:
-                                assert ordStream.orders[i].price == str(price), (
-                                        "Order Price mismatch for order: %s"
-                                        % ordStream.orders[i].id
-                                )
-                            if size:
-                                assert ordStream.orders[i].size == size, (
-                                        "Order Size mismatch for order: %s"
-                                        % ordStream.orders[i].id
-                                )
-                            if side:
-                                assert (
-                                        ordStream.orders[i].side
-                                        == conftest.sideDict.get(side)["Val"]
-                                )
-                            if remaining:
-                                assert ordStream.orders[i].remaining == remaining, (
-                                        "Order remaining mismatch: %s"
-                                        % ordStream.orders[i].id
-                                )
-                            if reason:
-                                assert (
-                                        ordStream.orders[i].reason
-                                        == conftest.orderErrorDict.get(reason)["Val"]
-                                ), (
-                                        "Order Reason mismatch: %s" % ordStream.orders[i].id
-                                )
-                            if expiresAt:
-                                assert ordStream.orders[i].expires_at == expiresAt, (
-                                        "Order expiresAt mismatch: %s"
-                                        % ordStream.orders[i].id
-                                )
-                            if pegOrdRef:
-                                assert (
-                                        ordStream.orders[i].pegged_ordStream.orders[i].reference
-                                        == conftest.peggOrdRef.get(pegOrdRef)["Val"]
-                                )
-                            if pegOrdOff:
-                                assert (
-                                        ordStream.orders[i].pegged_ordStream.orders[i].offset == pegOrdOff
-                                )
-                            return ordStream.orders[i].id
-            except grpc.RpcError as e:
-                if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-                    order = Get_Order_ByRef(ordRef)
-                    if order:
-                        if "id" in order:
-                            if (
-                                    size
-                                    and price
-                                    and tforce
-                                    and status
-                                    and side
-                                    and ordtype
-                            ):
-                                Verify_Order(
-                                    order,
-                                    id=order["id"],
-                                    marketId=market,
-                                    partyId=trader,
-                                    size=str(size),
-                                    price=str(price),
-                                    remaining=remaining,
-                                    version=amendVer,
-                                    tif=tforce,
-                                    status=status,
-                                    side=side,
-                                    kind=ordtype,
-                                )
-                                return order["id"]
-                            assert False, "Order {} not as expected".format(order)
-                    else:
-                        assert False, "Order ref.: {} not found by reference".format(
-                            ordRef
+
+            if ordRef is None:
+                ebus_evnts = conftest.events_bus_sub(
+                    conftest.busEventTypeDict.get("Order")["Name"], context=context, tmout=12, ref=ordRef
+                )
+                for ordStream_str in ebus_evnts:
+                    ordStream = json.loads(ordStream_str, object_hook=lambda d: SimpleNamespace(**d))
+
+                    if ordStream.orders.reference == ordRef:
+                        if amendVer:
+                            if ordStream.orders.version != int(amendVer):
+                                print("Order version not matching")
+                                continue
+                            assert (
+                                    ordStream.orders.updated_at != ""
+                            ), "Order updatedAt not set"
+                        if first and status:
+                            stat = conftest.statusDict.get(status)["Val"]
+                            assert (
+                                    ordStream.orders.status == stat
+                            ), "Order status: Expected: {}," " Received: {} - {}".format(
+                                conftest.statusDict.get(status)["Name"],
+                                vega.Order.Status.Name(ordStream.orders.status),
+                                ordStream.orders,
+                            )
+                        elif status:
+                            stat = conftest.statusDict.get(status)["Val"]
+                            if ordStream.orders.status != stat:
+                                # we're looking for a specific status,
+                                # now always the first event for this order
+                                continue
+                            else:
+                                # The status matches, just assert true
+                                assert True
+                        if ordtype:
+                            assert (
+                                    ordStream.orders.type
+                                    == conftest.orderTypeDict.get(ordtype)["Val"]
+                            ), (
+                                    "Order type mismatch for order: %s"
+                                    % ordStream.orders.id
+                            )
+                        if tforce:
+                            assert (
+                                    ordStream.orders.time_in_force
+                                    == conftest.tifDict.get(tforce)["Val"]
+                            ), (
+                                    "Order TiF mismatch for order: %s"
+                                    % ordStream.orders.id
+                            )
+                        if price:
+                            assert ordStream.orders.price == str(price), (
+                                    "Order Price mismatch for order: %s"
+                                    % ordStream.orders.id
+                            )
+                        if size:
+                            assert ordStream.orders.size == size, (
+                                    "Order Size mismatch for order: %s"
+                                    % ordStream.orders.id
+                            )
+                        if side:
+                            assert (
+                                    ordStream.orders.side
+                                    == conftest.sideDict.get(side)["Val"]
+                            )
+                        if remaining:
+                            assert ordStream.orders.remaining == remaining, (
+                                    "Order remaining mismatch: %s"
+                                    % ordStream.orders.id
+                            )
+                        if reason:
+                            assert (
+                                    ordStream.orders.reason
+                                    == conftest.orderErrorDict.get(reason)["Val"]
+                            ), (
+                                    "Order Reason mismatch: %s" % ordStream.orders.id
+                            )
+                        if expiresAt:
+                            assert ordStream.orders.expires_at == expiresAt, (
+                                    "Order expiresAt mismatch: %s"
+                                    % ordStream.orders.id
+                            )
+                        if pegOrdRef:
+                            assert (
+                                    ordStream.orders.pegged_ordStream.orders.reference
+                                    == conftest.peggOrdRef.get(pegOrdRef)["Val"]
+                            )
+                        if pegOrdOff:
+                            assert (
+                                    ordStream.orders.pegged_ordStream.orders.offset == pegOrdOff
+                            )
+                        return ordStream.orders.id
+
+            order = Get_Order_ByRef(ordRef)
+            if order:
+                if "id" in order:
+                    if (
+                            size
+                            and price
+                            and tforce
+                            and status
+                            and side
+                            and ordtype
+                    ):
+                        Verify_Order(
+                            order,
+                            id=order["id"],
+                            marketId=market,
+                            partyId=trader,
+                            size=str(size),
+                            price=str(price),
+                            remaining=remaining,
+                            version=amendVer,
+                            tif=tforce,
+                            status=status,
+                            side=side,
+                            kind=ordtype,
                         )
+                        return order["id"]
+                    assert False, "Order {} not as expected".format(order)
+            else:
+                assert False, "Order ref.: {} not found by reference".format(
+                    ordRef
+                )
         else:
             for i in range(0, len(ebusOrdList)):
                 if ebusOrdList[i].order.reference == ordRef:

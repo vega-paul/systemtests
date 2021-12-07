@@ -10,8 +10,10 @@ from CoreTesting.modules.marketTrad.marketsTrading import *
 from CoreTesting.modules.apiMod.apiMod import *
 from definitions import ROOT_DIR
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+from google.protobuf.json_format import MessageToJson
 from CoreTesting.conftest import grpc_stub_trd_data, data_grpc_channel, grpc_stub_trd, fix_worker_id, fix_w3, \
     getEpochData, pause_until_new_epoch
+from CoreTesting.modules.smartContractsMod.stakingMod import get_node_details, get_normalised_score
 
 LOGGER = logging.getLogger(__name__)
 
@@ -24,7 +26,10 @@ async def test_lnl_check(get_api_parties,
                          get_parties_stake_linkings,
                          get_api_rewards,
                          get_api_accounts,
-                         getEpochData
+                         getEpochData,
+                         get_node_details,
+                         get_normalised_score,
+                         grpc_stub_trd_data
                          ):
     input_folder = Path(
         os.getenv('SYSTEM_TESTS_LNL_STATE', ROOT_DIR / 'LNL' / 'system_state')
@@ -39,11 +44,10 @@ async def test_lnl_check(get_api_parties,
     filename = input_folder / 'epoch.txt'
     reward_epoch_start = filename.read_text()
 
-    networkparams = GetNetworkParams()
-    networkparams = networkparams["networkParameters"]
-    validators_epoch_length = \
-        [x["value"] for x in networkparams if x["key"] == "validators.epoch.length"][0]
-
+    # networkparams = GetNetworkParams()
+    # networkparams = networkparams["networkParameters"]
+    # validators_epoch_length = \
+    #     [x["value"] for x in networkparams if x["key"] == "validators.epoch.length"][0]
 
     every_file_in_input_folder = (f for f in input_folder.glob('*') if f.is_file())
 
@@ -94,48 +98,104 @@ async def test_lnl_check(get_api_parties,
     filename = input_folder / 'parties.json'
     parties_json = json.loads(filename.read_bytes())
     new_parties_json = get_api_parties()
+
+
+
+
     (input_folder / "restored_parties.json").write_text(
         json.dumps(new_parties_json)
     )
+    # _parties = parties_json["parties"]
+    # temp = []
+    # for id in _parties:
+    #     if id == {'id':'network'}:
+    #         continue
+    #     temp.append(id)
+    # parties_json = {"parties": temp}
+
     if len(json.dumps(new_parties_json)) <= 2:
         LOGGER.info("File %s is empty cannot compare" % filename)
         mismatch = True
     if len(json.dumps(parties_json)) <= 2:
         LOGGER.info("File %s is empty cannot compare" % (input_folder + 'restored_parties.json'))
         mismatch = True
-    if ordered(new_parties_json) != ordered(parties_json):
-        LOGGER.info("Parties mismatch")
+
+    # validate parties saved before CP exist in current dataset
+    party_list = parties_json["parties"]
+    for party in party_list:
+        if party in new_parties_json["parties"]:
+            continue
+        LOGGER.info(f"Missing party {party} in new party list after CP restore")
         mismatch = True
-    else:
-        LOGGER.info("Parties match!")
 
     # delegations
     filename = input_folder / 'delegations.json'
     delegations_json = json.loads(filename.read_bytes())
     # filter latest epoch
     latest_epoch = sorted(delegations_json["delegations"], key=lambda k: k['epochSeq'], reverse=True)[0]["epochSeq"]
+
     delegations_json_sorted = [x for x in delegations_json["delegations"] if x["epochSeq"] == latest_epoch]
 
     new_delegations_json = get_api_delegations()
-    new_delegations_json_sorted = [x for x in new_delegations_json["delegations"] if x["epochSeq"] == latest_epoch]
+    new_delegations_json = new_delegations_json["delegations"]
     (input_folder / "restored_delegations.json").write_text(
-        json.dumps(new_delegations_json_sorted)
+        json.dumps(new_delegations_json)
     )
-
-    LOGGER.info("restored_delegations_json %s" % new_delegations_json_sorted)
+    LOGGER.info("restored_delegations_json %s" % new_delegations_json)
     LOGGER.info("delegations_json %s" % delegations_json_sorted)
 
-    if len(json.dumps(delegations_json_sorted)) <= 2:
-        LOGGER.info("File %s is empty cannot compare" % filename)
-        mismatch = True
-    if len(json.dumps(new_delegations_json_sorted)) <= 2:
-        LOGGER.info("File %s is empty cannot compare" % (input_folder + 'restored_delegations.json'))
-        mismatch = True
-    if ordered(new_delegations_json_sorted) != ordered(delegations_json_sorted):
-        LOGGER.info("Delegations mismatch")
-        mismatch = True
-    else:
-        LOGGER.info("Delegations match!")
+    created_delegations = delegations_json["delegations"]
+    for dele in created_delegations:
+        party = dele["party"]
+        nodeId = dele['nodeId']
+        amt = dele["amount"]
+
+        found_dele = False
+        for r_dele in new_delegations_json:
+            r_party = r_dele["party"]
+            r_nodeId = r_dele['nodeId']
+            r_amt = r_dele["amount"]
+            if party == r_party and nodeId == r_nodeId and amt == r_amt:
+                found_dele = True
+                break
+        if not found_dele:
+            LOGGER.info(f"Cant find delegation {dele}")
+            mismatch = True
+            break
+
+    # check rewards
+    assetPoolReq = trd.GlobalRewardPoolAccountsRequest()
+    assetPoolResp = grpc_stub_trd_data.GlobalRewardPoolAccounts(assetPoolReq)
+    assetPoolResp_json = json.loads(MessageToJson(assetPoolResp, including_default_value_fields=True))
+    reward_balance = assetPoolResp.accounts[0].balance
+
+    for delegation in delegations_json["delegations"]:
+        party = delegation["party"]
+        try:
+            LOGGER.debug(f"API request GetRewardDetails {party}")
+            reward_req = trd.GetRewardDetailsRequest(
+                party_id=party)
+            response = grpc_stub_trd_data.GetRewardDetails(reward_req).reward_details[0]
+        except grpc.RpcError as rpc_error:
+            if rpc_error.code() == grpc.StatusCode.UNKNOWN:
+                LOGGER.info(rpc_error.args[0].details)
+                time.sleep(1)
+                continue
+            else:
+                LOGGER.info(f"grpc error reading GetRewardDetails {party}")
+                sys.exit(1)
+        rd = json.loads(MessageToJson(response, including_default_value_fields=True))["details"]
+        #check reward for last epoch before restart and continued
+
+    totalStake, stakedTotal, stakedByOperator, stakedByDelegates = total_all_delegations(get_node_details)
+
+    minVal = 5
+    compLevel = 1.1
+    numVall = 2
+    parse_delegations = new_delegations_json["delegations"]
+    for d in parse_delegations:
+        node_id = d["nodeId"]
+        normalisedScore = get_normalised_score(get_node_details(), node_id, totalStake, minVal, numVall, compLevel)
 
     # network params
     filename = input_folder / 'networkparams.json'
@@ -163,10 +223,6 @@ async def test_lnl_check(get_api_parties,
     else:
         LOGGER.info("NO MISMATCHES BETWEEN API DATASETS AFTER CHECKPOINT LOAD  - WERE GOOD!")
     return
-
-
-
-
 
 
 def ordered(obj):
@@ -216,3 +272,22 @@ def json_compare(json1, json2, exclude=None, mismatch=False):
                 LOGGER.info(json1)
                 LOGGER.info(json2)
     return mismatch
+
+
+def total_all_delegations(get_node_details):
+    stakedTotal = {}
+    stakedByOperator = {}
+    stakedByDelegates = {}
+    total_party_delegation = {}
+    totalStake = 0
+    node_details = get_node_details()
+    LOGGER.info(f"Aggregate previous epoch delegations across all nodes...")
+    for n in node_details:
+        n_id = n["id"]
+        for d in n["delegations"]:
+            total_party_delegation.setdefault(n_id, {})[d["party"]] = d["amount"]
+        stakedTotal[n_id] = int(n["stakedTotal"])
+        stakedByOperator[n_id] = int(n["stakedByOperator"])
+        stakedByDelegates[n_id] = int(n["stakedByDelegates"])
+        totalStake += int(n["stakedTotal"])
+    return totalStake, stakedTotal, stakedByOperator, stakedByDelegates

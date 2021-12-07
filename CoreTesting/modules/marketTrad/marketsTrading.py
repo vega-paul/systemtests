@@ -1261,40 +1261,31 @@ def EBusGetMatchingEvents(grpc_stub_trd_data):
             if elapsed > wait:
                 break
             LOGGER.debug("%s secs elapsed" % (time.time() - start))
-            try:
-                for events in evtstrm:
+            mismatch = False
+            for event in evtstrm:
+                jevent = json.loads(event)
+                try:
+                    jevent_object = jevent[object]
                     mismatch = False
-                    for event in events.events:
-                        try:
-                            mtj = MessageToJson(getattr(event, object), including_default_value_fields=True)
-                            LOGGER.info("event.id %s %s" % (event.id, json.dumps(mtj)))
-                            jevent = json.loads(mtj)
-                            mismatch = False
-                            # LOGGER.info("Found event %s" % event)
-                            if values is not None:
-                                for k, v in values.items():
-                                    if debug:
-                                        LOGGER.info("%s %s %s" % (k, v, jevent[k]))
-                                    if str(jevent[k]) != str(v):
-                                        LOGGER.info("mismatch event %s with %s" % (str(jevent[k]), str(v)))
-                                        mismatch = True
-                                        break
-                        except AttributeError as err:
-                            continue
-
-                        if not mismatch:
-                            eventsList.append(event)
-                            found_event = True
-                            if values is not None:
-                                LOGGER.info(f"matched event {event}")
-                            break
-                    if found_event:
-                        break
-
-            except grpc.RpcError as e:
-                if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+                    # LOGGER.info("Found event %s" % event)
+                    if values is not None:
+                        for k, v in values.items():
+                            if debug:
+                                LOGGER.info("%s %s %s" % (k, v, jevent_object[k]))
+                            if str(jevent_object[k]) != str(v):
+                                LOGGER.info(f"mismatch event {str(jevent_object[k])} with {str(v)}")
+                                mismatch = True
+                                break
+                except AttributeError:
+                    LOGGER.info(f"Cant locate {object} in event")
+                if not mismatch:
+                    eventsList.append(event)
+                    found_event = True
+                    if values is not None:
+                        LOGGER.info(f"matched event {event}")
                     break
-
+            if found_event:
+                break
         return eventsList
     return _EBusGetMatchingEvents
 

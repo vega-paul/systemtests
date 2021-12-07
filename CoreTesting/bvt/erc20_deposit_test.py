@@ -41,11 +41,6 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
     r_user = await conftest.stringRand(10)
     wallet_public_key = wallet_create_auth(r_user, conftest.good_pass)
     context["walletsPubKeys"][r_user] = wallet_public_key
-    evtBusTypeList = [conftest.busEventTypeDict.get("Deposit")["Val"]]
-
-    ebus_evnts = conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, context, tmout=40
-    )
 
     # Mint token if needed and approve/deposit of ERC20 token to local vega wallet
 
@@ -55,6 +50,10 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
         wallet_public_key=wallet_public_key,
         test_eth_account=from_eth_account,
         main_eth_account=main_eth_account
+    )
+
+    ebus_evnts = conftest.events_bus_sub(
+        conftest.busEventTypeDict.get("Deposit")["Name"], context=context, tmout=12, pubkey=wallet_public_key
     )
 
     values = {
@@ -93,10 +92,7 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
     Withdrawal
     """
     ERC20_asset, ERC20_asset_id = fix_return_erc20_asset_id
-    evtBusTypeList = [conftest.busEventTypeDict.get("Withdrawal")["Val"]]
-    ebus_evnts = conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, context, tmout=20
-    )
+
     # snd withdrawSubmission for partyid/amount with ERC20Withdraw
     withdrawal_amt = 1
     client = ContractsClient(conftest.envs[conftest.env]["smart_contracts"])
@@ -113,23 +109,21 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
         'ext': ext_dict
     }
     LOGGER.info("Searching for events matching %s" % open_event)
+    ebus_evnts = conftest.events_bus_sub(
+        conftest.busEventTypeDict.get("Withdrawal")["Name"], context=context, tmout=12, pubkey=wallet_public_key
+    )
     Evts = EBusGetMatchingEvents(ebus_evnts,
                                  object='withdrawal',
                                  values=open_event)
 
     assert Evts != [],  "unable to match withdrawal STATUS_OPEN event"
 
-    evtBusTypeList = [conftest.busEventTypeDict.get("Withdrawal")["Val"]]
-    ebus_evnts = conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, context, tmout=10
-    )
-
     # call API grpc ERC20WithdrawalApproval returns asset_source, etc, signature
     with_try_count = 0
     while with_try_count < 20:
         with_try_count += 1
         try:
-            request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=Evts[0].withdrawal.id)
+            request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=json.loads(Evts[0])['withdrawal']['id'])
             response_ERC20_vega = grpc_stub_trd_data.ERC20WithdrawalApproval(request)
 
             # call ERC20 bridge withdraw_asset
@@ -154,6 +148,11 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
                 'amount': str(withdrawal_amt),
                 'ext': ext_dict
             }
+
+            ebus_evnts = conftest.events_bus_sub(
+                conftest.busEventTypeDict.get("Withdrawal")["Name"], context=context, tmout=10, pubkey=wallet_public_key
+            )
+
             Evts = EBusGetMatchingEvents(ebus_evnts,
                                          object='withdrawal',
                                          values=finalised_event)

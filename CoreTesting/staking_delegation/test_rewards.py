@@ -32,7 +32,8 @@ async def test_epoch_main_loop(fix_web3_instance,
                                get_api_asset_reward_pool,
                                set_stake_holder,
                                stakingBridgeBalance,
-                               GetNetworkParams):
+                               GetNetworkParams,
+                               get_normalised_score):
     web3_instances = {
         'token': fix_web3_instance('VEGA', 'Base_Faucet_Token_ABI'),
         'bridge': fix_web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
@@ -107,18 +108,7 @@ async def test_epoch_main_loop(fix_web3_instance,
     compLevel = 1.1
     numVall = 2
 
-    no_of_epochs = 10
-
-    # pause_until_new_epoch() # no need to wait for new epoch to be able to delegate
-
-    reward_balance = int(
-        grpc_stub_trd_data.GlobalRewardPoolAccounts(trd.GlobalRewardPoolAccountsRequest()).accounts[0].balance)
-
-    LOGGER.info(f"START Reward Pool {reward_balance}")
-
-    reward_balance = int(
-        grpc_stub_trd_data.GlobalRewardPoolAccounts(trd.GlobalRewardPoolAccountsRequest()).accounts[0].balance)
-    old_rb = reward_balance
+    no_of_epochs = 2
 
     for ep in range(no_of_epochs):
 
@@ -143,7 +133,7 @@ async def test_epoch_main_loop(fix_web3_instance,
         total_party_delegation = {}
         totalStake = 0
         node_details = get_node_details()
-        LOGGER.info(f"Total delegations on all nodes...")
+        LOGGER.info(f"Aggregate previous epoch delegations across all nodes...")
         for n in node_details:
             n_id = n["id"]
             for d in n["delegations"]:
@@ -152,16 +142,11 @@ async def test_epoch_main_loop(fix_web3_instance,
             stakedByOperator[n_id] = int(n["stakedByOperator"])
             stakedByDelegates[n_id] = int(n["stakedByDelegates"])
             totalStake += int(n["stakedTotal"])
-            # time.seep(1)
-        LOGGER.debug("Obtained all delegation data from nodes")
-        cur_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
-        LOGGER.debug(f"Delegation on node - cur_epoch now {cur_epoch}")
 
         if stakedTotal == {}:
             LOGGER.info("Node details have no delegations - pausing for next epoch")
             pause_until_new_epoch()
             continue
-
 
         normalisedScore = get_normalised_score(node_details, node_id, totalStake, minVal, numVall, compLevel)
 
@@ -194,26 +179,19 @@ async def test_epoch_main_loop(fix_web3_instance,
             LOGGER.info(f'Sum of all Node stakedByDelegates is zero {party_per}')
             continue
 
-
-
         prev_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
         pause_until_new_epoch()
         cur_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
-        LOGGER.info(f"Calculating rewards - cur_epoch now {cur_epoch}")
+        LOGGER.info(f"Calculating rewards for {prev_epoch} - cur_epoch {cur_epoch}")
 
         reward_balance = int(
             grpc_stub_trd_data.GlobalRewardPoolAccounts(trd.GlobalRewardPoolAccountsRequest()).accounts[0].balance)
-        old_rb = reward_balance
-        LOGGER.info(f"Reward Pool {reward_balance}")
         payout_reward = Decimal(reward_balance) * payoutFraction
-        LOGGER.info(f"Reward Pool Payout Fraction {payout_reward}")
+
+        LOGGER.info(f"Reward Pool {reward_balance} Payout Fraction {payout_reward}")
 
         # new epoch but calc rewards for previous
-
-
-
         total_rew = Decimal(0)
-
         total_parties_payment_for_epoch = Decimal(0)
 
         for party, epoch_percent in node_delegator_per.items():
@@ -277,23 +255,23 @@ async def test_epoch_main_loop(fix_web3_instance,
     return
 
 
-def get_normalised_score(node_details, node_id, totalStake, minVal, numVall, compLevel):
-    valScore = {}
-    totalValScore = 0
-    for n in node_details:
-        n_id = n["id"]
-        if int(n["stakedTotal"]) == 0:
-            valScore[n_id] = 0
-        else:
-            valScore[n_id] = min(int(n["stakedTotal"]) / totalStake, 1 / max(minVal, numVall / compLevel))
-        totalValScore += valScore[n_id]
-
-    if totalValScore != 0:
-        normalisedScore = valScore[node_id] / totalValScore
-    else:
-        normalisedScore = 1.0
-    LOGGER.info(f"normalisedScore is {normalisedScore}")
-    return normalisedScore
+# def get_normalised_score(node_details, node_id, totalStake, minVal, numVall, compLevel):
+#     valScore = {}
+#     totalValScore = 0
+#     for n in node_details:
+#         n_id = n["id"]
+#         if int(n["stakedTotal"]) == 0:
+#             valScore[n_id] = 0
+#         else:
+#             valScore[n_id] = min(int(n["stakedTotal"]) / totalStake, 1 / max(minVal, numVall / compLevel))
+#         totalValScore += valScore[n_id]
+#
+#     if totalValScore != 0:
+#         normalisedScore = valScore[node_id] / totalValScore
+#     else:
+#         normalisedScore = 1.0
+#     LOGGER.info(f"normalisedScore is {normalisedScore}")
+#     return normalisedScore
 
 
 def check_reward_Details(node_epoch, party, percent,
