@@ -137,6 +137,7 @@ pipeline {
                             systemTests systemTests: commitHash,
                                 testDirectory: env.TEST_DIRECTORY,
                                 testFunction: params.SYSTEM_TESTS_TEST_FUNCTION,
+                                testMark: params.SYSTEM_TESTS_TEST_MARK,
                                 vegaCore: params.VEGA_CORE_BRANCH,
                                 dataNode: params.DATA_NODE_BRANCH,
                                 vegawallet: params.VEGAWALLET_BRANCH,
