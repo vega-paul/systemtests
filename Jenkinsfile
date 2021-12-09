@@ -39,6 +39,7 @@ pipeline {
         string(name: 'NON_VALIDATOR_NODE_COUNT', defaultValue: '1', description: 'Number of non-validator nodes when running system-tests')
         string(name: 'SYSTEM_TESTS_TEST_FUNCTION', defaultValue: '', description: 'Run only a tests with a specified function name. This is actually a "pytest -k $TEST_FUNCTION_NAME" command-line argument, see more: https://docs.pytest.org/en/stable/usage.html')
         string(name: 'SYSTEM_TESTS_TEST_DIRECTORY', defaultValue: '', description: 'Run tests from files in this directory and all sub-directories')
+        string(name: 'SYSTEM_TESTS_TEST_MARK', defaultValue: '', description: 'Run tests only with the following pytest marks')
         booleanParam(name: 'SYSTEM_TESTS_DEBUG', defaultValue: false, description: 'Enable debug logs for system-tests execution')
     }
 

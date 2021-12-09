@@ -37,6 +37,7 @@ else
 	TEST_FUNCTION = ""
 	TEST_DIRECTORY ?= "CoreTesting/bvt"
 endif
+TEST_MARK ?= ""
 
 # Jenkins
 SYSTEM_TESTS_PORTBASE ?= 1000
@@ -76,6 +77,7 @@ check:
 	@echo "DATA_NODE_IMAGE_TAG=${DATA_NODE_IMAGE_TAG}"
 	@echo "TEST_FUNCTION=${TEST_FUNCTION}"
 	@echo "TEST_DIRECTORY=${TEST_DIRECTORY}"
+	@echo "TEST_MARK=${TEST_MARK}"
 	@echo "UID=${UID}"
 	@echo "GID=${GID}"
 	@echo "VEGA_LOG_LEVEL=${VEGA_LOG_LEVEL}"
@@ -282,7 +284,8 @@ run-tests:
 			pytest -v \
 				--junitxml /workspace/build/test-reports/system-test-results.xml \
 				-k "${TEST_FUNCTION}" \
-				${TEST_DIRECTORY}
+				${TEST_DIRECTORY} \
+				-m "${TEST_MARK}"
 	@echo "See the detailed results in: ${SYSTEM_TEST_DIR}/build/test-reports/system-test-results.xml"
 	@echo "Run tests: End"
 
