@@ -74,4 +74,4 @@ dmypy.json
 CoreTesting/modules/orderMod/.DS_Store
 
 LNL/system_state
-eventscanner/
+eventscanner/*
