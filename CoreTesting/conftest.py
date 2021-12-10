@@ -77,6 +77,7 @@ max_wait = 10
 max_prop_retry = 3
 max_vote_retry = 3
 max_ord_retry = 3
+max_mint_retry = 20
 good_pass = envs[env]["walletpass"]
 bad_pass = "Iambad1$"
 
@@ -108,8 +109,7 @@ def event_loop():
     loop.close()
 
 
-@pytest.mark.asyncio
-async def stringRand(size):
+def stringRand(size):
     return uuid.uuid4().hex.upper()[0:size]
 
 
@@ -163,7 +163,7 @@ async def setUp(NewAsset,
         context["spam_protection_proposal_min_tokens"] = spam_protection_proposal_min_tokens
 
         for tr in range(no_of_stakeholders):
-            stake_holder = await stringRand(10)
+            stake_holder = stringRand(10)
             pubKey = wallet_create_auth(stake_holder, good_pass)
             stake_holders.append(stake_holder)
             stake_holder_keys[stake_holder] = pubKey
@@ -256,7 +256,7 @@ async def setUp(NewAsset,
         traders = []
         tradersDict = {}
         for n in range(10):
-            trader = await stringRand(10)
+            trader = stringRand(10)
             traders.append(trader)
             pubKey = wallet_create_auth(trader, good_pass)
             tradersDict[trader] = pubKey
@@ -269,14 +269,12 @@ async def setUp(NewAsset,
         LOGGER.info('**Enacting Asset using VEGA staked wallets**')
         context["AssetID_Enacted"] = await NewAsset(context["stake_holders"][0], context["stake_holders"][1])
         assert context["AssetID_Enacted"]  is not None
-        LOGGER.info('Enacted Asset %s' % context["AssetID_Enacted"])
 
         LOGGER.info('Decline Asset using VEGA staked wallets')
         # time.sleep(5)
         context["AssetID_Declined"] = await NewAsset(context["stake_holders"][0], context["stake_holders"][1],
                                                      voteVal="N",
                                                      state="Declined")
-        assert context["AssetID_Declined"]  is not None
         LOGGER.info('Declined Asset %s' % context["AssetID_Declined"])
 
         LOGGER.info('Passed Asset using VEGA staked wallets')
@@ -284,7 +282,6 @@ async def setUp(NewAsset,
         context["AssetID_Passed"] = await NewAsset(context["stake_holders"][0], context["stake_holders"][1],
                                                    enactTimeOffset=35000, voteVal="Y", state="Passed")
         assert context["AssetID_Passed"]  is not None
-        LOGGER.info('Passed Asset %s' % context["AssetID_Passed"])
 
         LOGGER.info('Open Asset using VEGA staked wallets')
         # time.sleep(5)
@@ -292,7 +289,6 @@ async def setUp(NewAsset,
                                                  closeTimeOffset=35000, enactTimeOffset=36000, voteVal="Y",
                                                  state="Open")
         assert context["AssetID_Open"]  is not None
-        LOGGER.info('Open Asset %s' % context["AssetID_Open"])
 
         request.config.cache.set("asset_data", {"enacted": context["AssetID_Enacted"],
                                                 "declined": context["AssetID_Declined"],
@@ -1388,45 +1384,96 @@ def events_bus_sub(
         evts,
         marketId=None,
         trader=None,
-        tmout=10,
+        tmout=time.time(),
         pubkey=None,
         ref=None,
         prop=None,
+        state=None,
         context=None
 ):
-
+    LOGGER.info(f"Event scanning marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state}")
+    if ref is not None and state is None:
+        LOGGER.info(f"error - ref {ref} supplied but state is None and must be supplied")
     # collect events from txt and filter if provided
     events_selected = []
     eventscanner_path = f"{ROOT_DIR}/eventscanner/"
-    end_time = time.time() + tmout
+
     evts = [evts] if isinstance(evts, str) else evts
     for event_type in evts:
         if type(event_type) is str:
-            while time.time() < end_time:
+            while time.time() < tmout:
                 try:
                     with open(eventscanner_path + event_type + '.txt') as e:
+                        lets_return = False
                         for row in e:
-                            # event_row = json.loads(row, object_hook=lambda d: SimpleNamespace(**d))
+                            LOGGER.debug(f"{row}")
+                            # if row not already added to list
                             if row not in events_selected:
                                 add_row = False
-                                if ref is not None and ref in row:
+
+                                # votes - collect single matching proposal vote event
+                                if "VOTE" in event_type and prop in row:
+                                    # LOGGER.info(row)
                                     add_row = True
-                                if not add_row and prop is not None and prop in row:
-                                    add_row = True
-                                if not add_row and pubkey is not None and pubkey in row:
-                                    add_row = True
-                                if not add_row and trader is not None and trader in row:
-                                    add_row = True
-                                if not add_row and marketId is not None and marketId in row:
-                                    add_row = True
-                                if not add_row and prop is None and pubkey is None and trader is None and marketId is None:
-                                    add_row = True
+                                    lets_return = True
+
+                                else:
+
+                                    if "PROPOSAL" in event_type:
+                                        # LOGGER.info(f"Found proposal row {row}")
+                                        # proposals with known ID, ref and known State reqd - single record event
+                                        if state is not None and state in row and ref in row:
+                                            add_row = True
+                                            lets_return = True
+                                        else:
+                                            # proposals with unknown state and known proposal ID - collect all events
+                                            if prop is not None and prop in row:
+                                                add_row = True
+                                            # proposals with unknown state and unknown proposal ID but known reference - collect single event
+                                            if prop is None and (ref is not None and ref in row):
+                                                add_row = True
+                                                lets_return = True
+                                    else:
+                                        # return specific order events if ref supplied
+                                        if "ORDER" in event_type:
+                                            if ref is not None and ref in row:
+                                                add_row = True
+                                            if marketId is not None and marketId in row:
+                                                add_row = True
+                                        else:
+                                            if "TRADE" in event_type:
+                                                if marketId is not None and marketId in row:
+                                                    add_row = True
+                                    # if ref is not None and ref in row:
+                                    #     add_row = True
+                                    # if state is not None and state in row:
+                                    #     add_row = True
+                                    #     end_time = 0
+                                    #     break
+                                    # if not add_row and prop is not None and prop in row:
+                                    #     add_row = True
+                                    # if not add_row and pubkey is not None and pubkey in row:
+                                    #     add_row = True
+                                    # if not add_row and trader is not None and trader in row:
+                                    #     add_row = True
+                                    # if not add_row and marketId is not None and marketId in row:
+                                    #     add_row = True
+
+                                    # no filter add all rows
+                                    # No filters provided? collect event row
+                                    if not add_row and prop is None and pubkey is None and trader is None and marketId is None and ref is None and state is None:
+                                        add_row = True
+
                                 if add_row:
                                     events_selected.append(row)
-
+                                    if lets_return:
+                                        LOGGER.info("Short circuit event scanner")
+                                        tmout = 0
+                                        break
                 except Exception as err:
                     LOGGER.info(f"{err} reading {event_type} event file")
                     sys.exit(1)
+            LOGGER.info(f"event scan is over...events collected {len(events_selected)}")
     if len(events_selected) == 0:
         LOGGER.info(f"No event data found for event types {evts}")
     stream = events_selected

@@ -88,7 +88,7 @@ async def test_lnl_create(
     users_to_create = 10
     walletsPubKeys = {}
     for u in range(users_to_create):
-        r_user = await conftest.stringRand(10)
+        r_user = conftest.stringRand(10)
         pubKey = wallet_create_auth(r_user, conftest.good_pass)
         walletsPubKeys[r_user] = pubKey
         LOGGER.info("Setup User %s pubkey %s" % (r_user, pubKey))

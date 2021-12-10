@@ -19,16 +19,18 @@ LOGGER = logging.getLogger(__name__)
 def faucet_mint(key: str, asset: str, amount: str) -> requests.Response:
     faucet_url = conftest.envs[conftest.env]["faucetserver"]
     req = {"amount": str(amount), "asset": asset, "party": key}
-    response = requests.post(f"{faucet_url}/api/v1/mint", json=req)
-    if response.status_code != 200:
-        LOGGER.info(
-            "Mint u=%s r=%s s=%s rt=%s",
-            faucet_url,
-            req,
-            response.status_code,
-            response.text,
-        )
-    return response
+    LOGGER.info(f"Minting asset request {req}")
+    retries = 0
+    while retries < conftest.max_mint_retry:
+        response = requests.post(f"{faucet_url}/api/v1/mint", json=req)
+        if response.status_code != 200:
+            LOGGER.info(f"Minting unsuccessful {faucet_url} {req} {response.status_code} {response.text}")
+            retries += 1
+            time.sleep(3)
+        else:
+            return response
+
+
 
 
 @pytest.fixture(scope="module")
@@ -89,10 +91,7 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth, context)
                 start_minting = time.time()
                 while time.time() - start_minting < conftest.max_wait:
                     response = faucet_mint(pkey, assetId, amount)
-                    LOGGER.info(
-                        "Minting response.status_code %s"
-                        % response.status_code
-                    )
+                    LOGGER.info(f"Minting response {response.status_code} {response.content}")
                     if response.status_code == 200:
                         break
                     else:
@@ -114,9 +113,12 @@ def DepositAsset(grpc_stub_trd, GetPartyAccountBal, wallet_create_auth, context)
             while time.time() - start < conftest.max_wait:
                 LOGGER.info("Minting party=%s" % pubKey)
                 response = faucet_mint(pubKey, assetId, str(amount))
-                LOGGER.info(
-                    "Minting response.status_code %s" % response.status_code
-                )
+                try:
+                    LOGGER.info(
+                        "Minting response.status_code %s" % response.status_code
+                    )
+                except Exception:
+                    return False
 
                 if invalidDeposit:
                     return str(response.text).rstrip("\n")

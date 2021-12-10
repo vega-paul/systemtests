@@ -718,8 +718,18 @@ def OrderStreamCheck(context):
 def Get_Order_ByRef(grpc_stub_trd_data):
     def _Get_Order_ByRef(ref_id):
         request = trd.OrderByReferenceRequest(reference=str(ref_id))
-        jsons = to_json(orders_by_ref(grpc_stub_trd_data, request))
-        return jsons.get("order")
+        retries = 0
+        while retries < 10:
+            try:
+                jsons = to_json(grpc_stub_trd_data.OrderByReference(request))
+                return jsons.get("order")
+            except grpc.RpcError as e:
+                LOGGER.info(f"grpc_stub_trd_data.OrderByReference grpc failure - retry {retries}")
+        # jsons = to_json(orders_by_ref(grpc_stub_trd_data, request))
+            retries += 1
+            time.sleep(1)
+        LOGGER.info(f"grpc_stub_trd_data.OrderByReference fails to return response")
+        return
 
     return _Get_Order_ByRef
 

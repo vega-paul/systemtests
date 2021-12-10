@@ -6,7 +6,8 @@ from CoreTesting import conftest
 
 traders = []
 for n in range(2):
-    traders.append(conftest.stringRand(10))
+    ref = conftest.stringRand(10)
+    traders.append(ref)
 
 
 @pytest.fixture(scope="module", autouse=True)

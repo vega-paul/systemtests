@@ -38,7 +38,7 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
     to_eth_account = fix_w3.eth.get_accounts()[2]
 
     # create vega pubkey to deposit to
-    r_user = await conftest.stringRand(10)
+    r_user = conftest.stringRand(10)
     wallet_public_key = wallet_create_auth(r_user, conftest.good_pass)
     context["walletsPubKeys"][r_user] = wallet_public_key
 

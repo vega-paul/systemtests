@@ -28,7 +28,8 @@ _executor = ThreadPoolExecutor(200)
 
 traders = []
 for n in range(3):
-    traders.append(conftest.stringRand(10))
+    ref = conftest.stringRand(10)
+    traders.append(ref)
 
 
 @pytest.fixture(scope="module", autouse=True)
