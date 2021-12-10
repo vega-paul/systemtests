@@ -1392,8 +1392,7 @@ def events_bus_sub(
         context=None
 ):
     LOGGER.info(f"Event scanning marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state}")
-    if ref is not None and state is None:
-        LOGGER.info(f"error - ref {ref} supplied but state is None and must be supplied")
+
     # collect events from txt and filter if provided
     events_selected = []
     eventscanner_path = f"{ROOT_DIR}/eventscanner/"
@@ -1438,12 +1437,24 @@ def events_bus_sub(
                                         if "ORDER" in event_type:
                                             if ref is not None and ref in row:
                                                 add_row = True
+                                                # if state is not None and statusDict.get(state)["Name"] in row:
+                                                #     add_row = True
+                                                #     lets_return = True
+                                                # else:
+                                                #     if state is not None and statusDict.get(state)["Name"] not in row:
+                                                #         continue
+                                                #     if state is None:
+                                                #         add_row = True
                                             if marketId is not None and marketId in row:
                                                 add_row = True
                                         else:
                                             if "TRADE" in event_type:
                                                 if marketId is not None and marketId in row:
                                                     add_row = True
+                                            else:
+                                                if any(substring in event_type for substring in ["DEPOSIT", "WITHDRAWAL"]):
+                                                    if pubkey is not None and pubkey in row:
+                                                        add_row = True
                                     # if ref is not None and ref in row:
                                     #     add_row = True
                                     # if state is not None and state in row:

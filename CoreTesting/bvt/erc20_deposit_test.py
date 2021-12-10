@@ -52,8 +52,9 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
         main_eth_account=main_eth_account
     )
 
+    now = time.time()
     ebus_evnts = conftest.events_bus_sub(
-        conftest.busEventTypeDict.get("Deposit")["Name"], context=context, tmout=12, pubkey=wallet_public_key
+        conftest.busEventTypeDict.get("Deposit")["Name"], context=context, tmout=now+10, pubkey=wallet_public_key
     )
 
     values = {
@@ -109,8 +110,9 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
         'ext': ext_dict
     }
     LOGGER.info("Searching for events matching %s" % open_event)
+    now = time.time()
     ebus_evnts = conftest.events_bus_sub(
-        conftest.busEventTypeDict.get("Withdrawal")["Name"], context=context, tmout=12, pubkey=wallet_public_key
+        conftest.busEventTypeDict.get("Withdrawal")["Name"], context=context, tmout=now+10, pubkey=wallet_public_key
     )
     Evts = EBusGetMatchingEvents(ebus_evnts,
                                  object='withdrawal',
@@ -148,9 +150,9 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
                 'amount': str(withdrawal_amt),
                 'ext': ext_dict
             }
-
+            now = time.time()
             ebus_evnts = conftest.events_bus_sub(
-                conftest.busEventTypeDict.get("Withdrawal")["Name"], context=context, tmout=10, pubkey=wallet_public_key
+                conftest.busEventTypeDict.get("Withdrawal")["Name"], context=context, tmout=now+10, pubkey=wallet_public_key
             )
 
             Evts = EBusGetMatchingEvents(ebus_evnts,

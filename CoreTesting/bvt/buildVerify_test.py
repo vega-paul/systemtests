@@ -1144,9 +1144,9 @@ async def test_GetOrderByMarketAndId(
     Retrieve order using OrderByMarketID
     and check fields and values.
     """
-    orders_sub_req = trd.OrdersSubscribeRequest(market_id=context["MarketID_Enacted"],
-                                                party_id=context["walletsPubKeys"][context["traders"][order_param[3]]])
-    ord_subs = grpc_stub_trd_data.OrdersSubscribe(orders_sub_req, timeout=30)
+    # orders_sub_req = trd.OrdersSubscribeRequest(market_id=context["MarketID_Enacted"],
+    #                                             party_id=context["walletsPubKeys"][context["traders"][order_param[3]]])
+
 
     LOGGER.info("Step1. Submit a Limit Order")
     ord_ref = Limit_Order_Submit(
@@ -1163,10 +1163,10 @@ async def test_GetOrderByMarketAndId(
         trader=context["traders"][order_param[3]],
         size=order_param[0],
         price=order_param[1],
+        side=order_param[2],
         ordRef=ord_ref,
         tforce=order_param[4],
-        ordtype="Limit",
-        ords_sub=ord_subs
+        ordtype="Limit"
     )
     LOGGER.info("Step3. Fetch Order by Market and ID Request")
     request = trd.OrderByMarketAndIDRequest(
@@ -1450,6 +1450,7 @@ async def test_CancelGTCOrder(
         ordRef=ord_ref_1,
         tforce="GTC",
         ordtype="Limit",
+        first=False
     )
 
 
@@ -1616,6 +1617,7 @@ async def test_AmendSizeIncreaseGTCOrder(
                 tforce="GTC",
                 ordtype="Limit",
                 amendVer="2",
+                first=False
             )
             is not None
     )
