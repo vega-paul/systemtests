@@ -497,7 +497,12 @@ def CheckOrderOnStream(
             # if ordRef is None:
             now = time.time()
             ebus_evnts = conftest.events_bus_sub(
-                conftest.busEventTypeDict.get("Order")["Name"], context=context, tmout=now + 5, ref=ordRef, state=status
+                conftest.busEventTypeDict.get("Order")["Name"],
+                context=context,
+                tmout=now + 20,
+                ref=ordRef,
+                state=status,
+                OnlyFirstOrder=first
             )
             for ordStream_str in ebus_evnts:
                 ordStream = json.loads(ordStream_str, object_hook=lambda d: SimpleNamespace(**d))

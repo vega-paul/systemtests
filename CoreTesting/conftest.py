@@ -1389,16 +1389,16 @@ def events_bus_sub(
         ref=None,
         prop=None,
         state=None,
-        context=None
+        context=None,
+        OnlyFirstOrder=None
 ):
-    LOGGER.info(f"Event scanning marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state}")
-
     # collect events from txt and filter if provided
     events_selected = []
     eventscanner_path = f"{ROOT_DIR}/eventscanner/"
-
     evts = [evts] if isinstance(evts, str) else evts
     for event_type in evts:
+        LOGGER.info(
+            f"Event scanning {evts} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder}")
         if type(event_type) is str:
             while time.time() < tmout:
                 try:
@@ -1437,8 +1437,10 @@ def events_bus_sub(
                                         if "ORDER" in event_type:
                                             if ref is not None and ref in row:
                                                 add_row = True
+                                                if OnlyFirstOrder:
+                                                    lets_return = True
+
                                                 # if state is not None and statusDict.get(state)["Name"] in row:
-                                                #     add_row = True
                                                 #     lets_return = True
                                                 # else:
                                                 #     if state is not None and statusDict.get(state)["Name"] not in row:
@@ -1478,13 +1480,13 @@ def events_bus_sub(
                                 if add_row:
                                     events_selected.append(row)
                                     if lets_return:
-                                        LOGGER.info("Short circuit event scanner")
+                                        LOGGER.info(f"Found event - short circuit event scanner")
                                         tmout = 0
                                         break
                 except Exception as err:
                     LOGGER.info(f"{err} reading {event_type} event file")
                     sys.exit(1)
-            LOGGER.info(f"event scan is over...events collected {len(events_selected)}")
+            LOGGER.info(f"Event scan is over...events collected {len(events_selected)}")
     if len(events_selected) == 0:
         LOGGER.info(f"No event data found for event types {evts}")
     stream = events_selected
