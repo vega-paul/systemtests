@@ -53,7 +53,7 @@ def Generic_Market_Order(grpc_stub_trd, wallet_sign_submit_txn_v2, context):
 
 
 @pytest.fixture(scope="module")
-def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_txn_v2, CheckOrderOnStream, context):
+def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_txn_v2, context):
     def _Limit_Order_Submit(
             market, size, side, price, trader, tforce, expireInSecs=None, dont_confirm_order=None
     ):
@@ -487,8 +487,7 @@ def CheckOrderOnStream(
             pegOrdRef=None,
             pegOrdOff=None,
             ebusOrdList=None,
-            first=True,
-            ords_sub=None
+            first=True
     ):
         if not ordRef:
             assert False, "Order ref must be supplied"
@@ -504,6 +503,8 @@ def CheckOrderOnStream(
                 state=status,
                 OnlyFirstOrder=first
             )
+            if len(ebus_evnts) == 0:
+                return False
             for ordStream_str in ebus_evnts:
                 ordStream = json.loads(ordStream_str, object_hook=lambda d: SimpleNamespace(**d))
 

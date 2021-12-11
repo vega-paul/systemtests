@@ -1412,14 +1412,12 @@ def events_bus_sub(
 
                                 # votes - collect single matching proposal vote event
                                 if "VOTE" in event_type and prop in row:
-                                    # LOGGER.info(row)
                                     add_row = True
                                     lets_return = True
 
                                 else:
 
                                     if "PROPOSAL" in event_type:
-                                        # LOGGER.info(f"Found proposal row {row}")
                                         # proposals with known ID, ref and known State reqd - single record event
                                         if state is not None and state in row and ref in row:
                                             add_row = True
@@ -1437,7 +1435,7 @@ def events_bus_sub(
                                         if "ORDER" in event_type:
                                             if ref is not None and ref in row:
                                                 add_row = True
-                                                if OnlyFirstOrder:
+                                                if OnlyFirstOrder is True:
                                                     lets_return = True
 
                                                 # if state is not None and statusDict.get(state)["Name"] in row:
@@ -1457,22 +1455,7 @@ def events_bus_sub(
                                                 if any(substring in event_type for substring in ["DEPOSIT", "WITHDRAWAL"]):
                                                     if pubkey is not None and pubkey in row:
                                                         add_row = True
-                                    # if ref is not None and ref in row:
-                                    #     add_row = True
-                                    # if state is not None and state in row:
-                                    #     add_row = True
-                                    #     end_time = 0
-                                    #     break
-                                    # if not add_row and prop is not None and prop in row:
-                                    #     add_row = True
-                                    # if not add_row and pubkey is not None and pubkey in row:
-                                    #     add_row = True
-                                    # if not add_row and trader is not None and trader in row:
-                                    #     add_row = True
-                                    # if not add_row and marketId is not None and marketId in row:
-                                    #     add_row = True
 
-                                    # no filter add all rows
                                     # No filters provided? collect event row
                                     if not add_row and prop is None and pubkey is None and trader is None and marketId is None and ref is None and state is None:
                                         add_row = True
