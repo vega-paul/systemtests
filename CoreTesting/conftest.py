@@ -356,7 +356,14 @@ async def setUp(NewAsset,
         context["traders"] = list(tr_cache["traders_keys"].keys())
         context["tradersDict"] = list(tr_cache["tradersDict"].keys())
 
-        context["AssetID_Enacted"] = request.config.cache.get("asset_data", None)["enacted"]
+        try:
+            context["AssetID_Enacted"] = request.config.cache.get("asset_data", None)["enacted"]
+            req = trd.AssetByIDRequest(id=context["AssetID_Enacted"])
+            resp = grpc_stub_trd_data.AssetByID(req)
+        except grpc.RpcError as err:
+            raise Exception(f"Cached Asset Data missing in network {err.args[0].details}- may need to clear cache?")
+
+
         # context["AssetID_Passed"] = request.config.cache.get("asset_data", None)["passed"]
         # context["AssetID_Declined"] = request.config.cache.get("asset_data", None)["declined"]
         # context["AssetID_Open"] = request.config.cache.get("asset_data", None)["open"]
