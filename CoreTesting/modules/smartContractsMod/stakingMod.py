@@ -18,7 +18,7 @@ from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 import vegaapiclient.generated.vega.events.v1 as events
 from web3 import Web3, exceptions
-
+from types import SimpleNamespace
 
 LOGGER = logging.getLogger(__name__)
 
@@ -643,7 +643,8 @@ def get_node_details(grpc_stub_trd_data):
             raise e
         assert response is not None
         if node is not None:
-            node_details = json.loads(MessageToJson(response, including_default_value_fields=True))['nodes'][node]
+            node_dict_list = json.loads(MessageToJson(response, including_default_value_fields=True))['nodes']
+            node_details = next(item for item in node_dict_list if item["id"] == node)
         else:
             node_details = json.loads(MessageToJson(response, including_default_value_fields=True))['nodes']
 
@@ -807,10 +808,10 @@ def set_stake_holder(wallet_create_auth,
         LOGGER.info("Waiting for linkings STATUS_ACCEPTED")
         req = trd.PartyStakeRequest(party=pub_wallet)
         while True:
-            response = grpc_stub_trd_data.PartyStake(req)
-            LOGGER.info("stake linkings %s" % response.stake_linkings)
-            if int(response.current_stake_available) > 0 and len(response.stake_linkings) >= 1 and \
-                    response.stake_linkings[0].status == events.events.StakeLinking.STATUS_ACCEPTED:
+            stake_object = grpc_stub_trd_data.PartyStake(req)
+            LOGGER.info(f"stake linkings {stake_object.stake_linkings}")
+            if int(stake_object.current_stake_available) > 0 and len(stake_object.stake_linkings) >= 1 and \
+                    stake_object.stake_linkings[0].status == events.events.StakeLinking.STATUS_ACCEPTED:
                 break
             time.sleep(1)
             c += 1
@@ -818,7 +819,7 @@ def set_stake_holder(wallet_create_auth,
                 sys.exit('Unable to confirm party stake for %s' % pub_wallet)
 
         if top_up_token is None:
-            return stake_holder, test_eth_account, no_tokens
+            return stake_holder, test_eth_account, no_tokens, stake_object.stake_linkings[0].tx_hash
         else:
             return no_tokens
 

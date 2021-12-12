@@ -125,19 +125,22 @@ async def test_lnl_create(
         pubKey = context["walletsPubKeys"][trader]
         amount = r[2]
         LOGGER.info("Finding stake confirmation events for %s" % pubKey)
-        finalised_event = {
-            'status': 'STATUS_PENDING',
+        state = 'STATUS_ACCEPTED'
+        accepted_event = {
+            'status': state,
             'party': pubKey,
             'amount': str(amount),
             'type': 'TYPE_LINK'
         }
+        tx_hash = r[3]
+        now = time.time()
         staking_events = conftest.events_bus_sub(
-            evtBusTypeList, context=context, tmout=2, pubkey=pubKey
+            evtBusTypeList, context=context, tmout=now+10, pubkey=pubKey, extra=tx_hash, state=state
         )
 
         Evts = EBusGetMatchingEvents(staking_events,
                                      object='stakeLinking',
-                                     values=finalised_event)
+                                     values=accepted_event)
         assert Evts != [], "Cant find finalised event for staking %s %s" % (pubKey, amount)
 
     LOGGER.info("Setup stakeholders - end %s secs" % (get_time() - start))
@@ -196,6 +199,9 @@ async def test_lnl_create(
                                                  valChange=np["valChange"]))
         for np in network_params_proposals]
     responses = loop.run_until_complete(asyncio.gather(*co_routines))
+    for prop_id in responses:
+        assert prop_id is not None and not '', f"No proposal ID found"
+
     LOGGER.info("Adjust parameters - end %s secs" % (get_time() - start))
     LOGGER.info("\n" * 3)
     # #
@@ -265,14 +271,13 @@ async def test_lnl_create(
                            {"proposer": 3, "tokens": 10}]
 
     ERC20_asset, ERC20_asset_id = fix_return_erc20_asset_id
-
+    time.sleep(10)
     for wth in withdrawal_profiles:
         withdrawal_amt = random_token_amount(token_instance, wth['tokens'])
         # ERC20_address = client.getAddresses(ERC20_asset)
 
         # sign withdraw submission
         await WithdrawAsset(trader=proposers[wth["proposer"]],
-
                             assetId=ERC20_asset_id,
                             amount=withdrawal_amt,
                             erc20_address=proposers_eth[wth["proposer"]])
@@ -281,22 +286,26 @@ async def test_lnl_create(
         ext_dict = {'erc20':
                         {'receiverAddress': proposers_eth[wth["proposer"]]}}
         pubkey = context["walletsPubKeys"][proposers[wth["proposer"]]]
-        open_event = {
-            'status': 'STATUS_OPEN',  # STATUS_OPEN
+        state = 'STATUS_FINALIZED'
+        final_event = {
+            'status': state,  # STATUS_OPEN
             'partyId': pubkey,
             'asset': ERC20_asset_id,
             'amount': str(withdrawal_amt),
             'ext': ext_dict
         }
-        LOGGER.info(f"Search event stream for {open_event}")
-
+        now = time.time()
         events = conftest.events_bus_sub(
-            conftest.busEventTypeDict.get("Withdrawal")["Name"], context=context, tmout=10, pubkey=pubkey
+            conftest.busEventTypeDict.get("Withdrawal")["Name"],
+            context=context,
+            tmout=now+10,
+            pubkey=pubkey,
+            state=state
         )
 
         Evts = EBusGetMatchingEvents(events,
                                      object='withdrawal',
-                                     values=open_event, debug=True)
+                                     values=final_event, debug=False)
 
         assert len(Evts) == 1, "unable to match withdrawal STATUS_OPEN event"
 

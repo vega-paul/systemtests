@@ -88,6 +88,8 @@ def NewMarket(
             assert False, "LP must be submitted with proposal"
 
         now = time.time()
+        vote_closure_time = now + closeTimeOffset
+        enactment_time = now + enactTimeOffset
         ref = conftest.stringRand(15)
         if maturity is None:
             fmt = "%Y-%m-%dT%H:%M:%SZ"
@@ -130,9 +132,6 @@ def NewMarket(
 
             )
 
-            vote_closure_time = now + closeTimeOffset
-            enactment_time = now + enactTimeOffset
-
             ebus = conftest.events_bus_sub(conftest.busEventTypeDict.get("Proposal")["Name"],
                                            context=context,
                                            ref=ref,
@@ -162,7 +161,11 @@ def NewMarket(
         # Required state is now Enacted / Passed
 
         found_vote = await SubmitVoteForProposal(
-            trader=voter, propID=prop_id, voteYN=voteVal, context=context, vote_closure_time=vote_closure_time
+            trader=voter,
+            propID=prop_id,
+            voteYN=voteVal,
+            context=context,
+            vote_closure_time=vote_closure_time
         )
         assert found_vote
 
@@ -299,14 +302,17 @@ def UpdateNetworkParam(
             valChange=None,
     ):
 
+        now = time.time()
+        vote_closure_time = now + closeTimeOffset
+        enactment_time = now + enactTimeOffset
+        ref = conftest.stringRand(15)
         param_retry = 0
         prop_id = None
+
         while param_retry < conftest.max_prop_retry:
 
-            ref = conftest.stringRand(15)
             LOGGER.info(f"{proposer} submits Network Param Proposal to reach {state} - retry {param_retry}")
 
-            LOGGER.info(f"{closeTimeOffset} {enactTimeOffset} {valTimeOffset}")
             await UpdateNetworkParam_Chain_Submission(
                 trader=proposer,
                 ref=ref,
@@ -317,38 +323,48 @@ def UpdateNetworkParam(
                 val=valChange,
             )
 
-            events = conftest.events_bus_sub(conftest.busEventTypeDict.get("Proposal")["Name"], ref=ref)
-
-            if state == "Rejected":
-                prop_id = await GetNewMarketIdFromPropStream(
-                    stream=events, ref=ref, state="Rejected"
-                )
-                return prop_id
-            prop_id = await GetNewMarketIdFromPropStream(stream=events, ref=ref, state="Open")
-            if not prop_id:
-                LOGGER.info(f"Cant locate proposal {prop_id} on stream")
+            ebus = conftest.events_bus_sub(conftest.busEventTypeDict.get("Proposal")["Name"],
+                                           context=context,
+                                           tmout=vote_closure_time,
+                                           ref=ref,
+                                           state='STATE_OPEN')
+            if len(ebus) == 0:
                 param_retry += 1
             else:
+                prop_id = json.loads(ebus[0])['proposal'].get('id')
+                LOGGER.info(f"Proposal Id = {prop_id}")
                 break
 
         if not prop_id:
             LOGGER.info("Failed to locate proposal after retries")
             sys.exit(1)
 
-        if state == "Open":
+        if state == "Rejected" or state == "Open":
             return prop_id
 
-        assert await SubmitVoteForProposal(
-            trader=voter, propID=prop_id, voteYN=voteVal, context=context
+        if voter is None:
+            return prop_id
+
+        found_vote = await SubmitVoteForProposal(
+            trader=voter,
+            propID=prop_id,
+            voteYN=voteVal,
+            context=context,
+            vote_closure_time=vote_closure_time
         )
 
+        assert found_vote
+
         # wait extended as delay between passed and enacted
-        events = conftest.events_bus_sub(conftest.busEventTypeDict.get("Proposal")["Name"], tmout=12, ref=ref)
-
-        found_final_state = await GetNewMarketIdFromPropStream(stream=events, state=state) is not None,
-        assert found_final_state, f"Proposal not at final state {state}"
-
-        LOGGER.info(f"Proposal {prop_id} now at final state {state}")
+        ebus = conftest.events_bus_sub(conftest.busEventTypeDict.get("Proposal")["Name"],
+                                       context=context,
+                                       tmout=enactment_time+10,
+                                       ref=ref,
+                                       state=conftest.proposalStateDict[state].get("Name"))
+        assert ebus != [], f"Unable to continue with proposal without event"
+        end_state_prop_id = json.loads(ebus[0])['proposal'].get('id')
+        assert end_state_prop_id is not None
+        LOGGER.info(f"Proposal Id = {end_state_prop_id}")
         return prop_id
 
     return _UpdateNetworkParam

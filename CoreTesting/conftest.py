@@ -1384,13 +1384,14 @@ def events_bus_sub(
         evts,
         marketId=None,
         trader=None,
-        tmout=time.time(),
+        tmout=time.time()+10,
         pubkey=None,
         ref=None,
         prop=None,
         state=None,
         context=None,
-        OnlyFirstOrder=None
+        OnlyFirstOrder=None,
+        extra=None
 ):
     # collect events from txt and filter if provided
     events_selected = []
@@ -1398,7 +1399,7 @@ def events_bus_sub(
     evts = [evts] if isinstance(evts, str) else evts
     for event_type in evts:
         LOGGER.info(
-            f"Event scanning {evts} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder}")
+            f"Event scanning {event_type} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder}")
         if type(event_type) is str:
             while time.time() < tmout:
                 try:
@@ -1454,7 +1455,21 @@ def events_bus_sub(
                                             else:
                                                 if any(substring in event_type for substring in ["DEPOSIT", "WITHDRAWAL"]):
                                                     if pubkey is not None and pubkey in row:
-                                                        add_row = True
+                                                        if state is not None:
+                                                            if state in row:
+                                                                add_row = True
+                                                                lets_return = True
+                                                        else:
+                                                            add_row = True
+                                                else:
+                                                    if "STAKE" in event_type:
+                                                        if extra is not None and extra in row:
+                                                            if state is not None and state in row:
+                                                                add_row = True
+                                                                lets_return = True
+                                                        else:
+                                                            if pubkey is not None and pubkey in row:
+                                                                add_row = True
 
                                     # No filters provided? collect event row
                                     if not add_row and prop is None and pubkey is None and trader is None and marketId is None and ref is None and state is None:

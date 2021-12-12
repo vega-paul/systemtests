@@ -42,7 +42,7 @@ async def test_lnl_check(get_api_parties,
     mismatch = False
 
     filename = input_folder / 'epoch.txt'
-    reward_epoch_start = filename.read_text()
+    reward_epoch_start = int(filename.read_text())
 
     # networkparams = GetNetworkParams()
     # networkparams = networkparams["networkParameters"]
@@ -55,7 +55,7 @@ async def test_lnl_check(get_api_parties,
         if input_file.name.startswith('epoch.txt'):
             continue
         if input_file.stat().st_size > 2:
-
+            LOGGER.info(f"\n{input_file}")
             # stake linkings
             if input_file.name.startswith('partiesStakeLinkings'):
                 pubKey = re.search('_(.*).json', input_file.name).group(1)
@@ -65,15 +65,13 @@ async def test_lnl_check(get_api_parties,
                     json.dumps(new_parties_stake_linkings_json)
                 )
                 if len(json.dumps(new_parties_stake_linkings_json)) > 2:
-                    LOGGER.info(f"\n{input_file}")
                     mismatch = json_compare(parties_stake_linkings_json, parties_stake_linkings_json, exclude="id")
-                    if mismatch:
-                        LOGGER.info("parties_stake_linkings for %s mismatch" % pubKey)
+                    LOGGER.info(f"parties_stake_linkings for {pubKey} mismatch is {mismatch}")
                 else:
-                    LOGGER.info("Cant compare empty file %s" % input_file)
+                    LOGGER.info(f"Cant compare empty file {input_file}")
                     mismatch = True
         else:
-            LOGGER.info("Cant compare empty file %s" % input_file)
+            LOGGER.info(f"Cant compare empty file {input_file}")
             mismatch = True
             break
 
@@ -88,19 +86,15 @@ async def test_lnl_check(get_api_parties,
             if len(json.dumps(new_accounts_json)) > 2:
                 LOGGER.info(f"\n{input_file}")
                 mismatch = json_compare(accounts_json, new_accounts_json, exclude="id")
-                if mismatch:
-                    LOGGER.info("accounts for key %s mismatch" % pubKey)
+                LOGGER.info(f"Accounts for key {pubKey} mismatch is {mismatch}")
             else:
-                LOGGER.info("Cant compare empty file %s" % input_file)
+                LOGGER.info(f"Cant compare empty file {input_file}")
                 mismatch = True
 
     # parties
     filename = input_folder / 'parties.json'
     parties_json = json.loads(filename.read_bytes())
     new_parties_json = get_api_parties()
-
-
-
 
     (input_folder / "restored_parties.json").write_text(
         json.dumps(new_parties_json)
@@ -128,12 +122,18 @@ async def test_lnl_check(get_api_parties,
         LOGGER.info(f"Missing party {party} in new party list after CP restore")
         mismatch = True
 
+    # check rewards
+    assetPoolReq = trd.GlobalRewardPoolAccountsRequest()
+    assetPoolResp = grpc_stub_trd_data.GlobalRewardPoolAccounts(assetPoolReq)
+    assetPoolResp_json = json.loads(MessageToJson(assetPoolResp, including_default_value_fields=True))
+    reward_balance = assetPoolResp.accounts[0].balance
+    assert int(reward_balance) > 0
+
     # delegations
     filename = input_folder / 'delegations.json'
     delegations_json = json.loads(filename.read_bytes())
     # filter latest epoch
     latest_epoch = sorted(delegations_json["delegations"], key=lambda k: k['epochSeq'], reverse=True)[0]["epochSeq"]
-
     delegations_json_sorted = [x for x in delegations_json["delegations"] if x["epochSeq"] == latest_epoch]
 
     new_delegations_json = get_api_delegations()
@@ -141,13 +141,14 @@ async def test_lnl_check(get_api_parties,
     (input_folder / "restored_delegations.json").write_text(
         json.dumps(new_delegations_json)
     )
-    LOGGER.info("restored_delegations_json %s" % new_delegations_json)
-    LOGGER.info("delegations_json %s" % delegations_json_sorted)
 
+    nodes_to_check = set()
     created_delegations = delegations_json["delegations"]
     for dele in created_delegations:
         party = dele["party"]
         nodeId = dele['nodeId']
+
+        nodes_to_check.add(nodeId)
         amt = dele["amount"]
 
         found_dele = False
@@ -157,45 +158,20 @@ async def test_lnl_check(get_api_parties,
             r_amt = r_dele["amount"]
             if party == r_party and nodeId == r_nodeId and amt == r_amt:
                 found_dele = True
+                found_rewards = check_rewards(grpc_stub_trd_data, reward_epoch_start, party)
+                if not found_rewards:
+                    mismatch = True
                 break
         if not found_dele:
             LOGGER.info(f"Cant find delegation {dele}")
             mismatch = True
             break
-
-    # check rewards
-    assetPoolReq = trd.GlobalRewardPoolAccountsRequest()
-    assetPoolResp = grpc_stub_trd_data.GlobalRewardPoolAccounts(assetPoolReq)
-    assetPoolResp_json = json.loads(MessageToJson(assetPoolResp, including_default_value_fields=True))
-    reward_balance = assetPoolResp.accounts[0].balance
-
-    for delegation in delegations_json["delegations"]:
-        party = delegation["party"]
-        try:
-            LOGGER.debug(f"API request GetRewardDetails {party}")
-            reward_req = trd.GetRewardDetailsRequest(
-                party_id=party)
-            response = grpc_stub_trd_data.GetRewardDetails(reward_req).reward_details[0]
-        except grpc.RpcError as rpc_error:
-            if rpc_error.code() == grpc.StatusCode.UNKNOWN:
-                LOGGER.info(rpc_error.args[0].details)
-                time.sleep(1)
-                continue
-            else:
-                LOGGER.info(f"grpc error reading GetRewardDetails {party}")
-                sys.exit(1)
-        rd = json.loads(MessageToJson(response, including_default_value_fields=True))["details"]
-        #check reward for last epoch before restart and continued
-
-    totalStake, stakedTotal, stakedByOperator, stakedByDelegates = total_all_delegations(get_node_details)
-
-    minVal = 5
-    compLevel = 1.1
-    numVall = 2
-    parse_delegations = new_delegations_json["delegations"]
-    for d in parse_delegations:
-        node_id = d["nodeId"]
-        normalisedScore = get_normalised_score(get_node_details(), node_id, totalStake, minVal, numVall, compLevel)
+    for node in nodes_to_check:
+        # check node party for validator rewards
+        node_pubkey = get_node_details(node=node)["pubKey"]
+        found_rewards = check_rewards(grpc_stub_trd_data, reward_epoch_start, node_pubkey)
+        if not found_rewards:
+            mismatch = True
 
     # network params
     filename = input_folder / 'networkparams.json'
@@ -273,21 +249,28 @@ def json_compare(json1, json2, exclude=None, mismatch=False):
                 LOGGER.info(json2)
     return mismatch
 
+def check_rewards(grpc_stub_trd_data, reward_epoch_start, party):
+    try:
+        LOGGER.debug(f"API request GetRewardDetails {party}")
+        reward_req = trd.GetRewardDetailsRequest(
+            party_id=party)
+        response = grpc_stub_trd_data.GetRewardDetails(reward_req).reward_details[0]
+    except grpc.RpcError as rpc_error:
+        if rpc_error.code() == grpc.StatusCode.UNKNOWN:
+            LOGGER.info(rpc_error.args[0].details)
+            time.sleep(1)
+            return 0
+        else:
+            LOGGER.info(f"grpc error reading GetRewardDetails {party}")
+            sys.exit(1)
+    rd = json.loads(MessageToJson(response, including_default_value_fields=True))["details"]
 
-def total_all_delegations(get_node_details):
-    stakedTotal = {}
-    stakedByOperator = {}
-    stakedByDelegates = {}
-    total_party_delegation = {}
-    totalStake = 0
-    node_details = get_node_details()
-    LOGGER.info(f"Aggregate previous epoch delegations across all nodes...")
-    for n in node_details:
-        n_id = n["id"]
-        for d in n["delegations"]:
-            total_party_delegation.setdefault(n_id, {})[d["party"]] = d["amount"]
-        stakedTotal[n_id] = int(n["stakedTotal"])
-        stakedByOperator[n_id] = int(n["stakedByOperator"])
-        stakedByDelegates[n_id] = int(n["stakedByDelegates"])
-        totalStake += int(n["stakedTotal"])
-    return totalStake, stakedTotal, stakedByOperator, stakedByDelegates
+    LOGGER.info(f"Searching for accrued rewards for delegator {party} after epoch {reward_epoch_start}")
+    number_of_rewards = 0
+    for epoch_reward in rd:
+        if int(epoch_reward.get('epoch')) <= reward_epoch_start:
+            continue
+        else:
+            number_of_rewards += 1
+    LOGGER.info(f"Delegator {party} has {number_of_rewards} rewards after restore epoch {reward_epoch_start}")
+    return number_of_rewards

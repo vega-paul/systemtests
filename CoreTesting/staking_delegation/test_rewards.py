@@ -98,7 +98,7 @@ async def test_epoch_main_loop(fix_web3_instance,
     for sh in range(2):
         start = time.time()
         LOGGER.info("Setup stakeholder - start %s " % time.time())
-        stake_holder, test_eth_account1, no_tokens = await set_stake_holder(staked_tokens)
+        stake_holder, test_eth_account1, no_tokens, tx_hash = await set_stake_holder(staked_tokens)
         pk = context["walletsPubKeys"][stake_holder]
         LOGGER.info(f"Setup stakeholder {pk} - {(time.time() - start)} %s secs")
         stake_holderskeys[stake_holder] = pk
