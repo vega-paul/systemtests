@@ -1419,7 +1419,7 @@ def events_bus_sub(
                 # if row.find("block") != -1:
                 # LOGGER.info(f"{row}")
                 # # with open(eventscanner_path + event_type + '.txt', 'r') as e:
-                #     lets_return = False
+                lets_return = False
                 #     # for row in e:
                 #         LOGGER.info(f"{row}")
                     # if row not already added to list
