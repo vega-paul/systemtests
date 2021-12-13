@@ -212,6 +212,7 @@ def NewAsset(
         sym = "GTK"
 
         prop_retry = 0
+        prop_id = None
         while prop_retry < conftest.max_prop_retry:
 
             LOGGER.info('Party %s proposing new asset ref %s' % (proposer, ref))
@@ -247,7 +248,6 @@ def NewAsset(
                 break
 
             # prop_id = await GetNewMarketIdFromPropStream(stream=ebus, state="Open")
-
 
         if prop_id is None:
             return None
@@ -293,8 +293,8 @@ def UpdateNetworkParam(
     async def _UpdateNetworkParam(
             proposer,
             voter,
-            closeTimeOffset=10,
-            enactTimeOffset=12,
+            closeTimeOffset=14,
+            enactTimeOffset=16,
             valTimeOffset=0,
             voteVal="Y",
             state="Enacted",
@@ -302,14 +302,16 @@ def UpdateNetworkParam(
             valChange=None,
     ):
 
-        now = time.time()
-        vote_closure_time = now + closeTimeOffset
-        enactment_time = now + enactTimeOffset
-        ref = conftest.stringRand(15)
+
         param_retry = 0
         prop_id = None
 
         while param_retry < conftest.max_prop_retry:
+
+            ref = conftest.stringRand(15)
+            now = time.time()
+            vote_closure_time = now + closeTimeOffset
+            enactment_time = now + enactTimeOffset
 
             LOGGER.info(f"{proposer} submits Network Param Proposal to reach {state} - retry {param_retry}")
 
@@ -345,6 +347,8 @@ def UpdateNetworkParam(
         if voter is None:
             return prop_id
 
+        time.sleep(4)
+        LOGGER.info(f"time left to find vote {vote_closure_time - time.time()}")
         found_vote = await SubmitVoteForProposal(
             trader=voter,
             propID=prop_id,

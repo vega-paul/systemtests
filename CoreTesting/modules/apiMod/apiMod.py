@@ -135,8 +135,9 @@ def get_api_accounts(grpc_stub_trd_data):
 
 @pytest.fixture(scope="module")
 def get_api_asset_reward_pool(grpc_stub_trd_data):
-    def _get_api_asset_reward_pool(asset_Id):
-        url = conftest.envs[conftest.env].get("data_rest_url") + '/assets/' + asset_Id + '/globalRewardPoolAccount'
-        resp = json.loads(requests.get(url).text)["accounts"][0]
-        return resp
+    def _get_api_asset_reward_pool():
+        assetPoolReq = trd.GlobalRewardPoolAccountsRequest()
+        assetPoolResp = grpc_stub_trd_data.GlobalRewardPoolAccounts(assetPoolReq)
+        reward_balance = assetPoolResp.accounts[0].balance
+        return reward_balance
     return _get_api_asset_reward_pool

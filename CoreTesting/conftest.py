@@ -1408,89 +1408,98 @@ def events_bus_sub(
         LOGGER.info(
             f"Event scanning {event_type} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder}")
         if type(event_type) is str:
-            while time.time() < tmout:
-                try:
-                    with open(eventscanner_path + event_type + '.txt') as e:
-                        lets_return = False
-                        for row in e:
-                            LOGGER.debug(f"{row}")
-                            # if row not already added to list
-                            if row not in events_selected:
-                                add_row = False
+            logfile = open(eventscanner_path + event_type + '.txt', "r")
 
-                                # votes - collect single matching proposal vote event
-                                if "VOTE" in event_type and prop in row:
+            logfile.seek(0)
+            while time.time() <= tmout:
+                row = logfile.readline()
+                if row == '':
+                    continue
+
+                # if row.find("block") != -1:
+                # LOGGER.info(f"{row}")
+                # # with open(eventscanner_path + event_type + '.txt', 'r') as e:
+                #     lets_return = False
+                #     # for row in e:
+                #         LOGGER.info(f"{row}")
+                    # if row not already added to list
+                if row not in events_selected:
+                    add_row = False
+
+                    # votes - collect single matching proposal vote event
+                    if "VOTE" in event_type:
+                        if prop is not None and prop in row:
+                            add_row = True
+                            lets_return = True
+
+                    else:
+
+                        if "PROPOSAL" in event_type:
+                            # proposals with known ID, ref and known State reqd - single record event
+                            if state is not None and state in row and ref in row:
+                                add_row = True
+                                lets_return = True
+                            # else:
+                            #     # proposals with unknown state and known proposal ID - collect all events
+                            #     if prop is not None and prop in row:
+                            #         add_row = True
+                            #     # proposals with unknown state and unknown proposal ID but known reference - collect single event
+                            #     if prop is None and (ref is not None and ref in row):
+                            #         add_row = True
+                            #         lets_return = True
+                        else:
+                            # return specific order events if ref supplied
+                            if "ORDER" in event_type:
+                                if ref is not None and ref in row:
                                     add_row = True
-                                    lets_return = True
+                                    if OnlyFirstOrder is True:
+                                        lets_return = True
 
-                                else:
-
-                                    if "PROPOSAL" in event_type:
-                                        # proposals with known ID, ref and known State reqd - single record event
-                                        if state is not None and state in row and ref in row:
-                                            add_row = True
-                                            lets_return = True
-                                        else:
-                                            # proposals with unknown state and known proposal ID - collect all events
-                                            if prop is not None and prop in row:
-                                                add_row = True
-                                            # proposals with unknown state and unknown proposal ID but known reference - collect single event
-                                            if prop is None and (ref is not None and ref in row):
-                                                add_row = True
-                                                lets_return = True
-                                    else:
-                                        # return specific order events if ref supplied
-                                        if "ORDER" in event_type:
-                                            if ref is not None and ref in row:
-                                                add_row = True
-                                                if OnlyFirstOrder is True:
-                                                    lets_return = True
-
-                                                # if state is not None and statusDict.get(state)["Name"] in row:
-                                                #     lets_return = True
-                                                # else:
-                                                #     if state is not None and statusDict.get(state)["Name"] not in row:
-                                                #         continue
-                                                #     if state is None:
-                                                #         add_row = True
-                                            if marketId is not None and marketId in row:
-                                                add_row = True
-                                        else:
-                                            if "TRADE" in event_type:
-                                                if marketId is not None and marketId in row:
-                                                    add_row = True
-                                            else:
-                                                if any(substring in event_type for substring in ["DEPOSIT", "WITHDRAWAL"]):
-                                                    if pubkey is not None and pubkey in row:
-                                                        if state is not None:
-                                                            if state in row:
-                                                                add_row = True
-                                                                lets_return = True
-                                                        else:
-                                                            add_row = True
-                                                else:
-                                                    if "STAKE" in event_type:
-                                                        if extra is not None and extra in row:
-                                                            if state is not None and state in row:
-                                                                add_row = True
-                                                                lets_return = True
-                                                        else:
-                                                            if pubkey is not None and pubkey in row:
-                                                                add_row = True
-
-                                    # No filters provided? collect event row
-                                    if not add_row and prop is None and pubkey is None and trader is None and marketId is None and ref is None and state is None:
+                                    # if state is not None and statusDict.get(state)["Name"] in row:
+                                    #     lets_return = True
+                                    # else:
+                                    #     if state is not None and statusDict.get(state)["Name"] not in row:
+                                    #         continue
+                                    #     if state is None:
+                                    #         add_row = True
+                                if marketId is not None and marketId in row:
+                                    add_row = True
+                            else:
+                                if "TRADE" in event_type:
+                                    if marketId is not None and marketId in row:
                                         add_row = True
+                                else:
+                                    if any(substring in event_type for substring in ["DEPOSIT", "WITHDRAWAL"]):
+                                        if pubkey is not None and pubkey in row:
+                                            if state is not None:
+                                                if state in row:
+                                                    add_row = True
+                                                    lets_return = True
+                                            else:
+                                                add_row = True
+                                    else:
+                                        if "STAKE" in event_type:
+                                            if extra is not None and extra in row:
+                                                if state is not None and state in row:
+                                                    add_row = True
+                                                    lets_return = True
+                                            else:
+                                                if pubkey is not None and pubkey in row:
+                                                    add_row = True
 
-                                if add_row:
-                                    events_selected.append(row)
-                                    if lets_return:
-                                        LOGGER.info(f"Found event - short circuit event scanner")
-                                        tmout = 0
-                                        break
-                except Exception as err:
-                    LOGGER.info(f"{err} reading {event_type} event file")
-                    sys.exit(1)
+                        # No filters provided? collect event row
+                        if not add_row and prop is None and pubkey is None and trader is None and marketId is None and ref is None and state is None:
+                            add_row = True
+
+                    if add_row:
+                        events_selected.append(row)
+                        if lets_return:
+                            LOGGER.info(f"Found event - short circuit event scanner")
+                            tmout = 0
+                            break
+                # except Exception as err:
+                #     LOGGER.info(f"{err} reading {event_type} event file")
+                #     sys.exit(1)
             LOGGER.info(f"Event scan is over...events collected {len(events_selected)}")
     if len(events_selected) == 0:
         LOGGER.info(f"No event data found for event types {evts}")

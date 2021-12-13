@@ -7,6 +7,7 @@ from CoreTesting.modules.marketTrad.marketsTrading import *
 from CoreTesting.modules.apiMod.apiMod import *
 from CoreTesting.modules.walletMod.walletsMod import *
 from CoreTesting.modules.acctsMod.accountsMod import *
+from CoreTesting.modules.apiMod.apiMod import *
 from definitions import ROOT_DIR
 from pathlib import Path
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
@@ -37,7 +38,6 @@ async def test_lnl_create(
         grpc_stub_trd_data,
         WithdrawAsset,
         ContractEventStreamCheck,
-        fix_return_erc20_asset_id,
         EBusGetMatchingEvents,
         get_api_delegations,
         CheckNetworkParam,
@@ -48,11 +48,12 @@ async def test_lnl_create(
         get_api_accounts,
         fix_all_eth_accounts,
         fix_web3_instance,
+        get_api_asset_reward_pool,
+        fix_return_erc20_asset_id,
         context):
     output_folder = Path(
         os.getenv('SYSTEM_TESTS_LNL_STATE', ROOT_DIR / 'LNL' / 'system_state')
     )
-
     LOGGER.info("Clearing output folder %s" % output_folder)
     output_folder.mkdir(parents=True, exist_ok=True)
     [f.unlink() for f in output_folder.glob("*") if f.is_file()]
@@ -124,24 +125,34 @@ async def test_lnl_create(
         trader = r[0]
         pubKey = context["walletsPubKeys"][trader]
         amount = r[2]
-        LOGGER.info("Finding stake confirmation events for %s" % pubKey)
-        state = 'STATUS_ACCEPTED'
-        accepted_event = {
-            'status': state,
-            'party': pubKey,
-            'amount': str(amount),
-            'type': 'TYPE_LINK'
-        }
-        tx_hash = r[3]
-        now = time.time()
-        staking_events = conftest.events_bus_sub(
-            evtBusTypeList, context=context, tmout=now+10, pubkey=pubKey, extra=tx_hash, state=state
-        )
+        found_linking = False
+        retry_linking = 0
+        while not found_linking and retry_linking < 30:
+            LOGGER.info(f"Finding stake confirmation events for {pubKey} retry {retry_linking}")
+            state = 'STATUS_ACCEPTED'
+            accepted_event = {
+                'status': state,
+                'party': pubKey,
+                'amount': str(amount),
+                'type': 'TYPE_LINK'
+            }
+            tx_hash = r[3]
+            now = time.time()
+            staking_events = conftest.events_bus_sub(
+                evtBusTypeList, context=context, tmout=now + 10, pubkey=pubKey, extra=tx_hash, state=state
+            )
+            if len(staking_events) > 0:
+                found_linking = True
+            else:
+                time.sleep(1)
+                retry_linking += 1
+        if not found_linking:
+            raise Exception(f"Cant find stake linking event {accepted_event}")
 
         Evts = EBusGetMatchingEvents(staking_events,
                                      object='stakeLinking',
                                      values=accepted_event)
-        assert Evts != [], "Cant find finalised event for staking %s %s" % (pubKey, amount)
+        assert Evts != [], f"Cant find {state} event for staking {pubKey} {amount}"
 
     LOGGER.info("Setup stakeholders - end %s secs" % (get_time() - start))
     LOGGER.info("\n" * 3)
@@ -174,19 +185,19 @@ async def test_lnl_create(
     start = get_time()
     network_params_proposals = [
         {"proposer": proposers[0], "keyChange": "reward.staking.delegation.payoutDelay", "valChange": "1h",
-         "enactTimeOffset": 12, "voteVal": "Y"},
+         "enactTimeOffset": 16, "voteVal": "Y", "state": "Enacted"},
         {"proposer": proposers[1], "keyChange": "validators.epoch.length",
-         "valChange": "1m", "enactTimeOffset": 12, "voteVal": "Y"},
+         "valChange": "1m", "enactTimeOffset": 16, "voteVal": "Y", "state": "Enacted"},
         {"proposer": proposers[2], "keyChange": "governance.proposal.asset.minVoterBalance",
-         "valChange": "2", "enactTimeOffset": 12, "voteVal": "Y"},
+         "valChange": "2", "enactTimeOffset": 16, "voteVal": "Y", "state": "Enacted"},
         {"proposer": proposers[0],
          "keyChange": "reward.staking.delegation.maxPayoutPerParticipant",
-         "valChange": "1", "enactTimeOffset": 36000, "voteVal": "Y"},
+         "valChange": "1", "enactTimeOffset": 36000, "voteVal": "Y", "state": "Passed"},
         {"proposer": proposers[1], "keyChange": "governance.proposal.updateMarket.maxEnact",
-         "valChange": "1760h0m0s", "enactTimeOffset": 36000, "voteVal": "Y"},
+         "valChange": "1760h0m0s", "enactTimeOffset": 36000, "voteVal": "Y", "state": "Passed"},
         {"proposer": proposers[2], "keyChange": "market.auction.maximumDuration",
-         "valChange": "168h0m1s", "enactTimeOffset": 36000, "voteVal": "Y"}
-        ]
+         "valChange": "168h0m1s", "enactTimeOffset": 36000, "voteVal": "Y", "state": "Passed"}
+    ]
 
     loop = asyncio.get_event_loop()
     proposer = proposers[0][0]
@@ -196,7 +207,8 @@ async def test_lnl_create(
                                                  voter=np['proposer'],
                                                  enactTimeOffset=np["enactTimeOffset"],
                                                  keyChange=np["keyChange"],
-                                                 valChange=np["valChange"]))
+                                                 valChange=np["valChange"],
+                                                 state=np["state"]))
         for np in network_params_proposals]
     responses = loop.run_until_complete(asyncio.gather(*co_routines))
     for prop_id in responses:
@@ -298,7 +310,7 @@ async def test_lnl_create(
         events = conftest.events_bus_sub(
             conftest.busEventTypeDict.get("Withdrawal")["Name"],
             context=context,
-            tmout=now+10,
+            tmout=now + 10,
             pubkey=pubkey,
             state=state
         )
@@ -397,6 +409,8 @@ async def test_lnl_create(
         (output_folder / f"partiesStakeLinkings_{pubKey}.json").write_text(
             json.dumps(response)
         )
+    reward_bal = get_api_asset_reward_pool()
+    LOGGER.info(f"Final reward balance before shutdown {reward_bal}")
 
     LOGGER.info("Output json data - end %s secs" % (get_time() - json_start))
 
