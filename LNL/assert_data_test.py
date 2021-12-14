@@ -85,6 +85,9 @@ async def test_lnl_check(get_api_parties,
             )
             if len(json.dumps(new_accounts_json)) > 2:
                 LOGGER.info(f"\n{input_file}")
+                for acc in accounts_json:
+                    owner
+
                 mismatch = json_compare(accounts_json, new_accounts_json, exclude="id")
                 LOGGER.info(f"Accounts for key {pubKey} mismatch is {mismatch}")
             else:
@@ -127,8 +130,8 @@ async def test_lnl_check(get_api_parties,
     assetPoolResp = grpc_stub_trd_data.GlobalRewardPoolAccounts(assetPoolReq)
     assetPoolResp_json = json.loads(MessageToJson(assetPoolResp, including_default_value_fields=True))
     reward_balance = assetPoolResp.accounts[0].balance
-    assert int(reward_balance) > 0
-
+    assert int(reward_balance) > 0, f"Reward balance has not been restored {reward_balance}"
+    LOGGER.info(f"Reward balance has been restored {reward_balance}")
     # delegations
     filename = input_folder / 'delegations.json'
     delegations_json = json.loads(filename.read_bytes())

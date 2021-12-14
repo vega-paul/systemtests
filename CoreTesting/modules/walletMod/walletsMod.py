@@ -213,7 +213,8 @@ def wallet_create_auth():
 
 
 @pytest.fixture(scope="module")
-def wallet_sign_submit_txn_v2(context):
+def wallet_sign_submit_txn_v2(get_api_statistics,
+                              context):
     def _wallet_sign_submit_txn_v2(trader, req):
         req["propagate"] = True
         try:
@@ -228,6 +229,8 @@ def wallet_sign_submit_txn_v2(context):
             LOGGER.info("Failed to login to wallet status code %s %s" % (r.status_code, r.text))
             return r.text
         else:
+            stats = get_api_statistics()
+            LOGGER.info(f"Current block pre trx signing {stats.statistics.block_height}")
             r = wallet.signtx_v2(req, context["walletsPubKeys"][trader])
 
             if r.status_code != 200:

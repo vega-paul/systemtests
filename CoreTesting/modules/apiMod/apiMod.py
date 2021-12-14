@@ -5,7 +5,9 @@ import requests
 from CoreTesting import conftest, exceptionHandler
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from google.protobuf.json_format import MessageToDict, MessageToJson
-
+from vegaapiclient.generated.vega.api.v1 import core as core_trd
+from vegaapiclient.generated.vega.api.v1 import core_pb2_grpc as core_service
+from google.protobuf.empty_pb2 import Empty
 
 @pytest.fixture(scope='module')
 def get_api_delegations(grpc_stub_trd_data):
@@ -141,3 +143,11 @@ def get_api_asset_reward_pool(grpc_stub_trd_data):
         reward_balance = assetPoolResp.accounts[0].balance
         return reward_balance
     return _get_api_asset_reward_pool
+
+
+@pytest.fixture(scope="module")
+def get_api_statistics(grpc_stub_trd_core):
+    def _get_api_statistics():
+        response = grpc_stub_trd_core.Statistics(Empty())
+        return response
+    return _get_api_statistics

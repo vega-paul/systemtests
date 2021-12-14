@@ -12,7 +12,7 @@ from definitions import ROOT_DIR
 from pathlib import Path
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from CoreTesting.conftest import grpc_stub_trd_data, data_grpc_channel, grpc_stub_trd, fix_worker_id, fix_w3, \
-    getEpochData, pause_until_new_epoch, propstate
+    getEpochData, pause_until_new_epoch, propstate, core_grpc_channel, grpc_stub_trd_core
 from CoreTesting import conftest
 
 LOGGER = logging.getLogger(__name__)
@@ -50,10 +50,16 @@ async def test_lnl_create(
         fix_web3_instance,
         get_api_asset_reward_pool,
         fix_return_erc20_asset_id,
+        get_api_statistics,
+        grpc_stub_trd_core,
+        GetPartyAccountBal,
         context):
     output_folder = Path(
         os.getenv('SYSTEM_TESTS_LNL_STATE', ROOT_DIR / 'LNL' / 'system_state')
     )
+
+    stats = get_api_statistics()
+    LOGGER.info(f"Current block {stats.statistics.block_height}")
     LOGGER.info("Clearing output folder %s" % output_folder)
     output_folder.mkdir(parents=True, exist_ok=True)
     [f.unlink() for f in output_folder.glob("*") if f.is_file()]
@@ -263,16 +269,19 @@ async def test_lnl_create(
                         {"proposer": 3, "tokens": 20}]
     #
     token_instance = fix_contract_info["token"][0]
+    ERC20_asset, ERC20_asset_id = fix_return_erc20_asset_id
     #
     for dep in deposit_profiles:
+        trader = proposers[dep["proposer"]]
         deposit_logs = await ERC20Deposit(
             bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
             token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
-            wallet_public_key=context["walletsPubKeys"][proposers[dep["proposer"]]],
+            wallet_public_key=context["walletsPubKeys"][trader],
             test_eth_account=proposers_eth[dep["proposer"]],
             main_eth_account=fix_w3.eth.get_accounts()[0],
             no_of_tokens_to_mint_override=random_token_amount(token_instance, fixed=dep["tokens"])
         )
+        bal = GetPartyAccountBal(trader, "General", ERC20_asset_id)
     LOGGER.info("ERC20 Token deposits for users - end %s secs" % (get_time() - start))
     LOGGER.info("\n" * 3)
 
@@ -282,14 +291,15 @@ async def test_lnl_create(
     withdrawal_profiles = [{"proposer": 2, "tokens": 2},
                            {"proposer": 3, "tokens": 10}]
 
-    ERC20_asset, ERC20_asset_id = fix_return_erc20_asset_id
+
     time.sleep(10)
     for wth in withdrawal_profiles:
         withdrawal_amt = random_token_amount(token_instance, wth['tokens'])
         # ERC20_address = client.getAddresses(ERC20_asset)
 
         # sign withdraw submission
-        await WithdrawAsset(trader=proposers[wth["proposer"]],
+        trader=proposers[wth["proposer"]]
+        await WithdrawAsset(trader=trader,
                             assetId=ERC20_asset_id,
                             amount=withdrawal_amt,
                             erc20_address=proposers_eth[wth["proposer"]])
@@ -297,7 +307,7 @@ async def test_lnl_create(
         # obtain withdrawal Id from event
         ext_dict = {'erc20':
                         {'receiverAddress': proposers_eth[wth["proposer"]]}}
-        pubkey = context["walletsPubKeys"][proposers[wth["proposer"]]]
+        pubkey = context["walletsPubKeys"][trader]
         state = 'STATUS_FINALIZED'
         final_event = {
             'status': state,  # STATUS_OPEN
@@ -347,10 +357,13 @@ async def test_lnl_create(
         withdrawal_logs = await ERC20Withdrawal(
             bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
             token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
-            wallet_public_key=context["walletsPubKeys"][proposers[wth["proposer"]]],
+            wallet_public_key=context["walletsPubKeys"][trader],
             response_ERC20_vega=response_ERC20_vega,
             test_eth_account=proposers_eth[wth["proposer"]]
         )
+
+        bal = GetPartyAccountBal(trader, "General", ERC20_asset_id)
+        LOGGER.info(f"Vega Account Balance after withdrawal {bal}")
 
     LOGGER.info("ERC20 Token withdrawals for users - end %s secs" % (get_time() - start))
     LOGGER.info("\n" * 3)

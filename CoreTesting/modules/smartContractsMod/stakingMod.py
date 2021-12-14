@@ -110,7 +110,7 @@ def ERC20Deposit(fix_web3_instance, issueToken, approveTransaction, depositAsset
         final_token_balance = getTokenWalletBalance(token_instance, test_eth_account)
 
         assert final_token_balance < updated_token_balance, "Account token balance has not been reduced"
-        LOGGER.info("Deposit to pubkey %s successful, vega wallet balance is now %s" % (wallet_public_key, final_token_balance))
+        LOGGER.info("Deposit to pubkey %s successful, ethereum wallet balance is now %s" % (wallet_public_key, final_token_balance))
         return log_dict
 
     return _ERC20Deposit

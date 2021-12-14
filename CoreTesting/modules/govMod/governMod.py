@@ -87,10 +87,6 @@ def NewMarket(
         if liqProv is None:
             assert False, "LP must be submitted with proposal"
 
-        now = time.time()
-        vote_closure_time = now + closeTimeOffset
-        enactment_time = now + enactTimeOffset
-        ref = conftest.stringRand(15)
         if maturity is None:
             fmt = "%Y-%m-%dT%H:%M:%SZ"
             t = datetime.datetime.now() + datetime.timedelta(seconds=(86400 * 90))
@@ -99,11 +95,18 @@ def NewMarket(
         party = context["walletsPubKeys"][proposer]
 
         prop_retry = 0
-        while prop_retry < conftest.max_prop_retry:
+        while prop_retry <= conftest.max_prop_retry:
 
-            LOGGER.info(f"Party {party} proposing a new market {ref} at state {propstate(state)}")
+            prop_retry += 1
 
-            await NewMarket_Proposal_Chain_Submission(
+            now = time.time()
+            vote_closure_time = now + closeTimeOffset
+            enactment_time = now + enactTimeOffset
+            ref = conftest.stringRand(15)
+
+            LOGGER.info(f"Party {party} proposing a new market {ref} at state {propstate(state)} - retry {prop_retry}")
+
+            submission_success = await NewMarket_Proposal_Chain_Submission(
                 trader=proposer,
                 ref=ref,
                 tickSize=1,
@@ -132,54 +135,52 @@ def NewMarket(
 
             )
 
+            if not submission_success:
+                continue
+
             ebus = conftest.events_bus_sub(conftest.busEventTypeDict.get("Proposal")["Name"],
                                            context=context,
                                            ref=ref,
                                            tmout=vote_closure_time,
                                            state='STATE_OPEN')
-
-            prop_id = await GetNewMarketIdFromPropStream(stream=ebus, state='Open')
-            assert prop_id is not None, "Cant find STATE_OPEN proposal"
-            LOGGER.info(f"Proposal Id = {prop_id}")
-
-            # time.sleep(2) # allow delay before voting
-            if state == "Rejected" or state == "Open":
-                break
-
-            if prop_id is None:
-                time.sleep(1)
-                prop_retry += 1
+            if len(ebus) == 0:
+                continue
             else:
-                break
+                prop_id = json.loads(ebus[0])['proposal'].get('id')
+                LOGGER.info(f"Proposal Id = {prop_id}")
 
-        if state == "Rejected" or state == "Open":
-            return prop_id
+            if state == "Rejected" or state == "Open":
+                return prop_id
 
-        if voter is None:
-            return prop_id
+            if voter is None:
+                return prop_id
 
-        # Required state is now Enacted / Passed
+            # Required state is now Enacted / Passed
 
-        found_vote = await SubmitVoteForProposal(
-            trader=voter,
-            propID=prop_id,
-            voteYN=voteVal,
-            context=context,
-            vote_closure_time=vote_closure_time
-        )
-        assert found_vote
+            found_vote = await SubmitVoteForProposal(
+                trader=voter,
+                propID=prop_id,
+                voteYN=voteVal,
+                context=context,
+                vote_closure_time=vote_closure_time
+            )
+            if not found_vote:
+                continue
 
-        ebus = conftest.events_bus_sub(conftest.busEventTypeDict.get("Proposal")["Name"],
-                                       context=context,
-                                       ref=ref,
-                                       tmout=enactment_time+10,
-                                       state=conftest.proposalStateDict[state].get("Name"),
-                                       prop=prop_id)
-        end_state_prop_id = await GetNewMarketIdFromPropStream(stream=ebus, state=state)
-        assert end_state_prop_id is not None
-        LOGGER.info(f"Proposal Id = {end_state_prop_id}")
-
-        return prop_id
+            ebus = conftest.events_bus_sub(conftest.busEventTypeDict.get("Proposal")["Name"],
+                                           context=context,
+                                           ref=ref,
+                                           tmout=enactment_time + 10,
+                                           state=conftest.proposalStateDict[state].get("Name"),
+                                           prop=prop_id)
+            if len(ebus) == 0:
+                continue
+            else:
+                assert len(ebus) == 1, f"Unable to continue with proposal without one event"
+            end_state_prop_id = json.loads(ebus[0])['proposal'].get('id')
+            LOGGER.info("Found {} Market: {}".format(state, prop_id))
+            return end_state_prop_id
+        assert False, f"Unable to process proposal trx after {conftest.max_prop_retry} retries"
 
     return _NewMarket
 
@@ -204,78 +205,80 @@ def NewAsset(
             log=False
     ):
 
-        # ENACTED Asset
-        ref = conftest.stringRand(15)
-
-        LOGGER.info("NEWASSET Proposer %s proposing new asset at state %s %s" % (
-            context["walletsPubKeys"][proposer], propstate(state), ref))
-        sym = "GTK"
+        party = context["walletsPubKeys"][proposer]
 
         prop_retry = 0
         prop_id = None
-        while prop_retry < conftest.max_prop_retry:
+        while prop_retry <= conftest.max_prop_retry:
 
-            LOGGER.info('Party %s proposing new asset ref %s' % (proposer, ref))
+            prop_retry += 1
 
-            await NewBuiltInAsset_Proposal_Chain_Submission(
+            now = time.time()
+            vote_closure_time = now + closeTimeOffset
+            enactment_time = now + enactTimeOffset
+            ref = conftest.stringRand(15)
+
+            LOGGER.info(f"Party {party} proposing a new asset {ref} at state {propstate(state)} - retry {prop_retry}")
+
+            submission_success = await NewBuiltInAsset_Proposal_Chain_Submission(
                 trader=proposer,
                 ref=ref,
                 closeTimeOffSec=closeTimeOffset,
                 enactTimeOffSec=enactTimeOffset,
                 validTimeOffSec=5,
                 name="My New Asset",
-                sym=sym,
+                sym="GTK",
                 totalSupply="100000000000",
                 decimals=5,
                 maxDeposit=maxDep,
             )
 
-            now = time.time()
-            vote_closure_time = now + closeTimeOffset
-            enactment_time = now + enactTimeOffset
+            if not submission_success:
+                continue
 
-            LOGGER.info(f"now {now} vote_closure_time {vote_closure_time} enactment_time {enactment_time}")
             ebus = conftest.events_bus_sub(conftest.busEventTypeDict.get("Proposal")["Name"],
                                            context=context,
                                            tmout=vote_closure_time,
                                            ref=ref,
                                            state='STATE_OPEN')
             if len(ebus) == 0:
-                prop_retry += 1
+                continue
             else:
                 prop_id = json.loads(ebus[0])['proposal'].get('id')
                 LOGGER.info(f"Proposal Id = {prop_id}")
-                break
 
-            # prop_id = await GetNewMarketIdFromPropStream(stream=ebus, state="Open")
+            if prop_id is None:
+                return None
 
-        if prop_id is None:
-            return None
+            if state == "Open":
+                return prop_id
 
-        if state == "Open":
+            found_vote = await SubmitVoteForProposal(
+                trader=voter,
+                propID=prop_id,
+                voteYN=voteVal,
+                context=context,
+                vote_closure_time=vote_closure_time
+            )
+
+            if not found_vote:
+                continue
+
+            end_state = conftest.proposalStateDict[state].get("Name")
+            LOGGER.info(f"Search for event containing final proposal state {end_state}")
+            ebus = conftest.events_bus_sub(conftest.busEventTypeDict.get("Proposal")["Name"],
+                                           context=context,
+                                           tmout=enactment_time + 10,
+                                           ref=ref,
+                                           state=end_state)
+            if len(ebus) == 0:
+                continue
+            else:
+                assert len(ebus) == 1, f"Unable to continue with proposal without one event"
+            prop_id = json.loads(ebus[0])['proposal'].get('id')
+            LOGGER.info("Found {} Asset: {}".format(state, prop_id))
             return prop_id
-
-        assert await SubmitVoteForProposal(
-            trader=voter, propID=prop_id, voteYN=voteVal, context=context, vote_closure_time=vote_closure_time
-        )
-        try:
-            if pytest.debug == "Y":
-                LOGGER.info('here')
-        except:
-            pass
-
-        end_state = conftest.proposalStateDict[state].get("Name")
-        LOGGER.info(f"Search for event containing final proposal state {end_state}")
-        ebus = conftest.events_bus_sub(conftest.busEventTypeDict.get("Proposal")["Name"],
-                                       context=context,
-                                       tmout=enactment_time+10,
-                                       ref=ref,
-                                       state=end_state)
-        assert ebus != [], f"Unable to continue with proposal without event"
-        prop_id = json.loads(ebus[0])['proposal'].get('id')
-        LOGGER.info("Found {} Asset: {}".format(state, prop_id))
-        return prop_id
-
+        assert False, f"Unable to process proposal trx after {conftest.max_prop_retry} retries"
     return _NewAsset
 
 
@@ -287,14 +290,16 @@ def UpdateNetworkParam(
         SubmitVoteForProposal,
         FindProposalVoteOnStream,
         CheckFinalProposalState,
+        get_api_statistics,
+        propstate,
         context
 ):
     @pytest.mark.asyncio
     async def _UpdateNetworkParam(
             proposer,
             voter,
-            closeTimeOffset=14,
-            enactTimeOffset=16,
+            closeTimeOffset=10,
+            enactTimeOffset=12,
             valTimeOffset=0,
             voteVal="Y",
             state="Enacted",
@@ -302,20 +307,22 @@ def UpdateNetworkParam(
             valChange=None,
     ):
 
+        party = context["walletsPubKeys"][proposer]
 
-        param_retry = 0
+        prop_retry = 0
         prop_id = None
+        while prop_retry <= conftest.max_prop_retry:
 
-        while param_retry < conftest.max_prop_retry:
+            prop_retry += 1
 
-            ref = conftest.stringRand(15)
             now = time.time()
             vote_closure_time = now + closeTimeOffset
             enactment_time = now + enactTimeOffset
+            ref = conftest.stringRand(15)
 
-            LOGGER.info(f"{proposer} submits Network Param Proposal to reach {state} - retry {param_retry}")
+            LOGGER.info(f"Party {party} proposing a new asset {ref} at state {propstate(state)} - retry {prop_retry}")
 
-            await UpdateNetworkParam_Chain_Submission(
+            submission_success = await UpdateNetworkParam_Chain_Submission(
                 trader=proposer,
                 ref=ref,
                 closeTimeOffSec=closeTimeOffset,
@@ -325,51 +332,51 @@ def UpdateNetworkParam(
                 val=valChange,
             )
 
+            if not submission_success:
+                continue
+
             ebus = conftest.events_bus_sub(conftest.busEventTypeDict.get("Proposal")["Name"],
                                            context=context,
                                            tmout=vote_closure_time,
                                            ref=ref,
                                            state='STATE_OPEN')
             if len(ebus) == 0:
-                param_retry += 1
+                continue
             else:
                 prop_id = json.loads(ebus[0])['proposal'].get('id')
                 LOGGER.info(f"Proposal Id = {prop_id}")
-                break
 
-        if not prop_id:
-            LOGGER.info("Failed to locate proposal after retries")
-            sys.exit(1)
+            if prop_id is None:
+                return None
 
-        if state == "Rejected" or state == "Open":
+            if state == "Rejected" or state == "Open" or voter is None:
+                return prop_id
+
+            LOGGER.info(f"time left to find vote {vote_closure_time - time.time()}")
+            found_vote = await SubmitVoteForProposal(
+                trader=voter,
+                propID=prop_id,
+                voteYN=voteVal,
+                context=context,
+                vote_closure_time=vote_closure_time
+            )
+
+            assert found_vote
+
+            # wait extended as delay between passed and enacted
+            ebus = conftest.events_bus_sub(conftest.busEventTypeDict.get("Proposal")["Name"],
+                                           context=context,
+                                           tmout=enactment_time + 10,
+                                           ref=ref,
+                                           state=conftest.proposalStateDict[state].get("Name"))
+            if len(ebus) == 0:
+                continue
+            else:
+                assert len(ebus) == 1, f"Unable to continue with proposal without one event"
+            prop_id = json.loads(ebus[0])['proposal'].get('id')
+            LOGGER.info("Found {} Asset: {}".format(state, prop_id))
             return prop_id
-
-        if voter is None:
-            return prop_id
-
-        time.sleep(4)
-        LOGGER.info(f"time left to find vote {vote_closure_time - time.time()}")
-        found_vote = await SubmitVoteForProposal(
-            trader=voter,
-            propID=prop_id,
-            voteYN=voteVal,
-            context=context,
-            vote_closure_time=vote_closure_time
-        )
-
-        assert found_vote
-
-        # wait extended as delay between passed and enacted
-        ebus = conftest.events_bus_sub(conftest.busEventTypeDict.get("Proposal")["Name"],
-                                       context=context,
-                                       tmout=enactment_time+10,
-                                       ref=ref,
-                                       state=conftest.proposalStateDict[state].get("Name"))
-        assert ebus != [], f"Unable to continue with proposal without event"
-        end_state_prop_id = json.loads(ebus[0])['proposal'].get('id')
-        assert end_state_prop_id is not None
-        LOGGER.info(f"Proposal Id = {end_state_prop_id}")
-        return prop_id
+        assert False, f"Unable to process proposal trx after {conftest.max_prop_retry} retries"
 
     return _UpdateNetworkParam
 
@@ -523,7 +530,10 @@ def NewMarket_Proposal_Chain_Submission(
         }
         wallet_response = wallet_sign_submit_txn_v2(trader, req)
         LOGGER.info("Market proposal signed and submitted %s" % wallet_response)
-
+        if "txHash" not in wallet_response:
+            return False
+        else:
+            return True
     return _NewMarket_Proposal_Chain_Submission
 
 
@@ -796,6 +806,10 @@ def UpdateNetworkParam_Chain_Submission(
             }
             err = wallet_sign_submit_txn_v2(trader, req)
             LOGGER.info(f"proposalSubmission signed and submitted {err}")
+            if "txHash" not in err:
+                return False
+            else:
+                return True
         except grpc.RpcError as e:
             if (
                     e.code() == grpc.StatusCode.INTERNAL
@@ -829,33 +843,30 @@ def SubmitVoteForProposal(
         else:
             voteVal = conftest.proposalVoteDict.get("Unspecified")["Val"]
 
-        found_vote = False
-        vote_retry = 0
-        while vote_retry < conftest.max_vote_retry:
-            LOGGER.info(f"Test vote submit trx try:{vote_retry}")
-            submission = cmd.VoteSubmission(value=voteVal, proposal_id=propID)
-            req = {
-                'voteSubmission': MessageToDict(submission, including_default_value_fields=True)
-            }
-            wallet_response = wallet_sign_submit_txn_v2(trader, req)
-            LOGGER.info(f"Submitted vote {voteYN} for prop {propID} {trader} {wallet_response}")
-            vstrm = conftest.events_bus_sub(conftest.busEventTypeDict.get("Vote")["Name"],
-                                            context=context,
-                                            tmout=vote_closure_time,
-                                            prop=propID)
-            if len(vstrm) > 0:
-                found_vote = FindProposalVoteOnStream(
-                    vstream=vstrm,
-                    trader=trader,
-                    propID=propID,
-                    voteYN=voteYN
-                )
-            if found_vote:
-                break
-            vote_retry += 1
-        if found_vote:
-            return True
-        assert False, f"Unable to locate vote on event bus after {vote_retry} retries for {propID} {voteVal}"
+        submission = cmd.VoteSubmission(value=voteVal, proposal_id=propID)
+        req = {
+            'voteSubmission': MessageToDict(submission, including_default_value_fields=True)
+        }
+
+        wallet_response = wallet_sign_submit_txn_v2(trader, req)
+        LOGGER.info(f"Submitted vote {voteYN} for prop {propID} {trader} {wallet_response}")
+        if not wallet_response:
+            return False
+        vstrm = conftest.events_bus_sub(conftest.busEventTypeDict.get("Vote")["Name"],
+                                        context=context,
+                                        tmout=vote_closure_time,
+                                        prop=propID)
+        if len(vstrm) > 0:
+            found_vote = FindProposalVoteOnStream(
+                vstream=vstrm,
+                trader=trader,
+                propID=propID,
+                voteYN=voteYN
+            )
+        else:
+            found_vote = False
+        LOGGER.info(f"Found proposal vote on event stream is {found_vote}")
+        return found_vote
 
     return _SubmitVoteForProposal
 
@@ -996,7 +1007,7 @@ def GetVoteCountForParty(grpc_stub_trd_data):
 @pytest.mark.asyncio
 @pytest.fixture(scope="module")
 def GetNewMarketIdFromPropStream(grpc_stub_trd_data, propstate):
-    async def _GetNewMarketIdFromPropStream(stream=None,state=None):
+    async def _GetNewMarketIdFromPropStream(stream=None, state=None):
         LOGGER.debug(f"state={state}")
         search_state = conftest.proposalStateDict.get(state)["Name"]
 
@@ -1173,11 +1184,12 @@ def NewBuiltInAsset_Proposal_Chain_Submission(
         req = {
             'proposalSubmission': MessageToDict(submission, including_default_value_fields=True)
         }
-
-        # if trader not in context["walletsPubKeys"]:
-        #     trader = random.choice(list(context["walletsPubKeys"].keys()))
         err = wallet_sign_submit_txn_v2(trader, req)
         LOGGER.info(f"New asset proposal {ref} submitted {req} with {err}")
+        if "txHash" not in err:
+            return False
+        else:
+            return True
 
     return _NewAsset_Proposal_Chain_Submission
 

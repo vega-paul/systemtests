@@ -30,8 +30,8 @@ from vegaapiclient.generated.data_node.api.v1 import trading_data as trd, tradin
 from vegaapiclient.generated.vega.api.v1 import core as trd_svc, core_grpc as trading_grpc
 from settings import ROOT_DIR
 from types import SimpleNamespace
-LOGGER = logging.getLogger(__name__)
 
+LOGGER = logging.getLogger(__name__)
 
 use_cache_toggle = os.getenv("use_cache", None) == 'True'
 
@@ -140,7 +140,6 @@ async def setUp(NewAsset,
                 event_loop,
                 GetPartyAccountBal,
                 GetNetworkParams):
-
     sh_cache = request.config.cache.get("stakeholder_data", None)
 
     if not use_cache_toggle or sh_cache == None:
@@ -199,14 +198,14 @@ async def setUp(NewAsset,
             pubKey = walletsPubKeys[stake_holder]
 
             stake_receipt = stakeAssetToStakingBridge(bridge_instance,
-                                                            tokens_to_mint,
-                                                            pubKey,
-                                                            test_eth_account)
+                                                      tokens_to_mint,
+                                                      pubKey,
+                                                      test_eth_account)
             assert stake_receipt.status == 1
 
             LOGGER.info('%s Check VEGA balance on staking bridge' % tr)
             new_balance = stakingBridgeBalance(web3_instances['bridge'][0], test_eth_account,
-                                                     vega_pub_key=walletsPubKeys[stake_holder])
+                                               vega_pub_key=walletsPubKeys[stake_holder])
             assert new_balance == tokens_to_mint, "Staking asset VEGA failure"
             req = trd.PartyStakeRequest(party=walletsPubKeys[stake_holder])
 
@@ -267,28 +266,35 @@ async def setUp(NewAsset,
         context["tradersDict"] = tradersDict
 
         LOGGER.info('**Enacting Asset using VEGA staked wallets**')
-        context["AssetID_Enacted"] = await NewAsset(context["stake_holders"][0], context["stake_holders"][1])
-        assert context["AssetID_Enacted"]  is not None
+        context["AssetID_Enacted"] = await NewAsset(proposer=context["stake_holders"][0],
+                                                    voter=context["stake_holders"][1])
+        assert context["AssetID_Enacted"] is not None
 
-        LOGGER.info('Decline Asset using VEGA staked wallets')
+        LOGGER.info('Generate Decline Asset using VEGA staked wallets')
         # time.sleep(5)
-        context["AssetID_Declined"] = await NewAsset(context["stake_holders"][0], context["stake_holders"][1],
+        context["AssetID_Declined"] = await NewAsset(proposer=context["stake_holders"][0],
+                                                     voter=context["stake_holders"][1],
                                                      voteVal="N",
                                                      state="Declined")
         LOGGER.info('Declined Asset %s' % context["AssetID_Declined"])
 
-        LOGGER.info('Passed Asset using VEGA staked wallets')
+        LOGGER.info('Generate Passed Asset using VEGA staked wallets')
         # time.sleep(5)
-        context["AssetID_Passed"] = await NewAsset(context["stake_holders"][0], context["stake_holders"][1],
-                                                   enactTimeOffset=35000, voteVal="Y", state="Passed")
-        assert context["AssetID_Passed"]  is not None
+        context["AssetID_Passed"] = await NewAsset(proposer=context["stake_holders"][0],
+                                                   voter=context["stake_holders"][1],
+                                                   voteVal="Y",
+                                                   state="Passed")
+        assert context["AssetID_Passed"] is not None
 
-        LOGGER.info('Open Asset using VEGA staked wallets')
+        LOGGER.info('Generate Open Asset using VEGA staked wallets')
         # time.sleep(5)
-        context["AssetID_Open"] = await NewAsset(context["stake_holders"][0], context["stake_holders"][1],
-                                                 closeTimeOffset=35000, enactTimeOffset=36000, voteVal="Y",
+        context["AssetID_Open"] = await NewAsset(proposer=context["stake_holders"][0],
+                                                 voter=context["stake_holders"][1],
+                                                 voteVal="Y",
+                                                 closeTimeOffset=35000,
+                                                 enactTimeOffset=36000,
                                                  state="Open")
-        assert context["AssetID_Open"]  is not None
+        assert context["AssetID_Open"] is not None
 
         request.config.cache.set("asset_data", {"enacted": context["AssetID_Enacted"],
                                                 "declined": context["AssetID_Declined"],
@@ -299,7 +305,10 @@ async def setUp(NewAsset,
         LOGGER.info('**Deposit Asset balances for all know traders**')
 
         for t in walletsPubKeys:
-            await DepositAsset(partyId=t, pubKey=walletsPubKeys[t], assetId=context["AssetID_Enacted"], amount=100000000)
+            await DepositAsset(partyId=t,
+                               pubKey=walletsPubKeys[t],
+                               assetId=context["AssetID_Enacted"],
+                               amount=100000000)
 
         LOGGER.info('Deposited Asset balances %s' % walletsPubKeys)
         # time.sleep(10) # have to wait due to datanode not updated from core / bug raised
@@ -326,8 +335,14 @@ async def setUp(NewAsset,
         assert context["MarketID_Enacted"] is not None
         LOGGER.info('Enacted Market %s' % context["MarketID_Enacted"])
 
-        await DepositAsset(partyId=context["traders"][0], pubKey=walletsPubKeys[context["traders"][0]], assetId=context["AssetID_Enacted"], amount=100000000)
-        await DepositAsset(partyId=context["traders"][1], pubKey=walletsPubKeys[context["traders"][1]], assetId=context["AssetID_Enacted"], amount=100000000)
+        await DepositAsset(partyId=context["traders"][0],
+                           pubKey=walletsPubKeys[context["traders"][0]],
+                           assetId=context["AssetID_Enacted"],
+                           amount=100000000)
+        await DepositAsset(partyId=context["traders"][1],
+                           pubKey=walletsPubKeys[context["traders"][1]],
+                           assetId=context["AssetID_Enacted"],
+                           amount=100000000)
 
         LOGGER.info('EndOpenAuction')
         EndOpenAuction(context["MarketID_Enacted"], traders, openBook=True)
@@ -337,7 +352,8 @@ async def setUp(NewAsset,
         market_status = ''
         count = 0
         while market_status != 'TRADING_MODE_CONTINUOUS' and count < 50:
-            market_status = GetMarketData(marketId=context["MarketID_Enacted"], marketData='marketTradMode')
+            market_status = GetMarketData(marketId=context["MarketID_Enacted"],
+                                          marketData='marketTradMode')
             LOGGER.info("Market is now %s" % market_status)
             time.sleep(1)
             count += 1
@@ -363,7 +379,6 @@ async def setUp(NewAsset,
         except grpc.RpcError as err:
             raise Exception(f"Cached Asset Data missing in network {err.args[0].details}- may need to clear cache?")
 
-
         # context["AssetID_Passed"] = request.config.cache.get("asset_data", None)["passed"]
         # context["AssetID_Declined"] = request.config.cache.get("asset_data", None)["declined"]
         # context["AssetID_Open"] = request.config.cache.get("asset_data", None)["open"]
@@ -372,7 +387,6 @@ async def setUp(NewAsset,
         LOGGER.info('**Topping up Asset balances for all know traders**')
         await DepositAsset(tDict=walletsPubKeys, assetId=context["AssetID_Enacted"], amount=100000000)
         LOGGER.info('Topped up Asset balances %s' % context["AssetID_Enacted"], )
-
 
     LOGGER.info('**TEST STARTUP COMPLETE**')
     yield
@@ -1290,6 +1304,11 @@ def grpc_stub_trd(data_grpc_channel):
     return trading_grpc.CoreServiceStub(data_grpc_channel)
 
 
+@pytest.fixture(scope="session")
+def grpc_stub_trd_core(core_grpc_channel):
+    return trading_grpc.CoreServiceStub(core_grpc_channel)
+
+
 @pytest.fixture(scope="module")
 def param_req(request):
     return request.param
@@ -1391,7 +1410,7 @@ def events_bus_sub(
         evts,
         marketId=None,
         trader=None,
-        tmout=time.time()+10,
+        tmout=time.time() + 10,
         pubkey=None,
         ref=None,
         prop=None,
@@ -1403,10 +1422,16 @@ def events_bus_sub(
     # collect events from txt and filter if provided
     events_selected = []
     eventscanner_path = f"{ROOT_DIR}/eventscanner/"
+
+    # cap timeout if needed for open proposals
+    if state == 'STATE_OPEN' and (tmout - time.time()) > 30:
+        LOGGER.info("Event bus search timeout capped")
+        tmout = time.time() + 30
+
     evts = [evts] if isinstance(evts, str) else evts
     for event_type in evts:
         LOGGER.info(
-            f"Event scanning {event_type} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder}")
+            f"Event scanning {event_type} tmout {tmout} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder}")
         if type(event_type) is str:
             logfile = open(eventscanner_path + event_type + '.txt', "r")
 
@@ -1422,7 +1447,7 @@ def events_bus_sub(
                 lets_return = False
                 #     # for row in e:
                 #         LOGGER.info(f"{row}")
-                    # if row not already added to list
+                # if row not already added to list
                 if row not in events_selected:
                     add_row = False
 
@@ -1502,40 +1527,8 @@ def events_bus_sub(
                 #     sys.exit(1)
             LOGGER.info(f"Event scan is over...events collected {len(events_selected)}")
     if len(events_selected) == 0:
-        LOGGER.info(f"No event data found for event types {evts}")
+        LOGGER.info(f"No event data found for event type")
     stream = events_selected
-
-    # send_queue = queue.SimpleQueue()
-    # try:
-    #     stream = grpc_stub_trd_data.ObserveEventBus(
-    #         iter(send_queue.get, None), timeout=tmout
-    #     )
-    # except Exception as e:
-    #     pass
-    #     LOGGER.info(str(e))
-    #     assert False, "Unable to start event bus stream"
-    # if trader is not None and marketId is not None:
-    #     req = trd.ObserveEventBusRequest(
-    #         type=evts,
-    #         market_id=marketId,
-    #         party_id=context["walletsPubKeys"][trader],
-    #         batch_size=bsize,
-    #     )
-    # elif marketId is not None and trader is None:
-    #     req = trd.ObserveEventBusRequest(
-    #         type=evts, market_id=marketId, batch_size=bsize
-    #     )
-    # elif trader is not None and marketId is None:
-    #     req = trd.ObserveEventBusRequest(
-    #         type=evts, party_id=context["walletsPubKeys"][trader], batch_size=bsize
-    #     )
-    # elif pubkey is not None:
-    #     req = trd.ObserveEventBusRequest(
-    #         type=evts, party_id=pubkey, batch_size=bsize
-    #     )
-    # else:
-    #     req = trd.ObserveEventBusRequest(type=evts, batch_size=bsize)
-    # send_queue.put_nowait(req)
     return stream
 
 
@@ -1742,4 +1735,5 @@ def fix_market_check(GetMarketData, EndAuction, context):
             return False
         else:
             LOGGER.info(f"Market {marketId} is {state}")
+
     return _fix_market_check
