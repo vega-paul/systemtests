@@ -66,7 +66,7 @@ async def test_lnl_check(get_api_parties,
                 )
                 if len(json.dumps(new_parties_stake_linkings_json)) > 2:
                     mismatch = json_compare(parties_stake_linkings_json, parties_stake_linkings_json, exclude="id")
-                    LOGGER.info(f"parties_stake_linkings for {pubKey} mismatch is {mismatch}")
+                    LOGGER.info(f"stake_linkings for {pubKey} mismatch is {mismatch}")
                 else:
                     LOGGER.info(f"Cant compare empty file {input_file}")
                     mismatch = True
@@ -78,18 +78,21 @@ async def test_lnl_check(get_api_parties,
         # account balances
         if input_file.name.startswith('accounts'):
             pubKey = re.search('_(.*).json', input_file.name).group(1)
-            accounts_json = json.loads(input_file.read_bytes())
+            LOGGER.info(f"Comparing account balances for {pubKey}")
+            pre_accounts_json = json.loads(input_file.read_bytes())
+            pre_accs = pre_accounts_json["accounts"][0]
+            pre_bal = pre_accs["balance"]
             new_accounts_json = get_api_accounts(partyId=pubKey)
             (input_folder / f"restored_accounts_{pubKey}.json").write_text(
                 json.dumps(new_accounts_json)
             )
             if len(json.dumps(new_accounts_json)) > 2:
                 LOGGER.info(f"\n{input_file}")
-                for acc in accounts_json:
-                    owner
-
-                mismatch = json_compare(accounts_json, new_accounts_json, exclude="id")
-                LOGGER.info(f"Accounts for key {pubKey} mismatch is {mismatch}")
+                restored_accs = new_accounts_json["accounts"][0]
+                restored_bal = restored_accs["balance"]
+                if restored_bal != pre_bal:
+                    mismatch = True
+                LOGGER.info(f"Account balances for key {pubKey} mismatch? {mismatch}")
             else:
                 LOGGER.info(f"Cant compare empty file {input_file}")
                 mismatch = True
