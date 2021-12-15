@@ -12,6 +12,7 @@ from google.protobuf import symbol_database as _symbol_database
 _sym_db = _symbol_database.Default()
 
 
+from ... import vega_pb2 as vega_dot_vega__pb2
 from ... import chain_events_pb2 as vega_dot_chain__events__pb2
 from ....github.com.mwitkow.go_proto_validators import validator_pb2 as github_dot_com_dot_mwitkow_dot_go__proto__validators_dot_validator__pb2
 
@@ -22,9 +23,9 @@ DESCRIPTOR = _descriptor.FileDescriptor(
   syntax='proto3',
   serialized_options=b'Z,code.vegaprotocol.io/protos/vega/commands/v1',
   create_key=_descriptor._internal_create_key,
-  serialized_pb=b'\n)vega/commands/v1/validator_commands.proto\x12\x10vega.commands.v1\x1a\x17vega/chain_events.proto\x1a\x36github.com/mwitkow/go-proto-validators/validator.proto\"\xd0\x02\n\x10NodeRegistration\x12(\n\x0cvega_pub_key\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01R\nvegaPubKey\x12\x31\n\x10\x65thereum_address\x18\x02 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01R\x0f\x65thereumAddress\x12*\n\rchain_pub_key\x18\x03 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01R\x0b\x63hainPubKey\x12!\n\x08info_url\x18\x04 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01R\x07infoUrl\x12 \n\x07\x63ountry\x18\x05 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01R\x07\x63ountry\x12\x0e\n\x02id\x18\x06 \x01(\tR\x02id\x12\x12\n\x04name\x18\x07 \x01(\tR\x04name\x12\x1d\n\navatar_url\x18\x08 \x01(\tR\tavatarUrl\x12+\n\x12vega_pub_key_index\x18\t \x01(\rR\x0fvegaPubKeyIndex\"Q\n\x08NodeVote\x12\x1f\n\x07pub_key\x18\x01 \x01(\x0c\x42\x06\xe2\xdf\x1f\x02X\x01R\x06pubKey\x12$\n\treference\x18\x02 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01R\treference\"j\n\rNodeSignature\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n\x03sig\x18\x02 \x01(\x0cR\x03sig\x12\x37\n\x04kind\x18\x03 \x01(\x0e\x32#.vega.commands.v1.NodeSignatureKindR\x04kind\"\xb9\x02\n\nChainEvent\x12\x13\n\x05tx_id\x18\x01 \x01(\tR\x04txId\x12\x14\n\x05nonce\x18\x02 \x01(\x04R\x05nonce\x12\x34\n\x07\x62uiltin\x18\xe9\x07 \x01(\x0b\x32\x17.vega.BuiltinAssetEventH\x00R\x07\x62uiltin\x12)\n\x05\x65rc20\x18\xea\x07 \x01(\x0b\x32\x10.vega.ERC20EventH\x00R\x05\x65rc20\x12#\n\x03\x62tc\x18\xeb\x07 \x01(\x0b\x32\x0e.vega.BTCEventH\x00R\x03\x62tc\x12\x35\n\tvalidator\x18\xec\x07 \x01(\x0b\x32\x14.vega.ValidatorEventH\x00R\tvalidator\x12:\n\rstaking_event\x18\xed\x07 \x01(\x0b\x32\x12.vega.StakingEventH\x00R\x0cstakingEventB\x07\n\x05\x65vent\"\xb4\x01\n\x13KeyRotateSubmission\x12)\n\x11new_pub_key_index\x18\x01 \x01(\rR\x0enewPubKeyIndex\x12!\n\x0ctarget_block\x18\x02 \x01(\x04R\x0btargetBlock\x12\x1e\n\x0bnew_pub_key\x18\x03 \x01(\tR\tnewPubKey\x12/\n\x14\x63urrent_pub_key_hash\x18\x04 \x01(\tR\x11\x63urrentPubKeyHash*\x85\x01\n\x11NodeSignatureKind\x12#\n\x1fNODE_SIGNATURE_KIND_UNSPECIFIED\x10\x00\x12!\n\x1dNODE_SIGNATURE_KIND_ASSET_NEW\x10\x01\x12(\n$NODE_SIGNATURE_KIND_ASSET_WITHDRAWAL\x10\x02\x42.Z,code.vegaprotocol.io/protos/vega/commands/v1b\x06proto3'
+  serialized_pb=b'\n)vega/commands/v1/validator_commands.proto\x12\x10vega.commands.v1\x1a\x0fvega/vega.proto\x1a\x17vega/chain_events.proto\x1a\x36github.com/mwitkow/go-proto-validators/validator.proto\"\xd0\x02\n\x10NodeRegistration\x12(\n\x0cvega_pub_key\x18\x01 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01R\nvegaPubKey\x12\x31\n\x10\x65thereum_address\x18\x02 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01R\x0f\x65thereumAddress\x12*\n\rchain_pub_key\x18\x03 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01R\x0b\x63hainPubKey\x12!\n\x08info_url\x18\x04 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01R\x07infoUrl\x12 \n\x07\x63ountry\x18\x05 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01R\x07\x63ountry\x12\x0e\n\x02id\x18\x06 \x01(\tR\x02id\x12\x12\n\x04name\x18\x07 \x01(\tR\x04name\x12\x1d\n\navatar_url\x18\x08 \x01(\tR\tavatarUrl\x12+\n\x12vega_pub_key_index\x18\t \x01(\rR\x0fvegaPubKeyIndex\"Q\n\x08NodeVote\x12\x1f\n\x07pub_key\x18\x01 \x01(\x0c\x42\x06\xe2\xdf\x1f\x02X\x01R\x06pubKey\x12$\n\treference\x18\x02 \x01(\tB\x06\xe2\xdf\x1f\x02X\x01R\treference\"j\n\rNodeSignature\x12\x0e\n\x02id\x18\x01 \x01(\tR\x02id\x12\x10\n\x03sig\x18\x02 \x01(\x0cR\x03sig\x12\x37\n\x04kind\x18\x03 \x01(\x0e\x32#.vega.commands.v1.NodeSignatureKindR\x04kind\"\xb9\x02\n\nChainEvent\x12\x13\n\x05tx_id\x18\x01 \x01(\tR\x04txId\x12\x14\n\x05nonce\x18\x02 \x01(\x04R\x05nonce\x12\x34\n\x07\x62uiltin\x18\xe9\x07 \x01(\x0b\x32\x17.vega.BuiltinAssetEventH\x00R\x07\x62uiltin\x12)\n\x05\x65rc20\x18\xea\x07 \x01(\x0b\x32\x10.vega.ERC20EventH\x00R\x05\x65rc20\x12#\n\x03\x62tc\x18\xeb\x07 \x01(\x0b\x32\x0e.vega.BTCEventH\x00R\x03\x62tc\x12\x35\n\tvalidator\x18\xec\x07 \x01(\x0b\x32\x14.vega.ValidatorEventH\x00R\tvalidator\x12:\n\rstaking_event\x18\xed\x07 \x01(\x0b\x32\x12.vega.StakingEventH\x00R\x0cstakingEventB\x07\n\x05\x65vent\"\xb4\x01\n\x13KeyRotateSubmission\x12)\n\x11new_pub_key_index\x18\x01 \x01(\rR\x0enewPubKeyIndex\x12!\n\x0ctarget_block\x18\x02 \x01(\x04R\x0btargetBlock\x12\x1e\n\x0bnew_pub_key\x18\x03 \x01(\tR\tnewPubKey\x12/\n\x14\x63urrent_pub_key_hash\x18\x04 \x01(\tR\x11\x63urrentPubKeyHash\"M\n\x15StateVariableProposal\x12\x34\n\x08proposal\x18\x01 \x01(\x0b\x32\x18.vega.StateValueProposalR\x08proposal*\x85\x01\n\x11NodeSignatureKind\x12#\n\x1fNODE_SIGNATURE_KIND_UNSPECIFIED\x10\x00\x12!\n\x1dNODE_SIGNATURE_KIND_ASSET_NEW\x10\x01\x12(\n$NODE_SIGNATURE_KIND_ASSET_WITHDRAWAL\x10\x02\x42.Z,code.vegaprotocol.io/protos/vega/commands/v1b\x06proto3'
   ,
-  dependencies=[vega_dot_chain__events__pb2.DESCRIPTOR,github_dot_com_dot_mwitkow_dot_go__proto__validators_dot_validator__pb2.DESCRIPTOR,])
+  dependencies=[vega_dot_vega__pb2.DESCRIPTOR,vega_dot_chain__events__pb2.DESCRIPTOR,github_dot_com_dot_mwitkow_dot_go__proto__validators_dot_validator__pb2.DESCRIPTOR,])
 
 _NODESIGNATUREKIND = _descriptor.EnumDescriptor(
   name='NodeSignatureKind',
@@ -51,8 +52,8 @@ _NODESIGNATUREKIND = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=1174,
-  serialized_end=1307,
+  serialized_start=1270,
+  serialized_end=1403,
 )
 _sym_db.RegisterEnumDescriptor(_NODESIGNATUREKIND)
 
@@ -146,8 +147,8 @@ _NODEREGISTRATION = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=145,
-  serialized_end=481,
+  serialized_start=162,
+  serialized_end=498,
 )
 
 
@@ -185,8 +186,8 @@ _NODEVOTE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=483,
-  serialized_end=564,
+  serialized_start=500,
+  serialized_end=581,
 )
 
 
@@ -231,8 +232,8 @@ _NODESIGNATURE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=566,
-  serialized_end=672,
+  serialized_start=583,
+  serialized_end=689,
 )
 
 
@@ -310,8 +311,8 @@ _CHAINEVENT = _descriptor.Descriptor(
       create_key=_descriptor._internal_create_key,
     fields=[]),
   ],
-  serialized_start=675,
-  serialized_end=988,
+  serialized_start=692,
+  serialized_end=1005,
 )
 
 
@@ -363,8 +364,40 @@ _KEYROTATESUBMISSION = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=991,
-  serialized_end=1171,
+  serialized_start=1008,
+  serialized_end=1188,
+)
+
+
+_STATEVARIABLEPROPOSAL = _descriptor.Descriptor(
+  name='StateVariableProposal',
+  full_name='vega.commands.v1.StateVariableProposal',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='proposal', full_name='vega.commands.v1.StateVariableProposal.proposal', index=0,
+      number=1, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='proposal', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=1190,
+  serialized_end=1267,
 )
 
 _NODESIGNATURE.fields_by_name['kind'].enum_type = _NODESIGNATUREKIND
@@ -388,11 +421,13 @@ _CHAINEVENT.fields_by_name['validator'].containing_oneof = _CHAINEVENT.oneofs_by
 _CHAINEVENT.oneofs_by_name['event'].fields.append(
   _CHAINEVENT.fields_by_name['staking_event'])
 _CHAINEVENT.fields_by_name['staking_event'].containing_oneof = _CHAINEVENT.oneofs_by_name['event']
+_STATEVARIABLEPROPOSAL.fields_by_name['proposal'].message_type = vega_dot_vega__pb2._STATEVALUEPROPOSAL
 DESCRIPTOR.message_types_by_name['NodeRegistration'] = _NODEREGISTRATION
 DESCRIPTOR.message_types_by_name['NodeVote'] = _NODEVOTE
 DESCRIPTOR.message_types_by_name['NodeSignature'] = _NODESIGNATURE
 DESCRIPTOR.message_types_by_name['ChainEvent'] = _CHAINEVENT
 DESCRIPTOR.message_types_by_name['KeyRotateSubmission'] = _KEYROTATESUBMISSION
+DESCRIPTOR.message_types_by_name['StateVariableProposal'] = _STATEVARIABLEPROPOSAL
 DESCRIPTOR.enum_types_by_name['NodeSignatureKind'] = _NODESIGNATUREKIND
 _sym_db.RegisterFileDescriptor(DESCRIPTOR)
 
@@ -430,6 +465,13 @@ KeyRotateSubmission = _reflection.GeneratedProtocolMessageType('KeyRotateSubmiss
   # @@protoc_insertion_point(class_scope:vega.commands.v1.KeyRotateSubmission)
   })
 _sym_db.RegisterMessage(KeyRotateSubmission)
+
+StateVariableProposal = _reflection.GeneratedProtocolMessageType('StateVariableProposal', (_message.Message,), {
+  'DESCRIPTOR' : _STATEVARIABLEPROPOSAL,
+  '__module__' : 'vega.commands.v1.validator_commands_pb2'
+  # @@protoc_insertion_point(class_scope:vega.commands.v1.StateVariableProposal)
+  })
+_sym_db.RegisterMessage(StateVariableProposal)
 
 
 DESCRIPTOR._options = None
