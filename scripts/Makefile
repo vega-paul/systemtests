@@ -31,12 +31,13 @@ export GOARCH=amd64
 # Input arguments
 VALIDATOR_NODE_COUNT ?= 2
 NON_VALIDATOR_NODE_COUNT ?= 1
-ifdef TEST_FUNCTION
+ifdef TEST_MARK
 	TEST_DIRECTORY ?= "CoreTesting"
 else
-	TEST_FUNCTION = ""
+	TEST_MARK = ""
 	TEST_DIRECTORY ?= "CoreTesting/bvt"
 endif
+TEST_FUNCTION ?= ""
 
 # Jenkins
 SYSTEM_TESTS_PORTBASE ?= 1000
@@ -76,6 +77,7 @@ check:
 	@echo "DATA_NODE_IMAGE_TAG=${DATA_NODE_IMAGE_TAG}"
 	@echo "TEST_FUNCTION=${TEST_FUNCTION}"
 	@echo "TEST_DIRECTORY=${TEST_DIRECTORY}"
+	@echo "TEST_MARK=${TEST_MARK}"
 	@echo "UID=${UID}"
 	@echo "GID=${GID}"
 	@echo "VEGA_LOG_LEVEL=${VEGA_LOG_LEVEL}"
@@ -282,6 +284,7 @@ run-tests:
 			pytest -v \
 				--junitxml /workspace/build/test-reports/system-test-results.xml \
 				-k "${TEST_FUNCTION}" \
+				-m "${TEST_MARK}" \
 				${TEST_DIRECTORY}
 	@echo "See the detailed results in: ${SYSTEM_TEST_DIR}/build/test-reports/system-test-results.xml"
 	@echo "Run tests: End"
