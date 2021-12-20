@@ -126,39 +126,28 @@ async def test_lnl_create(
     responses = loop.run_until_complete(asyncio.gather(*co_routines))
 
     evtBusTypeList = [conftest.busEventTypeDict.get("Staking")["Name"]]
-
+    state = 'STATUS_ACCEPTED'
     for r in responses:
-        trader = r[0]
-        pubKey = context["walletsPubKeys"][trader]
-        amount = r[2]
+        pubKey = context["walletsPubKeys"][r[0]]
         found_linking = False
         retry_linking = 0
-        while not found_linking and retry_linking < 30:
-            LOGGER.info(f"Finding stake confirmation events for {pubKey} retry {retry_linking}")
-            state = 'STATUS_ACCEPTED'
-            accepted_event = {
-                'status': state,
-                'party': pubKey,
-                'amount': str(amount),
-                'type': 'TYPE_LINK'
-            }
-            tx_hash = r[3]
-            now = time.time()
-            staking_events = conftest.events_bus_sub(
-                evtBusTypeList, context=context, tmout=now + 10, pubkey=pubKey, extra=tx_hash, state=state
-            )
-            if len(staking_events) > 0:
-                found_linking = True
-            else:
-                time.sleep(1)
-                retry_linking += 1
-        if not found_linking:
+        accepted_event = {
+            'status': state,
+            'party': pubKey,
+            'amount': str(r[2]),
+            'type': 'TYPE_LINK'
+        }
+        tx_hash = r[3]
+        now = time.time()
+
+        staking_events = conftest.events_bus_sub(
+            evtBusTypeList, context=context, tmout=now + 30, pubkey=pubKey, extra=tx_hash, state=state
+        )
+        if len(staking_events) == 0:
             raise Exception(f"Cant find stake linking event {accepted_event}")
 
-        Evts = EBusGetMatchingEvents(staking_events,
-                                     object='stakeLinking',
-                                     values=accepted_event)
-        assert Evts != [], f"Cant find {state} event for staking {pubKey} {amount}"
+        if len(staking_events) > 1:
+            raise Exception(f"Multiple stake linking events found {accepted_event}")
 
     LOGGER.info("Setup stakeholders - end %s secs" % (get_time() - start))
     LOGGER.info("\n" * 3)
