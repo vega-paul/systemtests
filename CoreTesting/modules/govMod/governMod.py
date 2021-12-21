@@ -80,7 +80,6 @@ def NewMarket(
             horizon=None,
             probability=None,
             auctExt=None,
-            ebustmout=None,
             maturity=None,
             liqProv=None,
     ):

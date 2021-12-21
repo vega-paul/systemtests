@@ -157,22 +157,6 @@ async def test_lnl_create(
     proposers = [r[0] for r in responses]
     proposers_eth = [r[1] for r in responses]
 
-    start = get_time()
-
-    # change epoch to contain all updates which reduces delegation duplication across epochs
-    # await UpdateNetworkParam(
-    #     proposer=proposers[0],
-    #     voter=proposers[1],
-    #     keyChange="validators.epoch.length",
-    #     valChange="5m",
-    # )
-    # CheckNetworkParam('validators.epoch.length', '5m')
-
-    # LOGGER.info("Updating epoch - end %s secs" % (get_time() - start))
-
-    #
-    # #LOGGER.info("\n" * 3)
-
     #
     # adjust network params to enacted and passed
     #

@@ -1441,12 +1441,7 @@ def events_bus_sub(
                 if row == '':
                     continue
 
-                # if row.find("block") != -1:
-                # LOGGER.info(f"{row}")
-                # # with open(eventscanner_path + event_type + '.txt', 'r') as e:
                 lets_return = False
-                #     # for row in e:
-                #         LOGGER.info(f"{row}")
                 # if row not already added to list
                 if row not in events_selected:
                     add_row = False
@@ -1464,14 +1459,6 @@ def events_bus_sub(
                             if state is not None and state in row and ref in row:
                                 add_row = True
                                 lets_return = True
-                            # else:
-                            #     # proposals with unknown state and known proposal ID - collect all events
-                            #     if prop is not None and prop in row:
-                            #         add_row = True
-                            #     # proposals with unknown state and unknown proposal ID but known reference - collect single event
-                            #     if prop is None and (ref is not None and ref in row):
-                            #         add_row = True
-                            #         lets_return = True
                         else:
                             # return specific order events if ref supplied
                             if "ORDER" in event_type:
@@ -1480,13 +1467,6 @@ def events_bus_sub(
                                     if OnlyFirstOrder is True:
                                         lets_return = True
 
-                                    # if state is not None and statusDict.get(state)["Name"] in row:
-                                    #     lets_return = True
-                                    # else:
-                                    #     if state is not None and statusDict.get(state)["Name"] not in row:
-                                    #         continue
-                                    #     if state is None:
-                                    #         add_row = True
                                 if marketId is not None and marketId in row:
                                     add_row = True
                             else:
@@ -1522,9 +1502,6 @@ def events_bus_sub(
                             LOGGER.info(f"Found event - short circuit event scanner")
                             tmout = 0
                             break
-                # except Exception as err:
-                #     LOGGER.info(f"{err} reading {event_type} event file")
-                #     sys.exit(1)
             LOGGER.info(f"Event scan is over...events collected {len(events_selected)}")
     if len(events_selected) == 0:
         LOGGER.info(f"No event data found for event type")

@@ -21,9 +21,6 @@ LOGGER = logging.getLogger(__name__)
 traders = [0] * 10
 
 
-# for n in range(3):
-#     traders.append(conftest.stringRand(10))
-
 def pytest_configure(context):
     context["AssetID_Declined"] = None
     context["AssetID_Open"] = None
@@ -62,15 +59,7 @@ def setup_module(module):
 async def setup_BuiltIn_Asset_Market_Proposal(
         EndAuction, EndOpenAuction, NewMarket, CheckMarketData, GetMarketData, DepositAsset, set_stake_holder,
         pause_until_new_epoch, context):
-    #     traders = context["traders"]
-    #     yield
 
-    # refresh the enacted market for the tests in case reruns caused auction etc
-
-    # top up balances
-    # LOGGER.info('**Topping up Asset balances for all know traders**')
-    # await DepositAsset(tDict=context["walletsPubKeys"], assetId=context["AssetID_Enacted"], amount=100000000)
-    # LOGGER.info('Topped up Asset balances %s' % context["AssetID_Enacted"], )
     liqProvDict = dict()
     liqProvDict["provider"] = context["stake_holders"][0]
     liqProvDict["commitment"] = 390500
@@ -103,93 +92,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         mrk = context["MarketID_Enacted"]
         LOGGER.info(GetMarketData(mrk))
         assert False, f"market {mrk} not continuous"
-
-    # @pytest.mark.asyncio
-    # async def setup_BuiltIn_Asset_Market_Proposal(
-    #
-    #     GetActiveNetworkOrder,
-    #     grpc_stub_trd_data,
-    #     DepositAsset,
-    #     NewAsset,
-    #     NewMarket,
-    #     EndOpenAuction,
-    #     EndAuction,
-    #     wallet_create_auth,
-    #     CheckMarketData,
-    #     NewMarket_Proposal_Chain_Submission,
-    #     GetFeeFactorForMarket,
-    #     EBusGetAllEvents,
-    # ):
-    # LOGGER.info('Setup traders')
-    # tradersDict = {}
-    # for trader in traders:
-    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
-    #     tradersDict[trader] = pubKey
-    #
-    # # ENACTED Asset
-    # LOGGER.info('Create and Enact Asset using VEGA staked wallets')
-    # context["AssetID_Enacted"] = await NewAsset(context["stake_holders"][0], context["stake_holders"][1])
-    #
-    # for trader in traders:
-    #     if trader not in tradersDict:
-    #         pubKey = wallet_create_auth(trader, conftest.good_pass)
-    #         tradersDict[trader] = pubKey
-    #
-    # LOGGER.info('Deposit Asset balances for each trader')
-    # await DepositAsset(tDict=tradersDict, assetId=context["AssetID_Enacted"], amount=100000000)
-    #
-    # LOGGER.info('Create random trader')
-    # # ruser = conftest.stringRand(10)
-    # # pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    # # context["walletsPubKeys"][ruser] = pubKey
-    # #
-    # # LOGGER.info('Deposit Asset balance for random trader')
-    # # await DepositAsset(
-    # #     partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=90000000
-    # # )
-    #
-    # LOGGER.info('Deposit Asset balance for staked wallets')
-    # await DepositAsset(
-    #     partyId=context["stake_holders"][0], pubKey=context["walletsPubKeys"][context["stake_holders"][0]], assetId=context["AssetID_Enacted"], amount=90000000
-    # )
-    # await DepositAsset(
-    #     partyId=context["stake_holders"][1], pubKey=context["walletsPubKeys"][context["stake_holders"][1]], assetId=context["AssetID_Enacted"], amount=90000000
-    # )
-    #
-    # LOGGER.info('Create and enact market using VEGA staked accounts')
     return
-
-    # liqProvDict = dict()
-    # liqProvDict["provider"] = context["stake_holders"][0]
-    # liqProvDict["commitment"] = 390500
-    # liqProvDict["fee"] = "0.3"
-    # liqProvDict["bshape"] = [
-    #     [2, "bestBidPrice", -1],
-    # ]
-    # liqProvDict["shape"] = [
-    #     [13, "bestOfferPrice", 1],
-    # ]
-    # # # Enacted Market
-    # context["MarketID_Enacted"] = await NewMarket(
-    #     proposer=context["stake_holders"][0],
-    #     voter=context["stake_holders"][1],
-    #     assetId=context["AssetID_Enacted"],
-    #     liqProv=liqProvDict,
-    # )
-    # # LOGGER.info('EndOpenAuction')
-    # EndOpenAuction(context["MarketID_Enacted"], traders)
-    # # LOGGER.info('EndAuction')
-    #
-    # EndAuction(context["MarketID_Enacted"], traders, bestBid=50000, bestAsk=100100)
-    # time.sleep(5)
-    # market_status = ''
-    # count = 0
-    # while market_status != 'TRADING_MODE_CONTINUOUS' and count < 20:
-    #     market_status = GetMarketData(marketId=context["MarketID_Enacted"], marketData='marketTradMode')
-    #     LOGGER.info("Market is now %s" % market_status)
-    #     time.sleep(1)
-    #     count += 1
-    # assert GetMarketData(marketId=context["MarketID_Enacted"], marketData='marketTradMode') == 'TRADING_MODE_CONTINUOUS'
 
 
 def test_Markets(grpc_stub_trd_data):
@@ -1144,9 +1047,6 @@ async def test_GetOrderByMarketAndId(
     Retrieve order using OrderByMarketID
     and check fields and values.
     """
-    # orders_sub_req = trd.OrdersSubscribeRequest(market_id=context["MarketID_Enacted"],
-    #                                             party_id=context["walletsPubKeys"][context["traders"][order_param[3]]])
-
 
     LOGGER.info("Step1. Submit a Limit Order")
     ord_ref = Limit_Order_Submit(
