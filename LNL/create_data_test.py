@@ -129,8 +129,6 @@ async def test_lnl_create(
     state = 'STATUS_ACCEPTED'
     for r in responses:
         pubKey = context["walletsPubKeys"][r[0]]
-        found_linking = False
-        retry_linking = 0
         accepted_event = {
             'status': state,
             'party': pubKey,
@@ -141,7 +139,7 @@ async def test_lnl_create(
         now = time.time()
 
         staking_events = conftest.events_bus_sub(
-            evtBusTypeList, context=context, tmout=now + 30, pubkey=pubKey, extra=tx_hash, state=state
+            evtBusTypeList, context=context, tmout=now + 60, pubkey=pubKey, extra=tx_hash, state=state
         )
         if len(staking_events) == 0:
             raise Exception(f"Cant find stake linking event {accepted_event}")
