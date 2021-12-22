@@ -1,7 +1,4 @@
-import os
-from settings import ROOT_DIR
+from eventscanner_generic import launch_event_scanner
 
 events_to_filter = "BUS_EVENT_TYPE_TX_ERROR"
-
-os.system(f"vegatools stream --address=0.0.0.0:1127 -t {events_to_filter} > {ROOT_DIR}/eventscanner/{events_to_filter}.txt")
-
+launch_event_scanner(events_to_filter)

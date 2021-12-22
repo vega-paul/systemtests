@@ -12,6 +12,8 @@ VEGA_CORE_DIR ?= "${WORK_DIR}/vega"
 DATA_NODE_DIR ?= "${WORK_DIR}/data-node"
 PROTOS_DIR ?= "${WORK_DIR}/protos"
 DEVOPS_DIR ?= "${WORK_DIR}/devops-infra"
+VEGATOOLS ?= ${shell which vegatools}
+VEGATOOLS_DIR = ${shell dirname ${VEGATOOLS}}
 
 UID=$(shell id -u)
 GID=$(shell id -g)
@@ -60,6 +62,7 @@ check:
 	@echo "VEGA_CORE_DIR=${VEGA_CORE_DIR}"
 	@echo "DATA_NODE_DIR=${DATA_NODE_DIR}"
 	@echo "DEVOPS_DIR=${DEVOPS_DIR}"
+	@echo "VEGATOOLS=${VEGATOOLS}"
 	@echo "DOCKER_GOCACHE=${DOCKER_GOCACHE}"
 	@echo "GOPATH=${GOPATH}"
 	@echo "GOPRIVATE=${GOPRIVATE}"
@@ -276,8 +279,10 @@ run-tests:
 		-e "NON_VALIDATOR_NODE_COUNT=${NON_VALIDATOR_NODE_COUNT}" \
 		-e "VALIDATOR_NODE_COUNT=${VALIDATOR_NODE_COUNT}" \
 		-e "SYSTEM_TESTS_LNL_STATE=/lnl_system_state" \
+		-e "PATH=$$PATH:/vegatools" \
 		-v "${SYSTEM_TEST_DIR}:/workspace" \
 		-v "${SYSTEM_TESTS_LNL_STATE}:/lnl_system_state" \
+		-v "${VEGATOOLS_DIR}:/vegatools" \
 		-w "/workspace" \
 		--network="host" \
 		"system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
