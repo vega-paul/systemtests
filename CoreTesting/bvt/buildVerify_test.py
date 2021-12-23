@@ -2017,6 +2017,7 @@ async def test_BulkCancelActivePeggedForTrader(
         GetOrdersByParty,
         context
 ):
+
     LOGGER.info(GetMarketData(context["MarketID_Enacted"])["marketTradingMode"])
     """
     Bulk Cancel large number of Active Pegged orders for a
@@ -2027,28 +2028,9 @@ async def test_BulkCancelActivePeggedForTrader(
     await DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=900000
     )
-    ref = int(GetMarketData(context["MarketID_Enacted"], marketData=order_param[5]))
-    if ref < 200:
-        if order_param[3] == "midPrice" or order_param[3] == "bestBidPrice":
-            Limit_Order_Submit(
-                market=context["MarketID_Enacted"],
-                size=20,
-                price=1000 + order_param[4],
-                side=order_param[1],
-                trader=context["traders"][1],
-                tforce="GTC",
-            )
-        Limit_Order_Submit(
-            market=context["MarketID_Enacted"],
-            size=20,
-            price=1000 - order_param[4],
-            side="Sell",
-            trader=context["traders"][2],
-            tforce="GTC",
-        )
-        time.sleep(2)
+
     for i in range(0, 2):
-        oref = Pegged_Order_Submit(
+        oref1 = Pegged_Order_Submit(
             market=context["MarketID_Enacted"],
             size=order_param[0],
             side=order_param[1],
@@ -2063,11 +2045,11 @@ async def test_BulkCancelActivePeggedForTrader(
             size=order_param[0],
             side=order_param[1],
             status="Active",
-            ordRef=oref,
+            ordRef=oref1,
             tforce=order_param[2],
             ordtype="Limit",
         )
-        oref = Pegged_Order_Submit(
+        oref2 = Pegged_Order_Submit(
             market=context["MarketID_Enacted"],
             size=order_param[6],
             side=order_param[7],
@@ -2082,28 +2064,38 @@ async def test_BulkCancelActivePeggedForTrader(
             size=order_param[6],
             side=order_param[7],
             status="Active",
-            ordRef=oref,
+            ordRef=oref2,
             tforce=order_param[8],
             ordtype="Limit",
         )
+
+    now = time.time()
+    no_of_orders = len(GetOrdersByParty(ruser)["orders"])
+    while no_of_orders < 4 and time.time()<now+30:
+        time.sleep(1)
+        no_of_orders = len(GetOrdersByParty(ruser)["orders"])
+    assert no_of_orders == 4
     Cancel_Order(trader=ruser)
-    time.sleep(6)
-    jsons = GetOrdersByParty(ruser)
-    if not jsons["orders"]:
-        assert False, "Expected orders but got none"
-    for i in range(0, len(jsons["orders"])):
-        assert (
-                jsons["orders"][i]["status"] == conftest.statusDict.get("Cancelled")["Name"]
-                or jsons["orders"][i]["status"]
-                == conftest.statusDict.get("Stopped")["Name"]
-        )
+
+    retry_orders = 0
+    while retry_orders < 10:
+        orders = GetOrdersByParty(ruser)["orders"]
+        cancelled_count = 0
+        for order in orders:
+            order_status = order["status"]
+            if order_status == conftest.statusDict.get("Cancelled")["Name"] or order_status == conftest.statusDict.get("Stopped")["Name"]:
+                    cancelled_count += 1
+        if cancelled_count == no_of_orders:
+            break
+        else:
+            retry_orders += 1
+            time.sleep(1)
+
     request = trd.PositionsByPartyRequest(party_id=pubKey)
     response = grpc_stub_trd_data.PositionsByParty(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    # assert (abs(int(jsons['positions'][0]['openVolume'])) == 0)
-    # assert (abs(int(jsons['positions'][0]['unrealisedPnl'])) == 0)
-    # assert (abs(int(jsons['positions'][0]['realisedPnl'])) == 0)
-    # assert (int(jsons['positions'][0]['averageEntryPrice']) == 0)
+    assert len(jsons["positions"]) == 0
+
     request = trd.PartyAccountsRequest(party_id=pubKey)
     response = grpc_stub_trd_data.PartyAccounts(request)
     if response:
