@@ -17,6 +17,9 @@ from CoreTesting.modules.smartContractsMod.stakingMod import get_node_details, g
 
 LOGGER = logging.getLogger(__name__)
 
+input_folder = Path(
+    os.getenv('SYSTEM_TESTS_LNL_STATE', ROOT_DIR / 'LNL' / 'system_state')
+)
 
 @pytest.mark.lnl_assert
 @pytest.mark.asyncio
@@ -31,9 +34,7 @@ async def test_lnl_check(get_api_parties,
                          get_normalised_score,
                          grpc_stub_trd_data
                          ):
-    input_folder = Path(
-        os.getenv('SYSTEM_TESTS_LNL_STATE', ROOT_DIR / 'LNL' / 'system_state')
-    )
+
     LOGGER.info("Setting input folder %s" % input_folder)
 
     LOGGER.info("Loading saved data from pre-checkpoint")
@@ -49,60 +50,117 @@ async def test_lnl_check(get_api_parties,
     # validators_epoch_length = \
     #     [x["value"] for x in networkparams if x["key"] == "validators.epoch.length"][0]
 
-    every_file_in_input_folder = (f for f in input_folder.glob('*') if f.is_file())
 
-    for input_file in every_file_in_input_folder:
-        if input_file.name.startswith('epoch.txt'):
-            continue
-        if input_file.stat().st_size > 2:
-            LOGGER.info(f"\n{input_file}")
-            # stake linkings
-            if input_file.name.startswith('partiesStakeLinkings'):
-                pubKey = re.search('_(.*).json', input_file.name).group(1)
-                parties_stake_linkings_json = json.loads(input_file.read_bytes())
-                new_parties_stake_linkings_json = get_parties_stake_linkings(partyId=pubKey)
-                (input_folder / f"restored_partiesStakeLinkings_{pubKey}.json").write_text(
-                    json.dumps(new_parties_stake_linkings_json)
-                )
-                if len(json.dumps(new_parties_stake_linkings_json)) > 2:
-                    mismatch = json_compare(parties_stake_linkings_json, parties_stake_linkings_json, exclude="id")
-                    if mismatch:
-                        LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!stake_linkings for {pubKey} mismatch")
-                    else:
-                        LOGGER.info(f"stake_linkings for {pubKey} mmatch")
-                else:
-                    LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant compare empty file {input_file}")
-                    mismatch = True
-        else:
-            LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant compare empty file {input_file}")
-            mismatch = True
-            break
+    reward_result = stake_result = np_result = False
 
-        # account balances
-        if input_file.name.startswith('accounts'):
-            pubKey = re.search('_(.*).json', input_file.name).group(1)
-            LOGGER.info(f"Comparing account balances for {pubKey}")
-            pre_accounts_json = json.loads(input_file.read_bytes())
-            pre_accs = pre_accounts_json["accounts"][0]
-            pre_bal = pre_accs["balance"]
-            new_accounts_json = get_api_accounts(partyId=pubKey)
-            (input_folder / f"restored_accounts_{pubKey}.json").write_text(
-                json.dumps(new_accounts_json)
-            )
-            if len(json.dumps(new_accounts_json)) > 2:
-                LOGGER.info(f"\n{input_file}")
-                restored_accs = new_accounts_json["accounts"][0]
-                restored_bal = restored_accs["balance"]
-                if restored_bal != pre_bal:
-                    mismatch = True
-                    LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Account balances for key {pubKey} mismatch")
-                else:
-                    LOGGER.info(f"Account balances for key {pubKey} match")
+    retry_check = 0
+    while retry_check < 3:
+        retry_check += 1
+        ##########################
+        # check delegations/rewards
+        ##########################
+        reward_result, empty = check_the_rewards(reward_epoch_start, get_api_delegations, grpc_stub_trd_data, get_node_details)
+        if not reward_result:
+            if empty == "empty":
+                time.sleep(3)
+                continue
+
+        ##########################
+        # check partiesStakeLinkings
+        ##########################
+        stake_result = check_stake_linkings(get_parties_stake_linkings)
+
+        ##########################
+        # check parties
+        ##########################
+        parties_result = check_parties(get_api_parties)
+
+        ##########################
+        # check accounts
+        ##########################
+        accounts_result = check_account_balances(get_api_accounts)
+
+        ##########################
+        # check network parameters
+        ##########################
+        np_result = check_nps(GetNetworkParams)
+
+        break
+
+    if not(reward_result and stake_result and parties_result and np_result and accounts_result):
+        assert False, "AT LEAST ONE API DATASET MISMATCHES AFTER CHECKPOINT LOAD - INVESTIGATE"
+    else:
+        LOGGER.info("NO MISMATCHES BETWEEN API DATASETS AFTER CHECKPOINT LOAD  - WERE GOOD!")
+
+
+
+
+def check_stake_linkings(get_parties_stake_linkings):
+    check_stake_linkings_success = True
+    with open(input_folder / 'partiesStakeLinkings.json') as psl_file:
+        psl_data = json.load(psl_file)
+        with open(input_folder / "restored_partiesStakeLinkings.json", mode='w', encoding='utf-8') as json_output:
+            json.dump([], json_output)
+
+        if psl_data is []:
+            return False
+
+        for psl in psl_data:
+            stake_record = psl["stakeLinkings"]
+            pubkey = stake_record[0]["party"]
+            LOGGER.info(f"Comparing stake linkings for {pubkey}")
+
+            new_parties_stake_linkings_json = get_parties_stake_linkings(partyId=pubkey)
+            with open(input_folder / 'restored_partiesStakeLinkings.json') as feedsjson:
+                data = json.load(feedsjson)
+
+            data.append(new_parties_stake_linkings_json)
+            with open(input_folder / f"restored_partiesStakeLinkings.json", mode='w+', encoding='utf-8') as json_output:
+                json_output.write(json.dumps(data, indent=2))
+
+            mismatch = json_compare(new_parties_stake_linkings_json["stakeLinkings"][0], stake_record[0], exclude="id")
+
+            if mismatch:
+                check_stake_linkings_success = False
+                LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!stake_linkings for {pubkey} mismatch")
             else:
-                LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant compare empty file {input_file}")
-                mismatch = True
+                LOGGER.info(f"stake_linkings for {pubkey} match")
 
-    # parties
+    return check_stake_linkings_success
+
+
+def check_account_balances(get_api_accounts):
+    check_account_balances_success = True
+    with open(input_folder / 'accounts.json') as acc_file:
+        acc_data = json.load(acc_file)
+        with open(input_folder / "restored_accounts.json", mode='w', encoding='utf-8') as json_output:
+            json.dump([], json_output)
+
+        if acc_data is []:
+            return False
+
+        for acc in acc_data:
+            accounts = acc["accounts"][0]
+            pubkey = accounts["owner"]
+            LOGGER.info(f"Comparing account balances for {pubkey}")
+            with open(input_folder / 'restored_accounts.json') as feedsjson:
+                data = json.load(feedsjson)
+
+            new_accounts_json = get_api_accounts(partyId=pubkey)
+            data.append(new_accounts_json)
+            with open(input_folder / f"restored_accounts.json", mode='w+', encoding='utf-8') as json_output:
+                json_output.write(json.dumps(data, indent=2))
+
+            if new_accounts_json["accounts"][0]["balance"] != accounts["balance"]:
+                check_account_balances_success = False
+                LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Account balances for key {pubkey} mismatch")
+            else:
+                LOGGER.info(f"Account balances for key {pubkey} match")
+    return check_account_balances_success
+
+
+def check_parties(get_api_parties):
+    check_parties_success = True
     filename = input_folder / 'parties.json'
     parties_json = json.loads(filename.read_bytes())
     new_parties_json = get_api_parties()
@@ -110,55 +168,46 @@ async def test_lnl_check(get_api_parties,
     (input_folder / "restored_parties.json").write_text(
         json.dumps(new_parties_json)
     )
-    # _parties = parties_json["parties"]
-    # temp = []
-    # for id in _parties:
-    #     if id == {'id':'network'}:
-    #         continue
-    #     temp.append(id)
-    # parties_json = {"parties": temp}
-
-    if len(json.dumps(new_parties_json)) <= 2:
-        LOGGER.info("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!File %s is empty cannot compare" % filename)
-        mismatch = True
-    if len(json.dumps(parties_json)) <= 2:
-        LOGGER.info("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!File %s is empty cannot compare" % (input_folder + 'restored_parties.json'))
-        mismatch = True
-
-    # validate parties saved before CP exist in current dataset
     party_list = parties_json["parties"]
+    if party_list is [] or len(new_parties_json) is []:
+        check_parties_success = False
+        return
+
     for party in party_list:
         if party in new_parties_json["parties"]:
-            continue
-        LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Missing party {party} in new party list after CP restore")
-        mismatch = True
+            LOGGER.info(f"Party {party} match")
+        else:
+            LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Party {party} mismatch")
+            check_parties_success = False
+    return check_parties_success
 
-    # check rewards
+
+
+def check_the_rewards(reward_epoch_start, get_api_delegations, grpc_stub_trd_data, get_node_details):
+    check_the_rewards_success = True
     assetPoolReq = trd.GlobalRewardPoolAccountsRequest()
     assetPoolResp = grpc_stub_trd_data.GlobalRewardPoolAccounts(assetPoolReq)
-    assetPoolResp_json = json.loads(MessageToJson(assetPoolResp, including_default_value_fields=True))
     reward_balance = assetPoolResp.accounts[0].balance
     assert int(reward_balance) > 0, f"Reward balance has not been restored {reward_balance}"
     LOGGER.info(f"Reward balance has been restored {reward_balance}")
+
     # delegations
     filename = input_folder / 'delegations.json'
     delegations_json = json.loads(filename.read_bytes())
     # filter latest epoch
     latest_epoch = sorted(delegations_json["delegations"], key=lambda k: k['epochSeq'], reverse=True)[0]["epochSeq"]
-    delegations_json_sorted = [x for x in delegations_json["delegations"] if x["epochSeq"] == latest_epoch]
 
     new_delegations_json = get_api_delegations()
     new_delegations_json = new_delegations_json["delegations"]
     (input_folder / "restored_delegations.json").write_text(
         json.dumps(new_delegations_json)
     )
-
+    found_rewards = 0
     nodes_to_check = set()
     created_delegations = delegations_json["delegations"]
     for dele in created_delegations:
         party = dele["party"]
         nodeId = dele['nodeId']
-
         nodes_to_check.add(nodeId)
         amt = dele["amount"]
 
@@ -171,47 +220,47 @@ async def test_lnl_check(get_api_parties,
                 found_dele = True
                 found_rewards = check_rewards(grpc_stub_trd_data, reward_epoch_start, party)
                 if not found_rewards:
-                    mismatch = True
-                    LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant find rewards for dele pk {party}")
-                break
+                    LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant find rewards for delegation pk {party}")
+                    return False, "empty"
+                else:
+                    break
         if not found_dele:
             LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant find delegation {dele}")
-            mismatch = True
+            check_the_rewards_success = False
             break
     for node in nodes_to_check:
         # check node party for validator rewards
         node_pubkey = get_node_details(node=node)["pubKey"]
         found_rewards = check_rewards(grpc_stub_trd_data, reward_epoch_start, node_pubkey)
         if not found_rewards:
-            mismatch = True
+            check_the_rewards_success = False, found_rewards
             LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant find rewards for node pk {node_pubkey}")
+    return check_the_rewards_success, ""
 
-    # network params
+
+
+def check_nps(GetNetworkParams):
+    check_nps_success = True
     filename = input_folder / 'networkparams.json'
     networkparams_json = json.loads(filename.read_bytes())
     new_networkparams_json = GetNetworkParams()
+
+    if new_networkparams_json is []:
+        return False
+
     (input_folder / "restored_networkparams.json").write_text(
         json.dumps(new_networkparams_json)
     )
-    if len(json.dumps(delegations_json_sorted)) <= 2:
-        LOGGER.info("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!File %s is empty cannot compare" % filename)
-        mismatch = True
-    if len(json.dumps(new_networkparams_json)) <= 2:
-        LOGGER.info("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!File %s is empty cannot compare" % (input_folder + 'restored_networkparams.json'))
-        mismatch = True
-    if ordered(new_networkparams_json) != ordered(networkparams_json):
+
+    if ordered(new_networkparams_json["networkParameters"]) != ordered(networkparams_json["networkParameters"]):
         ddiff = DeepDiff(networkparams_json, new_networkparams_json, ignore_order=True, report_repetition=True)
         LOGGER.info(ddiff)
         LOGGER.info("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Network Params mismatch")
-        mismatch = True
+        check_nps_success = False
     else:
         LOGGER.info("Network Params match!")
 
-    if mismatch:
-        assert False, "AT LEAST ONE API DATASET MISMATCHES AFTER CHECKPOINT LOAD - INVESTIGATE"
-    else:
-        LOGGER.info("NO MISMATCHES BETWEEN API DATASETS AFTER CHECKPOINT LOAD  - WERE GOOD!")
-    return
+    return check_nps_success
 
 
 def ordered(obj):

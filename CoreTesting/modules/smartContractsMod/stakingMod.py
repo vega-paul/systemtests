@@ -18,7 +18,6 @@ from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 import vegaapiclient.generated.vega.events.v1 as events
 from web3 import Web3, exceptions
-from types import SimpleNamespace
 from settings import BASE_URL
 
 LOGGER = logging.getLogger(__name__)

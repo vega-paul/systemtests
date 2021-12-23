@@ -263,7 +263,7 @@ async def test_lnl_create(
                            {"proposer": 3, "tokens": 10}]
 
 
-    time.sleep(10)
+    # time.sleep(10)
     for wth in withdrawal_profiles:
         withdrawal_amt = random_token_amount(token_instance, wth['tokens'])
         # ERC20_address = client.getAddresses(ERC20_asset)
@@ -291,7 +291,7 @@ async def test_lnl_create(
         events = conftest.events_bus_sub(
             conftest.busEventTypeDict.get("Withdrawal")["Name"],
             context=context,
-            tmout=now + 10,
+            tmout=now + 60,
             pubkey=pubkey,
             state=state
         )
@@ -378,21 +378,37 @@ async def test_lnl_create(
         json.dumps(delegations_json)
     )
 
+    with open(output_folder / f"accounts.json", mode='w', encoding='utf-8') as json_output:
+        json.dump([], json_output)
+
     for dep in deposit_profiles:
+        with open(output_folder / f"accounts.json") as feedsjson:
+            data = json.load(feedsjson)
+
         trader = proposers[dep['proposer']]
         pubKey = context["walletsPubKeys"][trader]
         accounts_json = get_api_accounts(partyId=pubKey)
-        (output_folder / f"accounts_{pubKey}.json").write_text(
-            json.dumps(accounts_json)
-        )
+
+        data.append(accounts_json)
+        with open(output_folder / f"accounts.json", mode='w+', encoding='utf-8') as json_output:
+           json_output.write(json.dumps(data, indent=2))
+
+    with open(output_folder / f"partiesStakeLinkings.json", mode='w', encoding='utf-8') as json_output:
+        json.dump([], json_output)
 
     for delegate in delegation_profile:
+        with open(output_folder / f"partiesStakeLinkings.json") as feedsjson:
+            data = json.load(feedsjson)
+
         trader = proposers[delegate['trader']]
         pubKey = context["walletsPubKeys"][trader]
         response = get_parties_stake_linkings(partyId=pubKey)
-        (output_folder / f"partiesStakeLinkings_{pubKey}.json").write_text(
-            json.dumps(response)
-        )
+
+        data.append(response)
+        with open(output_folder / f"partiesStakeLinkings.json", mode='w+', encoding='utf-8') as json_output:
+           json_output.write(json.dumps(data, indent=2))
+
+
     reward_bal = get_api_asset_reward_pool()
     LOGGER.info(f"Final reward balance before shutdown {reward_bal}")
 
