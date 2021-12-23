@@ -66,12 +66,15 @@ async def test_lnl_check(get_api_parties,
                 )
                 if len(json.dumps(new_parties_stake_linkings_json)) > 2:
                     mismatch = json_compare(parties_stake_linkings_json, parties_stake_linkings_json, exclude="id")
-                    LOGGER.info(f"stake_linkings for {pubKey} mismatch is {mismatch}")
+                    if mismatch:
+                        LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!stake_linkings for {pubKey} mismatch")
+                    else:
+                        LOGGER.info(f"stake_linkings for {pubKey} mmatch")
                 else:
-                    LOGGER.info(f"Cant compare empty file {input_file}")
+                    LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant compare empty file {input_file}")
                     mismatch = True
         else:
-            LOGGER.info(f"Cant compare empty file {input_file}")
+            LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant compare empty file {input_file}")
             mismatch = True
             break
 
@@ -92,9 +95,11 @@ async def test_lnl_check(get_api_parties,
                 restored_bal = restored_accs["balance"]
                 if restored_bal != pre_bal:
                     mismatch = True
-                LOGGER.info(f"Account balances for key {pubKey} mismatch? {mismatch}")
+                    LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Account balances for key {pubKey} mismatch")
+                else:
+                    LOGGER.info(f"Account balances for key {pubKey} match")
             else:
-                LOGGER.info(f"Cant compare empty file {input_file}")
+                LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant compare empty file {input_file}")
                 mismatch = True
 
     # parties
@@ -114,10 +119,10 @@ async def test_lnl_check(get_api_parties,
     # parties_json = {"parties": temp}
 
     if len(json.dumps(new_parties_json)) <= 2:
-        LOGGER.info("File %s is empty cannot compare" % filename)
+        LOGGER.info("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!File %s is empty cannot compare" % filename)
         mismatch = True
     if len(json.dumps(parties_json)) <= 2:
-        LOGGER.info("File %s is empty cannot compare" % (input_folder + 'restored_parties.json'))
+        LOGGER.info("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!File %s is empty cannot compare" % (input_folder + 'restored_parties.json'))
         mismatch = True
 
     # validate parties saved before CP exist in current dataset
@@ -125,7 +130,7 @@ async def test_lnl_check(get_api_parties,
     for party in party_list:
         if party in new_parties_json["parties"]:
             continue
-        LOGGER.info(f"Missing party {party} in new party list after CP restore")
+        LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Missing party {party} in new party list after CP restore")
         mismatch = True
 
     # check rewards
@@ -167,9 +172,10 @@ async def test_lnl_check(get_api_parties,
                 found_rewards = check_rewards(grpc_stub_trd_data, reward_epoch_start, party)
                 if not found_rewards:
                     mismatch = True
+                    LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant find rewards for dele pk {party}")
                 break
         if not found_dele:
-            LOGGER.info(f"Cant find delegation {dele}")
+            LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant find delegation {dele}")
             mismatch = True
             break
     for node in nodes_to_check:
@@ -178,6 +184,7 @@ async def test_lnl_check(get_api_parties,
         found_rewards = check_rewards(grpc_stub_trd_data, reward_epoch_start, node_pubkey)
         if not found_rewards:
             mismatch = True
+            LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant find rewards for node pk {node_pubkey}")
 
     # network params
     filename = input_folder / 'networkparams.json'
@@ -187,15 +194,15 @@ async def test_lnl_check(get_api_parties,
         json.dumps(new_networkparams_json)
     )
     if len(json.dumps(delegations_json_sorted)) <= 2:
-        LOGGER.info("File %s is empty cannot compare" % filename)
+        LOGGER.info("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!File %s is empty cannot compare" % filename)
         mismatch = True
     if len(json.dumps(new_networkparams_json)) <= 2:
-        LOGGER.info("File %s is empty cannot compare" % (input_folder + 'restored_networkparams.json'))
+        LOGGER.info("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!File %s is empty cannot compare" % (input_folder + 'restored_networkparams.json'))
         mismatch = True
     if ordered(new_networkparams_json) != ordered(networkparams_json):
         ddiff = DeepDiff(networkparams_json, new_networkparams_json, ignore_order=True, report_repetition=True)
         LOGGER.info(ddiff)
-        LOGGER.info("Network Params mismatch")
+        LOGGER.info("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Network Params mismatch")
         mismatch = True
     else:
         LOGGER.info("Network Params match!")
