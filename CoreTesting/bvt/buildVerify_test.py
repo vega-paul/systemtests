@@ -11,6 +11,7 @@ import time
 import math
 import requests
 from google.protobuf.json_format import MessageToJson
+from settings import BASE_URL
 
 _executor = ThreadPoolExecutor(2)
 
@@ -1195,6 +1196,7 @@ async def test_StoppedFOK_MatchPartially(
         GetMarketData,
         fix_market_check
 ):
+
     LOGGER.info(GetMarketData(context["MarketID_Enacted"])["marketTradingMode"])
     await fix_market_check(marketId=context["MarketID_Enacted"])
 
@@ -2147,7 +2149,7 @@ def test_Assets():
     }
     """
 
-    r = requests.post(conftest.envs[conftest.env]["data_gql_node"], json={"query": query})
+    r = requests.post(BASE_URL["data_gql_node"], json={"query": query})
     json_data = json.loads(r.text)
     # print(json_data)
     for asset in json_data["data"].get("assets"):

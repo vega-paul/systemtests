@@ -258,9 +258,9 @@ def json_compare(json1, json2, exclude=None, mismatch=False):
 def check_rewards(grpc_stub_trd_data, reward_epoch_start, party):
     try:
         LOGGER.debug(f"API request GetRewardDetails {party}")
-        reward_req = trd.GetRewardDetailsRequest(
+        reward_req = trd.GetRewardsRequest(
             party_id=party)
-        response = grpc_stub_trd_data.GetRewardDetails(reward_req).reward_details[0]
+        response = grpc_stub_trd_data.GetRewards(reward_req)
     except grpc.RpcError as rpc_error:
         if rpc_error.code() == grpc.StatusCode.UNKNOWN:
             LOGGER.info(rpc_error.args[0].details)
@@ -269,7 +269,7 @@ def check_rewards(grpc_stub_trd_data, reward_epoch_start, party):
         else:
             LOGGER.info(f"grpc error reading GetRewardDetails {party}")
             sys.exit(1)
-    rd = json.loads(MessageToJson(response, including_default_value_fields=True))["details"]
+    rd = json.loads(MessageToJson(response, including_default_value_fields=True))["rewards"]
 
     LOGGER.info(f"Searching for accrued rewards for delegator {party} after epoch {reward_epoch_start}")
     number_of_rewards = 0

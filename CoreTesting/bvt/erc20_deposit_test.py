@@ -8,6 +8,7 @@ from CoreTesting.modules.smartContractsMod.stakingMod import ContractsClient
 from vegaapiclient.generated.vega import vega_pb2 as vega
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from google.protobuf.json_format import MessageToJson
+from settings import BASE_URL
 import json
 import os
 import logging
@@ -96,7 +97,7 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
 
     # snd withdrawSubmission for partyid/amount with ERC20Withdraw
     withdrawal_amt = 1
-    client = ContractsClient(conftest.envs[conftest.env]["smart_contracts"])
+    client = ContractsClient(BASE_URL["smart_contracts"])
     ERC20_address = client.getEthereumAddresses(ERC20_asset)
     await WithdrawAsset(trader=r_user, assetId=ERC20_asset_id, amount=withdrawal_amt, erc20_address=to_eth_account)
 

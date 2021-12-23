@@ -19,6 +19,7 @@ from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 import vegaapiclient.generated.vega.events.v1 as events
 from web3 import Web3, exceptions
 from types import SimpleNamespace
+from settings import BASE_URL
 
 LOGGER = logging.getLogger(__name__)
 
@@ -582,7 +583,7 @@ def transferStake(fix_w3):
 @pytest.fixture(scope="module")
 def fix_web3_instance(fix_w3):
     def _fix_web3_instance(contract_address, contract_abi):
-        client = ContractsClient(conftest.envs[conftest.env]["smart_contracts"])
+        client = ContractsClient(BASE_URL["smart_contracts"])
         _address = client.getEthereumAddresses(contract=contract_address)
         _abi = client.getContractABI(contract=contract_abi)
         _address_checksum = Web3.toChecksumAddress(_address)

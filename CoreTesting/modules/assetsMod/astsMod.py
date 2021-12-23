@@ -11,13 +11,14 @@ import requests
 from CoreTesting import conftest
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
+from settings import BASE_URL
 
 
 LOGGER = logging.getLogger(__name__)
 
 
 def faucet_mint(key: str, asset: str, amount: str) -> requests.Response:
-    faucet_url = conftest.envs[conftest.env]["faucetserver"]
+    faucet_url = BASE_URL["faucetserver"]
     req = {"amount": str(amount), "asset": asset, "party": key}
     LOGGER.info(f"Minting asset request {req}")
     retries = 0

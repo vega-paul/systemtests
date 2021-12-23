@@ -28,37 +28,12 @@ import vegaapiclient.generated.vega.events.v1 as events
 import vegaapiclient.generated.vega.oracles.v1 as oracles
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd, trading_data_grpc
 from vegaapiclient.generated.vega.api.v1 import core as trd_svc, core_grpc as trading_grpc
-from settings import ROOT_DIR
+from settings import ROOT_DIR, BASE_URL
 from types import SimpleNamespace
 
 LOGGER = logging.getLogger(__name__)
 
 use_cache_toggle = os.getenv("use_cache", None) == 'True'
-
-env = os.getenv("SYSTEM_TESTS_ENV", "custom")
-port_base = int(os.getenv("SYSTEM_TESTS_PORTBASE", 1000))
-non_validators = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 1))
-validators = int(os.getenv("VALIDATOR_NODE_COUNT", 2))
-print('SYSTEM_TESTS_PORTBASE: %s' % port_base)
-print('NON_VALIDATOR_NODE_COUNT: %s' % non_validators)
-print('VALIDATOR_NODE_COUNT: %s' % validators)
-
-assert port_base > 0 and non_validators > 0 and validators > 0
-env = "custom"
-envs = {}
-envs["custom"] = {
-    "data_grpc_node": f"127.0.0.1:{port_base + 100 + validators * 10 + 7}",
-    "data_gql_node": f"http://127.0.0.1:{port_base + 100 + validators * 10 + 8}/query",
-    "data_rest_url": f"http://127.0.0.1:{port_base + 100 + validators * 10 + 9}",
-    "core_grpc_node": f"127.0.0.1:{port_base + 2}",
-    "core_rest_url": f"http://127.0.0.1:{port_base + 3}",
-    "core_gql_node": f"http://127.0.0.1:{port_base + 4}/query",
-    "walletserver": f"http://127.0.0.1:{port_base + 789}",
-    "faucetserver": f"http://127.0.0.1:{port_base + 790}",
-    "ganache_url": f"http://127.0.0.1:{port_base + 545}",
-    "smart_contracts": f"http://127.0.0.1:{port_base + 80}",
-    "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-}
 
 pytest_plugins = (
     "CoreTesting.modules.orderMod.ordersMod",
@@ -78,7 +53,7 @@ max_prop_retry = 3
 max_vote_retry = 3
 max_ord_retry = 3
 max_mint_retry = 20
-good_pass = envs[env]["walletpass"]
+good_pass = BASE_URL["walletpass"]
 bad_pass = "Iambad1$"
 
 import pytest
@@ -1275,7 +1250,7 @@ oracleSpecStatus = {
 
 @pytest.fixture(scope="session")
 def core_grpc_channel():
-    channel = grpc.insecure_channel(envs[env]["core_grpc_node"])
+    channel = grpc.insecure_channel(BASE_URL["core_grpc_node"])
     try:
         grpc.channel_ready_future(channel).result(timeout=10)
     except grpc.FutureTimeoutError:
@@ -1285,7 +1260,7 @@ def core_grpc_channel():
 
 @pytest.fixture(scope="session")
 def data_grpc_channel():
-    channel = grpc.insecure_channel(envs[env]["data_grpc_node"])
+    channel = grpc.insecure_channel(BASE_URL["data_grpc_node"])
     try:
         grpc.channel_ready_future(channel).result(timeout=10)
     except grpc.FutureTimeoutError:
@@ -1641,13 +1616,8 @@ def write_line(line):
 
 
 @pytest.fixture(scope='module')
-def fix_w3_a():
-    return Web3(Web3.AsyncHTTPProvider(envs[env]["ganache_url"]), modules={'eth': (AsyncEth,)}, middlewares=[])
-
-
-@pytest.fixture(scope='module')
 def fix_w3():
-    return Web3(Web3.HTTPProvider(envs[env]["ganache_url"]))
+    return Web3(Web3.HTTPProvider(BASE_URL["ganache_url"]))
 
 
 @pytest.fixture(scope='module')
