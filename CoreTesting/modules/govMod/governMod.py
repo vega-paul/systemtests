@@ -361,21 +361,20 @@ def UpdateNetworkParam(
                 vote_closure_time=vote_closure_time
             )
 
-            assert found_vote
-
-            # wait extended as delay between passed and enacted
-            ebus = conftest.events_bus_sub(conftest.busEventTypeDict.get("Proposal")["Name"],
-                                           context=context,
-                                           tmout=enactment_time + 10,
-                                           ref=ref,
-                                           state=conftest.proposalStateDict[state].get("Name"))
-            if len(ebus) == 0:
-                continue
-            else:
-                assert len(ebus) == 1, f"Unable to continue with proposal without one event"
-            prop_id = json.loads(ebus[0])['proposal'].get('id')
-            LOGGER.info("Found {} Asset: {}".format(state, prop_id))
-            return prop_id
+            if found_vote:
+                # wait extended as delay between passed and enacted
+                ebus = conftest.events_bus_sub(conftest.busEventTypeDict.get("Proposal")["Name"],
+                                               context=context,
+                                               tmout=enactment_time + 10,
+                                               ref=ref,
+                                               state=conftest.proposalStateDict[state].get("Name"))
+                if len(ebus) == 0:
+                    continue
+                else:
+                    assert len(ebus) == 1, f"Unable to continue with proposal without one event"
+                prop_id = json.loads(ebus[0])['proposal'].get('id')
+                LOGGER.info("Found {} Asset: {}".format(state, prop_id))
+                return prop_id
         assert False, f"Unable to process proposal trx after {conftest.max_prop_retry} retries"
 
     return _UpdateNetworkParam
