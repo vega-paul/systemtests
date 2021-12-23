@@ -339,6 +339,7 @@ def UpdateNetworkParam(
                                            tmout=vote_closure_time,
                                            ref=ref,
                                            state='STATE_OPEN')
+
             if len(ebus) == 0:
                 continue
             else:

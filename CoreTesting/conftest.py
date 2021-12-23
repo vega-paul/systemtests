@@ -1478,6 +1478,7 @@ def events_bus_sub(
                             tmout = 0
                             break
             LOGGER.info(f"Event scan is over...events collected {len(events_selected)}")
+            LOGGER.info("Events collected %s" % [event for event in events_selected])
     if len(events_selected) == 0:
         LOGGER.info(f"No event data found for event type")
     stream = events_selected
