@@ -3,10 +3,11 @@ import requests
 import time
 import pytest
 from CoreTesting import conftest
-
+from settings import BASE_URL
 traders = []
 for n in range(2):
-    traders.append(conftest.stringRand(10))
+    ref = conftest.stringRand(10)
+    traders.append(ref)
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -67,7 +68,7 @@ def test_Assets():
         }
     }
     """
-    r = requests.post(conftest.envs[conftest.env]["data_gql_node"], json={"query": query})
+    r = requests.post(BASE_URL["data_gql_node"], json={"query": query})
     json_data = json.loads(r.text)
     # print(json_data)
     for asset in json_data["data"].get("assets"):
@@ -178,7 +179,7 @@ def test_Markets_Accounts():
     }
     """
 
-    r = requests.post(conftest.envs[conftest.env]["gql_node"], json={"query": query})
+    r = requests.post(BASE_URL["gql_node"], json={"query": query})
     json_data = json.loads(r.text)
     # print(json_data)
     for market in json_data["data"].get("markets"):

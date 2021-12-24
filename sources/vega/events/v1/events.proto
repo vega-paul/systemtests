@@ -246,6 +246,27 @@ message ValidatorUpdate {
   string name = 7;
   // AvatarURL of the validator
   string avatar_url = 8;
+  // Vega public key derivation index
+  uint32 vega_pub_key_index = 9;
+}
+
+// A key rotation events contains information about Vega key rotation
+message KeyRotation {
+  // Node id of the node
+  string node_id = 1;
+  // Old Vega public key of validator node
+  string old_pub_key = 2;
+  // New Vega public key of validator node
+  string new_pub_key = 3;
+  // Height of the block where key rotation took effect
+  uint64 block_height = 4;
+}
+
+//StateVarEvent - updates on state changes in state variable consensus
+message StateVar {
+  string id = 1;
+  string event_id = 2;
+  string state = 3;  
 }
 
 // An (event) bus event type is used to specify a type of event
@@ -327,6 +348,12 @@ enum BusEventType {
   BUS_EVENT_TYPE_CHECKPOINT = 35;
   // Event indicating stream is starting
   BUS_EVENT_TYPE_STREAM_START = 36;
+  // Event indicating key rotation took place
+  BUS_EVENT_TYPE_KEY_ROTATION = 37;
+  // Event indicating state transitions in state variable consensus
+  BUS_EVENT_TYPE_STATE_VAR = 38;
+  // Event indicating network limits set or updated
+  BUS_EVENT_TYPE_NETWORK_LIMITS = 39;
 
   // Event indicating a market related event, for example when a market opens
   BUS_EVENT_TYPE_MARKET = 101;
@@ -411,8 +438,13 @@ message BusEvent {
     RewardPayoutEvent reward_payout = 134;
     // Checkpoint was created
     CheckpointEvent checkpoint = 135;
-    // Stream Start Event - sent at the start of a stream to identify chainid
-    StreamStartEvent stream_start = 136;
+    // Key rotation took place
+    KeyRotation key_rotation = 136;
+    // State variable consensus state transition update
+    StateVar state_var = 137;
+    // Network limits events
+    NetworkLimits network_limits = 138;
+
     // Market tick events - See [MarketEvent](#vega.MarketEvent)
     MarketEvent market = 1001;
     // Transaction error events, not included in the ALL event type
@@ -420,4 +452,5 @@ message BusEvent {
   }
   // Version of bus event
   uint32 version = 4;
+  string chain_id = 5;
 }

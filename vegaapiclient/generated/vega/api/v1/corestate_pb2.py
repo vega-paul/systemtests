@@ -24,7 +24,7 @@ DESCRIPTOR = _descriptor.FileDescriptor(
   syntax='proto3',
   serialized_options=b'Z\'code.vegaprotocol.io/protos/vega/api/v1',
   create_key=_descriptor._internal_create_key,
-  serialized_pb=b'\n\x1bvega/api/v1/corestate.proto\x12\x0bvega.api.v1\x1a\x11vega/assets.proto\x1a\x15vega/governance.proto\x1a\x12vega/markets.proto\x1a\x0fvega/vega.proto\x1a\x1bvega/events/v1/events.proto\"{\n\x07\x41\x63\x63ount\x12\x14\n\x05party\x18\x01 \x01(\tR\x05party\x12\x16\n\x06market\x18\x02 \x01(\tR\x06market\x12\x18\n\x07\x62\x61lance\x18\x03 \x01(\tR\x07\x62\x61lance\x12\x14\n\x05\x61sset\x18\x05 \x01(\tR\x05\x61sset\x12\x12\n\x04type\x18\x06 \x01(\tR\x04type\"C\n\x13ListAccountsRequest\x12\x14\n\x05party\x18\x01 \x01(\tR\x05party\x12\x16\n\x06market\x18\x02 \x01(\tR\x06market\"H\n\x14ListAccountsResponse\x12\x30\n\x08\x61\x63\x63ounts\x18\x01 \x03(\x0b\x32\x14.vega.api.v1.AccountR\x08\x61\x63\x63ounts\")\n\x11ListAssetsRequest\x12\x14\n\x05\x61sset\x18\x01 \x01(\tR\x05\x61sset\"9\n\x12ListAssetsResponse\x12#\n\x06\x61ssets\x18\x01 \x03(\x0b\x32\x0b.vega.AssetR\x06\x61ssets\"R\n\x1cListNetworkParametersRequest\x12\x32\n\x15network_parameter_key\x18\x01 \x01(\tR\x13networkParameterKey\"f\n\x1dListNetworkParametersResponse\x12\x45\n\x12network_parameters\x18\x01 \x03(\x0b\x32\x16.vega.NetworkParameterR\x11networkParameters\"\x14\n\x12ListPartiesRequest\"<\n\x13ListPartiesResponse\x12%\n\x07parties\x18\x01 \x03(\x0b\x32\x0b.vega.PartyR\x07parties\"\x17\n\x15ListValidatorsRequest\"Y\n\x16ListValidatorsResponse\x12?\n\nvalidators\x18\x01 \x03(\x0b\x32\x1f.vega.events.v1.ValidatorUpdateR\nvalidators\",\n\x12ListMarketsRequest\x12\x16\n\x06market\x18\x01 \x01(\tR\x06market\"=\n\x13ListMarketsResponse\x12&\n\x07markets\x18\x01 \x03(\x0b\x32\x0c.vega.MarketR\x07markets\"N\n\x14ListProposalsRequest\x12\x1a\n\x08proposal\x18\x01 \x01(\tR\x08proposal\x12\x1a\n\x08proposer\x18\x02 \x01(\tR\x08proposer\"E\n\x15ListProposalsResponse\x12,\n\tproposals\x18\x01 \x03(\x0b\x32\x0e.vega.ProposalR\tproposals\"0\n\x16ListMarketsDataRequest\x12\x16\n\x06market\x18\x01 \x01(\tR\x06market\"N\n\x17ListMarketsDataResponse\x12\x33\n\x0cmarkets_data\x18\x01 \x03(\x0b\x32\x10.vega.MarketDataR\x0bmarketsData\"D\n\x10ListVotesRequest\x12\x1a\n\x08proposal\x18\x01 \x01(\tR\x08proposal\x12\x14\n\x05party\x18\x02 \x01(\tR\x05party\"5\n\x11ListVotesResponse\x12 \n\x05votes\x18\x01 \x03(\x0b\x32\n.vega.VoteR\x05votes\"\x9f\x01\n\nPartyStake\x12\x14\n\x05party\x18\x01 \x01(\tR\x05party\x12\x36\n\x17\x63urrent_stake_available\x18\x02 \x01(\tR\x15\x63urrentStakeAvailable\x12\x43\n\x0estake_linkings\x18\x03 \x03(\x0b\x32\x1c.vega.events.v1.StakeLinkingR\rstakeLinkings\"/\n\x17ListPartiesStakeRequest\x12\x14\n\x05party\x18\x01 \x01(\tR\x05party\"X\n\x18ListPartiesStakeResponse\x12<\n\rparties_stake\x18\x01 \x03(\x0b\x32\x17.vega.api.v1.PartyStakeR\x0cpartiesStake\"_\n\x16ListDelegationsRequest\x12\x14\n\x05party\x18\x01 \x01(\tR\x05party\x12\x12\n\x04node\x18\x02 \x01(\tR\x04node\x12\x1b\n\tepoch_seq\x18\x03 \x01(\tR\x08\x65pochSeq\"M\n\x17ListDelegationsResponse\x12\x32\n\x0b\x64\x65legations\x18\x01 \x03(\x0b\x32\x10.vega.DelegationR\x0b\x64\x65legations2\xe6\x07\n\x10\x43oreStateService\x12S\n\x0cListAccounts\x12 .vega.api.v1.ListAccountsRequest\x1a!.vega.api.v1.ListAccountsResponse\x12M\n\nListAssets\x12\x1e.vega.api.v1.ListAssetsRequest\x1a\x1f.vega.api.v1.ListAssetsResponse\x12n\n\x15ListNetworkParameters\x12).vega.api.v1.ListNetworkParametersRequest\x1a*.vega.api.v1.ListNetworkParametersResponse\x12P\n\x0bListParties\x12\x1f.vega.api.v1.ListPartiesRequest\x1a .vega.api.v1.ListPartiesResponse\x12Y\n\x0eListValidators\x12\".vega.api.v1.ListValidatorsRequest\x1a#.vega.api.v1.ListValidatorsResponse\x12P\n\x0bListMarkets\x12\x1f.vega.api.v1.ListMarketsRequest\x1a .vega.api.v1.ListMarketsResponse\x12V\n\rListProposals\x12!.vega.api.v1.ListProposalsRequest\x1a\".vega.api.v1.ListProposalsResponse\x12\\\n\x0fListMarketsData\x12#.vega.api.v1.ListMarketsDataRequest\x1a$.vega.api.v1.ListMarketsDataResponse\x12J\n\tListVotes\x12\x1d.vega.api.v1.ListVotesRequest\x1a\x1e.vega.api.v1.ListVotesResponse\x12_\n\x10ListPartiesStake\x12$.vega.api.v1.ListPartiesStakeRequest\x1a%.vega.api.v1.ListPartiesStakeResponse\x12\\\n\x0fListDelegations\x12#.vega.api.v1.ListDelegationsRequest\x1a$.vega.api.v1.ListDelegationsResponseB)Z\'code.vegaprotocol.io/protos/vega/api/v1b\x06proto3'
+  serialized_pb=b'\n\x1bvega/api/v1/corestate.proto\x12\x0bvega.api.v1\x1a\x11vega/assets.proto\x1a\x15vega/governance.proto\x1a\x12vega/markets.proto\x1a\x0fvega/vega.proto\x1a\x1bvega/events/v1/events.proto\"{\n\x07\x41\x63\x63ount\x12\x14\n\x05party\x18\x01 \x01(\tR\x05party\x12\x16\n\x06market\x18\x02 \x01(\tR\x06market\x12\x18\n\x07\x62\x61lance\x18\x03 \x01(\tR\x07\x62\x61lance\x12\x14\n\x05\x61sset\x18\x05 \x01(\tR\x05\x61sset\x12\x12\n\x04type\x18\x06 \x01(\tR\x04type\"C\n\x13ListAccountsRequest\x12\x14\n\x05party\x18\x01 \x01(\tR\x05party\x12\x16\n\x06market\x18\x02 \x01(\tR\x06market\"H\n\x14ListAccountsResponse\x12\x30\n\x08\x61\x63\x63ounts\x18\x01 \x03(\x0b\x32\x14.vega.api.v1.AccountR\x08\x61\x63\x63ounts\")\n\x11ListAssetsRequest\x12\x14\n\x05\x61sset\x18\x01 \x01(\tR\x05\x61sset\"9\n\x12ListAssetsResponse\x12#\n\x06\x61ssets\x18\x01 \x03(\x0b\x32\x0b.vega.AssetR\x06\x61ssets\"R\n\x1cListNetworkParametersRequest\x12\x32\n\x15network_parameter_key\x18\x01 \x01(\tR\x13networkParameterKey\"f\n\x1dListNetworkParametersResponse\x12\x45\n\x12network_parameters\x18\x01 \x03(\x0b\x32\x16.vega.NetworkParameterR\x11networkParameters\"\x1a\n\x18ListNetworkLimitsRequest\"W\n\x19ListNetworkLimitsResponse\x12:\n\x0enetwork_limits\x18\x01 \x01(\x0b\x32\x13.vega.NetworkLimitsR\rnetworkLimits\"\x14\n\x12ListPartiesRequest\"<\n\x13ListPartiesResponse\x12%\n\x07parties\x18\x01 \x03(\x0b\x32\x0b.vega.PartyR\x07parties\"\x17\n\x15ListValidatorsRequest\"Y\n\x16ListValidatorsResponse\x12?\n\nvalidators\x18\x01 \x03(\x0b\x32\x1f.vega.events.v1.ValidatorUpdateR\nvalidators\",\n\x12ListMarketsRequest\x12\x16\n\x06market\x18\x01 \x01(\tR\x06market\"=\n\x13ListMarketsResponse\x12&\n\x07markets\x18\x01 \x03(\x0b\x32\x0c.vega.MarketR\x07markets\"N\n\x14ListProposalsRequest\x12\x1a\n\x08proposal\x18\x01 \x01(\tR\x08proposal\x12\x1a\n\x08proposer\x18\x02 \x01(\tR\x08proposer\"E\n\x15ListProposalsResponse\x12,\n\tproposals\x18\x01 \x03(\x0b\x32\x0e.vega.ProposalR\tproposals\"0\n\x16ListMarketsDataRequest\x12\x16\n\x06market\x18\x01 \x01(\tR\x06market\"N\n\x17ListMarketsDataResponse\x12\x33\n\x0cmarkets_data\x18\x01 \x03(\x0b\x32\x10.vega.MarketDataR\x0bmarketsData\"D\n\x10ListVotesRequest\x12\x1a\n\x08proposal\x18\x01 \x01(\tR\x08proposal\x12\x14\n\x05party\x18\x02 \x01(\tR\x05party\"5\n\x11ListVotesResponse\x12 \n\x05votes\x18\x01 \x03(\x0b\x32\n.vega.VoteR\x05votes\"\x9f\x01\n\nPartyStake\x12\x14\n\x05party\x18\x01 \x01(\tR\x05party\x12\x36\n\x17\x63urrent_stake_available\x18\x02 \x01(\tR\x15\x63urrentStakeAvailable\x12\x43\n\x0estake_linkings\x18\x03 \x03(\x0b\x32\x1c.vega.events.v1.StakeLinkingR\rstakeLinkings\"/\n\x17ListPartiesStakeRequest\x12\x14\n\x05party\x18\x01 \x01(\tR\x05party\"X\n\x18ListPartiesStakeResponse\x12<\n\rparties_stake\x18\x01 \x03(\x0b\x32\x17.vega.api.v1.PartyStakeR\x0cpartiesStake\"_\n\x16ListDelegationsRequest\x12\x14\n\x05party\x18\x01 \x01(\tR\x05party\x12\x12\n\x04node\x18\x02 \x01(\tR\x04node\x12\x1b\n\tepoch_seq\x18\x03 \x01(\tR\x08\x65pochSeq\"M\n\x17ListDelegationsResponse\x12\x32\n\x0b\x64\x65legations\x18\x01 \x03(\x0b\x32\x10.vega.DelegationR\x0b\x64\x65legations2\xca\x08\n\x10\x43oreStateService\x12S\n\x0cListAccounts\x12 .vega.api.v1.ListAccountsRequest\x1a!.vega.api.v1.ListAccountsResponse\x12M\n\nListAssets\x12\x1e.vega.api.v1.ListAssetsRequest\x1a\x1f.vega.api.v1.ListAssetsResponse\x12n\n\x15ListNetworkParameters\x12).vega.api.v1.ListNetworkParametersRequest\x1a*.vega.api.v1.ListNetworkParametersResponse\x12\x62\n\x11ListNetworkLimits\x12%.vega.api.v1.ListNetworkLimitsRequest\x1a&.vega.api.v1.ListNetworkLimitsResponse\x12P\n\x0bListParties\x12\x1f.vega.api.v1.ListPartiesRequest\x1a .vega.api.v1.ListPartiesResponse\x12Y\n\x0eListValidators\x12\".vega.api.v1.ListValidatorsRequest\x1a#.vega.api.v1.ListValidatorsResponse\x12P\n\x0bListMarkets\x12\x1f.vega.api.v1.ListMarketsRequest\x1a .vega.api.v1.ListMarketsResponse\x12V\n\rListProposals\x12!.vega.api.v1.ListProposalsRequest\x1a\".vega.api.v1.ListProposalsResponse\x12\\\n\x0fListMarketsData\x12#.vega.api.v1.ListMarketsDataRequest\x1a$.vega.api.v1.ListMarketsDataResponse\x12J\n\tListVotes\x12\x1d.vega.api.v1.ListVotesRequest\x1a\x1e.vega.api.v1.ListVotesResponse\x12_\n\x10ListPartiesStake\x12$.vega.api.v1.ListPartiesStakeRequest\x1a%.vega.api.v1.ListPartiesStakeResponse\x12\\\n\x0fListDelegations\x12#.vega.api.v1.ListDelegationsRequest\x1a$.vega.api.v1.ListDelegationsResponseB)Z\'code.vegaprotocol.io/protos/vega/api/v1b\x06proto3'
   ,
   dependencies=[vega_dot_assets__pb2.DESCRIPTOR,vega_dot_governance__pb2.DESCRIPTOR,vega_dot_markets__pb2.DESCRIPTOR,vega_dot_vega__pb2.DESCRIPTOR,vega_dot_events_dot_v1_dot_events__pb2.DESCRIPTOR,])
 
@@ -290,6 +290,63 @@ _LISTNETWORKPARAMETERSRESPONSE = _descriptor.Descriptor(
 )
 
 
+_LISTNETWORKLIMITSREQUEST = _descriptor.Descriptor(
+  name='ListNetworkLimitsRequest',
+  full_name='vega.api.v1.ListNetworkLimitsRequest',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=710,
+  serialized_end=736,
+)
+
+
+_LISTNETWORKLIMITSRESPONSE = _descriptor.Descriptor(
+  name='ListNetworkLimitsResponse',
+  full_name='vega.api.v1.ListNetworkLimitsResponse',
+  filename=None,
+  file=DESCRIPTOR,
+  containing_type=None,
+  create_key=_descriptor._internal_create_key,
+  fields=[
+    _descriptor.FieldDescriptor(
+      name='network_limits', full_name='vega.api.v1.ListNetworkLimitsResponse.network_limits', index=0,
+      number=1, type=11, cpp_type=10, label=1,
+      has_default_value=False, default_value=None,
+      message_type=None, enum_type=None, containing_type=None,
+      is_extension=False, extension_scope=None,
+      serialized_options=None, json_name='networkLimits', file=DESCRIPTOR,  create_key=_descriptor._internal_create_key),
+  ],
+  extensions=[
+  ],
+  nested_types=[],
+  enum_types=[
+  ],
+  serialized_options=None,
+  is_extendable=False,
+  syntax='proto3',
+  extension_ranges=[],
+  oneofs=[
+  ],
+  serialized_start=738,
+  serialized_end=825,
+)
+
+
 _LISTPARTIESREQUEST = _descriptor.Descriptor(
   name='ListPartiesRequest',
   full_name='vega.api.v1.ListPartiesRequest',
@@ -310,8 +367,8 @@ _LISTPARTIESREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=710,
-  serialized_end=730,
+  serialized_start=827,
+  serialized_end=847,
 )
 
 
@@ -342,8 +399,8 @@ _LISTPARTIESRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=732,
-  serialized_end=792,
+  serialized_start=849,
+  serialized_end=909,
 )
 
 
@@ -367,8 +424,8 @@ _LISTVALIDATORSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=794,
-  serialized_end=817,
+  serialized_start=911,
+  serialized_end=934,
 )
 
 
@@ -399,8 +456,8 @@ _LISTVALIDATORSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=819,
-  serialized_end=908,
+  serialized_start=936,
+  serialized_end=1025,
 )
 
 
@@ -431,8 +488,8 @@ _LISTMARKETSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=910,
-  serialized_end=954,
+  serialized_start=1027,
+  serialized_end=1071,
 )
 
 
@@ -463,8 +520,8 @@ _LISTMARKETSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=956,
-  serialized_end=1017,
+  serialized_start=1073,
+  serialized_end=1134,
 )
 
 
@@ -502,8 +559,8 @@ _LISTPROPOSALSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1019,
-  serialized_end=1097,
+  serialized_start=1136,
+  serialized_end=1214,
 )
 
 
@@ -534,8 +591,8 @@ _LISTPROPOSALSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1099,
-  serialized_end=1168,
+  serialized_start=1216,
+  serialized_end=1285,
 )
 
 
@@ -566,8 +623,8 @@ _LISTMARKETSDATAREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1170,
-  serialized_end=1218,
+  serialized_start=1287,
+  serialized_end=1335,
 )
 
 
@@ -598,8 +655,8 @@ _LISTMARKETSDATARESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1220,
-  serialized_end=1298,
+  serialized_start=1337,
+  serialized_end=1415,
 )
 
 
@@ -637,8 +694,8 @@ _LISTVOTESREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1300,
-  serialized_end=1368,
+  serialized_start=1417,
+  serialized_end=1485,
 )
 
 
@@ -669,8 +726,8 @@ _LISTVOTESRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1370,
-  serialized_end=1423,
+  serialized_start=1487,
+  serialized_end=1540,
 )
 
 
@@ -715,8 +772,8 @@ _PARTYSTAKE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1426,
-  serialized_end=1585,
+  serialized_start=1543,
+  serialized_end=1702,
 )
 
 
@@ -747,8 +804,8 @@ _LISTPARTIESSTAKEREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1587,
-  serialized_end=1634,
+  serialized_start=1704,
+  serialized_end=1751,
 )
 
 
@@ -779,8 +836,8 @@ _LISTPARTIESSTAKERESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1636,
-  serialized_end=1724,
+  serialized_start=1753,
+  serialized_end=1841,
 )
 
 
@@ -825,8 +882,8 @@ _LISTDELEGATIONSREQUEST = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1726,
-  serialized_end=1821,
+  serialized_start=1843,
+  serialized_end=1938,
 )
 
 
@@ -857,13 +914,14 @@ _LISTDELEGATIONSRESPONSE = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-  serialized_start=1823,
-  serialized_end=1900,
+  serialized_start=1940,
+  serialized_end=2017,
 )
 
 _LISTACCOUNTSRESPONSE.fields_by_name['accounts'].message_type = _ACCOUNT
 _LISTASSETSRESPONSE.fields_by_name['assets'].message_type = vega_dot_assets__pb2._ASSET
 _LISTNETWORKPARAMETERSRESPONSE.fields_by_name['network_parameters'].message_type = vega_dot_vega__pb2._NETWORKPARAMETER
+_LISTNETWORKLIMITSRESPONSE.fields_by_name['network_limits'].message_type = vega_dot_vega__pb2._NETWORKLIMITS
 _LISTPARTIESRESPONSE.fields_by_name['parties'].message_type = vega_dot_vega__pb2._PARTY
 _LISTVALIDATORSRESPONSE.fields_by_name['validators'].message_type = vega_dot_events_dot_v1_dot_events__pb2._VALIDATORUPDATE
 _LISTMARKETSRESPONSE.fields_by_name['markets'].message_type = vega_dot_markets__pb2._MARKET
@@ -880,6 +938,8 @@ DESCRIPTOR.message_types_by_name['ListAssetsRequest'] = _LISTASSETSREQUEST
 DESCRIPTOR.message_types_by_name['ListAssetsResponse'] = _LISTASSETSRESPONSE
 DESCRIPTOR.message_types_by_name['ListNetworkParametersRequest'] = _LISTNETWORKPARAMETERSREQUEST
 DESCRIPTOR.message_types_by_name['ListNetworkParametersResponse'] = _LISTNETWORKPARAMETERSRESPONSE
+DESCRIPTOR.message_types_by_name['ListNetworkLimitsRequest'] = _LISTNETWORKLIMITSREQUEST
+DESCRIPTOR.message_types_by_name['ListNetworkLimitsResponse'] = _LISTNETWORKLIMITSRESPONSE
 DESCRIPTOR.message_types_by_name['ListPartiesRequest'] = _LISTPARTIESREQUEST
 DESCRIPTOR.message_types_by_name['ListPartiesResponse'] = _LISTPARTIESRESPONSE
 DESCRIPTOR.message_types_by_name['ListValidatorsRequest'] = _LISTVALIDATORSREQUEST
@@ -947,6 +1007,20 @@ ListNetworkParametersResponse = _reflection.GeneratedProtocolMessageType('ListNe
   # @@protoc_insertion_point(class_scope:vega.api.v1.ListNetworkParametersResponse)
   })
 _sym_db.RegisterMessage(ListNetworkParametersResponse)
+
+ListNetworkLimitsRequest = _reflection.GeneratedProtocolMessageType('ListNetworkLimitsRequest', (_message.Message,), {
+  'DESCRIPTOR' : _LISTNETWORKLIMITSREQUEST,
+  '__module__' : 'vega.api.v1.corestate_pb2'
+  # @@protoc_insertion_point(class_scope:vega.api.v1.ListNetworkLimitsRequest)
+  })
+_sym_db.RegisterMessage(ListNetworkLimitsRequest)
+
+ListNetworkLimitsResponse = _reflection.GeneratedProtocolMessageType('ListNetworkLimitsResponse', (_message.Message,), {
+  'DESCRIPTOR' : _LISTNETWORKLIMITSRESPONSE,
+  '__module__' : 'vega.api.v1.corestate_pb2'
+  # @@protoc_insertion_point(class_scope:vega.api.v1.ListNetworkLimitsResponse)
+  })
+_sym_db.RegisterMessage(ListNetworkLimitsResponse)
 
 ListPartiesRequest = _reflection.GeneratedProtocolMessageType('ListPartiesRequest', (_message.Message,), {
   'DESCRIPTOR' : _LISTPARTIESREQUEST,
@@ -1077,8 +1151,8 @@ _CORESTATESERVICE = _descriptor.ServiceDescriptor(
   index=0,
   serialized_options=None,
   create_key=_descriptor._internal_create_key,
-  serialized_start=1903,
-  serialized_end=2901,
+  serialized_start=2020,
+  serialized_end=3118,
   methods=[
   _descriptor.MethodDescriptor(
     name='ListAccounts',
@@ -1111,9 +1185,19 @@ _CORESTATESERVICE = _descriptor.ServiceDescriptor(
     create_key=_descriptor._internal_create_key,
   ),
   _descriptor.MethodDescriptor(
+    name='ListNetworkLimits',
+    full_name='vega.api.v1.CoreStateService.ListNetworkLimits',
+    index=3,
+    containing_service=None,
+    input_type=_LISTNETWORKLIMITSREQUEST,
+    output_type=_LISTNETWORKLIMITSRESPONSE,
+    serialized_options=None,
+    create_key=_descriptor._internal_create_key,
+  ),
+  _descriptor.MethodDescriptor(
     name='ListParties',
     full_name='vega.api.v1.CoreStateService.ListParties',
-    index=3,
+    index=4,
     containing_service=None,
     input_type=_LISTPARTIESREQUEST,
     output_type=_LISTPARTIESRESPONSE,
@@ -1123,7 +1207,7 @@ _CORESTATESERVICE = _descriptor.ServiceDescriptor(
   _descriptor.MethodDescriptor(
     name='ListValidators',
     full_name='vega.api.v1.CoreStateService.ListValidators',
-    index=4,
+    index=5,
     containing_service=None,
     input_type=_LISTVALIDATORSREQUEST,
     output_type=_LISTVALIDATORSRESPONSE,
@@ -1133,7 +1217,7 @@ _CORESTATESERVICE = _descriptor.ServiceDescriptor(
   _descriptor.MethodDescriptor(
     name='ListMarkets',
     full_name='vega.api.v1.CoreStateService.ListMarkets',
-    index=5,
+    index=6,
     containing_service=None,
     input_type=_LISTMARKETSREQUEST,
     output_type=_LISTMARKETSRESPONSE,
@@ -1143,7 +1227,7 @@ _CORESTATESERVICE = _descriptor.ServiceDescriptor(
   _descriptor.MethodDescriptor(
     name='ListProposals',
     full_name='vega.api.v1.CoreStateService.ListProposals',
-    index=6,
+    index=7,
     containing_service=None,
     input_type=_LISTPROPOSALSREQUEST,
     output_type=_LISTPROPOSALSRESPONSE,
@@ -1153,7 +1237,7 @@ _CORESTATESERVICE = _descriptor.ServiceDescriptor(
   _descriptor.MethodDescriptor(
     name='ListMarketsData',
     full_name='vega.api.v1.CoreStateService.ListMarketsData',
-    index=7,
+    index=8,
     containing_service=None,
     input_type=_LISTMARKETSDATAREQUEST,
     output_type=_LISTMARKETSDATARESPONSE,
@@ -1163,7 +1247,7 @@ _CORESTATESERVICE = _descriptor.ServiceDescriptor(
   _descriptor.MethodDescriptor(
     name='ListVotes',
     full_name='vega.api.v1.CoreStateService.ListVotes',
-    index=8,
+    index=9,
     containing_service=None,
     input_type=_LISTVOTESREQUEST,
     output_type=_LISTVOTESRESPONSE,
@@ -1173,7 +1257,7 @@ _CORESTATESERVICE = _descriptor.ServiceDescriptor(
   _descriptor.MethodDescriptor(
     name='ListPartiesStake',
     full_name='vega.api.v1.CoreStateService.ListPartiesStake',
-    index=9,
+    index=10,
     containing_service=None,
     input_type=_LISTPARTIESSTAKEREQUEST,
     output_type=_LISTPARTIESSTAKERESPONSE,
@@ -1183,7 +1267,7 @@ _CORESTATESERVICE = _descriptor.ServiceDescriptor(
   _descriptor.MethodDescriptor(
     name='ListDelegations',
     full_name='vega.api.v1.CoreStateService.ListDelegations',
-    index=10,
+    index=11,
     containing_service=None,
     input_type=_LISTDELEGATIONSREQUEST,
     output_type=_LISTDELEGATIONSRESPONSE,

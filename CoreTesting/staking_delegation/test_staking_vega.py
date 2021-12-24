@@ -82,7 +82,7 @@ def test_create_instances(fix_web3_instance, context):
 @pytest.mark.asyncio
 @given("Create vega user wallet and pubic key")
 async def test_prepare_users_wallets(wallet_create_auth, context):
-    r_user = await conftest.stringRand(10)
+    r_user = conftest.stringRand(10)
     wallet_public_key = wallet_create_auth(r_user, conftest.good_pass)
     context["walletsPubKeys"][r_user] = wallet_public_key
     context['wallet_public_key'] = wallet_public_key
@@ -825,9 +825,9 @@ async def test_validator_self_delegates(context,
     req = {
         'delegateSubmission': MessageToDict(submission, including_default_value_fields=True)
     }
-    trader = await conftest.stringRand(10)
+    trader = conftest.stringRand(10)
     context["walletsPubKeys"][trader] = context["val_pubkey"]
-    # passphrase = await conftest.stringRand(10)
+    # passphrase = conftest.stringRand(10)
     # wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
     # r = wcli.create(walletname=trader, passphrase=passphrase)
     # assert r.status_code == 200

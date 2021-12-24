@@ -18,7 +18,7 @@ from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 import vegaapiclient.generated.vega.events.v1 as events
 from web3 import Web3, exceptions
-
+from settings import BASE_URL
 
 LOGGER = logging.getLogger(__name__)
 
@@ -110,7 +110,7 @@ def ERC20Deposit(fix_web3_instance, issueToken, approveTransaction, depositAsset
         final_token_balance = getTokenWalletBalance(token_instance, test_eth_account)
 
         assert final_token_balance < updated_token_balance, "Account token balance has not been reduced"
-        LOGGER.info("Deposit to pubkey %s successful, vega wallet balance is now %s" % (wallet_public_key, final_token_balance))
+        LOGGER.info("Deposit to pubkey %s successful, ethereum wallet balance is now %s" % (wallet_public_key, final_token_balance))
         return log_dict
 
     return _ERC20Deposit
@@ -582,7 +582,7 @@ def transferStake(fix_w3):
 @pytest.fixture(scope="module")
 def fix_web3_instance(fix_w3):
     def _fix_web3_instance(contract_address, contract_abi):
-        client = ContractsClient(conftest.envs[conftest.env]["smart_contracts"])
+        client = ContractsClient(BASE_URL["smart_contracts"])
         _address = client.getEthereumAddresses(contract=contract_address)
         _abi = client.getContractABI(contract=contract_abi)
         _address_checksum = Web3.toChecksumAddress(_address)
@@ -643,7 +643,8 @@ def get_node_details(grpc_stub_trd_data):
             raise e
         assert response is not None
         if node is not None:
-            node_details = json.loads(MessageToJson(response, including_default_value_fields=True))['nodes'][node]
+            node_dict_list = json.loads(MessageToJson(response, including_default_value_fields=True))['nodes']
+            node_details = next(item for item in node_dict_list if item["id"] == node)
         else:
             node_details = json.loads(MessageToJson(response, including_default_value_fields=True))['nodes']
 
@@ -770,7 +771,7 @@ def set_stake_holder(wallet_create_auth,
         main_eth_account = fix_all_eth_accounts[0]
 
         if pub_wallet is None:
-            stake_holder = await conftest.stringRand(10)
+            stake_holder = conftest.stringRand(10)
             pub_wallet = wallet_create_auth(stake_holder, conftest.good_pass)
             context["walletsPubKeys"][stake_holder] = pub_wallet
 
@@ -807,10 +808,10 @@ def set_stake_holder(wallet_create_auth,
         LOGGER.info("Waiting for linkings STATUS_ACCEPTED")
         req = trd.PartyStakeRequest(party=pub_wallet)
         while True:
-            response = grpc_stub_trd_data.PartyStake(req)
-            LOGGER.info("stake linkings %s" % response.stake_linkings)
-            if int(response.current_stake_available) > 0 and len(response.stake_linkings) >= 1 and \
-                    response.stake_linkings[0].status == events.events.StakeLinking.STATUS_ACCEPTED:
+            stake_object = grpc_stub_trd_data.PartyStake(req)
+            LOGGER.info(f"stake linkings {stake_object.stake_linkings}")
+            if int(stake_object.current_stake_available) > 0 and len(stake_object.stake_linkings) >= 1 and \
+                    stake_object.stake_linkings[0].status == events.events.StakeLinking.STATUS_ACCEPTED:
                 break
             time.sleep(1)
             c += 1
@@ -818,7 +819,7 @@ def set_stake_holder(wallet_create_auth,
                 sys.exit('Unable to confirm party stake for %s' % pub_wallet)
 
         if top_up_token is None:
-            return stake_holder, test_eth_account, no_tokens
+            return stake_holder, test_eth_account, no_tokens, stake_object.stake_linkings[0].tx_hash
         else:
             return no_tokens
 
@@ -839,5 +840,23 @@ def fix_return_erc20_asset_id():
     return "VEGA", "b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b"
 
 
-import threading
-import time
+@pytest.fixture(scope="module")
+def get_normalised_score():
+    def _get_normalised_score(node_details, node_id, totalStake, minVal, numVall, compLevel):
+        valScore = {}
+        totalValScore = 0
+        for n in node_details:
+            n_id = n["id"]
+            if int(n["stakedTotal"]) == 0:
+                valScore[n_id] = 0
+            else:
+                valScore[n_id] = min(int(n["stakedTotal"]) / totalStake, 1 / max(minVal, numVall / compLevel))
+            totalValScore += valScore[n_id]
+
+        if totalValScore != 0:
+            normalisedScore = valScore[node_id] / totalValScore
+        else:
+            normalisedScore = 1.0
+        LOGGER.info(f"normalisedScore is {normalisedScore}")
+        return normalisedScore
+    return _get_normalised_score

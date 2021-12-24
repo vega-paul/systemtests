@@ -938,6 +938,28 @@ message NetworkParameter {
   string value = 2;
 }
 
+// Network limits, defined in the genesis file
+message NetworkLimits {
+  // Are market proposals allowed at this point in time
+  bool can_propose_market = 1;
+  // Are asset proposals allowed at this point in time
+  bool can_propose_asset = 2;
+  // True once block count > bootstrapBlockCount
+  bool bootstrap_finished = 3;
+  // Are market proposals enabled on this chain
+  bool propose_market_enabled = 4;
+  // Are asset proposals enabled on this chain
+  bool propose_asset_enabled = 5;
+  // How many blocks before the chain comes out of bootstrap mode
+  uint32 bootstrap_block_count = 6;
+  // True once the genesis file is loaded
+  bool genesis_loaded = 7;
+  // The date/timestamp in unix nanoseconds at which market proposals will be enabled (0 indicates not set)
+  int64 propose_market_enabled_from = 8;
+  // The date/timestamp in unix nanoseconds at which asset proposals will be enabled (0 indicates not set)
+  int64 propose_asset_enabled_from = 9;
+}
+
 // Represents a liquidity order
 message LiquidityOrder {
   // The pegged reference point for the order
@@ -1146,7 +1168,7 @@ message Delegation {
 }
 
 // Details for a single reward payment
-message RewardDetails {
+message Reward {
    string asset_id = 1;
    string party_id = 2;
    uint64 epoch = 3;
@@ -1156,11 +1178,44 @@ message RewardDetails {
 }
 
 // Details for rewards for a single asset
-message RewardPerAssetDetail {
-  // asset details
-  string asset = 1;
-  // rewards ordered by received_at
-  repeated RewardDetails details = 2;
+message RewardSummary {
+  string asset_id = 1;
+  string party_id = 2;
   // Total amount of rewards for the asset
-  string total_for_asset = 3;
+  string amount = 3;
+}
+
+message StateValueProposal {
+  // state variable identifier
+  string state_var_id = 1;
+  // event identifier
+  string event_id = 2;
+  // key value tolerance triplets
+  repeated KeyValueBundle kvb = 3;
+}
+
+message KeyValueBundle {
+  string key = 1;
+  string tolerance = 2;
+  StateVarValue value = 3;
+}
+
+message StateVarValue {
+  oneof value {
+    ScalarValue scalar_val = 1;
+    VectorValue vector_val = 2;
+    MatrixValue matrix_val = 3;
+  }
+}
+
+message ScalarValue {
+  string value = 1;
+}
+
+message VectorValue {
+  repeated string value = 1;
+}
+
+message MatrixValue {
+  repeated VectorValue value = 1;
 }

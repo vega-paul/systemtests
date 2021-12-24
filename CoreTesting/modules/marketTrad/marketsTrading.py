@@ -9,7 +9,7 @@ import time
 import logging
 from vegaapiclient.generated.vega import events, vega_pb2
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
-
+from types import SimpleNamespace
 
 LOGGER = logging.getLogger(__name__)
 
@@ -194,21 +194,21 @@ def TradeStreamCheck(context):
         if seller:
             assert context["walletsPubKeys"][seller] == trade.seller
         if price:
-            assert str(price) == trade.price
+            assert str(price) == str(trade.price)
         if size:
-            assert size == trade.size
+            assert str(size) == str(trade.size)
         if bmkrFee:
-            assert bmkrFee == trade.buyer_fee.maker_fee
+            assert str(bmkrFee) == str(trade.buyer_fee.maker_fee)
         if binfraFee:
-            assert binfraFee == trade.buyer_fee.infrastructure_fee
+            assert str(binfraFee) == str(trade.buyer_fee.infrastructure_fee)
         if bliqFee:
-            assert bliqFee == trade.buyer_fee.liquidity_fee
+            assert str(bliqFee) == str(trade.buyer_fee.liquidity_fee)
         if smkrFee:
-            assert smkrFee == trade.seller_fee.maker_fee
+            assert str(smkrFee) == str(trade.seller_fee.maker_fee)
         if sinfraFee:
-            assert sinfraFee == trade.seller_fee.infrastructure_fee
+            assert str(sinfraFee) == str(trade.seller_fee.infrastructure_fee)
         if sliqFee:
-            assert sliqFee == trade.seller_fee.liquidity_fee
+            assert str(sliqFee) == str(trade.seller_fee.liquidity_fee)
         return True
 
     return _TradeStreamCheck
@@ -1223,25 +1223,13 @@ def EBusTrades(grpc_stub_trd_data, TradeStreamCheck):
 def EBusGetAllEvents(grpc_stub_trd_data):
     def _EBusGetAllEvents(evtstrm=None, party=None):
         eventsList = []
-        start = time.time()
-        while True:
-            time.sleep(1)
-            elapsed = time.time() - start
-            if elapsed > conftest.max_wait:
-                break
-            LOGGER.debug("%s secs elapsed" % (time.time() - start))
-            try:
-                events = next(evtstrm)
-            except grpc.RpcError as e:
-                if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
+        for event in evtstrm:
+            LOGGER.debug("Found event %s" % event)
+            if party is not None:
+                if party not in MessageToJson(event, including_default_value_fields=True):
                     continue
-            for event in events.events:
-                LOGGER.debug("Found event %s" % event)
-                if party is not None:
-                    if party not in MessageToJson(event, including_default_value_fields=True):
-                        continue
-                LOGGER.debug(event)
-                eventsList.append(event)
+            LOGGER.debug(event)
+            eventsList.append(event)
         return eventsList
     return _EBusGetAllEvents
 
@@ -1250,51 +1238,31 @@ def EBusGetAllEvents(grpc_stub_trd_data):
 def EBusGetMatchingEvents(grpc_stub_trd_data):
     def _EBusGetMatchingEvents(evtstrm=None, object=None, values=None, debug=False, towait = None):
         eventsList = []
-        start = time.time()
         found_event = False
-        if towait is not None:
-            wait = towait
-        else:
-            wait = 60
-        while not found_event:
-            elapsed = time.time() - start
-            if elapsed > wait:
-                break
-            LOGGER.debug("%s secs elapsed" % (time.time() - start))
+        for event in evtstrm:
+            jevent = json.loads(event)
             try:
-                for events in evtstrm:
-                    mismatch = False
-                    for event in events.events:
-                        try:
-                            mtj = MessageToJson(getattr(event, object), including_default_value_fields=True)
-                            LOGGER.info("event.id %s %s" % (event.id, json.dumps(mtj)))
-                            jevent = json.loads(mtj)
-                            mismatch = False
-                            # LOGGER.info("Found event %s" % event)
-                            if values is not None:
-                                for k, v in values.items():
-                                    if debug:
-                                        LOGGER.info("%s %s %s" % (k, v, jevent[k]))
-                                    if str(jevent[k]) != str(v):
-                                        LOGGER.info("mismatch event %s with %s" % (str(jevent[k]), str(v)))
-                                        mismatch = True
-                                        break
-                        except AttributeError as err:
-                            continue
-
-                        if not mismatch:
-                            eventsList.append(event)
-                            found_event = True
-                            if values is not None:
-                                LOGGER.info(f"matched event {event}")
+                jevent_object = jevent[object]
+                mismatch = False
+                # LOGGER.info("Found event %s" % event)
+                if values is not None:
+                    for k, v in values.items():
+                        if debug:
+                            LOGGER.info("%s %s %s" % (k, v, jevent_object[k]))
+                        if str(jevent_object[k]) != str(v):
+                            LOGGER.info(f"mismatch event {str(jevent_object[k])} with {str(v)}")
+                            mismatch = True
                             break
-                    if found_event:
-                        break
-
-            except grpc.RpcError as e:
-                if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-                    break
-
+            except AttributeError:
+                LOGGER.info(f"Cant locate {object} in event")
+            if not mismatch:
+                eventsList.append(event)
+                found_event = True
+                if values is not None:
+                    LOGGER.info(f"matched event {event}")
+                break
+            if found_event:
+                break
         return eventsList
     return _EBusGetMatchingEvents
 
@@ -1351,7 +1319,7 @@ def GetTradesForMarket(grpc_stub_trd_data):
 
 
 @pytest.fixture(scope="module")
-def FindTradeInEventBus(TradeStreamCheck):
+def FindTradeInEventBus(TradeStreamCheck, context):
     def _FindTradeInEventBus(
         trdsList,
         bOrdId=None,
@@ -1367,34 +1335,35 @@ def FindTradeInEventBus(TradeStreamCheck):
         price=None,
         size=None,
     ):
-        tradesList = [
-            x
-            for x in trdsList
-            if x.type == conftest.busEventTypeDict.get("Trade")["Val"]
-        ]
-        for i in range(0, len(tradesList)):
-            if bOrdId:
-                if tradesList[i].trade.buy_order == bOrdId:
-                    if context["walletsPubKeys"][seller] == tradesList[i].trade.seller:
-                        if TradeStreamCheck(
-                            tradesList[i].trade,
-                            buyer,
-                            seller,
-                            price,
-                            size,
-                            bmkrFee,
-                            binfraFee,
-                            bliqFee,
-                            smkrFee,
-                            sinfraFee,
-                            sliqFee,
-                        ):
-                            return True
+        # tradesList = [
+        #     x
+        #     for x in trdsList
+        #     if x.type == conftest.busEventTypeDict.get("Trade")["Name"]
+        # ]
+        for trade_str in trdsList:
+            trade = json.loads(trade_str, object_hook=lambda d: SimpleNamespace(**d))
+            tr = trade.trade
+            if tr.buyOrder == bOrdId:
+                if context["walletsPubKeys"][seller] == tr.seller:
+                    if TradeStreamCheck(
+                        tr,
+                        buyer,
+                        seller,
+                        price,
+                        size,
+                        bmkrFee,
+                        binfraFee,
+                        bliqFee,
+                        smkrFee,
+                        sinfraFee,
+                        sliqFee,
+                    ):
+                        return True
             elif sOrdId:
-                if tradesList[i].trade.sell_order == sOrdId:
-                    if context["walletsPubKeys"][buyer] == tradesList[i].trade.buyer:
+                if tr.sellOrder == sOrdId:
+                    if context["walletsPubKeys"][buyer] == tr.buyer:
                         if TradeStreamCheck(
-                            tradesList[i].trade,
+                            tr,
                             buyer,
                             seller,
                             price,
@@ -1408,10 +1377,9 @@ def FindTradeInEventBus(TradeStreamCheck):
                         ):
                             return True
         if sOrdId:
-            print(f"Unable to find trade with order id: {sOrdId}")
+            LOGGER.info(f"Unable to find trade with order id: {sOrdId}")
         elif bOrdId:
-            print(f"Unable to find trade with order id: {bOrdId}")
-        print(tradesList)
+            LOGGER.info(f"Unable to find trade with order id: {bOrdId}")
         return False
 
     return _FindTradeInEventBus

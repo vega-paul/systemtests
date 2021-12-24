@@ -1,6 +1,7 @@
 import pytest
 from CoreTesting import conftest
 from vegaapiclient.generated.data_node.api.v1 import trading as trd
+from settings import BASE_URL
 from concurrent.futures import ThreadPoolExecutor
 import asyncio
 import time
@@ -22,7 +23,7 @@ traders = [
 ]
 
 conftest.env = "stagnet"
-conftest.good_pass = conftest.envs[conftest.env]["walletpass"]
+conftest.good_pass = BASE_URL["walletpass"]
 
 
 def pytest_namespace():

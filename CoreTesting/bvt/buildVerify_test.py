@@ -11,6 +11,7 @@ import time
 import math
 import requests
 from google.protobuf.json_format import MessageToJson
+from settings import BASE_URL
 
 _executor = ThreadPoolExecutor(2)
 
@@ -20,9 +21,6 @@ LOGGER = logging.getLogger(__name__)
 
 traders = [0] * 10
 
-
-# for n in range(3):
-#     traders.append(await conftest.stringRand(10))
 
 def pytest_configure(context):
     context["AssetID_Declined"] = None
@@ -62,15 +60,7 @@ def setup_module(module):
 async def setup_BuiltIn_Asset_Market_Proposal(
         EndAuction, EndOpenAuction, NewMarket, CheckMarketData, GetMarketData, DepositAsset, set_stake_holder,
         pause_until_new_epoch, context):
-    #     traders = context["traders"]
-    #     yield
 
-    # refresh the enacted market for the tests in case reruns caused auction etc
-
-    # top up balances
-    LOGGER.info('**Topping up Asset balances for all know traders**')
-    await DepositAsset(tDict=context["walletsPubKeys"], assetId=context["AssetID_Enacted"], amount=100000000)
-    LOGGER.info('Topped up Asset balances %s' % context["AssetID_Enacted"], )
     liqProvDict = dict()
     liqProvDict["provider"] = context["stake_holders"][0]
     liqProvDict["commitment"] = 390500
@@ -83,13 +73,16 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     ]
     context["MarketID_Enacted"] = await NewMarket(proposer=context["stake_holders"][0],
                                                   voter=context["stake_holders"][1],
-                                                  assetId=context["AssetID_Enacted"], liqProv=liqProvDict)
+                                                  assetId=context["AssetID_Enacted"], liqProv=liqProvDict,
+                                                  closeTimeOffset=12,
+                                                  enactTimeOffset=14
+                                                  )
     assert context["MarketID_Enacted"] is not None
     EndOpenAuction(context["MarketID_Enacted"], traders, openBook=True)
     EndAuction(context["MarketID_Enacted"], traders, bestBid=50000, bestAsk=100100)
     market_status = ''
     count = 0
-    time.sleep(5)
+    # time.sleep(5)
     while market_status != 'TRADING_MODE_CONTINUOUS' and count < 50:
         market_status = GetMarketData(marketId=context["MarketID_Enacted"], marketData='marketTradMode')
         LOGGER.info("Market is now %s" % market_status)
@@ -100,93 +93,7 @@ async def setup_BuiltIn_Asset_Market_Proposal(
         mrk = context["MarketID_Enacted"]
         LOGGER.info(GetMarketData(mrk))
         assert False, f"market {mrk} not continuous"
-
-    # @pytest.mark.asyncio
-    # async def setup_BuiltIn_Asset_Market_Proposal(
-    #
-    #     GetActiveNetworkOrder,
-    #     grpc_stub_trd_data,
-    #     DepositAsset,
-    #     NewAsset,
-    #     NewMarket,
-    #     EndOpenAuction,
-    #     EndAuction,
-    #     wallet_create_auth,
-    #     CheckMarketData,
-    #     NewMarket_Proposal_Chain_Submission,
-    #     GetFeeFactorForMarket,
-    #     EBusGetAllEvents,
-    # ):
-    # LOGGER.info('Setup traders')
-    # tradersDict = {}
-    # for trader in traders:
-    #     pubKey = wallet_create_auth(trader, conftest.good_pass)
-    #     tradersDict[trader] = pubKey
-    #
-    # # ENACTED Asset
-    # LOGGER.info('Create and Enact Asset using VEGA staked wallets')
-    # context["AssetID_Enacted"] = await NewAsset(context["stake_holders"][0], context["stake_holders"][1])
-    #
-    # for trader in traders:
-    #     if trader not in tradersDict:
-    #         pubKey = wallet_create_auth(trader, conftest.good_pass)
-    #         tradersDict[trader] = pubKey
-    #
-    # LOGGER.info('Deposit Asset balances for each trader')
-    # await DepositAsset(tDict=tradersDict, assetId=context["AssetID_Enacted"], amount=100000000)
-    #
-    # LOGGER.info('Create random trader')
-    # # ruser = await conftest.stringRand(10)
-    # # pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    # # context["walletsPubKeys"][ruser] = pubKey
-    # #
-    # # LOGGER.info('Deposit Asset balance for random trader')
-    # # await DepositAsset(
-    # #     partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=90000000
-    # # )
-    #
-    # LOGGER.info('Deposit Asset balance for staked wallets')
-    # await DepositAsset(
-    #     partyId=context["stake_holders"][0], pubKey=context["walletsPubKeys"][context["stake_holders"][0]], assetId=context["AssetID_Enacted"], amount=90000000
-    # )
-    # await DepositAsset(
-    #     partyId=context["stake_holders"][1], pubKey=context["walletsPubKeys"][context["stake_holders"][1]], assetId=context["AssetID_Enacted"], amount=90000000
-    # )
-    #
-    # LOGGER.info('Create and enact market using VEGA staked accounts')
     return
-
-    # liqProvDict = dict()
-    # liqProvDict["provider"] = context["stake_holders"][0]
-    # liqProvDict["commitment"] = 390500
-    # liqProvDict["fee"] = "0.3"
-    # liqProvDict["bshape"] = [
-    #     [2, "bestBidPrice", -1],
-    # ]
-    # liqProvDict["shape"] = [
-    #     [13, "bestOfferPrice", 1],
-    # ]
-    # # # Enacted Market
-    # context["MarketID_Enacted"] = await NewMarket(
-    #     proposer=context["stake_holders"][0],
-    #     voter=context["stake_holders"][1],
-    #     assetId=context["AssetID_Enacted"],
-    #     liqProv=liqProvDict,
-    # )
-    # # LOGGER.info('EndOpenAuction')
-    # EndOpenAuction(context["MarketID_Enacted"], traders)
-    # # LOGGER.info('EndAuction')
-    #
-    # EndAuction(context["MarketID_Enacted"], traders, bestBid=50000, bestAsk=100100)
-    # time.sleep(5)
-    # market_status = ''
-    # count = 0
-    # while market_status != 'TRADING_MODE_CONTINUOUS' and count < 20:
-    #     market_status = GetMarketData(marketId=context["MarketID_Enacted"], marketData='marketTradMode')
-    #     LOGGER.info("Market is now %s" % market_status)
-    #     time.sleep(1)
-    #     count += 1
-    # assert GetMarketData(marketId=context["MarketID_Enacted"], marketData='marketTradMode') == 'TRADING_MODE_CONTINUOUS'
 
 
 def test_Markets(grpc_stub_trd_data):
@@ -378,7 +285,7 @@ async def test_Withdraw_Enacted_BuiltIn_Asset(
     """
     Withdraw funds of the newly created (Enacted) Asset
     """
-    ruser = await conftest.stringRand(10)
+    ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     context["walletsPubKeys"][ruser] = pubKey
     LOGGER.info("Step1. Deposit 200 for the Enacted Asset - GTK")
@@ -692,43 +599,43 @@ async def test_MultiCloseOutTradersBuy(
     Other traders trade and the mark price goes below
     traders orders price. Traders must be closed out.
     """
-    ruser_4 = await conftest.stringRand(10)
+    ruser_4 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_4, conftest.good_pass)
     context["walletsPubKeys"][ruser_4] = pubKey
     await DepositAsset(
         partyId=ruser_4, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=500000
     )
-    ruser_5 = await conftest.stringRand(10)
+    ruser_5 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_5, conftest.good_pass)
     context["walletsPubKeys"][ruser_5] = pubKey
     await DepositAsset(
         partyId=ruser_5, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100
     )
-    ruser_x = await conftest.stringRand(10)
+    ruser_x = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_x, conftest.good_pass)
     context["walletsPubKeys"][ruser_x] = pubKey
     await DepositAsset(
         partyId=ruser_x, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100
     )
-    ruser_6 = await conftest.stringRand(10)
+    ruser_6 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_6, conftest.good_pass)
     context["walletsPubKeys"][ruser_6] = pubKey
     await DepositAsset(
         partyId=ruser_6, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
     )
-    ruser_y = await conftest.stringRand(10)
+    ruser_y = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_y, conftest.good_pass)
     context["walletsPubKeys"][ruser_y] = pubKey
     await DepositAsset(
         partyId=ruser_y, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
     )
-    ruser_10 = await conftest.stringRand(10)
+    ruser_10 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_10, conftest.good_pass)
     context["walletsPubKeys"][ruser_10] = pubKey
     await DepositAsset(
         partyId=ruser_10, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
     )
-    ruser_11 = await conftest.stringRand(10)
+    ruser_11 = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_11, conftest.good_pass)
     context["walletsPubKeys"][ruser_11] = pubKey
     await DepositAsset(
@@ -896,7 +803,7 @@ async def test_RejectedGTT_InsufficientFees(
     Order status is set to Rejected.
     """
 
-    ruser_a = await conftest.stringRand(10)
+    ruser_a = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser_a, conftest.good_pass)
     await DepositAsset(
         partyId=ruser_a, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000
@@ -928,7 +835,7 @@ async def test_RejectedGTT_InsufficientFees(
             is not None
     )
 
-    ruser = await conftest.stringRand(10)
+    ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     await DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=578
@@ -1141,9 +1048,6 @@ async def test_GetOrderByMarketAndId(
     Retrieve order using OrderByMarketID
     and check fields and values.
     """
-    orders_sub_req = trd.OrdersSubscribeRequest(market_id=context["MarketID_Enacted"],
-                                                party_id=context["walletsPubKeys"][context["traders"][order_param[3]]])
-    ord_subs = grpc_stub_trd_data.OrdersSubscribe(orders_sub_req, timeout=30)
 
     LOGGER.info("Step1. Submit a Limit Order")
     ord_ref = Limit_Order_Submit(
@@ -1160,10 +1064,10 @@ async def test_GetOrderByMarketAndId(
         trader=context["traders"][order_param[3]],
         size=order_param[0],
         price=order_param[1],
+        side=order_param[2],
         ordRef=ord_ref,
         tforce=order_param[4],
-        ordtype="Limit",
-        ords_sub=ord_subs
+        ordtype="Limit"
     )
     LOGGER.info("Step3. Fetch Order by Market and ID Request")
     request = trd.OrderByMarketAndIDRequest(
@@ -1292,6 +1196,7 @@ async def test_StoppedFOK_MatchPartially(
         GetMarketData,
         fix_market_check
 ):
+
     LOGGER.info(GetMarketData(context["MarketID_Enacted"])["marketTradingMode"])
     await fix_market_check(marketId=context["MarketID_Enacted"])
 
@@ -1447,6 +1352,7 @@ async def test_CancelGTCOrder(
         ordRef=ord_ref_1,
         tforce="GTC",
         ordtype="Limit",
+        first=False
     )
 
 
@@ -1613,6 +1519,7 @@ async def test_AmendSizeIncreaseGTCOrder(
                 tforce="GTC",
                 ordtype="Limit",
                 amendVer="2",
+                first=False
             )
             is not None
     )
@@ -1649,18 +1556,28 @@ async def test_OpenAuction_Trade(
         CheckOrdersAfterAuctionEnd,
         GetInfraAccountBal,
         CalcAssertTargetStakeForMarket,
-        context
+        context,
+        NewAsset,
+        DepositAsset,
+        GetPartyAccountBal
 ):
-    LOGGER.info(GetMarketData(context["MarketID_Enacted"])["marketTradingMode"])
     """
     Orders during the Opening Auctions that have
     uncrossed generate the trades
     """
-    LOGGER.info("Step1. Check Infra account balance ")
-    infrabal = GetInfraAccountBal(context["AssetID_Enacted"])
+
+    LOGGER.info('**Enacting Asset using VEGA staked wallets**')
+    test_asset = await NewAsset(context["stake_holders"][0], context["stake_holders"][1])
+
+    await DepositAsset(partyId=context["stake_holders"][0],
+                       pubKey=context["walletsPubKeys"][context["stake_holders"][0]], assetId=test_asset,
+                       amount=100000000)
+    bal0 = GetPartyAccountBal(context["stake_holders"][0], "General", test_asset)
+    infrabal = GetInfraAccountBal(test_asset)
+    LOGGER.info(f"Step1. Check Infra account balance {infrabal}")
     LOGGER.info("Step2. Create new market")
     liqProvDict = {}
-    liqProvDict["commitment"] = 26000
+    liqProvDict["commitment"] = 260000
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
@@ -1669,24 +1586,43 @@ async def test_OpenAuction_Trade(
         voter=context["stake_holders"][1],
         enactTimeOffset=30,
         state="Passed",
-        assetId=context["AssetID_Enacted"],
+        assetId=test_asset,
         liqProv=liqProvDict,
     )
+
+    # deposit assets for traders
+
+    for tr in range(3):
+        party = context["traders"][tr]
+        pubkey = context["walletsPubKeys"][party]
+        await DepositAsset(partyId=party,
+                           pubKey=pubkey, assetId=test_asset,
+                           amount=100000000)
+        GetPartyAccountBal(party, "General", test_asset)
+
+    LOGGER.info(GetMarketData(marketId)["marketTradingMode"])
     evtBusTypeList = [
-        conftest.busEventTypeDict.get("Trade")["Val"],
-        conftest.busEventTypeDict.get("RiskFactor")["Val"],
-        conftest.busEventTypeDict.get("MarketData")["Val"],
+        conftest.busEventTypeDict.get("Trade")["Name"]
+
+        # conftest.busEventTypeDict.get("RiskFactor")["Name"],
+        # conftest.busEventTypeDict.get("MarketData")["Name"],
     ]
-    ebus = conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, context, tmout=40)
+
     LOGGER.info("Step3. Get markPrice")
     oref = Limit_Order_Submit(
-        market=marketId, size=5, price=9000, side="Buy", trader=context["traders"][0], tforce="GFA"
+        market=marketId,
+        size=5,
+        price=9000,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GFA"
     )
     assert (
             CheckOrderOnStream(
                 market=marketId,
                 trader=context["traders"][0],
                 size=5,
+                side='Buy',
                 price=9000,
                 status="Active",
                 ordRef=oref,
@@ -1705,12 +1641,19 @@ async def test_OpenAuction_Trade(
     )
 
     oref = Limit_Order_Submit(
-        market=marketId, size=4, price=8000, side="Buy", trader=context["traders"][0], tforce="GFA"
+        market=marketId,
+        size=4,
+        price=8000,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GFA"
     )
+
     ord_id_1 = CheckOrderOnStream(
         market=marketId,
         trader=context["traders"][0],
         size=4,
+        side='Buy',
         price=8000,
         status="Active",
         ordRef=oref,
@@ -1729,12 +1672,14 @@ async def test_OpenAuction_Trade(
         market=marketId,
         trader=context["traders"][1],
         size=4,
+        side='Sell',
         price=8000,
         status="Active",
         ordRef=oref_1,
         tforce="GFA",
         ordtype="Limit",
     )
+
     Limit_Order_Submit(
         market=marketId,
         size=4,
@@ -1757,14 +1702,16 @@ async def test_OpenAuction_Trade(
         trader=context["traders"][1],
         size=3,
         price=3000,
+        side='Sell',
         status="Active",
         ordRef=oref,
         tforce="GFA",
         ordtype="Limit",
     )
+
     Limit_Order_Submit(
         market=marketId,
-        size=10,
+        size=1,
         price=1950,
         side="Buy",
         trader=context["traders"][0],
@@ -1772,53 +1719,60 @@ async def test_OpenAuction_Trade(
     )
     Limit_Order_Submit(
         market=marketId,
-        size=20,
+        size=2,
         price=15900,
         side="Sell",
         trader=context["traders"][1],
         tforce="GTC",
     )
 
-    allEvents = EBusGetAllEvents(ebus)
-    # assert FindTradeInEventBus(
-    #     allEvents,
-    #     sOrdId=ord_id_3,
-    #     buyer=context["traders"][0],
-    #     seller=context["traders"][1],
-    #     price=8000,
-    #     size=3,
-    # )
-    # assert FindTradeInEventBus(
-    #     allEvents,
-    #     sOrdId=ord_id_2,
-    #     buyer=context["traders"][0],
-    #     seller=context["traders"][1],
-    #     price=8000,
-    #     size=2,
-    # )
-    # assert FindTradeInEventBus(
-    #     allEvents,
-    #     bOrdId=ord_id_1,
-    #     buyer=context["traders"][0],
-    #     seller=context["traders"][1],
-    #     price=8000,
-    #     size=2,
-    # )
+    now = time.time()
+
+
+    trade_events = conftest.events_bus_sub(evtBusTypeList,
+                                           context=context,
+                                           tmout=now + 30,
+                                           marketId=marketId)
+    # allEvents = EBusGetAllEvents(ebus)
+    assert FindTradeInEventBus(
+        trade_events,
+        sOrdId=ord_id_3,
+        buyer=context["traders"][0],
+        seller=context["traders"][1],
+        price=8000,
+        size=3,
+    )
+    assert FindTradeInEventBus(
+        trade_events,
+        sOrdId=ord_id_2,
+        buyer=context["traders"][0],
+        seller=context["traders"][1],
+        price=8000,
+        size=2,
+    )
+    assert FindTradeInEventBus(
+        trade_events,
+        bOrdId=ord_id_1,
+        buyer=context["traders"][0],
+        seller=context["traders"][1],
+        price=8000,
+        size=2,
+    )
     CheckOrdersAfterAuctionEnd(marketId)
-    assert GetInfraAccountBal(context["AssetID_Enacted"]) == infrabal
+    assert GetInfraAccountBal(test_asset) == infrabal
     CheckMarketAcctBal(
         marketId=marketId,
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=test_asset,
         balance="0",
     )
     CheckMarketAcctBal(
         marketId=marketId,
         acctype="Insurance",
-        asset=context["AssetID_Enacted"],
+        asset=test_asset,
         balance="0",
     )
-    CalcAssertTargetStakeForMarket(busEvents=allEvents, marketId=marketId)
+    CalcAssertTargetStakeForMarket(busEvents=trade_events, marketId=marketId)
 
 
 @pytest.mark.full
@@ -1970,7 +1924,7 @@ async def test_LiqProviderSubmission(
     Market proposal. Market is voted in and after
     Open Auction LP orders are created and submission is Active.
     """
-    ruser = await conftest.stringRand(10)
+    ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     context["walletsPubKeys"][ruser] = pubKey
     await DepositAsset(
@@ -2063,38 +2017,20 @@ async def test_BulkCancelActivePeggedForTrader(
         GetOrdersByParty,
         context
 ):
+
     LOGGER.info(GetMarketData(context["MarketID_Enacted"])["marketTradingMode"])
     """
     Bulk Cancel large number of Active Pegged orders for a
     specific trader.
     """
-    ruser = await conftest.stringRand(10)
+    ruser = conftest.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     await DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=900000
     )
-    ref = int(GetMarketData(context["MarketID_Enacted"], marketData=order_param[5]))
-    if ref < 200:
-        if order_param[3] == "midPrice" or order_param[3] == "bestBidPrice":
-            Limit_Order_Submit(
-                market=context["MarketID_Enacted"],
-                size=20,
-                price=1000 + order_param[4],
-                side=order_param[1],
-                trader=context["traders"][1],
-                tforce="GTC",
-            )
-        Limit_Order_Submit(
-            market=context["MarketID_Enacted"],
-            size=20,
-            price=1000 - order_param[4],
-            side="Sell",
-            trader=context["traders"][2],
-            tforce="GTC",
-        )
-        time.sleep(2)
+
     for i in range(0, 2):
-        oref = Pegged_Order_Submit(
+        oref1 = Pegged_Order_Submit(
             market=context["MarketID_Enacted"],
             size=order_param[0],
             side=order_param[1],
@@ -2109,11 +2045,11 @@ async def test_BulkCancelActivePeggedForTrader(
             size=order_param[0],
             side=order_param[1],
             status="Active",
-            ordRef=oref,
+            ordRef=oref1,
             tforce=order_param[2],
             ordtype="Limit",
         )
-        oref = Pegged_Order_Submit(
+        oref2 = Pegged_Order_Submit(
             market=context["MarketID_Enacted"],
             size=order_param[6],
             side=order_param[7],
@@ -2128,28 +2064,38 @@ async def test_BulkCancelActivePeggedForTrader(
             size=order_param[6],
             side=order_param[7],
             status="Active",
-            ordRef=oref,
+            ordRef=oref2,
             tforce=order_param[8],
             ordtype="Limit",
         )
+
+    now = time.time()
+    no_of_orders = len(GetOrdersByParty(ruser)["orders"])
+    while no_of_orders < 4 and time.time()<now+30:
+        time.sleep(1)
+        no_of_orders = len(GetOrdersByParty(ruser)["orders"])
+    assert no_of_orders == 4
     Cancel_Order(trader=ruser)
-    time.sleep(6)
-    jsons = GetOrdersByParty(ruser)
-    if not jsons["orders"]:
-        assert False, "Expected orders but got none"
-    for i in range(0, len(jsons["orders"])):
-        assert (
-                jsons["orders"][i]["status"] == conftest.statusDict.get("Cancelled")["Name"]
-                or jsons["orders"][i]["status"]
-                == conftest.statusDict.get("Stopped")["Name"]
-        )
+
+    retry_orders = 0
+    while retry_orders < 10:
+        orders = GetOrdersByParty(ruser)["orders"]
+        cancelled_count = 0
+        for order in orders:
+            order_status = order["status"]
+            if order_status == conftest.statusDict.get("Cancelled")["Name"] or order_status == conftest.statusDict.get("Stopped")["Name"]:
+                    cancelled_count += 1
+        if cancelled_count == no_of_orders:
+            break
+        else:
+            retry_orders += 1
+            time.sleep(1)
+
     request = trd.PositionsByPartyRequest(party_id=pubKey)
     response = grpc_stub_trd_data.PositionsByParty(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    # assert (abs(int(jsons['positions'][0]['openVolume'])) == 0)
-    # assert (abs(int(jsons['positions'][0]['unrealisedPnl'])) == 0)
-    # assert (abs(int(jsons['positions'][0]['realisedPnl'])) == 0)
-    # assert (int(jsons['positions'][0]['averageEntryPrice']) == 0)
+    assert len(jsons["positions"]) == 0
+
     request = trd.PartyAccountsRequest(party_id=pubKey)
     response = grpc_stub_trd_data.PartyAccounts(request)
     if response:
@@ -2195,7 +2141,7 @@ def test_Assets():
     }
     """
 
-    r = requests.post(conftest.envs[conftest.env]["data_gql_node"], json={"query": query})
+    r = requests.post(BASE_URL["data_gql_node"], json={"query": query})
     json_data = json.loads(r.text)
     # print(json_data)
     for asset in json_data["data"].get("assets"):

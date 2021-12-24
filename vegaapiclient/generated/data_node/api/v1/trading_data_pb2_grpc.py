@@ -219,6 +219,16 @@ class TradingDataServiceStub(object):
                 request_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetNodeByIDRequest.SerializeToString,
                 response_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetNodeByIDResponse.FromString,
                 )
+        self.GetKeyRotations = channel.unary_unary(
+                '/datanode.api.v1.TradingDataService/GetKeyRotations',
+                request_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetKeyRotationsRequest.SerializeToString,
+                response_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetKeyRotationsResponse.FromString,
+                )
+        self.GetKeyRotationsByNode = channel.unary_unary(
+                '/datanode.api.v1.TradingDataService/GetKeyRotationsByNode',
+                request_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetKeyRotationsByNodeRequest.SerializeToString,
+                response_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetKeyRotationsByNodeResponse.FromString,
+                )
         self.GetEpoch = channel.unary_unary(
                 '/datanode.api.v1.TradingDataService/GetEpoch',
                 request_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetEpochRequest.SerializeToString,
@@ -354,15 +364,20 @@ class TradingDataServiceStub(object):
                 request_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.OracleDataBySpecRequest.SerializeToString,
                 response_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.OracleDataBySpecResponse.FromString,
                 )
-        self.ObserveRewardDetails = channel.unary_stream(
-                '/datanode.api.v1.TradingDataService/ObserveRewardDetails',
-                request_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveRewardDetailsRequest.SerializeToString,
-                response_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveRewardDetailsResponse.FromString,
+        self.ObserveRewards = channel.unary_stream(
+                '/datanode.api.v1.TradingDataService/ObserveRewards',
+                request_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveRewardsRequest.SerializeToString,
+                response_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveRewardsResponse.FromString,
                 )
-        self.GetRewardDetails = channel.unary_unary(
-                '/datanode.api.v1.TradingDataService/GetRewardDetails',
-                request_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetRewardDetailsRequest.SerializeToString,
-                response_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetRewardDetailsResponse.FromString,
+        self.GetRewards = channel.unary_unary(
+                '/datanode.api.v1.TradingDataService/GetRewards',
+                request_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetRewardsRequest.SerializeToString,
+                response_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetRewardsResponse.FromString,
+                )
+        self.GetRewardSummaries = channel.unary_unary(
+                '/datanode.api.v1.TradingDataService/GetRewardSummaries',
+                request_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetRewardSummariesRequest.SerializeToString,
+                response_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetRewardSummariesResponse.FromString,
                 )
         self.Checkpoints = channel.unary_unary(
                 '/datanode.api.v1.TradingDataService/Checkpoints',
@@ -700,6 +715,20 @@ class TradingDataServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
+    def GetKeyRotations(self, request, context):
+        """Get all key rotations
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetKeyRotationsByNode(self, request, context):
+        """Get all key rotations by node
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
     def GetEpoch(self, request, context):
         """Get data for a specific epoch, if id omitted it gets the current epoch
         """
@@ -892,15 +921,22 @@ class TradingDataServiceServicer(object):
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def ObserveRewardDetails(self, request, context):
-        """subscribe to reward details
+    def ObserveRewards(self, request, context):
+        """subscribe to rewards
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
         raise NotImplementedError('Method not implemented!')
 
-    def GetRewardDetails(self, request, context):
-        """Get Reward data
+    def GetRewards(self, request, context):
+        """Get rewards
+        """
+        context.set_code(grpc.StatusCode.UNIMPLEMENTED)
+        context.set_details('Method not implemented!')
+        raise NotImplementedError('Method not implemented!')
+
+    def GetRewardSummaries(self, request, context):
+        """Get reward summaries
         """
         context.set_code(grpc.StatusCode.UNIMPLEMENTED)
         context.set_details('Method not implemented!')
@@ -1140,6 +1176,16 @@ def add_TradingDataServiceServicer_to_server(servicer, server):
                     request_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetNodeByIDRequest.FromString,
                     response_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetNodeByIDResponse.SerializeToString,
             ),
+            'GetKeyRotations': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetKeyRotations,
+                    request_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetKeyRotationsRequest.FromString,
+                    response_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetKeyRotationsResponse.SerializeToString,
+            ),
+            'GetKeyRotationsByNode': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetKeyRotationsByNode,
+                    request_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetKeyRotationsByNodeRequest.FromString,
+                    response_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetKeyRotationsByNodeResponse.SerializeToString,
+            ),
             'GetEpoch': grpc.unary_unary_rpc_method_handler(
                     servicer.GetEpoch,
                     request_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetEpochRequest.FromString,
@@ -1275,15 +1321,20 @@ def add_TradingDataServiceServicer_to_server(servicer, server):
                     request_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.OracleDataBySpecRequest.FromString,
                     response_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.OracleDataBySpecResponse.SerializeToString,
             ),
-            'ObserveRewardDetails': grpc.unary_stream_rpc_method_handler(
-                    servicer.ObserveRewardDetails,
-                    request_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveRewardDetailsRequest.FromString,
-                    response_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveRewardDetailsResponse.SerializeToString,
+            'ObserveRewards': grpc.unary_stream_rpc_method_handler(
+                    servicer.ObserveRewards,
+                    request_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveRewardsRequest.FromString,
+                    response_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveRewardsResponse.SerializeToString,
             ),
-            'GetRewardDetails': grpc.unary_unary_rpc_method_handler(
-                    servicer.GetRewardDetails,
-                    request_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetRewardDetailsRequest.FromString,
-                    response_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetRewardDetailsResponse.SerializeToString,
+            'GetRewards': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetRewards,
+                    request_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetRewardsRequest.FromString,
+                    response_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetRewardsResponse.SerializeToString,
+            ),
+            'GetRewardSummaries': grpc.unary_unary_rpc_method_handler(
+                    servicer.GetRewardSummaries,
+                    request_deserializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetRewardSummariesRequest.FromString,
+                    response_serializer=data__node_dot_api_dot_v1_dot_trading__data__pb2.GetRewardSummariesResponse.SerializeToString,
             ),
             'Checkpoints': grpc.unary_unary_rpc_method_handler(
                     servicer.Checkpoints,
@@ -2013,6 +2064,40 @@ class TradingDataService(object):
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
     @staticmethod
+    def GetKeyRotations(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(request, target, '/datanode.api.v1.TradingDataService/GetKeyRotations',
+            data__node_dot_api_dot_v1_dot_trading__data__pb2.GetKeyRotationsRequest.SerializeToString,
+            data__node_dot_api_dot_v1_dot_trading__data__pb2.GetKeyRotationsResponse.FromString,
+            options, channel_credentials,
+            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
+    def GetKeyRotationsByNode(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(request, target, '/datanode.api.v1.TradingDataService/GetKeyRotationsByNode',
+            data__node_dot_api_dot_v1_dot_trading__data__pb2.GetKeyRotationsByNodeRequest.SerializeToString,
+            data__node_dot_api_dot_v1_dot_trading__data__pb2.GetKeyRotationsByNodeResponse.FromString,
+            options, channel_credentials,
+            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
     def GetEpoch(request,
             target,
             options=(),
@@ -2472,7 +2557,7 @@ class TradingDataService(object):
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
     @staticmethod
-    def ObserveRewardDetails(request,
+    def ObserveRewards(request,
             target,
             options=(),
             channel_credentials=None,
@@ -2482,14 +2567,14 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_stream(request, target, '/datanode.api.v1.TradingDataService/ObserveRewardDetails',
-            data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveRewardDetailsRequest.SerializeToString,
-            data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveRewardDetailsResponse.FromString,
+        return grpc.experimental.unary_stream(request, target, '/datanode.api.v1.TradingDataService/ObserveRewards',
+            data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveRewardsRequest.SerializeToString,
+            data__node_dot_api_dot_v1_dot_trading__data__pb2.ObserveRewardsResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 
     @staticmethod
-    def GetRewardDetails(request,
+    def GetRewards(request,
             target,
             options=(),
             channel_credentials=None,
@@ -2499,9 +2584,26 @@ class TradingDataService(object):
             wait_for_ready=None,
             timeout=None,
             metadata=None):
-        return grpc.experimental.unary_unary(request, target, '/datanode.api.v1.TradingDataService/GetRewardDetails',
-            data__node_dot_api_dot_v1_dot_trading__data__pb2.GetRewardDetailsRequest.SerializeToString,
-            data__node_dot_api_dot_v1_dot_trading__data__pb2.GetRewardDetailsResponse.FromString,
+        return grpc.experimental.unary_unary(request, target, '/datanode.api.v1.TradingDataService/GetRewards',
+            data__node_dot_api_dot_v1_dot_trading__data__pb2.GetRewardsRequest.SerializeToString,
+            data__node_dot_api_dot_v1_dot_trading__data__pb2.GetRewardsResponse.FromString,
+            options, channel_credentials,
+            insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
+
+    @staticmethod
+    def GetRewardSummaries(request,
+            target,
+            options=(),
+            channel_credentials=None,
+            call_credentials=None,
+            insecure=False,
+            compression=None,
+            wait_for_ready=None,
+            timeout=None,
+            metadata=None):
+        return grpc.experimental.unary_unary(request, target, '/datanode.api.v1.TradingDataService/GetRewardSummaries',
+            data__node_dot_api_dot_v1_dot_trading__data__pb2.GetRewardSummariesRequest.SerializeToString,
+            data__node_dot_api_dot_v1_dot_trading__data__pb2.GetRewardSummariesResponse.FromString,
             options, channel_credentials,
             insecure, call_credentials, compression, wait_for_ready, timeout, metadata)
 

@@ -8,7 +8,7 @@ import asyncio
 from vegaapiclient.generated.vega.api.v1 import core as trd
 from concurrent.futures import ThreadPoolExecutor
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
-
+from settings import BASE_URL
 _executor = ThreadPoolExecutor(20)
 
 traders = []
@@ -2152,7 +2152,7 @@ def test_AmendPriceTaintedKey(
     Trader attempts to amend the order
     and fails.
     """
-    wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
+    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
     wcli.login(traders[0], conftest.good_pass)
     ord_ref_1 = Limit_Order_Submit(
         market=pytest.MrktID_Enacted,

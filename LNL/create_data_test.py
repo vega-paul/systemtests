@@ -7,11 +7,12 @@ from CoreTesting.modules.marketTrad.marketsTrading import *
 from CoreTesting.modules.apiMod.apiMod import *
 from CoreTesting.modules.walletMod.walletsMod import *
 from CoreTesting.modules.acctsMod.accountsMod import *
+from CoreTesting.modules.apiMod.apiMod import *
 from definitions import ROOT_DIR
 from pathlib import Path
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from CoreTesting.conftest import grpc_stub_trd_data, data_grpc_channel, grpc_stub_trd, fix_worker_id, fix_w3, \
-    getEpochData, pause_until_new_epoch, propstate
+    getEpochData, pause_until_new_epoch, propstate, core_grpc_channel, grpc_stub_trd_core
 from CoreTesting import conftest
 
 LOGGER = logging.getLogger(__name__)
@@ -37,7 +38,6 @@ async def test_lnl_create(
         grpc_stub_trd_data,
         WithdrawAsset,
         ContractEventStreamCheck,
-        fix_return_erc20_asset_id,
         EBusGetMatchingEvents,
         get_api_delegations,
         CheckNetworkParam,
@@ -46,18 +46,47 @@ async def test_lnl_create(
         get_parties_stake_linkings,
         get_api_rewards,
         get_api_accounts,
+        fix_all_eth_accounts,
+        fix_web3_instance,
+        get_api_asset_reward_pool,
+        fix_return_erc20_asset_id,
+        get_api_statistics,
+        grpc_stub_trd_core,
+        GetPartyAccountBal,
         context):
-  
     output_folder = Path(
         os.getenv('SYSTEM_TESTS_LNL_STATE', ROOT_DIR / 'LNL' / 'system_state')
     )
 
+    stats = get_api_statistics()
+    LOGGER.info(f"Current block {stats.statistics.block_height}")
     LOGGER.info("Clearing output folder %s" % output_folder)
     output_folder.mkdir(parents=True, exist_ok=True)
     [f.unlink() for f in output_folder.glob("*") if f.is_file()]
 
     LOGGER.info("LNL Generate data step - start")
     test_start = get_time()
+
+    LOGGER.info("LNL Deposit rewards pool- start")
+    pool_start = get_time()
+    web3_instances = {
+        'token': fix_web3_instance('VEGA', 'Base_Faucet_Token_ABI'),
+        'bridge': fix_web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
+    }
+    context['web3_instances'] = web3_instances
+    main_eth_account = fix_all_eth_accounts[0]
+    token_instance = context['web3_instances']['token'][0]
+    tokens = 100
+    vega_pool = '0' * 64
+    deposit_logs = await ERC20Deposit(
+        bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
+        token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
+        wallet_public_key=vega_pool,
+        test_eth_account=main_eth_account,
+        main_eth_account=main_eth_account,
+        no_of_tokens_to_mint_override=random_token_amount(token_instance, fixed=tokens)
+    )
+    LOGGER.info("LNL Deposit rewards pool- end %s secs" % (get_time() - pool_start))
 
     # # users/wallets
     LOGGER.info("Setting up traders/wallets - start")
@@ -66,7 +95,7 @@ async def test_lnl_create(
     users_to_create = 10
     walletsPubKeys = {}
     for u in range(users_to_create):
-        r_user = await conftest.stringRand(10)
+        r_user = conftest.stringRand(10)
         pubKey = wallet_create_auth(r_user, conftest.good_pass)
         walletsPubKeys[r_user] = pubKey
         LOGGER.info("Setup User %s pubkey %s" % (r_user, pubKey))
@@ -84,12 +113,6 @@ async def test_lnl_create(
         [x["value"] for x in networkparams if x["key"] == "spam.protection.proposal.min.tokens"][0]
     min_stake_for_proposals = int(spam_protection_proposal_min_tokens)
 
-    evtBusTypeList = [conftest.busEventTypeDict.get("Staking")["Val"]]
-    staking_events = conftest.events_bus_sub(
-        grpc_stub_trd_data, evtBusTypeList, context, tmout=100
-
-    )
-
     staking_profile = [{"stake": min_stake_for_proposals, "eth_account": 1},
                        {"stake": min_stake_for_proposals * 2, "eth_account": 2},
                        {"stake": min_stake_for_proposals * 3, "eth_account": 3},
@@ -102,21 +125,27 @@ async def test_lnl_create(
 
     responses = loop.run_until_complete(asyncio.gather(*co_routines))
 
+    evtBusTypeList = [conftest.busEventTypeDict.get("Staking")["Name"]]
+    state = 'STATUS_ACCEPTED'
     for r in responses:
-        trader = r[0]
-        pubKey = context["walletsPubKeys"][trader]
-        amount = r[2]
-        LOGGER.info("Finding stake confirmation events for %s" % pubKey)
-        finalised_event = {
-            'status': 'STATUS_PENDING',
+        pubKey = context["walletsPubKeys"][r[0]]
+        accepted_event = {
+            'status': state,
             'party': pubKey,
-            'amount': str(amount),
+            'amount': str(r[2]),
             'type': 'TYPE_LINK'
         }
-        Evts = EBusGetMatchingEvents(staking_events,
-                                     object='stake_linking',
-                                     values=finalised_event)
-        assert Evts != [], "Cant find finalised event for staking %s %s" % (pubKey, amount)
+        tx_hash = r[3]
+        now = time.time()
+
+        staking_events = conftest.events_bus_sub(
+            evtBusTypeList, context=context, tmout=now + 60, pubkey=pubKey, extra=tx_hash, state=state
+        )
+        if len(staking_events) == 0:
+            raise Exception(f"Cant find stake linking event {accepted_event}")
+
+        if len(staking_events) > 1:
+            raise Exception(f"Multiple stake linking events found {accepted_event}")
 
     LOGGER.info("Setup stakeholders - end %s secs" % (get_time() - start))
     LOGGER.info("\n" * 3)
@@ -126,47 +155,26 @@ async def test_lnl_create(
     proposers = [r[0] for r in responses]
     proposers_eth = [r[1] for r in responses]
 
-    start = get_time()
-
-    # change epoch to contain all updates which reduces delegation duplication across epochs
-    await UpdateNetworkParam(
-        proposer=proposers[0],
-        voter=proposers[1],
-        keyChange="validators.epoch.length",
-        valChange="5m",
-    )
-    CheckNetworkParam('validators.epoch.length', '5m')
-
-    # LOGGER.info("Updating epoch - end %s secs" % (get_time() - start))
-
-    #
-    # #LOGGER.info("\n" * 3)
-
     #
     # adjust network params to enacted and passed
-
+    #
     LOGGER.info("Adjust parameters - start")
     start = get_time()
-    get_all_params = GetNetworkParams()
-    network_params_proposals = [{"proposer": proposers[0], "keyChange": "spam.protection.max.votes", "valChange": "5",
-                                 "enactTimeOffset": 22, "voteVal": "Y"},
-                                {"proposer": proposers[1], "keyChange": "reward.staking.delegation.competitionLevel",
-                                 "valChange": "1.3", "enactTimeOffset": 22, "voteVal": "Y"},
-                                {"proposer": proposers[2], "keyChange": "governance.proposal.asset.minVoterBalance",
-                                 "valChange": "2", "enactTimeOffset": 22, "voteVal": "Y"},
-                                {"proposer": proposers[3], "keyChange": "spam.protection.max.votes", "valChange": "5",
-                                 "enactTimeOffset": 22, "voteVal": "Y"},
-                                {"proposer": proposers[0],
-                                 "keyChange": "reward.staking.delegation.maxPayoutPerParticipant",
-                                 "valChange": "1", "enactTimeOffset": 9999999, "voteVal": "Y"},
-                                {"proposer": proposers[1], "keyChange": "governance.proposal.updateMarket.maxEnact",
-                                 "valChange": "1760h0m0s", "enactTimeOffset": 9999999, "voteVal": "Y"},
-                                {"proposer": proposers[2], "keyChange": "market.auction.maximumDuration",
-                                 "valChange": "168h0m1s", "enactTimeOffset": 9999999, "voteVal": "Y"},
-                                {"proposer": proposers[3], "keyChange": "market.stake.target.timeWindow",
-                                 "valChange": "15s", "enactTimeOffset": 9999999, "voteVal": "Y"}
-                                ]
-
+    network_params_proposals = [
+        {"proposer": proposers[0], "keyChange": "reward.staking.delegation.payoutDelay", "valChange": "1h",
+         "enactTimeOffset": 16, "voteVal": "Y", "state": "Enacted"},
+        {"proposer": proposers[1], "keyChange": "validators.epoch.length",
+         "valChange": "1m", "enactTimeOffset": 16, "voteVal": "Y", "state": "Enacted"},
+        {"proposer": proposers[2], "keyChange": "governance.proposal.asset.minVoterBalance",
+         "valChange": "2", "enactTimeOffset": 16, "voteVal": "Y", "state": "Enacted"},
+        {"proposer": proposers[0],
+         "keyChange": "reward.staking.delegation.maxPayoutPerParticipant",
+         "valChange": "1", "enactTimeOffset": 36000, "voteVal": "Y", "state": "Passed"},
+        {"proposer": proposers[1], "keyChange": "governance.proposal.updateMarket.maxEnact",
+         "valChange": "1760h0m0s", "enactTimeOffset": 36000, "voteVal": "Y", "state": "Passed"},
+        {"proposer": proposers[2], "keyChange": "market.auction.maximumDuration",
+         "valChange": "168h0m1s", "enactTimeOffset": 36000, "voteVal": "Y", "state": "Passed"}
+    ]
 
     loop = asyncio.get_event_loop()
     proposer = proposers[0][0]
@@ -176,9 +184,13 @@ async def test_lnl_create(
                                                  voter=np['proposer'],
                                                  enactTimeOffset=np["enactTimeOffset"],
                                                  keyChange=np["keyChange"],
-                                                 valChange=np["valChange"]))
+                                                 valChange=np["valChange"],
+                                                 state=np["state"]))
         for np in network_params_proposals]
     responses = loop.run_until_complete(asyncio.gather(*co_routines))
+    for prop_id in responses:
+        assert prop_id is not None and not '', f"No proposal ID found"
+
     LOGGER.info("Adjust parameters - end %s secs" % (get_time() - start))
     LOGGER.info("\n" * 3)
     # #
@@ -228,16 +240,19 @@ async def test_lnl_create(
                         {"proposer": 3, "tokens": 20}]
     #
     token_instance = fix_contract_info["token"][0]
+    ERC20_asset, ERC20_asset_id = fix_return_erc20_asset_id
     #
     for dep in deposit_profiles:
+        trader = proposers[dep["proposer"]]
         deposit_logs = await ERC20Deposit(
             bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
             token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
-            wallet_public_key=context["walletsPubKeys"][proposers[dep["proposer"]]],
+            wallet_public_key=context["walletsPubKeys"][trader],
             test_eth_account=proposers_eth[dep["proposer"]],
             main_eth_account=fix_w3.eth.get_accounts()[0],
             no_of_tokens_to_mint_override=random_token_amount(token_instance, fixed=dep["tokens"])
         )
+        bal = GetPartyAccountBal(trader, "General", ERC20_asset_id)
     LOGGER.info("ERC20 Token deposits for users - end %s secs" % (get_time() - start))
     LOGGER.info("\n" * 3)
 
@@ -247,20 +262,15 @@ async def test_lnl_create(
     withdrawal_profiles = [{"proposer": 2, "tokens": 2},
                            {"proposer": 3, "tokens": 10}]
 
-    ERC20_asset, ERC20_asset_id = fix_return_erc20_asset_id
 
+    # time.sleep(10)
     for wth in withdrawal_profiles:
-        evtBusTypeList = [conftest.busEventTypeDict.get("Withdrawal")["Val"]]
-        ebus_evnts = conftest.events_bus_sub(
-            grpc_stub_trd_data, evtBusTypeList, context, tmout=40
-        )
-
         withdrawal_amt = random_token_amount(token_instance, wth['tokens'])
         # ERC20_address = client.getAddresses(ERC20_asset)
 
         # sign withdraw submission
-        await WithdrawAsset(trader=proposers[wth["proposer"]],
-
+        trader=proposers[wth["proposer"]]
+        await WithdrawAsset(trader=trader,
                             assetId=ERC20_asset_id,
                             amount=withdrawal_amt,
                             erc20_address=proposers_eth[wth["proposer"]])
@@ -268,27 +278,35 @@ async def test_lnl_create(
         # obtain withdrawal Id from event
         ext_dict = {'erc20':
                         {'receiverAddress': proposers_eth[wth["proposer"]]}}
-        open_event = {
-            'status': 'STATUS_OPEN',  # STATUS_OPEN
-            'partyId': context["walletsPubKeys"][proposers[wth["proposer"]]],
+        pubkey = context["walletsPubKeys"][trader]
+        state = 'STATUS_FINALIZED'
+        final_event = {
+            'status': state,  # STATUS_OPEN
+            'partyId': pubkey,
             'asset': ERC20_asset_id,
             'amount': str(withdrawal_amt),
             'ext': ext_dict
         }
-        LOGGER.info(f"Search event stream for {open_event}")
-        Evts = EBusGetMatchingEvents(ebus_evnts,
+        now = time.time()
+        events = conftest.events_bus_sub(
+            conftest.busEventTypeDict.get("Withdrawal")["Name"],
+            context=context,
+            tmout=now + 60,
+            pubkey=pubkey,
+            state=state
+        )
+
+        Evts = EBusGetMatchingEvents(events,
                                      object='withdrawal',
-                                     values=open_event, debug=True)
+                                     values=final_event, debug=False)
 
         assert len(Evts) == 1, "unable to match withdrawal STATUS_OPEN event"
 
         LOGGER.info("Found withdrawal event %s" % Evts)
 
+        # sleep(10)
 
-        sleep(10)
-
-
-        request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=Evts[0].withdrawal.id)
+        request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=json.loads(Evts[0])['withdrawal']['id'])
         LOGGER.info("ERC20WithdrawalApprovalRequest %s" % request)
 
         c = 0
@@ -310,19 +328,22 @@ async def test_lnl_create(
         withdrawal_logs = await ERC20Withdrawal(
             bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
             token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
-            wallet_public_key=context["walletsPubKeys"][proposers[wth["proposer"]]],
+            wallet_public_key=context["walletsPubKeys"][trader],
             response_ERC20_vega=response_ERC20_vega,
             test_eth_account=proposers_eth[wth["proposer"]]
         )
+
+        bal = GetPartyAccountBal(trader, "General", ERC20_asset_id)
+        LOGGER.info(f"Vega Account Balance after withdrawal {bal}")
 
     LOGGER.info("ERC20 Token withdrawals for users - end %s secs" % (get_time() - start))
     LOGGER.info("\n" * 3)
     # #
 
-
     LOGGER.info("LNL Generate data step - end %s secs" % (get_time() - test_start))
 
-    LOGGER.info("Need to wait for next epoch for APIS to pick up")
+    LOGGER.info("Need to wait for next two epoch to ensure pending rewards")
+    pause_until_new_epoch()
     pause_until_new_epoch()
 
     LOGGER.info("\n" * 3)
@@ -332,13 +353,14 @@ async def test_lnl_create(
     LOGGER.info("Output json data - start")
     json_start = get_time()
 
-    # write epoch data
+    # write epoch data - this the first new epoch after delegations
     cur_epoch = getEpochData().epoch.seq
     (output_folder / "epoch.txt").write_text(
         str(cur_epoch)
     )
 
     parties_json = get_api_parties()
+
     (output_folder / 'parties.json').write_text(
         json.dumps(parties_json)
     )
@@ -356,21 +378,39 @@ async def test_lnl_create(
         json.dumps(delegations_json)
     )
 
+    with open(output_folder / f"accounts.json", mode='w', encoding='utf-8') as json_output:
+        json.dump([], json_output)
+
     for dep in deposit_profiles:
+        with open(output_folder / f"accounts.json") as feedsjson:
+            data = json.load(feedsjson)
+
         trader = proposers[dep['proposer']]
         pubKey = context["walletsPubKeys"][trader]
         accounts_json = get_api_accounts(partyId=pubKey)
-        (output_folder / f"accounts_{pubKey}.json").write_text(
-            json.dumps(accounts_json)
-        )
+
+        data.append(accounts_json)
+        with open(output_folder / f"accounts.json", mode='w+', encoding='utf-8') as json_output:
+           json_output.write(json.dumps(data, indent=2))
+
+    with open(output_folder / f"partiesStakeLinkings.json", mode='w', encoding='utf-8') as json_output:
+        json.dump([], json_output)
 
     for delegate in delegation_profile:
+        with open(output_folder / f"partiesStakeLinkings.json") as feedsjson:
+            data = json.load(feedsjson)
+
         trader = proposers[delegate['trader']]
         pubKey = context["walletsPubKeys"][trader]
         response = get_parties_stake_linkings(partyId=pubKey)
-        (output_folder / f"partiesStakeLinkings_{pubKey}.json").write_text(
-            json.dumps(response)
-        )
+
+        data.append(response)
+        with open(output_folder / f"partiesStakeLinkings.json", mode='w+', encoding='utf-8') as json_output:
+           json_output.write(json.dumps(data, indent=2))
+
+
+    reward_bal = get_api_asset_reward_pool()
+    LOGGER.info(f"Final reward balance before shutdown {reward_bal}")
 
     LOGGER.info("Output json data - end %s secs" % (get_time() - json_start))
 
