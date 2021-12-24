@@ -53,46 +53,61 @@ async def test_lnl_check(get_api_parties,
 
     reward_result = stake_result = np_result = False
 
-    retry_check = 0
-    while retry_check < 3:
-        retry_check += 1
-        ##########################
-        # check delegations/rewards
-        ##########################
-        reward_result, empty = check_the_rewards(reward_epoch_start, get_api_delegations, grpc_stub_trd_data, get_node_details)
-        if not reward_result:
-            if empty == "empty":
-                time.sleep(3)
-                continue
+    ##########################
+    # check delegations/rewards
+    ##########################
+    # We use this first check as a way to detect that the network is ready to test.
+    # Rewards are the last thing to be loaded by the network, so we check these first, and thus "know" that the rest
+    # of the data should be ready to test. This means that in a failure case we'd be a little slower to fail, but is
+    # the fastest way to reliably detect the network is ready.
+    reward_result = wait_for_and_check_rewards(get_api_delegations, get_node_details, grpc_stub_trd_data,
+                                                     reward_epoch_start, 300)
 
-        ##########################
-        # check partiesStakeLinkings
-        ##########################
-        stake_result = check_stake_linkings(get_parties_stake_linkings)
+    ##########################
+    # check partiesStakeLinkings
+    ##########################
+    stake_result = check_stake_linkings(get_parties_stake_linkings)
 
-        ##########################
-        # check parties
-        ##########################
-        parties_result = check_parties(get_api_parties)
+    ##########################
+    # check parties
+    ##########################
+    parties_result = check_parties(get_api_parties)
 
-        ##########################
-        # check accounts
-        ##########################
-        accounts_result = check_account_balances(get_api_accounts)
+    ##########################
+    # check accounts
+    ##########################
+    accounts_result = check_account_balances(get_api_accounts)
 
-        ##########################
-        # check network parameters
-        ##########################
-        np_result = check_nps(GetNetworkParams)
+    ##########################
+    # check network parameters
+    ##########################
+    np_result = check_nps(GetNetworkParams)
 
-        break
-
-    if not(reward_result and stake_result and parties_result and np_result and accounts_result):
-        assert False, "AT LEAST ONE API DATASET MISMATCHES AFTER CHECKPOINT LOAD - INVESTIGATE"
-    else:
-        LOGGER.info("NO MISMATCHES BETWEEN API DATASETS AFTER CHECKPOINT LOAD  - WERE GOOD!")
+    assert all([reward_result, stake_result, parties_result, np_result,accounts_result]),\
+        "AT LEAST ONE API DATASET MISMATCHES AFTER CHECKPOINT LOAD - INVESTIGATE"
+    LOGGER.info("NO MISMATCHES BETWEEN API DATASETS AFTER CHECKPOINT LOAD  - WERE GOOD!")
 
 
+def wait_for_and_check_rewards(get_api_delegations, get_node_details, grpc_stub_trd_data, reward_epoch_start, timeout):
+    now = time.time()
+    reward_result = False
+    while (time.time() < timeout + now) and reward_result is False:
+        try:
+            reward_result = check_the_rewards(reward_epoch_start, get_api_delegations, grpc_stub_trd_data,
+                                              get_node_details)
+            if not reward_result:
+                LOGGER.info("Found a mismatch in rewards. Hoping this is because the test network is not live yet.")
+            else:
+                LOGGER.info("Rewards check successful. Network is up. Test can proceed.")
+                break
+        except AssertionError as e:
+            # Sometimes the underlying function asserts, sometimes it just returns a bool.
+            LOGGER.info(f"Ignoring assertion error while waiting for network start: \n{e}")
+
+        LOGGER.info("Max wait before marking as fail: {0} seconds".format(int(timeout - (time.time() - now))))
+        time.sleep(1)
+
+    return reward_result
 
 
 def check_stake_linkings(get_parties_stake_linkings):
@@ -118,7 +133,7 @@ def check_stake_linkings(get_parties_stake_linkings):
             with open(input_folder / f"restored_partiesStakeLinkings.json", mode='w+', encoding='utf-8') as json_output:
                 json_output.write(json.dumps(data, indent=2))
 
-            mismatch = json_compare(new_parties_stake_linkings_json["stakeLinkings"][0], stake_record[0], exclude="id")
+            mismatch = json_compare(new_parties_stake_linkings_json["stakeLinkings"], stake_record, exclude=["id", "finalizedAt"])
 
             if mismatch:
                 check_stake_linkings_success = False
@@ -221,7 +236,7 @@ def check_the_rewards(reward_epoch_start, get_api_delegations, grpc_stub_trd_dat
                 found_rewards = check_rewards(grpc_stub_trd_data, reward_epoch_start, party)
                 if not found_rewards:
                     LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant find rewards for delegation pk {party}")
-                    return False, "empty"
+                    return False
                 else:
                     break
         if not found_dele:
@@ -235,7 +250,7 @@ def check_the_rewards(reward_epoch_start, get_api_delegations, grpc_stub_trd_dat
         if not found_rewards:
             check_the_rewards_success = False, found_rewards
             LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant find rewards for node pk {node_pubkey}")
-    return check_the_rewards_success, ""
+    return check_the_rewards_success
 
 
 
@@ -273,8 +288,15 @@ def ordered(obj):
 
 
 def json_compare(json1, json2, exclude=None, mismatch=False):
-    # Compare all keys
+    mismatch = False
+    # If we've been given a list, return the iterated result.
+    if type(json1) == list:
+        for j1, j2 in zip(json1, json2):
+            mismatch = mismatch or json_compare(j1, j2, exclude=exclude)
+        return mismatch
 
+    # Otherwise...
+    # Compare all keys
     for key in json1.keys():
         # if key exist in json2:
         if exclude is not None:
@@ -282,19 +304,8 @@ def json_compare(json1, json2, exclude=None, mismatch=False):
                 continue
         if key in json2.keys():
             # If subjson
-            if type(json1[key]) == list:
-                l = 0
-                for obj in json1[key]:
-                    try:
-                        json_compare(obj, json2[key][l], exclude=exclude)
-                    except IndexError:
-                        LOGGER.info("Cannot find key %s" % key in json2)
-                        mismatch = True
-                        return
-                    l += 1
-
-            if type(json1[key]) == dict:
-                json_compare(json1[key], json2[key], exclude=exclude)
+            if type(json1[key]) == list or type(json1[key]) == dict:
+                mismatch = mismatch or json_compare(json1[key], json2[key], exclude=exclude)
             else:
                 if json1[key] != json2[key]:
                     LOGGER.info('FAIL Compare--->%s key values ***MISMATCH*** %s %s' % (key, json1[key], json2[key]))
