@@ -186,17 +186,19 @@ async def setUp(NewAsset,
 
             LOGGER.info('%s Check VEGA staked balance party=%s' % (tr, walletsPubKeys[stake_holder]))
             c = 0
+            now = time.time()
+            found_accepted = False
             LOGGER.info("Waiting for linkings STATUS_ACCEPTED")
-            while True:
+            while time.time() < now + 120:
                 response = grpc_stub_trd_data.PartyStake(req)
-                LOGGER.debug("stake linkings %s" % response.stake_linkings)
+                LOGGER.debug("stake linkings %s" % response)
                 if int(response.current_stake_available) > 0 and len(response.stake_linkings) >= 1 and \
                         response.stake_linkings[0].status == events.events.StakeLinking.STATUS_ACCEPTED:
+                    found_accepted = True
                     break
                 time.sleep(1)
-                c += 1
-                if c == 40:
-                    sys.exit('Unable to confirm party stake for %s' % walletsPubKeys[stake_holder])
+            if not found_accepted:
+                sys.exit('Unable to confirm party stake for %s' % walletsPubKeys[stake_holder])
 
             request.config.cache.set("stakeholder_data", [context["stake_holders"], context["stake_holder_keys"]])
 
@@ -1409,67 +1411,65 @@ def events_bus_sub(
             f"Event scanning {event_type} tmout {tmout} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder}")
         if type(event_type) is str:
             logfile = open(eventscanner_path + event_type + '.txt', "r")
-
-            logfile.seek(0)
             while time.time() <= tmout:
-                row = logfile.readline()
-                if row == '':
-                    continue
+                for row in logfile:
+                    if not is_json(row):
+                        continue
+                    lets_return = False
 
-                lets_return = False
-                # if row not already added to list
-                if row not in events_selected:
-                    add_row = False
+                    # if row not already added to list
+                    if row not in events_selected:
+                        add_row = False
 
-                    # votes - collect single matching proposal vote event
-                    if "VOTE" in event_type:
-                        if prop is not None and prop in row:
-                            add_row = True
-                            lets_return = True
-
-                    else:
-
-                        if "PROPOSAL" in event_type:
-                            # proposals with known ID, ref and known State reqd - single record event
-                            if state is not None and state in row and ref in row:
+                        # votes - collect single matching proposal vote event
+                        if "VOTE" in event_type:
+                            if prop is not None and prop in row:
                                 add_row = True
                                 lets_return = True
-                        else:
-                            # return specific order events if ref supplied
-                            if "ORDER" in event_type:
-                                if ref is not None and ref in row:
-                                    add_row = True
-                                    if OnlyFirstOrder is True:
-                                        lets_return = True
 
-                                if marketId is not None and marketId in row:
+                        else:
+
+                            if "PROPOSAL" in event_type:
+                                # proposals with known ID, ref and known State reqd - single record event
+                                if state is not None and state in row and ref in row:
                                     add_row = True
+                                    lets_return = True
                             else:
-                                if "TRADE" in event_type:
+                                # return specific order events if ref supplied
+                                if "ORDER" in event_type:
+                                    if ref is not None and ref in row:
+                                        add_row = True
+                                        if OnlyFirstOrder is True:
+                                            lets_return = True
+
                                     if marketId is not None and marketId in row:
                                         add_row = True
                                 else:
-                                    if any(substring in event_type for substring in ["DEPOSIT", "WITHDRAWAL"]):
-                                        if pubkey is not None and pubkey in row:
-                                            if state is not None:
-                                                if state in row:
-                                                    add_row = True
-                                                    lets_return = True
-                                            else:
-                                                add_row = True
+                                    if "TRADE" in event_type:
+                                        if marketId is not None and marketId in row:
+                                            add_row = True
                                     else:
-                                        if "STAKE" in event_type:
-                                            if extra is not None and extra in row:
-                                                if state is not None and state in row:
+                                        if any(substring in event_type for substring in ["DEPOSIT", "WITHDRAWAL"]):
+                                            if pubkey is not None and pubkey in row:
+                                                if state is not None:
+                                                    if state in row:
+                                                        add_row = True
+                                                        lets_return = True
+                                                else:
                                                     add_row = True
-                                                    lets_return = True
-                                            else:
-                                                if pubkey is not None and pubkey in row:
-                                                    add_row = True
+                                        else:
+                                            if "STAKE" in event_type:
+                                                if extra is not None and extra in row:
+                                                    if state is not None and state in row:
+                                                        add_row = True
+                                                        lets_return = True
+                                                else:
+                                                    if pubkey is not None and pubkey in row:
+                                                        add_row = True
 
-                        # No filters provided? collect event row
-                        if not add_row and prop is None and pubkey is None and trader is None and marketId is None and ref is None and state is None:
-                            add_row = True
+                            # No filters provided? collect event row
+                            if not add_row and prop is None and pubkey is None and trader is None and marketId is None and ref is None and state is None:
+                                add_row = True
 
                     if add_row:
                         events_selected.append(row)
@@ -1477,6 +1477,7 @@ def events_bus_sub(
                             LOGGER.info(f"Found event - short circuit event scanner")
                             tmout = 0
                             break
+
             LOGGER.info(f"Event scan is over...events collected {len(events_selected)}")
             LOGGER.info("Events collected %s" % [event for event in events_selected])
     if len(events_selected) == 0:
@@ -1685,3 +1686,11 @@ def fix_market_check(GetMarketData, EndAuction, context):
             LOGGER.info(f"Market {marketId} is {state}")
 
     return _fix_market_check
+
+
+def is_json(myjson):
+    try:
+        json.loads(myjson)
+    except ValueError as e:
+        return False
+    return True
