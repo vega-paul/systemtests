@@ -46,7 +46,7 @@ def get_vegatools():
         # Linux may be using an explicitly named binary. (This is true for CI)
         vegatools = shutil.which("vegatools-linux-amd64")
 
-    logging.info(f"Vegatools binary found at: {vegatools}")
+    LOGGER.info(f"Vegatools binary found at: {vegatools}")
     return vegatools
 
 VEGATOOLS = get_vegatools()

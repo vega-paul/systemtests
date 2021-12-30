@@ -1,6 +1,8 @@
 import glob
+import json
 import logging
 import os
+import pathlib
 import signal
 import subprocess
 import sys
@@ -12,9 +14,27 @@ from settings import ROOT_DIR, VEGATOOLS
 
 LOGGER = logging.getLogger(__name__)
 
+eventscanner_path = os.path.join(ROOT_DIR, 'eventscanner')
+
+
+# As per: https://docs.pytest.org/en/latest/example/simple.html#making-test-result-information-available-in-fixtures
+# Enable querying success/failure of test.
+@pytest.hookimpl(tryfirst=True, hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    # execute all other hooks to obtain the report object
+    outcome = yield
+    rep = outcome.get_result()
+
+    # set a report attribute for each phase of a call, which can
+    # be "setup", "call", "teardown"
+
+    if rep.failed:
+        LOGGER.info(f"Marking test as failed for use in tearDown")
+        item.failed = rep.failed
+
 
 def clean_eventscanner_dir():
-    files = glob.glob(ROOT_DIR + '/eventscanner/*')
+    files = glob.glob(eventscanner_path + '/*')
     for f in files:
         os.remove(f)
 
@@ -80,8 +100,82 @@ def set_up(request):
     LOGGER.info(f"Scanners starting {pids}")
     check_scanners_for_errors(popens)
     yield
+    kill_scanners(popens)
+
+
+def kill_scanners(popens):
+    pids = [popen.pid for popen in popens]
     LOGGER.info(f"Killing Scanners {pids}")
     for popen in popens:
         # Only do it if it hasn't already terminated, i.e: If in error.
         if popen.poll() is None:
             os.kill(popen.pid, signal.SIGTERM)
+
+
+# Relies on pytest_runtest_makereport plugin, defined elsewhere in this module.
+@pytest.fixture(scope="function", autouse=True)
+def all_test_setup_teardown(request):
+    test_start_time = time.time()
+    request.node.failed = False
+    last_log_lines = get_last_log_lines()
+    yield
+    test_finish_time = time.time()
+    if request.node.failed:
+        LOGGER.info("Saving logs for failed test")
+    save_logs(request, last_log_lines)
+
+def get_last_log_lines():
+    """Get the last complete log lines from each log file, so that we know which log lines were new for this test.
+    Saves copying exponentially longer logs for failed tests."""
+    log_lines = {}
+    # Make a note of the last complete line we saw so that we can ignore those when we save logs for failing tests.
+    files = glob.glob(eventscanner_path + '/*')
+    for f in files:
+        last_line = ""
+        with open(f, 'r') as log_file:
+            # Read all in at once. Last line will be one of the last two (the last one may be halfway through a write,
+            # in which case it will fail a json parse. We can safely ignore it.
+            lines = log_file.readlines()[-2:]
+        # If the log file isn't empty...
+        if lines:
+            last_line = lines[0]
+            try:
+                json.loads(lines[1])
+                last_line = lines[1]
+            except ValueError:
+                LOGGER.debug("Ignoring last line of log file. Bad json. Probably just caught it during a write.")
+            except IndexError:
+                pass
+                # There was only one line in the log file. This is fine.
+        log_lines[f] = last_line
+    return log_lines
+
+def save_logs(request, last_lines=None):
+    module_name = request.module.__name__
+    class_name = None if not request.cls else request.cls.__name__
+    test_name = request.node.name
+    log_path = [name for name in [ROOT_DIR, "test_logs", module_name, class_name, test_name] if name is not None]
+    log_path = os.path.join(*log_path)
+
+    LOGGER.debug(f"Saving eventscanner files for test to {log_path}")
+    os.makedirs(log_path, exist_ok=True)
+    files = glob.glob(eventscanner_path + '/*')
+    # Copy all lines that came after the last line we saw before the test began.
+    for f in files:
+        last_line = last_lines[f]
+        with open(f, 'r') as log_file:
+            lines = log_file.readlines()
+        if lines:
+            # Check for the last line backwards. For long-running tests, likely closer to this end.
+            start_copy_from = 0
+            for i in range(0, len(lines)):
+                if last_line == lines[-i]:
+                    start_copy_from = -(i-1)
+                    break
+                if i == len(lines) - 1 and last_line:
+                    assert False, f"Couldn't find a match for {last_line}"
+            new_file_path = os.path.join(log_path, pathlib.Path(f).name)
+            if pathlib.Path(new_file_path).exists():
+                os.remove(new_file_path)
+            with open(new_file_path, 'w') as new_file:
+                new_file.writelines(lines[start_copy_from:])
