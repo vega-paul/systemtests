@@ -169,7 +169,8 @@ def Pegged_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_tx
         req = {
             'orderSubmission': MessageToDict(submission, including_default_value_fields=True)
         }
-        wallet_sign_submit_txn_v2(trader, req)
+        wallet_response = wallet_sign_submit_txn_v2(trader, req)
+        LOGGER.info(f"Submitted Pegged Order {req} response {wallet_response}")
         return ord_ref
 
     return _Pegged_Order_Submit
@@ -498,7 +499,7 @@ def CheckOrderOnStream(
             ebus_evnts = conftest.events_bus_sub(
                 conftest.busEventTypeDict.get("Order")["Name"],
                 context=context,
-                tmout=now + 20,
+                tmout=now + 60,
                 ref=ordRef,
                 state=status,
                 OnlyFirstOrder=first

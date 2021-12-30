@@ -191,7 +191,7 @@ def WithdrawAsset(
             )
         }
         err = wallet_sign_submit_txn_v2(trader, req)
-        LOGGER.info("Submitted WithdrawAsset:%s amount:%s err:%s" % (assetId, amount, err))
+        LOGGER.info(f"Submitted WithdrawAsset:{assetId} amount:{str(amount)} err:{err}")
 
         if invalidWithdraw:
             return

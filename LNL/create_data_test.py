@@ -1,3 +1,4 @@
+import time
 from timeit import default_timer as get_time
 from time import sleep
 from CoreTesting.modules.govMod.governMod import *
@@ -213,8 +214,9 @@ async def test_lnl_create(
     # # # LOGGER.info("Setup Assets - end %s secs" % (get_time() - start))
     # # # LOGGER.info("\n" * 10)
     #
-    # # # delegations
-    # # # stakedelegate balances to nodes
+
+    # delegations
+
     LOGGER.info("Delegate stake to nodes - start")
 
     start = get_time()
@@ -244,20 +246,59 @@ async def test_lnl_create(
     #
     for dep in deposit_profiles:
         trader = proposers[dep["proposer"]]
+        pubkey = context["walletsPubKeys"][trader]
+        deposit_amt = random_token_amount(token_instance, fixed=dep["tokens"])
+        LOGGER.info(f"Depositing {deposit_amt} for pk {pubkey}")
         deposit_logs = await ERC20Deposit(
             bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
             token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
-            wallet_public_key=context["walletsPubKeys"][trader],
+            wallet_public_key=pubkey,
             test_eth_account=proposers_eth[dep["proposer"]],
             main_eth_account=fix_w3.eth.get_accounts()[0],
-            no_of_tokens_to_mint_override=random_token_amount(token_instance, fixed=dep["tokens"])
+            no_of_tokens_to_mint_override=deposit_amt
         )
-        bal = GetPartyAccountBal(trader, "General", ERC20_asset_id)
+
+        state = 'STATUS_FINALIZED'
+        final_event = {
+            'status': state,
+            'partyId': bytearray(deposit_logs['vega_public_key']).hex(),
+            'asset': bytearray(deposit_logs["asset_id"]).hex(),
+            'amount': str(deposit_logs["amount"]),
+            'txHash': '0x' + deposit_logs['txn_hash']
+        }
+        now = time.time()
+        events = conftest.events_bus_sub(
+            conftest.busEventTypeDict.get("Deposit")["Name"],
+            context=context,
+            tmout=now + 60,
+            pubkey=pubkey,
+            state=state
+        )
+
+        Evts = EBusGetMatchingEvents(events,
+                                     object='deposit',
+                                     values=final_event, debug=False)
+
+        assert len(Evts) == 1, "unable to match deposit STATUS_FINALIZED event"
+
+        wait_for_bal = True
+        now = time.time()
+        bal = 0
+        while wait_for_bal and (time.time() < now + 60):
+            bal = GetPartyAccountBal(trader, "General", ERC20_asset_id)
+            if int(bal) > 0:
+                wait_for_bal = False
+            else:
+                time.sleep(1)
+                LOGGER.info(f"Data Node Balance not yet updated for party {pubkey}")
+        assert int(bal) > 0, f"Unable to confirm deposit balance for party {pubkey}"
+        LOGGER.info(f"Deposit confirmed for party {pubkey} for {deposit_amt}")
+
     LOGGER.info("ERC20 Token deposits for users - end %s secs" % (get_time() - start))
     LOGGER.info("\n" * 3)
 
     # partial withdrawals to leave tokens on erc20 bridge
-    # LOGGER.info("ERC20 Token withdrawals for users - start")
+    LOGGER.info("ERC20 Token withdrawals for users - start")
     start = get_time()
     withdrawal_profiles = [{"proposer": 2, "tokens": 2},
                            {"proposer": 3, "tokens": 10}]
@@ -300,7 +341,7 @@ async def test_lnl_create(
                                      object='withdrawal',
                                      values=final_event, debug=False)
 
-        assert len(Evts) == 1, "unable to match withdrawal STATUS_OPEN event"
+        assert len(Evts) == 1, "unable to match withdrawal STATUS_FINALIZED event"
 
         LOGGER.info("Found withdrawal event %s" % Evts)
 

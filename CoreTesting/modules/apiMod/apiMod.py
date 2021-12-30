@@ -9,12 +9,13 @@ from vegaapiclient.generated.vega.api.v1 import core as core_trd
 from vegaapiclient.generated.vega.api.v1 import core_pb2_grpc as core_service
 from google.protobuf.empty_pb2 import Empty
 
+
 @pytest.fixture(scope='module')
 def get_api_delegations(grpc_stub_trd_data):
-    def _get_delegations(partyId=None):
+    def _get_delegations(party=None, epoch_seq=None, node_id=None):
         try:
-            if partyId is not None:
-                request = trd.DelegationsRequest(party=partyId)
+            if party is not None or epoch_seq is not None or node_id is not None:
+                request = trd.DelegationsRequest(party=party, epoch_seq=str(epoch_seq), node_id=node_id)
             else:
                 request = trd.DelegationsRequest()
             response = grpc_stub_trd_data.Delegations(request)

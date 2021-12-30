@@ -2039,7 +2039,7 @@ async def test_BulkCancelActivePeggedForTrader(
             pegRef=order_param[3],
             pegOffset=order_param[4],
         )
-        CheckOrderOnStream(
+        assert CheckOrderOnStream(
             market=context["MarketID_Enacted"],
             trader=ruser,
             size=order_param[0],
@@ -2048,7 +2048,7 @@ async def test_BulkCancelActivePeggedForTrader(
             ordRef=oref1,
             tforce=order_param[2],
             ordtype="Limit",
-        )
+        ) is not None
         oref2 = Pegged_Order_Submit(
             market=context["MarketID_Enacted"],
             size=order_param[6],
@@ -2058,7 +2058,7 @@ async def test_BulkCancelActivePeggedForTrader(
             pegRef=order_param[9],
             pegOffset=order_param[10],
         )
-        CheckOrderOnStream(
+        assert CheckOrderOnStream(
             market=context["MarketID_Enacted"],
             trader=ruser,
             size=order_param[6],
@@ -2067,7 +2067,7 @@ async def test_BulkCancelActivePeggedForTrader(
             ordRef=oref2,
             tforce=order_param[8],
             ordtype="Limit",
-        )
+        ) is not None
 
     now = time.time()
     no_of_orders = len(GetOrdersByParty(ruser)["orders"])

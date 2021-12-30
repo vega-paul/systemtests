@@ -55,7 +55,7 @@ class ContractsClient(object):
 @pytest.mark.asyncio
 @pytest.fixture(scope="module")
 def ERC20Deposit(fix_web3_instance, issueToken, approveTransaction, depositAssetToWallet, getTokenWalletBalance,
-                 getVegaAssetId, random_token_amount):
+                 getVegaAssetId, random_token_amount, stakingBridgeBalance, balanceOfToken):
     @pytest.mark.asyncio
     async def _ERC20Deposit(
             bridge_contract,
@@ -72,17 +72,15 @@ def ERC20Deposit(fix_web3_instance, issueToken, approveTransaction, depositAsset
 
         # Get balance of account [0] wallet created by ganache
         original_token_balance = getTokenWalletBalance(token_instance, test_eth_account)
-        if original_token_balance == 0:
+        if no_of_tokens_to_mint_override is not None:
+            tokens = no_of_tokens_to_mint_override
+        else:
+            tokens = random_token_amount(token_instance)
 
-            if not no_of_tokens_to_mint_override:
-                tokens = random_token_amount(token_instance)
-            else:
-                tokens = no_of_tokens_to_mint_override
-
-            #  minting tokens into local wallet
-            await issueToken(tokens, token_instance, test_eth_account, main_eth_account)
-            updated_token_balance = getTokenWalletBalance(token_instance, test_eth_account)
-            assert updated_token_balance > original_token_balance, "Token balance has not been increased via issue function"
+        #  minting tokens into local wallet
+        await issueToken(tokens, token_instance, test_eth_account, main_eth_account)
+        updated_token_balance = getTokenWalletBalance(token_instance, test_eth_account)
+        assert updated_token_balance > original_token_balance, "Token balance has not been increased via issue function"
 
         # get new balance of from on chain token wallet
         updated_token_balance = getTokenWalletBalance(token_instance, test_eth_account)
@@ -94,23 +92,25 @@ def ERC20Deposit(fix_web3_instance, issueToken, approveTransaction, depositAsset
         assert approval_receipt.status == 1
         # use bridge contract instance to deposit tokens
 
+
         deposit_receipt, txn_hash = await depositAssetToWallet(bridge_instance, token_address_checksum, updated_token_balance,
                                                          wallet_public_key, test_eth_account)
 
         assert deposit_receipt.status == 1, "unable to get receipt for erc20 token deposit"
-        LOGGER.info("Deposited %s erc20 to pubkey %s" % (updated_token_balance, wallet_public_key))
+        LOGGER.info(f"Pubkey {wallet_public_key} deposited {updated_token_balance} erc20 tokens")
 
         logs = bridge_instance.events.Asset_Deposited().processReceipt(deposit_receipt)
+        eth_token_balance = getTokenWalletBalance(token_instance, test_eth_account)
+
         logs_args = logs[0].get("args")
         log_dict = dict(logs_args)
         log_dict['txn_hash'] = bytearray(txn_hash).hex()
         log_dict["asset_id"] = asset_id
-
+        log_dict["eth_token_balance"] = eth_token_balance
         # check final balance on token instance for from account
-        final_token_balance = getTokenWalletBalance(token_instance, test_eth_account)
 
-        assert final_token_balance < updated_token_balance, "Account token balance has not been reduced"
-        LOGGER.info("Deposit to pubkey %s successful, ethereum wallet balance is now %s" % (wallet_public_key, final_token_balance))
+        assert eth_token_balance < updated_token_balance, "Account token balance has not been reduced"
+        LOGGER.info(f"Deposit to Vega for pubkey {wallet_public_key} successful/Eth wallet balance is now {eth_token_balance}")
         return log_dict
 
     return _ERC20Deposit
@@ -131,7 +131,7 @@ def processApprovalReceipt():
             c += 1
             time.sleep(1)
         assert log_dict is not {}
-        LOGGER.info("Received logs from approval receipt...")
+        LOGGER.info(f"Received logs from approval receipt...took {c} attempt(s)")
         return log_dict
 
     return _processApprovalReceipt
@@ -258,7 +258,6 @@ def approveTransaction(fix_w3, processApprovalReceipt):
     async def _approveTransaction(token_instance, bridge_contract_address, new_balance, target_account):
 
         # time.sleep(5)
-        LOGGER.info("Approving staking %s tokens to eth_account %s" % (new_balance, target_account))
         try:
             approve_hash = token_instance.functions.approve(bridge_contract_address, new_balance).transact(
                 {'from': target_account})
@@ -276,7 +275,9 @@ def approveTransaction(fix_w3, processApprovalReceipt):
                 pass
             time.sleep(1)
         assert approve_receipt is not None
+
         LOGGER.info("Receipt received")
+        LOGGER.info(f"Approving moving {new_balance} to bridge contract {bridge_contract_address} eth_account {target_account}")
 
         event = await processApprovalReceipt(token_instance, approve_receipt)
         assert event["value"] == new_balance

@@ -64,6 +64,12 @@ async def test_lnl_check(get_api_parties,
                                                      reward_epoch_start, 300)
 
     ##########################
+    # ensure pending delegations for future epochs
+    ##########################
+    current_epoch = getEpochData().epoch.seq
+    pending_delegation_result = len(get_api_delegations(epoch_seq=current_epoch+1)) > 0
+
+    ##########################
     # check partiesStakeLinkings
     ##########################
     stake_result = check_stake_linkings(get_parties_stake_linkings)
@@ -83,7 +89,11 @@ async def test_lnl_check(get_api_parties,
     ##########################
     np_result = check_nps(GetNetworkParams)
 
-    assert all([reward_result, stake_result, parties_result, np_result,accounts_result]),\
+    assert all([reward_result,
+                stake_result,
+                parties_result,
+                np_result,accounts_result,
+                pending_delegation_result]),\
         "AT LEAST ONE API DATASET MISMATCHES AFTER CHECKPOINT LOAD - INVESTIGATE"
     LOGGER.info("NO MISMATCHES BETWEEN API DATASETS AFTER CHECKPOINT LOAD  - WERE GOOD!")
 

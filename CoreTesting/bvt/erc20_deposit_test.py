@@ -99,25 +99,34 @@ async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
     withdrawal_amt = 1
     client = ContractsClient(BASE_URL["smart_contracts"])
     ERC20_address = client.getEthereumAddresses(ERC20_asset)
-    await WithdrawAsset(trader=r_user, assetId=ERC20_asset_id, amount=withdrawal_amt, erc20_address=to_eth_account)
 
-    ext_dict = {'erc20':
-                    {'receiverAddress': to_eth_account}}
-    open_event = {
-        'status': 'STATUS_OPEN',  # STATUS_OPEN
-        'partyId': wallet_public_key,
-        'asset': ERC20_asset_id,
-        'amount': str(withdrawal_amt),
-        'ext': ext_dict
-    }
-    LOGGER.info("Searching for events matching %s" % open_event)
-    now = time.time()
-    ebus_evnts = conftest.events_bus_sub(
-        conftest.busEventTypeDict.get("Withdrawal")["Name"], context=context, tmout=now+60, pubkey=wallet_public_key
-    )
-    Evts = EBusGetMatchingEvents(ebus_evnts,
-                                 object='withdrawal',
-                                 values=open_event)
+    retry_withdraw = True
+    retry_withdraw_count = 0
+    while retry_withdraw and retry_withdraw_count < 3:
+        await WithdrawAsset(trader=r_user, assetId=ERC20_asset_id, amount=withdrawal_amt, erc20_address=to_eth_account)
+
+        ext_dict = {'erc20':
+                        {'receiverAddress': to_eth_account}}
+        open_event = {
+            'status': 'STATUS_OPEN',  # STATUS_OPEN
+            'partyId': wallet_public_key,
+            'asset': ERC20_asset_id,
+            'amount': str(withdrawal_amt),
+            'ext': ext_dict
+        }
+        LOGGER.info("Searching for events matching %s" % open_event)
+        now = time.time()
+        ebus_evnts = conftest.events_bus_sub(
+            conftest.busEventTypeDict.get("Withdrawal")["Name"], context=context, tmout=now+60, pubkey=wallet_public_key
+        )
+        Evts = EBusGetMatchingEvents(ebus_evnts,
+                                     object='withdrawal',
+                                     values=open_event)
+        if len(Evts) > 0:
+            retry_withdraw = False
+        else:
+            retry_withdraw_count += 1
+            LOGGER.info(f"Failed to find STATUS_OPEN event so retrying WithdrawAsset submission")
 
     assert Evts != [],  "unable to match withdrawal STATUS_OPEN event"
 
