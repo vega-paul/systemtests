@@ -21,6 +21,7 @@ input_folder = Path(
     os.getenv('SYSTEM_TESTS_LNL_STATE', ROOT_DIR / 'LNL' / 'system_state')
 )
 
+
 @pytest.mark.lnl_assert
 @pytest.mark.asyncio
 async def test_lnl_check(get_api_parties,
@@ -32,26 +33,14 @@ async def test_lnl_check(get_api_parties,
                          getEpochData,
                          get_node_details,
                          get_normalised_score,
-                         grpc_stub_trd_data
+                         grpc_stub_trd_data,
+                         pause_until_new_epoch
                          ):
-
     LOGGER.info("Setting input folder %s" % input_folder)
-
-    LOGGER.info("Loading saved data from pre-checkpoint")
-
     LOGGER.info("Retrieve and compare data using APIs from new network")
-    mismatch = False
 
     filename = input_folder / 'epoch.txt'
     reward_epoch_start = int(filename.read_text())
-
-    # networkparams = GetNetworkParams()
-    # networkparams = networkparams["networkParameters"]
-    # validators_epoch_length = \
-    #     [x["value"] for x in networkparams if x["key"] == "validators.epoch.length"][0]
-
-
-    reward_result = stake_result = np_result = False
 
     ##########################
     # check delegations/rewards
@@ -62,13 +51,19 @@ async def test_lnl_check(get_api_parties,
     # the fastest way to reliably detect the network is ready.
     timeout = get_LNL_load_checkpoint_timeout()
     reward_result = wait_for_and_check_rewards(get_api_delegations, get_node_details, grpc_stub_trd_data,
-                                                     reward_epoch_start, timeout)
+                                 reward_epoch_start, timeout)
 
     ##########################
-    # ensure pending delegations for future epochs
+    # ensure we can retrieve pending delegations for future epochs
     ##########################
+    LOGGER.info("")
     current_epoch = getEpochData().epoch.seq
-    pending_delegation_result = len(get_api_delegations(epoch_seq=current_epoch+1)) > 0
+    pending_delegation_result = len(get_api_delegations(epoch_seq=current_epoch + 1)) > 0
+    if pending_delegation_result:
+        LOGGER.info(
+            f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Pending Delegations are missing for next epoch {current_epoch+1}")
+    else:
+        LOGGER.info(f"Pending Delegations are found for next epoch {current_epoch+1}")
 
     ##########################
     # check partiesStakeLinkings
@@ -90,13 +85,37 @@ async def test_lnl_check(get_api_parties,
     ##########################
     np_result = check_nps(GetNetworkParams)
 
+    ##########################
+    # check that current and next epoch delegations are same for one party/delegation combo
+    # no forced undelegation was made because of not having sufficient stake to cover the delegation
+    ##########################
+    LOGGER.info("Confirm no forced undelegation was made because of not having sufficient stake to cover the delegation")
+    current_epoch = getEpochData().epoch.seq
+    curr_delegation = get_api_delegations(epoch_seq=current_epoch)["delegations"][0]
+    party = curr_delegation["party"]
+    nodeId = curr_delegation["nodeId"]
+    delegation_amount = curr_delegation["amount"]
+    pause_until_new_epoch()
+    new_epoch = getEpochData().epoch.seq
+    curr_delegation = get_api_delegations(epoch_seq=new_epoch,
+                                          party=party,
+                                          node_id=nodeId)["delegations"][0]
+    rolled_delegation_amount = curr_delegation["amount"]
+    if rolled_delegation_amount != delegation_amount:
+        matching_delegation_result = False
+        LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Delegations across epochs are not matching {delegation_amount} and {rolled_delegation_amount}")
+    else:
+        matching_delegation_result = True
+        LOGGER.info(f"Delegations across epochs are matching {delegation_amount} and {rolled_delegation_amount}")
+
     assert all([reward_result,
                 stake_result,
                 parties_result,
-                np_result,accounts_result,
-                pending_delegation_result]),\
+                np_result, accounts_result,
+                pending_delegation_result,
+                matching_delegation_result]), \
         "AT LEAST ONE API DATASET MISMATCHES AFTER CHECKPOINT LOAD - INVESTIGATE"
-    LOGGER.info("NO MISMATCHES BETWEEN API DATASETS AFTER CHECKPOINT LOAD  - WERE GOOD!")
+    LOGGER.info("NO MISMATCHES BETWEEN API DATASETS AFTER CHECKPOINT LOAD  - WE'RE GOOD!")
 
 
 def get_LNL_load_checkpoint_timeout():
@@ -149,7 +168,8 @@ def check_stake_linkings(get_parties_stake_linkings):
             with open(input_folder / f"restored_partiesStakeLinkings.json", mode='w+', encoding='utf-8') as json_output:
                 json_output.write(json.dumps(data, indent=2))
 
-            mismatch = json_compare(new_parties_stake_linkings_json["stakeLinkings"], stake_record, exclude=["id", "finalizedAt"])
+            mismatch = json_compare(new_parties_stake_linkings_json["stakeLinkings"], stake_record,
+                                    exclude=["id", "finalizedAt"])
 
             if mismatch:
                 check_stake_linkings_success = False
@@ -213,7 +233,6 @@ def check_parties(get_api_parties):
     return check_parties_success
 
 
-
 def check_the_rewards(reward_epoch_start, get_api_delegations, grpc_stub_trd_data, get_node_details):
     check_the_rewards_success = True
     assetPoolReq = trd.GlobalRewardPoolAccountsRequest()
@@ -233,7 +252,6 @@ def check_the_rewards(reward_epoch_start, get_api_delegations, grpc_stub_trd_dat
     (input_folder / "restored_delegations.json").write_text(
         json.dumps(new_delegations_json)
     )
-    found_rewards = 0
     nodes_to_check = set()
     created_delegations = delegations_json["delegations"]
     for dele in created_delegations:
@@ -267,7 +285,6 @@ def check_the_rewards(reward_epoch_start, get_api_delegations, grpc_stub_trd_dat
             check_the_rewards_success = False, found_rewards
             LOGGER.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant find rewards for node pk {node_pubkey}")
     return check_the_rewards_success
-
 
 
 def check_nps(GetNetworkParams):
@@ -337,6 +354,7 @@ def json_compare(json1, json2, exclude=None, mismatch=False):
                 LOGGER.info(json1)
                 LOGGER.info(json2)
     return mismatch
+
 
 def check_rewards(grpc_stub_trd_data, reward_epoch_start, party):
     try:

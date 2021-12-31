@@ -463,7 +463,6 @@ def PrepSub_Args_Order(grpc_stub_trd):
 
 @pytest.fixture(scope="module")
 def CheckOrderOnStream(
-        # orders_subscribe_req,
         grpc_stub_trd_data,
         Get_Order_ByRef,
         OrderStreamCheck,
@@ -490,7 +489,7 @@ def CheckOrderOnStream(
             ebusOrdList=None,
             first=True
     ):
-        if not ordRef:
+        if ordRef is None:
             assert False, "Order ref must be supplied"
         if ebusOrdList is None:
 
@@ -506,6 +505,13 @@ def CheckOrderOnStream(
             )
             if len(ebus_evnts) == 0:
                 return False
+
+            if not(first) and len(ebus_evnts) == 1:
+                LOGGER.info(f"Expecting two order events but we only found one {ebus_evnts}")
+
+            if not(first):
+                LOGGER.info(f"events to parse {ebus_evnts}")
+
             for ordStream_str in ebus_evnts:
                 ordStream = json.loads(ordStream_str, object_hook=lambda d: SimpleNamespace(**d))
 
@@ -528,9 +534,10 @@ def CheckOrderOnStream(
                         )
                     elif status:
                         stat = conftest.statusDict.get(status)["Name"]
+                        LOGGER.info(f"Checking 2nd order for stat {stat} == {ordStream.order.status}")
                         if ordStream.order.status != stat:
                             # we're looking for a specific status,
-                            # now always the first event for this order
+                            # not always the first event for this order
                             continue
                         else:
                             # The status matches, just assert true
@@ -593,10 +600,12 @@ def CheckOrderOnStream(
                                 ordStream.order.pegged_ordStream.order.offset == pegOrdOff
                         )
                     return ordStream.order.id
-
+            LOGGER.info(f"Couldn't confirm order using events {ebus_evnts} so will get Order by ordRef")
             order = Get_Order_ByRef(ordRef)
             if order:
                 if "id" in order:
+                    LOGGER.info(f"Order found ordRef {ordRef}"
+                                f"size {size} price {price} tforce {tforce} status {status} side {side} ordtype {ordtype}")
                     if (
                             size
                             and price
@@ -620,9 +629,10 @@ def CheckOrderOnStream(
                             kind=ordtype,
                         )
                         return order["id"]
+
                     assert False, "Order {} not as expected".format(order)
             else:
-                assert False, "Order ref.: {} not found by reference".format(
+                assert False, "Order ref.: {} not found by reference. This should never happen".format(
                     ordRef
                 )
         else:

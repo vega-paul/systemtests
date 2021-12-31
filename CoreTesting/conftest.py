@@ -1629,19 +1629,17 @@ def event_listener(grpc_stub_trd_data):
 
 @pytest.fixture(scope="module")
 def pause_until_new_epoch(grpc_stub_trd_data):
-    def _pause_until_new_epoch():
-        c = 1
-
+    def _pause_until_new_epoch(max_wait=300, no_epochs=1):
         cur_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
-        LOGGER.info("Current epoch %s" % cur_epoch)
-        while c < 100:
+        LOGGER.info(f"Current epoch {cur_epoch} pausing for next epoch....")
+        now = time.time()
+        while time.time() <= (now + max_wait):
             new_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
-            if new_epoch > cur_epoch:
-                LOGGER.info("New epoch %s" % new_epoch)
+            if (new_epoch - cur_epoch) == no_epochs:
+                LOGGER.info("Reached new epoch %s" % new_epoch)
                 break
             else:
                 time.sleep(1)
-            c += 1
 
     return _pause_until_new_epoch
 
