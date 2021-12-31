@@ -43,7 +43,8 @@ async def test_lnl_check(get_api_parties,
     mismatch = False
 
     filename = input_folder / 'epoch.txt'
-    reward_epoch_start = int(filename.read_text())
+    epoch_info = filename.read_text().split(",")
+    reward_epoch_start = int(epoch_info[0])
 
     # networkparams = GetNetworkParams()
     # networkparams = networkparams["networkParameters"]
