@@ -60,8 +60,9 @@ async def test_lnl_check(get_api_parties,
     # Rewards are the last thing to be loaded by the network, so we check these first, and thus "know" that the rest
     # of the data should be ready to test. This means that in a failure case we'd be a little slower to fail, but is
     # the fastest way to reliably detect the network is ready.
+    timeout = get_LNL_load_checkpoint_timeout()
     reward_result = wait_for_and_check_rewards(get_api_delegations, get_node_details, grpc_stub_trd_data,
-                                                     reward_epoch_start, 300)
+                                                     reward_epoch_start, timeout)
 
     ##########################
     # ensure pending delegations for future epochs
@@ -98,6 +99,10 @@ async def test_lnl_check(get_api_parties,
     LOGGER.info("NO MISMATCHES BETWEEN API DATASETS AFTER CHECKPOINT LOAD  - WERE GOOD!")
 
 
+def get_LNL_load_checkpoint_timeout():
+    return os.getenv("SYSTEM_TESTS_LNL_LOAD_TIMEOUT", 15*60)
+
+
 def wait_for_and_check_rewards(get_api_delegations, get_node_details, grpc_stub_trd_data, reward_epoch_start, timeout):
     now = time.time()
     reward_result = False
@@ -117,6 +122,7 @@ def wait_for_and_check_rewards(get_api_delegations, get_node_details, grpc_stub_
         LOGGER.info("Max wait before marking as fail: {0} seconds".format(int(timeout - (time.time() - now))))
         time.sleep(1)
 
+    assert time.time() < timeout + now, "Timed out waiting for checkpoint load."
     return reward_result
 
 
