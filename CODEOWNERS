@@ -1,7 +1,2 @@
-Dockerfile @ashleyvega
-.dockerignore @ashleyvega
-.drone-github.yml @fkondej @ashleyvega
-Makefile @fkondej @ashleyvega
-.spelling @fkondej @ashleyvega
-
+.md @Edd @vega-paul
 * @vegaprotocol/qa
