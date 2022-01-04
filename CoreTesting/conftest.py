@@ -1439,8 +1439,13 @@ def events_bus_sub(
                                 if "ORDER" in event_type:
                                     if ref is not None and ref in row:
                                         add_row = True
-                                        if OnlyFirstOrder is True:
+                                        if OnlyFirstOrder is True: # only interested in one order to lets return
                                             lets_return = True
+                                        else:
+                                            # interested in two orders if we already collected the first order then
+                                            # return
+                                            if len(events_selected) == 1:
+                                                lets_return = True
 
                                     if marketId is not None and marketId in row:
                                         add_row = True
@@ -1540,8 +1545,8 @@ def EndAuction(Limit_Order_Submit, CheckMarketData, EBusCheckAuctionEnd, context
     """
     Ends Liq. Mon. Auction
     """
-
     def _EndAuction(marketId, traders, bestBid=1, bestAsk=200000):
+        LOGGER.info(f"Ending Liquidity Monitoring Auction")
         Limit_Order_Submit(
             market=marketId,
             size=10,
@@ -1558,7 +1563,6 @@ def EndAuction(Limit_Order_Submit, CheckMarketData, EBusCheckAuctionEnd, context
             trader=context["traders"][1],
             tforce="GTC",
         )
-
     return _EndAuction
 
 
@@ -1629,21 +1633,21 @@ def event_listener(grpc_stub_trd_data):
 
 @pytest.fixture(scope="module")
 def pause_until_new_epoch(grpc_stub_trd_data):
-    def _pause_until_new_epoch():
-        now = time.time()
+    def _pause_until_new_epoch(max_wait=10, no_epochs=1):
         epoch_data = grpc_stub_trd_data.GetEpoch(Empty())
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time)/1000000000 # billionths of a second
         cur_epoch = int(epoch_data.epoch.seq)
-        LOGGER.info("Current epoch %s" % cur_epoch)
-        while now < epoch_expiry + 10:
-            new_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
-            if new_epoch > cur_epoch:
-                LOGGER.info("New epoch %s" % new_epoch)
+        LOGGER.info(f"Current epoch {cur_epoch} pausing for {no_epochs} epochs...")
+        while time.time() < epoch_expiry + max_wait:
+            epoch_data = grpc_stub_trd_data.GetEpoch(Empty())
+            epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+            new_epoch = int(epoch_data.epoch.seq)
+            if (new_epoch - cur_epoch) == no_epochs:
+                LOGGER.info("Reached new epoch %s" % new_epoch)
                 break
             else:
                 time.sleep(1)
-                now = time.time()
-        assert new_epoch > cur_epoch, "Did not get new epoch."
+        assert new_epoch == cur_epoch + no_epochs, f"Did not reach epoch {cur_epoch + no_epochs}."
 
     return _pause_until_new_epoch
 
@@ -1673,6 +1677,7 @@ def propstate():
 def fix_market_check(GetMarketData, EndAuction, context):
     async def _fix_market_check(marketId):
         state = GetMarketData(marketId=marketId, marketData='marketTradMode')
+        LOGGER.info(f"Market state is {state}")
         if state != 'TRADING_MODE_CONTINUOUS':
             EndAuction(marketId, context["traders"], bestBid=50000, bestAsk=100100)
         else:
@@ -1682,7 +1687,7 @@ def fix_market_check(GetMarketData, EndAuction, context):
             state = GetMarketData(marketId=marketId, marketData='marketTradMode')
             count += 1
             time.sleep(1)
-        if count == 31:
+        if count == 30:
             return False
         else:
             LOGGER.info(f"Market {marketId} is {state}")
