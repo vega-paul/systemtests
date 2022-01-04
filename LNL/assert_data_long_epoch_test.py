@@ -1,9 +1,19 @@
+import logging
 import os
+import re
+import pytest
+import json
 from pathlib import Path
+from deepdiff import DeepDiff
 from CoreTesting.modules.govMod.governMod import *
 from CoreTesting.modules.marketTrad.marketsTrading import *
 from CoreTesting.modules.apiMod.apiMod import *
 from definitions import ROOT_DIR
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+from google.protobuf.json_format import MessageToJson
+from CoreTesting.conftest import grpc_stub_trd_data, data_grpc_channel, grpc_stub_trd, fix_worker_id, fix_w3, \
+    getEpochData, pause_until_new_epoch
+from CoreTesting.modules.smartContractsMod.stakingMod import get_node_details, get_normalised_score
 from assert_data_test import wait_for_and_check_rewards, check_stake_linkings, check_parties, check_nps, \
     check_account_balances
 
@@ -41,8 +51,6 @@ async def test_lnl_check(get_api_parties,
     reward_epoch_start_time = float(epoch_info[1])
     reward_epoch_expiry_time = float(epoch_info[2])
 
-    check_current_epoch_matches(getEpochData, reward_epoch_start, reward_epoch_start_time, reward_epoch_expiry_time)
-
     # networkparams = GetNetworkParams()
     # networkparams = networkparams["networkParameters"]
     # validators_epoch_length = \
@@ -59,7 +67,8 @@ async def test_lnl_check(get_api_parties,
     # of the data should be ready to test. This means that in a failure case we'd be a little slower to fail, but is
     # the fastest way to reliably detect the network is ready.
     reward_result = wait_for_and_check_rewards(get_api_delegations, get_node_details, grpc_stub_trd_data,
-                                                     reward_epoch_start, 300)
+                                                     reward_epoch_start, 20 * 60)
+    check_current_epoch_matches(getEpochData, reward_epoch_start, reward_epoch_start_time, reward_epoch_expiry_time)
 
     ##########################
     # ensure pending delegations for future epochs
