@@ -1148,7 +1148,7 @@ async def test_OrdersByPartyId(
 @pytest.mark.full
 @pytest.mark.commit
 @pytest.mark.asyncio
-async def test_StoppedFOK_NonMatch(fix_market_check, Market_Order_Submit, CheckOrderOnStream, context, GetMarketData):
+async def test_StoppedFOK_NonMatch(fix_market_check, Market_Order_Submit, CheckOrderOnStream, CancelAllOrders, context, GetMarketData):
     """
     User submits FOK Market order which is not matched
     immediately. Order is Stopped.
@@ -1159,7 +1159,7 @@ async def test_StoppedFOK_NonMatch(fix_market_check, Market_Order_Submit, CheckO
     LOGGER.info("Step1. Submit Market FOK order")
     ord_ref = Market_Order_Submit(
         market=context["MarketID_Enacted"],
-        size=50,
+        size=500,
         side="Buy",
         trader=context["traders"][0],
         tforce="FOK",
@@ -1172,7 +1172,7 @@ async def test_StoppedFOK_NonMatch(fix_market_check, Market_Order_Submit, CheckO
                 market=context["MarketID_Enacted"],
                 trader=context["traders"][0],
                 ordRef=ord_ref,
-                size=50,
+                size=500,
                 status="Stopped",
                 tforce="FOK",
                 ordtype="Market",
@@ -1266,16 +1266,18 @@ async def test_FilledIOCOrder(
     ord_ref = Limit_Order_Submit(
         market=context["MarketID_Enacted"],
         size=1,
-        price=13000,
+        price=1300,
         side="Buy",
         trader=context["traders"][3],
         tforce="GTC",
     )
     # CancelAllOrders(traders=context["traders"])
+    LOGGER.info(GetMarketData(context["MarketID_Enacted"]))
+    await fix_market_check(marketId=context["MarketID_Enacted"])
     ord_ref = Limit_Order_Submit(
         market=context["MarketID_Enacted"],
         size=1,
-        price=13000,
+        price=1300,
         side="Sell",
         trader=context["traders"][2],
         tforce="IOC",
@@ -1298,14 +1300,14 @@ async def test_FilledIOCOrder(
                 orderId=ordId,
                 buyer=context["traders"][3],
                 seller=context["traders"][2],
-                price="13000",
+                price="1300",
                 size="1",
             )
             is not None
     )
     LOGGER.info("Step4. Check markPrice is updated")
     # best bid on book is 50k
-    AssertMarkPrice(context["MarketID_Enacted"], "13000")
+    AssertMarkPrice(context["MarketID_Enacted"], "1300")
 
 
 @pytest.mark.full
@@ -1486,25 +1488,16 @@ async def test_AmendSizeIncreaseGTCOrder(
     Result: Order has a new bigger Size
     """
     LOGGER.info("Step1. Trader submits Buy Order 21@22")
-    ord_ref_1 = Limit_Order_Submit(
+    ord_ref, ord_id = Limit_Order_Submit(
         market=context["MarketID_Enacted"],
         size=21,
         price=22,
         side="Buy",
         trader=context["traders"][0],
         tforce="GTC",
-    )
-    ord_id = CheckOrderOnStream(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][0],
-        size=21,
-        price=22,
-        status="Active",
-        ordRef=ord_ref_1,
-        tforce="GTC",
-        ordtype="Limit",
-    )
-    LOGGER.info("Step2. Trader amends the order by increasing" "the order size by 5")
+        confirm_order=True)
+
+    LOGGER.info(f"Step2. Trader amends the order {ord_id} by increasing" "the order size by 5")
     Amend_Order(
         market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=ord_id, sizeDelta=5
     )
@@ -1515,7 +1508,7 @@ async def test_AmendSizeIncreaseGTCOrder(
                 size=26,
                 price=22,
                 status="Active",
-                ordRef=ord_ref_1,
+                ordRef=ord_ref,
                 tforce="GTC",
                 ordtype="Limit",
                 amendVer="2",
@@ -1524,7 +1517,7 @@ async def test_AmendSizeIncreaseGTCOrder(
             is not None
     )
     LOGGER.info("Step3. Order is stored with the new size")
-    order = Get_Order_ById(ord_id)
+    order = Get_Order_ById(ord_id, ver=2)
     Verify_Order(
         order,
         id=ord_id,

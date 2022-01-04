@@ -1439,8 +1439,13 @@ def events_bus_sub(
                                 if "ORDER" in event_type:
                                     if ref is not None and ref in row:
                                         add_row = True
-                                        if OnlyFirstOrder is True:
+                                        if OnlyFirstOrder is True: # only interested in one order to lets return
                                             lets_return = True
+                                        else:
+                                            # interested in two orders if we already collected the first order then
+                                            # return
+                                            if len(events_selected) == 1:
+                                                lets_return = True
 
                                     if marketId is not None and marketId in row:
                                         add_row = True
@@ -1540,8 +1545,8 @@ def EndAuction(Limit_Order_Submit, CheckMarketData, EBusCheckAuctionEnd, context
     """
     Ends Liq. Mon. Auction
     """
-
     def _EndAuction(marketId, traders, bestBid=1, bestAsk=200000):
+        LOGGER.info(f"Ending Liquidity Monitoring Auction")
         Limit_Order_Submit(
             market=marketId,
             size=10,
@@ -1558,7 +1563,6 @@ def EndAuction(Limit_Order_Submit, CheckMarketData, EBusCheckAuctionEnd, context
             trader=context["traders"][1],
             tforce="GTC",
         )
-
     return _EndAuction
 
 
@@ -1669,6 +1673,7 @@ def propstate():
 def fix_market_check(GetMarketData, EndAuction, context):
     async def _fix_market_check(marketId):
         state = GetMarketData(marketId=marketId, marketData='marketTradMode')
+        LOGGER.info(f"Market state is {state}")
         if state != 'TRADING_MODE_CONTINUOUS':
             EndAuction(marketId, context["traders"], bestBid=50000, bestAsk=100100)
         else:
@@ -1678,7 +1683,7 @@ def fix_market_check(GetMarketData, EndAuction, context):
             state = GetMarketData(marketId=marketId, marketData='marketTradMode')
             count += 1
             time.sleep(1)
-        if count == 31:
+        if count == 30:
             return False
         else:
             LOGGER.info(f"Market {marketId} is {state}")

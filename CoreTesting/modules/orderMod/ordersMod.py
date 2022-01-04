@@ -53,58 +53,62 @@ def Generic_Market_Order(grpc_stub_trd, wallet_sign_submit_txn_v2, context):
 
 
 @pytest.fixture(scope="module")
-def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_txn_v2, context):
+def Limit_Order_Submit(grpc_stub_trd, grpc_stub_trd_data, wallet_sign_submit_txn_v2, CheckOrderOnStream, context):
     def _Limit_Order_Submit(
-            market, size, side, price, trader, tforce, expireInSecs=None, dont_confirm_order=None
+            market, size, side, price, trader, tforce, expireInSecs=None, confirm_order=False, status='Active'
     ):
         pubkey = context["walletsPubKeys"][trader]
-        ord_ref = f"{pubkey}-{uuid.uuid4()}"
-        expiresAt = 0
-        if expireInSecs:
-            if isinstance(expireInSecs, int):
-                expiresAt = (
-                        int(grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
-                        + int(expireInSecs) * 1000000000
-                )
-            else:
-                expiresAt = int(expireInSecs)
-
-        req = {
-            "orderSubmission": {
-                "marketId": market,
-                "price": str(price),
-                "size": size,
-                "side": conftest.sideDict.get(side)["Val"],
-                "timeInForce": conftest.tifDict.get(tforce)["Val"],
-                "expiresAt": expiresAt,
-                "type": conftest.orderTypeDict.get("Limit")["Val"],
-                "reference": ord_ref,
+        ord_id = None
+        ord_ref = None
+        retry_order_count = 0
+        while retry_order_count < 3:
+            ord_ref = f"{pubkey}-{uuid.uuid4()}"
+            expiresAt = 0
+            if expireInSecs:
+                if isinstance(expireInSecs, int):
+                    expiresAt = (
+                            int(grpc_stub_trd_data.GetVegaTime(Empty()).timestamp)
+                            + int(expireInSecs) * 1000000000
+                    )
+                else:
+                    expiresAt = int(expireInSecs)
+            req = {
+                "orderSubmission": {
+                    "marketId": market,
+                    "price": str(price),
+                    "size": size,
+                    "side": conftest.sideDict.get(side)["Val"],
+                    "timeInForce": conftest.tifDict.get(tforce)["Val"],
+                    "expiresAt": expiresAt,
+                    "type": conftest.orderTypeDict.get("Limit")["Val"],
+                    "reference": ord_ref,
+                }
             }
-        }
-        err = wallet_sign_submit_txn_v2(trader, req)
-        LOGGER.info(f"Submitted order with ref: {ord_ref} {req} {err}")
-        return ord_ref
-        # ord_retry = 0
-        # while ord_retry < conftest.max_ord_retry:
-        #     LOGGER.info(f"Test ord submit trx try:{ord_retry}")
-        #     wallet_response = wallet_sign_submit_txn_v2(trader, req)
-        #     LOGGER.info(wallet_response)
-        #     f"Submitted order with ref: {ord_ref}"
-        #     if dont_confirm_order is None:
-        #         ord_id = CheckOrderOnStream(
-        #             market=market,
-        #             trader=trader,
-        #             ordRef=ord_ref
-        #         )
-        #         if ord_id is not None:
-        #             return ord_id
-        #         else:
-        #             ord_retry += 1
-        #             time.sleep(1)
-        #     else:
-        #         LOGGER.info(f"Skipping checking for {ord_ref} on event stream")
-        #         break
-        # return ord_ref
+            err = wallet_sign_submit_txn_v2(trader, req)
+            LOGGER.info(f"Submitted order with ref: {ord_ref} {req} {err}")
+            assert "txHash" in err, f"Order submission error {err}"
+            if confirm_order:
+                ord_id = CheckOrderOnStream(
+                    market=market,
+                    trader=trader,
+                    size=size,
+                    price=str(price),
+                    status=status,
+                    ordRef=ord_ref,
+                    tforce=tforce,
+                    ordtype="Limit",
+                )
+                if ord_id is not None:
+                    break
+                retry_order_count += 1
+                LOGGER.info(f"Order confirm failed - retrying...{retry_order_count}")
+            else:
+                break
+        if confirm_order:
+            assert ord_id is not None, f"Unable to confirm order from events after retries"
+            return ord_ref, ord_id
+        else:
+            return ord_ref
 
     return _Limit_Order_Submit
 
@@ -321,8 +325,8 @@ def Amend_Order(grpc_stub_trd, Amend_Order_Request, wallet_sign_submit_txn_v2):
         req = {
             'orderAmendment': MessageToDict(amend, including_default_value_fields=True)
         }
-        wallet_sign_submit_txn_v2(trader, req)
-
+        wallet_response = wallet_sign_submit_txn_v2(trader, req)
+        assert "txHash", f"Failed to submit order {wallet_response}"
     return _Amend_Order
 
 
@@ -506,11 +510,8 @@ def CheckOrderOnStream(
             if len(ebus_evnts) == 0:
                 return False
 
-            if not(first) and len(ebus_evnts) == 1:
-                LOGGER.info(f"Expecting two order events but we only found one {ebus_evnts}")
-
-            if not(first):
-                LOGGER.info(f"events to parse {ebus_evnts}")
+            if not (first):
+                assert len(ebus_evnts) == 2, f"Expecting two order events but we only found one {ebus_evnts}"
 
             for ordStream_str in ebus_evnts:
                 ordStream = json.loads(ordStream_str, object_hook=lambda d: SimpleNamespace(**d))
@@ -743,7 +744,7 @@ def Get_Order_ByRef(grpc_stub_trd_data):
                 return jsons.get("order")
             except grpc.RpcError as e:
                 LOGGER.info(f"grpc_stub_trd_data.OrderByReference grpc failure - retry {retries}")
-        # jsons = to_json(orders_by_ref(grpc_stub_trd_data, request))
+            # jsons = to_json(orders_by_ref(grpc_stub_trd_data, request))
             retries += 1
             time.sleep(1)
         LOGGER.info(f"grpc_stub_trd_data.OrderByReference fails to return response")
@@ -825,9 +826,19 @@ def Verify_Order(grpc_stub_trd, grpc_stub_trd_data, context):
 @pytest.fixture(scope="module")
 def Get_Order_ById(grpc_stub_trd_data):
     def _Get_Order_ById(orderId, ver=0):
-        request = trd.OrderByIDRequest(order_id=str(orderId), version=ver)
-        response = order_by_id(grpc_stub_trd_data, request)
-        jsons = to_json(response)
+        get_order_retry = 0
+        jsons = {}
+        while get_order_retry < 10:
+            try:
+                request = trd.OrderByIDRequest(order_id=str(orderId), version=ver)
+                response = order_by_id(grpc_stub_trd_data, request)
+                jsons = to_json(response)
+            except grpc.RpcError as e:
+                get_order_retry += 1
+                time.sleep(1)
+            else:
+                break
+        assert get_order_retry < 10, f"Unable to retrieve order_by_id within 10 seconds {orderId} {ver}"
         return jsons["order"]
 
     return _Get_Order_ById
