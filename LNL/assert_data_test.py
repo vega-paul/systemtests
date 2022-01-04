@@ -289,6 +289,13 @@ def check_the_rewards(reward_epoch_start, get_api_delegations, grpc_stub_trd_dat
 
 def check_nps(GetNetworkParams):
     check_nps_success = True
+    # Get list of network params to override from the original genesis file
+    with open(ROOT_DIR / 'docker/zero-genesis.json') as f:
+        genesis = json.load(f)
+        np = genesis["app_state"]["network_parameters"]
+        network_params_to_override = genesis["app_state"]["network_parameters_checkpoint_overwrite"]
+        LOGGER.info(f"List of Network Params to override from genesis {network_params_to_override} !")
+
     filename = input_folder / 'networkparams.json'
     networkparams_json = json.loads(filename.read_bytes())
     new_networkparams_json = GetNetworkParams()
@@ -301,10 +308,32 @@ def check_nps(GetNetworkParams):
     )
 
     if ordered(new_networkparams_json["networkParameters"]) != ordered(networkparams_json["networkParameters"]):
-        ddiff = DeepDiff(networkparams_json, new_networkparams_json, ignore_order=True, report_repetition=True)
-        LOGGER.info(ddiff)
-        LOGGER.info("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Network Params mismatch")
-        check_nps_success = False
+        # If mismatches are found, check if they are the ones that are to be overridden
+        ddiff = DeepDiff(networkparams_json, new_networkparams_json, view="tree", ignore_order=True,
+                         report_repetition=True)
+        network_params_with_difference = ddiff["values_changed"]
+        # For the list of network params which are different, get the network param key and check if its in the override list
+        for i in range(len(network_params_with_difference)):
+            changes = list(network_params_with_difference)[i]
+            LOGGER.info(f"Network Param mismatching values {changes}")
+            network_param_changed = changes.up.t1["key"]
+            LOGGER.info(f"Network Param key that mismatches  {network_param_changed}")
+            # If the network param key is NOT in the list of network params to override - then fail the test
+            if network_param_changed not in network_params_to_override:
+                LOGGER.info(
+                    f"Network param {network_param_changed} not restored correctly after checkpoint load - network param value mismatch !!!")
+                check_nps_success = False
+            else:
+                if str(np[network_param_changed]) == str(changes.t2):
+                    LOGGER.info(
+                        f"Network param {network_param_changed} value has been overridden from genesis file as per genesis config.")
+                else:
+                    check_nps_success = False
+                    LOGGER.info(
+                        f"Network param {network_param_changed} value has NOT been overridden from genesis file as per genesis config.")
+        if check_nps_success == False:
+            LOGGER.info(ddiff)
+            LOGGER.info("!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Network Params mismatch")
     else:
         LOGGER.info("Network Params match!")
 
