@@ -17,6 +17,8 @@ LOGGER = logging.getLogger(__name__)
 
 
 
+@pytest.mark.smoke
+@pytest.mark.full
 @pytest.mark.asyncio
 async def test_ERC20_DepositWithdrawal_RoundTrip(grpc_stub_trd_data,
                                                  EBusGetMatchingEvents,

@@ -79,3 +79,4 @@ eventscanner/*
 # exception to the rule
 !eventscanner/.gitkeep 
 
+test_logs/*
