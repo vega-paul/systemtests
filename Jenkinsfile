@@ -153,6 +153,25 @@ pipeline {
                         }
                     }
                 }
+                stage('LNL System Tests Longer Epoch') {
+                    steps {
+                        script {
+                            systemTestsLNL systemTests: commitHash,
+                                testLnlLoadTimeout: params.SYSTEM_TESTS_LNL_LOAD_TIMEOUT,
+                                testFunctionCreate: 'create_data_long_epoch_test',
+                                testFunctionAssert: 'assert_data_long_epoch_test',
+                                vegaCore: params.VEGA_CORE_BRANCH,
+                                dataNode: params.DATA_NODE_BRANCH,
+                                vegawallet: params.VEGAWALLET_BRANCH,
+                                vegatools: params.VEGATOOLS_BRANCH,
+                                devopsInfra: params.DEVOPS_INFRA_BRANCH,
+                                protos: params.PROTOS_BRANCH,
+                                validators: params.VALIDATOR_NODE_COUNT,
+                                nonValidators: params.NON_VALIDATOR_NODE_COUNT,
+                                systemTestsDebug: params.SYSTEM_TESTS_DEBUG
+                        }
+                    }
+                }
                 stage('LNL System Tests') {
                     steps {
                         script {

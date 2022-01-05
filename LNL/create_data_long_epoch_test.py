@@ -150,10 +150,10 @@ async def test_lnl_create(
 
     network_params_proposals = [
         {"proposer": proposers[1], "keyChange": "validators.epoch.length",
-         "valChange": "20m", "enactTimeOffset": 16, "voteVal": "Y", "state": "Enacted"},
+         "valChange": "10m", "enactTimeOffset": 16, "voteVal": "Y", "state": "Enacted"},
     ]
     update_network_parameters(UpdateNetworkParam, network_params_proposals)
-    wait_until_epoch_length_updated(getEpochData, 20*60)
+    wait_until_epoch_length_updated(getEpochData, 10*60)
 
     save_restart_data(GetNetworkParams, context, delegation_profile, deposit_profiles, getEpochData,
                             get_api_accounts, get_api_asset_reward_pool, get_api_delegations, get_api_parties,
@@ -176,7 +176,8 @@ def wait_until_epoch_length_updated(getEpochData, epoch_length):
         time.sleep(1)
         last_epoch = cur_epoch
         epoch_data = getEpochData()
+        cur_epoch = epoch_data.epoch.seq
         epoch_start = float(epoch_data.epoch.timestamps.start_time) / 1000000000
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
-    assert time.time() - now < timeout, "Timed out waiting for epoch length to update."
+    assert time.time() - now < timeout, f"Timed out waiting for epoch length to update. Expected: {epoch_length} Current length: {epoch_expiry - epoch_start}"
     LOGGER.info(f"Epoch length updated. Epoch: {cur_epoch} Length: {epoch_expiry - epoch_start}")

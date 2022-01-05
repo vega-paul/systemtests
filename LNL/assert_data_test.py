@@ -402,12 +402,12 @@ def check_rewards(grpc_stub_trd_data, reward_epoch_start, party):
             sys.exit(1)
     rd = json.loads(MessageToJson(response, including_default_value_fields=True))["rewards"]
 
-    LOGGER.info(f"Searching for accrued rewards for delegator {party} after epoch {reward_epoch_start}")
+    LOGGER.info(f"Searching for accrued rewards for delegator {party} from epoch {reward_epoch_start} onwards")
     number_of_rewards = 0
     for epoch_reward in rd:
-        if int(epoch_reward.get('epoch')) <= reward_epoch_start:
+        if int(epoch_reward.get('epoch')) < reward_epoch_start:
             continue
         else:
             number_of_rewards += 1
-    LOGGER.info(f"Delegator {party} has {number_of_rewards} rewards after restore epoch {reward_epoch_start}")
+    LOGGER.info(f"Delegator {party} has {number_of_rewards} rewards from epoch {reward_epoch_start} onwards")
     return number_of_rewards

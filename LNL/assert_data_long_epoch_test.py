@@ -15,7 +15,7 @@ from CoreTesting.conftest import grpc_stub_trd_data, data_grpc_channel, grpc_stu
     getEpochData, pause_until_new_epoch
 from CoreTesting.modules.smartContractsMod.stakingMod import get_node_details, get_normalised_score
 from assert_data_test import wait_for_and_check_rewards, check_stake_linkings, check_parties, check_nps, \
-    check_account_balances
+    check_account_balances, check_the_rewards
 
 
 LOGGER = logging.getLogger(__name__)
@@ -35,7 +35,8 @@ async def test_lnl_check(get_api_parties,
                          getEpochData,
                          get_node_details,
                          get_normalised_score,
-                         grpc_stub_trd_data
+                         grpc_stub_trd_data,
+                         pause_until_new_epoch,
                          ):
 
     LOGGER.info("Setting input folder %s" % input_folder)
@@ -66,8 +67,10 @@ async def test_lnl_check(get_api_parties,
     # Rewards are the last thing to be loaded by the network, so we check these first, and thus "know" that the rest
     # of the data should be ready to test. This means that in a failure case we'd be a little slower to fail, but is
     # the fastest way to reliably detect the network is ready.
+    # Here, we only expect to find rewards from the **last** epoch, since the current epoch won't have any
+    # rewards yet, since it hasn't finished. (We'll check that these rewards are still pending later in the test).
     reward_result = wait_for_and_check_rewards(get_api_delegations, get_node_details, grpc_stub_trd_data,
-                                                     reward_epoch_start, 20 * 60)
+                                                     reward_epoch_start - 1, 20 * 60)
     check_current_epoch_matches(getEpochData, reward_epoch_start, reward_epoch_start_time, reward_epoch_expiry_time)
 
     ##########################
@@ -104,6 +107,10 @@ async def test_lnl_check(get_api_parties,
         "AT LEAST ONE API DATASET MISMATCHES AFTER CHECKPOINT LOAD - INVESTIGATE"
     LOGGER.info("NO MISMATCHES BETWEEN API DATASETS AFTER CHECKPOINT LOAD  - WERE GOOD!")
 
+    LOGGER.info(f"Waiting for next epoch to check we still allocate new rewards after checkpoint resume.")
+    pause_until_new_epoch()
+    check_the_rewards(reward_epoch_start, get_api_delegations, grpc_stub_trd_data,
+                      get_node_details)
 
 
 def check_current_epoch_matches(getEpochData, reward_epoch_start, reward_epoch_start_time, reward_epoch_expiry_time):
@@ -112,3 +119,4 @@ def check_current_epoch_matches(getEpochData, reward_epoch_start, reward_epoch_s
     assert reward_epoch_start == epoch_data.epoch.seq
     assert reward_epoch_start_time == float(epoch_data.epoch.timestamps.start_time) / 1000000000
     assert reward_epoch_expiry_time == float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+    LOGGER.info(f"Network loaded in expected epoch.")
