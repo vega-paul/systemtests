@@ -109,12 +109,19 @@ async def test_lnl_check(get_api_parties,
         matching_delegation_result = True
         LOGGER.info(f"Delegations across epochs are matching {delegation_amount} and {rolled_delegation_amount}")
 
+    # Check rewards again now that we're in a new epoch. This enables us to check that the network is capable of handing
+    # out new rewards after it restarts.
+    new_reward_result = check_the_rewards(reward_epoch_start, get_api_delegations, grpc_stub_trd_data, get_node_details,
+                                          skip_global=True)
+
     assert all([reward_result,
                 stake_result,
                 parties_result,
                 np_result, accounts_result,
                 pending_delegation_result,
-                matching_delegation_result]), \
+                matching_delegation_result,
+                new_reward_result,
+                ]), \
         "AT LEAST ONE API DATASET MISMATCHES AFTER CHECKPOINT LOAD - INVESTIGATE"
     LOGGER.info("NO MISMATCHES BETWEEN API DATASETS AFTER CHECKPOINT LOAD  - WE'RE GOOD!")
 
@@ -234,13 +241,15 @@ def check_parties(get_api_parties):
     return check_parties_success
 
 
-def check_the_rewards(reward_epoch_start, get_api_delegations, grpc_stub_trd_data, get_node_details):
+def check_the_rewards(reward_epoch_start, get_api_delegations, grpc_stub_trd_data, get_node_details, skip_global=False):
     check_the_rewards_success = True
-    assetPoolReq = trd.GlobalRewardPoolAccountsRequest()
-    assetPoolResp = grpc_stub_trd_data.GlobalRewardPoolAccounts(assetPoolReq)
-    reward_balance = assetPoolResp.accounts[0].balance
-    assert int(reward_balance) > 0, f"Reward balance has not been restored {reward_balance}"
-    LOGGER.info(f"Reward balance has been restored {reward_balance}")
+    if not skip_global:
+        # Check global reward pool.
+        assetPoolReq = trd.GlobalRewardPoolAccountsRequest()
+        assetPoolResp = grpc_stub_trd_data.GlobalRewardPoolAccounts(assetPoolReq)
+        reward_balance = assetPoolResp.accounts[0].balance
+        assert int(reward_balance) > 0, f"Reward balance has not been restored {reward_balance}"
+        LOGGER.info(f"Reward balance has been restored {reward_balance}")
 
     # delegations
     filename = input_folder / 'delegations.json'

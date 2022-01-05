@@ -110,8 +110,7 @@ async def test_lnl_check_long_epoch(
 
     LOGGER.info(f"Waiting for next epoch to check we still allocate new rewards after checkpoint resume.")
     pause_until_new_epoch()
-    check_the_rewards(reward_epoch_start, get_api_delegations, grpc_stub_trd_data,
-                      get_node_details)
+    check_the_rewards(reward_epoch_start, get_api_delegations, grpc_stub_trd_data, get_node_details, skip_global=True)
 
 
 def check_current_epoch_matches(getEpochData, reward_epoch_start, reward_epoch_start_time, reward_epoch_expiry_time):
