@@ -26,7 +26,8 @@ input_folder = Path(
 
 @pytest.mark.lnl_assert
 @pytest.mark.asyncio
-async def test_lnl_check(get_api_parties,
+async def test_lnl_check_long_epoch(
+                         get_api_parties,
                          GetNetworkParams,
                          get_api_delegations,
                          get_parties_stake_linkings,

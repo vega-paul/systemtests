@@ -25,7 +25,7 @@ LOGGER = logging.getLogger(__name__)
 
 @pytest.mark.lnl_create
 @pytest.mark.asyncio
-async def test_lnl_create(
+async def test_lnl_create_long_epoch(
         NewAsset,
         UpdateNetworkParam,
         GetNetworkParams,
