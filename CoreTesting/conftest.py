@@ -1633,17 +1633,21 @@ def event_listener(grpc_stub_trd_data):
 
 @pytest.fixture(scope="module")
 def pause_until_new_epoch(grpc_stub_trd_data):
-    def _pause_until_new_epoch(max_wait=300, no_epochs=1):
-        cur_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
-        LOGGER.info(f"Current epoch {cur_epoch} pausing for next epoch....")
-        now = time.time()
-        while time.time() <= (now + max_wait):
-            new_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
+    def _pause_until_new_epoch(max_wait=10, no_epochs=1):
+        epoch_data = grpc_stub_trd_data.GetEpoch(Empty())
+        epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time)/1000000000 # billionths of a second
+        cur_epoch = int(epoch_data.epoch.seq)
+        LOGGER.info(f"Current epoch {cur_epoch} pausing for {no_epochs} epochs...")
+        while time.time() < epoch_expiry + max_wait:
+            epoch_data = grpc_stub_trd_data.GetEpoch(Empty())
+            epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+            new_epoch = int(epoch_data.epoch.seq)
             if (new_epoch - cur_epoch) == no_epochs:
                 LOGGER.info("Reached new epoch %s" % new_epoch)
                 break
             else:
                 time.sleep(1)
+        assert new_epoch == cur_epoch + no_epochs, f"Did not reach epoch {cur_epoch + no_epochs}."
 
     return _pause_until_new_epoch
 
