@@ -1,4 +1,4 @@
-FROM docker.pkg.github.com/vegaprotocol/devops-infra/grpc-plugins:1.41.0 AS grpc_plugins
+FROM ghcr.io/vegaprotocol/devops-infra/grpc-plugins:1.41.0 AS grpc_plugins
 
 FROM python:3.8 AS pybuilder
 

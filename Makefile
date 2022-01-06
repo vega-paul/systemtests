@@ -54,4 +54,4 @@ proto: buf-generate
 
 # .PHONY: docker_build
 # docker_build: ## Build local docker image
-# 	@docker build -t docker.pkg.github.com/vegaprotocol/system-tests/system-tests:local .
+# 	@docker build -t ghcr.io/vegaprotocol/system-tests/system-tests:local .

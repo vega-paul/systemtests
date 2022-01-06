@@ -18,7 +18,7 @@ Important: you need to have Docker installed on your computer.
 
 You might need to run:
 ```bash
-docker login https://docker.pkg.github.com
+docker login https://ghcr.io
 ```
 And use a `Personal access tokens` with `read:packages Download packages from GitHub Package Registry` permissions.
 To generate a new token, open [github token settings](https://github.com/settings/tokens), hit `Generate New Token`, and tick `read:packages` option.

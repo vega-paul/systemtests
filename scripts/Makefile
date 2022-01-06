@@ -113,13 +113,13 @@ check:
 prepare-docker-pull:
 	@echo "Pull docker images: Start"
 	@for pkg in \
-		docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline:1.16.2 \
-		docker.pkg.github.com/vegaprotocol/devops-infra/cipipeline:latest \
-		docker.pkg.github.com/vegaprotocol/devops-infra/geth:1.10.8 \
-		docker.pkg.github.com/vegaprotocol/devops-infra/grpc-plugins:1.41.0 \
-		docker.pkg.github.com/vegaprotocol/devops-infra/dlv:1.6.1 \
-		docker.pkg.github.com/vegaprotocol/vega/vega:develop \
-		docker.pkg.github.com/vegaprotocol/data-node/data-node:develop ; \
+		ghcr.io/vegaprotocol/devops-infra/cipipeline:1.16.2 \
+		ghcr.io/vegaprotocol/devops-infra/cipipeline:latest \
+		ghcr.io/vegaprotocol/devops-infra/geth:1.10.8 \
+		ghcr.io/vegaprotocol/devops-infra/grpc-plugins:1.41.0 \
+		ghcr.io/vegaprotocol/devops-infra/dlv:1.6.1 \
+		ghcr.io/vegaprotocol/vega/vega:develop \
+		ghcr.io/vegaprotocol/data-node/data-node:develop ; \
 	do \
 		echo ">> Pulling $$pkg" ; \
 		docker pull "$$pkg" || exit 1 ; \
@@ -166,8 +166,8 @@ build-vega-core-docker-image:
 	@rm -rf "${VEGA_CORE_DIR}/docker/bin"
 	@mkdir -p "${VEGA_CORE_DIR}/docker/bin"
 	@cp "${VEGA_CORE_DIR}/cmd/vega/vega-linux-amd64" "${VEGA_CORE_DIR}/docker/bin/vega"
-	@docker build -t "docker.pkg.github.com/vegaprotocol/vega/vega:${VEGA_CORE_IMAGE_TAG}" "${VEGA_CORE_DIR}/docker"
-	@docker run --rm --entrypoint "" "docker.pkg.github.com/vegaprotocol/vega/vega:${VEGA_CORE_IMAGE_TAG}" vega version
+	@docker build -t "ghcr.io/vegaprotocol/vega/vega:${VEGA_CORE_IMAGE_TAG}" "${VEGA_CORE_DIR}/docker"
+	@docker run --rm --entrypoint "" "ghcr.io/vegaprotocol/vega/vega:${VEGA_CORE_IMAGE_TAG}" vega version
 	@echo "Build vega core docker image: End"
 
 
@@ -184,8 +184,8 @@ build-data-node-docker-image:
 	@rm -rf "${DATA_NODE_DIR}/docker/bin"
 	@mkdir -p "${DATA_NODE_DIR}/docker/bin"
 	@cp "${DATA_NODE_DIR}/cmd/data-node/data-node-linux-amd64" "${DATA_NODE_DIR}/docker/bin/data-node"
-	@docker build -t "docker.pkg.github.com/vegaprotocol/data-node/data-node:${DATA_NODE_IMAGE_TAG}" "${DATA_NODE_DIR}/docker"
-	@docker run --rm "docker.pkg.github.com/vegaprotocol/data-node/data-node:${DATA_NODE_IMAGE_TAG}" version
+	@docker build -t "ghcr.io/vegaprotocol/data-node/data-node:${DATA_NODE_IMAGE_TAG}" "${DATA_NODE_DIR}/docker"
+	@docker run --rm "ghcr.io/vegaprotocol/data-node/data-node:${DATA_NODE_IMAGE_TAG}" version
 	@echo "Build data-node docker image: End"
 
 
