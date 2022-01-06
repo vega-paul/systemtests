@@ -775,6 +775,8 @@ def set_stake_holder(wallet_create_auth,
             stake_holder = conftest.stringRand(10)
             pub_wallet = wallet_create_auth(stake_holder, conftest.good_pass)
             context["walletsPubKeys"][stake_holder] = pub_wallet
+        else:
+            context["walletsPubKeys"][stake_holder] = pub_wallet
 
         if top_up_token is None:
 

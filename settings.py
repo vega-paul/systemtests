@@ -31,6 +31,12 @@ BASE_URL = {
     "local_vegatools": f"0.0.0.0:{port_base + 100 + validators * 10 + 7}"
 }
 
+# Validator Node constants
+VALIDATOR_CONSTANTS = {
+    "validator_node0_wallet": "nodewallet0",
+    "validator_node0_nodewallet_pass": "w4ll3t-p4ssphr4e3"
+}
+
 def get_vegatools():
     """Looks for vegatools. Respect, in order:
     Environment variable VEGATOOLS, explictly pointing to binary.
