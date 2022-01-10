@@ -6,10 +6,11 @@ import time
 import requests
 import pytz
 import datetime
-
+import logging
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 from CoreTesting.modules.walletMod import walletsMod as Wallet
+from CoreTesting.modules.utils import utils
 from concurrent.futures import ThreadPoolExecutor
 
 from CoreTesting import conftest, exceptionHandler
@@ -28,10 +29,6 @@ def pytest_configure():
     pytest.ProposalID_Rejected = (None,)
     pytest.AssetID_Enacted = None
 
-
-import logging
-
-LOGGER = logging.getLogger(__name__)
 
 # voters = set()
 # global testpropMarkets
@@ -55,7 +52,7 @@ liqProvDict_rejected["shape"] = [[13, "bestOfferPrice", 5]]
 
 users = []
 for n in range(5):
-    users.append(conftest.stringRand(10))
+    users.append(utils.stringRand(10))
 
 traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
 
@@ -64,7 +61,7 @@ traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
 # async def setup_newMarket(wallet_create_auth,
 #                           DepositAsset,
 #                           NewAsset):
-    # LOGGER.info('Setup traders/Create Wallets')
+    # logging.info('Setup traders/Create Wallets')
     # tradersDict = {}
     # for trader in traders:
     #     pubKey = wallet_create_auth(trader, conftest.good_pass)
@@ -73,7 +70,7 @@ traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
     #
     # pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0], pytest.stake_holders[1])
     #
-    # LOGGER.info('Deposit Asset balance for staked wallets')
+    # logging.info('Deposit Asset balance for staked wallets')
     # for sh in pytest.stake_holders:
     #     DepositAsset(
     #         partyId=sh, pubKey=pytest.walletsPubKeys[sh],
@@ -95,7 +92,7 @@ traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
 # ):
 #     tradersDict = {}
 #     wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
-#     LOGGER.info("Setup tradersDict")
+#     logging.info("Setup tradersDict")
 #     for trader in traders:
 #         pubKey = wallet_create_auth(trader, conftest.good_pass)
 #         r = wcli.login(trader, conftest.good_pass)
@@ -146,7 +143,7 @@ traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
 #     pytest.walletsPubKeys["stok_1"] = pubKey
 #     DepositAsset(partyId="stok_1", pubKey=pubKey, assetId="VOTE", amount=1)
 #
-#     LOGGER.info('Deposit Asset balance for staked wallets')
+#     logging.info('Deposit Asset balance for staked wallets')
 #     DepositAsset(
 #         partyId=pytest.stake_holders[0], pubKey=pytest.walletsPubKeys[pytest.stake_holders[0]],
 #         assetId=pytest.AssetID_Enacted, amount=1
@@ -230,7 +227,7 @@ async def create_Test_Proposals(
         liqProv=liqProvDict,
     )
     pytest.ProposalID_Open = pytest.MarketID_Open
-    LOGGER.info("Open Market %s" % pytest.MarketID_Open)
+    logging.info("Open Market %s" % pytest.MarketID_Open)
     # ENACTED
     pytest.MarketID_Enacted = await NewMarket(
         proposer=pytest.stake_holders[0],
@@ -239,7 +236,7 @@ async def create_Test_Proposals(
         liqProv=liqProvDict,
     )
     pytest.ProposalID_Enacted = pytest.MarketID_Enacted
-    LOGGER.info("Enacted Market %s" % pytest.MarketID_Enacted)
+    logging.info("Enacted Market %s" % pytest.MarketID_Enacted)
     # DECLINED
     pytest.MarketID_Declined = await NewMarket(
         proposer=pytest.stake_holders[0],
@@ -250,7 +247,7 @@ async def create_Test_Proposals(
         liqProv=liqProvDict,
     )
     pytest.ProposalID_Declined = pytest.MarketID_Declined
-    LOGGER.info("Declined Market %s" % pytest.MarketID_Declined)
+    logging.info("Declined Market %s" % pytest.MarketID_Declined)
     # PASSED
     pytest.MarketID_Passed = await NewMarket(
         proposer=pytest.stake_holders[0],
@@ -261,7 +258,7 @@ async def create_Test_Proposals(
         liqProv=liqProvDict,
     )
     pytest.ProposalID_Passed = pytest.MarketID_Passed
-    LOGGER.info("Passed Market %s" % pytest.MarketID_Passed)
+    logging.info("Passed Market %s" % pytest.MarketID_Passed)
     # REJECTED
     pytest.MarketID_Rejected = await NewMarket(
          proposer=pytest.stake_holders[0],
@@ -272,7 +269,7 @@ async def create_Test_Proposals(
     )
     pytest.ProposalID_Rejected = pytest.MarketID_Rejected
 
-    LOGGER.info("Rejected Market %s" % pytest.MarketID_Rejected)
+    logging.info("Rejected Market %s" % pytest.MarketID_Rejected)
     global testpropMarkets
     testpropMarkets = {
         "Declined": pytest.MarketID_Declined,
@@ -294,13 +291,13 @@ async def test_Vote_N_Decline(
     sets the state to Declined
     """
     global liqProvDict
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     evtBusTypeList = [
         conftest.busEventTypeDict.get("Proposal")["Val"],
         conftest.busEventTypeDict.get("Vote")["Val"],
     ]
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
-    LOGGER.info("Step1. Submit new Market proposal")
+    logging.info("Step1. Submit new Market proposal")
     NewMarket_Proposal_Chain_Submission(
         trader=pytest.stake_holders[0],
         ref=ref,
@@ -326,14 +323,14 @@ async def test_Vote_N_Decline(
         lp_buys=liqProvDict.get("bshape"),
     )
     # time.sleep(3)
-    LOGGER.info("Step2. Check proposal state changed" "to Open")
+    logging.info("Step2. Check proposal state changed" "to Open")
     prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
-    LOGGER.info("Step3. Succesfully Vote N for the" "proposal")
+    logging.info("Step3. Succesfully Vote N for the" "proposal")
     assert SubmitVoteForProposal(
         None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="N"
     )
     assert FindProposalVoteOnStream(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="N")
-    LOGGER.info("Step3. Check that proposal is" "in state Declined")
+    logging.info("Step3. Check that proposal is" "in state Declined")
     assert (
             await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Declined") is not None
     )
@@ -349,7 +346,7 @@ async def test_Vote_N_Decline(
 #     the market is less than closingTime duration.
 #     """
 #     global liqProvDict
-#     ref = conftest.stringRand(15)
+#     ref = utils.stringRand(15)
 #     fmt = "%Y-%m-%dT%H:%M:%SZ"
 #     now = pytz.utc.localize(datetime.datetime.utcnow())
 #     t = now + datetime.timedelta(seconds=100)
@@ -387,7 +384,7 @@ async def test_Vote_N_Decline(
 # @pytest.mark.skip("need check for state")
 # @pytest.mark.asyncio
 # async def test_ExpiredMarketState(
-#         rp_logger,
+#         rp_logging,
 #         grpc_stub_trd_data,
 #         CheckMarketData,
 #         NewMarket_Proposal_Chain_Submission,
@@ -404,13 +401,13 @@ async def test_Vote_N_Decline(
 #     now = pytz.utc.localize(datetime.datetime.utcnow())
 #     t = now + datetime.timedelta(seconds=20)
 #     maturity = datetime.datetime.strftime(t, fmt)
-#     ref = conftest.stringRand(15)
+#     ref = utils.stringRand(15)
 #     evtBusTypeList = [
 #         conftest.busEventTypeDict.get("Proposal")["Val"],
 #         conftest.busEventTypeDict.get("Vote")["Val"],
 #     ]
 #     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
-#     LOGGER.info("Step1. Submit new Market proposal")
+#     logging.info("Step1. Submit new Market proposal")
 #     NewMarket_Proposal_Chain_Submission(
 #         trader=pytest.stake_holders[0],
 #         ref=ref,
@@ -436,15 +433,15 @@ async def test_Vote_N_Decline(
 #         lp_buys=liqProvDict.get("bshape"),
 #     )
 #     # time.sleep(3)
-#     LOGGER.info("Step2. Check proposal state changed" "to Open")
+#     logging.info("Step2. Check proposal state changed" "to Open")
 #     prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
 #     print(prop_id)
-#     LOGGER.info("Step3. Succesfully Vote Y for the" "proposal")
+#     logging.info("Step3. Succesfully Vote Y for the" "proposal")
 #     assert SubmitVoteForProposal(
 #         None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
 #     )
 #     assert FindProposalVoteOnStream(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y")
-#     LOGGER.info("Step3. Check that proposal is" "in state Passed")
+#     logging.info("Step3. Check that proposal is" "in state Passed")
 #     assert (
 #             GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Passed") is not None
 #     )
@@ -462,7 +459,7 @@ async def test_NoInstrumentName(
     instrument name is not specified.
     """
     global liqProvDict
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     fmt = "%Y-%m-%dT%H:%M:%SZ"
     now = datetime.datetime.now()
     t = now + datetime.timedelta(seconds=10000)
@@ -504,7 +501,7 @@ async def test_NoInstrumentCode(
     instrument name is not specified.
     """
     global liqProvDict
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     fmt = "%Y-%m-%dT%H:%M:%SZ"
     now = datetime.datetime.now()
     t = now + datetime.timedelta(seconds=10000)
@@ -546,7 +543,7 @@ async def test_Future_Expired_Reject(
     The proposal should be in Rejected state.
     """
     global liqProvDict
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     NewMarket_Proposal_Chain_Submission(
         trader=pytest.stake_holders[0],
         ref=ref,
@@ -599,7 +596,7 @@ async def test_Future_Expired_Reject(
 #     #                   conftest.busEventTypeDict.get('Vote')['Val']]
 #     # ebus = await conftest.events_bus_sub(
 #     #     grpc_stub_trd_data, evtBusTypeList)
-#     ref = conftest.stringRand(15)
+#     ref = utils.stringRand(15)
 #     # print(ref)
 #     assetId = GetRandomERC20AssetId()
 #     # print(assetId)
@@ -665,7 +662,7 @@ async def test_Vote_YN_Proposal_Draw(
         conftest.busEventTypeDict.get("Vote")["Val"],
     ]
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     NewMarket_Proposal_Chain_Submission(
         # errMsg='abc',
         trader=pytest.stake_holders[0],
@@ -725,7 +722,7 @@ async def test_Vote_YYN_Proposal_Pass(
         conftest.busEventTypeDict.get("Vote")["Val"],
     ]
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     NewMarket_Proposal_Chain_Submission(
         trader=pytest.stake_holders[0],
         ref=ref,
@@ -791,7 +788,7 @@ async def test_NewMarketVOTEAssetProposal(
         conftest.busEventTypeDict.get("Vote")["Val"],
     ]
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     print(ref)
     NewMarket_Proposal_Chain_Submission(
         trader=pytest.stake_holders[0],
@@ -932,7 +929,7 @@ async def test_NewMarketCustomTickSizeOrder(
     Proposal is Enacted and can be traded on with
     the correct tickSize.
     """
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     loop = asyncio.get_event_loop()
     NewMarket_Proposal_Chain_Submission(
         trader=pytest.stake_holders[0],
@@ -996,7 +993,7 @@ async def test_Vote_Y_SmallHolder(
     funds holders. Market should be Enacted.
     """
     global liqProvDict
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     evtBusTypeList = [
         conftest.busEventTypeDict.get("Proposal")["Val"],
         conftest.busEventTypeDict.get("Vote")["Val"],
@@ -1061,7 +1058,7 @@ async def test_Vote_Y_Medium_N_SmallHolder(
     Market should be Enacted.
     """
     global liqProvDict
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     evtBusTypeList = [
         conftest.busEventTypeDict.get("Proposal")["Val"],
         conftest.busEventTypeDict.get("Vote")["Val"],
@@ -1130,7 +1127,7 @@ async def test_Vote_TopUpSmallDuringVote(
     Market should be Enacted.
     """
     global liqProvDict
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     evtBusTypeList = [
         conftest.busEventTypeDict.get("Proposal")["Val"],
         conftest.busEventTypeDict.get("Vote")["Val"],
@@ -1212,7 +1209,7 @@ async def test_Vote_YN_NoFunds_Proposal(
     Market should be in state Declined, on Enactment.
     """
     global liqProvDict
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
     pytest.walletsPubKeys[ref] = pubKey
     DepositAsset(partyId=ref, pubKey=pubKey, assetId="VOTE", amount=0)
@@ -1267,7 +1264,7 @@ def test_InvalidEnactTime(Exception_NewMarket_Proposal, NoProposalByRef):
     Proposal is not created.
     """
     global liqProvDict
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     Exception_NewMarket_Proposal(
         errDict={'errors': {'proposal_submission.terms.closing_timestamp': ['cannot be after enactment time']}},
         trader=pytest.stake_holders[0],
@@ -1325,7 +1322,7 @@ def test_InvalidOracle(request, Exception_NewMarket_Proposal, NoProposalByRef, o
     Proposal is not created.
     """
     global liqProvDict
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     Exception_NewMarket_Proposal(
         errDict=order_param[2],
         trader=pytest.stake_holders[0],
@@ -1414,7 +1411,7 @@ def test_LargeReferenceProvided(Exception_NewMarket_Proposal):
     Exception_NewMarket_Proposal(
         trader=pytest.stake_holders[0],
         errMsg="failed to prepare a proposal",
-        ref=conftest.stringRand(10000),
+        ref=utils.stringRand(10000),
         tickSize=1,
         closeTimeOffSec=500000,
         enactTimeOffSec=860000,
@@ -1445,7 +1442,7 @@ def test_InvalidFutureMaturity_Reject(Exception_NewMarket_Proposal):
     Proposal is Rejected.
     """
     global liqProvDict
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     Exception_NewMarket_Proposal(
         errDict={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.product.future.maturity': ['must be a RFC3339 date']}},
         trader=pytest.stake_holders[0],
@@ -1480,7 +1477,7 @@ def test_NoProduct_Reject(Exception_NewMarket_Proposal):
     Proposal cannot be submitted.
     """
     global liqProvDict
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     Exception_NewMarket_Proposal(
         errDict={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.product': ['is required']}},
         trader=pytest.stake_holders[0],
@@ -1515,7 +1512,7 @@ def test_NoTradingMode_Reject(Exception_NewMarket_Proposal):
     Proposal is Rejected.
     """
     global liqProvDict
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     Exception_NewMarket_Proposal(
         errDict={'errors': {'proposal_submission.terms.change.new_market.changes.trading_mode': ['is required', 'is not a valid value']}},
         trader=pytest.stake_holders[0],
@@ -1553,7 +1550,7 @@ def test_IdenticalTimestamps_Reject(Exception_NewMarket_Proposal):
     Exception_NewMarket_Proposal(
         trader=pytest.stake_holders[0],
         errDict={'errors': {'proposal_submission.terms.validation_timestamp': ['cannot be after or equal to closing time']}},
-        ref=conftest.stringRand(15),
+        ref=utils.stringRand(15),
         tickSize=1,
         closeTimeOffSec=45,
         enactTimeOffSec=45,
@@ -1587,7 +1584,7 @@ async def test_InvalidAuctionDuration(Exception_NewMarket_Proposal):
     Exception_NewMarket_Proposal(
         trader=pytest.stake_holders[0],
         errDict="failed to prepare a proposal",
-        ref=conftest.stringRand(15),
+        ref=utils.stringRand(15),
         tickSize=1,
         closeTimeOffSec=500000,
         enactTimeOffSec=14515201,
@@ -1700,7 +1697,7 @@ async def test_Vote_No_Stake_OpenProposal(
     PartyId with no stake votes No and Yes on an Open New Market Proposal.
     Vote is rejected.
     """
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
     pytest.walletsPubKeys[ref] = pubKey
     DepositAsset(partyId=ref, pubKey=pubKey, assetId="VOTE", amount=0)
@@ -1741,7 +1738,7 @@ async def test_Vote_No_Stake_AddFunds(
         conftest.busEventTypeDict.get("Proposal")["Val"],
         conftest.busEventTypeDict.get("Vote")["Val"],
     ]
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
     pytest.walletsPubKeys[ref] = pubKey
     DepositAsset(partyId=ref, pubKey=pubKey, assetId="VOTE", amount=0)
@@ -1784,7 +1781,7 @@ async def test_ProposeMarketWithdrawTokens(
         conftest.busEventTypeDict.get("Proposal")["Val"],
         conftest.busEventTypeDict.get("Vote")["Val"],
     ]
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
     pytest.walletsPubKeys[ref] = pubKey
     DepositAsset(partyId=ref, pubKey=pubKey, assetId="VOTE", amount=10)
@@ -2011,7 +2008,7 @@ async def test_SubmitProposalVote_Y_TaintKey(
     Proposal is Enacted
     """
     global liqProvDict
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
     DepositAsset(
@@ -2022,7 +2019,7 @@ async def test_SubmitProposalVote_Y_TaintKey(
         conftest.busEventTypeDict.get("Vote")["Val"],
     ]
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     NewMarket_Proposal_Chain_Submission(
         trader=ruser,
         ref=ref,
@@ -2074,7 +2071,7 @@ async def test_NewMarketClosedProposal(
     The Proposal is Declined.
     """
     global liqProvDict
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     evtBusTypeList = [
         conftest.busEventTypeDict.get("Proposal")["Val"],
         conftest.busEventTypeDict.get("Vote")["Val"],
@@ -2121,7 +2118,7 @@ async def test_RejectProposalMarketExpired(
     the Market Expiry date is in the past.
     """
     global liqProvDict
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     evtBusTypeList = [
         conftest.busEventTypeDict.get("Proposal")["Val"],
         conftest.busEventTypeDict.get("Vote")["Val"],
@@ -2265,13 +2262,13 @@ async def test_HundredYesVoteProposal(
     """
     global liqProvDict
     for i in range(100):
-        voters.add(conftest.stringRand(10))
+        voters.add(utils.stringRand(10))
     tradersDict = {}
     for voter in voters:
         pubKey = wallet_create_auth(voter, conftest.good_pass)
         tradersDict[voter] = pubKey
     DepositAsset(tDict=tradersDict, assetId="VOTE", amount=1000)
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     evtBusTypeList = [
         conftest.busEventTypeDict.get("Proposal")["Val"],
         conftest.busEventTypeDict.get("Vote")["Val"],
@@ -2337,7 +2334,7 @@ async def test_Vote_WithdrawAllDuringVote(
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         pytest.walletsPubKeys[trader] = pubKey
         DepositAsset(partyId=trader, pubKey=pubKey, assetId="VOTE", amount=100)
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     evtBusTypeList = [
         conftest.busEventTypeDict.get("Proposal")["Val"],
         conftest.busEventTypeDict.get("Vote")["Val"],
@@ -2405,7 +2402,7 @@ async def test_DeclineNoMajorityStake(
     Market should be Declined.
     """
     global liqProvDict
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     pubKey = wallet_create_auth(ref, conftest.good_pass)
     pytest.walletsPubKeys[ref] = pubKey
     DepositAsset(partyId=ref, pubKey=pubKey, assetId="VOTE", amount=1)
@@ -2486,7 +2483,7 @@ async def test_WithdrawYesVoteFundsDuringVote(
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         pytest.walletsPubKeys[trader] = pubKey
         DepositAsset(partyId=trader, pubKey=pubKey, assetId="VOTE", amount=100)
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     evtBusTypeList = [
         conftest.busEventTypeDict.get("Proposal")["Val"],
         conftest.busEventTypeDict.get("Vote")["Val"],
@@ -2579,7 +2576,7 @@ async def test_ExpiredMarketSubmitOrders(
         assetId=pytest.AssetID_Enacted,
         amount=1000000,
     )
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     evtBusTypeList = [
         conftest.busEventTypeDict.get("Proposal")["Val"],
         conftest.busEventTypeDict.get("Vote")["Val"],
@@ -2589,7 +2586,7 @@ async def test_ExpiredMarketSubmitOrders(
     t = now + datetime.timedelta(seconds=60)
     maturity = datetime.datetime.strftime(t, fmt)
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
-    LOGGER.info("Step1. Submit new Market proposal")
+    logging.info("Step1. Submit new Market proposal")
     NewMarket_Proposal_Chain_Submission(
         trader=pytest.stake_holders[0],
         ref=ref,
@@ -2615,14 +2612,14 @@ async def test_ExpiredMarketSubmitOrders(
         lp_buys=liqProvDict.get("bshape"),
     )
     # time.sleep(3)
-    LOGGER.info("Step2. Check proposal state changed" "to Open")
+    logging.info("Step2. Check proposal state changed" "to Open")
     prop_id = await GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Open")
-    LOGGER.info("Step3. Succesfully Vote Y for the" "proposal")
+    logging.info("Step3. Succesfully Vote Y for the" "proposal")
     assert SubmitVoteForProposal(
         None, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y"
     )
     assert FindProposalVoteOnStream(ebus, trader=pytest.stake_holders[0], propID=prop_id, voteYN="Y")
-    LOGGER.info("Step3. Check that proposal is" " in state Enacted")
+    logging.info("Step3. Check that proposal is" " in state Enacted")
     assert (
             GetNewMarketIdFromPropStream(stream=ebus, ref=ref, state="Enacted") is not None
     )
@@ -2736,31 +2733,31 @@ async def test_CloseOutMarketExpire(
     There are funds in the Insurance pool account.
     """
     global liqProvDict
-    ruser_4 = conftest.stringRand(10)
+    ruser_4 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_4, conftest.good_pass)
     pytest.walletsPubKeys[ruser_4] = pubKey
     DepositAsset(
         partyId=ruser_4, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=500000
     )
-    ruser_5 = conftest.stringRand(10)
+    ruser_5 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_5, conftest.good_pass)
     pytest.walletsPubKeys[ruser_5] = pubKey
     DepositAsset(
         partyId=ruser_5, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100
     )
-    ruser_6 = conftest.stringRand(10)
+    ruser_6 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_6, conftest.good_pass)
     pytest.walletsPubKeys[ruser_6] = pubKey
     DepositAsset(
         partyId=ruser_6, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
     )
-    ruser_10 = conftest.stringRand(10)
+    ruser_10 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_10, conftest.good_pass)
     pytest.walletsPubKeys[ruser_10] = pubKey
     DepositAsset(
         partyId=ruser_10, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000000
     )
-    ruser_11 = conftest.stringRand(10)
+    ruser_11 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_11, conftest.good_pass)
     pytest.walletsPubKeys[ruser_11] = pubKey
     DepositAsset(

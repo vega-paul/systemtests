@@ -6,7 +6,7 @@ import time
 import asyncio
 from google.protobuf.json_format import MessageToJson
 from concurrent.futures import ThreadPoolExecutor
-
+from CoreTesting.modules.utils import utils
 from CoreTesting import conftest
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 
@@ -15,7 +15,7 @@ _executor = ThreadPoolExecutor(20)
 tradersBTCBal = {}
 traders = []
 for n in range(8):
-    traders.append(conftest.stringRand(10))
+    traders.append(utils.stringRand(10))
 
 
 def pytest_configure():
@@ -66,7 +66,7 @@ async def createWallets_topUpAccounts(
             pubKey = wallet_create_auth(trader, conftest.good_pass)
             tradersDict[trader] = pubKey
     DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=100000000)
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -171,7 +171,7 @@ async def test_CancelFullyFilledPeggedOrder(
     Pegged Orders are FullyFilled with normal orders.
     Attempt to cancel Pegged Orders fails.
     """
-    LOGGER.info("Step1. Submit Limit order that PartiallyFills with Pegged")
+    logger.info("Step1. Submit Limit order that PartiallyFills with Pegged")
     expireAt = None
     if order_param[4] == "GTT":
         expireAt = 60
@@ -378,7 +378,7 @@ def test_CancelPartiallyFilledGFNOrder(
     Cancelled.
     """
     EndLiqMonAuct(pytest.MrktID_Enacted, traders)
-    LOGGER.info("Step1. Submit Limit Order of type GFN")
+    logger.info("Step1. Submit Limit Order of type GFN")
     ord_ref = Limit_Order_Submit(
         market=pytest.MrktID_Enacted,
         size=5,
@@ -387,7 +387,7 @@ def test_CancelPartiallyFilledGFNOrder(
         trader=traders[1],
         tforce="GFN",
     )
-    LOGGER.info("Step2. Check order received on stream")
+    logger.info("Step2. Check order received on stream")
     assert (
         CheckOrderOnStream(
             market=pytest.MrktID_Enacted,
@@ -410,7 +410,7 @@ def test_CancelPartiallyFilledGFNOrder(
         trader=traders[2],
         tforce="GFN",
     )
-    LOGGER.info("Step3. Check order received on stream")
+    logger.info("Step3. Check order received on stream")
     ord_id = CheckOrderOnStream(
         market=pytest.MrktID_Enacted,
         trader=traders[2],
@@ -422,9 +422,9 @@ def test_CancelPartiallyFilledGFNOrder(
         tforce="GFN",
         ordtype="Limit",
     )
-    LOGGER.info("Step4. Cancel the order")
+    logger.info("Step4. Cancel the order")
     Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[2], orderId=ord_id)
-    LOGGER.info("Step5. Check order is cancelled")
+    logger.info("Step5. Check order is cancelled")
     CheckOrderOnStream(
         market=pytest.MrktID_Enacted,
         trader=traders[2],
@@ -435,7 +435,7 @@ def test_CancelPartiallyFilledGFNOrder(
         tforce="GFN",
         ordtype="Limit",
     )
-    LOGGER.info("Step4. Check markPrice has changed")
+    logger.info("Step4. Check markPrice has changed")
     AssertMarkPrice(pytest.MrktID_Enacted, "11500")
     Limit_Order_Submit(
         market=pytest.MrktID_Enacted,
@@ -1014,7 +1014,7 @@ def test_CancelAllParamsInvalid(Cancel_Order, Get_Order_ById):
     """
     print(traders[6])
     Cancel_Order(
-        market=conftest.stringRand(10),
+        market=utils.stringRand(10),
         trader=traders[6],
         orderId="V1234001877-0000000118",
     )
@@ -1181,7 +1181,7 @@ def test_CancelOrderIdExtra(
     Cancel_Order(
         market=pytest.MrktID_Enacted,
         trader=traders[0],
-        orderId=ordId + conftest.stringRand(10),
+        orderId=ordId + utils.stringRand(10),
     )
     time.sleep(3)
     order = Get_Order_ById(ordId)
@@ -1744,7 +1744,7 @@ def test_CancelRejectMarketOrd_InsufficientFees(
         is not None
     )
 
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=578

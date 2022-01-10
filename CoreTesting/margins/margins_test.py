@@ -4,6 +4,7 @@ import time
 from CoreTesting import conftest
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from concurrent.futures import ThreadPoolExecutor
+from CoreTesting.modules.utils import utils
 import json
 from google.protobuf.json_format import MessageToJson
 
@@ -30,7 +31,7 @@ def event_loop():
 
 traders = []
 for n in range(10):
-    traders.append(conftest.stringRand(10))
+    traders.append(utils.stringRand(10))
 
 global mdstream
 
@@ -70,7 +71,7 @@ async def createWallets_topUpAccounts(
     )
     users = []
     for m in range(2):
-        users.append(conftest.stringRand(10))
+        users.append(utils.stringRand(10))
     for trader in users:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         pytest.walletsPubKeys[trader] = pubKey
@@ -190,7 +191,7 @@ async def test_ReleaseMarginOnZeroPosSubmit(
     """
     EndAuction(pytest.MrktID_Enacted, traders, bestBid=1, bestAsk=2000000)
 
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -320,7 +321,7 @@ async def test_ReleaseMarginOnZeroPosAmend(
     Margin acc balance should be 0.
     """
 
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -456,7 +457,7 @@ async def test_MarginCheckFailOnExistingPos(
     margin check failure.
     Margin acc balance remain the same.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     print(pubKey)
     pytest.walletsPubKeys[ruser] = pubKey
@@ -589,7 +590,7 @@ async def test_MarginLev_PartFillGTC(
     #     grpc_stub_trd_data,
     # )
 
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     print(pubKey)
     pytest.walletsPubKeys[ruser] = pubKey
@@ -1437,7 +1438,7 @@ async def test_InsuffMarginUnParkedPegged(
         tforce="IOC",
     )
 
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     print(pubKey)
     pytest.walletsPubKeys[ruser] = pubKey
@@ -1558,7 +1559,7 @@ async def test_ActivePeggedMargin(
     order.
     """
 
-    ruser_a = conftest.stringRand(10)
+    ruser_a = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_a, conftest.good_pass)
     DepositAsset(
         partyId=ruser_a, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000
@@ -1589,7 +1590,7 @@ async def test_ActivePeggedMargin(
         ordtype="Limit",
         ebusOrdList=orders
     )
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     print(pubKey)
     DepositAsset(
@@ -1606,7 +1607,7 @@ async def test_ActivePeggedMargin(
         pegRef="bestOfferPrice",
         pegOffset=1,
     )
-    ruser_b = conftest.stringRand(10)
+    ruser_b = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_b, conftest.good_pass)
     print(pubKey)
     DepositAsset(
@@ -1670,14 +1671,14 @@ async def test_ActivePeggedMargin(
 #     User submits a GFN order.
 #     Order is PartiallyFilled with another order.
 #     """
-#     LOGGER.info("Step1. Submit Limit Order of type GFN")
+#     logger.info("Step1. Submit Limit Order of type GFN")
 #     Limit_Order_Submit(market=pytest.MrktID_Enacted,
 #                        size=1,
 #                        price=215000,
 #                        side='Buy',
 #                        trader=traders[3],
 #                        tforce='GFN')
-#     LOGGER.info("Step2. Check order received on stream")
+#     logger.info("Step2. Check order received on stream")
 #     # assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
 #     #                           trader=traders[1],
 #     #                           size=5,
@@ -1880,7 +1881,7 @@ async def test_PosCloseNoCollateral(
     or general account.
     Trader should be able to close the position.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(

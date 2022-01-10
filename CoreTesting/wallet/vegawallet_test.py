@@ -117,9 +117,9 @@ def test_Login_Wrong_Pass():
 
 def test_Login_Fail():
     wcli = Wallet.WalletClient(BASE_URL["walletserver"])
-    r = wcli.login("wt_1", conftest.stringRand(100000))
+    r = wcli.login("wt_1", utils.stringRand(100000))
     assert r.status_code == 403
-    r = wcli.login(conftest.stringRand(100000), conftest.good_pass)
+    r = wcli.login(utils.stringRand(100000), conftest.good_pass)
     assert r.status_code == 403
     r = wcli.login("", conftest.good_pass)
     assert r.status_code == 400
@@ -277,7 +277,7 @@ def test_UpdateMetaLargeKey():
     r = wcli.login("wt_1", conftest.good_pass)
     assert r.status_code == 200
     meta = Wallet.random_metadata()
-    meta[0]["key"] = conftest.stringRand(10000)
+    meta[0]["key"] = utils.stringRand(10000)
     r = wcli.updatekeymetadata(
         pytest.walletsPubKeys["wt_1"], conftest.good_pass, meta
     )
@@ -293,7 +293,7 @@ def test_UpdateMetaLargeVal():
     r = wcli.login("wt_1", conftest.good_pass)
     assert r.status_code == 200
     meta = Wallet.random_metadata()
-    meta[0]["value"] = conftest.stringRand(10000)
+    meta[0]["value"] = utils.stringRand(10000)
     r = wcli.updatekeymetadata(
         pytest.walletsPubKeys["wt_1"], conftest.good_pass, meta
     )
@@ -606,7 +606,7 @@ def test_SignTnxTAddTnxLength(wallet_sign_tx, PrepSub_Market_Order, grpc_stub_tr
     wcli.login("wt_1", conftest.good_pass)
     response = PrepSub_Market_Order(pytest.MrktID_Enacted)
     blob_str = base64.b64encode(response.blob).decode("ascii")
-    blob_str = blob_str + conftest.stringRand(10)
+    blob_str = blob_str + utils.stringRand(10)
     r = wallet_sign_tx(
         "wt_1", conftest.good_pass, blob_str, pytest.walletsPubKeys["wt_1"]
     )
@@ -619,7 +619,7 @@ def test_SignTnxBuffOverflow(wallet_sign_tx, PrepSub_Market_Order):
     wcli.login("wt_1", conftest.good_pass)
     response = PrepSub_Market_Order(pytest.MrktID_Enacted)
     blob_str = base64.b64encode(response.blob).decode("ascii")
-    blob_str = conftest.stringRand(1000) + blob_str
+    blob_str = utils.stringRand(1000) + blob_str
     r = wallet_sign_tx(
         "wt_1", conftest.good_pass, blob_str, pytest.walletsPubKeys["wt_1"]
     )

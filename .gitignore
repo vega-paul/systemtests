@@ -80,3 +80,5 @@ eventscanner/*
 !eventscanner/.gitkeep 
 
 test_logs/*
+logs/*
+*_.log*

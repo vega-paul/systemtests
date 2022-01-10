@@ -5,11 +5,12 @@ import math
 from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest
 import vegaapiclient.generated.vega.events.v1 as events
+from CoreTesting.modules.utils import utils
 
 _executor = ThreadPoolExecutor(2)
 traders = []
 for n in range(5):
-    traders.append(conftest.stringRand(10))
+    traders.append(utils.stringRand(10))
 
 
 def pytest_configure():
@@ -1595,45 +1596,45 @@ async def test_NoCloseOutInOpenAuction(
     """
     # Setup Auction
 
-    ruser_4 = conftest.stringRand(10)
+    ruser_4 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_4, conftest.good_pass)
     pytest.walletsPubKeys[ruser_4] = pubKey
     DepositAsset(
         partyId=ruser_4, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=500000
     )
-    ruser_5 = conftest.stringRand(10)
+    ruser_5 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_5, conftest.good_pass)
     pytest.walletsPubKeys[ruser_5] = pubKey
     DepositAsset(
         partyId=ruser_5, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100
     )
     print("5: ", pubKey)
-    ruser_x = conftest.stringRand(10)
+    ruser_x = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_x, conftest.good_pass)
     pytest.walletsPubKeys[ruser_x] = pubKey
     DepositAsset(
         partyId=ruser_x, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100
     )
     print("x: ", pubKey)
-    ruser_6 = conftest.stringRand(10)
+    ruser_6 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_6, conftest.good_pass)
     pytest.walletsPubKeys[ruser_6] = pubKey
     DepositAsset(
         partyId=ruser_6, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
     )
-    ruser_y = conftest.stringRand(10)
+    ruser_y = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_y, conftest.good_pass)
     pytest.walletsPubKeys[ruser_y] = pubKey
     DepositAsset(
         partyId=ruser_y, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
     )
-    ruser_10 = conftest.stringRand(10)
+    ruser_10 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_10, conftest.good_pass)
     pytest.walletsPubKeys[ruser_10] = pubKey
     DepositAsset(
         partyId=ruser_10, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000000
     )
-    ruser_11 = conftest.stringRand(10)
+    ruser_11 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_11, conftest.good_pass)
     pytest.walletsPubKeys[ruser_11] = pubKey
     DepositAsset(
@@ -1675,7 +1676,7 @@ async def test_NoCloseOutInOpenAuction(
         tforce="GTC",
     )
     time.sleep(3)
-    LOGGER.info("Step1. Trade orders at markPrice 150")
+    logger.info("Step1. Trade orders at markPrice 150")
     for i in range(0, 2):
         Limit_Order_Submit(
             market=newMarketId,
@@ -1720,7 +1721,7 @@ async def test_NoCloseOutInOpenAuction(
             tforce="GTC",
         )
     time.sleep(3)
-    LOGGER.info(
+    logger.info(
         "Step2. Trade orders at markPrice 120 " "creating volume for traders closeout"
     )
     Limit_Order_Submit(
@@ -2123,13 +2124,13 @@ async def test_OpenAuction_CancelAllOrders(
     cancelled before they managed to uncross.
     No trades are generated for the market.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000000
     )
-    ruser_1 = conftest.stringRand(10)
+    ruser_1 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
     pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
@@ -2301,13 +2302,13 @@ async def test_OpenAuction_PeggedOrders(
     All of the Orders during the Opening Auctions
     are Pegged orders.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000000
     )
-    ruser_1 = conftest.stringRand(10)
+    ruser_1 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
     pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
@@ -2417,13 +2418,13 @@ async def test_OpenAuction_AmendOrders(
     Orders during the Opening Auctions have been
     amended before the uncrossing.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
     )
-    ruser_1 = conftest.stringRand(10)
+    ruser_1 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
     pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
@@ -2644,7 +2645,7 @@ async def test_NoFundsPeggedOrdersAuction(
         )
     users = []
     for j in range(2):
-        users.append(conftest.stringRand(10))
+        users.append(utils.stringRand(10))
     for trader in users:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader, pubKey=pubKey, assetId=newAssetId, amount=1)
@@ -2883,13 +2884,13 @@ async def test_OpenAuct_WithdrawAllPeggedOrders(
     are Pegged orders. At the end of the auction
     traders with Pegged orders withdraw all of the funds.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000000
     )
-    ruser_1 = conftest.stringRand(10)
+    ruser_1 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
     print(pubKey)
     pytest.walletsPubKeys[ruser_1] = pubKey
@@ -3024,7 +3025,7 @@ async def test_AuctPosCloseNoCollateral(
     Both General and Margin accounts are as just before
     the auction.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -3146,13 +3147,13 @@ async def test_LiqMonAuction_NoUncrossOnGFA(
     placed.
     Market is in Liq Mon auction until bestBid/Ask are set.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000000
     )
-    ruser_1 = conftest.stringRand(10)
+    ruser_1 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
     pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
@@ -3335,7 +3336,7 @@ async def test_LiqMonAuction_SelfTrade(
     Self-trade Orders from Liq Mon Auction are matched
     on Uncrossing
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(

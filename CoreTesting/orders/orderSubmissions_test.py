@@ -4,12 +4,12 @@ import asyncio
 import math
 from CoreTesting import conftest
 from concurrent.futures import ThreadPoolExecutor
-
+from CoreTesting.modules.utils import utils
 _executor = ThreadPoolExecutor(2)
 
 traders = []
 for n in range(10):
-    traders.append(conftest.stringRand(10))
+    traders.append(utils.stringRand(10))
 
 
 def pytest_configure():
@@ -49,7 +49,7 @@ async def createWallets_topUpAccounts(
             pubKey = wallet_create_auth(trader, conftest.good_pass)
             tradersDict[trader] = pubKey
     DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=90000000)
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -112,7 +112,7 @@ async def test_WithdrawAllUnParkPegged(
     is placed and Pegged order is UnParked.
     Order is Rejected.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000000
@@ -696,9 +696,9 @@ def test_ActiveGTCOrder(
     """
     EndAuction(pytest.MrktID_Enacted, traders)
     time.sleep(4)
-    LOGGER.info("Step1. Get current markPrice")
+    logger.info("Step1. Get current markPrice")
     mprice = GetMarkPrice(pytest.MrktID_Enacted)
-    LOGGER.info("Step2. Submit Limit Order")
+    logger.info("Step2. Submit Limit Order")
     ord_ref_1 = Limit_Order_Submit(
         market=pytest.MrktID_Enacted,
         size=10,
@@ -707,7 +707,7 @@ def test_ActiveGTCOrder(
         trader=traders[1],
         tforce="GTC",
     )
-    LOGGER.info("Step3. Check order received on stream")
+    logger.info("Step3. Check order received on stream")
     ordId = CheckOrderOnStream(
         market=pytest.MrktID_Enacted,
         trader=traders[1],
@@ -720,7 +720,7 @@ def test_ActiveGTCOrder(
     )
     assert ordId is not None, f"Expected orderId for: {ord_ref_1}"
     Cancel_Order(market=pytest.MrktID_Enacted, trader=traders[1], orderId=ordId)
-    LOGGER.info("Step3. Check markPrice remains the same")
+    logger.info("Step3. Check markPrice remains the same")
     AssertMarkPrice(pytest.MrktID_Enacted, mprice)
 
 
@@ -816,7 +816,7 @@ def test_RejectedGTT_InsufficientFees(
         ordtype="Limit",
     )
     assert ordId is not None, f"Expected orderId for: {ord_ref_1}"
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=578
@@ -887,7 +887,7 @@ def test_RejectedIOCFOKGTC_InSuffFees(
         ordtype="Limit",
     )
     assert ordId is not None, f"Expected orderId for: {ord_ref_1}"
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=578
@@ -960,7 +960,7 @@ def test_RejectMarketOrd_InsufficientFees(
         is not None
     )
 
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=578
@@ -1674,7 +1674,7 @@ async def test_WithdrawAllFilledGTTOrder(
     Submit GTT order which gets Filled
     after party has withdrawn all funds. markPrice is updated.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000000
@@ -1759,7 +1759,7 @@ async def test_WithdrawAllRejectGTCOrder(
     Submit GTC order when all the funds are withdrawn.
     Order is Rejected.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000000
@@ -1855,9 +1855,9 @@ def test_FillGFNToGFNOrder(
     User submits Active GFN order.
     Order is Filled with another Active GFN order.
     """
-    LOGGER.info("Step1. Get current markPrice")
+    logger.info("Step1. Get current markPrice")
     mprice = GetMarkPrice(pytest.MrktID_Enacted)
-    LOGGER.info("Step2. Submit Limit Order of type GFN")
+    logger.info("Step2. Submit Limit Order of type GFN")
     ord_ref_1 = Limit_Order_Submit(
         market=pytest.MrktID_Enacted,
         size=21,
@@ -1866,7 +1866,7 @@ def test_FillGFNToGFNOrder(
         trader=traders[1],
         tforce="GFN",
     )
-    LOGGER.info("Step3. Check order received on stream")
+    logger.info("Step3. Check order received on stream")
     assert (
         CheckOrderOnStream(
             market=pytest.MrktID_Enacted,
@@ -1881,7 +1881,7 @@ def test_FillGFNToGFNOrder(
         is not None
     )
     time.sleep(4)
-    LOGGER.info("Step3. Check markPrice remains the same")
+    logger.info("Step3. Check markPrice remains the same")
     AssertMarkPrice(pytest.MrktID_Enacted, mprice)
     Limit_Order_Submit(
         market=pytest.MrktID_Enacted,
@@ -1930,7 +1930,7 @@ async def test_StopLimitOrderOnCloseout(
     Trader's Active order is Stopped.
     """
     EndAuction(pytest.MrktID_Enacted, traders)
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=3200
@@ -2018,7 +2018,7 @@ async def test_StopLimitOrderOnCloseout(
     )
     time.sleep(2)
     AssertMarkPrice(pytest.MrktID_Enacted, "30000")
-    ruser_a = conftest.stringRand(10)
+    ruser_a = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_a, conftest.good_pass)
     DepositAsset(
         partyId=ruser_a, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000000
@@ -2230,7 +2230,7 @@ async def test_PartiallyFilledGFNOrder(
     User submits a GFN order.
     Order is PartiallyFilled with another order.
     """
-    LOGGER.info("Step1. Submit Limit Order of type GFN")
+    logger.info("Step1. Submit Limit Order of type GFN")
     ord_ref = Limit_Order_Submit(
         market=pytest.MrktID_Enacted,
         size=5,
@@ -2239,7 +2239,7 @@ async def test_PartiallyFilledGFNOrder(
         trader=traders[1],
         tforce="GFN",
     )
-    LOGGER.info("Step2. Check order received on stream")
+    logger.info("Step2. Check order received on stream")
     assert (
         CheckOrderOnStream(
             market=pytest.MrktID_Enacted,
@@ -2262,7 +2262,7 @@ async def test_PartiallyFilledGFNOrder(
         trader=traders[3],
         tforce="GFN",
     )
-    LOGGER.info("Step3. Check order received on stream")
+    logger.info("Step3. Check order received on stream")
     assert (
         CheckOrderOnStream(
             market=pytest.MrktID_Enacted,
@@ -2278,7 +2278,7 @@ async def test_PartiallyFilledGFNOrder(
         is not None
     )
     time.sleep(4)
-    LOGGER.info("Step4. Check markPrice remains the same")
+    logger.info("Step4. Check markPrice remains the same")
     AssertMarkPrice(pytest.MrktID_Enacted, "11500")
     ord_ref = Limit_Order_Submit(
         market=pytest.MrktID_Enacted,
@@ -2295,7 +2295,7 @@ async def test_PartiallyFilledGFNOrder(
         trader=traders[4],
         tforce="IOC",
     )
-    LOGGER.info("Step5. Check order received on stream")
+    logger.info("Step5. Check order received on stream")
     assert (
         CheckOrderOnStream(
             market=pytest.MrktID_Enacted,
@@ -2424,7 +2424,7 @@ async def test_FullyFilledPeggedOrder(
     """
     Pegged Orders are FullyFilled with normal orders.
     """
-    LOGGER.info("Step1. Submit Limit order that Fills with Pegged")
+    logger.info("Step1. Submit Limit order that Fills with Pegged")
     expireAt = None
     if order_param[4] == "GTT":
         expireAt = 60
@@ -2740,7 +2740,7 @@ async def test_PartiallyFilledPeggedOrder(
         pegOrdOff=order_param[5],
     )
 
-    LOGGER.info("Step1. Submit Limit order that PartiallyFills with Pegged")
+    logger.info("Step1. Submit Limit order that PartiallyFills with Pegged")
     expireAt = None
     if order_param[4] == "GTT":
         expireAt = 60
@@ -2854,7 +2854,7 @@ async def test_StopActivePeggedOnCloseOut(
     )
     time.sleep(2)
 
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=15800
@@ -3032,7 +3032,7 @@ async def test_WithdrawAllCloseOutPeggedOrders(
         trader=traders[1],
         tforce="GTC",
     )
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000
@@ -3112,7 +3112,7 @@ async def test_WithdrawAllCloseOutPeggedOrders(
         )
         is not None
     )
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=3200
@@ -3157,7 +3157,7 @@ async def test_WithdrawAllCloseOutPeggedOrders(
         )
         if i > 15:
             assert False, f"Gen acc bal: {accbal}, Exp: 0"
-    ruser_4 = conftest.stringRand(10)
+    ruser_4 = utils.stringRand(10)
     print("ruser_4")
     pubKey = wallet_create_auth(ruser_4, conftest.good_pass)
     print(pubKey)
@@ -3165,7 +3165,7 @@ async def test_WithdrawAllCloseOutPeggedOrders(
     DepositAsset(
         partyId=ruser_4, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=500000
     )
-    ruser_5 = conftest.stringRand(10)
+    ruser_5 = utils.stringRand(10)
     print("ruser_5")
     pubKey = wallet_create_auth(ruser_5, conftest.good_pass)
     print(pubKey)
@@ -3173,25 +3173,25 @@ async def test_WithdrawAllCloseOutPeggedOrders(
     DepositAsset(
         partyId=ruser_5, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000
     )
-    ruser_x = conftest.stringRand(10)
+    ruser_x = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_x, conftest.good_pass)
     pytest.walletsPubKeys[ruser_x] = pubKey
     DepositAsset(
         partyId=ruser_x, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1000
     )
-    ruser_6 = conftest.stringRand(10)
+    ruser_6 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_6, conftest.good_pass)
     pytest.walletsPubKeys[ruser_6] = pubKey
     DepositAsset(
         partyId=ruser_6, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
     )
-    ruser_y = conftest.stringRand(10)
+    ruser_y = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_y, conftest.good_pass)
     pytest.walletsPubKeys[ruser_y] = pubKey
     DepositAsset(
         partyId=ruser_y, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000000
     )
-    ruser_10 = conftest.stringRand(10)
+    ruser_10 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_10, conftest.good_pass)
     print("ruser_10")
     print(pubKey)
@@ -3199,7 +3199,7 @@ async def test_WithdrawAllCloseOutPeggedOrders(
     DepositAsset(
         partyId=ruser_10, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000000
     )
-    ruser_11 = conftest.stringRand(10)
+    ruser_11 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_11, conftest.good_pass)
     print("ruser_11")
     print(pubKey)

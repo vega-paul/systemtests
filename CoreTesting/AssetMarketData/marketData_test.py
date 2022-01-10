@@ -3,6 +3,8 @@ import pytest
 import time
 import grpc
 import asyncio
+import logging
+from CoreTesting.modules.utils import utils
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 from CoreTesting import conftest, exceptionHandler
@@ -17,14 +19,13 @@ def pytest_configure():
     pytest.MrktID_Enacted = (None,)
     pytest.MrktID_1_Enacted = None
 
-import logging
 
-LOGGER = logging.getLogger(__name__)
+
 
 global mdstrm
 traders = []
 for n in range(3):
-    traders.append(conftest.stringRand(10))
+    traders.append(utils.stringRand(10))
 
 
 @pytest.fixture(scope="module")
@@ -67,7 +68,7 @@ async def createWallets_topUpAccounts(
             tradersDict[trader] = pubKey
     DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=10000000)
 
-    LOGGER.info('Deposit Asset balance for staked wallets')
+    logging.info('Deposit Asset balance for staked wallets')
     DepositAsset(
         partyId=pytest.stake_holders[0], pubKey=pytest.stake_holder_keys[pytest.stake_holders[0]],
         assetId=pytest.AssetID_Enacted, amount=90000000
@@ -895,7 +896,7 @@ def test_GetOrderByMarketAndId(
     Retrieve order using OrderBypytest.MrktID_Enacted
     and check fields and values.
     """
-    LOGGER.info("Step1. Submit GTC Limit Order")
+    logging.info("Step1. Submit GTC Limit Order")
     ord_ref = Limit_Order_Submit(
         market=pytest.MrktID_Enacted,
         size=order_param[0],
@@ -904,7 +905,7 @@ def test_GetOrderByMarketAndId(
         trader=order_param[3],
         tforce=order_param[4],
     )
-    LOGGER.info("Step2. Check Order received on stream")
+    logging.info("Step2. Check Order received on stream")
     ord_id = CheckOrderOnStream(
         market=pytest.MrktID_Enacted,
         trader=order_param[3],
@@ -916,13 +917,13 @@ def test_GetOrderByMarketAndId(
     )
     print(ord_ref)
     assert isinstance(ord_id, str), "No order id on the stream"
-    LOGGER.info("Step3. Fetch Order by Market and ID Request")
+    logging.info("Step3. Fetch Order by Market and ID Request")
     request = trd.OrderByMarketAndIDRequest(
         market_id=pytest.MrktID_Enacted, order_id=ord_id
     )
     response = grpc_stub_trd_data.OrderByMarketAndID(request)
     order = json.loads(MessageToJson(response, including_default_value_fields=True))
-    LOGGER.info("Step4. Check all order fields present in response")
+    logging.info("Step4. Check all order fields present in response")
     OrderHasAllFields(order)
 
 
@@ -932,13 +933,13 @@ def test_OrdersByMarket(grpc_stub_trd_data, OrderListHasAllFields):
     Checks that all of the order fields are
     present.
     """
-    LOGGER.info("Step1. Call OrdersByMarketRequest for single market")
+    logging.info("Step1. Call OrdersByMarketRequest for single market")
     request = trd.OrdersByMarketRequest(market_id=pytest.MrktID_Enacted)
     response = grpc_stub_trd_data.OrdersByMarket(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     if not jsons["orders"]:
         assert False, "Expected orders but got none"
-    LOGGER.info("Step2. Go through the list of all orders, check all fields present")
+    logging.info("Step2. Go through the list of all orders, check all fields present")
     for i in range(0, len(jsons["orders"])):
         OrderListHasAllFields(jsons["orders"][i])
 

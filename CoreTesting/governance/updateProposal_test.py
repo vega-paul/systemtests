@@ -4,6 +4,7 @@ import time
 import math
 from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest
+from CoreTesting.modules.utils import utils
 
 
 def pytest_configure():
@@ -28,7 +29,7 @@ _executor = ThreadPoolExecutor(200)
 
 traders = []
 for n in range(3):
-    ref = conftest.stringRand(10)
+    ref = utils.stringRand(10)
     traders.append(ref)
 
 
@@ -124,7 +125,7 @@ async def test_UpdateNetParam_InfraFee(
         keyChange="market.fee.factors.infrastructureFee",
         valChange="0.001",
     )
-    LOGGER.info("Step1. Submit proposal for the " "update of the Network Parameter")
+    logger.info("Step1. Submit proposal for the " "update of the Network Parameter")
     await UpdateNetworkParam(
         proposer=pytest.stake_holders[0],
         voter=pytest.stake_holders[1],
@@ -144,7 +145,7 @@ async def test_UpdateNetParam_InfraFee(
         valChange="1h",
     )
     time.sleep(3)
-    LOGGER.info("Step2. Check that network param has been updated")
+    logger.info("Step2. Check that network param has been updated")
     CheckNetworkParam("market.fee.factors.infrastructureFee", "0.0011")
     (pytest.Mfee, pytest.Lfee, pytest.Ifee) = GetFeeFactorForMarket(
         pytest.MrktID_Enacted
@@ -253,7 +254,7 @@ async def test_UpdateNetParam_ScalingFactor(
     Update of the Network Parameter ScalingFactors.
     Update is voted with a single Yes vote and Enacted.
     """
-    LOGGER.info("Step1. Submit proposal for the " "update of the Network Parameter")
+    logger.info("Step1. Submit proposal for the " "update of the Network Parameter")
     await UpdateNetworkParam(
         proposer=pytest.stake_holders[0],
         voter=pytest.stake_holders[1],
@@ -262,7 +263,7 @@ async def test_UpdateNetParam_ScalingFactor(
                   '"collateral_release": 2}',
     )
     time.sleep(3)
-    LOGGER.info("Step2. Check that network param has been updated")
+    logger.info("Step2. Check that network param has been updated")
     CheckNetworkParam(
         "market.margin.scalingFactors",
         '{"search_level": 1.5, "initial_margin": 1.7, ' '"collateral_release": 2}',
@@ -284,7 +285,7 @@ async def test_UpdateNetParam_ScalingFactor(
 async def test_UpdateNetParam_TimeBasedParam(
         CheckNetworkParam, UpdateNetworkParam
 ):
-    LOGGER.info("Step1. Submit proposal for the " "update of the Network Parameter")
+    logger.info("Step1. Submit proposal for the " "update of the Network Parameter")
     await UpdateNetworkParam(
         proposer=pytest.stake_holders[0],
         voter=pytest.stake_holders[1],
@@ -292,7 +293,7 @@ async def test_UpdateNetParam_TimeBasedParam(
         valChange="100s",
     )
     time.sleep(3)
-    LOGGER.info("Step2. Check that network param has been updated")
+    logger.info("Step2. Check that network param has been updated")
     CheckNetworkParam("governance.proposal.updateMarket.maxEnact", "100s")
     await UpdateNetworkParam(
         proposer=pytest.stake_holders[0],
@@ -305,7 +306,7 @@ async def test_UpdateNetParam_TimeBasedParam(
 
 @pytest.mark.asyncio
 async def test_UpdateNetParam_NoVote(CheckNetworkParam, UpdateNetworkParam):
-    LOGGER.info("Step1. Submit proposal for the " "update of the Network Parameter")
+    logger.info("Step1. Submit proposal for the " "update of the Network Parameter")
     await UpdateNetworkParam(
         proposer=pytest.stake_holders[0],
         voter=pytest.stake_holders[1],
@@ -315,7 +316,7 @@ async def test_UpdateNetParam_NoVote(CheckNetworkParam, UpdateNetworkParam):
         valChange="100s",
     )
     time.sleep(3)
-    LOGGER.info("Step2. Check that network param has not been updated")
+    logger.info("Step2. Check that network param has not been updated")
     CheckNetworkParam("governance.proposal.updateMarket.maxEnact", "8760h0m0s")
 
 
@@ -327,7 +328,7 @@ async def test_UpdateNetParam_2Simultaneous(
     Opens multiple proposals to update the same network param.
     Both proposals have been voted with the Yes vote.
     """
-    LOGGER.info("Step1. Submit proposal for the " "update of the Network Parameter")
+    logger.info("Step1. Submit proposal for the " "update of the Network Parameter")
     prop_id = await UpdateNetworkParam(
         proposer=pytest.stake_holders[0],
         voter=pytest.stake_holders[1],
@@ -349,7 +350,7 @@ async def test_UpdateNetParam_2Simultaneous(
         None, trader=pytest.stake_holders[1], propID=p_id, voteYN="Y"
     )
     time.sleep(15)
-    LOGGER.info("Step2. Check that network param has not been updated")
+    logger.info("Step2. Check that network param has not been updated")
     CheckNetworkParam("governance.proposal.updateNetParam.requiredMajority", "0.66")
 
 
@@ -410,7 +411,7 @@ async def test_UpdateMaxAuctionDuration(
         trader=pytest.stake_holders[0],
         errMsg={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.product.future.maturity': [
             'must be a RFC3339 date']}},
-        ref=conftest.stringRand(15),
+        ref=utils.stringRand(15),
         tickSize=1,
         closeTimeOffSec=500000,
         enactTimeOffSec=860000,

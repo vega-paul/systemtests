@@ -1,19 +1,14 @@
 import glob
 import json
-import logging
 import os
 import pathlib
 import signal
 import subprocess
 import sys
 import time
-
 import pytest
-
 from settings import ROOT_DIR, VEGATOOLS
-
-LOGGER = logging.getLogger(__name__)
-
+import logging
 eventscanner_path = os.path.join(ROOT_DIR, 'eventscanner')
 
 
@@ -29,7 +24,7 @@ def pytest_runtest_makereport(item, call):
     # be "setup", "call", "teardown"
 
     if rep.failed:
-        LOGGER.info(f"Marking test as failed for use in tearDown")
+        logging.info(f"Marking test as failed for use in tearDown")
         item.failed = rep.failed
 
 
@@ -73,17 +68,17 @@ def check_scanners_for_errors(popens):
         if popen.poll() is not None:
             any_failed = True
             out, err = popen.communicate()
-            LOGGER.error(f"Error starting scanner: \n{out}\n{err}")
+            logging.error(f"Error starting scanner: \n{out}\n{err}")
         else:
-            LOGGER.info(f"Scanner started successfully.")
+            logging.info(f"Scanner started successfully.")
     assert not any_failed, "Failed to start all scanners. Please check the logs."
 
 
 @pytest.fixture(scope="session", autouse=True)
 def set_up(request):
-    LOGGER.info(f"Scanner cleanup")
+    logging.info(f"Scanner cleanup")
     assert os.path.exists(VEGATOOLS) is not None, "Please ensure vegatools is available on the path."
-    LOGGER.info(f"Using vegatools found at: {VEGATOOLS}")
+    logging.info(f"Using vegatools found at: {VEGATOOLS}")
     kill_vegatools()
     clean_eventscanner_dir() # Can only do this once existing processes have been killed
     # Use the same python binary we're using to run the tests.
@@ -97,7 +92,7 @@ def set_up(request):
             for s in scanners_list]
 
     pids = [popen.pid for popen in popens]
-    LOGGER.info(f"Scanners starting {pids}")
+    logging.info(f"Scanners starting {pids}")
     check_scanners_for_errors(popens)
     yield
     kill_scanners(popens)
@@ -105,7 +100,7 @@ def set_up(request):
 
 def kill_scanners(popens):
     pids = [popen.pid for popen in popens]
-    LOGGER.info(f"Killing Scanners {pids}")
+    logging.info(f"Killing Scanners {pids}")
     for popen in popens:
         # Only do it if it hasn't already terminated, i.e: If in error.
         if popen.poll() is None:
@@ -115,13 +110,19 @@ def kill_scanners(popens):
 # Relies on pytest_runtest_makereport plugin, defined elsewhere in this module.
 @pytest.fixture(scope="function", autouse=True)
 def all_test_setup_teardown(request):
+    logging.info("*"*60)
+    logging.info(f"Start {request.node.name}")
+    logging.info("*"*60)
     test_start_time = time.time()
     request.node.failed = False
     last_log_lines = get_last_log_lines()
     yield
     test_finish_time = time.time()
+    logging.info("*"*60)
+    logging.info(f"End {request.node.name} {round(test_finish_time-test_start_time,2)}s")
+    logging.info("*"*60)
     if request.node.failed:
-        LOGGER.info("Saving logs for failed test")
+        logging.info("Saving logs for failed test")
     save_logs(request, last_log_lines)
 
 def get_last_log_lines():
@@ -143,7 +144,7 @@ def get_last_log_lines():
                 json.loads(lines[1])
                 last_line = lines[1]
             except ValueError:
-                LOGGER.debug("Ignoring last line of log file. Bad json. Probably just caught it during a write.")
+                logging.debug("Ignoring last line of log file. Bad json. Probably just caught it during a write.")
             except IndexError:
                 pass
                 # There was only one line in the log file. This is fine.
@@ -157,7 +158,7 @@ def save_logs(request, last_lines=None):
     log_path = [name for name in [ROOT_DIR, "test_logs", module_name, class_name, test_name] if name is not None]
     log_path = os.path.join(*log_path)
 
-    LOGGER.debug(f"Saving eventscanner files for test to {log_path}")
+    logging.debug(f"Saving eventscanner files for test to {log_path}")
     os.makedirs(log_path, exist_ok=True)
     files = glob.glob(eventscanner_path + '/*')
     # Copy all lines that came after the last line we saw before the test began.

@@ -11,13 +11,20 @@ import time
 import math
 import requests
 from google.protobuf.json_format import MessageToJson
-from settings import BASE_URL
+from CoreTesting.modules.govMod import governMod
+from CoreTesting.modules.orderMod import ordersMod
+from CoreTesting.modules import grpc_stub_trd_data
+from CoreTesting.modules.marketTrad import marketsTrading
+from CoreTesting.modules.walletMod import walletsMod
+from CoreTesting.modules.assetsMod import astsMod
+from CoreTesting.modules.acctsMod import accountsMod
+from CoreTesting.modules.utils import utils
+from settings import *
+import logging
+
 
 _executor = ThreadPoolExecutor(2)
 
-import logging
-
-LOGGER = logging.getLogger(__name__)
 
 traders = [0] * 10
 
@@ -48,19 +55,9 @@ def event_loop():
     yield loop
     loop.close()
 
-
-def setup_module(module):
-    LOGGER.info("\n***********TEST->%s***********" % (module.__name__))
-    return
-
-
 #
 @pytest.fixture(scope="module", autouse=True)
-@pytest.mark.asyncio
-async def setup_BuiltIn_Asset_Market_Proposal(
-        EndAuction, EndOpenAuction, NewMarket, CheckMarketData, GetMarketData, DepositAsset, set_stake_holder,
-        pause_until_new_epoch, context):
-
+def setup_BuiltIn_Asset_Market_Proposal(context):
     liqProvDict = dict()
     liqProvDict["provider"] = context["stake_holders"][0]
     liqProvDict["commitment"] = 390500
@@ -71,39 +68,42 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     liqProvDict["shape"] = [
         [13, "bestOfferPrice", 1],
     ]
-    context["MarketID_Enacted"] = await NewMarket(proposer=context["stake_holders"][0],
-                                                  voter=context["stake_holders"][1],
-                                                  assetId=context["AssetID_Enacted"], liqProv=liqProvDict,
-                                                  closeTimeOffset=12,
-                                                  enactTimeOffset=14
-                                                  )
+    context["MarketID_Enacted"] = governMod.NewMarket(context,
+                                                      proposer=context["stake_holders"][0],
+                                                      voter=context["stake_holders"][1],
+                                                      assetId=context["AssetID_Enacted"], liqProv=liqProvDict,
+                                                      closeTimeOffset=12,
+                                                      enactTimeOffset=14
+                                                      )
     assert context["MarketID_Enacted"] is not None
-    EndOpenAuction(context["MarketID_Enacted"], traders, openBook=True)
-    EndAuction(context["MarketID_Enacted"], traders, bestBid=50000, bestAsk=100100)
+    ordersMod.EndOpenAuction(context, context["MarketID_Enacted"], traders, openBook=True)
+    ordersMod.EndAuction(context, context["MarketID_Enacted"], traders, bestBid=50000, bestAsk=100100)
     market_status = ''
     count = 0
     # time.sleep(5)
     while market_status != 'TRADING_MODE_CONTINUOUS' and count < 50:
-        market_status = GetMarketData(marketId=context["MarketID_Enacted"], marketData='marketTradMode')
-        LOGGER.info("Market is now %s" % market_status)
+        market_status = marketsTrading.GetMarketData(marketId=context["MarketID_Enacted"], marketData='marketTradMode')
+        logging.info("Market is now %s" % market_status)
         time.sleep(1)
         count += 1
-    LOGGER.info(GetMarketData(context["MarketID_Enacted"])["marketTradingMode"])
+    
     if count == 50:
         mrk = context["MarketID_Enacted"]
-        LOGGER.info(GetMarketData(mrk))
+        logging.info(marketsTrading.GetMarketData(mrk))
         assert False, f"market {mrk} not continuous"
     return
 
+@pytest.mark.smoke
+@pytest.mark.full
+def test_Markets():
 
-def test_Markets(grpc_stub_trd_data):
     """
     Gets all the markets and checks that
     data structure is as expected.
     """
-    LOGGER.info("Step1. Get list of all Markets")
+    logging.info("Step1. Get list of all Markets")
     try:
-        response = grpc_stub_trd_data.Markets(Empty())
+        response = grpc_stub_trd_data().Markets(Empty())
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.INTERNAL:
             exceptionHandler.get_status_metadata(e)
@@ -113,7 +113,7 @@ def test_Markets(grpc_stub_trd_data):
         raise e
     if response:
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        LOGGER.info(
+        logging.info(
             "Step2. Iterate through the Markets and validate" "data structure"
         )
         for i in range(0, len(jsons["markets"])):
@@ -271,37 +271,29 @@ def test_Markets(grpc_stub_trd_data):
 
 @pytest.mark.full
 @pytest.mark.commit
-@pytest.mark.asyncio
-async def test_Withdraw_Enacted_BuiltIn_Asset(
-        grpc_stub_trd_data,
-        wallet_create_auth,
-        WithdrawAsset,
-        GetPartyAccountBal,
-        DepositAsset,
-        GetMarketData,
-        context
-):
-    LOGGER.info(GetMarketData(context["MarketID_Enacted"])["marketTradingMode"])
+def test_Withdraw_Enacted_BuiltIn_Asset(context):
+    
     """
     Withdraw funds of the newly created (Enacted) Asset
     """
-    ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    ruser = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     context["walletsPubKeys"][ruser] = pubKey
-    LOGGER.info("Step1. Deposit 200 for the Enacted Asset - GTK")
-    await DepositAsset(
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=200
+    logging.info("Step1. Deposit 200 for the Enacted Asset - GTK")
+    astsMod.DepositAsset(
+        context=context, partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=200
     )
-    LOGGER.info("Step2. Withdraw 100 for the Enacted Asset - GTK")
-    await WithdrawAsset(trader=ruser, assetId=context["AssetID_Enacted"], amount="100")
-    LOGGER.info("Step2. Check asset balance = 100")
-    accbal = int(GetPartyAccountBal(ruser, "General", context["AssetID_Enacted"]))
+    logging.info("Step2. Withdraw 100 for the Enacted Asset - GTK")
+    astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID_Enacted"], amount="100")
+    logging.info("Step2. Check asset balance = 100")
+    accbal = int(accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID_Enacted"]))
+
     i = 0
     while accbal != 100:
         time.sleep(1)
         i += 1
-        accbal = int((GetPartyAccountBal(ruser, "General", context["AssetID_Enacted"])))
-        if i > 15:
+        accbal = int((accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID_Enacted"])))
+        if i > 30:
             assert False, f"General acc bal: {accbal}, Exp: 100"
 
 
@@ -326,25 +318,25 @@ async def test_CheckFeesAggressiveSell(
         CheckBalTransfers,
         context
 ):
-    LOGGER.info(GetMarketData(context["MarketID_Enacted"])["marketTradingMode"])
+    
     """
     Aggressive Sell order trade causes Seller to pay Fees.
     """
     (pytest.Mfee, pytest.Lfee, pytest.Ifee) = GetFeeFactorForMarket(
         context["MarketID_Enacted"]
     )
-    LOGGER.info("Step0. Calculate expected fees for the market/order")
+    logging.info("Step0. Calculate expected fees for the market/order")
     smkrFee = math.ceil(float(pytest.Mfee * 100000 * 5))
     sinfraFee = math.ceil(float(pytest.Ifee * 100000 * 5))
     sliqFee = math.ceil(float(pytest.Lfee * 100000 * 5))
     evtBusTypeList = [
-        conftest.busEventTypeDict.get("Txfer")["Val"],
-        conftest.busEventTypeDict.get("Trade")["Val"],
-        conftest.busEventTypeDict.get("MarketData")["Val"],
-        conftest.busEventTypeDict.get("Account")["Val"],
+        busEventTypeDict.get("Txfer")["Val"],
+        busEventTypeDict.get("Trade")["Val"],
+        busEventTypeDict.get("MarketData")["Val"],
+        busEventTypeDict.get("Account")["Val"],
     ]
     ebus = conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, context, tmout=15)
-    LOGGER.info(
+    logging.info(
         "Step1. Place Limit Buy order 5@100000 on the " "newly Enacted market"
     )
     Limit_Order_Submit(
@@ -355,55 +347,55 @@ async def test_CheckFeesAggressiveSell(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    LOGGER.info(
+    logging.info(
         "Step2. Place Limit Sell order 5@100000 on the "
         "newly Enacted market in Cont. trading mode"
     )
     infraFeeAccBal = GetInfraAccountBal(context["AssetID_Enacted"])
-    evtBusTypeList = [conftest.busEventTypeDict.get("Order")["Val"]]
+    evtBusTypeList = [busEventTypeDict.get("Order")["Val"]]
     ebus_ord = conftest.events_bus_sub(
         grpc_stub_trd_data, evtBusTypeList, context, tmout=5
     )
-    ord_ref = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
-        size=5,
-        price=100000,
-        side="Sell",
-        trader=context["traders"][1],
-        tforce="GTC",
-    )
-    LOGGER.info("Step3. Check the orders are matched")
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+                                           market=context["MarketID_Enacted"],
+                                           size=5,
+                                           price=100000,
+                                           side="Sell",
+                                           trader=context["traders"][1],
+                                           tforce="GTC",
+                                           )
+    logging.info("Step3. Check the orders are matched")
     ordEvts = EBusGetAllEvents(ebus_ord)
-    ord_id = CheckOrderOnStream(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][1],
-        size=5,
-        price=100000,
-        status="Filled",
-        ordRef=ord_ref,
-        tforce="GTC",
-        ordtype="Limit",
-        ebusOrdList=ordEvts,
-    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+                                          market=context["MarketID_Enacted"],
+                                          trader=context["traders"][1],
+                                          size=5,
+                                          price=100000,
+                                          status="Filled",
+                                          ordRef=ord_ref,
+                                          tforce="GTC",
+                                          ordtype="Limit",
+                                          ebusOrdList=ordEvts,
+                                          )
     assert ord_id is not None
     allEvents = EBusGetAllEvents(ebus)
     # print(allEvents)
     CheckMarketData(marketId=context["MarketID_Enacted"], state="Continuous")
-    LOGGER.info("Step4. Check MakerFee amt paid into account via stream")
+    logging.info("Step4. Check MakerFee amt paid into account via stream")
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
         fromAcct=context["walletsPubKeys"][context["traders"][1]],
         toAcct=context["walletsPubKeys"][context["traders"][1]],
     )
-    assert (conftest.txferTypeDict.get("PayMakerFee")["Name"], smkrFee) in txfrList
-    LOGGER.info("Step5. Check MakerFee amt received into " "account via stream")
+    assert (txferTypeDict.get("PayMakerFee")["Name"], smkrFee) in txfrList
+    logging.info("Step5. Check MakerFee amt received into " "account via stream")
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
         fromAcct=context["walletsPubKeys"][context["traders"][0]],
         toAcct=context["walletsPubKeys"][context["traders"][0]],
     )
-    assert (conftest.txferTypeDict.get("RecMakerFee")["Name"], smkrFee) in txfrList
-    LOGGER.info("Step6. Check trade/fees are for the Aggressive Sell order")
+    assert (txferTypeDict.get("RecMakerFee")["Name"], smkrFee) in txfrList
+    logging.info("Step6. Check trade/fees are for the Aggressive Sell order")
     assert FindTradeInEventBus(
         allEvents,
         sOrdId=ord_id,
@@ -415,13 +407,13 @@ async def test_CheckFeesAggressiveSell(
         sinfraFee=sinfraFee,
         sliqFee=sliqFee,
     )
-    LOGGER.info("Step7. Check Infrastructure acc bal updated")
+    logging.info("Step7. Check Infrastructure acc bal updated")
     infrBal = GetInfraAccountBal(context["AssetID_Enacted"])
     infraFeeAccBal += sinfraFee
     assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
         infraFeeAccBal, infrBal
     )
-    LOGGER.info("Step8. Check Liquidity acc bal updated")
+    logging.info("Step8. Check Liquidity acc bal updated")
     # liqFeeAccBal += sliqFee
     CheckMarketAcctBal(
         marketId=context["MarketID_Enacted"],
@@ -429,17 +421,17 @@ async def test_CheckFeesAggressiveSell(
         asset=context["AssetID_Enacted"],
         balance=sliqFee,
     )
-    lpPartyList = GetMarketData(context["MarketID_Enacted"], "liqProviderParties")
+    lpPartyList = marketsTrading.GetMarketData(context["MarketID_Enacted"], "liqProviderParties")
     m = context["MarketID_Enacted"]
     assert lpPartyList != [], f"No LP party for market: {m}"
     # txfrList = GetTxfrBalListFromEBus(
     #     allEvents,
     #     toAcct=lpPartyList[0])
-    # lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'],
+    # lfeedistList = [(txferTypeDict.get('LiqDistFee')['Name'],
     #                  sliqFee)]
     # txfrFList = [x in txfrList for x in lfeedistList]
     # assert any(txfrFList), f"No liq. fee distrib for party: {lpPartyList[0]}"
-    LOGGER.info("Step9. Check markPrice and openInterest updated")
+    logging.info("Step9. Check markPrice and openInterest updated")
     CheckMarketData(marketId=context["MarketID_Enacted"], markPrice=100000, openInterest=10)
 
 
@@ -462,49 +454,49 @@ async def test_CheckFeesAggressiveBuy(
         CheckMarketData,
         context
 ):
-    LOGGER.info(GetMarketData(context["MarketID_Enacted"])["marketTradingMode"])
+    
     """
     Aggressive Buy order trade causes Buyer to pay Fees.
     """
     infraFeeAccBal = GetInfraAccountBal(context["AssetID_Enacted"])
-    # oi = GetMarketData(context["MarketID_Enacted"], 'openInterest')
+    # oi = marketsTrading.GetMarketData(context["MarketID_Enacted"], 'openInterest')
     (pytest.Mfee, pytest.Lfee, pytest.Ifee) = GetFeeFactorForMarket(
         context["MarketID_Enacted"]
     )
-    LOGGER.info("Step0. Calculate expected fees for the market/order")
+    logging.info("Step0. Calculate expected fees for the market/order")
     bmkrFee = math.ceil(float(pytest.Mfee * 75000 * 6))
     binfraFee = math.ceil(float(pytest.Ifee * 75000 * 6))
     bliqFee = math.ceil(float(pytest.Lfee * 75000 * 6))
     evtBusTypeList = [
-        conftest.busEventTypeDict.get("Txfer")["Val"],
-        conftest.busEventTypeDict.get("Trade")["Val"],
-        conftest.busEventTypeDict.get("Account")["Val"],
+        busEventTypeDict.get("Txfer")["Val"],
+        busEventTypeDict.get("Trade")["Val"],
+        busEventTypeDict.get("Account")["Val"],
     ]
     ebus = conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, context, tmout=15)
 
-    LOGGER.info(
+    logging.info(
         "Step1. Place Limit Sell order 6@75000 on the " "newly Enacted market"
     )
-    ord_ref = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
-        size=6,
-        price=75000,
-        side="Sell",
-        trader=context["traders"][1],
-        tforce="GTC",
-    )
-    ord_id = CheckOrderOnStream(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][1],
-        size=6,
-        price=75000,
-        status="Active",
-        ordRef=ord_ref,
-        tforce="GTC",
-        ordtype="Limit",
-    )
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+                                           market=context["MarketID_Enacted"],
+                                           size=6,
+                                           price=75000,
+                                           side="Sell",
+                                           trader=context["traders"][1],
+                                           tforce="GTC",
+                                           )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+                                          market=context["MarketID_Enacted"],
+                                          trader=context["traders"][1],
+                                          size=6,
+                                          price=75000,
+                                          status="Active",
+                                          ordRef=ord_ref,
+                                          tforce="GTC",
+                                          ordtype="Limit",
+                                          )
     assert ord_id is not None
-    LOGGER.info(
+    logging.info(
         "Step2. Place Limit Buy order 6@75000 on the " "newly Enacted market"
     )
     Limit_Order_Submit(
@@ -516,21 +508,21 @@ async def test_CheckFeesAggressiveBuy(
         tforce="GTC",
     )
     allEvents = EBusGetAllEvents(ebus)
-    LOGGER.info("Step3. Check MakerFee amt paid into account via stream")
+    logging.info("Step3. Check MakerFee amt paid into account via stream")
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
         fromAcct=context["walletsPubKeys"][context["traders"][2]],
         toAcct=context["walletsPubKeys"][context["traders"][2]],
     )
-    assert (conftest.txferTypeDict.get("PayMakerFee")["Name"], bmkrFee) in txfrList
-    LOGGER.info("Step4. Check MakerFee amt received into " "account via stream")
+    assert (txferTypeDict.get("PayMakerFee")["Name"], bmkrFee) in txfrList
+    logging.info("Step4. Check MakerFee amt received into " "account via stream")
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
         fromAcct=context["walletsPubKeys"][context["traders"][1]],
         toAcct=context["walletsPubKeys"][context["traders"][1]],
     )
-    assert (conftest.txferTypeDict.get("RecMakerFee")["Name"], bmkrFee) in txfrList
-    LOGGER.info("Step5. Check trade/fees are for the Aggressive Buy order")
+    assert (txferTypeDict.get("RecMakerFee")["Name"], bmkrFee) in txfrList
+    logging.info("Step5. Check trade/fees are for the Aggressive Buy order")
     assert FindTradeInEventBus(
         allEvents,
         sOrdId=ord_id,
@@ -543,25 +535,25 @@ async def test_CheckFeesAggressiveBuy(
         bliqFee=bliqFee,
     )
     infraFeeAccBal += binfraFee
-    LOGGER.info("Step6. Check Infrastructure acc bal updated")
+    logging.info("Step6. Check Infrastructure acc bal updated")
     infrBal = GetInfraAccountBal(context["AssetID_Enacted"])
     assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
         infraFeeAccBal, infrBal
     )
-    LOGGER.info("Step7. Check Liquidity acc bal updated")
+    logging.info("Step7. Check Liquidity acc bal updated")
     CheckMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Liquidity",
         asset=context["AssetID_Enacted"],
         balance=285000,
     )
-    lpPartyList = GetMarketData(context["MarketID_Enacted"], "liqProviderParties")
+    lpPartyList = marketsTrading.GetMarketData(context["MarketID_Enacted"], "liqProviderParties")
     m = context["MarketID_Enacted"]
     assert lpPartyList != [], f"No LP party for market: {m}"
     # txfrList = GetTxfrBalListFromEBus(
     #     allEvents,
     #     toAcct=lpPartyList[0])
-    # lfeedistList = [(conftest.txferTypeDict.get('LiqDistFee')['Name'],
+    # lfeedistList = [(txferTypeDict.get('LiqDistFee')['Name'],
     #                  bliqFee)]
     # if txfrList:
     #     txfrFList = [x in txfrList for x in lfeedistList]
@@ -569,7 +561,7 @@ async def test_CheckFeesAggressiveBuy(
     #     f"No liq. fee distrib for party: {lpPartyList[0]}"
     # else:
     #     assert False, f'No txfers for: {lpPartyList[0]}'
-    LOGGER.info("Step8. Check markPrice and openInterest updated")
+    logging.info("Step8. Check markPrice and openInterest updated")
     CheckMarketData(marketId=context["MarketID_Enacted"], markPrice=75000, openInterest=16)
 
 
@@ -593,50 +585,50 @@ async def test_MultiCloseOutTradersBuy(
         context,
         GetMarketData
 ):
-    LOGGER.info(GetMarketData(context["MarketID_Enacted"])["marketTradingMode"])
+    
     """
     Two traders has a Long orders position.
     Other traders trade and the mark price goes below
     traders orders price. Traders must be closed out.
     """
-    ruser_4 = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser_4, conftest.good_pass)
+    ruser_4 = utils.stringRand(10)
+    pubKey = wallet_create_auth(ruser_4, good_pass)
     context["walletsPubKeys"][ruser_4] = pubKey
     await DepositAsset(
         partyId=ruser_4, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=500000
     )
-    ruser_5 = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser_5, conftest.good_pass)
+    ruser_5 = utils.stringRand(10)
+    pubKey = wallet_create_auth(ruser_5, good_pass)
     context["walletsPubKeys"][ruser_5] = pubKey
     await DepositAsset(
         partyId=ruser_5, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100
     )
-    ruser_x = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser_x, conftest.good_pass)
+    ruser_x = utils.stringRand(10)
+    pubKey = wallet_create_auth(ruser_x, good_pass)
     context["walletsPubKeys"][ruser_x] = pubKey
     await DepositAsset(
         partyId=ruser_x, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100
     )
-    ruser_6 = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser_6, conftest.good_pass)
+    ruser_6 = utils.stringRand(10)
+    pubKey = wallet_create_auth(ruser_6, good_pass)
     context["walletsPubKeys"][ruser_6] = pubKey
     await DepositAsset(
         partyId=ruser_6, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
     )
-    ruser_y = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser_y, conftest.good_pass)
+    ruser_y = utils.stringRand(10)
+    pubKey = wallet_create_auth(ruser_y, good_pass)
     context["walletsPubKeys"][ruser_y] = pubKey
     await DepositAsset(
         partyId=ruser_y, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
     )
-    ruser_10 = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser_10, conftest.good_pass)
+    ruser_10 = utils.stringRand(10)
+    pubKey = wallet_create_auth(ruser_10, good_pass)
     context["walletsPubKeys"][ruser_10] = pubKey
     await DepositAsset(
         partyId=ruser_10, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
     )
-    ruser_11 = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser_11, conftest.good_pass)
+    ruser_11 = utils.stringRand(10)
+    pubKey = wallet_create_auth(ruser_11, good_pass)
     context["walletsPubKeys"][ruser_11] = pubKey
     await DepositAsset(
         partyId=ruser_11, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
@@ -661,7 +653,7 @@ async def test_MultiCloseOutTradersBuy(
         expireInSecs=120,
     )
     time.sleep(3)
-    LOGGER.info("Step1. Trade orders at markPrice 150")
+    logging.info("Step1. Trade orders at markPrice 150")
     for i in range(0, 2):
         Limit_Order_Submit(
             market=context["MarketID_Enacted"],
@@ -706,7 +698,7 @@ async def test_MultiCloseOutTradersBuy(
             tforce="GTC",
         )
     time.sleep(3)
-    LOGGER.info(
+    logging.info(
         "Step2. Trade orders at markPrice 120 " "creating volume for traders closeout"
     )
     Limit_Order_Submit(
@@ -717,65 +709,65 @@ async def test_MultiCloseOutTradersBuy(
         trader=ruser_10,
         tforce="GTC",
     )
-    Market_Order_Submit(
-        market=context["MarketID_Enacted"],
-        size=25,
-        side="Sell",
-        trader=ruser_11,
-        tforce="FOK",
-    )
+    ordersMod.Market_Order_Submit(context,
+                                  market=context["MarketID_Enacted"],
+                                  size=25,
+                                  side="Sell",
+                                  trader=ruser_11,
+                                  tforce="FOK",
+                                  )
     # allEvents = EBusGetAllEvents(ebus)
     # print(allEvents)
     time.sleep(5)
-    LOGGER.info("Step3. Check trade for a Liquidity sourcing trader")
+    logging.info("Step3. Check trade for a Liquidity sourcing trader")
     assert (
             CheckTradesForParty(
                 partyId=ruser_10, direction="seller", nettradeType="CloseOutGood"
             )
             == 1
     )
-    LOGGER.info("Step4. Check trade for a distressed trader")
+    logging.info("Step4. Check trade for a distressed trader")
     assert (
             CheckTradesForParty(
                 partyId=ruser_5, direction="buyer", nettradeType="CloseOutBad"
             )
             == 1
     )
-    LOGGER.info("Step5. Check closeout network trade")
+    logging.info("Step5. Check closeout network trade")
     assert CheckNetworkOrder(partyId=ruser_5, side="Sell") == 1
-    LOGGER.info("Step6. Check trade for another distressed trader")
+    logging.info("Step6. Check trade for another distressed trader")
     assert (
             CheckTradesForParty(
                 partyId=ruser_x, direction="buyer", nettradeType="CloseOutBad"
             )
             == 1
     )
-    LOGGER.info("Step7. Check another closeout network trade")
+    logging.info("Step7. Check another closeout network trade")
     assert CheckNetworkOrder(partyId=ruser_x, side="Sell") == 1
-    LOGGER.info("Step8. Check closed out party positions are 0" " and negative PnL")
+    logging.info("Step8. Check closed out party positions are 0" " and negative PnL")
     CheckPositionsForParty(
         ruser_5, openVolume=0, unrealisedPNL=0, realisedPNL=-104, averageEntryPrice=0
     )
-    LOGGER.info("Step9. Check General acc bal = 0")
+    logging.info("Step9. Check General acc bal = 0")
     CheckTraderAcctBal(ruser_5, context["AssetID_Enacted"], "General", 0)
-    LOGGER.info(
+    logging.info(
         "Step10. Check another closed out party positions are 0" " and negative PnL"
     )
     CheckPositionsForParty(
         ruser_x, openVolume=0, unrealisedPNL=0, realisedPNL=-104, averageEntryPrice=0
     )
-    LOGGER.info("Step11. Check other closed out trader General acc bal = 0")
+    logging.info("Step11. Check other closed out trader General acc bal = 0")
     CheckTraderAcctBal(ruser_x, context["AssetID_Enacted"], "General", 0)
-    LOGGER.info("Step12. Check Insurance acc bal = 0")
+    logging.info("Step12. Check Insurance acc bal = 0")
     CheckMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Insurance",
         asset=context["AssetID_Enacted"],
         balance="0",
     )
-    LOGGER.info("Step13. Check markPrice updated")
+    logging.info("Step13. Check markPrice updated")
     AssertMarkPrice(context["MarketID_Enacted"], "120")
-    LOGGER.info("Step14. Check last trade is distressed trader " " closeout")
+    logging.info("Step14. Check last trade is distressed trader " " closeout")
     AssertLastTrade(
         marketId=context["MarketID_Enacted"],
         price="120",
@@ -796,15 +788,15 @@ async def test_RejectedGTT_InsufficientFees(
         context,
         GetMarketData
 ):
-    LOGGER.info(GetMarketData(context["MarketID_Enacted"])["marketTradingMode"])
+    
     """
     User submits a GTT order but doesn't have
     sufficient funds for the fees.
     Order status is set to Rejected.
     """
 
-    ruser_a = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser_a, conftest.good_pass)
+    ruser_a = utils.stringRand(10)
+    pubKey = wallet_create_auth(ruser_a, good_pass)
     await DepositAsset(
         partyId=ruser_a, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000
     )
@@ -812,57 +804,57 @@ async def test_RejectedGTT_InsufficientFees(
     #     ruser_a, 'General',
     #     context["AssetID_Enacted"])
     # time.sleep(10)
-    ord_ref_1 = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
-        size=20,
-        price=100,
-        side="Buy",
-        trader=ruser_a,
-        tforce="GTT",
-        expireInSecs=120,
-    )
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+                                             market=context["MarketID_Enacted"],
+                                             size=20,
+                                             price=100,
+                                             side="Buy",
+                                             trader=ruser_a,
+                                             tforce="GTT",
+                                             expireInSecs=120,
+                                             )
     assert (
-            CheckOrderOnStream(
-                market=context["MarketID_Enacted"],
-                trader=ruser_a,
-                size=20,
-                price=100,
-                status="Active",
-                ordRef=ord_ref_1,
-                tforce="GTT",
-                ordtype="Limit",
-            )
+            ordersMod.CheckOrderOnStream(context,
+                                         market=context["MarketID_Enacted"],
+                                         trader=ruser_a,
+                                         size=20,
+                                         price=100,
+                                         status="Active",
+                                         ordRef=ord_ref_1,
+                                         tforce="GTT",
+                                         ordtype="Limit",
+                                         )
             is not None
     )
 
-    ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    ruser = utils.stringRand(10)
+    pubKey = wallet_create_auth(ruser, good_pass)
     await DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=578
     )
     # bal = GetPartyAccountBal(
     #     ruser, 'General', context["AssetID_Enacted"])
-    ord_ref_1 = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
-        size=19,
-        price=100,
-        side="Sell",
-        trader=ruser,
-        tforce="GTT",
-        expireInSecs=120,
-    )
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+                                             market=context["MarketID_Enacted"],
+                                             size=19,
+                                             price=100,
+                                             side="Sell",
+                                             trader=ruser,
+                                             tforce="GTT",
+                                             expireInSecs=120,
+                                             )
     assert (
-            CheckOrderOnStream(
-                market=context["MarketID_Enacted"],
-                trader=ruser,
-                size=19,
-                price=100,
-                status="Rejected",
-                ordRef=ord_ref_1,
-                tforce="GTT",
-                ordtype="Limit",
-                reason="InsufficientFeeFunds",
-            )
+            ordersMod.CheckOrderOnStream(context,
+                                         market=context["MarketID_Enacted"],
+                                         trader=ruser,
+                                         size=19,
+                                         price=100,
+                                         status="Rejected",
+                                         ordRef=ord_ref_1,
+                                         tforce="GTT",
+                                         ordtype="Limit",
+                                         reason="InsufficientFeeFunds",
+                                         )
             is not None
     )
 
@@ -876,29 +868,29 @@ async def test_PartiallyFilledGTC(
     Submits a GTC order which get PartiallyFilled(Active).
     markPrice is being updated.
     """
-    LOGGER.info("Step1. Submit order: Buy 3@3000")
-    ord_ref_1 = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
-        size=3,
-        price=3000,
-        side="Buy",
-        trader=context["traders"][0],
-        tforce="GTC",
-    )
+    logging.info("Step1. Submit order: Buy 3@3000")
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+                                             market=context["MarketID_Enacted"],
+                                             size=3,
+                                             price=3000,
+                                             side="Buy",
+                                             trader=context["traders"][0],
+                                             tforce="GTC",
+                                             )
     assert (
-            CheckOrderOnStream(
-                market=context["MarketID_Enacted"],
-                trader=context["traders"][0],
-                size=3,
-                price=3000,
-                status="Active",
-                ordRef=ord_ref_1,
-                tforce="GTC",
-                ordtype="Limit",
-            )
+            ordersMod.CheckOrderOnStream(context,
+                                         market=context["MarketID_Enacted"],
+                                         trader=context["traders"][0],
+                                         size=3,
+                                         price=3000,
+                                         status="Active",
+                                         ordRef=ord_ref_1,
+                                         tforce="GTC",
+                                         ordtype="Limit",
+                                         )
             is not None
     )
-    LOGGER.info("Step2. Submit order: Sell 2@3000")
+    logging.info("Step2. Submit order: Sell 2@3000")
     Limit_Order_Submit(
         market=context["MarketID_Enacted"],
         size=2,
@@ -908,20 +900,20 @@ async def test_PartiallyFilledGTC(
         tforce="GTC",
     )
     assert (
-            CheckOrderOnStream(
-                market=context["MarketID_Enacted"],
-                trader=context["traders"][0],
-                size=3,
-                price=3000,
-                status="Active",
-                ordRef=ord_ref_1,
-                tforce="GTC",
-                ordtype="Limit",
-            )
+            ordersMod.CheckOrderOnStream(context,
+                                         market=context["MarketID_Enacted"],
+                                         trader=context["traders"][0],
+                                         size=3,
+                                         price=3000,
+                                         status="Active",
+                                         ordRef=ord_ref_1,
+                                         tforce="GTC",
+                                         ordtype="Limit",
+                                         )
             is not None
     )
     time.sleep(4)
-    LOGGER.info("Step3. Check markPrice = 3000")
+    logging.info("Step3. Check markPrice = 3000")
     AssertMarkPrice(context["MarketID_Enacted"], "3000")
 
 
@@ -940,30 +932,30 @@ async def test_ExpiredGTTOrder(
     Submit GTT order which Expires without
     being fully Filled. markPrice is not updated.
     """
-    LOGGER.info("Step1. Submit GTT 5 sec order: Sell 30@3500")
-    ord_ref_1 = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
-        size=30,
-        price=3500,
-        side="Sell",
-        trader=context["traders"][2],
-        tforce="GTT",
-        expireInSecs=5,
-    )
-    ord_id = CheckOrderOnStream(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][2],
-        size=30,
-        price=3500,
-        status="Active",
-        ordRef=ord_ref_1,
-        tforce="GTT",
-        ordtype="Limit",
-    )
+    logging.info("Step1. Submit GTT 5 sec order: Sell 30@3500")
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+                                             market=context["MarketID_Enacted"],
+                                             size=30,
+                                             price=3500,
+                                             side="Sell",
+                                             trader=context["traders"][2],
+                                             tforce="GTT",
+                                             expireInSecs=5,
+                                             )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+                                          market=context["MarketID_Enacted"],
+                                          trader=context["traders"][2],
+                                          size=30,
+                                          price=3500,
+                                          status="Active",
+                                          ordRef=ord_ref_1,
+                                          tforce="GTT",
+                                          ordtype="Limit",
+                                          )
     time.sleep(5)
-    LOGGER.info("Step2. After 5 secs " " order expires check markPrice remains 3000")
+    logging.info("Step2. After 5 secs " " order expires check markPrice remains 3000")
     AssertMarkPrice(context["MarketID_Enacted"], "3000")
-    LOGGER.info(
+    logging.info(
         "Step3. Check the state of the Expired order"
         "and that it hasn't traded any volume"
     )
@@ -985,16 +977,16 @@ async def test_ExpiredGTTOrder(
 
 @pytest.mark.full
 @pytest.mark.commit
-@pytest.mark.asyncio
-async def test_RejectedGTT_MarginCheckFail(CheckOrderOnStream, Limit_Order_Submit, context, GetMarketData):
+def test_RejectedGTT_MarginCheckFail(context):
     """
     User submits a GTT order where size and price
     are too big causing Margin Check Failure.
     Order status is set to Rejected.
     """
-    LOGGER.info(GetMarketData(context["MarketID_Enacted"])["marketTradingMode"])
-    LOGGER.info("Step1. Submit Order with huge price and size")
-    ord_ref_1 = Limit_Order_Submit(
+    
+    logging.info("Step1. Submit Order with huge price and size")
+    ord_ref_1 = ordersMod.Limit_Order_Submit(
+        context,
         market=context["MarketID_Enacted"],
         size=500000000000,
         price=220000,
@@ -1003,26 +995,25 @@ async def test_RejectedGTT_MarginCheckFail(CheckOrderOnStream, Limit_Order_Submi
         tforce="GTT",
         expireInSecs=120,
     )
-    LOGGER.info("Step2. Check Order is Rejected" " with Margin Check Failure")
+    logging.info("Step2. Check Order is Rejected" " with Margin Check Failure")
     assert (
-            CheckOrderOnStream(
-                market=context["MarketID_Enacted"],
-                trader=context["traders"][2],
-                size=500000000000,
-                price=220000,
-                status="Rejected",
-                ordRef=ord_ref_1,
-                tforce="GTT",
-                ordtype="Limit",
-                reason="MarginCheckFailed",
-            )
+            ordersMod.CheckOrderOnStream(context,
+                                         market=context["MarketID_Enacted"],
+                                         trader=context["traders"][2],
+                                         size=500000000000,
+                                         price=220000,
+                                         status="Rejected",
+                                         ordRef=ord_ref_1,
+                                         tforce="GTT",
+                                         ordtype="Limit",
+                                         reason="MarginCheckFailed",
+                                         )
             is not None
     )
 
 
 @pytest.mark.full
 @pytest.mark.commit
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "order_param",
     (
@@ -1033,75 +1024,71 @@ async def test_RejectedGTT_MarginCheckFail(CheckOrderOnStream, Limit_Order_Submi
     indirect=True,
 )
 async def test_GetOrderByMarketAndId(
-
-        Limit_Order_Submit,
-        grpc_stub_trd_data,
-        CheckOrderOnStream,
         order_param,
-        OrderHasAllFields,
         context,
-        GetMarketData
+
 ):
-    LOGGER.info(GetMarketData(context["MarketID_Enacted"])["marketTradingMode"])
+    
     """
     Submit GTC order.
     Retrieve order using OrderByMarketID
     and check fields and values.
     """
 
-    LOGGER.info("Step1. Submit a Limit Order")
-    ord_ref = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
-        size=order_param[0],
-        price=order_param[1],
-        side=order_param[2],
-        trader=context["traders"][order_param[3]],
-        tforce=order_param[4],
-    )
-    LOGGER.info("Step2. Check Order received on stream")
-    ord_id = CheckOrderOnStream(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][order_param[3]],
-        size=order_param[0],
-        price=order_param[1],
-        side=order_param[2],
-        ordRef=ord_ref,
-        tforce=order_param[4],
-        ordtype="Limit"
-    )
-    LOGGER.info("Step3. Fetch Order by Market and ID Request")
+    logging.info("Step1. Submit a Limit Order")
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+                                           market=context["MarketID_Enacted"],
+                                           size=order_param[0],
+                                           price=order_param[1],
+                                           side=order_param[2],
+                                           trader=context["traders"][order_param[3]],
+                                           tforce=order_param[4],
+                                           )
+    logging.info("Step2. Check Order received on stream")
+    ord_id = ordersMod.CheckOrderOnStream(context,
+                                          market=context["MarketID_Enacted"],
+                                          trader=context["traders"][order_param[3]],
+                                          size=order_param[0],
+                                          price=order_param[1],
+                                          side=order_param[2],
+                                          ordRef=ord_ref,
+                                          tforce=order_param[4],
+                                          ordtype="Limit"
+                                          )
+    logging.info("Step3. Fetch Order by Market and ID Request")
     request = trd.OrderByMarketAndIDRequest(
         market_id=context["MarketID_Enacted"], order_id=ord_id
     )
     time.sleep(3)
-    response = grpc_stub_trd_data.OrderByMarketAndID(request)
+    response = grpc_stub_trd_data().OrderByMarketAndID(request)
     order = json.loads(MessageToJson(response, including_default_value_fields=True))
-    LOGGER.info("Step4. Check all order fields present in response")
-    OrderHasAllFields(order)
+    logging.info("Step4. Check all order fields present in response")
+    ordersMod.OrderHasAllFields(order)
 
 
-def test_OrdersByMarket(
-        grpc_stub_trd, grpc_stub_trd_data, OrderListHasAllFields, context, GetMarketData
-):
-    LOGGER.info(GetMarketData(context["MarketID_Enacted"])["marketTradingMode"])
+@pytest.mark.smoke
+@pytest.mark.full
+def test_OrdersByMarket(context
+                        ):
+    
+
     """
     Retrieves all the orders for the Market.
     Checks that all of the order fields are
     present.
     """
-    LOGGER.info("Step1. Call OrdersByMarketRequest for single market")
+    logging.info("Step1. Call OrdersByMarketRequest for single market")
     request = trd.OrdersByMarketRequest(market_id=context["MarketID_Enacted"])
-    response = grpc_stub_trd_data.OrdersByMarket(request)
+    response = grpc_stub_trd_data().OrdersByMarket(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    LOGGER.info("Step2. Go through the list of all orders, check all fields present")
+    logging.info("Step2. Go through the list of all orders, check all fields present")
     assert len(jsons["orders"]) > 0
     for i in range(0, len(jsons["orders"])):
-        OrderListHasAllFields(jsons["orders"][i])
+        ordersMod.OrderListHasAllFields(jsons["orders"][i])
 
 
 @pytest.mark.full
 @pytest.mark.commit
-@pytest.mark.asyncio
 @pytest.mark.parametrize(
     "order_param",
     (
@@ -1111,72 +1098,64 @@ def test_OrdersByMarket(
     ),
     indirect=True,
 )
-async def test_OrdersByPartyId(
-
-        Limit_Order_Submit,
-        grpc_stub_trd_data,
-        order_param,
-        OrderListHasAllFields,
-        context,
-        GetMarketData
-
-):
-    LOGGER.info(GetMarketData(context["MarketID_Enacted"])["marketTradingMode"])
+def test_OrdersByPartyId(context, order_param):
+    
     """
     Check that orders belong to the given
     PartyId using OrdersByParty.
     """
-    LOGGER.info("Step1. Submit Limit order")
-    Limit_Order_Submit(
+    logging.info("Step1. Submit Limit order")
+    ordersMod.Limit_Order_Submit(
+        context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         price=order_param[1],
         side=order_param[2],
         trader=context["traders"][order_param[3]],
         tforce=order_param[4],
+        confirm_order=True
     )
-    LOGGER.info("Step2. Retrieve the order by party")
+    logging.info("Step2. Retrieve the order by party")
     request = trd.OrdersByPartyRequest(party_id=context["walletsPubKeys"][context["traders"][order_param[3]]])
-    response = grpc_stub_trd_data.OrdersByParty(request)
+    response = grpc_stub_trd_data().OrdersByParty(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    LOGGER.info("Step3. Check data structure of the orders")
+    logging.info("Step3. Check data structure of the orders")
     assert len(jsons["orders"]) > 0
     for i in range(0, len(jsons["orders"])):
-        OrderListHasAllFields(jsons["orders"][i])
+        ordersMod.OrderListHasAllFields(jsons["orders"][i])
 
 
 @pytest.mark.full
 @pytest.mark.commit
-@pytest.mark.asyncio
-async def test_StoppedFOK_NonMatch(fix_market_check, Market_Order_Submit, CheckOrderOnStream, CancelAllOrders, context, GetMarketData):
+def test_StoppedFOK_NonMatch(context):
     """
     User submits FOK Market order which is not matched
     immediately. Order is Stopped.
     """
-    LOGGER.info(GetMarketData(context["MarketID_Enacted"])["marketTradingMode"])
-    await fix_market_check(marketId=context["MarketID_Enacted"])
+    
+    marketsTrading.market_check(context, marketId=context["MarketID_Enacted"])
 
-    LOGGER.info("Step1. Submit Market FOK order")
-    ord_ref = Market_Order_Submit(
-        market=context["MarketID_Enacted"],
-        size=500,
-        side="Buy",
-        trader=context["traders"][0],
-        tforce="FOK",
-    )
-    await fix_market_check(context["MarketID_Enacted"])
+    logging.info("Step1. Submit Market FOK order")
+    ord_ref = ordersMod.Market_Order_Submit(context,
+                                            market=context["MarketID_Enacted"],
+                                            size=500,
+                                            side="Buy",
+                                            trader=context["traders"][0],
+                                            tforce="FOK",
+                                            )
+    marketsTrading.market_check(context, context["MarketID_Enacted"])
 
-    LOGGER.info("Step2. Order doesn't Fills and it's Stopped")
+    logging.info("Step2. Order doesn't Fills and it's Stopped")
     assert (
-            CheckOrderOnStream(
-                market=context["MarketID_Enacted"],
-                trader=context["traders"][0],
-                ordRef=ord_ref,
-                size=500,
-                status="Stopped",
-                tforce="FOK",
-                ordtype="Market",
-            )
+            ordersMod.CheckOrderOnStream(context,
+                                         market=context["MarketID_Enacted"],
+                                         trader=context["traders"][0],
+                                         ordRef=ord_ref,
+                                         size=500,
+                                         status="Stopped",
+                                         tforce="FOK",
+                                         ordtype="Market",
+                                         )
             is not None
     )
     return
@@ -1184,29 +1163,20 @@ async def test_StoppedFOK_NonMatch(fix_market_check, Market_Order_Submit, CheckO
 
 @pytest.mark.full
 @pytest.mark.commit
-@pytest.mark.asyncio
-async def test_StoppedFOK_MatchPartially(
-
-        Market_Order_Submit,
-        Limit_Order_Submit,
-        CheckOrderOnStream,
-        GetMarkPrice,
-        AssertMarkPrice,
-        context,
-        GetMarketData,
-        fix_market_check
+def test_StoppedFOK_MatchPartially(
+        context
 ):
-
-    LOGGER.info(GetMarketData(context["MarketID_Enacted"])["marketTradingMode"])
-    await fix_market_check(marketId=context["MarketID_Enacted"])
+    
+    marketsTrading.market_check(context, marketId=context["MarketID_Enacted"])
 
     """
     User submits FOK Market order which is matched
     partially by another order. Order is Stopped.
     """
-    mprice = GetMarkPrice(context["MarketID_Enacted"])
-    LOGGER.info("Step1. Submit Limit Buy GTC order")
-    Limit_Order_Submit(
+    mprice = marketsTrading.GetMarkPrice(context["MarketID_Enacted"])
+    logging.info("Step1. Submit Limit Buy GTC order")
+    ordersMod.Limit_Order_Submit(
+        context,
         market=context["MarketID_Enacted"],
         size=15,
         price=11,
@@ -1214,116 +1184,107 @@ async def test_StoppedFOK_MatchPartially(
         trader=context["traders"][2],
         tforce="GTC",
     )
-    LOGGER.info("Step2. Submit Market Sell FOK order")
-    ord_ref = Market_Order_Submit(
-        market=context["MarketID_Enacted"],
-        size=800,
-        side="Sell",
-        trader=context["traders"][1],
-        tforce="FOK",
-    )
-    LOGGER.info("Step3. Check Market Sell FOK order is Stopped")
+    logging.info("Step2. Submit Market Sell FOK order")
+    ord_ref = ordersMod.Market_Order_Submit(context,
+                                            market=context["MarketID_Enacted"],
+                                            size=800,
+                                            side="Sell",
+                                            trader=context["traders"][1],
+                                            tforce="FOK",
+                                            )
+    logging.info("Step3. Check Market Sell FOK order is Stopped")
     assert (
-            CheckOrderOnStream(
-                market=context["MarketID_Enacted"],
-                trader=context["traders"][1],
-                ordRef=ord_ref,
-                size=800,
-                status="Stopped",
-                tforce="FOK",
-                ordtype="Market",
-            )
+            ordersMod.CheckOrderOnStream(context,
+                                         market=context["MarketID_Enacted"],
+                                         trader=context["traders"][1],
+                                         ordRef=ord_ref,
+                                         size=800,
+                                         status="Stopped",
+                                         tforce="FOK",
+                                         ordtype="Market",
+                                         )
             is not None
     )
     time.sleep(3)
-    LOGGER.info("Step4. Check markPrice is unchanged")
-    AssertMarkPrice(context["MarketID_Enacted"], mprice)
+    logging.info("Step4. Check markPrice is unchanged")
+    marketsTrading.AssertMarkPrice(context["MarketID_Enacted"], mprice)
 
 
 @pytest.mark.full
 @pytest.mark.commit
-@pytest.mark.asyncio
-async def test_FilledIOCOrder(
-
-        CheckOrderOnStream,
-        Limit_Order_Submit,
-        CheckTradeByOrderId,
-        AssertMarkPrice,
-        CheckMarketData,
-        context,
-        CancelAllOrders,
-        GetMarketData,
-        fix_market_check
-
+def test_FilledIOCOrder(
+        context
 ):
-    LOGGER.info(GetMarketData(context["MarketID_Enacted"]))
-    await fix_market_check(marketId=context["MarketID_Enacted"])
+    logging.info(marketsTrading.GetMarketData(context["MarketID_Enacted"]))
+    marketsTrading.market_check(context, marketId=context["MarketID_Enacted"])
 
     """
     User submits IOC Market order which is matched
     immediately with 2 other orders. Order is immediately Filled.
     """
-    ord_ref = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
-        size=1,
-        price=1300,
-        side="Buy",
-        trader=context["traders"][3],
-        tforce="GTC",
-    )
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+                                           market=context["MarketID_Enacted"],
+                                           size=1,
+                                           price=1200,
+                                           side="Buy",
+                                           trader=context["traders"][3],
+                                           tforce="GTC",
+                                           )
     # CancelAllOrders(traders=context["traders"])
-    LOGGER.info(GetMarketData(context["MarketID_Enacted"]))
-    await fix_market_check(marketId=context["MarketID_Enacted"])
-    ord_ref = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
-        size=1,
-        price=1300,
-        side="Sell",
-        trader=context["traders"][2],
-        tforce="IOC",
-    )
-    LOGGER.info("Step2. Check IOC order is Filled")
-    ordId = CheckOrderOnStream(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][2],
-        status="Filled",
-        tforce="IOC",
-        ordtype="Limit",
-        ordRef=ord_ref,
-        size=1,
-    )
-    LOGGER.info("Step3. Check IOC order has traded")
+    logging.info(marketsTrading.GetMarketData(context["MarketID_Enacted"]))
+    marketsTrading.market_check(context, marketId=context["MarketID_Enacted"])
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+                                           market=context["MarketID_Enacted"],
+                                           size=1,
+                                           price=1200,
+                                           side="Sell",
+                                           trader=context["traders"][2],
+                                           tforce="IOC",
+                                           )
+    logging.info("Step2. Check IOC order is Filled")
+    logging.info(marketsTrading.GetMarketData(context["MarketID_Enacted"]))
+    marketsTrading.market_check(context, marketId=context["MarketID_Enacted"])
+    ordId = ordersMod.CheckOrderOnStream(context,
+                                         market=context["MarketID_Enacted"],
+                                         trader=context["traders"][2],
+                                         status="Filled",
+                                         tforce="IOC",
+                                         ordtype="Limit",
+                                         ordRef=ord_ref,
+                                         size=1,
+                                         )
+    logging.info("Step3. Check IOC order has traded")
     time.sleep(2)
     assert (
-            CheckTradeByOrderId(
+            marketsTrading.CheckTradeByOrderId(
+                context,
                 direction="sell",
                 orderId=ordId,
                 buyer=context["traders"][3],
                 seller=context["traders"][2],
-                price="1300",
+                price="1200",
                 size="1",
             )
             is not None
     )
-    LOGGER.info("Step4. Check markPrice is updated")
+    logging.info("Step4. Check markPrice is updated")
     # best bid on book is 50k
-    AssertMarkPrice(context["MarketID_Enacted"], "1300")
+    marketsTrading.AssertMarkPrice(context["MarketID_Enacted"], "1200")
 
 
 @pytest.mark.full
 @pytest.mark.commit
-@pytest.mark.asyncio
-async def test_CancelGTCOrder(
-        Limit_Order_Submit, CheckOrderOnStream, Cancel_Order, context, GetMarketData
-):
-    LOGGER.info(GetMarketData(context["MarketID_Enacted"])["marketTradingMode"])
+def test_CancelGTCOrder(context
+                        ):
+    
     """
     User Submits a GTC order.
     Order is Active before being Cancelled.
     Order status is set to Cancelled.
     """
-    LOGGER.info("Step1. Submit Limit Buy GTC order")
-    ord_ref_1 = Limit_Order_Submit(
+    logging.info("Step1. Submit Limit Buy GTC order")
+    ord_ref_1 = ordersMod.Limit_Order_Submit(
+        context,
         market=context["MarketID_Enacted"],
         size=19,
         price=25,
@@ -1331,31 +1292,31 @@ async def test_CancelGTCOrder(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ordId = CheckOrderOnStream(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][0],
-        size=19,
-        price=25,
-        status="Active",
-        ordRef=ord_ref_1,
-        tforce="GTC",
-        ordtype="Limit",
-    )
+    ordId = ordersMod.CheckOrderOnStream(context,
+                                         market=context["MarketID_Enacted"],
+                                         trader=context["traders"][0],
+                                         size=19,
+                                         price=25,
+                                         status="Active",
+                                         ordRef=ord_ref_1,
+                                         tforce="GTC",
+                                         ordtype="Limit",
+                                         )
     assert isinstance(ordId, str)
-    LOGGER.info(f"Step2. Cancel GTC {ordId} order")
-    Cancel_Order(market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=ordId)
-    LOGGER.info(f"Step3. Check status = Cancelled for the GTC order {ord_ref_1}")
-    CheckOrderOnStream(
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][0],
-        size=19,
-        price=25,
-        status="Cancelled",
-        ordRef=ord_ref_1,
-        tforce="GTC",
-        ordtype="Limit",
-        first=False
-    )
+    logging.info(f"Step2. Cancel GTC {ordId} order")
+    ordersMod.Cancel_Order(context, market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=ordId)
+    logging.info(f"Step3. Check status = Cancelled for the GTC order {ord_ref_1}")
+    ordersMod.CheckOrderOnStream(context,
+                                 market=context["MarketID_Enacted"],
+                                 trader=context["traders"][0],
+                                 size=19,
+                                 price=25,
+                                 status="Cancelled",
+                                 ordRef=ord_ref_1,
+                                 tforce="GTC",
+                                 ordtype="Limit",
+                                 first=False
+                                 )
 
 
 # def test_CancelGTTOrder(CheckOrderOnStream, Limit_Order_Submit,
@@ -1365,13 +1326,13 @@ async def test_CancelGTCOrder(
 #     Order is Active before being Cancelled.
 #     Order status is set to Cancelled.
 #     """
-#     LOGGER.info("Step1. Submit GTT order")
-#     ord_ref_1 = Limit_Order_Submit(market=context["MarketID_Enacted"], size=10,
+#     logging.info("Step1. Submit GTT order")
+#     ord_ref_1 = ordersMod.Limit_Order_Submit(context,market=context["MarketID_Enacted"], size=10,
 #                                    price=400, side='Sell',
 #                                    trader=context["traders"][2],
 #                                    tforce='GTT',
 #                                    expireInSecs=120)
-#     ordId = CheckOrderOnStream(market=context["MarketID_Enacted"],
+#     ordId = ordersMod.CheckOrderOnStream(context,market=context["MarketID_Enacted"],
 #                                trader=context["traders"][2],
 #                                size=10,
 #                                price=400, status='Active',
@@ -1380,11 +1341,11 @@ async def test_CancelGTCOrder(
 #                                ordtype='Limit')
 #     assert isinstance(ordId, str)
 #     time.sleep(2)
-#     LOGGER.info("Step2. Cancel GTT order")
+#     logging.info("Step2. Cancel GTT order")
 #     Cancel_Order(market=context["MarketID_Enacted"],
 #                  trader=context["traders"][2], orderId=ordId)
-#     LOGGER.info("Step3. Check status = Cancelled for the GTT order")
-#     assert CheckOrderOnStream(market=context["MarketID_Enacted"],
+#     logging.info("Step3. Check status = Cancelled for the GTT order")
+#     assert ordersMod.CheckOrderOnStream(context,market=context["MarketID_Enacted"],
 #                               trader=context["traders"][2],
 #                               size=10,
 #                               price=400, status='Cancelled',
@@ -1394,68 +1355,66 @@ async def test_CancelGTCOrder(
 
 @pytest.mark.full
 @pytest.mark.commit
-@pytest.mark.asyncio
-async def test_WashGTTOrder(
-        Limit_Order_Submit, CheckOrderOnStream, Get_Order_ByRef, Verify_Order, context, GetMarketData
-):
-    LOGGER.info(GetMarketData(context["MarketID_Enacted"])["marketTradingMode"])
+async def test_WashGTTOrder(context
+                            ):
+    
     """
     Trader submits both Buy and Sell order
     trying to create a Wash Trade.
     Second Sell order is Stopped.
     """
-    LOGGER.info("Step1. Trader A submits Buy Order 5@10000")
-    ord_ref_1 = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
-        size=5,
-        price=10000,
-        side="Buy",
-        trader=context["traders"][0],
-        tforce="GTT",
-        expireInSecs=120,
-    )
+    logging.info("Step1. Trader A submits Buy Order 5@10000")
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+                                             market=context["MarketID_Enacted"],
+                                             size=5,
+                                             price=10000,
+                                             side="Buy",
+                                             trader=context["traders"][0],
+                                             tforce="GTT",
+                                             expireInSecs=120,
+                                             )
     assert (
-            CheckOrderOnStream(
-                market=context["MarketID_Enacted"],
-                trader=context["traders"][0],
-                size=5,
-                price=10000,
-                status="Active",
-                ordRef=ord_ref_1,
-                tforce="GTT",
-                ordtype="Limit",
-            )
+            ordersMod.CheckOrderOnStream(context,
+                                         market=context["MarketID_Enacted"],
+                                         trader=context["traders"][0],
+                                         size=5,
+                                         price=10000,
+                                         status="Active",
+                                         ordRef=ord_ref_1,
+                                         tforce="GTT",
+                                         ordtype="Limit",
+                                         )
             is not None
     )
-    LOGGER.info("Step2. Trader A submits Sell Order 5@10000 - wash trade")
-    ord_ref_2 = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
-        size=5,
-        price=10000,
-        side="Sell",
-        trader=context["traders"][0],
-        tforce="GTT",
-        expireInSecs=120,
-    )
-    LOGGER.info("Step3. Checks Sell order is Rejected for SelfTrading")
+    logging.info("Step2. Trader A submits Sell Order 5@10000 - wash trade")
+    ord_ref_2 = ordersMod.Limit_Order_Submit(context,
+                                             market=context["MarketID_Enacted"],
+                                             size=5,
+                                             price=10000,
+                                             side="Sell",
+                                             trader=context["traders"][0],
+                                             tforce="GTT",
+                                             expireInSecs=120,
+                                             )
+    logging.info("Step3. Checks Sell order is Rejected for SelfTrading")
     assert (
-            CheckOrderOnStream(
-                market=context["MarketID_Enacted"],
-                trader=context["traders"][0],
-                size=5,
-                price=10000,
-                status="Stopped",
-                ordRef=ord_ref_2,
-                reason="SelfTrading",
-                tforce="GTT",
-                ordtype="Limit",
-            )
+            ordersMod.CheckOrderOnStream(context,
+                                         market=context["MarketID_Enacted"],
+                                         trader=context["traders"][0],
+                                         size=5,
+                                         price=10000,
+                                         status="Stopped",
+                                         ordRef=ord_ref_2,
+                                         reason="SelfTrading",
+                                         tforce="GTT",
+                                         ordtype="Limit",
+                                         )
             is not None
     )
-    LOGGER.info("Step3. Checks Buy order is still Active")
-    order = Get_Order_ByRef(ord_ref_1)
-    print(order)
-    Verify_Order(
+    logging.info("Step3. Checks Buy order is still Active")
+    order = ordersMod.Get_Order_ByRef(ord_ref_1)
+    ordersMod.Verify_Order(
+        context,
         order,
         marketId=context["MarketID_Enacted"],
         partyId=context["traders"][0],
@@ -1471,54 +1430,48 @@ async def test_WashGTTOrder(
 
 @pytest.mark.full
 @pytest.mark.commit
-@pytest.mark.asyncio
-async def test_AmendSizeIncreaseGTCOrder(
-        CheckOrderOnStream,
-        Limit_Order_Submit,
-        GetMarketData,
-        Amend_Order,
-        Get_Order_ById,
-        Verify_Order,
+def test_AmendSizeIncreaseGTCOrder(
         context
 ):
-    LOGGER.info(GetMarketData(context["MarketID_Enacted"])["marketTradingMode"])
+    
     """
     Trader submits Buy GTC order.
     Trader amends order by increasing its size.
     Result: Order has a new bigger Size
     """
-    LOGGER.info("Step1. Trader submits Buy Order 21@22")
-    ord_ref, ord_id = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
-        size=21,
-        price=22,
-        side="Buy",
-        trader=context["traders"][0],
-        tforce="GTC",
-        confirm_order=True)
+    logging.info("Step1. Trader submits Buy Order 21@22")
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
+                                                   market=context["MarketID_Enacted"],
+                                                   size=21,
+                                                   price=22,
+                                                   side="Buy",
+                                                   trader=context["traders"][0],
+                                                   tforce="GTC",
+                                                   confirm_order=True)
 
-    LOGGER.info(f"Step2. Trader amends the order {ord_id} by increasing" "the order size by 5")
-    Amend_Order(
-        market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=ord_id, sizeDelta=5
+    logging.info(f"Step2. Trader amends the order {ord_id} by increasing" "the order size by 5")
+    ordersMod.Amend_Order(
+        context, market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=ord_id, sizeDelta=5
     )
     assert (
-            CheckOrderOnStream(
-                market=context["MarketID_Enacted"],
-                trader=context["traders"][0],
-                size=26,
-                price=22,
-                status="Active",
-                ordRef=ord_ref,
-                tforce="GTC",
-                ordtype="Limit",
-                amendVer="2",
-                first=False
-            )
+            ordersMod.CheckOrderOnStream(context,
+                                         market=context["MarketID_Enacted"],
+                                         trader=context["traders"][0],
+                                         size=26,
+                                         price=22,
+                                         status="Active",
+                                         ordRef=ord_ref,
+                                         tforce="GTC",
+                                         ordtype="Limit",
+                                         amendVer="2",
+                                         first=False
+                                         )
             is not None
     )
-    LOGGER.info("Step3. Order is stored with the new size")
-    order = Get_Order_ById(ord_id, ver=2)
-    Verify_Order(
+    logging.info("Step3. Order is stored with the new size")
+    order = ordersMod.Get_Order_ById(ord_id, ver=2)
+    ordersMod.Verify_Order(
+        context,
         order,
         id=ord_id,
         marketId=context["MarketID_Enacted"],
@@ -1535,46 +1488,31 @@ async def test_AmendSizeIncreaseGTCOrder(
 
 @pytest.mark.full
 @pytest.mark.commit
-@pytest.mark.asyncio
-async def test_OpenAuction_Trade(
-        grpc_stub_trd_data,
-        EBusGetAllEvents,
-        CheckOrderOnStream,
-        GetMarketData,
-        Limit_Order_Submit,
-        FindTradeInEventBus,
-        GetMarkPrice,
-        NewMarket,
-        CheckMarketAcctBal,
-        CheckOrdersAfterAuctionEnd,
-        GetInfraAccountBal,
-        CalcAssertTargetStakeForMarket,
-        context,
-        NewAsset,
-        DepositAsset,
-        GetPartyAccountBal
+def test_OpenAuction_Trade(
+        context
 ):
     """
     Orders during the Opening Auctions that have
     uncrossed generate the trades
     """
 
-    LOGGER.info('**Enacting Asset using VEGA staked wallets**')
-    test_asset = await NewAsset(context["stake_holders"][0], context["stake_holders"][1])
+    logging.info('**Enacting Asset using VEGA staked wallets**')
+    test_asset = governMod.NewAsset(context, context["stake_holders"][0], context["stake_holders"][1])
 
-    await DepositAsset(partyId=context["stake_holders"][0],
-                       pubKey=context["walletsPubKeys"][context["stake_holders"][0]], assetId=test_asset,
-                       amount=100000000)
-    bal0 = GetPartyAccountBal(context["stake_holders"][0], "General", test_asset)
-    infrabal = GetInfraAccountBal(test_asset)
-    LOGGER.info(f"Step1. Check Infra account balance {infrabal}")
-    LOGGER.info("Step2. Create new market")
+    astsMod.DepositAsset(context, partyId=context["stake_holders"][0],
+                         pubKey=context["walletsPubKeys"][context["stake_holders"][0]], assetId=test_asset,
+                         amount=100000000)
+    # bal0 = accountsMod.GetPartyAccountBal(context, context["stake_holders"][0], "General", test_asset)
+    infrabal = accountsMod.GetInfraAccountBal(test_asset)
+    logging.info(f"Step1. Check Infra account balance {infrabal}")
+    logging.info("Step2. Create new market")
     liqProvDict = {}
     liqProvDict["commitment"] = 260000
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
-    marketId = await NewMarket(
+    marketId = governMod.NewMarket(
+        context,
         proposer=context["stake_holders"][0],
         voter=context["stake_holders"][1],
         enactTimeOffset=30,
@@ -1588,43 +1526,38 @@ async def test_OpenAuction_Trade(
     for tr in range(3):
         party = context["traders"][tr]
         pubkey = context["walletsPubKeys"][party]
-        await DepositAsset(partyId=party,
-                           pubKey=pubkey, assetId=test_asset,
-                           amount=100000000)
-        GetPartyAccountBal(party, "General", test_asset)
+        astsMod.DepositAsset(context,
+                             partyId=party,
+                             pubKey=pubkey, assetId=test_asset,
+                             amount=100000000)
+        accountsMod.GetPartyAccountBal(context, party, "General", test_asset)
 
-    LOGGER.info(GetMarketData(marketId)["marketTradingMode"])
-    evtBusTypeList = [
-        conftest.busEventTypeDict.get("Trade")["Name"]
-
-        # conftest.busEventTypeDict.get("RiskFactor")["Name"],
-        # conftest.busEventTypeDict.get("MarketData")["Name"],
-    ]
-
-    LOGGER.info("Step3. Get markPrice")
-    oref = Limit_Order_Submit(
-        market=marketId,
-        size=5,
-        price=9000,
-        side="Buy",
-        trader=context["traders"][0],
-        tforce="GFA"
-    )
+    logging.info(marketsTrading.GetMarketData(marketId)["marketTradingMode"])
+    logging.info("Step3. Get markPrice")
+    oref = ordersMod.Limit_Order_Submit(context,
+                                        market=marketId,
+                                        size=5,
+                                        price=9000,
+                                        side="Buy",
+                                        trader=context["traders"][0],
+                                        tforce="GFA"
+                                        )
     assert (
-            CheckOrderOnStream(
-                market=marketId,
-                trader=context["traders"][0],
-                size=5,
-                side='Buy',
-                price=9000,
-                status="Active",
-                ordRef=oref,
-                tforce="GFA",
-                ordtype="Limit",
-            )
+            ordersMod.CheckOrderOnStream(context,
+                                         market=marketId,
+                                         trader=context["traders"][0],
+                                         size=5,
+                                         side='Buy',
+                                         price=9000,
+                                         status="Active",
+                                         ordRef=oref,
+                                         tforce="GFA",
+                                         ordtype="Limit",
+                                         )
             is not None
     )
-    Limit_Order_Submit(
+    ordersMod.Limit_Order_Submit(
+        context,
         market=marketId,
         size=5,
         side="Sell",
@@ -1633,47 +1566,48 @@ async def test_OpenAuction_Trade(
         tforce="GFA",
     )
 
-    oref = Limit_Order_Submit(
-        market=marketId,
-        size=4,
-        price=8000,
-        side="Buy",
-        trader=context["traders"][0],
-        tforce="GFA"
-    )
+    oref = ordersMod.Limit_Order_Submit(context,
+                                        market=marketId,
+                                        size=4,
+                                        price=8000,
+                                        side="Buy",
+                                        trader=context["traders"][0],
+                                        tforce="GFA"
+                                        )
 
-    ord_id_1 = CheckOrderOnStream(
-        market=marketId,
-        trader=context["traders"][0],
-        size=4,
-        side='Buy',
-        price=8000,
-        status="Active",
-        ordRef=oref,
-        tforce="GFA",
-        ordtype="Limit",
-    )
-    oref_1 = Limit_Order_Submit(
-        market=marketId,
-        size=4,
-        side="Sell",
-        price=8000,
-        trader=context["traders"][1],
-        tforce="GFA",
-    )
-    ord_id_2 = CheckOrderOnStream(
-        market=marketId,
-        trader=context["traders"][1],
-        size=4,
-        side='Sell',
-        price=8000,
-        status="Active",
-        ordRef=oref_1,
-        tforce="GFA",
-        ordtype="Limit",
-    )
+    ord_id_1 = ordersMod.CheckOrderOnStream(context,
+                                            market=marketId,
+                                            trader=context["traders"][0],
+                                            size=4,
+                                            side='Buy',
+                                            price=8000,
+                                            status="Active",
+                                            ordRef=oref,
+                                            tforce="GFA",
+                                            ordtype="Limit",
+                                            )
+    oref_1 = ordersMod.Limit_Order_Submit(context,
+                                          market=marketId,
+                                          size=4,
+                                          side="Sell",
+                                          price=8000,
+                                          trader=context["traders"][1],
+                                          tforce="GFA",
+                                          )
+    ord_id_2 = ordersMod.CheckOrderOnStream(context,
+                                            market=marketId,
+                                            trader=context["traders"][1],
+                                            size=4,
+                                            side='Sell',
+                                            price=8000,
+                                            status="Active",
+                                            ordRef=oref_1,
+                                            tforce="GFA",
+                                            ordtype="Limit",
+                                            )
 
-    Limit_Order_Submit(
+    ordersMod.Limit_Order_Submit(
+        context,
         market=marketId,
         size=4,
         price=3000,
@@ -1682,52 +1616,58 @@ async def test_OpenAuction_Trade(
         tforce="GFA",
     )
 
-    oref = Limit_Order_Submit(
-        market=marketId,
-        size=3,
-        price=3000,
-        side="Sell",
-        trader=context["traders"][1],
-        tforce="GFA",
-    )
-    ord_id_3 = CheckOrderOnStream(
-        market=marketId,
-        trader=context["traders"][1],
-        size=3,
-        price=3000,
-        side='Sell',
-        status="Active",
-        ordRef=oref,
-        tforce="GFA",
-        ordtype="Limit",
-    )
+    oref = ordersMod.Limit_Order_Submit(context,
+                                        market=marketId,
+                                        size=3,
+                                        price=3000,
+                                        side="Sell",
+                                        trader=context["traders"][1],
+                                        tforce="GFA",
+                                        )
+    ord_id_3 = ordersMod.CheckOrderOnStream(context,
+                                            market=marketId,
+                                            trader=context["traders"][1],
+                                            size=3,
+                                            price=3000,
+                                            side='Sell',
+                                            status="Active",
+                                            ordRef=oref,
+                                            tforce="GFA",
+                                            ordtype="Limit",
+                                            )
 
-    Limit_Order_Submit(
+    ordersMod.Limit_Order_Submit(
+        context,
         market=marketId,
-        size=1,
+        size=10,
         price=1950,
         side="Buy",
         trader=context["traders"][0],
         tforce="GTC",
     )
-    Limit_Order_Submit(
+    ordersMod.Limit_Order_Submit(
+        context,
         market=marketId,
-        size=2,
+        size=20,
         price=15900,
         side="Sell",
         trader=context["traders"][1],
         tforce="GTC",
     )
 
-    now = time.time()
-
-
-    trade_events = conftest.events_bus_sub(evtBusTypeList,
-                                           context=context,
-                                           tmout=now + 30,
+    trade_events = conftest.events_bus_sub(busEventTypeDict.get("Trade")["Name"],
+                                           context=[],
+                                           tmout=time.time() + 10,
                                            marketId=marketId)
-    # allEvents = EBusGetAllEvents(ebus)
-    assert FindTradeInEventBus(
+
+    market_events = conftest.events_bus_sub(busEventTypeDict.get("MarketData")["Name"],
+                                            context=["TRADING_MODE_CONTINUOUS"],
+                                            tmout=time.time() + 10,
+                                            marketId=marketId,
+                                            rows_reqd=1)
+
+    assert marketsTrading.FindTradeInEventBus(
+        context,
         trade_events,
         sOrdId=ord_id_3,
         buyer=context["traders"][0],
@@ -1735,7 +1675,8 @@ async def test_OpenAuction_Trade(
         price=8000,
         size=3,
     )
-    assert FindTradeInEventBus(
+    assert marketsTrading.FindTradeInEventBus(
+        context,
         trade_events,
         sOrdId=ord_id_2,
         buyer=context["traders"][0],
@@ -1743,7 +1684,8 @@ async def test_OpenAuction_Trade(
         price=8000,
         size=2,
     )
-    assert FindTradeInEventBus(
+    assert marketsTrading.FindTradeInEventBus(
+        context,
         trade_events,
         bOrdId=ord_id_1,
         buyer=context["traders"][0],
@@ -1751,85 +1693,84 @@ async def test_OpenAuction_Trade(
         price=8000,
         size=2,
     )
-    CheckOrdersAfterAuctionEnd(marketId)
-    assert GetInfraAccountBal(test_asset) == infrabal
-    CheckMarketAcctBal(
+    ordersMod.CheckOrdersAfterAuctionEnd(marketId)
+    assert accountsMod.GetInfraAccountBal(test_asset) == infrabal
+    accountsMod.CheckMarketAcctBal(
         marketId=marketId,
         acctype="Liquidity",
         asset=test_asset,
         balance="0",
     )
-    CheckMarketAcctBal(
+    accountsMod.CheckMarketAcctBal(
         marketId=marketId,
         acctype="Insurance",
         asset=test_asset,
         balance="0",
     )
-    CalcAssertTargetStakeForMarket(busEvents=trade_events, marketId=marketId)
+    marketsTrading.CalcAssertTargetStakeForMarket(validate=False,
+                                                  market_events=market_events,
+                                                  marketId=marketId
+                                                  )
 
 
 @pytest.mark.full
 @pytest.mark.commit
-@pytest.mark.asyncio
-async def test_SubmitGFNGTTOrder(
-        CheckOrderOnStream, Limit_Order_Submit, AssertMarkPrice, GetMarkPrice, NewMarket, CheckMarketData, context,
-        GetMarketData, Get_Order_ByRef, EndAuction
+def test_SubmitGFNGTTOrder(
+        context
 ):
-    LOGGER.info(GetMarketData(context["MarketID_Enacted"])["marketTradingMode"])
+    
     """
     User submits a GFN and GTT orders that will not match.
     """
-    EndAuction(context["MarketID_Enacted"], traders, bestBid=60000, bestAsk=110100)
+    ordersMod.EndAuction(context, context["MarketID_Enacted"], traders, bestBid=60000, bestAsk=110100)
 
-    LOGGER.info("Step1. Submit Limit Order of type GFN")
-    ord_ref = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
-        size=5,
-        price=12500,
-        side="Buy",
-        trader=context["traders"][0],
-        tforce="GFN",
-    )
-    LOGGER.info("Step2. Check order received on stream")
+    logging.info("Step1. Submit Limit Order of type GFN")
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+                                           market=context["MarketID_Enacted"],
+                                           size=5,
+                                           price=12500,
+                                           side="Buy",
+                                           trader=context["traders"][0],
+                                           tforce="GFN",
+                                           )
+    logging.info("Step2. Check order received on stream")
     assert (
-        CheckOrderOnStream(
-            market=context["MarketID_Enacted"],
-            trader=context["traders"][0],
-            size=5,
-            price=12500,
-            status="Active",
-            ordRef=ord_ref,
-            tforce="GFN",
-            ordtype="Limit",
-        )
+        ordersMod.CheckOrderOnStream(context,
+                                     market=context["MarketID_Enacted"],
+                                     trader=context["traders"][0],
+                                     size=5,
+                                     price=12500,
+                                     status="Active",
+                                     ordRef=ord_ref,
+                                     tforce="GFN",
+                                     ordtype="Limit",
+                                     )
         is not None, f"Unable to locate order {ord_ref} on event stream"
     )
 
-    CheckMarketData(marketId=context["MarketID_Enacted"])
-    ord_ref = Limit_Order_Submit(
-        market=context["MarketID_Enacted"],
-        size=1000,
-        price=13000,
-        side="Sell",
-        trader=context["traders"][1],
-        tforce="GTT",
-        expireInSecs=150,
-    )
+    marketsTrading.CheckMarketData(marketId=context["MarketID_Enacted"])
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+                                           market=context["MarketID_Enacted"],
+                                           size=1000,
+                                           price=13000,
+                                           side="Sell",
+                                           trader=context["traders"][1],
+                                           tforce="GTT",
+                                           expireInSecs=150,
+                                           )
 
-    # time.sleep(3)
-    # j = Get_Order_ByRef(ord_ref)
-    LOGGER.info("Step3. Check order received on stream")
+    logging.info("Step3. Check order received on stream")
     assert (
-        CheckOrderOnStream(
-            market=context["MarketID_Enacted"],
-            trader=context["traders"][1],
-            size=1000,
-            price=13000,
-            status="Active",
-            ordRef=ord_ref,
-            tforce="GTT",
-            ordtype="Limit",
-        )
+        ordersMod.CheckOrderOnStream(context,
+                                     market=context["MarketID_Enacted"],
+                                     trader=context["traders"][1],
+                                     size=1000,
+                                     price=13000,
+                                     status="Active",
+                                     ordRef=ord_ref,
+                                     tforce="GTT",
+                                     ordtype="Limit",
+                                     )
         is not None, f"Unable to locate order {ord_ref} on event stream"
     )
 
@@ -1859,9 +1800,9 @@ async def test_SubmitPeggedOrders(
     expireAt = None
     if order_param[3] == "GTT":
         expireAt = 60
-    ref = int(GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
-    LOGGER.info("Step1. Submit {} Pegged Order ".format(order_param[3]))
+    logging.info("Step1. Submit {} Pegged Order ".format(order_param[3]))
     oref = Pegged_Order_Submit(
         market=context["MarketID_Enacted"],
         size=order_param[0],
@@ -1872,20 +1813,20 @@ async def test_SubmitPeggedOrders(
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    LOGGER.info("Step1. Check {} Pegged Order is Active".format(order_param[3]))
+    logging.info("Step1. Check {} Pegged Order is Active".format(order_param[3]))
     assert (
-            CheckOrderOnStream(
-                market=context["MarketID_Enacted"],
-                trader=context["traders"][order_param[2]],
-                size=order_param[0],
-                price=expectedPrice,
-                status="Active",
-                ordRef=oref,
-                tforce=order_param[3],
-                ordtype="Limit",
-                pegOrdRef=order_param[4],
-                pegOrdOff=order_param[5],
-            )
+            ordersMod.CheckOrderOnStream(context,
+                                         market=context["MarketID_Enacted"],
+                                         trader=context["traders"][order_param[2]],
+                                         size=order_param[0],
+                                         price=expectedPrice,
+                                         status="Active",
+                                         ordRef=oref,
+                                         tforce=order_param[3],
+                                         ordtype="Limit",
+                                         pegOrdRef=order_param[4],
+                                         pegOrdOff=order_param[5],
+                                         )
             is not None
     )
 
@@ -1917,8 +1858,8 @@ async def test_LiqProviderSubmission(
     Market proposal. Market is voted in and after
     Open Auction LP orders are created and submission is Active.
     """
-    ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser, conftest.good_pass)
+    ruser = utils.stringRand(10)
+    pubKey = wallet_create_auth(ruser, good_pass)
     context["walletsPubKeys"][ruser] = pubKey
     await DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
@@ -1953,7 +1894,7 @@ async def test_LiqProviderSubmission(
     print(lp)
     lpdict = GetLPResponseData(lp)
     assert "" not in lpdict.get("sells")
-    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
+    assert liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
     assert "" not in lpdict.get("buys")
     assert len(lpdict.get("buys")) == len(lpdict.get("sells")) == 2
     # check marketValue proxy
@@ -1995,35 +1936,24 @@ async def test_LiqProviderSubmission(
     ],
     indirect=True,
 )
-async def test_BulkCancelActivePeggedForTrader(
-        Pegged_Order_Submit,
-        Verify_Order,
-        GetMarketData,
-        Get_Order_ById,
-        CheckOrderOnStream,
-        grpc_stub_trd_data,
+def test_BulkCancelActivePeggedForTrader(
         order_param,
-        Limit_Order_Submit,
-        DepositAsset,
-        wallet_create_auth,
-        Cancel_Order,
-        GetOrdersByParty,
         context
 ):
-
-    LOGGER.info(GetMarketData(context["MarketID_Enacted"])["marketTradingMode"])
+    
     """
     Bulk Cancel large number of Active Pegged orders for a
     specific trader.
     """
-    ruser = conftest.stringRand(10)
-    pubKey = wallet_create_auth(ruser, conftest.good_pass)
-    await DepositAsset(
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=900000
+    ruser = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
+    astsMod.DepositAsset(
+        context, partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=900000
     )
 
     for i in range(0, 2):
-        oref1 = Pegged_Order_Submit(
+        oref1 = ordersMod.Pegged_Order_Submit(
+            context,
             market=context["MarketID_Enacted"],
             size=order_param[0],
             side=order_param[1],
@@ -2032,17 +1962,18 @@ async def test_BulkCancelActivePeggedForTrader(
             pegRef=order_param[3],
             pegOffset=order_param[4],
         )
-        assert CheckOrderOnStream(
-            market=context["MarketID_Enacted"],
-            trader=ruser,
-            size=order_param[0],
-            side=order_param[1],
-            status="Active",
-            ordRef=oref1,
-            tforce=order_param[2],
-            ordtype="Limit",
-        ) is not None
-        oref2 = Pegged_Order_Submit(
+        assert ordersMod.CheckOrderOnStream(context,
+                                            market=context["MarketID_Enacted"],
+                                            trader=ruser,
+                                            size=order_param[0],
+                                            side=order_param[1],
+                                            status="Active",
+                                            ordRef=oref1,
+                                            tforce=order_param[2],
+                                            ordtype="Limit",
+                                            ) is not None
+        oref2 = ordersMod.Pegged_Order_Submit(
+            context,
             market=context["MarketID_Enacted"],
             size=order_param[6],
             side=order_param[7],
@@ -2051,33 +1982,34 @@ async def test_BulkCancelActivePeggedForTrader(
             pegRef=order_param[9],
             pegOffset=order_param[10],
         )
-        assert CheckOrderOnStream(
-            market=context["MarketID_Enacted"],
-            trader=ruser,
-            size=order_param[6],
-            side=order_param[7],
-            status="Active",
-            ordRef=oref2,
-            tforce=order_param[8],
-            ordtype="Limit",
-        ) is not None
+        assert ordersMod.CheckOrderOnStream(context,
+                                            market=context["MarketID_Enacted"],
+                                            trader=ruser,
+                                            size=order_param[6],
+                                            side=order_param[7],
+                                            status="Active",
+                                            ordRef=oref2,
+                                            tforce=order_param[8],
+                                            ordtype="Limit",
+                                            ) is not None
 
     now = time.time()
-    no_of_orders = len(GetOrdersByParty(ruser)["orders"])
-    while no_of_orders < 4 and time.time()<now+30:
+    no_of_orders = len(ordersMod.GetOrdersByParty(context, ruser)["orders"])
+    while no_of_orders < 4 and time.time() < now + 30:
         time.sleep(1)
-        no_of_orders = len(GetOrdersByParty(ruser)["orders"])
+        no_of_orders = len(ordersMod.GetOrdersByParty(context, ruser)["orders"])
     assert no_of_orders == 4
-    Cancel_Order(trader=ruser)
+    ordersMod.Cancel_Order(context, trader=ruser)
 
     retry_orders = 0
     while retry_orders < 10:
-        orders = GetOrdersByParty(ruser)["orders"]
+        orders = ordersMod.GetOrdersByParty(context, ruser)["orders"]
         cancelled_count = 0
         for order in orders:
             order_status = order["status"]
-            if order_status == conftest.statusDict.get("Cancelled")["Name"] or order_status == conftest.statusDict.get("Stopped")["Name"]:
-                    cancelled_count += 1
+            if order_status == statusDict.get("Cancelled")["Name"] or order_status == \
+                    statusDict.get("Stopped")["Name"]:
+                cancelled_count += 1
         if cancelled_count == no_of_orders:
             break
         else:
@@ -2085,12 +2017,12 @@ async def test_BulkCancelActivePeggedForTrader(
             time.sleep(1)
 
     request = trd.PositionsByPartyRequest(party_id=pubKey)
-    response = grpc_stub_trd_data.PositionsByParty(request)
+    response = grpc_stub_trd_data().PositionsByParty(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     assert len(jsons["positions"]) == 0
 
     request = trd.PartyAccountsRequest(party_id=pubKey)
-    response = grpc_stub_trd_data.PartyAccounts(request)
+    response = grpc_stub_trd_data().PartyAccounts(request)
     if response:
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
         i = 0

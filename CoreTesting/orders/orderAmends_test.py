@@ -2,6 +2,7 @@ import base64
 import pytest
 from CoreTesting import conftest
 from CoreTesting.modules.walletMod import walletsMod as Wallet
+from CoreTesting.modules.utils import utils
 import time
 import math
 import asyncio
@@ -13,7 +14,7 @@ _executor = ThreadPoolExecutor(20)
 
 traders = []
 for n in range(6):
-    traders.append(conftest.stringRand(10))
+    traders.append(utils.stringRand(10))
 
 
 def pytest_configure():
@@ -75,7 +76,7 @@ async def createWallets_topUpAccounts(
         pytest.walletsPubKeys[sh] = pytest.stake_holder_keys[sh]
 
     DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=100000000)
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -102,7 +103,7 @@ async def createWallets_topUpAccounts(
     )
     EndOpenAuction(pytest.MrktID_Enacted, traders)
 
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -110,7 +111,7 @@ async def createWallets_topUpAccounts(
     )
     traders.append(ruser)
 
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -1110,7 +1111,7 @@ def test_AmendInsuffFees(
         )
         is not None
     )
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -5151,7 +5152,7 @@ async def test_AmendPartiallyFilledPeggedOrder(
         pegOrdOff=order_param[5],
     )
 
-    LOGGER.info("Step1. Submit Limit order that PartiallyFills with Pegged")
+    logger.info("Step1. Submit Limit order that PartiallyFills with Pegged")
     expireAt = None
     if order_param[4] == "GTT":
         expireAt = 60
@@ -5308,7 +5309,7 @@ async def test_AmendPartFilledRefOffsetPeggedOrder(
         pegOrdOff=order_param[5],
     )
 
-    LOGGER.info("Step1. Submit Limit order that PartiallyFills with Pegged")
+    logger.info("Step1. Submit Limit order that PartiallyFills with Pegged")
     expireAt = None
     if order_param[4] == "GTT":
         expireAt = 60
@@ -5390,7 +5391,7 @@ def test_AmendAfterWithdraw(
     User withdraws all the funds immediately after.
     User attempts to Amend the order and it fails.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(

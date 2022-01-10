@@ -3,11 +3,11 @@ import asyncio
 import time
 from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest
-
+from CoreTesting.modules.utils import utils
 _executor = ThreadPoolExecutor(2)
 traders = []
 for n in range(5):
-    traders.append(conftest.stringRand(10))
+    traders.append(utils.stringRand(10))
 
 
 def pytest_configure():
@@ -664,7 +664,7 @@ async def test_TriggerCloseOut(
     once the auction ends.
     """
     # 100000
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(

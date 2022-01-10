@@ -1,21 +1,13 @@
-import base64
-import json
-import pytest
 import requests
 import sys
 import random
 import string
-import grpc
-from CoreTesting import exceptionHandler
-
+from CoreTesting.modules.apiMod import apiMod
 from typing import Any, Dict, List
-from google.protobuf.json_format import MessageToJson
 from CoreTesting import conftest
-from settings import BASE_URL
-
+from settings import *
 import logging
 
-LOGGER = logging.getLogger(__name__)
 
 
 def random_metadata() -> List[Dict[str, str]]:
@@ -159,107 +151,84 @@ class WalletClient(object):
 
 
 
-@pytest.mark.asyncio
-@pytest.fixture(scope="module")
-def wallet_sign_tx():
-    async def _wallet_sign_tx(wname, wpass, tnx, pubKey):
-        wallet = WalletClient(BASE_URL["walletserver"])
-        r = wallet.login(wname, wpass)
+def wallet_sign_tx(wname, wpass, tnx, pubKey):
+    wallet = WalletClient(BASE_URL["walletserver"])
+    r = wallet.login(wname, wpass)
+    if r.status_code != 200:
+        # sys.exit("Failed to login")
+        return r.text
+    else:
+        r = wallet.signtx(tnx, pubKey)
         if r.status_code != 200:
-            # sys.exit("Failed to login")
+            # sys.exit("Failed to sign tx")
             return r.text
-        else:
-            r = wallet.signtx(tnx, pubKey)
-            if r.status_code != 200:
-                # sys.exit("Failed to sign tx")
-                return r.text
-            return r.json()["signedTx"]
-
-    return _wallet_sign_tx
+        return r.json()["signedTx"]
 
 
 
-@pytest.fixture(scope="module")
-def wallet_create_auth():
-    def _wallet_create_auth(wname, wpass):
-        wallet = WalletClient(BASE_URL["walletserver"])
+def wallet_create_auth(wname, wpass):
+    wallet = WalletClient(BASE_URL["walletserver"])
 
-        # attempt login
-        r = wallet.login(wname, wpass)
+    # attempt login
+    r = wallet.login(wname, wpass)
+    if r.status_code != 200:
+        # failed. try creating a wallet
+        r = wallet.create(wname, wpass)
         if r.status_code != 200:
-            # failed. try creating a wallet
-            r = wallet.create(wname, wpass)
-            if r.status_code != 200:
-                sys.exit("Failed to login or create a wallet")
+            sys.exit("Failed to login or create a wallet")
 
-        # get list of keypairs
-        r = wallet.listkeys()
+    # get list of keypairs
+    r = wallet.listkeys()
+    if r.status_code != 200:
+        sys.exit("Failed to list wallet keypairs")
+
+    keypairs = r.json()["keys"]
+    if len(keypairs) == 0:
+        # zero keypairs. create one.
+        r = wallet.generatekey(wpass, [])
         if r.status_code != 200:
-            sys.exit("Failed to list wallet keypairs")
-
-        keypairs = r.json()["keys"]
-        if len(keypairs) == 0:
-            # zero keypairs. create one.
-            r = wallet.generatekey(wpass, [])
-            if r.status_code != 200:
-                sys.exit("Failed to generate keypair")
-            pubKey = r.json()["key"].get("pub")
-            # print(r.json())
-        else:
-            # one or more keypairs. use the zeroth one.
-            pubKey = keypairs[0]["pub"]
-        return pubKey
-
-    return _wallet_create_auth
+            sys.exit("Failed to generate keypair")
+        pubKey = r.json()["key"].get("pub")
+        # print(r.json())
+    else:
+        # one or more keypairs. use the zeroth one.
+        pubKey = keypairs[0]["pub"]
+    return pubKey
 
 
-@pytest.fixture(scope="module")
-def wallet_sign_submit_txn_v2(get_api_statistics,
-                              context):
-    def _wallet_sign_submit_txn_v2(trader, req):
-        req["propagate"] = True
-        try:
-            req["pubKey"] = context["walletsPubKeys"][trader]
-        except KeyError:
-            LOGGER.info("Pubkey not setup for trader %s" % trader)
-        LOGGER.debug("Signing transaction for trader:%s pk:%s" % (trader, req["pubKey"]))
-        passw = conftest.good_pass
-        wallet = WalletClient(BASE_URL["walletserver"])
-        r = wallet.login(trader, passw)
+def wallet_sign_submit_txn_v2(context, trader, req):
+    req["propagate"] = True
+    try:
+        req["pubKey"] = context["walletsPubKeys"][trader]
+    except KeyError:
+        logging.info("Pubkey not setup for trader %s" % trader)
+    logging.debug("Signing transaction for trader:%s pk:%s" % (trader, req["pubKey"]))
+    passw = good_pass
+    wallet = WalletClient(BASE_URL["walletserver"])
+    r = wallet.login(trader, passw)
+    if r.status_code != 200:
+        logging.info("Failed to login to wallet status code %s %s" % (r.status_code, r.text))
+        return r.text
+    else:
+        stats = apiMod.get_api_statistics()
+        logging.info(f"Current block pre trx signing {stats.statistics.block_height}")
+        r = wallet.signtx_v2(req, context["walletsPubKeys"][trader])
+
         if r.status_code != 200:
-            LOGGER.info("Failed to login to wallet status code %s %s" % (r.status_code, r.text))
-            return r.text
-        else:
-            stats = get_api_statistics()
-            LOGGER.info(f"Current block pre trx signing {stats.statistics.block_height}")
-            r = wallet.signtx_v2(req, context["walletsPubKeys"][trader])
-
-            if r.status_code != 200:
-                LOGGER.info("Failed to sign tx because " + r.text)
-                # raise Exception(r.text)
-            return r.json()
-
-    return _wallet_sign_submit_txn_v2
+            logging.info("Failed to sign tx because " + r.text)
+            # raise Exception(r.text)
+        return r.json()
 
 
-@pytest.fixture(scope="module")
-def GenNewWalletKey(grpc_stub_trd, context):
-    def _GenNewWalletKey(trader):
-        wcli = WalletClient(BASE_URL["walletserver"])
-        wcli.login(trader, conftest.good_pass)
-        meta = random_metadata()
-        r = wcli.generatekey(conftest.good_pass, meta)
-        context["walletsPubKeys"][trader] = r.json()["key"].get("pub")
-        return context["walletsPubKeys"][trader]
-
-    return _GenNewWalletKey
+def GenNewWalletKey(context, trader):
+    wcli = WalletClient(BASE_URL["walletserver"])
+    wcli.login(trader, good_pass)
+    meta = random_metadata()
+    r = wcli.generatekey(conftest.good_pass, meta)
+    context["walletsPubKeys"][trader] = r.json()["key"].get("pub")
+    return context["walletsPubKeys"][trader]
 
 
-@pytest.mark.asyncio
-@pytest.fixture(scope="module")
-def AddWalletFunds(grpc_stub_trd, wallet_create_auth, context):
-    async def _AddWalletFunds(trader):
-        pubKey = wallet_create_auth(trader, conftest.good_pass)
-        context["walletsPubKeys"][trader] = pubKey
-
-    return _AddWalletFunds
+def AddWalletFunds(context, trader):
+    pubKey = wallet_create_auth(trader, good_pass)
+    context["walletsPubKeys"][trader] = pubKey

@@ -387,11 +387,11 @@ async def test_EnactBuiltInAsset(
     CheckFinalProposalState,
     FindProposalVoteOnStream,
 ):
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=100)
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     print(ref)
     sym = "GTK"
     NewBuiltInAsset_Proposal_Chain_Submission(
@@ -433,11 +433,11 @@ async def test_NewMarketProposal_Enacted(
     Votes Yes on an Open New Market Proposal.
     Proposal is Enacted
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     print(pubKey)
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     print(ref)
     NewMarket_Proposal_Chain_Submission(
         trader=ruser,

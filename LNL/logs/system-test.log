@@ -1,0 +1,880 @@
+2022-01-10 11:21:11
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.440 MainThread [INFO] (conftest.py:set_up:79):Scanner cleanup
+2022-01-10 11:21:11
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.440 MainThread [INFO] (conftest.py:set_up:81):Using vegatools found at: /Users/paulwebb/Projects/go/bin/vegatools
+2022-01-10 11:21:11
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.730 MainThread [INFO] (conftest.py:set_up:95):Scanners starting [95344, 95345, 95346, 95347, 95348, 95349, 95350, 95351, 95352, 95353, 95354, 95355, 95356]
+2022-01-10 11:21:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.736 MainThread [INFO] (conftest.py:check_scanners_for_errors:73):Scanner started successfully.
+2022-01-10 11:21:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.736 MainThread [INFO] (conftest.py:check_scanners_for_errors:73):Scanner started successfully.
+2022-01-10 11:21:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.737 MainThread [INFO] (conftest.py:check_scanners_for_errors:73):Scanner started successfully.
+2022-01-10 11:21:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.737 MainThread [INFO] (conftest.py:check_scanners_for_errors:73):Scanner started successfully.
+2022-01-10 11:21:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.737 MainThread [INFO] (conftest.py:check_scanners_for_errors:73):Scanner started successfully.
+2022-01-10 11:21:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.738 MainThread [INFO] (conftest.py:check_scanners_for_errors:73):Scanner started successfully.
+2022-01-10 11:21:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.738 MainThread [INFO] (conftest.py:check_scanners_for_errors:73):Scanner started successfully.
+2022-01-10 11:21:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.738 MainThread [INFO] (conftest.py:check_scanners_for_errors:73):Scanner started successfully.
+2022-01-10 11:21:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.738 MainThread [INFO] (conftest.py:check_scanners_for_errors:73):Scanner started successfully.
+2022-01-10 11:21:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.739 MainThread [INFO] (conftest.py:check_scanners_for_errors:73):Scanner started successfully.
+2022-01-10 11:21:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.740 MainThread [INFO] (conftest.py:check_scanners_for_errors:73):Scanner started successfully.
+2022-01-10 11:21:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.740 MainThread [INFO] (conftest.py:check_scanners_for_errors:73):Scanner started successfully.
+2022-01-10 11:21:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.740 MainThread [INFO] (conftest.py:check_scanners_for_errors:73):Scanner started successfully.
+2022-01-10 11:21:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.758 MainThread [INFO] (create_data_long_epoch_test.py:test_lnl_create_long_epoch:26):Current block 19695
+2022-01-10 11:21:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.759 MainThread [INFO] (create_data_test.py:clean_output_folder:120):Clearing output folder /Users/paulwebb/repos/system-tests/LNL/system_state
+2022-01-10 11:21:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.762 MainThread [INFO] (create_data_long_epoch_test.py:test_lnl_create_long_epoch:30):LNL Generate data step - start
+2022-01-10 11:21:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.762 MainThread [INFO] (create_data_test.py:setup_reward_pool:446):LNL Deposit rewards pool- start
+2022-01-10 11:21:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.795 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for VEGA Base_Faucet_Token_ABI
+2022-01-10 11:21:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.822 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for staking_bridge Vega_Staking_Bridge_ABI
+2022-01-10 11:21:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.955 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for VEGA Base_Faucet_Token_ABI
+2022-01-10 11:21:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.989 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for erc20_bridge_1 ERC20_bridge_ABI
+2022-01-10 11:21:13
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.106 MainThread [INFO] (stakingMod.py:issueToken:187):Issuing 100000000000000000000 tokens to eth_account 0xb89A165EA8b619c14312dB316BaAa80D2a98B493
+2022-01-10 11:21:13
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.344 MainThread [INFO] (stakingMod.py:issueToken:200):No receipt
+2022-01-10 11:21:14
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.353 MainThread [INFO] (stakingMod.py:issueToken:200):No receipt
+2022-01-10 11:21:15
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.384 MainThread [INFO] (stakingMod.py:issueToken:208):Receipt received
+2022-01-10 11:21:15
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.514 MainThread [INFO] (stakingMod.py:approveTransaction:221):No receipt
+2022-01-10 11:21:16
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.524 MainThread [INFO] (stakingMod.py:approveTransaction:221):No receipt
+2022-01-10 11:21:17
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.540 MainThread [INFO] (stakingMod.py:approveTransaction:230):Receipt received
+2022-01-10 11:21:17
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.540 MainThread [INFO] (stakingMod.py:approveTransaction:231):Approving moving 100000000000000000000 to bridge contract 0x0858D9BD11A4F6Bae8b979402550CA6c6ddB8332 eth_account 0xb89A165EA8b619c14312dB316BaAa80D2a98B493
+2022-01-10 11:21:17
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.540 MainThread [INFO] (stakingMod.py:processApprovalReceipt:108):Waiting for logs from approval receipt...
+2022-01-10 11:21:18
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.549 MainThread [INFO] (stakingMod.py:processApprovalReceipt:119):Received logs from approval receipt...took 1 attempt(s)
+2022-01-10 11:21:20
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.724 MainThread [INFO] (stakingMod.py:ERC20Deposit:89):Pubkey 0000000000000000000000000000000000000000000000000000000000000000 deposited 100000000000000000000 erc20 tokens
+2022-01-10 11:21:21
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.767 MainThread [INFO] (stakingMod.py:ERC20Deposit:102):Deposit to Vega for pubkey 0000000000000000000000000000000000000000000000000000000000000000 successful/Eth wallet balance is now 0
+2022-01-10 11:21:21
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.768 MainThread [INFO] (create_data_test.py:setup_reward_pool:465):LNL Deposit rewards pool- end 9.004994101 secs
+2022-01-10 11:21:21
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.768 MainThread [INFO] (create_data_test.py:setup_users_and_wallets:431):Setting up traders/wallets - start
+2022-01-10 11:21:21
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.834 MainThread [INFO] (create_data_test.py:setup_users_and_wallets:440):Setup User F53D24192F pubkey 98f8c39193af0d4ad6eb934dd79a55d1a5645cd71ecc833ed6965cd44010088d
+2022-01-10 11:21:21
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.902 MainThread [INFO] (create_data_test.py:setup_users_and_wallets:440):Setup User 35FDED54BF pubkey b22f4f84bf58b5d1c67dcde7838dbd52cb682cf5792da24c433803e5039257a7
+2022-01-10 11:21:21
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.971 MainThread [INFO] (create_data_test.py:setup_users_and_wallets:440):Setup User 8F209D6A28 pubkey 10144040a80bd26180d78e3b78ac4dd1020007920f18a5a14a5d2f0bc9807207
+2022-01-10 11:21:22
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.057 MainThread [INFO] (create_data_test.py:setup_users_and_wallets:440):Setup User 6ED70CA61B pubkey 3ff472aa31eb4c29b615146160a15556dfff02bf899f8616eeecdfd72b85edce
+2022-01-10 11:21:22
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.136 MainThread [INFO] (create_data_test.py:setup_users_and_wallets:440):Setup User 60C7877267 pubkey 99729c31f1c301f835c0b7c7e8b3ce26350480ce83f298e47ca966e7bceae49b
+2022-01-10 11:21:22
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.216 MainThread [INFO] (create_data_test.py:setup_users_and_wallets:440):Setup User 2AC19B2BB6 pubkey 39e26686c509a70c04a7fb9a6f2d6f1d3fe6f2d06e5cdbdc0bc2b91168d772bc
+2022-01-10 11:21:22
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.279 MainThread [INFO] (create_data_test.py:setup_users_and_wallets:440):Setup User 06E0B3E022 pubkey e684c9c62c00a2239c3c132708089a2862a312e4a7e70cf4ef81974def57ea6a
+2022-01-10 11:21:22
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.345 MainThread [INFO] (create_data_test.py:setup_users_and_wallets:440):Setup User AEF6B2EFCD pubkey 292608983566957138fcb81256eef72214c7cdc0c77907a79f8cb25d63a27bc5
+2022-01-10 11:21:22
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.416 MainThread [INFO] (create_data_test.py:setup_users_and_wallets:440):Setup User DE1A87D8EC pubkey 98fd745cfc5358de83a9596c6254bc35912442b9990e51c6fdf5c7f4bd43a7e3
+2022-01-10 11:21:22
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.482 MainThread [INFO] (create_data_test.py:setup_users_and_wallets:440):Setup User D2C05CFCA8 pubkey ff3b182815db5235b35d52a272625c098a7caf365f1dd6a8c347bdd9d8a67aac
+2022-01-10 11:21:22
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.483 MainThread [INFO] (create_data_test.py:setup_users_and_wallets:442):Setting up traders/wallets - end 0.7143147349999985 secs
+2022-01-10 11:21:22
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.488 MainThread [INFO] (create_data_test.py:setup_stakeholders:395):Setup stakeholders - start
+2022-01-10 11:21:22
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.594 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for VEGA Base_Faucet_Token_ABI
+2022-01-10 11:21:22
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.613 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for staking_bridge Vega_Staking_Bridge_ABI
+2022-01-10 11:21:22
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.613 MainThread [INFO] (stakingMod.py:issueToken:187):Issuing 100000000000000000 tokens to eth_account 0x4Ac2EFe06B867213698AB317e9569872f8A5E85a
+2022-01-10 11:21:22
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.707 MainThread [INFO] (stakingMod.py:issueToken:200):No receipt
+2022-01-10 11:21:23
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.719 MainThread [INFO] (stakingMod.py:issueToken:200):No receipt
+2022-01-10 11:21:24
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.741 MainThread [INFO] (stakingMod.py:issueToken:208):Receipt received
+2022-01-10 11:21:24
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.759 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for VEGA Base_Faucet_Token_ABI
+2022-01-10 11:21:24
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.776 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for staking_bridge Vega_Staking_Bridge_ABI
+2022-01-10 11:21:24
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.795 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for VEGA Base_Faucet_Token_ABI
+2022-01-10 11:21:24
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.813 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for staking_bridge Vega_Staking_Bridge_ABI
+2022-01-10 11:21:24
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.924 MainThread [INFO] (stakingMod.py:approveTransaction:221):No receipt
+2022-01-10 11:21:25
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.932 MainThread [INFO] (stakingMod.py:approveTransaction:221):No receipt
+2022-01-10 11:21:26
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.946 MainThread [INFO] (stakingMod.py:approveTransaction:230):Receipt received
+2022-01-10 11:21:26
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.946 MainThread [INFO] (stakingMod.py:approveTransaction:231):Approving moving 100000000000000000 to bridge contract 0xF0a9b5d3a00b53362F9b73892124743BAaE526c4 eth_account 0x4Ac2EFe06B867213698AB317e9569872f8A5E85a
+2022-01-10 11:21:26
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.946 MainThread [INFO] (stakingMod.py:processApprovalReceipt:108):Waiting for logs from approval receipt...
+2022-01-10 11:21:27
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.949 MainThread [INFO] (stakingMod.py:processApprovalReceipt:119):Received logs from approval receipt...took 1 attempt(s)
+2022-01-10 11:21:27
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.970 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for VEGA Base_Faucet_Token_ABI
+2022-01-10 11:21:27
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.991 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for staking_bridge Vega_Staking_Bridge_ABI
+2022-01-10 11:21:27
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.991 MainThread [INFO] (stakingMod.py:set_stake_holder:613):Stake VEGA 100000000000000000 tokens to staking bridge for wallet 728c918468378e6bfe59b8160b7f0cd27ae3218fd2fd6b5deef99ab2d566396e
+2022-01-10 11:21:27
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.991 MainThread [INFO] (stakingMod.py:stakeAssetToStakingBridge:253):Staking 100000000000000000 tokens using wallet pubkey 728c918468378e6bfe59b8160b7f0cd27ae3218fd2fd6b5deef99ab2d566396e from eth_account 0x4Ac2EFe06B867213698AB317e9569872f8A5E85a
+2022-01-10 11:21:29
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.209 MainThread [INFO] (stakingMod.py:stakeAssetToStakingBridge:287):Receipt received
+2022-01-10 11:21:29
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.209 MainThread [INFO] (stakingMod.py:set_stake_holder:621):Waiting for Protocol Stake linking STATUS_ACCEPTED
+2022-01-10 11:21:31
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.527 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_PENDING
+2022-01-10 11:21:32
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.535 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_PENDING
+2022-01-10 11:21:33
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.542 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_PENDING
+2022-01-10 11:21:34
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.546 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_PENDING
+2022-01-10 11:21:35
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.548 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_PENDING
+2022-01-10 11:21:36
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.556 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_ACCEPTED
+2022-01-10 11:21:36
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.640 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for VEGA Base_Faucet_Token_ABI
+2022-01-10 11:21:36
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.655 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for staking_bridge Vega_Staking_Bridge_ABI
+2022-01-10 11:21:36
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.655 MainThread [INFO] (stakingMod.py:issueToken:187):Issuing 200000000000000000 tokens to eth_account 0xbEEC72C697e54598271AC242bF82cde87d5632E0
+2022-01-10 11:21:36
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.769 MainThread [INFO] (stakingMod.py:issueToken:200):No receipt
+2022-01-10 11:21:37
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.781 MainThread [INFO] (stakingMod.py:issueToken:200):No receipt
+2022-01-10 11:21:38
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.796 MainThread [INFO] (stakingMod.py:issueToken:208):Receipt received
+2022-01-10 11:21:38
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.823 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for VEGA Base_Faucet_Token_ABI
+2022-01-10 11:21:38
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.843 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for staking_bridge Vega_Staking_Bridge_ABI
+2022-01-10 11:21:38
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.864 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for VEGA Base_Faucet_Token_ABI
+2022-01-10 11:21:38
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.881 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for staking_bridge Vega_Staking_Bridge_ABI
+2022-01-10 11:21:38
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.956 MainThread [INFO] (stakingMod.py:approveTransaction:221):No receipt
+2022-01-10 11:21:39
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.968 MainThread [INFO] (stakingMod.py:approveTransaction:221):No receipt
+2022-01-10 11:21:40
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.981 MainThread [INFO] (stakingMod.py:approveTransaction:230):Receipt received
+2022-01-10 11:21:40
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.981 MainThread [INFO] (stakingMod.py:approveTransaction:231):Approving moving 200000000000000000 to bridge contract 0xF0a9b5d3a00b53362F9b73892124743BAaE526c4 eth_account 0xbEEC72C697e54598271AC242bF82cde87d5632E0
+2022-01-10 11:21:40
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.982 MainThread [INFO] (stakingMod.py:processApprovalReceipt:108):Waiting for logs from approval receipt...
+2022-01-10 11:21:41
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.988 MainThread [INFO] (stakingMod.py:processApprovalReceipt:119):Received logs from approval receipt...took 1 attempt(s)
+2022-01-10 11:21:42
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.015 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for VEGA Base_Faucet_Token_ABI
+2022-01-10 11:21:42
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.031 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for staking_bridge Vega_Staking_Bridge_ABI
+2022-01-10 11:21:42
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.031 MainThread [INFO] (stakingMod.py:set_stake_holder:613):Stake VEGA 200000000000000000 tokens to staking bridge for wallet 29ad9085c72c1cca520c187b2c7d79a5dcadfbf1b3704d7ebad3fea6f4e9c25a
+2022-01-10 11:21:42
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.031 MainThread [INFO] (stakingMod.py:stakeAssetToStakingBridge:253):Staking 200000000000000000 tokens using wallet pubkey 29ad9085c72c1cca520c187b2c7d79a5dcadfbf1b3704d7ebad3fea6f4e9c25a from eth_account 0xbEEC72C697e54598271AC242bF82cde87d5632E0
+2022-01-10 11:21:43
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.162 MainThread [INFO] (stakingMod.py:stakeAssetToStakingBridge:287):Receipt received
+2022-01-10 11:21:43
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.162 MainThread [INFO] (stakingMod.py:set_stake_holder:621):Waiting for Protocol Stake linking STATUS_ACCEPTED
+2022-01-10 11:21:50
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.485 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_PENDING
+2022-01-10 11:21:51
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.490 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_PENDING
+2022-01-10 11:21:52
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.495 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_PENDING
+2022-01-10 11:21:53
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.502 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_PENDING
+2022-01-10 11:21:54
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.509 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_PENDING
+2022-01-10 11:21:55
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.515 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_ACCEPTED
+2022-01-10 11:21:55
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.623 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for VEGA Base_Faucet_Token_ABI
+2022-01-10 11:21:55
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.640 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for staking_bridge Vega_Staking_Bridge_ABI
+2022-01-10 11:21:55
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.640 MainThread [INFO] (stakingMod.py:issueToken:187):Issuing 300000000000000000 tokens to eth_account 0x4A03cCfbd091354723b9d46043f7CB194D94331b
+2022-01-10 11:21:55
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.718 MainThread [INFO] (stakingMod.py:issueToken:200):No receipt
+2022-01-10 11:21:56
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.726 MainThread [INFO] (stakingMod.py:issueToken:200):No receipt
+2022-01-10 11:21:57
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.740 MainThread [INFO] (stakingMod.py:issueToken:208):Receipt received
+2022-01-10 11:21:57
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.760 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for VEGA Base_Faucet_Token_ABI
+2022-01-10 11:21:57
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.775 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for staking_bridge Vega_Staking_Bridge_ABI
+2022-01-10 11:21:57
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.794 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for VEGA Base_Faucet_Token_ABI
+2022-01-10 11:21:57
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.808 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for staking_bridge Vega_Staking_Bridge_ABI
+2022-01-10 11:21:57
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.884 MainThread [INFO] (stakingMod.py:approveTransaction:221):No receipt
+2022-01-10 11:21:58
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.895 MainThread [INFO] (stakingMod.py:approveTransaction:221):No receipt
+2022-01-10 11:21:59
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.912 MainThread [INFO] (stakingMod.py:approveTransaction:230):Receipt received
+2022-01-10 11:21:59
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.912 MainThread [INFO] (stakingMod.py:approveTransaction:231):Approving moving 300000000000000000 to bridge contract 0xF0a9b5d3a00b53362F9b73892124743BAaE526c4 eth_account 0x4A03cCfbd091354723b9d46043f7CB194D94331b
+2022-01-10 11:21:59
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.913 MainThread [INFO] (stakingMod.py:processApprovalReceipt:108):Waiting for logs from approval receipt...
+2022-01-10 11:22:00
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.915 MainThread [INFO] (stakingMod.py:processApprovalReceipt:119):Received logs from approval receipt...took 1 attempt(s)
+2022-01-10 11:22:00
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.930 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for VEGA Base_Faucet_Token_ABI
+2022-01-10 11:22:00
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.944 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for staking_bridge Vega_Staking_Bridge_ABI
+2022-01-10 11:22:00
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.944 MainThread [INFO] (stakingMod.py:set_stake_holder:613):Stake VEGA 300000000000000000 tokens to staking bridge for wallet 2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0
+2022-01-10 11:22:00
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.944 MainThread [INFO] (stakingMod.py:stakeAssetToStakingBridge:253):Staking 300000000000000000 tokens using wallet pubkey 2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0 from eth_account 0x4A03cCfbd091354723b9d46043f7CB194D94331b
+2022-01-10 11:22:02
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.065 MainThread [INFO] (stakingMod.py:stakeAssetToStakingBridge:287):Receipt received
+2022-01-10 11:22:02
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.065 MainThread [INFO] (stakingMod.py:set_stake_holder:621):Waiting for Protocol Stake linking STATUS_ACCEPTED
+2022-01-10 11:22:08
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.381 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_PENDING
+2022-01-10 11:22:09
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.384 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_PENDING
+2022-01-10 11:22:10
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.392 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_PENDING
+2022-01-10 11:22:11
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.397 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_PENDING
+2022-01-10 11:22:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.402 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_PENDING
+2022-01-10 11:22:13
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.409 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_ACCEPTED
+2022-01-10 11:22:13
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.519 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for VEGA Base_Faucet_Token_ABI
+2022-01-10 11:22:13
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.541 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for staking_bridge Vega_Staking_Bridge_ABI
+2022-01-10 11:22:13
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.542 MainThread [INFO] (stakingMod.py:issueToken:187):Issuing 400000000000000000 tokens to eth_account 0x56A16Eb54698324304e29A23d65d2fF7f0B7170b
+2022-01-10 11:22:13
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.661 MainThread [INFO] (stakingMod.py:issueToken:200):No receipt
+2022-01-10 11:22:14
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.674 MainThread [INFO] (stakingMod.py:issueToken:200):No receipt
+2022-01-10 11:22:15
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.691 MainThread [INFO] (stakingMod.py:issueToken:208):Receipt received
+2022-01-10 11:22:15
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.712 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for VEGA Base_Faucet_Token_ABI
+2022-01-10 11:22:15
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.726 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for staking_bridge Vega_Staking_Bridge_ABI
+2022-01-10 11:22:15
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.744 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for VEGA Base_Faucet_Token_ABI
+2022-01-10 11:22:15
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.757 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for staking_bridge Vega_Staking_Bridge_ABI
+2022-01-10 11:22:15
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.826 MainThread [INFO] (stakingMod.py:approveTransaction:221):No receipt
+2022-01-10 11:22:16
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.836 MainThread [INFO] (stakingMod.py:approveTransaction:221):No receipt
+2022-01-10 11:22:17
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.858 MainThread [INFO] (stakingMod.py:approveTransaction:230):Receipt received
+2022-01-10 11:22:17
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.858 MainThread [INFO] (stakingMod.py:approveTransaction:231):Approving moving 400000000000000000 to bridge contract 0xF0a9b5d3a00b53362F9b73892124743BAaE526c4 eth_account 0x56A16Eb54698324304e29A23d65d2fF7f0B7170b
+2022-01-10 11:22:17
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.858 MainThread [INFO] (stakingMod.py:processApprovalReceipt:108):Waiting for logs from approval receipt...
+2022-01-10 11:22:18
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.863 MainThread [INFO] (stakingMod.py:processApprovalReceipt:119):Received logs from approval receipt...took 1 attempt(s)
+2022-01-10 11:22:18
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.880 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for VEGA Base_Faucet_Token_ABI
+2022-01-10 11:22:18
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.898 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for staking_bridge Vega_Staking_Bridge_ABI
+2022-01-10 11:22:18
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.898 MainThread [INFO] (stakingMod.py:set_stake_holder:613):Stake VEGA 400000000000000000 tokens to staking bridge for wallet 3d0385fd918e9d87a9d4c68c5c1165e83219392c14981ed2cb0cdd72f30bcb36
+2022-01-10 11:22:18
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.898 MainThread [INFO] (stakingMod.py:stakeAssetToStakingBridge:253):Staking 400000000000000000 tokens using wallet pubkey 3d0385fd918e9d87a9d4c68c5c1165e83219392c14981ed2cb0cdd72f30bcb36 from eth_account 0x56A16Eb54698324304e29A23d65d2fF7f0B7170b
+2022-01-10 11:22:20
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.035 MainThread [INFO] (stakingMod.py:stakeAssetToStakingBridge:287):Receipt received
+2022-01-10 11:22:20
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.035 MainThread [INFO] (stakingMod.py:set_stake_holder:621):Waiting for Protocol Stake linking STATUS_ACCEPTED
+2022-01-10 11:22:26
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.210 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_PENDING
+2022-01-10 11:22:27
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.214 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_PENDING
+2022-01-10 11:22:28
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.220 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_PENDING
+2022-01-10 11:22:29
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.239 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_PENDING
+2022-01-10 11:22:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.244 MainThread [INFO] (stakingMod.py:set_stake_holder:628):Protocol Stake Linking STATUS_ACCEPTED
+2022-01-10 11:22:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.245 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_STAKE_LINKING tmout 1641813810.245122 marketId None trader None pubkey 728c918468378e6bfe59b8160b7f0cd27ae3218fd2fd6b5deef99ab2d566396e ref None prop None state STATUS_ACCEPTED OnlyFirstOrder None
+2022-01-10 11:22:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.245 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:22:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.245 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:22:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.245 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19712-2","block":"0906c8614f41128c21276e030b8421d9ac5d077e8c2e4e07a4bb0ccf86ec5979","type":"BUS_EVENT_TYPE_STAKE_LINKING","stakeLinking":{"id":"fd51d2e9ba0cfe68e3bf7ec84be207246263f5d04c3c0e85958d77c74481edd4","type":"TYPE_LINK","ts":"1641813688","party":"728c918468378e6bfe59b8160b7f0cd27ae3218fd2fd6b5deef99ab2d566396e","amount":"100000000000000000","status":"STATUS_ACCEPTED","finalizedAt":"1641813692610082600","txHash":"0x9e0d7b06477a7aec3f43db28ae59550a1b2c5f74745ec828f144ea678c39de85"},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:22:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.246 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_STAKE_LINKING tmout 1641813810.246203 marketId None trader None pubkey 29ad9085c72c1cca520c187b2c7d79a5dcadfbf1b3704d7ebad3fea6f4e9c25a ref None prop None state STATUS_ACCEPTED OnlyFirstOrder None
+2022-01-10 11:22:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.246 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:22:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.246 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:22:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.247 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19726-2","block":"564bc4153bdd5ac0a55e0e8cb16b1aa599f1770abe0f536559fb027c3cce0027","type":"BUS_EVENT_TYPE_STAKE_LINKING","stakeLinking":{"id":"b3a92ab549a96cd7351c3d49c912f6d860f8e2518993587eb08a333216002b95","type":"TYPE_LINK","ts":"1641813703","party":"29ad9085c72c1cca520c187b2c7d79a5dcadfbf1b3704d7ebad3fea6f4e9c25a","amount":"200000000000000000","status":"STATUS_ACCEPTED","finalizedAt":"1641813711699327000","txHash":"0xbe0659674d96f5e993144844d6172fc43fd8470f9a5fc2edb89bb865320ccaaa"},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:22:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.247 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_STAKE_LINKING tmout 1641813810.24733 marketId None trader None pubkey 2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0 ref None prop None state STATUS_ACCEPTED OnlyFirstOrder None
+2022-01-10 11:22:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.247 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:22:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.248 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:22:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.248 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19739-2","block":"69ce5e1c2082320ed23d7588eb06e0a9e7d3dc5667d951641c6ac623a1e7620c","type":"BUS_EVENT_TYPE_STAKE_LINKING","stakeLinking":{"id":"446bc202590c6f365aeb77072e75807683efb919c40811301440da9013ded297","type":"TYPE_LINK","ts":"1641813721","party":"2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0","amount":"300000000000000000","status":"STATUS_ACCEPTED","finalizedAt":"1641813729557092200","txHash":"0x0d2c9b92343bb42efbf6f8dd7b6a3a6acec67f843d848f02fcddf08cda50396d"},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:22:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.248 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_STAKE_LINKING tmout 1641813810.248508 marketId None trader None pubkey 3d0385fd918e9d87a9d4c68c5c1165e83219392c14981ed2cb0cdd72f30bcb36 ref None prop None state STATUS_ACCEPTED OnlyFirstOrder None
+2022-01-10 11:22:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.248 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:22:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.249 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:22:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.249 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19752-2","block":"ea6cdaf1e27a64522fc4102b31ff200be30f97976f5cb267f8e316bfaa56496f","type":"BUS_EVENT_TYPE_STAKE_LINKING","stakeLinking":{"id":"c87e6e277117338680c355ba1f27b6c9a8368f34ebab90b4382c472b14a455a8","type":"TYPE_LINK","ts":"1641813739","party":"3d0385fd918e9d87a9d4c68c5c1165e83219392c14981ed2cb0cdd72f30bcb36","amount":"400000000000000000","status":"STATUS_ACCEPTED","finalizedAt":"1641813747307039800","txHash":"0xeda9ea968ee00780386624647ee29f770ae8327fa3fa6c7c577a73a9522a3e05"},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:22:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.249 MainThread [INFO] (create_data_test.py:setup_stakeholders:424):Setup stakeholders - end 67.75926216100001 secs
+2022-01-10 11:22:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.249 MainThread [INFO] (create_data_test.py:setup_stakeholders:425):
+
+
+
+2022-01-10 11:22:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.253 MainThread [INFO] (utils.py:pause_until_new_epoch:20):Current epoch 1012 pausing for next epoch....
+2022-01-10 11:23:10
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.472 MainThread [INFO] (utils.py:pause_until_new_epoch:25):Reached new epoch 1013
+2022-01-10 11:23:10
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.473 MainThread [INFO] (create_data_test.py:update_network_parameters:360):Adjust parameters - start
+2022-01-10 11:23:10
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.473 MainThread [INFO] (governMod.py:UpdateNetworkParam:276):PROPOSING NETWORK PARAM CHANGE Party 728c918468378e6bfe59b8160b7f0cd27ae3218fd2fd6b5deef99ab2d566396e 0EBB2B5CA39B4B9 at state STATE_ENACTED - retry 1
+2022-01-10 11:23:10
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.502 MainThread [INFO] (walletsMod.py:wallet_sign_submit_txn_v2:214):Current block pre trx signing 19781
+2022-01-10 11:23:10
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.510 MainThread [INFO] (governMod.py:UpdateNetworkParam_Chain_Submission:740):proposalSubmission signed and submitted {'txHash': 'ABD8C40ACBE45D716503FFF0091150A71C87B17D025E96405BD11EDF3F36F3D5'}
+2022-01-10 11:23:10
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.511 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_PROPOSAL tmout 1641813800.473251 marketId None trader None pubkey None ref 0EBB2B5CA39B4B9 prop None state STATE_OPEN OnlyFirstOrder None
+2022-01-10 11:23:11
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.074 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:23:11
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.075 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:23:11
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.075 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19782-11","block":"a697a91fac05cdc47c70c18f4f7d81b6b96b63b1e872d16cda32fa577ed53441","type":"BUS_EVENT_TYPE_PROPOSAL","proposal":{"id":"9a55f663cb89c95f85ff6521468624df59cb5515e4ef5c066749997a4249ef4d","reference":"0EBB2B5CA39B4B9","partyId":"728c918468378e6bfe59b8160b7f0cd27ae3218fd2fd6b5deef99ab2d566396e","state":"STATE_OPEN","timestamp":"1641813789536300900","terms":{"closingTimestamp":"1641813800","enactmentTimestamp":"1641813806","validationTimestamp":"1641813790","updateNetworkParameter":{"changes":{"key":"reward.staking.delegation.payoutDelay","value":"1h"}}}},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:23:11
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.075 MainThread [INFO] (governMod.py:UpdateNetworkParam:302):Proposal Id = 9a55f663cb89c95f85ff6521468624df59cb5515e4ef5c066749997a4249ef4d
+2022-01-10 11:23:11
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.075 MainThread [INFO] (governMod.py:UpdateNetworkParam:310):time left to find vote 9.397375106811523
+2022-01-10 11:23:11
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.111 MainThread [INFO] (walletsMod.py:wallet_sign_submit_txn_v2:214):Current block pre trx signing 19781
+2022-01-10 11:23:11
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.120 MainThread [INFO] (governMod.py:SubmitVoteForProposal:771):Submitted vote Y for prop 9a55f663cb89c95f85ff6521468624df59cb5515e4ef5c066749997a4249ef4d B18E9E3CE0 {'txHash': '54A298760CDEA92B6535F20BF8427C4CFECE9FB5F09B3AF978FDA4BF3093B0E5'}
+2022-01-10 11:23:11
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.120 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_VOTE tmout 1641813800.473251 marketId None trader None pubkey None ref None prop 9a55f663cb89c95f85ff6521468624df59cb5515e4ef5c066749997a4249ef4d state None OnlyFirstOrder None
+2022-01-10 11:23:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.497 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:23:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.497 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:23:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.497 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19783-11","block":"a283397dbd6ab368e9542dbc9755762369f3a6967e0481bb223ea2f275dbb5b4","type":"BUS_EVENT_TYPE_VOTE","vote":{"partyId":"728c918468378e6bfe59b8160b7f0cd27ae3218fd2fd6b5deef99ab2d566396e","value":"VALUE_YES","proposalId":"9a55f663cb89c95f85ff6521468624df59cb5515e4ef5c066749997a4249ef4d","timestamp":"1641813790858442400","totalGovernanceTokenBalance":"0","totalGovernanceTokenWeight":"0"},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:23:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.498 MainThread [INFO] (governMod.py:FindProposalVoteOnStream:808):Found vote event 9a55f663cb89c95f85ff6521468624df59cb5515e4ef5c066749997a4249ef4d Y
+2022-01-10 11:23:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.498 MainThread [INFO] (governMod.py:SubmitVoteForProposal:788):Found proposal vote on event stream is True
+2022-01-10 11:23:12
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.499 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_PROPOSAL tmout 1641813816.473251 marketId None trader None pubkey None ref 0EBB2B5CA39B4B9 prop None state STATE_ENACTED OnlyFirstOrder None
+2022-01-10 11:23:29
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.233 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:23:29
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.233 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:23:29
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.234 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19795-12","block":"88fce1dd046bcfd172ed97d8f0b17b7c8b8f6ba4153cca1e4bde5b7c9ecb9171","type":"BUS_EVENT_TYPE_PROPOSAL","proposal":{"id":"9a55f663cb89c95f85ff6521468624df59cb5515e4ef5c066749997a4249ef4d","reference":"0EBB2B5CA39B4B9","partyId":"728c918468378e6bfe59b8160b7f0cd27ae3218fd2fd6b5deef99ab2d566396e","state":"STATE_ENACTED","timestamp":"1641813789536300900","terms":{"closingTimestamp":"1641813800","enactmentTimestamp":"1641813806","validationTimestamp":"1641813790","updateNetworkParameter":{"changes":{"key":"reward.staking.delegation.payoutDelay","value":"1h"}}}},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:23:29
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.234 MainThread [INFO] (governMod.py:UpdateNetworkParam:331):Found Enacted Asset: 9a55f663cb89c95f85ff6521468624df59cb5515e4ef5c066749997a4249ef4d
+2022-01-10 11:23:29
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.234 MainThread [INFO] (governMod.py:UpdateNetworkParam:276):PROPOSING NETWORK PARAM CHANGE Party 29ad9085c72c1cca520c187b2c7d79a5dcadfbf1b3704d7ebad3fea6f4e9c25a 5C1F27649C7A43F at state STATE_ENACTED - retry 1
+2022-01-10 11:23:29
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.265 MainThread [INFO] (walletsMod.py:wallet_sign_submit_txn_v2:214):Current block pre trx signing 19795
+2022-01-10 11:23:29
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.274 MainThread [INFO] (governMod.py:UpdateNetworkParam_Chain_Submission:740):proposalSubmission signed and submitted {'txHash': '5DBD4D52DC366DFEF1D666CCC786929967F3074ED6F02749292782B717E993F9'}
+2022-01-10 11:23:29
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.274 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_PROPOSAL tmout 1641813819.2345679 marketId None trader None pubkey None ref 5C1F27649C7A43F prop None state STATE_OPEN OnlyFirstOrder None
+2022-01-10 11:23:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.662 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:23:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.663 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:23:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.663 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19796-11","block":"cd30633d816324e80753007ef52a666c57ad5731f371762f03086a1dbe2e6bb1","type":"BUS_EVENT_TYPE_PROPOSAL","proposal":{"id":"04e7456801ad0c6729918eee9d2a1db98e276cac2ba768e35a2b26b316e8f025","reference":"5C1F27649C7A43F","partyId":"29ad9085c72c1cca520c187b2c7d79a5dcadfbf1b3704d7ebad3fea6f4e9c25a","state":"STATE_OPEN","timestamp":"1641813809011786200","terms":{"closingTimestamp":"1641813819","enactmentTimestamp":"1641813825","validationTimestamp":"1641813809","updateNetworkParameter":{"changes":{"key":"validators.epoch.length","value":"1m"}}}},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:23:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.663 MainThread [INFO] (governMod.py:UpdateNetworkParam:302):Proposal Id = 04e7456801ad0c6729918eee9d2a1db98e276cac2ba768e35a2b26b316e8f025
+2022-01-10 11:23:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.663 MainThread [INFO] (governMod.py:UpdateNetworkParam:310):time left to find vote 8.57072377204895
+2022-01-10 11:23:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.693 MainThread [INFO] (walletsMod.py:wallet_sign_submit_txn_v2:214):Current block pre trx signing 19796
+2022-01-10 11:23:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.701 MainThread [INFO] (governMod.py:SubmitVoteForProposal:771):Submitted vote Y for prop 04e7456801ad0c6729918eee9d2a1db98e276cac2ba768e35a2b26b316e8f025 BCF9547E2C {'txHash': '80D1485D99D15AB69F3BEC32E849C0B164E7D36BC9DE7A62D1E79867AFE6AAD2'}
+2022-01-10 11:23:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.701 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_VOTE tmout 1641813819.2345679 marketId None trader None pubkey None ref None prop 04e7456801ad0c6729918eee9d2a1db98e276cac2ba768e35a2b26b316e8f025 state None OnlyFirstOrder None
+2022-01-10 11:23:31
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.984 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:23:31
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.985 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:23:31
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.985 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19797-11","block":"eaa90c2c5bcd35672105ad790e04e773abd2c7d0c9d67f706ab8b05131ecb00b","type":"BUS_EVENT_TYPE_VOTE","vote":{"partyId":"29ad9085c72c1cca520c187b2c7d79a5dcadfbf1b3704d7ebad3fea6f4e9c25a","value":"VALUE_YES","proposalId":"04e7456801ad0c6729918eee9d2a1db98e276cac2ba768e35a2b26b316e8f025","timestamp":"1641813810341952400","totalGovernanceTokenBalance":"0","totalGovernanceTokenWeight":"0"},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:23:31
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.985 MainThread [INFO] (governMod.py:FindProposalVoteOnStream:808):Found vote event 04e7456801ad0c6729918eee9d2a1db98e276cac2ba768e35a2b26b316e8f025 Y
+2022-01-10 11:23:31
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.985 MainThread [INFO] (governMod.py:SubmitVoteForProposal:788):Found proposal vote on event stream is True
+2022-01-10 11:23:31
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.985 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_PROPOSAL tmout 1641813835.2345679 marketId None trader None pubkey None ref 5C1F27649C7A43F prop None state STATE_ENACTED OnlyFirstOrder None
+2022-01-10 11:23:48
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.269 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:23:48
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.270 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:23:48
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.270 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19809-12","block":"c69c3f4a92d5db9344a2e2691ad4ff708f69b671820f16e2a787f127761490c6","type":"BUS_EVENT_TYPE_PROPOSAL","proposal":{"id":"04e7456801ad0c6729918eee9d2a1db98e276cac2ba768e35a2b26b316e8f025","reference":"5C1F27649C7A43F","partyId":"29ad9085c72c1cca520c187b2c7d79a5dcadfbf1b3704d7ebad3fea6f4e9c25a","state":"STATE_ENACTED","timestamp":"1641813809011786200","terms":{"closingTimestamp":"1641813819","enactmentTimestamp":"1641813825","validationTimestamp":"1641813809","updateNetworkParameter":{"changes":{"key":"validators.epoch.length","value":"1m"}}}},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:23:48
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.270 MainThread [INFO] (governMod.py:UpdateNetworkParam:331):Found Enacted Asset: 04e7456801ad0c6729918eee9d2a1db98e276cac2ba768e35a2b26b316e8f025
+2022-01-10 11:23:48
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.270 MainThread [INFO] (governMod.py:UpdateNetworkParam:276):PROPOSING NETWORK PARAM CHANGE Party 2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0 D9D8CBFC5533493 at state STATE_ENACTED - retry 1
+2022-01-10 11:23:48
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.313 MainThread [INFO] (walletsMod.py:wallet_sign_submit_txn_v2:214):Current block pre trx signing 19809
+2022-01-10 11:23:48
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.330 MainThread [INFO] (governMod.py:UpdateNetworkParam_Chain_Submission:740):proposalSubmission signed and submitted {'txHash': 'DF6950171C5C3301D708287BBFF540715DB5BAC837225BB1D507D2C951CFBB27'}
+2022-01-10 11:23:48
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.330 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_PROPOSAL tmout 1641813838.270912 marketId None trader None pubkey None ref D9D8CBFC5533493 prop None state STATE_OPEN OnlyFirstOrder None
+2022-01-10 11:23:49
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.684 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:23:49
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.685 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:23:49
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.685 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19810-11","block":"2898615e45c8a5a9356a84eecf58177f1dfa5a9b5550b26e790cefa020f4c13e","type":"BUS_EVENT_TYPE_PROPOSAL","proposal":{"id":"eb122607c5f83b85481123146a3aa666966532df94a8b74b70df6782c20f183f","reference":"D9D8CBFC5533493","partyId":"2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0","state":"STATE_OPEN","timestamp":"1641813828056709700","terms":{"closingTimestamp":"1641813838","enactmentTimestamp":"1641813844","validationTimestamp":"1641813828","updateNetworkParameter":{"changes":{"key":"governance.proposal.asset.minVoterBalance","value":"2"}}}},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:23:49
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.685 MainThread [INFO] (governMod.py:UpdateNetworkParam:302):Proposal Id = eb122607c5f83b85481123146a3aa666966532df94a8b74b70df6782c20f183f
+2022-01-10 11:23:49
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.685 MainThread [INFO] (governMod.py:UpdateNetworkParam:310):time left to find vote 8.585123062133789
+2022-01-10 11:23:49
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.716 MainThread [INFO] (walletsMod.py:wallet_sign_submit_txn_v2:214):Current block pre trx signing 19810
+2022-01-10 11:23:49
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.724 MainThread [INFO] (governMod.py:SubmitVoteForProposal:771):Submitted vote Y for prop eb122607c5f83b85481123146a3aa666966532df94a8b74b70df6782c20f183f 41A3BD8519 {'txHash': 'A3042774067EEA8A4AE08C27A155A370EEB2C536F4B2D7881EEEB396A3AC53C9'}
+2022-01-10 11:23:49
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.724 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_VOTE tmout 1641813838.270912 marketId None trader None pubkey None ref None prop eb122607c5f83b85481123146a3aa666966532df94a8b74b70df6782c20f183f state None OnlyFirstOrder None
+2022-01-10 11:23:51
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.009 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:23:51
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.009 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:23:51
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.009 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19811-11","block":"7b3d7799ad3d996c8592aee7466df1560bc3031202e77dffecc316772984cdfc","type":"BUS_EVENT_TYPE_VOTE","vote":{"partyId":"2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0","value":"VALUE_YES","proposalId":"eb122607c5f83b85481123146a3aa666966532df94a8b74b70df6782c20f183f","timestamp":"1641813829484277700","totalGovernanceTokenBalance":"0","totalGovernanceTokenWeight":"0"},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:23:51
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.010 MainThread [INFO] (governMod.py:FindProposalVoteOnStream:808):Found vote event eb122607c5f83b85481123146a3aa666966532df94a8b74b70df6782c20f183f Y
+2022-01-10 11:23:51
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.010 MainThread [INFO] (governMod.py:SubmitVoteForProposal:788):Found proposal vote on event stream is True
+2022-01-10 11:23:51
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.010 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_PROPOSAL tmout 1641813854.270912 marketId None trader None pubkey None ref D9D8CBFC5533493 prop None state STATE_ENACTED OnlyFirstOrder None
+2022-01-10 11:24:07
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.458 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:24:07
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.459 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:24:07
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.459 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19823-12","block":"264624c2ff0f189b5608aaa260b8ea6fdb06e3a0a9233edaa14a6cfc504ac058","type":"BUS_EVENT_TYPE_PROPOSAL","proposal":{"id":"eb122607c5f83b85481123146a3aa666966532df94a8b74b70df6782c20f183f","reference":"D9D8CBFC5533493","partyId":"2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0","state":"STATE_ENACTED","timestamp":"1641813828056709700","terms":{"closingTimestamp":"1641813838","enactmentTimestamp":"1641813844","validationTimestamp":"1641813828","updateNetworkParameter":{"changes":{"key":"governance.proposal.asset.minVoterBalance","value":"2"}}}},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:24:07
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.459 MainThread [INFO] (governMod.py:UpdateNetworkParam:331):Found Enacted Asset: eb122607c5f83b85481123146a3aa666966532df94a8b74b70df6782c20f183f
+2022-01-10 11:24:07
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.459 MainThread [INFO] (governMod.py:UpdateNetworkParam:276):PROPOSING NETWORK PARAM CHANGE Party 728c918468378e6bfe59b8160b7f0cd27ae3218fd2fd6b5deef99ab2d566396e 3EDAF2F1C6F0417 at state STATE_PASSED - retry 1
+2022-01-10 11:24:07
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.499 MainThread [INFO] (walletsMod.py:wallet_sign_submit_txn_v2:214):Current block pre trx signing 19823
+2022-01-10 11:24:07
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.508 MainThread [INFO] (governMod.py:UpdateNetworkParam_Chain_Submission:740):proposalSubmission signed and submitted {'txHash': '3C11CA91B01E10CD6EDB55FBEF99726527B2DE23B4E5302B5FC4951E9E24A598'}
+2022-01-10 11:24:07
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.508 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_PROPOSAL tmout 1641813857.4597068 marketId None trader None pubkey None ref 3EDAF2F1C6F0417 prop None state STATE_OPEN OnlyFirstOrder None
+2022-01-10 11:24:08
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.892 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:24:08
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.892 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:24:08
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.893 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19824-11","block":"ea9b616857e0805ed1752fca8a4ba2ba0f8d43830c49884eebfc70aa1a6372b1","type":"BUS_EVENT_TYPE_PROPOSAL","proposal":{"id":"2e9b9f91dfe13a6aecd351e951bd9b9106df90199ce1195babf30b6a34c4bf60","reference":"3EDAF2F1C6F0417","partyId":"728c918468378e6bfe59b8160b7f0cd27ae3218fd2fd6b5deef99ab2d566396e","state":"STATE_OPEN","timestamp":"1641813847245430800","terms":{"closingTimestamp":"1641813857","enactmentTimestamp":"1641849847","validationTimestamp":"1641813847","updateNetworkParameter":{"changes":{"key":"reward.staking.delegation.maxPayoutPerParticipant","value":"1"}}}},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:24:08
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.893 MainThread [INFO] (governMod.py:UpdateNetworkParam:302):Proposal Id = 2e9b9f91dfe13a6aecd351e951bd9b9106df90199ce1195babf30b6a34c4bf60
+2022-01-10 11:24:08
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.893 MainThread [INFO] (governMod.py:UpdateNetworkParam:310):time left to find vote 8.56589674949646
+2022-01-10 11:24:08
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.932 MainThread [INFO] (walletsMod.py:wallet_sign_submit_txn_v2:214):Current block pre trx signing 19824
+2022-01-10 11:24:08
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.941 MainThread [INFO] (governMod.py:SubmitVoteForProposal:771):Submitted vote Y for prop 2e9b9f91dfe13a6aecd351e951bd9b9106df90199ce1195babf30b6a34c4bf60 B18E9E3CE0 {'txHash': 'B9060E9681B0D578CCC24D81FE1D7A6475CEE734DA77F2D6AFE5DFC6CF2DA090'}
+2022-01-10 11:24:08
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.941 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_VOTE tmout 1641813857.4597068 marketId None trader None pubkey None ref None prop 2e9b9f91dfe13a6aecd351e951bd9b9106df90199ce1195babf30b6a34c4bf60 state None OnlyFirstOrder None
+2022-01-10 11:24:10
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.225 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:24:10
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.225 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:24:10
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.226 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19825-11","block":"8a1d68ae757516a55a281be9f5cb11bd8c999d7f418aacf0de4c4f64fb7f1ba6","type":"BUS_EVENT_TYPE_VOTE","vote":{"partyId":"728c918468378e6bfe59b8160b7f0cd27ae3218fd2fd6b5deef99ab2d566396e","value":"VALUE_YES","proposalId":"2e9b9f91dfe13a6aecd351e951bd9b9106df90199ce1195babf30b6a34c4bf60","timestamp":"1641813848572659000","totalGovernanceTokenBalance":"0","totalGovernanceTokenWeight":"0"},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:24:10
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.226 MainThread [INFO] (governMod.py:FindProposalVoteOnStream:808):Found vote event 2e9b9f91dfe13a6aecd351e951bd9b9106df90199ce1195babf30b6a34c4bf60 Y
+2022-01-10 11:24:10
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.227 MainThread [INFO] (governMod.py:SubmitVoteForProposal:788):Found proposal vote on event stream is True
+2022-01-10 11:24:10
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.227 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_PROPOSAL tmout 1641849857.4597068 marketId None trader None pubkey None ref 3EDAF2F1C6F0417 prop None state STATE_PASSED OnlyFirstOrder None
+2022-01-10 11:24:19
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.804 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:24:19
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.804 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:24:19
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.804 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19832-11","block":"dc02e0ef3616fd639f35051924ce11a3ab2e4dbd9a47aff8e188ba4d7fd60b99","type":"BUS_EVENT_TYPE_PROPOSAL","proposal":{"id":"2e9b9f91dfe13a6aecd351e951bd9b9106df90199ce1195babf30b6a34c4bf60","reference":"3EDAF2F1C6F0417","partyId":"728c918468378e6bfe59b8160b7f0cd27ae3218fd2fd6b5deef99ab2d566396e","state":"STATE_PASSED","timestamp":"1641813847245430800","terms":{"closingTimestamp":"1641813857","enactmentTimestamp":"1641849847","validationTimestamp":"1641813847","updateNetworkParameter":{"changes":{"key":"reward.staking.delegation.maxPayoutPerParticipant","value":"1"}}}},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:24:19
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.805 MainThread [INFO] (governMod.py:UpdateNetworkParam:331):Found Passed Asset: 2e9b9f91dfe13a6aecd351e951bd9b9106df90199ce1195babf30b6a34c4bf60
+2022-01-10 11:24:19
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.805 MainThread [INFO] (governMod.py:UpdateNetworkParam:276):PROPOSING NETWORK PARAM CHANGE Party 29ad9085c72c1cca520c187b2c7d79a5dcadfbf1b3704d7ebad3fea6f4e9c25a 904D9F82EB8A484 at state STATE_PASSED - retry 1
+2022-01-10 11:24:19
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.834 MainThread [INFO] (walletsMod.py:wallet_sign_submit_txn_v2:214):Current block pre trx signing 19832
+2022-01-10 11:24:19
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.842 MainThread [INFO] (governMod.py:UpdateNetworkParam_Chain_Submission:740):proposalSubmission signed and submitted {'txHash': 'E9385E55D6A3B0B63B9ACA1D52AA05194666C4245629BE3EDE909F43CD0BA122'}
+2022-01-10 11:24:19
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.842 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_PROPOSAL tmout 1641813869.805237 marketId None trader None pubkey None ref 904D9F82EB8A484 prop None state STATE_OPEN OnlyFirstOrder None
+2022-01-10 11:24:21
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.134 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:24:21
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.134 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:24:21
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.134 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19833-11","block":"ed778c0873a3e7f7c7bad4677a1a13a720d700ee785878cc17b0d9828abf4bfb","type":"BUS_EVENT_TYPE_PROPOSAL","proposal":{"id":"a4eaf3cbd5e0491beb51fac0cef27f44bec15131832e72da7294a38ceb28ac4b","reference":"904D9F82EB8A484","partyId":"29ad9085c72c1cca520c187b2c7d79a5dcadfbf1b3704d7ebad3fea6f4e9c25a","state":"STATE_OPEN","timestamp":"1641813859611741700","terms":{"closingTimestamp":"1641813869","enactmentTimestamp":"1641849859","validationTimestamp":"1641813859","updateNetworkParameter":{"changes":{"key":"governance.proposal.updateMarket.maxEnact","value":"1760h0m0s"}}}},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:24:21
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.134 MainThread [INFO] (governMod.py:UpdateNetworkParam:302):Proposal Id = a4eaf3cbd5e0491beb51fac0cef27f44bec15131832e72da7294a38ceb28ac4b
+2022-01-10 11:24:21
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.135 MainThread [INFO] (governMod.py:UpdateNetworkParam:310):time left to find vote 8.670032024383545
+2022-01-10 11:24:21
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.175 MainThread [INFO] (walletsMod.py:wallet_sign_submit_txn_v2:214):Current block pre trx signing 19833
+2022-01-10 11:24:21
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.186 MainThread [INFO] (governMod.py:SubmitVoteForProposal:771):Submitted vote Y for prop a4eaf3cbd5e0491beb51fac0cef27f44bec15131832e72da7294a38ceb28ac4b BCF9547E2C {'txHash': 'AF79122300822FFD571F4B2A82960F7557AC1BBF53638CBAB02C7CD55E7AA42B'}
+2022-01-10 11:24:21
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.186 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_VOTE tmout 1641813869.805237 marketId None trader None pubkey None ref None prop a4eaf3cbd5e0491beb51fac0cef27f44bec15131832e72da7294a38ceb28ac4b state None OnlyFirstOrder None
+2022-01-10 11:24:22
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.464 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:24:22
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.464 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:24:22
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.465 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19834-11","block":"9f946757b6ded28570e8a8c8422e04b9fac55dca5f0231bd3153c0285d837a63","type":"BUS_EVENT_TYPE_VOTE","vote":{"partyId":"29ad9085c72c1cca520c187b2c7d79a5dcadfbf1b3704d7ebad3fea6f4e9c25a","value":"VALUE_YES","proposalId":"a4eaf3cbd5e0491beb51fac0cef27f44bec15131832e72da7294a38ceb28ac4b","timestamp":"1641813860930936200","totalGovernanceTokenBalance":"0","totalGovernanceTokenWeight":"0"},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:24:22
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.465 MainThread [INFO] (governMod.py:FindProposalVoteOnStream:808):Found vote event a4eaf3cbd5e0491beb51fac0cef27f44bec15131832e72da7294a38ceb28ac4b Y
+2022-01-10 11:24:22
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.465 MainThread [INFO] (governMod.py:SubmitVoteForProposal:788):Found proposal vote on event stream is True
+2022-01-10 11:24:22
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.465 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_PROPOSAL tmout 1641849869.805237 marketId None trader None pubkey None ref 904D9F82EB8A484 prop None state STATE_PASSED OnlyFirstOrder None
+2022-01-10 11:24:32
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.184 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:24:32
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.185 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:24:32
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.185 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19841-11","block":"e754c691388bb672d1371f995188faf1e9ed73becd439a0420ae23acacdff040","type":"BUS_EVENT_TYPE_PROPOSAL","proposal":{"id":"a4eaf3cbd5e0491beb51fac0cef27f44bec15131832e72da7294a38ceb28ac4b","reference":"904D9F82EB8A484","partyId":"29ad9085c72c1cca520c187b2c7d79a5dcadfbf1b3704d7ebad3fea6f4e9c25a","state":"STATE_PASSED","timestamp":"1641813859611741700","terms":{"closingTimestamp":"1641813869","enactmentTimestamp":"1641849859","validationTimestamp":"1641813859","updateNetworkParameter":{"changes":{"key":"governance.proposal.updateMarket.maxEnact","value":"1760h0m0s"}}}},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:24:32
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.185 MainThread [INFO] (governMod.py:UpdateNetworkParam:331):Found Passed Asset: a4eaf3cbd5e0491beb51fac0cef27f44bec15131832e72da7294a38ceb28ac4b
+2022-01-10 11:24:32
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.186 MainThread [INFO] (governMod.py:UpdateNetworkParam:276):PROPOSING NETWORK PARAM CHANGE Party 2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0 E6ABE80FE696414 at state STATE_PASSED - retry 1
+2022-01-10 11:24:32
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.221 MainThread [INFO] (walletsMod.py:wallet_sign_submit_txn_v2:214):Current block pre trx signing 19841
+2022-01-10 11:24:32
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.229 MainThread [INFO] (governMod.py:UpdateNetworkParam_Chain_Submission:740):proposalSubmission signed and submitted {'txHash': '6F7542FB2492B3C1F2B57A376691E920DEBE28C829BC16C50C12F4465CDAA5C7'}
+2022-01-10 11:24:32
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.230 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_PROPOSAL tmout 1641813882.185955 marketId None trader None pubkey None ref E6ABE80FE696414 prop None state STATE_OPEN OnlyFirstOrder None
+2022-01-10 11:24:33
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.502 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:24:33
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.503 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:24:33
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.503 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19842-11","block":"cbaf9b849beba38678a1326f5e4e89a75e5c464635ee051d15d857d403148690","type":"BUS_EVENT_TYPE_PROPOSAL","proposal":{"id":"16f7c7abe959140bbbd8393bd4ddb7d4ee99961f041071a88c835c50043b510f","reference":"E6ABE80FE696414","partyId":"2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0","state":"STATE_OPEN","timestamp":"1641813871848727800","terms":{"closingTimestamp":"1641813882","enactmentTimestamp":"1641849872","validationTimestamp":"1641813872","updateNetworkParameter":{"changes":{"key":"market.auction.maximumDuration","value":"168h0m1s"}}}},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:24:33
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.503 MainThread [INFO] (governMod.py:UpdateNetworkParam:302):Proposal Id = 16f7c7abe959140bbbd8393bd4ddb7d4ee99961f041071a88c835c50043b510f
+2022-01-10 11:24:33
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.503 MainThread [INFO] (governMod.py:UpdateNetworkParam:310):time left to find vote 8.6822030544281
+2022-01-10 11:24:33
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.533 MainThread [INFO] (walletsMod.py:wallet_sign_submit_txn_v2:214):Current block pre trx signing 19842
+2022-01-10 11:24:33
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.540 MainThread [INFO] (governMod.py:SubmitVoteForProposal:771):Submitted vote Y for prop 16f7c7abe959140bbbd8393bd4ddb7d4ee99961f041071a88c835c50043b510f 41A3BD8519 {'txHash': '9FE89CF5092B11955A11BFA1C328DE6AEDD19350B3554635A701EC10048E6346'}
+2022-01-10 11:24:33
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.540 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_VOTE tmout 1641813882.185955 marketId None trader None pubkey None ref None prop 16f7c7abe959140bbbd8393bd4ddb7d4ee99961f041071a88c835c50043b510f state None OnlyFirstOrder None
+2022-01-10 11:24:34
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.817 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:24:34
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.818 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:24:34
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.818 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19843-11","block":"15c3d0cf659fa6c29da03b9e8b56a292243801e0c8e13f2e103181b712d3205e","type":"BUS_EVENT_TYPE_VOTE","vote":{"partyId":"2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0","value":"VALUE_YES","proposalId":"16f7c7abe959140bbbd8393bd4ddb7d4ee99961f041071a88c835c50043b510f","timestamp":"1641813873289003600","totalGovernanceTokenBalance":"0","totalGovernanceTokenWeight":"0"},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:24:34
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.818 MainThread [INFO] (governMod.py:FindProposalVoteOnStream:808):Found vote event 16f7c7abe959140bbbd8393bd4ddb7d4ee99961f041071a88c835c50043b510f Y
+2022-01-10 11:24:34
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.819 MainThread [INFO] (governMod.py:SubmitVoteForProposal:788):Found proposal vote on event stream is True
+2022-01-10 11:24:34
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.819 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_PROPOSAL tmout 1641849882.185955 marketId None trader None pubkey None ref E6ABE80FE696414 prop None state STATE_PASSED OnlyFirstOrder None
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.553 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.553 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.553 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19851-11","block":"3237b45a05fd65bfe06493d2e7a98d0d40265a0148cda605cb7549b465651dbf","type":"BUS_EVENT_TYPE_PROPOSAL","proposal":{"id":"16f7c7abe959140bbbd8393bd4ddb7d4ee99961f041071a88c835c50043b510f","reference":"E6ABE80FE696414","partyId":"2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0","state":"STATE_PASSED","timestamp":"1641813871848727800","terms":{"closingTimestamp":"1641813882","enactmentTimestamp":"1641849872","validationTimestamp":"1641813872","updateNetworkParameter":{"changes":{"key":"market.auction.maximumDuration","value":"168h0m1s"}}}},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.554 MainThread [INFO] (governMod.py:UpdateNetworkParam:331):Found Passed Asset: 16f7c7abe959140bbbd8393bd4ddb7d4ee99961f041071a88c835c50043b510f
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.554 MainThread [INFO] (create_data_test.py:update_network_parameters:376):Adjust parameters - end 95.07821700599999 secs
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.554 MainThread [INFO] (create_data_test.py:update_network_parameters:377):
+
+
+
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.554 MainThread [INFO] (create_data_test.py:delegate_stake_to_nodes:346):Delegate stake to nodes - start
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.559 MainThread [INFO] (stakingMod.py:Delegate_Submission:497):Delegate Submission {'delegateSubmission': {'nodeId': '91fd6bd37f12a89a8ced1bf3681f3f9e6d05930c964458042828a6d8d610a1cf', 'amount': '100000000000000000'}}
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.592 MainThread [INFO] (walletsMod.py:wallet_sign_submit_txn_v2:214):Current block pre trx signing 19851
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.602 MainThread [INFO] (stakingMod.py:Delegate_Submission:499):Wallet signing {'txHash': '207951C5A1B3DA06D0EBB16739B0AF75D52F1E9E5B85D28F26EBE81552587B7C'}
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.602 MainThread [INFO] (stakingMod.py:Delegate_Submission:500):Delegate Submission signed
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.603 MainThread [INFO] (stakingMod.py:Delegate_Submission:497):Delegate Submission {'delegateSubmission': {'nodeId': '848a3757f257d657dcd7aa25c19de799007a43131f1b4c9fd20cc7a929e22267', 'amount': '100000000000000000'}}
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.639 MainThread [INFO] (walletsMod.py:wallet_sign_submit_txn_v2:214):Current block pre trx signing 19851
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.647 MainThread [INFO] (stakingMod.py:Delegate_Submission:499):Wallet signing {'txHash': '6493F43DBE26EBDA5C5502F3E6DF262DD17E52596AA36DF9E5848081B066152B'}
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.648 MainThread [INFO] (stakingMod.py:Delegate_Submission:500):Delegate Submission signed
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.648 MainThread [INFO] (create_data_test.py:delegate_stake_to_nodes:355):Delegate stake to nodes - end 0.09349314800002162 secs
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.648 MainThread [INFO] (create_data_test.py:delegate_stake_to_nodes:356):
+
+
+
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.670 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for VEGA Base_Faucet_Token_ABI
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.690 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for staking_bridge Vega_Staking_Bridge_ABI
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.690 MainThread [INFO] (create_data_test.py:make_erc20_deposits:287):ERC20 Token deposits for users - start
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.721 MainThread [INFO] (create_data_test.py:make_erc20_deposits:295):Depositing 4000000000000000000 for pk 2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.753 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for VEGA Base_Faucet_Token_ABI
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.771 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for erc20_bridge_1 ERC20_bridge_ABI
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.840 MainThread [INFO] (stakingMod.py:issueToken:187):Issuing 4000000000000000000 tokens to eth_account 0x4A03cCfbd091354723b9d46043f7CB194D94331b
+2022-01-10 11:24:45
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.919 MainThread [INFO] (stakingMod.py:issueToken:200):No receipt
+2022-01-10 11:24:46
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.930 MainThread [INFO] (stakingMod.py:issueToken:200):No receipt
+2022-01-10 11:24:47
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.951 MainThread [INFO] (stakingMod.py:issueToken:208):Receipt received
+2022-01-10 11:24:48
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.129 MainThread [INFO] (stakingMod.py:approveTransaction:221):No receipt
+2022-01-10 11:24:49
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.143 MainThread [INFO] (stakingMod.py:approveTransaction:221):No receipt
+2022-01-10 11:24:50
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.161 MainThread [INFO] (stakingMod.py:approveTransaction:230):Receipt received
+2022-01-10 11:24:50
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.162 MainThread [INFO] (stakingMod.py:approveTransaction:231):Approving moving 6000000000000000000 to bridge contract 0x0858D9BD11A4F6Bae8b979402550CA6c6ddB8332 eth_account 0x4A03cCfbd091354723b9d46043f7CB194D94331b
+2022-01-10 11:24:50
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.162 MainThread [INFO] (stakingMod.py:processApprovalReceipt:108):Waiting for logs from approval receipt...
+2022-01-10 11:24:51
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.167 MainThread [INFO] (stakingMod.py:processApprovalReceipt:119):Received logs from approval receipt...took 1 attempt(s)
+2022-01-10 11:24:53
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.318 MainThread [INFO] (stakingMod.py:ERC20Deposit:89):Pubkey 2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0 deposited 6000000000000000000 erc20 tokens
+2022-01-10 11:24:53
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.347 MainThread [INFO] (stakingMod.py:ERC20Deposit:102):Deposit to Vega for pubkey 2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0 successful/Eth wallet balance is now 0
+2022-01-10 11:24:53
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.347 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_DEPOSIT tmout 1641813953.347896 marketId None trader None pubkey 2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0 ref None prop None state STATUS_FINALIZED OnlyFirstOrder None
+2022-01-10 11:25:00
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.367 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:25:00
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.367 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:25:00
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.367 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19862-15","block":"c17f8841655ae93611504718e5c9cbf0f01f99008c19d3cf7940e730fe5c9042","type":"BUS_EVENT_TYPE_DEPOSIT","deposit":{"id":"f78492f2ce2052861bb7f184b8356aa5157834ef758395c504033a701efa7785","status":"STATUS_FINALIZED","partyId":"2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0","asset":"b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b","amount":"6000000000000000000","txHash":"0x758ebd4bb7021b4b23e8b0b40386c48393b8eb2553f0a7256db06afb438ef6ea","creditedTimestamp":"1641813898568321500","createdTimestamp":"1641813894633759700"},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:25:00
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.367 MainThread [INFO] (marketsTrading.py:EBusGetMatchingEvents:1139):matched event {"id":"19862-15","block":"c17f8841655ae93611504718e5c9cbf0f01f99008c19d3cf7940e730fe5c9042","type":"BUS_EVENT_TYPE_DEPOSIT","deposit":{"id":"f78492f2ce2052861bb7f184b8356aa5157834ef758395c504033a701efa7785","status":"STATUS_FINALIZED","partyId":"2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0","asset":"b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b","amount":"6000000000000000000","txHash":"0x758ebd4bb7021b4b23e8b0b40386c48393b8eb2553f0a7256db06afb438ef6ea","creditedTimestamp":"1641813898568321500","createdTimestamp":"1641813894633759700"},"version":1,"chainId":"chain-QrEDRC"}
+
+2022-01-10 11:25:01
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.388 MainThread [INFO] (create_data_test.py:make_erc20_deposits:337):Data Node Balance not yet updated for party 2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0
+2022-01-10 11:25:02
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.396 MainThread [INFO] (create_data_test.py:make_erc20_deposits:337):Data Node Balance not yet updated for party 2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0
+2022-01-10 11:25:03
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.118 MainThread [INFO] (create_data_test.py:make_erc20_deposits:339):Deposit confirmed for party 2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0 for 4000000000000000000
+2022-01-10 11:25:03
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.141 MainThread [INFO] (create_data_test.py:make_erc20_deposits:295):Depositing 20000000000000000000 for pk 3d0385fd918e9d87a9d4c68c5c1165e83219392c14981ed2cb0cdd72f30bcb36
+2022-01-10 11:25:03
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.162 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for VEGA Base_Faucet_Token_ABI
+2022-01-10 11:25:03
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.177 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for erc20_bridge_1 ERC20_bridge_ABI
+2022-01-10 11:25:03
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.242 MainThread [INFO] (stakingMod.py:issueToken:187):Issuing 20000000000000000000 tokens to eth_account 0x56A16Eb54698324304e29A23d65d2fF7f0B7170b
+2022-01-10 11:25:03
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.364 MainThread [INFO] (stakingMod.py:issueToken:200):No receipt
+2022-01-10 11:25:04
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.373 MainThread [INFO] (stakingMod.py:issueToken:200):No receipt
+2022-01-10 11:25:05
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.388 MainThread [INFO] (stakingMod.py:issueToken:208):Receipt received
+2022-01-10 11:25:05
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.504 MainThread [INFO] (stakingMod.py:approveTransaction:221):No receipt
+2022-01-10 11:25:06
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.514 MainThread [INFO] (stakingMod.py:approveTransaction:221):No receipt
+2022-01-10 11:25:07
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.531 MainThread [INFO] (stakingMod.py:approveTransaction:230):Receipt received
+2022-01-10 11:25:07
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.531 MainThread [INFO] (stakingMod.py:approveTransaction:231):Approving moving 30000000000000000000 to bridge contract 0x0858D9BD11A4F6Bae8b979402550CA6c6ddB8332 eth_account 0x56A16Eb54698324304e29A23d65d2fF7f0B7170b
+2022-01-10 11:25:07
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.531 MainThread [INFO] (stakingMod.py:processApprovalReceipt:108):Waiting for logs from approval receipt...
+2022-01-10 11:25:08
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.536 MainThread [INFO] (stakingMod.py:processApprovalReceipt:119):Received logs from approval receipt...took 1 attempt(s)
+2022-01-10 11:25:10
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.711 MainThread [INFO] (stakingMod.py:ERC20Deposit:89):Pubkey 3d0385fd918e9d87a9d4c68c5c1165e83219392c14981ed2cb0cdd72f30bcb36 deposited 30000000000000000000 erc20 tokens
+2022-01-10 11:25:10
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.739 MainThread [INFO] (stakingMod.py:ERC20Deposit:102):Deposit to Vega for pubkey 3d0385fd918e9d87a9d4c68c5c1165e83219392c14981ed2cb0cdd72f30bcb36 successful/Eth wallet balance is now 0
+2022-01-10 11:25:10
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.739 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_DEPOSIT tmout 1641813970.739965 marketId None trader None pubkey 3d0385fd918e9d87a9d4c68c5c1165e83219392c14981ed2cb0cdd72f30bcb36 ref None prop None state STATUS_FINALIZED OnlyFirstOrder None
+2022-01-10 11:25:18
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.622 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:25:18
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.622 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:25:18
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.622 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19875-15","block":"55b32b2b6b6158b4fe88618cae423fbca57bcd17691f39f9ee491955a25fb5b6","type":"BUS_EVENT_TYPE_DEPOSIT","deposit":{"id":"d857d7a8c55989245d8a5a37b5729755f8c303970bd8afba6503c371eab464ab","status":"STATUS_FINALIZED","partyId":"3d0385fd918e9d87a9d4c68c5c1165e83219392c14981ed2cb0cdd72f30bcb36","asset":"b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b","amount":"30000000000000000000","txHash":"0x7fc6be16488c4d8fddb48539f61a95cd83b38b8870ac6779a535228852c55243","creditedTimestamp":"1641813917097742100","createdTimestamp":"1641813912718672000"},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:25:18
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.623 MainThread [INFO] (marketsTrading.py:EBusGetMatchingEvents:1139):matched event {"id":"19875-15","block":"55b32b2b6b6158b4fe88618cae423fbca57bcd17691f39f9ee491955a25fb5b6","type":"BUS_EVENT_TYPE_DEPOSIT","deposit":{"id":"d857d7a8c55989245d8a5a37b5729755f8c303970bd8afba6503c371eab464ab","status":"STATUS_FINALIZED","partyId":"3d0385fd918e9d87a9d4c68c5c1165e83219392c14981ed2cb0cdd72f30bcb36","asset":"b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b","amount":"30000000000000000000","txHash":"0x7fc6be16488c4d8fddb48539f61a95cd83b38b8870ac6779a535228852c55243","creditedTimestamp":"1641813917097742100","createdTimestamp":"1641813912718672000"},"version":1,"chainId":"chain-QrEDRC"}
+
+2022-01-10 11:25:19
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.631 MainThread [INFO] (create_data_test.py:make_erc20_deposits:337):Data Node Balance not yet updated for party 3d0385fd918e9d87a9d4c68c5c1165e83219392c14981ed2cb0cdd72f30bcb36
+2022-01-10 11:25:20
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.644 MainThread [INFO] (create_data_test.py:make_erc20_deposits:337):Data Node Balance not yet updated for party 3d0385fd918e9d87a9d4c68c5c1165e83219392c14981ed2cb0cdd72f30bcb36
+2022-01-10 11:25:20
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.653 MainThread [INFO] (create_data_test.py:make_erc20_deposits:339):Deposit confirmed for party 3d0385fd918e9d87a9d4c68c5c1165e83219392c14981ed2cb0cdd72f30bcb36 for 20000000000000000000
+2022-01-10 11:25:20
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.653 MainThread [INFO] (create_data_test.py:make_erc20_deposits:340):ERC20 Token deposits for users - end 34.961667293999994 secs
+2022-01-10 11:25:20
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.653 MainThread [INFO] (create_data_test.py:make_erc20_deposits:341):
+
+
+
+2022-01-10 11:25:20
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.654 MainThread [INFO] (create_data_test.py:make_erc20_withdrawals:207):ERC20 Token withdrawals for users - start
+2022-01-10 11:25:20
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.705 MainThread [INFO] (walletsMod.py:wallet_sign_submit_txn_v2:214):Current block pre trx signing 19876
+2022-01-10 11:25:20
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.712 MainThread [INFO] (astsMod.py:WithdrawAsset:177):Submitted WithdrawAsset:b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b amount:2000000000000000000 err:{'txHash': 'FA1496A23685D8471179C318F5C50A7AFA34DED742C1A75F6488244A111F3F91'}
+2022-01-10 11:25:20
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.719 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_WITHDRAWAL tmout 1641813980.7190661 marketId None trader None pubkey 2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0 ref None prop None state STATUS_FINALIZED OnlyFirstOrder None
+2022-01-10 11:25:21
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.273 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:25:21
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.274 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:25:21
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.274 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19877-14","block":"d88fa9ff6de166b9f98eaa6a8d9c721fa3b770915209abf2193112b9a436b422","type":"BUS_EVENT_TYPE_WITHDRAWAL","withdrawal":{"id":"0ab1310404484b2fceaab8012d22afb1fa3c015df3be7b5163c53e41b75b7f46","partyId":"2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0","amount":"2000000000000000000","asset":"b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b","status":"STATUS_FINALIZED","ref":"1641813924","expiry":"1704885919","createdTimestamp":"1641813919751261500","ext":{"erc20":{"receiverAddress":"0x4A03cCfbd091354723b9d46043f7CB194D94331b"}}},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:25:21
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.274 MainThread [INFO] (marketsTrading.py:EBusGetMatchingEvents:1139):matched event {"id":"19877-14","block":"d88fa9ff6de166b9f98eaa6a8d9c721fa3b770915209abf2193112b9a436b422","type":"BUS_EVENT_TYPE_WITHDRAWAL","withdrawal":{"id":"0ab1310404484b2fceaab8012d22afb1fa3c015df3be7b5163c53e41b75b7f46","partyId":"2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0","amount":"2000000000000000000","asset":"b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b","status":"STATUS_FINALIZED","ref":"1641813924","expiry":"1704885919","createdTimestamp":"1641813919751261500","ext":{"erc20":{"receiverAddress":"0x4A03cCfbd091354723b9d46043f7CB194D94331b"}}},"version":1,"chainId":"chain-QrEDRC"}
+
+2022-01-10 11:25:21
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.274 MainThread [INFO] (create_data_test.py:make_erc20_withdrawals:247):Found withdrawal event ['{"id":"19877-14","block":"d88fa9ff6de166b9f98eaa6a8d9c721fa3b770915209abf2193112b9a436b422","type":"BUS_EVENT_TYPE_WITHDRAWAL","withdrawal":{"id":"0ab1310404484b2fceaab8012d22afb1fa3c015df3be7b5163c53e41b75b7f46","partyId":"2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0","amount":"2000000000000000000","asset":"b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b","status":"STATUS_FINALIZED","ref":"1641813924","expiry":"1704885919","createdTimestamp":"1641813919751261500","ext":{"erc20":{"receiverAddress":"0x4A03cCfbd091354723b9d46043f7CB194D94331b"}}},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:25:21
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.274 MainThread [INFO] (create_data_test.py:make_erc20_withdrawals:252):ERC20WithdrawalApprovalRequest withdrawal_id: "0ab1310404484b2fceaab8012d22afb1fa3c015df3be7b5163c53e41b75b7f46"
+
+2022-01-10 11:25:21
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.277 MainThread [INFO] (create_data_test.py:make_erc20_withdrawals:260):Error retrieving response from grpc <_InactiveRpcError of RPC that terminated with:
+	status = StatusCode.NOT_FOUND
+	details = "NotFound error"
+	debug_error_string = "{"created":"@1641813921.277134000","description":"Error received from peer ipv4:127.0.0.1:1127","file":"src/core/lib/surface/call.cc","file_line":1062,"grpc_message":"NotFound error","grpc_status":5}"
+>
+2022-01-10 11:25:22
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.284 MainThread [INFO] (create_data_test.py:make_erc20_withdrawals:260):Error retrieving response from grpc <_InactiveRpcError of RPC that terminated with:
+	status = StatusCode.NOT_FOUND
+	details = "NotFound error"
+	debug_error_string = "{"created":"@1641813922.284308000","description":"Error received from peer ipv4:127.0.0.1:1127","file":"src/core/lib/surface/call.cc","file_line":1062,"grpc_message":"NotFound error","grpc_status":5}"
+>
+2022-01-10 11:25:23
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.288 MainThread [INFO] (create_data_test.py:make_erc20_withdrawals:260):Error retrieving response from grpc <_InactiveRpcError of RPC that terminated with:
+	status = StatusCode.NOT_FOUND
+	details = "NotFound error"
+	debug_error_string = "{"created":"@1641813923.288350000","description":"Error received from peer ipv4:127.0.0.1:1127","file":"src/core/lib/surface/call.cc","file_line":1062,"grpc_message":"NotFound error","grpc_status":5}"
+>
+2022-01-10 11:25:24
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.293 MainThread [INFO] (create_data_test.py:make_erc20_withdrawals:268):ERC20WithdrawalApproval response asset_source: "0xBC944ba38753A6fCAdd634Be98379330dbaB3Eb8"
+amount: "2000000000000000000"
+expiry: 1704885919
+nonce: "1641813924"
+signatures: "0xeef20b4ce3d981a7bb25dfb90f4414420c53fb7f17777a6e8eb796cdf262215f4e4f3ed93cc4a2bc29f3a591edfb122e9bd4a1da908ecb49f3291f0a6fa3410e01e3afb6c20ee756fd7cdfa32bd4ce0112e7a5b0a9658e39fc949fa4c95ec7fdf551de556221011ffa694dfdb657620570cf98c1bdbb3e346da943c4dd0039f4c301"
+target_address: "0x4A03cCfbd091354723b9d46043f7CB194D94331b"
+
+2022-01-10 11:25:24
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.311 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for VEGA Base_Faucet_Token_ABI
+2022-01-10 11:25:24
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.326 MainThread [INFO] (stakingMod.py:web3_instance:485):Setting Up web3 instances for erc20_bridge_1 ERC20_bridge_ABI
+2022-01-10 11:25:24
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.481 MainThread [INFO] (stakingMod.py:approveTransaction:221):No receipt
+2022-01-10 11:25:25
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.494 MainThread [INFO] (stakingMod.py:approveTransaction:221):No receipt
+2022-01-10 11:25:26
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.511 MainThread [INFO] (stakingMod.py:approveTransaction:230):Receipt received
+2022-01-10 11:25:26
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.511 MainThread [INFO] (stakingMod.py:approveTransaction:231):Approving moving 0 to bridge contract 0x0858D9BD11A4F6Bae8b979402550CA6c6ddB8332 eth_account 0x4A03cCfbd091354723b9d46043f7CB194D94331b
+2022-01-10 11:25:26
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.511 MainThread [INFO] (stakingMod.py:processApprovalReceipt:108):Waiting for logs from approval receipt...
+2022-01-10 11:25:27
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.513 MainThread [INFO] (stakingMod.py:processApprovalReceipt:119):Received logs from approval receipt...took 1 attempt(s)
+2022-01-10 11:25:27
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.514 MainThread [INFO] (stakingMod.py:withdrawAssetToBridge:350):WithdrawAssetToBridge signatures 0xeef20b4ce3d981a7bb25dfb90f4414420c53fb7f17777a6e8eb796cdf262215f4e4f3ed93cc4a2bc29f3a591edfb122e9bd4a1da908ecb49f3291f0a6fa3410e01e3afb6c20ee756fd7cdfa32bd4ce0112e7a5b0a9658e39fc949fa4c95ec7fdf551de556221011ffa694dfdb657620570cf98c1bdbb3e346da943c4dd0039f4c301
+2022-01-10 11:25:29
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.766 MainThread [INFO] (stakingMod.py:ERC20Withdrawal:155):Withdrew 2000000000000000000 tokens from pubkey 2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0
+2022-01-10 11:25:29
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.791 MainThread [INFO] (stakingMod.py:ERC20Withdrawal:165):Withdrawal from pubkey 2efc02c4a81c65860b78471a9bcac6a79ae4a956350f9dbb7567584f0d0c60b0 successful
+2022-01-10 11:25:29
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.799 MainThread [INFO] (create_data_test.py:make_erc20_withdrawals:279):Vega Account Balance after withdrawal 4000000000000000000
+2022-01-10 11:25:29
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.860 MainThread [INFO] (walletsMod.py:wallet_sign_submit_txn_v2:214):Current block pre trx signing 19883
+2022-01-10 11:25:29
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.872 MainThread [INFO] (astsMod.py:WithdrawAsset:177):Submitted WithdrawAsset:b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b amount:10000000000000000000 err:{'txHash': '7BB2DD0C906DF8EB65B3441199FE221FD469265C6C234049CC227E992FC39C06'}
+2022-01-10 11:25:29
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.882 MainThread [INFO] (conftest.py:events_bus_sub:438):Event scanning BUS_EVENT_TYPE_WITHDRAWAL tmout 1641813989.882079 marketId None trader None pubkey 3d0385fd918e9d87a9d4c68c5c1165e83219392c14981ed2cb0cdd72f30bcb36 ref None prop None state STATUS_FINALIZED OnlyFirstOrder None
+2022-01-10 11:25:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.850 MainThread [INFO] (conftest.py:events_bus_sub:527):Found event - short circuit event scanner
+2022-01-10 11:25:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.850 MainThread [INFO] (conftest.py:events_bus_sub:531):Event scan is over...events collected 1
+2022-01-10 11:25:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.850 MainThread [INFO] (conftest.py:events_bus_sub:532):Events collected ['{"id":"19884-14","block":"38218823e01b7397edb05554876ceff63649efc563fb5b04200652faceb0778b","type":"BUS_EVENT_TYPE_WITHDRAWAL","withdrawal":{"id":"f2d128be833bdbee441e1da2da9e8139fde75fd0d40d29a6810e657ea9a1f7e2","partyId":"3d0385fd918e9d87a9d4c68c5c1165e83219392c14981ed2cb0cdd72f30bcb36","amount":"10000000000000000000","asset":"b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b","status":"STATUS_FINALIZED","ref":"1641813935","expiry":"1704885929","createdTimestamp":"1641813929286935600","ext":{"erc20":{"receiverAddress":"0x56A16Eb54698324304e29A23d65d2fF7f0B7170b"}}},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:25:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.850 MainThread [INFO] (marketsTrading.py:EBusGetMatchingEvents:1139):matched event {"id":"19884-14","block":"38218823e01b7397edb05554876ceff63649efc563fb5b04200652faceb0778b","type":"BUS_EVENT_TYPE_WITHDRAWAL","withdrawal":{"id":"f2d128be833bdbee441e1da2da9e8139fde75fd0d40d29a6810e657ea9a1f7e2","partyId":"3d0385fd918e9d87a9d4c68c5c1165e83219392c14981ed2cb0cdd72f30bcb36","amount":"10000000000000000000","asset":"b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b","status":"STATUS_FINALIZED","ref":"1641813935","expiry":"1704885929","createdTimestamp":"1641813929286935600","ext":{"erc20":{"receiverAddress":"0x56A16Eb54698324304e29A23d65d2fF7f0B7170b"}}},"version":1,"chainId":"chain-QrEDRC"}
+
+2022-01-10 11:25:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.851 MainThread [INFO] (create_data_test.py:make_erc20_withdrawals:247):Found withdrawal event ['{"id":"19884-14","block":"38218823e01b7397edb05554876ceff63649efc563fb5b04200652faceb0778b","type":"BUS_EVENT_TYPE_WITHDRAWAL","withdrawal":{"id":"f2d128be833bdbee441e1da2da9e8139fde75fd0d40d29a6810e657ea9a1f7e2","partyId":"3d0385fd918e9d87a9d4c68c5c1165e83219392c14981ed2cb0cdd72f30bcb36","amount":"10000000000000000000","asset":"b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b","status":"STATUS_FINALIZED","ref":"1641813935","expiry":"1704885929","createdTimestamp":"1641813929286935600","ext":{"erc20":{"receiverAddress":"0x56A16Eb54698324304e29A23d65d2fF7f0B7170b"}}},"version":1,"chainId":"chain-QrEDRC"}\n']
+2022-01-10 11:25:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.851 MainThread [INFO] (create_data_test.py:make_erc20_withdrawals:252):ERC20WithdrawalApprovalRequest withdrawal_id: "f2d128be833bdbee441e1da2da9e8139fde75fd0d40d29a6810e657ea9a1f7e2"
+
+2022-01-10 11:25:30
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.854 MainThread [INFO] (create_data_test.py:make_erc20_withdrawals:260):Error retrieving response from grpc <_InactiveRpcError of RPC that terminated with:
+	status = StatusCode.NOT_FOUND
+	details = "NotFound error"
+	debug_error_string = "{"created":"@1641813930.853792000","description":"Error received from peer ipv4:127.0.0.1:1127","file":"src/core/lib/surface/call.cc","file_line":1062,"grpc_message":"NotFound error","grpc_status":5}"
+>
+2022-01-10 11:25:31
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.861 MainThread [INFO] (create_data_test.py:make_erc20_withdrawals:260):Error retrieving response from grpc <_InactiveRpcError of RPC that terminated with:
+	status = StatusCode.NOT_FOUND
+	details = "NotFound error"
+	debug_error_string = "{"created":"@1641813931.861542000","description":"Error received from peer ipv4:127.0.0.1:1127","file":"src/core/lib/surface/call.cc","file_line":1062,"grpc_message":"NotFound error","grpc_status":5}"
+>
+2022-01-10 11:25:32
+[(asctime)s] (levelname)-10s (funcName)-12s   (message)s'.865 MainThread [INFO] (create_data_test.py:make_erc20_withdrawals:260):Error retrieving response from grpc <_InactiveRpcError of RPC that terminated with:
+	status = StatusCode.NOT_FOUND
+	details = "NotFound error"
+	debug_error_string = "{"created":"@1641813932.864892000","description":"Error received from peer ipv4:127.0.0.1:1127","file":"src/core/lib/surface/call.cc","file_line":1062,"grpc_message":"NotFound error","grpc_status":5}"
+>

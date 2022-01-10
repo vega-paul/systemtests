@@ -14,10 +14,6 @@ import queue
 _executor = ThreadPoolExecutor(2)
 
 
-import logging
-
-LOGGER = logging.getLogger(__name__)
-
 
 
 @pytest.mark.asyncio

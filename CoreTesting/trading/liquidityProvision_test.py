@@ -4,11 +4,12 @@ import time
 import random
 from concurrent.futures import ThreadPoolExecutor
 from CoreTesting import conftest
+from CoreTesting.modules.utils import utils
 
 _executor = ThreadPoolExecutor(2)
 traders = []
 for n in range(5):
-    traders.append(conftest.stringRand(10))
+    traders.append(utils.stringRand(10))
 
 
 def pytest_configure():
@@ -227,7 +228,7 @@ async def test_OpenAuctionLP(
     Liquidity is provided during an Opening Auction only.
     LP orders are Deployed after Liq. Mon. Auction
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -303,7 +304,7 @@ async def test_TradeLPOrder(
         conftest.busEventTypeDict.get("LiqProvision")["Val"],
         conftest.busEventTypeDict.get("Txfer")["Val"],
     ]
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -408,7 +409,7 @@ async def test_OpenAuctLPGFA(
     GFA orders are also provided by the LP.
     GFA orders do not count towards LP obligations.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -516,7 +517,7 @@ async def test_OpenAuctLPPegged(
     Open Auction which contributes to the party's LP.
     No Buy Pegged orders are deployed.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -607,7 +608,7 @@ async def test_ReplenishLPExpirePeggedGTT(
     Order expires before the Open Auction ends so
     it doesn't contributes to the party's LP.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -690,7 +691,7 @@ async def test_ContLPPegged(
     during Cont. trading and that order counts
     towards the party's LP.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -779,7 +780,7 @@ async def test_LPOpenAuctThenCont(
     Liquidity provided in Cont. trading replaces the liq.
     from Opening Auction.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -875,14 +876,14 @@ async def test_CloseOutLPFromLPOrders(
     LP party gets closed out as the LP orders get traded
     and party's position is distressed.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=6000
     )
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
-    ruser_1 = conftest.stringRand(10)
+    ruser_1 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
     pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
@@ -1037,7 +1038,7 @@ async def test_ZeroCommitment(
     Provides Liquidity Provision shapes but zero commitment.
     LP Submission is Rejected
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     liqProvDict = dict()
@@ -1079,7 +1080,7 @@ async def test_CeaseLPOpenAuction(
     additional liquidity with zero commitment during
     an Opening Auction.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -1143,7 +1144,7 @@ async def test_CeaseLPBellowTargetStake(
     request is Rejected as it is below the target
     stake threshold.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     print(pubKey)
@@ -1207,13 +1208,13 @@ async def test_CeaseLPAboveTargetStake(
     request is Accepted as it is above the target
     stake threshold.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=500000
     )
-    ruser_1 = conftest.stringRand(10)
+    ruser_1 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
     pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
@@ -1295,13 +1296,13 @@ async def test_DecreaseCommitSuffFunds(
     additional liquidity with smaller commitment amount.
     Party has sufficient funds for the margin.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=90000000
     )
-    ruser_1 = conftest.stringRand(10)
+    ruser_1 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
     pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
@@ -1392,13 +1393,13 @@ async def test_DecreaseCommitInSuffFunds(
     LP Submission is Rejected, but the initial LP
     is preserved.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000
     )
-    ruser_1 = conftest.stringRand(10)
+    ruser_1 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
     pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
@@ -1488,13 +1489,13 @@ async def test_IncreaseValidCommit(
     additional liquidity with larger commitment amount.
     New LP submission is Accepted and Active.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=90000000
     )
-    ruser_1 = conftest.stringRand(10)
+    ruser_1 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
     pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
@@ -1584,7 +1585,7 @@ async def test_IncreaseInvalidCommitRejected(
     but not sufficient funds in Gen. account.
     LP Submission is Rejected.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -1639,7 +1640,7 @@ async def test_OverCommitment(
     greater than the General account balance.
     LP Submission is Rejected
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -1713,7 +1714,7 @@ async def test_ZeroFee(
     LP Submission with the zero fees
     LP Submission is Accepted
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -1798,14 +1799,14 @@ async def test_MultiTraderLPSameFees(
     during an Opening Auction.
     Both LP Submissions are Active.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
-    ruser_1 = conftest.stringRand(10)
+    ruser_1 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
     pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
@@ -1883,20 +1884,20 @@ async def test_MultiTraderLPDiffFees(
     during an Opening Auction. They all supply
     different fees.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
-    ruser_1 = conftest.stringRand(10)
+    ruser_1 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
     pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
         partyId=ruser_1, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
-    ruser_2 = conftest.stringRand(10)
+    ruser_2 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_2, conftest.good_pass)
     pytest.walletsPubKeys[ruser_2] = pubKey
     DepositAsset(
@@ -1998,7 +1999,7 @@ async def test_LargeShapesProportions(
     Provides Liquidity Provision with large shapes and proportions.
     LP Submission is accepted.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -2212,7 +2213,7 @@ async def test_WithdrawGenAccTradeLps(
     LP Submission is accepted.
     LP orders are being traded
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -2290,7 +2291,7 @@ async def test_InsufficientCommitment(
     LP Submission where trader has 0 funds in the General acc.
     LP Submission is Rejected
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1)
@@ -2384,13 +2385,13 @@ async def test_TradeReplenishLP(
     during Cont. trading with the Market orders.
     LP orders are constantly being replenished.
     """
-    ruser_1 = conftest.stringRand(10)
+    ruser_1 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
     pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
         partyId=ruser_1, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -2495,7 +2496,7 @@ async def test_LPValidThenInvalid(
     Trader resubmits LP which gets Rejected.
     Initial submission is still Active.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -2591,13 +2592,13 @@ async def test_CloseOutLPWithLimitTrades(
     providing Liquidity during Cont.Trading.
     by placing Limit Orders.
     """
-    ruser_1 = conftest.stringRand(10)
+    ruser_1 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
     pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
         partyId=ruser_1, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=500000
     )
-    ruser_2 = conftest.stringRand(10)
+    ruser_2 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_2, conftest.good_pass)
     pytest.walletsPubKeys[ruser_2] = pubKey
     print(pubKey)
@@ -2605,7 +2606,7 @@ async def test_CloseOutLPWithLimitTrades(
         partyId=ruser_2, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=28600
     )
     DepositAsset(partyId=ruser_2, pubKey=pubKey, assetId="VOTE", amount=1000)
-    ruser_3 = conftest.stringRand(10)
+    ruser_3 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_3, conftest.good_pass)
     pytest.walletsPubKeys[ruser_3] = pubKey
     DepositAsset(
@@ -2758,7 +2759,7 @@ async def test_CancelAllOrdersMarketLiqMon(
     of the orders for the market.
     """
 
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -2834,7 +2835,7 @@ async def test_CancelAllOrdersPartyCont(
     cannot be cancelled and are Active.
     """
 
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -2902,7 +2903,7 @@ async def test_RepriceLPOrders(
     Liquidity orders are repriced when reference price
     changes.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -3017,7 +3018,7 @@ async def test_WashTradeTradeLP(
     Liquidity orders are not Traded as it
     will create a Wash Trade.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -3092,14 +3093,14 @@ async def test_MarginCheckFailLPAfterUncross(
     Liquidity orders fail margin check after uncrossing.
     All of the LP orders should be Rejected or Cancelled.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=550
     )
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
-    ruser_2 = conftest.stringRand(10)
+    ruser_2 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_2, conftest.good_pass)
     pytest.walletsPubKeys[ruser_2] = pubKey
     DepositAsset(
@@ -3174,7 +3175,7 @@ async def test_CloseOutWithLPOrder(
     Network order is created via one of the
     LP orders.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     print(pubKey)
@@ -3208,7 +3209,7 @@ async def test_CloseOutWithLPOrder(
     CheckMarketData(marketId=newMarketId, state="Continuous")
     lp = GetLiqProvOrders(partyId=ruser, marketId=newMarketId)
     print(lp)
-    ruser_1 = conftest.stringRand(10)
+    ruser_1 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
     pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
@@ -3270,7 +3271,7 @@ async def test_InvalidAssetLP(
     have valid asset for the market.
     """
     assetId = await NewAsset(traders[0], traders[1])
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId=assetId, amount=50000)
@@ -3330,7 +3331,7 @@ async def test_OnlyMidPriceProbTrad(
     of trading.
     LP submission is Active and Pegged midPrice orders created.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -3411,7 +3412,7 @@ async def test_FullProbTradingShape(
     Both shapes have full prob. of trading
     4 LP orders will be created.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -3530,7 +3531,7 @@ async def test_NoTxferFeeToInactiveLP(
         conftest.busEventTypeDict.get("LiqProvision")["Val"],
         conftest.busEventTypeDict.get("Txfer")["Val"],
     ]
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -3664,7 +3665,7 @@ async def test_MultiMarketOneLP(
     Party submits LP on two markets.
     Both LP Submissions are Active.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -3743,7 +3744,7 @@ async def test_DeclinedMarket(
     ProvideLiquidity,
     GetLiqProvOrders,
 ):
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -3814,14 +3815,14 @@ async def test_BondSlashParty(
     evtBusTypeList = [conftest.busEventTypeDict.get("Txfer")["Val"]]
     parties = []
     for m in range(2):
-        parties.append(conftest.stringRand(10))
+        parties.append(utils.stringRand(10))
     tradersDict = {}
     for trader in parties:
         if trader not in tradersDict:
             pubKey = wallet_create_auth(trader, conftest.good_pass)
             tradersDict[trader] = pubKey
     DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=50000000)
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     print(pubKey)
     pytest.walletsPubKeys[ruser] = pubKey
@@ -3980,14 +3981,14 @@ async def test_MultiPartyBondSlash(
     ]
     parties = []
     for m in range(5):
-        parties.append(conftest.stringRand(10))
+        parties.append(utils.stringRand(10))
     tradersDict = {}
     for trader in parties:
         if trader not in tradersDict:
             pubKey = wallet_create_auth(trader, conftest.good_pass)
             tradersDict[trader] = pubKey
     DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=170000)
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -4210,14 +4211,14 @@ async def test_CeaseCommitKeepPegged(
     Commitment is ceased. Pegged orders remain on
     the book and the LP submission is Active.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=10000)
-    ruser_1 = conftest.stringRand(10)
+    ruser_1 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
     pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
@@ -4365,7 +4366,7 @@ async def test_AmendCancelPeggedDeployLP(
     Pegged orders sizes are then amended/cancelled. LP orders are
     created to replenish the amended size.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -4519,7 +4520,7 @@ async def test_MarketOrderFromLP(
     LP party also submits market order which does not
     contribute to the LP obligations.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -4634,20 +4635,20 @@ async def test_LPFeeFactorFromMany(
     for trading. As the targetStake moves LP is unable
     to withdraw stake that would fall below the target stake.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000
     )
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
-    ruser_1 = conftest.stringRand(10)
+    ruser_1 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_1, conftest.good_pass)
     pytest.walletsPubKeys[ruser_1] = pubKey
     DepositAsset(
         partyId=ruser_1, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=50000000
     )
-    ruser_2 = conftest.stringRand(10)
+    ruser_2 = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser_2, conftest.good_pass)
     pytest.walletsPubKeys[ruser_2] = pubKey
     DepositAsset(
@@ -4839,7 +4840,7 @@ async def test_LowCollateralLP(
     When trading occurs party is unable to meet the
     margin requirements.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -4864,7 +4865,7 @@ async def test_LowCollateralLP(
         state="Passed",
         liqProv=liqProvDict,
     )
-    ruser_1 = conftest.stringRand(10)
+    ruser_1 = utils.stringRand(10)
     pubKey_1 = wallet_create_auth(ruser_1, conftest.good_pass)
     pytest.walletsPubKeys[ruser_1] = pubKey_1
     DepositAsset(
@@ -4944,7 +4945,7 @@ async def test_DeployMultiPartyLP(
     """
     parties = []
     for m in range(1000):
-        parties.append(conftest.stringRand(10))
+        parties.append(utils.stringRand(10))
     tradersDict = {}
     for trader in parties:
         if trader not in tradersDict:
@@ -4953,7 +4954,7 @@ async def test_DeployMultiPartyLP(
     DepositAsset(
         tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=50000000
     )  # 50000000
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(

@@ -106,7 +106,7 @@ def test_NewMarketProposal(
     Submits, votes and enacts new market proposal via Rest/GraphQL
     """
     assetId = GetERC20AssetId("tBTC")
-    ref = conftest.stringRand(15)
+    ref = utils.stringRand(15)
     pubKey = wallet_create_auth("tamlyn1", "123")
     pytest.walletsPubKeys[ref] = pubKey
 
@@ -520,7 +520,7 @@ def test_PeggedSubmit(grpc_stub_trd_data, Limit_Order_Submit, Pegged_Order_Submi
 #                                          ):
 #     pass
 #     # OPEN
-#     ref = conftest.stringRand(15)
+#     ref = utils.stringRand(15)
 #     print(ref)
 #
 #     pprops = await asyncio.get_event_loop(). \
@@ -597,7 +597,7 @@ def test_PeggedSubmit(grpc_stub_trd_data, Limit_Order_Submit, Pegged_Order_Submi
 #                          FindProposalVoteOnStream
 #                          ):
 #     # OPEN
-#     ref = conftest.stringRand(15)
+#     ref = utils.stringRand(15)
 #     print(ref)
 #     pprops = await asyncio.get_event_loop(). \
 #         run_in_executor(_executor,

@@ -3,43 +3,40 @@ import requests
 import time
 import pytest
 from CoreTesting import conftest
-from settings import BASE_URL
+from CoreTesting.modules.utils import utils
+from CoreTesting.modules.govMod import governMod
+from CoreTesting.modules.walletMod import walletsMod
+from CoreTesting.modules.assetsMod import astsMod
+import logging
+
+
+from settings import *
 traders = []
 for n in range(2):
-    ref = conftest.stringRand(10)
+    ref = utils.stringRand(10)
     traders.append(ref)
 
 
 @pytest.fixture(scope="module", autouse=True)
-@pytest.mark.asyncio
-async def setup_AccountsMarketAsset(
-
-    grpc_stub_trd_data,
-    Limit_Order_Submit,
-    wallet_create_auth,
-    CheckMarketData,
-    NewMarket,
-    GetActiveNetworkOrder,
-    GetFeeFactorForMarket,
-    DepositAsset,
-    NewAsset,
-    EBusCheckAuctionEnd,
-):
+def setup_AccountsMarketAsset(context):
     tradersDict = {}
     for trader in traders[:3]:
-        pubKey = wallet_create_auth(trader, conftest.good_pass)
+        pubKey = walletsMod.wallet_create_auth(trader, good_pass)
         tradersDict[trader] = pubKey
 
 
     # DepositAsset(tDict=tradersDict, assetId="VOTE", amount=100)
-    pytest.AssetID_Enacted = await NewAsset(pytest.stake_holders[0],
-                                            pytest.stake_holders[1])
+    pytest.AssetID_Enacted = governMod.NewAsset(context,
+                                                context["stake_holders"][0],
+                                                context["stake_holders"][1])
     for trader in traders:
         if trader not in tradersDict:
-            pubKey = wallet_create_auth(trader, conftest.good_pass)
+            pubKey = walletsMod.wallet_create_auth(trader, good_pass)
             tradersDict[trader] = pubKey
-    DepositAsset(tDict=tradersDict,
-                 assetId=pytest.AssetID_Enacted,
+
+    astsMod.DepositAsset(context,
+                         tDict=tradersDict,
+                 assetId=context["AssetID_Enacted"],
                  amount=50000000)
 
 
@@ -106,8 +103,8 @@ async def test_NewMarketProposeWithLP(
     """
     Makes new market proposal with the LP submission.
     """
-    ref = conftest.stringRand(15)
-    pubKey = wallet_create_auth(ref, conftest.good_pass)
+    ref = utils.stringRand(15)
+    pubKey = wallet_create_auth(ref, good_pass)
     pytest.walletsPubKeys[ref] = pubKey
     DepositAsset(
         partyId=ref,

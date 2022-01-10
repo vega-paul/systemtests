@@ -280,29 +280,27 @@ def subscribe_proposals(rest_sign_submit_tnx):
     return _subscribe_proposals
 
 
-@pytest.fixture(scope="module")
-def prepare_submit_wallet_bal(rest_sign_submit_tnx):
-    def _prepare_submit_wallet_bal(trader, party_id):
-        query = """
-                query {
-                    party (id: "%s") {
-                       accounts {
-                          type
-                          balance
-                          asset {
-                             symbol
-                          }
-                          }
-                          }
-                }
-                """
-        send_payload = query % (
-            party_id,
-        )
-        r = requests.post(
-            BASE_URL["data_gql_node"], json={"query": send_payload}
-        )
-        print(r.content)
-        return r.content
-    return _prepare_submit_wallet_bal
+def prepare_submit_wallet_bal(trader, party_id):
+    query = """
+            query {
+                party (id: "%s") {
+                   accounts {
+                      type
+                      balance
+                      asset {
+                         symbol
+                      }
+                      }
+                      }
+            }
+            """
+    send_payload = query % (
+        party_id,
+    )
+    r = requests.post(
+        BASE_URL["data_gql_node"], json={"query": send_payload}
+    )
+    print(r.content)
+    return r.content
+
 

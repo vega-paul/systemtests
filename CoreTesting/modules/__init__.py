@@ -1,12 +1,32 @@
-from . import orderMod, walletMod, govMod, marketTrad, acctsMod, assetsMod, gQLRestMod, smartContractsMod
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd, trading_data_grpc
+from vegaapiclient.generated.vega.api.v1 import core as trd_svc, core_grpc as trading_grpc
+from settings import BASE_URL
+import grpc
+import sys
+import logging
 
-__all__ = [
-    "orderMod",
-    "walletMod",
-    "govMod",
-    "marketTrad",
-    "acctsMod",
-    "assetsMod",
-    "gQLRestMod",
-    "smartContractsMod"
-]
+
+data_channel = grpc.insecure_channel(BASE_URL["data_grpc_node"])
+try:
+    grpc.channel_ready_future(data_channel).result(timeout=10)
+except grpc.FutureTimeoutError:
+    sys.exit(1)
+
+core_channel = grpc.insecure_channel(BASE_URL["core_grpc_node"])
+try:
+    grpc.channel_ready_future(core_channel).result(timeout=10)
+except grpc.FutureTimeoutError:
+    sys.exit("Error connecting to server")
+
+
+def grpc_stub_trd_data():
+    return trading_data_grpc.TradingDataServiceStub(data_channel)
+
+
+def grpc_stub_trd_core():
+    return trading_grpc.CoreServiceStub(core_channel)
+
+
+def grpc_stub_trd():
+    return trading_grpc.CoreServiceStub(data_channel)
+

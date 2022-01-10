@@ -4,7 +4,7 @@ import datetime
 import asyncio
 from CoreTesting import conftest
 from concurrent.futures import ThreadPoolExecutor
-
+from CoreTesting.modules.utils import utils
 _executor = ThreadPoolExecutor(20)
 
 
@@ -23,7 +23,7 @@ def event_loop():
 
 traders = []
 for n in range(4):
-    traders.append(conftest.stringRand(10))
+    traders.append(utils.stringRand(10))
 
 
 @pytest.fixture(scope="module", autouse=True)
@@ -56,7 +56,7 @@ async def createWallets_topUpAccounts(
             tradersDict[trader] = pubKey
     tradersDict.pop(traders[-1])
     DepositAsset(tDict=tradersDict, assetId=pytest.AssetID_Enacted, amount=10000000)
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
@@ -186,13 +186,13 @@ def test_SubmitInvalidMarketIdOrder(
     There is no balance on the traders Margin
     account balance.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     pytest.walletsPubKeys[ruser] = pubKey
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=100000
     )
-    mId = conftest.stringRand(15)
+    mId = utils.stringRand(15)
     ord_ref = Limit_Order_Submit(
         market=mId,
         size=5000,
@@ -342,7 +342,7 @@ def test_NoFundsSubmitGTTOrder(
     Trader has no funds in the wallet and submits
     an order. Order is Rejected.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     DepositAsset(partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=1)
     ord_ref_1 = Limit_Order_Submit(
@@ -857,7 +857,7 @@ def test_InvalidTimestampGTT(
     GTT order is sent with invalid format of
     the timestamp. Order is Rejected.
     """
-    ruser = conftest.stringRand(10)
+    ruser = utils.stringRand(10)
     pubKey = wallet_create_auth(ruser, conftest.good_pass)
     DepositAsset(
         partyId=ruser, pubKey=pubKey, assetId=pytest.AssetID_Enacted, amount=10000
@@ -1445,7 +1445,7 @@ def test_PartiallyFilledGFNOrder(
     User submits a GFN order.
     Order is PartiallyFilled with another order.
     """
-    LOGGER.info("Step1. Submit Limit Order of type GFN")
+    logger.info("Step1. Submit Limit Order of type GFN")
     Limit_Order_Submit(
         market=pytest.MrktID_Enacted,
         size=5,
@@ -1454,7 +1454,7 @@ def test_PartiallyFilledGFNOrder(
         trader=traders[1],
         tforce="GFN",
     )
-    LOGGER.info("Step2. Check order received on stream")
+    logger.info("Step2. Check order received on stream")
     # assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
     #                           trader=traders[1],
     #                           size=5,
@@ -1473,7 +1473,7 @@ def test_PartiallyFilledGFNOrder(
         tforce="GFN",
     )
     time.sleep(5)
-    LOGGER.info("Step3. Check order received on stream")
+    logger.info("Step3. Check order received on stream")
     # assert CheckOrderOnStream(market=pytest.MrktID_Enacted,
     #                           trader=traders[1],
     #                           size=25,

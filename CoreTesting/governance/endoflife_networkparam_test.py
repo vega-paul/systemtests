@@ -1,8 +1,9 @@
+import pytest
 import logging
 from CoreTesting.modules.apiMod.apiMod import *
 from datetime import datetime, timedelta
 
-LOGGER = logging.getLogger(__name__)
+
 
 @pytest.mark.LNL
 @pytest.mark.asyncio
@@ -52,14 +53,14 @@ async def test_network_endoflifedate_networkparam(context,
         pause_until_new_epoch()
         curr_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
         assert curr_epoch > epoch_at_test_start, "Network not moving forward due to networkEndOfLifeDate in the past"
-        LOGGER.info(
+        logging.info(
             f"Network moving forward even if param networkEndOfLifeDate is set in the past !!!")
 
     # If the network param is in the past , change it to immediate future
     # And check if the network progresses beyond that point
     curr_date_time_before_update = datetime.utcnow()
     future_date_time = (datetime.utcnow() + timedelta(seconds=25)).strftime('%Y-%m-%dT%H:%M:%SZ')
-    LOGGER.info(f"networkEndOfLifeDate param is set to {future_date_time}")
+    logging.info(f"networkEndOfLifeDate param is set to {future_date_time}")
 
     await UpdateNetworkParam(
         proposer=context["stake_holders"][0],
@@ -71,7 +72,7 @@ async def test_network_endoflifedate_networkparam(context,
 
     # Check if the UpdateNetworkParam took more than the time that we set the networkEndOfLifeDate param to
     # If so, fail the test
-    LOGGER.info(f"Checking current date time {datetime.utcnow()} against {curr_date_time_before_update + timedelta(seconds=25)}")
+    logging.info(f"Checking current date time {datetime.utcnow()} against {curr_date_time_before_update + timedelta(seconds=25)}")
     assert datetime.utcnow() < curr_date_time_before_update + timedelta(seconds=25), f"networkEndOfLifeDate param update took more time than 25 secs"
 
     # Check if we are past the future date time set in the networkEndOfLifeDate param
@@ -88,14 +89,14 @@ async def test_network_endoflifedate_networkparam(context,
     # Now get the current epoch and check if it has moved forward
     curr_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
     assert curr_epoch > epoch_at_test_start, f"Network not moving forward after networkEndOfLifeDate param change to {future_date_time} "
-    LOGGER.info(
+    logging.info(
         f"Network moved from epoch {epoch_at_test_start} to epoch {curr_epoch} when networkEndOfLifeDate set to {future_date_time}")
-    LOGGER.info(
+    logging.info(
         f"Network param networkEndOfLifeDate has no impact on the network in moving forward !!!")
 
     # Next set the networkEndOfLifeDate to never and check if the network continues
     future_date_time = "never"
-    LOGGER.info(f"networkEndOfLifeDate param is set to never")
+    logging.info(f"networkEndOfLifeDate param is set to never")
 
     await UpdateNetworkParam(
         proposer=context["stake_holders"][0],
@@ -115,9 +116,9 @@ async def test_network_endoflifedate_networkparam(context,
     # Now get the current epoch and check if it has moved forward
     curr_epoch = int(grpc_stub_trd_data.GetEpoch(Empty()).epoch.seq)
     assert curr_epoch > epoch_at_test_start, f"Network not moving forward after networkEndOfLifeDate param has been set to never"
-    LOGGER.info(
+    logging.info(
         f"Network moved from epoch {epoch_at_test_start} to epoch {curr_epoch} when networkEndOfLifeDate set to never")
-    LOGGER.info(
+    logging.info(
         f"Network param networkEndOfLifeDate set to never has no impact on the network in moving forward !!!")
 
     # Reset validator epoch length to its initial value at end of test as per Jake's review comment
