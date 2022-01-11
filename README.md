@@ -53,7 +53,7 @@ docker run --rm -ti \
 	-v "$PWD:/ci/project" \
 	-w /ci/project \
 	--entrypoint systemtests.sh \
-	docker.pkg.github.com/vegaprotocol/system-tests/system-tests:latest \
+	ghcr.io/vegaprotocol/system-tests/system-tests:latest \
 		-d dirglob \
 		-v all \
 		-x /ci/project/cmd/vega/vega \

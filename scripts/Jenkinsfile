@@ -64,7 +64,7 @@ pipeline {
                 retry(3) {
                     withCredentials([usernamePassword(credentialsId: 'vega-ci-bot-token-jenkins', usernameVariable: 'USERNAME', passwordVariable: 'PASSWORD')]) {
                         sh label: 'Log in to a Docker registry', script: '''
-                            echo ${PASSWORD} | docker login -u ${USERNAME} --password-stdin docker.pkg.github.com
+                            echo ${PASSWORD} | docker login -u ${USERNAME} --password-stdin ghcr.io
                         '''
                         dir('system-tests/scripts') {
                             sh label: 'Pull cipipeline', script: '''
@@ -79,7 +79,7 @@ pipeline {
                     retry(3) {
                         script {
                             sh label: 'Log out from the Docker registry', script: '''
-                                docker logout docker.pkg.github.com
+                                docker logout ghcr.io
                             '''
 
                         }
