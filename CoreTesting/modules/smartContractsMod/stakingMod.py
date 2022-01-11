@@ -589,8 +589,9 @@ def set_stake_holder(context,
     if pub_wallet is None:
         stake_holder = utils.stringRand(10)
         pub_wallet = walletsMod.wallet_create_auth(stake_holder, good_pass)
-        context["walletsPubKeys"][stake_holder] = pub_wallet
 
+    context["walletsPubKeys"][stake_holder] = pub_wallet
+    
     if eth_account is None:
         eth_account = random.randrange(10)
     if top_up_token is None:
