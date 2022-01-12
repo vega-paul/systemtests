@@ -14,6 +14,7 @@ PROTOS_DIR ?= "${WORK_DIR}/protos"
 DEVOPS_DIR ?= "${WORK_DIR}/devops-infra"
 VEGATOOLS ?= ${shell which vegatools}
 VEGATOOLS_DIR = ${shell dirname ${VEGATOOLS}}
+SMART_CONTRACTS_ADDRESS ?= "/workspace/addresses.json"
 
 UID=$(shell id -u)
 GID=$(shell id -g)
@@ -281,6 +282,7 @@ run-tests:
 		-e "VALIDATOR_NODE_COUNT=${VALIDATOR_NODE_COUNT}" \
 		-e "SYSTEM_TESTS_LNL_STATE=/lnl_system_state" \
 		-e "PATH=$$PATH:/vegatools" \
+		-e "SMART_CONTRACTS_ADDRESS=/workspace/addresses.json" \
 		-v "${SYSTEM_TEST_DIR}:/workspace" \
 		-v "${SYSTEM_TESTS_LNL_STATE}:/lnl_system_state" \
 		-v "${VEGATOOLS_DIR}:/vegatools" \
