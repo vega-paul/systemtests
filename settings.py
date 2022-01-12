@@ -39,6 +39,7 @@ BASE_URL = {
 }
 
 ERC20_CONTRACT_ADDRESS_FILE = pathlib.Path(os.getenv("SMART_CONTRACTS_ADDRESS", SMART_CONTRACTS_ADDR_DEFAULT))
+assert ERC20_CONTRACT_ADDRESS_FILE.is_file(), f"Could not locate smartcontracts addresses.json at {ERC20_CONTRACT_ADDRESS_FILE}"
 
 # Validator Node constants
 VALIDATOR_CONSTANTS = {
