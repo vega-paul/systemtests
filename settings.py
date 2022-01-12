@@ -8,6 +8,7 @@ from vegaapiclient.generated.vega import (
 import vegaapiclient.generated.vega.events.v1 as events
 import vegaapiclient.generated.vega.oracles.v1 as oracles
 import logging
+import pathlib
 
 logger = logging.getLogger('system-tests')
 
@@ -34,6 +35,8 @@ BASE_URL = {
     "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
     "local_vegatools": f"0.0.0.0:{port_base + 100 + validators * 10 + 7}"
 }
+
+ERC20_CONTRACT_ADDRESS_FILE = pathlib.Path(__file__).parent / 'addresses.json'
 
 # Validator Node constants
 VALIDATOR_CONSTANTS = {
@@ -951,6 +954,3 @@ oracleSpecStatus = {
         ),
     },
 }
-
-
-

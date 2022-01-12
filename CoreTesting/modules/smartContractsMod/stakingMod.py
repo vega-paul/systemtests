@@ -28,11 +28,20 @@ class ContractsClient(object):
         """
         Retrieve contract addresses
         """
-        url = "{}/data/files/addresses.json".format(self.url)
-        r = self._httpsession.get(url)
-        if r.status_code != 200:
-            assert False, "Unable to retrieve contract addresses"
-        return json.loads(r.text)[contract]['Ethereum']
+
+        # Newer versions of dockerised vega copy the addresses file out
+        # of the smartcontract docker image instead of running a web server.
+        # Support both methods for a short time while people upgrade.
+        if ERC20_CONTRACT_ADDRESS_FILE.is_file():
+            data = ERC20_CONTRACT_ADDRESS_FILE.read_text()
+        else:
+            url = "{}/data/files/addresses.json".format(self.url)
+            r = self._httpsession.get(url)
+            if r.status_code != 200:
+                assert False, "Unable to retrieve contract addresses"
+            data = r.text
+
+        return json.loads(data)[contract]['Ethereum']
 
     def getContractABI(self, contract):
         """

@@ -48,6 +48,7 @@ VEGA_CORE_IMAGE_TAG ?= "$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
 DATA_NODE_IMAGE_TAG ?= "$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
 
 DOCKERISED_VEGA_NAME ?= "st-$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
+DOCKERISED_VEGA_HOME ?= "${HOME}/dockerised-${DOCKERISED_VEGA_NAME}"
 
 VEGA_LOG_LEVEL ?= Info
 
@@ -283,6 +284,7 @@ run-tests:
 		-v "${SYSTEM_TEST_DIR}:/workspace" \
 		-v "${SYSTEM_TESTS_LNL_STATE}:/lnl_system_state" \
 		-v "${VEGATOOLS_DIR}:/vegatools" \
+		-v "${DOCKERISED_VEGA_HOME}/smartcontracts/addresses.json:/workspace/addresses.json" \
 		-w "/workspace" \
 		--network="host" \
 		"system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
