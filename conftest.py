@@ -163,18 +163,19 @@ def save_logs(request, last_lines=None):
     files = glob.glob(eventscanner_path + '/*')
     # Copy all lines that came after the last line we saw before the test began.
     for f in files:
-        last_line = last_lines[f]
+        last_line = last_lines[f] if f in last_lines else ""
         with open(f, 'r') as log_file:
             lines = log_file.readlines()
         if lines:
-            # Check for the last line backwards. For long-running tests, likely closer to this end.
             start_copy_from = 0
-            for i in range(0, len(lines)):
-                if last_line == lines[-i]:
-                    start_copy_from = -(i-1)
-                    break
-                if i == len(lines) - 1 and last_line:
-                    assert False, f"Couldn't find a match for {last_line}"
+            if last_line:
+                # Check for the last line backwards. For long-running tests, likely closer to this end.
+                for i in range(0, len(lines)):
+                    if last_line == lines[-i]:
+                        start_copy_from = -(i-1)
+                        break
+                    if i == len(lines) - 1 and last_line:
+                        assert False, f"Couldn't find a match for {last_line}"
             new_file_path = os.path.join(log_path, pathlib.Path(f).name)
             if pathlib.Path(new_file_path).exists():
                 os.remove(new_file_path)
