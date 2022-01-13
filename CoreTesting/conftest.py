@@ -434,7 +434,14 @@ def events_bus_sub(
         logging.info(
             f"Event scanning {event_type} tmout {tmout} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder}")
         if type(event_type) is str:
-            logfile = open(eventscanner_path + event_type + '.txt', "r")
+            try:
+                logfilepath = eventscanner_path + event_type + '.txt'
+                logfile = open(logfilepath, "r")
+            except FileNotFoundError:
+                logging.info(f"Didn't find log file for {event_type}. Scanner may not have created file yet. Waiting patiently until {tmout}...")
+                while not pathlib.Path(logfilepath).exists() and time.time() < tmout:
+                    time.sleep(1)
+                logfile = open(logfilepath, "r")
             rows_collected = 0
             while time.time() <= tmout:
                 for row in logfile:

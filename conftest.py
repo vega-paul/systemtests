@@ -54,12 +54,12 @@ def kill_vegatools():
 def check_scanners_for_errors(popens):
     timeout = 1
     now = time.time()
-    # Either wait for one for a full {timeout} seconds, or if less than two seconds (indicates an error)
-    # Up to two seconds for each remaining scanner to see if they error too.
     for popen in popens:
-        if (time.time() - now) < timeout:
+        # Wait up to a cumulative {timeout} seconds for errors to appear.
+        wait = timeout - (time.time() - now)
+        if wait > 0:
             try:
-                err = popen.wait(timeout)
+                err = popen.wait(wait)
             except subprocess.TimeoutExpired:
                 # This is fine. It means the scanner is working.
                 pass
