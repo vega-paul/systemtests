@@ -281,6 +281,7 @@ run-tests:
 		-e "VALIDATOR_NODE_COUNT=${VALIDATOR_NODE_COUNT}" \
 		-e "SYSTEM_TESTS_LNL_STATE=/lnl_system_state" \
 		-e "PATH=$$PATH:/vegatools" \
+		-e "SMART_CONTRACTS_ADDRESSES=/workspace/addresses.json" \
 		-v "${SYSTEM_TEST_DIR}:/workspace" \
 		-v "${SYSTEM_TESTS_LNL_STATE}:/lnl_system_state" \
 		-v "${VEGATOOLS_DIR}:/vegatools" \
