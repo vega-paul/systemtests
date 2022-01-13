@@ -2,6 +2,7 @@ import glob
 import json
 import os
 import pathlib
+import psutil
 import signal
 import subprocess
 import sys
@@ -45,10 +46,10 @@ def get_scanners():
 def kill_vegatools():
     # TODO: Let's do a better job of this? Would be better to launch via our own script, and have tests kill that
     #  owner. That way we don't risk blowing away any other vegatools in use on the machine.
-    if os.name != "nt":
-        os.system("kill $(ps aux | grep '[ve]gatools stream' | awk '{print $2}')")
-    else:
-        os.system("taskkill /IM 'vegatools.exe' /F")
+    for p in psutil.process_iter(['name']):
+        if "vegatools" in p.name() and "stream" in p.cmdline():
+                logging.info(f"Killing preexisting vegatools process: {p.cmdline()}")
+                p.kill()
 
 
 def check_scanners_for_errors(popens):
@@ -60,6 +61,7 @@ def check_scanners_for_errors(popens):
         if wait > 0:
             try:
                 err = popen.wait(wait)
+                assert not err, "Failed to start process."
             except subprocess.TimeoutExpired:
                 # This is fine. It means the scanner is working.
                 pass
@@ -104,7 +106,19 @@ def kill_scanners(popens):
     for popen in popens:
         # Only do it if it hasn't already terminated, i.e: If in error.
         if popen.poll() is None:
-            os.kill(popen.pid, signal.SIGTERM)
+            # We have to kill both the parent, and the children (since the scanner process launches another subprocess.
+            # If we leave the children running, they still lock the files).
+            parent = psutil.Process(popen.pid)
+            children = parent.children(recursive=True)
+            processes = [parent, *children]
+            for p in processes:
+                try:
+                    p.kill()
+                except psutil.NoSuchProcess:
+                    pass
+        else:
+            out, err = popen.communicate()
+            logging.info(f"Event scanner had reported errors:\n Out:\n{out}\nErr:\n{err}")
 
 
 # Relies on pytest_runtest_makereport plugin, defined elsewhere in this module.
