@@ -16,6 +16,7 @@ from CoreTesting.modules.utils import utils
 from settings import *
 
 
+
 w3 = Web3(Web3.HTTPProvider(BASE_URL["ganache_url"]))
 
 

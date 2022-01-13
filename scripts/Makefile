@@ -12,8 +12,7 @@ VEGA_CORE_DIR ?= "${WORK_DIR}/vega"
 DATA_NODE_DIR ?= "${WORK_DIR}/data-node"
 PROTOS_DIR ?= "${WORK_DIR}/protos"
 DEVOPS_DIR ?= "${WORK_DIR}/devops-infra"
-VEGATOOLS ?= ${shell which vegatools}
-VEGATOOLS_DIR = ${shell dirname ${VEGATOOLS}}
+VEGATOOLS_DIR ?= "${WORK_DIR}/vegatools"
 
 UID=$(shell id -u)
 GID=$(shell id -g)
@@ -22,13 +21,12 @@ SYSTEM_TESTS_LNL_STATE ?= "${SYSTEM_TEST_DIR}/LNL/system_state"
 
 # set value only if not set
 DOCKER_GOCACHE ?= "${SYSTEM_TEST_DIR}/go/cache"
-export GOPATH ?= "${GOROOT}"
 
 # always compile for docker containers
 export GO111MODULE=on
 export CGO_ENABLED=0
 export GOOS=linux
-export GOARCH=amd64
+export GOARCH=$(shell go env GOARCH)
 
 # Input arguments
 VALIDATOR_NODE_COUNT ?= 2
@@ -63,7 +61,7 @@ check:
 	@echo "VEGA_CORE_DIR=${VEGA_CORE_DIR}"
 	@echo "DATA_NODE_DIR=${DATA_NODE_DIR}"
 	@echo "DEVOPS_DIR=${DEVOPS_DIR}"
-	@echo "VEGATOOLS=${VEGATOOLS}"
+	@echo "VEGATOOLS_DIR=${VEGATOOLS_DIR}"
 	@echo "DOCKER_GOCACHE=${DOCKER_GOCACHE}"
 	@echo "GOPATH=${GOPATH}"
 	@echo "GOPRIVATE=${GOPRIVATE}"
@@ -133,12 +131,13 @@ prepare-docker-pull:
 prepare-go-dirs:
 	@echo "Prepare Go directories: Start"
 	@mkdir -p "${DOCKER_GOCACHE}"
-	@mkdir -p "${GOPATH}/pkg"
 	@echo "Prepare Go directories: End"
 
 
 .PHONY: prepare-test-docker-image
-prepare-test-docker-image:
+# NB: This shouldn't really depend on build-vega-tools, but the Jenkins pipeline currently
+#     doesn't call 'make build-vega-tools'. TODO: add that once this has bedded in.
+prepare-test-docker-image: build-vega-tools
 	@echo "Build test docker image: Start"
 	@docker build \
 		-f "${SYSTEM_TEST_DIR}/docker/test.dockerfile" \
@@ -153,11 +152,15 @@ prepare: check \
 		 prepare-go-dirs \
 		 prepare-test-docker-image
 
+.PHONY: build-vega-tools
+build-vega-tools:
+	@cd "${VEGATOOLS_DIR}" && go build -o ./vegatools-linux-${GOARCH} ./main.go
+
 
 .PHONY: build-vega-core
 build-vega-core:
 	@echo "Build vega core: Start"
-	@cd "${VEGA_CORE_DIR}" && go build -o ./cmd/vega/vega-linux-amd64 ./cmd/vega
+	@cd "${VEGA_CORE_DIR}" && go build -o ./cmd/vega/vega-linux-${GOARCH} ./cmd/vega
 	@echo "Build vega core: End"
 
 
@@ -166,7 +169,7 @@ build-vega-core-docker-image:
 	@echo "Build vega core docker image: Start"
 	@rm -rf "${VEGA_CORE_DIR}/docker/bin"
 	@mkdir -p "${VEGA_CORE_DIR}/docker/bin"
-	@cp "${VEGA_CORE_DIR}/cmd/vega/vega-linux-amd64" "${VEGA_CORE_DIR}/docker/bin/vega"
+	@cp "${VEGA_CORE_DIR}/cmd/vega/vega-linux-${GOARCH}" "${VEGA_CORE_DIR}/docker/bin/vega"
 	@docker build -t "ghcr.io/vegaprotocol/vega/vega:${VEGA_CORE_IMAGE_TAG}" "${VEGA_CORE_DIR}/docker"
 	@docker run --rm --entrypoint "" "ghcr.io/vegaprotocol/vega/vega:${VEGA_CORE_IMAGE_TAG}" vega version
 	@echo "Build vega core docker image: End"
@@ -175,7 +178,7 @@ build-vega-core-docker-image:
 .PHONY: build-data-node
 build-data-node:
 	@echo "Build data-node: Start"
-	@cd "${DATA_NODE_DIR}" && go build -o ./cmd/data-node/data-node-linux-amd64 ./cmd/data-node
+	@cd "${DATA_NODE_DIR}" && go build -o ./cmd/data-node/data-node-linux-${GOARCH} ./cmd/data-node
 	@echo "Build data-node: End"
 
 
@@ -184,7 +187,7 @@ build-data-node-docker-image:
 	@echo "Build data-node docker image: Start"
 	@rm -rf "${DATA_NODE_DIR}/docker/bin"
 	@mkdir -p "${DATA_NODE_DIR}/docker/bin"
-	@cp "${DATA_NODE_DIR}/cmd/data-node/data-node-linux-amd64" "${DATA_NODE_DIR}/docker/bin/data-node"
+	@cp "${DATA_NODE_DIR}/cmd/data-node/data-node-linux-${GOARCH}" "${DATA_NODE_DIR}/docker/bin/data-node"
 	@docker build -t "ghcr.io/vegaprotocol/data-node/data-node:${DATA_NODE_IMAGE_TAG}" "${DATA_NODE_DIR}/docker"
 	@docker run --rm "ghcr.io/vegaprotocol/data-node/data-node:${DATA_NODE_IMAGE_TAG}" version
 	@echo "Build data-node docker image: End"
@@ -213,7 +216,8 @@ build: check \
 		 build-vega-core-docker-image \
 		 build-data-node \
 		 build-data-node-docker-image \
-		 build-test-proto
+		 build-test-proto \
+		 build-vega-tools
 
 
 .PHONY: rebuild
@@ -284,7 +288,7 @@ run-tests:
 		-e "SMART_CONTRACTS_ADDRESSES=/workspace/addresses.json" \
 		-v "${SYSTEM_TEST_DIR}:/workspace" \
 		-v "${SYSTEM_TESTS_LNL_STATE}:/lnl_system_state" \
-		-v "${VEGATOOLS_DIR}:/vegatools" \
+		-v "${VEGATOOLS_DIR}/vegatools-linux-${GOARCH}:/vegatools/vegatools" \
 		-v "${DOCKERISED_VEGA_HOME}/smartcontracts/addresses.json:/workspace/addresses.json" \
 		-w "/workspace" \
 		--network="host" \
