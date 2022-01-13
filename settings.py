@@ -18,7 +18,7 @@ env = os.getenv("SYSTEM_TESTS_ENV", "127.0.0.1")
 port_base = int(os.getenv("SYSTEM_TESTS_PORTBASE", 1000))
 non_validators = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 1))
 validators = int(os.getenv("VALIDATOR_NODE_COUNT", 2))
-dockerised_vega_home = pathlib.Path(f"{pathlib.Path.home()}/dockerised-st-local")
+dockerised_vega_home = pathlib.Path(os.getenv("DOCKERISED_VEGA_HOME", f"{pathlib.Path.home()}/dockerised-st-local"))
 SMART_CONTRACTS_ADDR_DEFAULT = pathlib.Path(f"{dockerised_vega_home}/smartcontracts/addresses.json")
 
 assert port_base > 0 and non_validators > 0 and validators > 0
