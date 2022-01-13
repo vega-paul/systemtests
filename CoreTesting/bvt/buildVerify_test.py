@@ -80,7 +80,6 @@ def setup_BuiltIn_Asset_Market_Proposal(context):
     ordersMod.EndAuction(context, context["MarketID_Enacted"], traders, bestBid=50000, bestAsk=100100)
     market_status = ''
     count = 0
-    # time.sleep(5)
     while market_status != 'TRADING_MODE_CONTINUOUS' and count < 50:
         market_status = marketsTrading.GetMarketData(marketId=context["MarketID_Enacted"], marketData='marketTradMode')
         logging.info("Market is now %s" % market_status)
@@ -652,7 +651,6 @@ async def test_MultiCloseOutTradersBuy(
         tforce="GTT",
         expireInSecs=120,
     )
-    time.sleep(3)
     logging.info("Step1. Trade orders at markPrice 150")
     for i in range(0, 2):
         Limit_Order_Submit(
@@ -697,7 +695,6 @@ async def test_MultiCloseOutTradersBuy(
             trader=ruser_y,
             tforce="GTC",
         )
-    time.sleep(3)
     logging.info(
         "Step2. Trade orders at markPrice 120 " "creating volume for traders closeout"
     )
@@ -718,7 +715,6 @@ async def test_MultiCloseOutTradersBuy(
                                   )
     # allEvents = EBusGetAllEvents(ebus)
     # print(allEvents)
-    time.sleep(5)
     logging.info("Step3. Check trade for a Liquidity sourcing trader")
     assert (
             CheckTradesForParty(
@@ -803,7 +799,6 @@ async def test_RejectedGTT_InsufficientFees(
     # bal = GetPartyAccountBal(
     #     ruser_a, 'General',
     #     context["AssetID_Enacted"])
-    # time.sleep(10)
     ord_ref_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=20,
@@ -912,7 +907,6 @@ async def test_PartiallyFilledGTC(
                                          )
             is not None
     )
-    time.sleep(4)
     logging.info("Step3. Check markPrice = 3000")
     AssertMarkPrice(context["MarketID_Enacted"], "3000")
 
@@ -952,7 +946,6 @@ async def test_ExpiredGTTOrder(
                                           tforce="GTT",
                                           ordtype="Limit",
                                           )
-    time.sleep(5)
     logging.info("Step2. After 5 secs " " order expires check markPrice remains 3000")
     AssertMarkPrice(context["MarketID_Enacted"], "3000")
     logging.info(
@@ -1059,7 +1052,6 @@ async def test_GetOrderByMarketAndId(
     request = trd.OrderByMarketAndIDRequest(
         market_id=context["MarketID_Enacted"], order_id=ord_id
     )
-    time.sleep(3)
     response = grpc_stub_trd_data().OrderByMarketAndID(request)
     order = json.loads(MessageToJson(response, including_default_value_fields=True))
     logging.info("Step4. Check all order fields present in response")
@@ -1205,7 +1197,6 @@ def test_StoppedFOK_MatchPartially(
                                          )
             is not None
     )
-    time.sleep(3)
     logging.info("Step4. Check markPrice is unchanged")
     marketsTrading.AssertMarkPrice(context["MarketID_Enacted"], mprice)
 

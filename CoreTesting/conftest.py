@@ -184,7 +184,6 @@ def setUp(request, context):
         assert context["AssetID_Enacted"] is not None
 
         logging.info('Generate Decline Asset using VEGA staked wallets')
-        # time.sleep(5)
         context["AssetID_Declined"] = governMod.NewAsset(context,
                                                          proposer=context["stake_holders"][0],
                                                          voter=context["stake_holders"][1],
@@ -193,7 +192,6 @@ def setUp(request, context):
         logging.info('Declined Asset %s' % context["AssetID_Declined"])
 
         logging.info('Generate Passed Asset using VEGA staked wallets')
-        # time.sleep(5)
         context["AssetID_Passed"] = governMod.NewAsset(context,
                                                        proposer=context["stake_holders"][0],
                                                        voter=context["stake_holders"][1],
@@ -202,7 +200,6 @@ def setUp(request, context):
         assert context["AssetID_Passed"] is not None
 
         logging.info('Generate Open Asset using VEGA staked wallets')
-        # time.sleep(5)
         context["AssetID_Open"] = governMod.NewAsset(context,
                                                      proposer=context["stake_holders"][0],
                                                      voter=context["stake_holders"][1],
@@ -228,7 +225,6 @@ def setUp(request, context):
                                  amount=100000000)
 
         logging.info('Deposited Asset balances %s' % walletsPubKeys)
-        # time.sleep(10) # have to wait due to datanode not updated from core / bug raised
 
         bal0 = accountsMod.GetPartyAccountBal(context, context["stake_holders"][0], "General",
                                               context["AssetID_Enacted"])

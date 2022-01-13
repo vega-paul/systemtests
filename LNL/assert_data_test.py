@@ -381,7 +381,6 @@ def check_rewards(reward_epoch_start, party):
     except grpc.RpcError as rpc_error:
         if rpc_error.code() == grpc.StatusCode.UNKNOWN:
             logging.info(rpc_error.args[0].details)
-            time.sleep(1)
             return 0
         else:
             logging.info(f"grpc error reading GetRewardDetails {party}")
