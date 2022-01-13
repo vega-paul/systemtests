@@ -38,7 +38,7 @@ BASE_URL = {
     "local_vegatools": f"0.0.0.0:{port_base + 100 + validators * 10 + 7}"
 }
 
-ERC20_CONTRACT_ADDRESS_FILE = pathlib.Path(os.getenv("SMART_CONTRACTS_ADDRESS", SMART_CONTRACTS_ADDR_DEFAULT))
+ERC20_CONTRACT_ADDRESS_FILE = pathlib.Path(os.getenv("SMART_CONTRACTS_ADDRESSES", SMART_CONTRACTS_ADDR_DEFAULT))
 assert ERC20_CONTRACT_ADDRESS_FILE.is_file(), f"Could not locate smartcontracts addresses.json at {ERC20_CONTRACT_ADDRESS_FILE}"
 
 # Validator Node constants
