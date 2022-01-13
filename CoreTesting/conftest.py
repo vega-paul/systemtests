@@ -54,7 +54,7 @@ def event_loop():
 def setUp(request, context):
     sh_cache = request.config.cache.get("stakeholder_data", None)
 
-    if use_cache_toggle or sh_cache == None:
+    if not use_cache_toggle or sh_cache == None:
 
         walletsPubKeys = {}
         stake_holders = []
@@ -162,7 +162,7 @@ def setUp(request, context):
 
     tr_cache = request.config.cache.get("trader_data", None)
 
-    if tr_cache is None or use_cache_toggle:
+    if tr_cache is None or not use_cache_toggle:
 
         traders = []
         tradersDict = {}

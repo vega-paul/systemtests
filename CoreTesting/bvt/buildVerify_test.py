@@ -1245,6 +1245,7 @@ def test_FilledIOCOrder(
                                          size=1,
                                          )
     logging.info("Step3. Check IOC order has traded")
+    time.sleep(2)
     assert (
             marketsTrading.CheckTradeByOrderId(
                 context,
