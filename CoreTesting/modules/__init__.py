@@ -1,5 +1,5 @@
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd, trading_data_grpc
-from vegaapiclient.generated.vega.api.v1 import core as trd_svc, core_grpc as trading_grpc
+from vegaapiclient.generated.vega.api.v1 import core as trd_svc, core_grpc as trading_grpc, corestate_grpc as crs_grpc
 from settings import BASE_URL
 import grpc
 import sys
@@ -27,6 +27,9 @@ def grpc_stub_trd_core():
     return trading_grpc.CoreServiceStub(core_channel)
 
 
+def grpc_stub_trd_corestate():
+    return crs_grpc.CoreStateServiceStub(core_channel)
+
+
 def grpc_stub_trd():
     return trading_grpc.CoreServiceStub(data_channel)
-

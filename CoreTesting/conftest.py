@@ -418,6 +418,8 @@ def events_bus_sub(
         context=None,
         OnlyFirstOrder=None,
         extra=None,
+        node_id=None,
+        epoch_seq=None,
         rows_reqd=None
 ):
     # collect events from txt and filter if provided
@@ -519,6 +521,12 @@ def events_bus_sub(
                         if event_type == "BUS_EVENT_TYPE_RISK_FACTOR":
                             if marketId is not None and marketId in row:
                                 add_row = True
+
+                        if "VALIDATOR_SCORE" in event_type:
+                            if epoch_seq is not None and epoch_seq in row:
+                                if node_id is not None and node_id in row:
+                                    add_row = True
+                                    lets_return = True
 
                     if add_row:
                         events_selected.append(row)

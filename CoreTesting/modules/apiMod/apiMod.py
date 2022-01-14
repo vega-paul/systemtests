@@ -1,14 +1,35 @@
 import grpc
 import json
+from requests import get
 from CoreTesting import exceptionHandler
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd, trading_data_grpc
 from vegaapiclient.generated.vega.api.v1 import core_grpc as trading_grpc
+from vegaapiclient.generated.vega.api.v1 import corestate as crs
 from google.protobuf.json_format import MessageToDict, MessageToJson
 from google.protobuf.empty_pb2 import Empty
-from CoreTesting.modules import grpc_stub_trd_data
+from CoreTesting.modules import grpc_stub_trd_data, grpc_stub_trd_corestate
 from CoreTesting.modules import grpc_stub_trd_core
+from settings import env, port_base
 import logging
 
+
+def get_api_validators(epoch_seq=None, node_id=None):
+    try:
+        if epoch_seq is not None or node_id is not None:
+            request = crs.ListValidatorsRequest(epoch_seq=str(epoch_seq), node_id=node_id)
+        else:
+            request = crs.ListValidatorsRequest()
+        response = grpc_stub_trd_corestate().ListValidators(request)
+    except grpc.RpcError as e:
+        if e.code() == grpc.StatusCode.INTERNAL:
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+    assert response is not None
+    validators = json.loads(MessageToJson(response, including_default_value_fields=True))
+    return validators
 
 
 def get_api_delegations(party=None, epoch_seq=None, node_id=None):
@@ -176,3 +197,19 @@ def getEpochData():
     response = grpc_stub_trd_data().GetEpoch(Empty())
     return response
 
+def get_api_voting_power(tm_pub_key=None):
+    """
+    Identify validators by tendermint public key and get voting power.
+    Get voting power for all validators if no tendermint public key passed.
+    Returns dict.
+    """
+    url = f"http://{env}:{port_base + 1}/validators"
+    response = get(url)
+    assert response.status_code == 200, f"{url} responded with status {response.status_code}"
+    validators = response.json()['result']['validators']
+    if not tm_pub_key:
+        api_voting_power = {v['pub_key']['value']: v['voting_power'] for v in validators}
+    else:
+        api_voting_power = {v['pub_key']['value']: v['voting_power'] for v in validators if
+                            v['pub_key']['value'] == tm_pub_key}
+    return api_voting_power
