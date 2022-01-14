@@ -112,10 +112,10 @@ async def setup_AccountsMarketAsset(
     liqProvDict["commitment"] = 20000000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -10],
+        [2, "bestBidPrice", "10"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 10],
+        [13, "bestOfferPrice", "10"],
     ]
 
     # Enacted Market

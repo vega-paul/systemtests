@@ -237,10 +237,10 @@ def setUp(request, context):
         liqProvDict["commitment"] = 390500
         liqProvDict["fee"] = "0.3"
         liqProvDict["bshape"] = [
-            [2, "bestBidPrice", -1],
+            [2, "bestBidPrice", "1"],
         ]
         liqProvDict["shape"] = [
-            [13, "bestOfferPrice", 1],
+            [13, "bestOfferPrice", "1"],
         ]
 
         logging.info('**Enact Market using stakeholders**')

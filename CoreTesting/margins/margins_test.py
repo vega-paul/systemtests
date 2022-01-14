@@ -86,10 +86,10 @@ async def createWallets_topUpAccounts(
     liqProvDict["commitment"] = 25000000
     liqProvDict["fee"] = "0.0001"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -10],
+        [2, "bestBidPrice", "10"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 10],
+        [13, "bestOfferPrice", "10"],
     ]
     # Enacted Market
     pytest.MrktID_Enacted = await NewMarket(

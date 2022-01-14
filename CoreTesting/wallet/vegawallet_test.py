@@ -66,8 +66,8 @@ async def createWallets_topUpAccounts(
     liqProvDict = {}
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
+    liqProvDict["bshape"] = [[2, "bestBidPrice", "5"]]
+    liqProvDict["shape"] = [[13, "bestOfferPrice", "5"]]
     for trader in traders:
         pubKey = wallet_create_auth(trader, conftest.good_pass)
         DepositAsset(partyId=trader, pubKey=pubKey, assetId="VOTE", amount=1000)

@@ -63,10 +63,10 @@ def setup_BuiltIn_Asset_Market_Proposal(context):
     liqProvDict["commitment"] = 390500
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -1],
+        [2, "bestBidPrice", "1"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 1],
+        [13, "bestOfferPrice", "1"],
     ]
     context["MarketID_Enacted"] = governMod.NewMarket(context,
                                                       proposer=context["stake_holders"][0],
@@ -1513,8 +1513,8 @@ def test_OpenAuction_Trade(
     liqProvDict = {}
     liqProvDict["commitment"] = 260000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
+    liqProvDict["bshape"] = [[2, "bestBidPrice", "5"]]
+    liqProvDict["shape"] = [[13, "bestOfferPrice", "5"]]
     marketId = governMod.NewMarket(
         context,
         proposer=context["stake_holders"][0],
@@ -1877,8 +1877,8 @@ async def test_LiqProviderSubmission(
     liqProvDict["provider"] = context["stake_holders"][0]
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [7, "midPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [5, "midPrice", 5]]
+    liqProvDict["bshape"] = [[2, "bestBidPrice", "5"], [7, "midPrice", "5"]]
+    liqProvDict["shape"] = [[13, "bestOfferPrice", "5"], [5, "midPrice", "5"]]
     newMarketId = await NewMarket(
         proposer=context["stake_holders"][0],
         voter=context["stake_holders"][1],
@@ -1930,13 +1930,13 @@ async def test_LiqProviderSubmission(
                 "Buy",
                 "GTC",
                 "bestBidPrice",
-                -20,
+                "20",
                 "bestStaticBidPrice",
                 1,
                 "Sell",
                 "GTC",
                 "bestOfferPrice",
-                10,
+                "10",
                 "bestStaticOfferPrice",
         ),
     ],

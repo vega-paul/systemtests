@@ -72,10 +72,10 @@ async def ScenarioSetup(
     liqProvDict["commitment"] = 59000000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -100],
+        [2, "bestBidPrice", "100"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 100],
+        [13, "bestOfferPrice", "100"],
     ]
     pytest.MrktID_Enacted = await NewMarket(
         proposer=traders[0],

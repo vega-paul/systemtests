@@ -69,10 +69,10 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
     liqProvDict["commitment"] = 16000000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -10],
+        [2, "bestBidPrice", "10"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 10],
+        [13, "bestOfferPrice", "10"],
     ]
     auct_evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
     auct_ebus = await conftest.events_bus_sub(
