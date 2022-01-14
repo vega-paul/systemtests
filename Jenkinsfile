@@ -39,7 +39,7 @@ pipeline {
         string(name: 'NON_VALIDATOR_NODE_COUNT', defaultValue: '1', description: 'Number of non-validator nodes when running system-tests')
         string(name: 'SYSTEM_TESTS_TEST_FUNCTION', defaultValue: '', description: 'Run only a tests with a specified function name. This is actually a "pytest -k $TEST_FUNCTION_NAME" command-line argument, see more: https://docs.pytest.org/en/stable/usage.html')
         string(name: 'SYSTEM_TESTS_TEST_DIRECTORY', defaultValue: '', description: 'Run tests from files in this directory and all sub-directories')
-        string(name: 'SYSTEM_TESTS_TEST_MARK', defaultValue: '', description: 'Run tests only with the following pytest marks')
+        string(name: 'SYSTEM_TESTS_TEST_MARK', defaultValue: 'smoke', description: 'Run tests only with the following pytest marks')
         string(name: 'SYSTEM_TESTS_LNL_LOAD_TIMEOUT', defaultValue: '', description: 'Override how long the LNL System tests will wait for the network to load from a checkpoint before failing.')
         string(name: 'VEGATOOLS', defaultValue: '', description: 'Path to the vegatools binary.')
         booleanParam(name: 'SYSTEM_TESTS_DEBUG', defaultValue: false, description: 'Enable debug logs for system-tests execution')
@@ -112,22 +112,13 @@ pipeline {
         stage('Determine tests to run') {
             steps {
                 script {
-                    if ( ! params.SYSTEM_TESTS_TEST_DIRECTORY.isEmpty() ) {
-                        // Pipeline input Parameter set by user
-                        env.TEST_DIRECTORY = params.SYSTEM_TESTS_TEST_DIRECTORY
-                    } else if ( env.CHANGE_TARGET ) {
+                    if ( env.CHANGE_TARGET ) {
                         // if on PR branch
                         sh label: 'List modified files', script: '''
                             git diff --name-only origin/${CHANGE_TARGET}... --
                         '''
-//                         env.TEST_DIRECTORY = sh (returnStdout: true, script: "git diff --name-only origin/${CHANGE_TARGET}... -- | grep '^CoreTesting/.*_test\\.py\$' | xargs echo").trim()
-                        env.TEST_DIRECTORY = 'CoreTesting/bvt'
-                    } else {
-                        // everything else: e.g. merge to develop
-                        env.TEST_DIRECTORY = "CoreTesting/bvt"
                     }
                 }
-                echo "TEST_DIRECTORY=${TEST_DIRECTORY}"
             }
         }
 

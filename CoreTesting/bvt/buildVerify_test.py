@@ -94,6 +94,7 @@ def setup_BuiltIn_Asset_Market_Proposal(context):
 
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.commit
 def test_Markets():
 
     """
@@ -268,6 +269,7 @@ def test_Markets():
         assert False, "No response for Markets()"
 
 
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.commit
 def test_Withdraw_Enacted_BuiltIn_Asset(context):
@@ -968,6 +970,7 @@ async def test_ExpiredGTTOrder(
     )
 
 
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.commit
 def test_RejectedGTT_MarginCheckFail(context):
@@ -1005,6 +1008,7 @@ def test_RejectedGTT_MarginCheckFail(context):
     )
 
 
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.commit
 @pytest.mark.parametrize(
@@ -1059,6 +1063,7 @@ async def test_GetOrderByMarketAndId(
 
 
 @pytest.mark.smoke
+@pytest.mark.commit
 @pytest.mark.full
 def test_OrdersByMarket(context
                         ):
@@ -1079,6 +1084,7 @@ def test_OrdersByMarket(context
         ordersMod.OrderListHasAllFields(jsons["orders"][i])
 
 
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.commit
 @pytest.mark.parametrize(
@@ -1117,6 +1123,7 @@ def test_OrdersByPartyId(context, order_param):
         ordersMod.OrderListHasAllFields(jsons["orders"][i])
 
 
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.commit
 def test_StoppedFOK_NonMatch(context):
@@ -1153,6 +1160,7 @@ def test_StoppedFOK_NonMatch(context):
     return
 
 
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.commit
 def test_StoppedFOK_MatchPartially(
@@ -1201,6 +1209,7 @@ def test_StoppedFOK_MatchPartially(
     marketsTrading.AssertMarkPrice(context["MarketID_Enacted"], mprice)
 
 
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.commit
 def test_FilledIOCOrder(
@@ -1263,6 +1272,7 @@ def test_FilledIOCOrder(
     marketsTrading.AssertMarkPrice(context["MarketID_Enacted"], "1200")
 
 
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.commit
 def test_CancelGTCOrder(context
@@ -1344,6 +1354,7 @@ def test_CancelGTCOrder(context
 #                               tforce='GTT',
 #                               ordtype='Limit')
 
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.commit
 async def test_WashGTTOrder(context
@@ -1419,6 +1430,7 @@ async def test_WashGTTOrder(context
     )
 
 
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.commit
 def test_AmendSizeIncreaseGTCOrder(
@@ -1477,6 +1489,7 @@ def test_AmendSizeIncreaseGTCOrder(
     )
 
 
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.commit
 def test_OpenAuction_Trade(
@@ -1704,6 +1717,7 @@ def test_OpenAuction_Trade(
                                                   )
 
 
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.commit
 def test_SubmitGFNGTTOrder(
@@ -1905,6 +1919,7 @@ async def test_LiqProviderSubmission(
 
 
 @pytest.mark.asyncio
+@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.commit
 @pytest.mark.parametrize(
@@ -2032,6 +2047,9 @@ def test_BulkCancelActivePeggedForTrader(
         assert False
 
 
+@pytest.mark.smoke
+@pytest.mark.full
+@pytest.mark.commit
 def test_Assets():
     """
     Checks that assets graphQl schema

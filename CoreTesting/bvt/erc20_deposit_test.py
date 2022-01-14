@@ -19,6 +19,7 @@ import json
 import logging
 
 @pytest.mark.smoke
+@pytest.mark.commit
 @pytest.mark.full
 def test_ERC20_DepositWithdrawal_RoundTrip(context):
     """
