@@ -593,13 +593,8 @@ _WITHDRAWSUBMISSION = _descriptor.Descriptor(
   extension_ranges=[],
   oneofs=[
   ],
-<<<<<<< HEAD
-  serialized_start=1585,
-  serialized_end=1688,
-=======
   serialized_start=1524,
   serialized_end=1627,
->>>>>>> change to string disallow negative offset
 )
 
 
