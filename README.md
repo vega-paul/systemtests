@@ -60,6 +60,15 @@ docker run --rm -ti \
 		-z
 ```
 
+## pytest local debugger configuration
+The pytest local debugger configuration should include these environment variables. These are the default values, which can be updated. 
+```shell
+SYSTEM_TESTS_PORTBASE=1000
+NON_VALIDATOR_NODE_COUNT=1
+VALIDATOR_NODE_COUNT=2
+use_cache=True
+```
+
 ## Format code
 
 This project uses `flake8` as a linter and `black` a code formatter.

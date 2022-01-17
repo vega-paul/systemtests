@@ -29,7 +29,7 @@ Setup:
  - [core protos](https://github.com/vegaprotocol/protos),
  - [devops-infra](https://github.com/vegaprotocol/devops-infra/),
  - [system-tests](https://github.com/vegaprotocol/system-tests/).
-* All three repositories needs to be in the same directory, i.e.:
+* All repositories need to be in the same directory, i.e.:
 ```bash
 $ ls -lah [my-src-dir]
 drwxr-xr-x   devops-infra
