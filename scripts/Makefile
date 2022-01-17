@@ -9,6 +9,7 @@ WORK_DIR=$(shell cd "$(PWD)/../.." && pwd)
 
 SYSTEM_TEST_DIR ?= "${WORK_DIR}/system-tests"
 VEGA_CORE_DIR ?= "${WORK_DIR}/vega"
+VEGA_WALLET_DIR ?= "${WORK_DIR}/vegawallet"
 DATA_NODE_DIR ?= "${WORK_DIR}/data-node"
 PROTOS_DIR ?= "${WORK_DIR}/protos"
 DEVOPS_DIR ?= "${WORK_DIR}/devops-infra"
@@ -43,6 +44,7 @@ TEST_FUNCTION ?= ""
 SYSTEM_TESTS_PORTBASE ?= 1000
 SYSTEM_TESTS_DOCKER_IMAGE_TAG ?= "local"
 VEGA_CORE_IMAGE_TAG ?= "$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
+VEGA_WALLET_IMAGE_TAG ?= "$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
 DATA_NODE_IMAGE_TAG ?= "$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
 
 DOCKERISED_VEGA_NAME ?= "st-$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
@@ -59,6 +61,7 @@ check:
 	@echo "WORK_DIR=${WORK_DIR}"
 	@echo "SYSTEM_TEST_DIR=${SYSTEM_TEST_DIR}"
 	@echo "VEGA_CORE_DIR=${VEGA_CORE_DIR}"
+	@echo "VEGA_WALLET_DIR=${VEGA_WALLET_DIR}"
 	@echo "DATA_NODE_DIR=${DATA_NODE_DIR}"
 	@echo "DEVOPS_DIR=${DEVOPS_DIR}"
 	@echo "VEGATOOLS_DIR=${VEGATOOLS_DIR}"
@@ -90,6 +93,10 @@ check:
 	fi
 	@if [ ! -d "${VEGA_CORE_DIR}" ]; then \
 		echo -e "\n\tError: missing vega core repo.\n\tPlease checkout vega core into ${VEGA_CORE_DIR}.\n"; \
+		exit 1; \
+	fi
+	@if [ ! -d "${VEGA_WALLET_DIR}" ]; then \
+		echo -e "\n\tError: missing vega wallet repo.\n\tPlease checkout vega core into ${VEGA_CORE_DIR}.\n"; \
 		exit 1; \
 	fi
 	@if [ ! -d "${DATA_NODE_DIR}" ]; then \
@@ -192,6 +199,13 @@ build-data-node-docker-image:
 	@docker run --rm "ghcr.io/vegaprotocol/data-node/data-node:${DATA_NODE_IMAGE_TAG}" version
 	@echo "Build data-node docker image: End"
 
+.PHONY: build-vega-wallet-docker-image
+build-vega-wallet-docker-image:
+	@echo "Build vega wallet docker image: Start"
+	@docker build -t "vegaprotocol/vegawallet:${DATA_NODE_IMAGE_TAG}" "${VEGA_WALLET_DIR}"
+	@docker run --rm "vegaprotocol/vegawallet:${DATA_NODE_IMAGE_TAG}" version
+	@echo "Build vega wallet docker image: End"
+
 
 .PHONY: build-test-proto
 build-test-proto:
@@ -214,6 +228,7 @@ build-test-proto:
 build: check \
 		 build-vega-core \
 		 build-vega-core-docker-image \
+		 build-vega-wallet-docker-image \
 		 build-data-node \
 		 build-data-node-docker-image \
 		 build-test-proto \
@@ -237,6 +252,7 @@ start-dockerised-vega:
 		--vega-loglevel "${VEGA_LOG_LEVEL}" \
 		--prefix "${DOCKERISED_VEGA_NAME}" \
 		--vega-version "${VEGA_CORE_IMAGE_TAG}" \
+		--vegawallet-version "${VEGA_WALLET_IMAGE_TAG}" \
 		--datanode-version "${DATA_NODE_IMAGE_TAG}" \
 		--genesis "${SYSTEM_TEST_DIR}/docker/zero-genesis.json" \
 		--portbase "${SYSTEM_TESTS_PORTBASE}" \
@@ -255,6 +271,7 @@ resume-restart-dockerised-vega:
 		--vega-loglevel "${VEGA_LOG_LEVEL}" \
 		--prefix "${DOCKERISED_VEGA_NAME}" \
 		--vega-version "${VEGA_CORE_IMAGE_TAG}" \
+		--vegawallet-version "${VEGA_WALLET_IMAGE_TAG}" \
 		--datanode-version "${DATA_NODE_IMAGE_TAG}" \
 		--genesis "${SYSTEM_TEST_DIR}/docker/zero-genesis.json" \
 		--portbase "${SYSTEM_TESTS_PORTBASE}" \
