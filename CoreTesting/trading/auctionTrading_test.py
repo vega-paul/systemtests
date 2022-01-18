@@ -68,10 +68,10 @@ async def setup_BuiltIn_Asset_AuctionMarkets(
     liqProvDict["commitment"] = 390500
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -1],
+        [2, "bestBidPrice", "1"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 1],
+        [13, "bestOfferPrice", "1"],
     ]
     pytest.MarketID_Enacted = await NewMarket(
         proposer=traders[1],
@@ -866,10 +866,10 @@ async def test_OpenAuction_Trade(
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -1],
+        [2, "bestBidPrice", "1"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 1],
+        [13, "bestOfferPrice", "1"],
     ]
     marketId = await NewMarket(
         proposer=traders[1],
@@ -1044,10 +1044,10 @@ async def test_OpenAuction_ContTrade(
     liqProvDict["commitment"] = 5000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -1],
+        [2, "bestBidPrice", "1"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 1],
+        [13, "bestOfferPrice", "1"],
     ]
     newMarketId = await NewMarket(
         proposer=traders[1],
@@ -1197,10 +1197,10 @@ async def test_OpenAuction_SelfTrade(
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -1],
+        [2, "bestBidPrice", "1"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 1],
+        [13, "bestOfferPrice", "1"],
     ]
     newMarketId = await NewMarket(
         proposer=traders[1],
@@ -1318,10 +1318,10 @@ async def test_OpenAuction_MarginCheckFail(
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -1],
+        [2, "bestBidPrice", "1"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 1],
+        [13, "bestOfferPrice", "1"],
     ]
     evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
     ebus = await conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
@@ -1419,10 +1419,10 @@ async def test_WithdrawAllFundsDuringAuction(
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -1],
+        [2, "bestBidPrice", "1"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 1],
+        [13, "bestOfferPrice", "1"],
     ]
     newAssetId = await NewAsset(traders[0], traders[1])
     for trader in traders[:4]:
@@ -1644,10 +1644,10 @@ async def test_NoCloseOutInOpenAuction(
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -1],
+        [2, "bestBidPrice", "1"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 1],
+        [13, "bestOfferPrice", "1"],
     ]
     newMarketId = await NewMarket(
         proposer=traders[1],
@@ -1762,10 +1762,10 @@ async def test_MultipleOpenAuction(
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -1],
+        [2, "bestBidPrice", "1"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 1],
+        [13, "bestOfferPrice", "1"],
     ]
     marketId = await NewMarket(
         proposer=traders[1],
@@ -2140,10 +2140,10 @@ async def test_OpenAuction_CancelAllOrders(
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -1],
+        [2, "bestBidPrice", "1"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 1],
+        [13, "bestOfferPrice", "1"],
     ]
     marketId = await NewMarket(
         proposer=traders[1],
@@ -2318,10 +2318,10 @@ async def test_OpenAuction_PeggedOrders(
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -1],
+        [2, "bestBidPrice", "1"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 1],
+        [13, "bestOfferPrice", "1"],
     ]
     marketId = await NewMarket(
         proposer=traders[1],
@@ -2434,10 +2434,10 @@ async def test_OpenAuction_AmendOrders(
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -1],
+        [2, "bestBidPrice", "1"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 1],
+        [13, "bestOfferPrice", "1"],
     ]
     marketId = await NewMarket(
         proposer=traders[1],
@@ -2657,10 +2657,10 @@ async def test_NoFundsPeggedOrdersAuction(
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -1],
+        [2, "bestBidPrice", "1"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 1],
+        [13, "bestOfferPrice", "1"],
     ]
     newMarketId = await NewMarket(
         proposer=traders[1],
@@ -2788,10 +2788,10 @@ async def test_OpenAuction_MatchAll(
     liqProvDict["commitment"] = 1000
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -5],
+        [2, "bestBidPrice", "5"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 5],
+        [13, "bestOfferPrice", "5"],
     ]
     infrabal = GetInfraAccountBal(pytest.AssetID_Enacted)
     marketId = await NewMarket(
@@ -2901,10 +2901,10 @@ async def test_OpenAuct_WithdrawAllPeggedOrders(
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -1],
+        [2, "bestBidPrice", "1"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 1],
+        [13, "bestOfferPrice", "1"],
     ]
     marketId = await NewMarket(
         proposer=traders[1],
@@ -3035,10 +3035,10 @@ async def test_AuctPosCloseNoCollateral(
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -1],
+        [2, "bestBidPrice", "1"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 1],
+        [13, "bestOfferPrice", "1"],
     ]
     marketId = await NewMarket(
         proposer=traders[1],
@@ -3163,10 +3163,10 @@ async def test_LiqMonAuction_NoUncrossOnGFA(
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -1],
+        [2, "bestBidPrice", "1"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 1],
+        [13, "bestOfferPrice", "1"],
     ]
     marketId = await NewMarket(
         proposer=traders[1],
@@ -3351,10 +3351,10 @@ async def test_LiqMonAuction_SelfTrade(
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -1],
+        [2, "bestBidPrice", "1"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 1],
+        [13, "bestOfferPrice", "1"],
     ]
     newMarketId = await NewMarket(
         proposer=ruser,

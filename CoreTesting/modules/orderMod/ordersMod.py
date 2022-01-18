@@ -143,7 +143,7 @@ def Pegged_Order_Submit(
     submission.size = size
     submission.reference = ord_ref
     submission.pegged_order.reference = peggOrdRef.get(pegRef)["Val"]
-    submission.pegged_order.offset = int(pegOffset)
+    submission.pegged_order.offset = pegOffset
 
     if expireInSecs:
         if isinstance(expireInSecs, int):
@@ -966,7 +966,7 @@ def LiqProOrderShapes(shapeL=None):
             lpord = vega.LiquidityOrder(
                 reference=peggOrdRef.get(shapeL[i][1])["Val"],
                 proportion=int((shapeL[i][0])),
-                offset=int(shapeL[i][2]),
+                offset=shapeL[i][2],
             )
             ordList.append(lpord)
     return ordList

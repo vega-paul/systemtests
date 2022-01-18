@@ -103,10 +103,10 @@ async def setup_BuiltIn_Asset_Market_Proposal(
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -1],
+        [2, "bestBidPrice", "1"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 1],
+        [13, "bestOfferPrice", "1"],
     ]
     # DECLINED
     # pytest.AssetID_Declined = await NewAsset(
@@ -677,8 +677,8 @@ async def test_ProposeMarket_InvalidAsset(
     liqProvDict = {}
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.01"
-    liqProvDict["bshape"] = [[2, "bestBidPrice", -5]]
-    liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
+    liqProvDict["bshape"] = [[2, "bestBidPrice", "5"]]
+    liqProvDict["shape"] = [[13, "bestOfferPrice", "5"]]
     ref = utils.stringRand(15)
     print(ref)
     for assetidState in ["Declined", "Passed", "Open"]:

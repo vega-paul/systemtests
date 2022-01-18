@@ -39,14 +39,14 @@ global liqProvDict
 liqProvDict = {}
 liqProvDict["commitment"] = "26000"
 liqProvDict["fee"] = "0.01"
-liqProvDict["bshape"] = [[2, "bestBidPrice", -5]]
-liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
+liqProvDict["bshape"] = [[2, "bestBidPrice", "5"]]
+liqProvDict["shape"] = [[13, "bestOfferPrice", "5"]]
 global liqProvDict_rejected
 liqProvDict_rejected = {}
 liqProvDict_rejected["commitment"] = "26000"
 liqProvDict_rejected["fee"] = "-0.01"
-liqProvDict_rejected["bshape"] = [[2, "bestBidPrice", -5]]
-liqProvDict_rejected["shape"] = [[13, "bestOfferPrice", 5]]
+liqProvDict_rejected["bshape"] = [[2, "bestBidPrice", "5"]]
+liqProvDict_rejected["shape"] = [[13, "bestOfferPrice", "5"]]
 
 # traders = ["pt_1", "pt_2", "pt_3", "pt_4", "pt_5", "pt_6"]
 

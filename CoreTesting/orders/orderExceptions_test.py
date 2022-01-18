@@ -67,10 +67,10 @@ async def createWallets_topUpAccounts(
     liqProvDict["commitment"] = 200000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -10],
+        [2, "bestBidPrice", "10"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 10],
+        [13, "bestOfferPrice", "10"],
     ]
     # ENACTED Market
     pytest.MrktID_Enacted = await NewMarket(
@@ -1118,10 +1118,10 @@ async def test_OpenAuction_InvalidGTTOrders(
     liqProvDict["commitment"] = 26000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
-        [2, "bestBidPrice", -1],
+        [2, "bestBidPrice", "1"],
     ]
     liqProvDict["shape"] = [
-        [13, "bestOfferPrice", 1],
+        [13, "bestOfferPrice", "1"],
     ]
     newMarketId = await NewMarket(
         proposer=traders[1],
