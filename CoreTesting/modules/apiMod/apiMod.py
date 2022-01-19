@@ -1,16 +1,18 @@
-import grpc
 import json
-from requests import get
-from CoreTesting import exceptionHandler
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd, trading_data_grpc
-from vegaapiclient.generated.vega.api.v1 import core_grpc as trading_grpc
-from vegaapiclient.generated.vega.api.v1 import corestate as crs
-from google.protobuf.json_format import MessageToDict, MessageToJson
-from google.protobuf.empty_pb2 import Empty
-from CoreTesting.modules import grpc_stub_trd_data, grpc_stub_trd_corestate
-from CoreTesting.modules import grpc_stub_trd_core
-from settings import env, port_base
 import logging
+import sys
+
+import grpc
+from google.protobuf.empty_pb2 import Empty
+from google.protobuf.json_format import MessageToJson
+from requests import get
+
+from CoreTesting import exceptionHandler
+from CoreTesting.modules import grpc_stub_trd_core
+from CoreTesting.modules import grpc_stub_trd_data, grpc_stub_trd_corestate
+from settings import env, port_base
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+from vegaapiclient.generated.vega.api.v1 import corestate as crs
 
 
 def get_api_validators(epoch_seq=None, node_id=None):
@@ -213,3 +215,24 @@ def get_api_voting_power(tm_pub_key=None):
         api_voting_power = {v['pub_key']['value']: v['voting_power'] for v in validators if
                             v['pub_key']['value'] == tm_pub_key}
     return api_voting_power
+
+def get_rewards(party, asset=None):
+    try:
+        logging.debug(f"API request GetRewardDetails {party}")
+        if not asset:
+            reward_req = trd.GetRewardsRequest(party_id=party)
+        else:
+            reward_req = trd.GetRewardsRequest(
+                party_id=party,
+                asset_id=asset
+            )
+        response = grpc_stub_trd_data().GetRewards(reward_req)
+    except grpc.RpcError as rpc_error:
+        if rpc_error.code() == grpc.StatusCode.UNKNOWN:
+            logging.info(rpc_error.args[0].details)
+            return {}
+        else:
+            logging.info(f"grpc error reading GetRewardDetails {party}. Error {rpc_error}")
+            sys.exit(1)
+    rd = json.loads(MessageToJson(response, including_default_value_fields=True))["rewards"]
+    return rd

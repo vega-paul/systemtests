@@ -82,6 +82,7 @@ eventscanner/*
 test_logs/*
 logs/*
 *_.log*
+**/logs/system-test.log
 
 # Visual Studio Code
 .vscode/

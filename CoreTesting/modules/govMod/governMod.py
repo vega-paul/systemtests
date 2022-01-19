@@ -165,6 +165,7 @@ def NewAsset(context,
              voteVal="Y",
              state="Enacted",
              maxDep=100000000,
+             name="My New Asset",
              submit_only=False
              ):
     party = context["walletsPubKeys"][proposer]
@@ -189,7 +190,7 @@ def NewAsset(context,
             closeTimeOffSec=closeTimeOffset,
             enactTimeOffSec=enactTimeOffset,
             validTimeOffSec=5,
-            name="My New Asset",
+            name=name,
             sym="GTK",
             totalSupply="100000000000",
             decimals=5,
