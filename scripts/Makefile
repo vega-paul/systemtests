@@ -303,10 +303,13 @@ run-tests:
 		-e "SYSTEM_TESTS_LNL_STATE=/lnl_system_state" \
 		-e "PATH=$$PATH:/vegatools" \
 		-e "SMART_CONTRACTS_ADDRESSES=/workspace/addresses.json" \
+		-e "DOCKERISED_VEGA_HOME=${DOCKERISED_VEGA_HOME}" \
+		-e "DOCKERISED_VEGA_NAME=${DOCKERISED_VEGA_NAME}" \
 		-v "${SYSTEM_TEST_DIR}:/workspace" \
 		-v "${SYSTEM_TESTS_LNL_STATE}:/lnl_system_state" \
 		-v "${VEGATOOLS_DIR}/vegatools-linux-${GOARCH}:/vegatools/vegatools" \
 		-v "${DOCKERISED_VEGA_HOME}/smartcontracts/addresses.json:/workspace/addresses.json" \
+		-v "${DOCKERISED_VEGA_HOME}:${DOCKERISED_VEGA_HOME}" \
 		-w "/workspace" \
 		--network="host" \
 		"system-tests:${SYSTEM_TESTS_DOCKER_IMAGE_TAG}" \
