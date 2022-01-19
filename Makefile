@@ -45,7 +45,6 @@ flake8:
 preproto:
 	@if test -z "$(VEGAPROTOS)" ; then echo "Please set VEGAPROTOS" ; exit 1 ; fi
 	@rm -rf sources && cp -a $(VEGAPROTOS)/sources ./
-	@rm -rf third_party && cp -a $(VEGAPROTOS)/third_party ./
 	@(cd "$(VEGAPROTOS)" && git describe --tags) >sources/from.txt
 
 .PHONY: proto

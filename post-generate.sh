@@ -2,11 +2,7 @@
 
 generated_dir="${GENERATED_DIR:?}"
 
-mv "$generated_dir/github.com/mwitkow/go_proto_validators/validator_pb2_grpc.py" "$generated_dir/github/com/mwitkow/go_proto_validators/"
-rm -rf "$generated_dir/github.com"
-
 for x in \
-	github/com/mwitkow/go_proto_validators \
 	data_node/api/v1 \
 	vega/api/v1 \
 	vega/checkpoint/v1 \
@@ -78,17 +74,14 @@ EOF
 python3 generate_vega_init.py >"$generated_dir/vega/__init__.py"
 
 cat >"$generated_dir/__init__.py" <<EOF
-from . import data_node, github, vega
+from . import data_node, vega
 
-__all__ = ["data_node", "github", "vega"]
+__all__ = ["data_node", "vega"]
 EOF
 
 for x in \
 	. \
 	data_node/api \
-	github \
-	github/com \
-	github/com/mwitkow \
 	vega/api \
 	vega/checkpoint \
 	vega/commands \
@@ -101,7 +94,6 @@ do
 done
 
 find "$generated_dir/vega" -maxdepth 1 -name '*.py' -print0 | xargs -0r sed --in-place -r \
-	-e 's#^from github.com.mwitkow.go_proto_validators #from ..github.com.mwitkow.go_proto_validators #' \
 	-e 's#^from vega import ([a-z_]*)_pb2 as #from . import \1_pb2 as #' \
 	-e 's#^from vega.commands.v1 import#from .commands.v1 import#' \
 	-e 's#^from vega.events.v1 import#from .events.v1 import#' \
@@ -111,7 +103,6 @@ find "$generated_dir/vega" -maxdepth 1 -name '*.py' -print0 | xargs -0r sed --in
 	-e 's#^import ([a-z_]*)_pb2 as #from . import \1_pb2 as #'
 
 find "$generated_dir/vega/api" -maxdepth 1 -name '*.py' -print0 | xargs -0r sed --in-place -r \
-	-e 's#^from github.com.mwitkow.go_proto_validators #from ...github.com.mwitkow.go_proto_validators #' \
 	-e 's#^from vega import ([a-z_]*)_pb2 as#from .. import \1_pb2 as#' \
 	-e 's#^from vega.api import #from . import #' \
 	-e 's#^from vega.commands.v1 import#from ..commands.v1 import#' \
@@ -130,7 +121,6 @@ find \
 	"$generated_dir/vega/snapshot/v1" \
 	"$generated_dir/vega/wallet/v1" \
 	-maxdepth 1 -name '*.py' -print0 | xargs -0r sed --in-place -r \
-	-e 's#^from github.com.mwitkow.go_proto_validators #from ....github.com.mwitkow.go_proto_validators #' \
 	-e 's#^from vega import ([a-z_]*)_pb2 as#from ... import \1_pb2 as#' \
 	-e 's#^from vega.(api.v1|commands.v1|events.v1|oracles.v1|snapshot.v1|wallet.v1|github.com.mwitkow.go_proto_validators) import #from ...\1 import #' \
 	-e 's#^import ([a-z_]*_pb2) as #from ... import \1 as #'
@@ -138,7 +128,6 @@ find \
 find \
 	"$generated_dir/data_node/api/v1" \
 	-maxdepth 1 -name '*.py' -print0 | xargs -0r sed --in-place -r \
-	-e 's#^from github.com.mwitkow.go_proto_validators #from ....github.com.mwitkow.go_proto_validators #' \
 	-e 's#^from vega import ([a-z_]*)_pb2 as#from ....vega import \1_pb2 as#' \
 	-e 's#^from vega.(api.v1|commands.v1|events.v1|oracles.v1|snapshot.v1|wallet.v1|github.com.mwitkow.go_proto_validators) import #from ....vega.\1 import #' \
 	-e 's#^from data_node.(api.v1) import #from ...\1 import #'
