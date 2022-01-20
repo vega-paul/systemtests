@@ -74,6 +74,8 @@ dmypy.json
 CoreTesting/modules/orderMod/.DS_Store
 
 LNL/system_state
+LNL/checkpoint-resume.json
+LNL/after_checkpoint_load.json
 
 eventscanner/*
 # exception to the rule

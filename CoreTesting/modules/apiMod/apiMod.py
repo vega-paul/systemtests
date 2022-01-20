@@ -36,10 +36,11 @@ def get_api_validators(epoch_seq=None, node_id=None):
 
 def get_api_delegations(party=None, epoch_seq=None, node_id=None):
     try:
+        pagination = trd.Pagination(limit=0)
         if party is not None or epoch_seq is not None or node_id is not None:
-            request = trd.DelegationsRequest(party=party, epoch_seq=str(epoch_seq), node_id=node_id)
+            request = trd.DelegationsRequest(party=party, epoch_seq=str(epoch_seq), node_id=node_id, pagination=pagination)
         else:
-            request = trd.DelegationsRequest()
+            request = trd.DelegationsRequest(pagination=pagination)
         response = grpc_stub_trd_data().Delegations(request)
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.INTERNAL:
@@ -236,3 +237,11 @@ def get_rewards(party, asset=None):
             sys.exit(1)
     rd = json.loads(MessageToJson(response, including_default_value_fields=True))["rewards"]
     return rd
+
+def get_api_assets():
+    request = trd.AssetsRequest()
+    response = grpc_stub_trd_data().Assets(request)
+    jsons = json.loads(
+        MessageToJson(response, including_default_value_fields=True)
+    )
+    return jsons

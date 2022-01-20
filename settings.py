@@ -35,7 +35,7 @@ BASE_URL = {
     "ganache_url": f"http://{env}:{port_base + 545}",
     "smart_contracts": f"http://{env}:{port_base + 80}",
     "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-    "local_vegatools": f"0.0.0.0:{port_base + 100 + validators * 10 + 7}"
+    "local_vegatools": f"{env}:{port_base + 100 + validators * 10 + 7}"
 }
 
 ERC20_CONTRACT_ADDRESS_FILE = pathlib.Path(os.getenv("SMART_CONTRACTS_ADDRESSES", SMART_CONTRACTS_ADDR_DEFAULT))

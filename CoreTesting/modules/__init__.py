@@ -6,6 +6,7 @@ import sys
 import logging
 
 
+logging.info(f"Establishing grpc connection with {BASE_URL['data_grpc_node']}")
 data_channel = grpc.insecure_channel(BASE_URL["data_grpc_node"])
 try:
     grpc.channel_ready_future(data_channel).result(timeout=10)
