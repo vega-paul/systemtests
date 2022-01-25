@@ -147,6 +147,7 @@ pipeline {
                     steps {
                         script {
                             systemTestsLNL systemTests: commitHash,
+                                testDirectory: 'tests',
                                 testLnlLoadTimeout: params.SYSTEM_TESTS_LNL_LOAD_TIMEOUT,
                                 vegaCore: params.VEGA_CORE_BRANCH,
                                 dataNode: params.DATA_NODE_BRANCH,

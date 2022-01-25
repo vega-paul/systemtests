@@ -1,0 +1,639 @@
+import pytest
+from tests import conftest
+from vegaapiclient.generated.data_node.api.v1 import trading as trd
+from settings import BASE_URL
+from concurrent.futures import ThreadPoolExecutor
+import asyncio
+import time
+import random
+
+_executor = ThreadPoolExecutor(200)
+
+traders = [
+    "djordje",
+    "tamlyn1",
+    "tamlyn2",
+    "tamlyn3",
+    "tamlyn4",
+    "tamlyn5",
+    "tamlyn6",
+    "tamlyn7",
+    "tamlyn8",
+    "tamlyn9",
+]
+
+conftest.env = "stagnet"
+good_pass = BASE_URL["walletpass"]
+
+
+def pytest_namespace():
+    return {"AssetID_Enacted": None, "MarketID_Enacted": None}
+
+
+@pytest.fixture(scope="module")
+def event_loop():
+    loop = asyncio.get_event_loop()
+    yield loop
+    loop.close()
+
+
+def party_proposals_sub(pubKey, grpc_stub_trd_data):
+    pprop_sub_req = trd.ObservePartyProposalsRequest(partyID=pubKey)
+    return grpc_stub_trd_data().ObservePartyProposals(pprop_sub_req, timeout=120)
+
+
+def proposal_votes_sub(pId, grpc_stub_trd_data):
+    votes_sub_req = trd.ObserveProposalVotesRequest(proposalID=pId)
+    return grpc_stub_trd_data().ObserveProposalVotes(votes_sub_req, timeout=20)
+
+
+def party_votes_sub(pubKey, grpc_stub_trd_data):
+    votes_sub_req = trd.ObservePartyVotesRequest(partyID=pubKey)
+    return grpc_stub_trd_data().ObservePartyVotes(votes_sub_req, timeout=10)
+
+
+@pytest.fixture(scope="module", autouse=True)
+
+async def createWallets_topUpAccounts(
+    grpc_stub_trd,
+    wallet_create_auth,
+    NewAsset,
+    NewMarket,
+    GetNetworkParams,
+    DepositAsset,
+    GetERC20AssetId,
+):
+    for trader in traders:
+        pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
+        context["walletsPubKeys"][trader] = pubKey
+        # astsMod.DepositAsset(context,partyId=trader,
+        #              pubKey=pubKey,
+        #              assetId='VOTE',
+        #              amount=100)
+        print(trader, "- ", pubKey)
+    context["AssetID_Enacted"] = GetERC20AssetId("tBTC")
+    resp = GetNetworkParams()
+    print(resp)
+
+    # governMod.NewAsset(context,traders[0], traders[1])
+    # for trader in traders:
+    #     pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
+    #     astsMod.DepositAsset(context,partyId=trader,
+    #                  pubKey=pubKey,
+    #                  assetId=context["AssetID_Enacted"],
+    #                  amount=10000000)
+
+    # context["MarketID_Enacted"] = governMod.NewMarket(context,
+    #     proposer=traders[0], voter=traders[0], closeTimeOffset=601,
+    #     enactTimeOffset=1201, state='Passed',
+    #     assetId=context["AssetID_Enacted"], ebustmout=615)
+
+
+@pytest.mark.skip(reason='sanity')
+@pytest.mark.staging
+def test_NewMarketProposal(
+    wallet_create_auth,
+    GetRandomBuiltInAssetId,
+    DepositAsset,
+    prepare_submit_new_market_proposal,
+    rest_sign_submit_tnx,
+    subscribe_proposals,
+    prepare_submit_vote,
+    GetERC20AssetId,
+    get_proposal_by_ref,
+):
+    """
+    Submits, votes and enacts new market proposal via Rest/GraphQL
+    """
+    assetId = GetERC20AssetId("tBTC")
+    ref = utils.stringRand(15)
+    pubKey  = walletsMod.wallet_create_auth("tamlyn1", "123")
+    context["walletsPubKeys"][ref] = pubKey
+
+    prepare_submit_new_market_proposal(ref, pubKey, assetId, cmtAmnt, fee, sells, buys)
+    time.sleep(3)
+    r = get_proposal_by_ref(ref)
+    assert r.json()["data"]["proposal"]["state"] == "Open"
+    pid = r.json()["data"]["proposal"]["id"]
+    prepare_submit_vote(ref, "Yes", pubKey, pid)
+    subscribe_proposals()
+    time.sleep(3)
+    r = get_proposal_by_ref(ref)
+    assert r.json()["data"]["proposal"]["state"] == "Passed"
+
+
+@pytest.mark.skip(reason='sanity')
+def test_LimitGTCAboveMark(
+    CheckOrderOnStream,
+    Limit_Order_Submit,
+    GetMarkPrice,
+):
+    mprice = marketsTrading.GetMarkPrice(context["MarketID_Enacted"])
+    print(mprice)
+    newPrice = int(mprice) + int("1".ljust(len(mprice), "0"))
+    oref = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=5,
+        price=newPrice,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+    assert ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][0],
+        size=5,
+        price=newPrice,
+        status="Active",
+        ordRef=oref,
+        tforce="GTC",
+        ordtype="Limit",
+    )
+
+
+"""
+Trader submits Limit GTC order below the mark Price.
+Order is received on the stream.
+"""
+
+
+@pytest.mark.skip(reason='sanity')
+def test_LimitGTCBelowMark(
+    CheckOrderOnStream,
+    Limit_Order_Submit,
+    GetMarkPrice,
+):
+    mprice = marketsTrading.GetMarkPrice(context["MarketID_Enacted"])
+    print(mprice)
+    newPrice = int(mprice) - int("1".ljust(len(mprice), "0"))
+    oref = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=5,
+        price=newPrice,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTC",
+    )
+    assert ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        size=5,
+        price=newPrice,
+        status="Active",
+        ordRef=oref,
+        tforce="GTC",
+        ordtype="Limit",
+    )
+
+
+"""
+User submits IOC and FOK Market order.
+"""
+
+
+@pytest.mark.skip
+@pytest.mark.parametrize(
+    "order_param",
+    ([2, "Buy", traders[4], "FOK"], [1, "Sell", traders[3], "FOK"]),
+    indirect=True,
+)
+def test_MarketOrderSubmissions(Market_Order_Submit, order_param):
+    ordersMod.Market_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=order_param[2],
+        tforce=order_param[3],
+    )
+
+
+"""
+Trader submits Buy GTC order.
+The order's price is being amended below markPrice.
+Result: Order has a new Price
+"""
+
+
+@pytest.mark.skip(reason='sanity')
+def test_PriceOrderAmendment(
+    CheckOrderOnStream,
+    Limit_Order_Submit,
+    Amend_Order,
+    Get_Order_ById,
+    Verify_Order,
+    GetMarkPrice,
+):
+    mprice = marketsTrading.GetMarkPrice(context["MarketID_Enacted"])
+    print(mprice)
+    newPrice = int(mprice) - int("1".ljust(len(mprice), "0"))
+    amendPrice = int(mprice) - int("2".ljust(len(mprice), "0"))
+    oref = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=1,
+        price=newPrice,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][0],
+        size=1,
+        price=newPrice,
+        status="Active",
+        ordRef=oref,
+        tforce="GTC",
+        ordtype="Limit",
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][0],
+        orderId=ord_id,
+        price=amendPrice,
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][0],
+            size=1,
+            price=amendPrice,
+            ordRef=oref,
+            tforce="GTC",
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=traders[0],
+        size="1",
+        price=str(amendPrice),
+        tif="GTC",
+        side="Buy",
+        kind="Limit",
+    )
+
+
+"""
+Trader submits Buy GTT order below Mark.
+The order is then Cancelled.
+Result: Order has a status of Cancelled
+"""
+
+
+@pytest.mark.skip(reason='sanity')
+def test_OrderCancellation(
+    CheckOrderOnStream, Limit_Order_Submit, Cancel_Order, GetMarkPrice
+):
+    mprice = marketsTrading.GetMarkPrice(context["MarketID_Enacted"])
+    print(mprice)
+    newPrice = int(mprice) - int("1".ljust(len(mprice), "0"))
+    oref = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=1,
+        price=newPrice,
+        side="Buy",
+        trader=context["traders"][4],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+    ordId = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][4],
+        size=1,
+        price=newPrice,
+        status="Active",
+        ordRef=oref,
+        tforce="GTT",
+        ordtype="Limit",
+    )
+    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][4], orderId=ordId)
+    assert ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][4],
+        size=1,
+        price=newPrice,
+        status="Cancelled",
+        ordRef=oref,
+        tforce="GTT",
+        ordtype="Limit",
+    )
+
+
+@pytest.mark.skip(reason='sanity')
+@pytest.mark.open
+
+async def test_OpenAuction_Orders(Limit_Order_Submit, Pegged_Order_Submit):
+    """
+    Orders during the Opening Auctions that have
+    uncrossed generate the trades
+    """
+    start = time.time()
+    while time.time() - start < 360:
+        ordersMod.Limit_Order_Submit(context,
+            market=context["MarketID_Enacted"],
+            size=random.randint(1, 6),
+            price=random.randint(4000, 13000),
+            side="Buy",
+            trader=context["traders"][0],
+            tforce="GFA",
+        )
+        ordersMod.Limit_Order_Submit(context,
+            market=context["MarketID_Enacted"],
+            size=random.randint(1, 6),
+            side="Sell",
+            price=random.randint(1000, 15000),
+            trader=context["traders"][1],
+            tforce="GFA",
+        )
+
+        ordersMod.Limit_Order_Submit(context,
+            market=context["MarketID_Enacted"],
+            size=random.randint(10, 50),
+            price=random.randint(1000, 1500),
+            side="Buy",
+            trader=context["traders"][0],
+            tforce="GFA",
+        )
+        ordersMod.Limit_Order_Submit(context,
+            market=context["MarketID_Enacted"],
+            size=random.randint(10, 50),
+            price=random.randint(4000, 5000),
+            side="Buy",
+            trader=context["traders"][3],
+            tforce="GFA",
+        )
+        ordersMod.Limit_Order_Submit(context,
+            market=context["MarketID_Enacted"],
+            size=random.randint(10, 50),
+            price=random.randint(2000, 3000),
+            side="Sell",
+            trader=context["traders"][2],
+            tforce="GFA",
+        )
+        ordersMod.Limit_Order_Submit(context,
+            market=context["MarketID_Enacted"],
+            size=random.randint(100, 500),
+            price=random.randint(1500, 2000),
+            side="Sell",
+            trader=context["traders"][4],
+            tforce="GFA",
+        )
+        ordersMod.Limit_Order_Submit(context,
+            market=context["MarketID_Enacted"],
+            size=random.randint(10, 50),
+            price=random.randint(2000, 3000),
+            side="Buy",
+            trader=context["traders"][2],
+            tforce="GFA",
+        )
+        ordersMod.Limit_Order_Submit(context,
+            market=context["MarketID_Enacted"],
+            size=random.randint(10, 50),
+            price=random.randint(1000, 1500),
+            side="Sell",
+            trader=context["traders"][3],
+            tforce="GFA",
+        )
+        ordersMod.Pegged_Order_Submit(context,
+            market=context["MarketID_Enacted"],
+            size=random.randint(10, 50),
+            side="Buy",
+            trader=context["traders"][0],
+            tforce="GTC",
+            pegRef="bestBidPrice",
+            pegOffset=random.randint(1000, 1500) * -1,
+        )
+        ordersMod.Pegged_Order_Submit(context,
+            market=context["MarketID_Enacted"],
+            size=random.randint(10, 50),
+            side="Sell",
+            trader=context["traders"][1],
+            tforce="GTC",
+            pegRef="bestOfferPrice",
+            pegOffset=random.randint(1000, 1500),
+        )
+        ordersMod.Limit_Order_Submit(context,
+            market=context["MarketID_Enacted"],
+            size=random.randint(10, 50),
+            price=random.randint(4000, 8000),
+            side="Sell",
+            trader=context["traders"][6],
+            tforce="GFA",
+        )
+        ordersMod.Limit_Order_Submit(context,
+            market=context["MarketID_Enacted"],
+            size=random.randint(10, 50),
+            price=random.randint(2000, 11000),
+            side="Buy",
+            trader=context["traders"][7],
+            tforce="GFA",
+        )
+        ordersMod.Limit_Order_Submit(context,
+            market=context["MarketID_Enacted"],
+            size=random.randint(10, 50),
+            price=random.randint(5000, 10000),
+            side="Buy",
+            trader=context["traders"][8],
+            tforce="GFA",
+        )
+        time.sleep(0.5)
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=random.randint(1000, 5000),
+        side="Buy",
+        price=random.randint(1000, 15000),
+        trader=context["traders"][0],
+        tforce="GFN",
+    )
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=random.randint(1000, 5000),
+        side="Sell",
+        price=random.randint(1000, 15000),
+        trader=context["traders"][1],
+        tforce="GFN",
+    )
+
+
+@pytest.mark.skip(reason='sanity')
+@pytest.mark.stag
+def test_PeggedSubmit(grpc_stub_trd_data, Limit_Order_Submit, Pegged_Order_Submit):
+    # try:
+    #     response = grpc_stub_trd_data().Markets(Empty())
+    # except grpc.RpcError as e:
+    #     if e.code() == grpc.StatusCode.INTERNAL:
+    #         exceptionHandler.get_status_metadata(e)
+    #     else:
+    #         raise e
+    # except Exception as e:
+    #     raise e
+    # if response:
+    #     jsons = json.loads(
+    #         MessageToJson(response, including_default_value_fields=True))
+    #     print(jsons)
+    # testnet
+    # context["walletsPubKeys"]['0xBEcA1fe6e5be313BA72551f6f1F4715061a672A9'] = \
+    # '71f48f85ad44fa088842565636d35b632dceac85db7c0d0c4f77b761210003ab'
+    # stagnet
+    # 1F0BB6EB5703B099
+    # djordje
+    # d9ede99f10f21cf4b438391c8410aedd034839fd040bba049da6e74ef5d33acf
+    context["walletsPubKeys"][
+        "djordje"
+    ] = "d9ede99f10f21cf4b438391c8410aedd034839fd040bba049da6e74ef5d33acf"
+    for i in range(25):
+        # ordersMod.Pegged_Order_Submit(context,market='1F0BB6EB5703B099',
+        #                     size=random.randint(100, 300),
+        #                     side='Sell',
+        #                     trader='djordje',
+        #                     tforce='GTC',
+        #                     pegRef='midPrice',
+        #                     pegOffset='1',
+        #                     )
+        ordersMod.Limit_Order_Submit(context,
+            market="1F0BB6EB5703B099",
+            size=random.randint(500, 1050),
+            price=random.randint(4100, 4200),
+            side="Buy",
+            trader="djordje",
+            tforce="GFN",
+        )
+    # Limit_Order_Submit(market='1F0BB6EB5703B099',
+    #                    size=1150,
+    #                    price=random.randint(4300, 4400),
+    #                    side='Buy',
+    #                    trader='0xBEcA1fe6e5be313BA72551f6f1F4715061a672A9',
+    #                    tforce='GFA')
+
+
+#
+# 
+# async def test_OpenVoteNewMarketProposal(grpc_stub_trd_data,
+#                                          NewMarket_Proposal_Chain_Submission,
+#                                          SubmitVoteForProposal,#
+#                                          FindProposalVoteOnStream
+#                                          ):
+#     pass
+#     # OPEN
+#     ref = utils.stringRand(15)
+#     print(ref)
+#
+#     pprops = await asyncio.get_event_loop(). \
+#         run_in_executor(_executor,
+#                         party_proposals_sub,
+#                         context["walletsPubKeys"]['test_trader_1'],
+#                         grpc_stub_trd_data)
+#
+#     NewMarket_Proposal_Chain_Submission(
+#         # errMsg='abc',
+#         trader='test_trader_1',
+#         ref=ref,
+#         tickSize=1,
+#         closeTimeOffSec=500000,
+#         enactTimeOffSec=860000,
+#         validTimeOffSec=1,
+#         ins_code='CRYPTO:GBPUSD/AUG20',
+#         ins_name='Aug 2020 GBP vs USD future',
+#         ins_base='GBP',
+#         ins_quote='USD',
+#         f_maturity='2020-08-30T22:59:59Z',
+#         f_asset='VUSD',
+#         rmod_ravp=0.01,
+#         rmod_tau=0.00011407711613050422,
+#         rmodp_r=0.016,
+#         rmodp_sgm=0.09,
+#         rmodp_mu=0.1,
+#         dec=5
+#     )
+#
+#     prop_id = GetIdAssertProposal(
+#         stream=pprops,
+#         ref=ref,
+#         state='Open',
+#         partyId='test_trader_1')
+#     assert isinstance(prop_id, str)
+#
+#     vstrm = await asyncio.get_event_loop(). \
+#         run_in_executor(_executor,
+#                         proposal_votes_sub,
+#                         prop_id,
+#                         grpc_stub_trd_data)
+#     assert SubmitVoteForProposal(None,
+#                                           trader='test_trader_2',
+#                                           propID=prop_id,
+#                                           voteYN='Y')
+#     assert FindProposalVoteOnStream(vstrm,
+#                                     trader='test_trader_2',
+#                                     propID=prop_id,
+#                                     voteYN='Y')
+#     assert SubmitVoteForProposal(None,
+#                                           trader='test_trader_3',
+#                                           propID=prop_id,
+#                                           voteYN='Y')
+#     assert FindProposalVoteOnStream(vstrm,
+#                                     trader='test_trader_3',
+#                                     propID=prop_id,
+#                                     voteYN='Y')
+#     assert SubmitVoteForProposal(None,
+#                                           trader='test_trader_4',
+#                                           propID=prop_id,
+#                                           voteYN='N')
+#     assert FindProposalVoteOnStream(vstrm,
+#                                     trader='test_trader_4',
+#                                     propID=prop_id,
+#                                     voteYN='N')
+#
+#
+# 
+# async def test_NewAssets(grpc_stub_trd_data,
+#                          NewBuiltInAsset_Proposal_Chain_Submission,
+#                          SubmitVoteForProposal,
+#                          GetIdAssertProposal,
+#                          FindProposalVoteOnStream
+#                          ):
+#     # OPEN
+#     ref = utils.stringRand(15)
+#     print(ref)
+#     pprops = await asyncio.get_event_loop(). \
+#         run_in_executor(_executor,
+#                         party_proposals_sub,
+#                         context["walletsPubKeys"]['test_trader_1'],
+#                         grpc_stub_trd_data)
+#
+#     NewBuiltInAsset_Proposal_Chain_Submission(
+#         trader='test_trader_1',
+#         ref=ref,
+#         closeTimeOffSec=500000,
+#         enactTimeOffSec=860000,
+#         validTimeOffSec=600000,
+#         name='George Token',
+#         sym='GTK',
+#         totalSupply='1000000000',
+#         decimals=5
+#     )
+#
+#     prop_id = GetIdAssertProposal(
+#         stream=pprops,
+#         ref=ref,
+#         state='Open',
+#         partyId='test_trader_1')
+#
+#     vstrm = await asyncio.get_event_loop() \
+#         .run_in_executor(_executor,
+#                          party_votes_sub,
+#                          context["walletsPubKeys"]['test_trader_2'],
+#                          grpc_stub_trd_data)
+#
+#     assert SubmitVoteForProposal(None,
+#                                           trader='test_trader_2',
+#                                           propID=prop_id,
+#                                           voteYN='Y')
+#     assert FindProposalVoteOnStream(vstrm,
+#                                     trader='test_trader_2',
+#                                     propID=prop_id,
+#                                     voteYN='Y')

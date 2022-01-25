@@ -1,0 +1,257 @@
+import json
+import time
+import uuid
+import logging.handlers
+from logging.handlers import QueueHandler, QueueListener
+import logging.handlers
+from google.protobuf.empty_pb2 import Empty
+from modules.apiMod import apiMod
+from modules.walletMod import walletsMod
+from modules import grpc_stub_trd_data
+from settings import *
+from itertools import repeat
+
+
+logger = logging.getLogger()
+
+
+def propstate(in_state):
+    if type(in_state) == int:
+        return gov._PROPOSAL_STATE.values_by_number[in_state].name
+    else:
+        return proposalStateDict[in_state].get("Name")
+
+
+def pause_until_new_epoch(max_wait=300, no_epochs=1):
+    cur_epoch = int(grpc_stub_trd_data().GetEpoch(Empty()).epoch.seq)
+    logger.info(f"Current epoch {cur_epoch} pausing for next epoch....")
+    now = time.time()
+    while time.time() <= (now + max_wait):
+        new_epoch = int(apiMod.grpc_stub_trd_data().GetEpoch(Empty()).epoch.seq)
+        if (new_epoch - cur_epoch) == no_epochs:
+            logger.info("Reached new epoch %s" % new_epoch)
+            break
+        else:
+            time.sleep(1)
+
+
+def stringRand(size):
+    return uuid.uuid4().hex.upper()[0:size]
+
+
+def convert_kwargs(kwargs):
+    return ", ".join(f"{key}={value}" for key, value in kwargs.items())
+
+
+def get_spam_protection_proposal_min_tokens():
+    params = apiMod.GetNetworkParams()
+    nps = params["networkParameters"]
+    spam_protection_proposal_min_tokens = \
+        [x["value"] for x in nps if
+         x["key"] == "spam.protection.proposal.min.tokens"][0]
+    return spam_protection_proposal_min_tokens
+
+
+def setup_quick_user(context):
+    user = stringRand(10)
+    pub_wallet = walletsMod.wallet_create_auth(user, good_pass)
+    context["walletsPubKeys"][user] = pub_wallet
+    return user, pub_wallet
+
+
+def starmap_with_kwargs(pool, fn, args_iter, kwargs_iter):
+    args_for_starmap = zip(repeat(fn), args_iter, kwargs_iter)
+    return pool.starmap(apply_args_and_kwargs, args_for_starmap)
+
+def apply_args_and_kwargs(fn, args, kwargs):
+    return fn(*args, **kwargs)
+
+
+def worker_init(q):
+    # all records from worker processes go to qh and then into q
+    qh = QueueHandler(q)
+    logger = logging.getLogger()
+    logger.setLevel(logging.INFO)
+    # logger.addHandler(qh)
+
+
+def logger_init():
+    q = multiprocessing.Queue()
+    # this is the handler for all log records
+    handler = logging.StreamHandler()
+    handler.setFormatter(logging.Formatter("%(levelname)s: %(asctime)s - %(process)s - %(message)s"))
+
+    # ql gets records from the queue and sends them to the handler
+    ql = QueueListener(q, handler)
+    ql.start()
+
+    logger = logging.getLogger()
+    logger.setLevel(logging.INFO)
+    # add the handler to the logger so records from this process are handled
+    # logger.addHandler(handler)
+
+    return ql, q
+
+
+def return_pool(workers=None):
+    workers = workers if not None else multiprocessing.cpu_count()
+    q_listener, q = logger_init()
+    return multiprocessing.get_context('spawn').Pool(workers, worker_init, [q])
+
+
+def AddSubVegaTime(secs):
+    if secs > 0:
+        return (
+                int(grpc_stub_trd_data().GetVegaTime(Empty()).timestamp)
+                + int(secs) * 1000000000
+        )
+    elif secs < 0:
+        newTime = (
+                int(grpc_stub_trd_data().GetVegaTime(Empty()).timestamp)
+                - abs(int(secs)) * 1000000000
+        )
+        # print(newTime)
+        return newTime
+    else:
+        return None
+
+def is_json(myjson):
+    try:
+        json.loads(myjson)
+    except ValueError as e:
+        return False
+    return True
+
+
+def events_bus_sub(
+        evts,
+        marketId=None,
+        trader=None,
+        tmout=None,
+        pubkey=None,
+        ref=None,
+        prop=None,
+        state=None,
+        context=None,
+        OnlyFirstOrder=None,
+        extra=None,
+        rows_reqd=None
+):
+    if tmout is None:
+        tmout = time.time() + 10
+
+    # collect events from txt and filter if provided
+    events_selected = []
+    eventscanner_path = f"{ROOT_DIR}/eventscanner/"
+
+    # cap timeout if needed for open proposals
+    if state == 'STATE_OPEN' and (tmout - time.time()) > 30:
+        logging.info("Event bus search timeout capped")
+        tmout = time.time() + 30
+
+    evts = [evts] if isinstance(evts, str) else evts
+    for event_type in evts:
+        logging.info(
+            f"Event scanning {event_type} tmout {tmout} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder}")
+        if type(event_type) is str:
+            logfile = open(eventscanner_path + event_type + '.txt', "r")
+            rows_collected = 0
+            while time.time() <= tmout:
+                for row in logfile:
+                    if not is_json(row):
+                        continue
+                    lets_return = False
+                    add_row = False
+                    # if row not already added to list
+                    if row not in events_selected:
+                        add_row = False
+
+                        if "EPOCH" in event_type:
+                            block_id_json_row = json.loads(row)["id"].split("-", 1)
+                            if block_id_json_row > extra:
+                                add_row = True
+
+                        # votes - collect single matching proposal vote event
+                        if "VOTE" in event_type:
+                            if prop is not None and prop in row:
+                                add_row = True
+                                lets_return = True
+
+                        if "PROPOSAL" in event_type:
+                            # proposals with known ID, ref and known State reqd - single record event
+                            if state is not None and state in row and ref in row:
+                                add_row = True
+                                lets_return = True
+
+                        # return specific order events if ref supplied
+                        if "ORDER" in event_type:
+                            if ref is not None and ref in row:
+                                add_row = True
+                                if OnlyFirstOrder is True:  # only interested in one order to lets return
+                                    lets_return = True
+                                else:
+                                    # interested in two orders if we already collected the first order then
+                                    # return
+                                    if len(events_selected) == 1:
+                                        lets_return = True
+
+                            if marketId is not None and marketId in row:
+                                add_row = True
+
+                        if "TRADE" in event_type:
+                            if marketId is not None and marketId in row:
+                                add_row = True
+
+                        if any(substring in event_type for substring in ["DEPOSIT", "WITHDRAWAL"]):
+                            if pubkey is not None and pubkey in row:
+                                if state is not None:
+                                    if state in row:
+                                        add_row = True
+                                        lets_return = True
+                                else:
+                                    add_row = True
+
+                        if "STAKE" in event_type:
+                            if extra is not None and extra in row:
+                                if state is not None and state in row:
+                                    add_row = True
+                                    lets_return = True
+                            else:
+                                if pubkey is not None and pubkey in row:
+                                    add_row = True
+
+                            # No filters provided? collect event row
+                            if not add_row and prop is None and pubkey is None and trader is None and marketId is None and ref is None and state is None:
+                                add_row = True
+
+                        if event_type == "BUS_EVENT_TYPE_MARKET_DATA":
+                            if marketId is not None and marketId in row:
+                                if len(context) > 0:
+                                    if not any([search_string in row for search_string in context]):
+                                        continue
+                                    else:
+                                        add_row = True
+                                else:
+                                    add_row = True
+
+                        if event_type == "BUS_EVENT_TYPE_RISK_FACTOR":
+                            if marketId is not None and marketId in row:
+                                add_row = True
+
+                    if add_row:
+                        events_selected.append(row)
+                        rows_collected += 1
+                        if rows_reqd is not None and rows_collected == rows_reqd:
+                            logging.info(f"Reached maximum required event rows {rows_reqd}")
+                            lets_return = True
+                        if lets_return:
+                            logging.info(f"Found event - short circuit event scanner")
+                            tmout = 0
+                            break
+
+            logging.info(f"Event scan is over...events collected {len(events_selected)}")
+            logging.info("Events collected %s" % [event for event in events_selected])
+    if len(events_selected) == 0:
+        logging.info(f"No event data found for event type")
+    stream = events_selected
+    return stream

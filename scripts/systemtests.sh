@@ -224,7 +224,7 @@ run_tests() {
 	codefile="$(mktemp)"
 	echo 0 >"$codefile"
 
-	mapfile -t dir_arr < <(find /CoreTesting -type d -and -name "$dir_glob")
+	mapfile -t dir_arr < <(find /tests -type d -and -name "$dir_glob")
 	if [ "${#dir_arr[@]}" -gt 0 ]; then
 		for testdir in "${dir_arr[@]}" ; do
 			run_test "$testdir"
@@ -410,7 +410,7 @@ init_vegafaucet() {
 }
 
 parse_args() {
-	default_dir_glob=CoreTesting
+	default_dir_glob=tests
 	# set defaults
 	dir_glob=""
 	pytest_mark_opts=()
@@ -459,7 +459,7 @@ parse_args() {
 		h)
 			echo "Command line arguments:"
 			echo
-			echo "    -d glob           Run pytest in directories that match the glob. Default: /CoreTesting (i.e. run everything)"
+			echo "    -d glob           Run pytest in directories that match the glob. Default: /tests (i.e. run everything)"
 			echo "    -m somemark       (Optional) Use specified pytest mark (See @pytest.mark.somemark in py files)"
 			echo "    -v thing          Make \"thing\" verbose"
 			echo "    -s thing          Make \"thing\" silent"

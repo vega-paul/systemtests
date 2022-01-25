@@ -7,10 +7,9 @@ from vegaapiclient.generated.vega import (
 )
 import vegaapiclient.generated.vega.events.v1 as events
 import vegaapiclient.generated.vega.oracles.v1 as oracles
-import logging
+import multiprocessing
 import pathlib
-
-logger = logging.getLogger('system-tests')
+import logging
 
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -63,11 +62,12 @@ def get_vegatools():
         # Linux may be using an explicitly named binary. (This is true for CI)
         vegatools = shutil.which("vegatools-linux-amd64")
 
-    logger.info(f"Vegatools binary found at: {vegatools}")
+    logging.info(f"Vegatools binary found at: {vegatools}")
     return vegatools
 
 VEGATOOLS = get_vegatools()
 
+pool_workers_default = multiprocessing.cpu_count()
 
 max_wait = 10
 max_prop_retry = 3

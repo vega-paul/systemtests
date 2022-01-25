@@ -102,8 +102,8 @@ _INTERVAL = _descriptor.EnumDescriptor(
   ],
   containing_type=None,
   serialized_options=None,
-  serialized_start=11903,
-  serialized_end=12055,
+  serialized_start=11630,
+  serialized_end=11782,
 )
 _sym_db.RegisterEnumDescriptor(_INTERVAL)
 

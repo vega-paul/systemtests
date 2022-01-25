@@ -1,16 +1,16 @@
 import glob
+import inspect
 import json
 import os
 import pathlib
 import psutil
-import signal
 import subprocess
 import sys
 import time
 import pytest
 from settings import ROOT_DIR, VEGATOOLS
-import logging
 eventscanner_path = os.path.join(ROOT_DIR, 'eventscanner')
+import logging
 
 
 # As per: https://docs.pytest.org/en/latest/example/simple.html#making-test-result-information-available-in-fixtures
@@ -121,6 +121,19 @@ def kill_scanners(popens):
             logging.info(f"Event scanner had reported errors:\n Out:\n{out}\nErr:\n{err}")
 
 
+def get_caller_doc():
+    frame = inspect.currentframe().f_back.f_back
+    for objref in frame.f_globals.values():
+        if inspect.isfunction(objref):
+            if objref.func_code == frame.f_code:
+                return objref.__doc__
+        elif inspect.isclass(objref):
+            for name, member in inspect.getmembers(objref):
+                if inspect.ismethod(member):
+                    if member.im_func.func_code == frame.f_code:
+                        return member.__doc__
+
+
 # Relies on pytest_runtest_makereport plugin, defined elsewhere in this module.
 @pytest.fixture(scope="function", autouse=True)
 def all_test_setup_teardown(request):
@@ -138,6 +151,7 @@ def all_test_setup_teardown(request):
     if request.node.failed:
         logging.info("Saving logs for failed test")
     save_logs(request, last_log_lines)
+
 
 def get_last_log_lines():
     """Get the last complete log lines from each log file, so that we know which log lines were new for this test.
@@ -195,3 +209,33 @@ def save_logs(request, last_lines=None):
                 os.remove(new_file_path)
             with open(new_file_path, 'w') as new_file:
                 new_file.writelines(lines[start_copy_from:])
+
+#   conftest hooks
+
+
+def pytest_configure(config):
+    """
+    Allows plugins and conftest files to perform initial configuration.
+    This hook is called for every plugin and initial conftest
+    file after command line options have been parsed.
+    """
+
+
+def pytest_sessionstart(session):
+    """
+    Called after the Session object has been created and
+    before performing collection and entering the run test loop.
+    """
+
+
+def pytest_sessionfinish(session, exitstatus):
+    """
+    Called after whole test run finished, right before
+    returning the exit status to the system.
+    """
+
+
+def pytest_unconfigure(config):
+    """
+    called before test process is exited.
+    """

@@ -18,7 +18,7 @@ VEGATOOLS_DIR ?= "${WORK_DIR}/vegatools"
 UID=$(shell id -u)
 GID=$(shell id -g)
 
-SYSTEM_TESTS_LNL_STATE ?= "${SYSTEM_TEST_DIR}/LNL/system_state"
+SYSTEM_TESTS_LNL_STATE ?= "${SYSTEM_TEST_DIR}/tests/LNL/system_state"
 
 # set value only if not set
 DOCKER_GOCACHE ?= "${SYSTEM_TEST_DIR}/go/cache"
@@ -33,10 +33,10 @@ export GOARCH=$(shell go env GOARCH)
 VALIDATOR_NODE_COUNT ?= 2
 NON_VALIDATOR_NODE_COUNT ?= 1
 ifdef TEST_MARK
-	TEST_DIRECTORY ?= "CoreTesting"
+	TEST_DIRECTORY ?= "tests"
 else
 	TEST_MARK = ""
-	TEST_DIRECTORY ?= "CoreTesting/bvt"
+	TEST_DIRECTORY ?= "tests"
 endif
 TEST_FUNCTION ?= ""
 

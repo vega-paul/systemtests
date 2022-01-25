@@ -1,0 +1,5413 @@
+import base64
+from modules.walletMod import walletsMod as Wallet
+import asyncio
+from vegaapiclient.generated.vega.api.v1 import core as trd
+from concurrent.futures import ThreadPoolExecutor
+from vegaapiclient.generated.vega.commands.v1 import commands as cmd
+from tests import conftest
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+import pytest
+import time
+import math
+from modules.orderMod import ordersMod
+from modules.walletMod import walletsMod
+from modules.assetsMod import astsMod
+from modules.acctsMod import accountsMod
+from modules.marketTrad import marketsTrading
+from modules.utils import utils
+from settings import *
+from modules import grpc_stub_trd_data
+import managers.layer
+import logging
+
+
+prep_data = managers.layer.Prep_data()
+
+traders = []
+# @pytest.mark.skip(reason="allow bvt to run")
+# def pytest_configure():
+#     context["MarketID_Enacted"] = (None,)
+#     pytest.ProposalID_Enacted = (None,)
+#     context["AssetID_Enacted"] = (None,)
+#     pytest.Mfee = (None,)
+#     pytest.Lfee = (None,)
+#     pytest.Ifee = None
+
+
+@pytest.fixture(autouse=True)
+def setup(context):
+    return
+# traders = prep_data.traders(context, 6)
+# prep_data.assets(context)
+
+# # astsMod.DepositAsset(context,tDict=tradersDict, assetId="VOTE", amount=1000)
+# # ENACTED Asset
+# context["AssetID_Enacted"] = NewAsset(traders[0], context["traders"][1])
+# for trader in traders:
+#     if trader not in tradersDict:
+#         pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
+#         tradersDict[trader] = pubKey
+#
+# for sh in context["valid_proposer"]:
+#     context["walletsPubKeys"][sh] = pytest.stake_holder_keys[sh]
+#
+# astsMod.DepositAsset(context,tDict=tradersDict, assetId=context["AssetID_Enacted"], amount=100000000)
+# ruser = utils.stringRand(10)
+# pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+# context["walletsPubKeys"][ruser] = pubKey
+# astsMod.DepositAsset(context,
+#     partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=90000000
+# )
+# liqProvDict = dict()
+# liqProvDict["provider"] = ruser
+# liqProvDict["commitment"] = 750000
+# liqProvDict["fee"] = "0.3"
+# liqProvDict["bshape"] = [
+#     [2, "bestBidPrice", -10],
+# ]
+# liqProvDict["shape"] = [
+#     [13, "bestOfferPrice", 10],
+# ]
+# # Enacted Market
+# context["MarketID_Enacted"] = NewMarket(
+#     proposer=pytest.share_holders[0],
+#     voter=pytest.share_holders[1],
+#     assetId=context["AssetID_Enacted"],
+#     enactTimeOffset=20,
+#     state="Passed",
+#     liqProv=liqProvDict,
+# )
+# EndOpenAuction(context["MarketID_Enacted"], traders)
+#
+# ruser = utils.stringRand(10)
+# pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+# context["walletsPubKeys"][ruser] = pubKey
+# astsMod.DepositAsset(context,
+#     partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=500000
+# )
+# traders.append(ruser)
+#
+# ruser = utils.stringRand(10)
+# pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+# context["walletsPubKeys"][ruser] = pubKey
+# astsMod.DepositAsset(context,
+#     partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=200000
+# )
+# traders.append(ruser)
+
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (
+            100,
+            "Buy",
+            3,
+            "GTT",
+            "bestBidPrice",
+            -300,
+            "bestStaticBidPrice",
+            "midPrice",
+            -400,
+            "staticMidPrice",
+        ),
+    ],
+    indirect=True,
+)
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendNonOwnerParkedPegged(
+context, order_param
+):
+    """
+    Trader submits Parked Pegged order.
+    Different Trader tries to amends order price.
+    Result: Order is not amended
+    """
+    if order_param[3] == "GTT":
+        expireAt = 60
+    oref = ordersMod.Pegged_Order_Submit(
+        context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["traders"][order_param[2]],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+        expireInSecs=expireAt,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(
+        context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        side=order_param[1],
+        price=0,
+        status="Parked",
+        ordRef=oref,
+        tforce=order_param[3],
+        ordtype="Limit",
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"], trader=context["traders"][1], orderId=ord_id, sizeDelta=10
+    )
+    time.sleep(3)
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        marketId=context["MarketID_Enacted"],
+        partyId=order_param[2],
+        size=order_param[0],
+        side=order_param[1],
+        price="0",
+        status="Parked",
+        tif=order_param[3],
+        kind="Limit",
+    )
+    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][order_param[2]], orderId=ord_id)
+
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (100, "Buy", 1, "GTT", "bestBidPrice", 10, "bestStaticBidPrice"),
+        (120, "Buy", 1, "GTT", "midPrice", 10, "midPrice"),
+        (120, "Sell", 1, "GTT", "bestOfferPrice", 10, "bestStaticOfferPrice"),
+    ],
+    indirect=True,
+)
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendSize_Pegged_Parked(
+    order_param,
+    context
+):
+    """
+    Pegged orders are Parked.
+    User Amends the size of the order.
+    Order is successfully amended.
+    """
+    if order_param[3] == "GTT":
+        expireAt = 60
+    oref = ordersMod.Pegged_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["trader"][order_param[2]],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+        expireInSecs=expireAt,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        price=0,
+        status="Parked",
+        ordRef=oref,
+        tforce=order_param[3],
+        ordtype="Limit",
+    )
+    time.sleep(3)
+    expiresAt = utils.AddSubVegaTime(120)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        orderId=ord_id,
+        sizeDelta=15,
+        timeInForce=order_param[3],
+        expireInSecs=expiresAt,
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_param[2]],
+            size=int(order_param[0]) + 15,
+            status="Parked",
+            ordRef=oref,
+            tforce=order_param[3],
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][order_param[2]], orderId=ord_id)
+
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (100, "Buy", 1, "GTT", "bestBidPrice", 10, "bestStaticBidPrice"),
+        (120, "Sell", 1, "GTT", "bestOfferPrice", 10, "bestStaticOfferPrice"),
+    ],
+    indirect=True,
+)
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendSizeToZero_Pegged_Parked(
+    context,
+    order_param,
+
+):
+    """
+    Pegged orders are Parked.
+    User Amends the size of the orders so that the
+    order size is 0.
+    Order is Cancelled.
+    """
+    if order_param[3] == "GTT":
+        expireAt = 60
+    oref = ordersMod.Pegged_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["traders"][order_param[2]],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+        expireInSecs=expireAt,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        price=0,
+        status="Parked",
+        ordRef=oref,
+        tforce=order_param[3],
+        ordtype="Limit",
+    )
+    time.sleep(3)
+    expiresAt = utils.AddSubVegaTime(120)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        orderId=ord_id,
+        sizeDelta=-order_param[0],
+        timeInForce=order_param[3],
+        expireInSecs=expiresAt,
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_param[2]],
+            size=order_param[0],
+            remaining=order_param[0],
+            price=0,
+            status="Cancelled",
+            ordRef=oref,
+            tforce=order_param[3],
+            ordtype="Limit",
+        )
+        is not None
+    )
+
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (100, "Buy", 1, "GTT", "bestBidPrice", 10, "bestStaticBidPrice"),
+        (120, "Buy", 1, "GTT", "midPrice", 10, "midPrice"),
+        (120, "Sell", 1, "GTT", "bestOfferPrice", 10, "bestStaticOfferPrice"),
+    ],
+    indirect=True,
+)
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendPrice_Pegged_Parked(
+    context,
+    order_param,
+ 
+):
+    """
+    Pegged orders are Parked.
+    User fails to Amend the price of the orders.
+    """
+
+    if order_param[3] == "GTT":
+        expireAt = 60
+    oref = ordersMod.Pegged_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["traders"][order_param[2]],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+        expireInSecs=expireAt,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        price=0,
+        status="Parked",
+        ordRef=oref,
+        tforce=order_param[3],
+        ordtype="Limit",
+    )
+    time.sleep(3)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"], trader=context["traders"][order_param[2]], orderId=ord_id, price=2000
+    )
+    time.sleep(3)
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_param[2]],
+            size=order_param[0],
+            side=order_param[1],
+            price="0",
+            status="Parked",
+            ordRef=oref,
+            tforce=order_param[3],
+            ordtype="Limit",
+            amendVer="1",
+        )
+        is not None
+    )
+    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][order_param[2]], orderId=ord_id)
+
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (100, "Buy", 1, "GTT", "bestBidPrice", 10, "bestStaticBidPrice"),
+        (120, "Buy", 1, "GTT", "midPrice", 10, "midPrice"),
+        (120, "Sell", 1, "GTT", "bestOfferPrice", 10, "bestStaticOfferPrice"),
+    ],
+    indirect=True,
+)
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendPriceSize_Reject_Pegged_Parked(
+   context,
+    order_param
+
+):
+    """
+    Pegged orders are Parked.
+    User Amends the size and the price of the order.
+    The order is not amended.
+    """
+    if order_param[3] == "GTT":
+        expireAt = 60
+    oref = ordersMod.Pegged_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["traders"][order_param[2]],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+        expireInSecs=expireAt,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        price=0,
+        status="Parked",
+        ordRef=oref,
+        tforce=order_param[3],
+        ordtype="Limit",
+    )
+    time.sleep(3)
+    expiresAt = utils.AddSubVegaTime(120)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        orderId=ord_id,
+        sizeDelta=15,
+        price=10000,
+        timeInForce=order_param[3],
+        expireInSecs=expiresAt,
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_param[2]],
+            side=order_param[1],
+            price="0",
+            size=int(order_param[0]),
+            status="Parked",
+            ordRef=oref,
+            tforce=order_param[3],
+            ordtype="Limit",
+        )
+        is not None
+    )
+    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][order_param[2]], orderId=ord_id)
+
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (
+            100,
+            "Buy",
+            1,
+            "GTT",
+            "bestBidPrice",
+            -10,
+            "bestStaticBidPrice",
+            "GTC",
+        ),
+        (
+            100,
+            "Sell",
+            2,
+            "GTT",
+            "bestOfferPrice",
+            10,
+            "bestStaticOfferPrice",
+            "GTC",
+        ),
+        (100, "Buy", 3, "GTT", "midPrice", 15, "staticMidPrice", "GTC"),
+    ],
+    indirect=True,
+)
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_Amend_Pegged_TForce_Parked(
+    context,
+    order_param
+):
+    """
+    Pegged orders is Parked.
+    User Amends the timeInForce from GTT->GTC.
+    """
+    if order_param[3] == "GTT":
+        expireAt = 15
+    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    if ref != 0:
+        assert False, " {} must be 0".format(order_param[6])
+    oref = ordersMod.Pegged_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["traders"][order_param[2]],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+        expireInSecs=expireAt,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        side=order_param[1],
+        price=0,
+        status="Parked",
+        ordRef=oref,
+        tforce=order_param[3],
+        ordtype="Limit",
+    )
+    time.sleep(3)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        orderId=ord_id,
+        timeInForce=order_param[7],
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_param[2]],
+            size=order_param[0],
+            side=order_param[1],
+            price=0,
+            status="Parked",
+            ordRef=oref,
+            tforce=order_param[7],
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+    time.sleep(6)
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        marketId=context["MarketID_Enacted"],
+        partyId=order_param[2],
+        size=order_param[0],
+        side=order_param[1],
+        price=0,
+        status="Parked",
+        tif=order_param[7],
+        kind="Limit",
+    )
+    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][order_param[2]], orderId=ord_id)
+
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (
+            100,
+            "Buy",
+            3,
+            "GTT",
+            "bestBidPrice",
+            -300,
+            "bestStaticBidPrice",
+            "midPrice",
+            -400,
+            "staticMidPrice",
+        ),
+        (
+            90,
+            "Buy",
+            3,
+            "GTT",
+            "midPrice",
+            -250,
+            "staticMidPrice",
+            "bestBidPrice",
+            -500,
+            "bestStaticBidPrice",
+        ),
+    ],
+    indirect=True,
+)
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_Amend_Pegged_RefOffset_Parked(
+   context,
+    order_param
+):
+    """
+    Pegged order is Parked.
+    User Amends the reference and offset with the valid values.
+    Order is amended with the new reference/offset.
+    """
+    if order_param[3] == "GTT":
+        expireAt = 60
+        oref = ordersMod.Pegged_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["traders"][order_param[2]],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+        expireInSecs=expireAt,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        price=0,
+        status="Parked",
+        ordRef=oref,
+        tforce=order_param[3],
+        ordtype="Limit",
+    )
+    time.sleep(3)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        orderId=ord_id,
+        pegRef=order_param[7],
+        pegOff=order_param[8],
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_param[2]],
+            size=order_param[0],
+            side=order_param[1],
+            price=0,
+            status="Parked",
+            ordRef=oref,
+            tforce=order_param[3],
+            pegOrdRef=order_param[7],
+            pegOrdOff=order_param[8],
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][order_param[2]], orderId=ord_id)
+
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (
+            100,
+            "Buy",
+            3,
+            "GTT",
+            "bestBidPrice",
+            -300,
+            "bestStaticBidPrice",
+            "bestOfferPrice",
+            400,
+        ),
+        (
+            90,
+            "Buy",
+            3,
+            "GTT",
+            "midPrice",
+            -250,
+            "staticMidPrice",
+            "bestOfferPrice",
+            -500,
+        ),
+    ],
+    indirect=True,
+)
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_Amend_Pegged_InvalidRefOffset_Parked(
+    context,
+    order_param,
+  
+):
+    """
+    Pegged order is Parked.
+    User Amends the reference and offset with the invalid values.
+    Order is not amended with the invalid reference/offset.
+    """
+    if order_param[3] == "GTT":
+        expireAt = 60
+    oref = ordersMod.Pegged_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["traders"][order_param[2]],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+        expireInSecs=expireAt,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        price=0,
+        status="Parked",
+        ordRef=oref,
+        tforce=order_param[3],
+        ordtype="Limit",
+    )
+    time.sleep(3)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        orderId=ord_id,
+        pegRef=order_param[7],
+        pegOff=order_param[8],
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_param[2]],
+            size=order_param[0],
+            side=order_param[1],
+            price="0",
+            status="Parked",
+            ordRef=oref,
+            tforce=order_param[3],
+            pegOrdRef=order_param[4],
+            pegOrdOff=order_param[5],
+            ordtype="Limit",
+        )
+        is not None
+    )
+    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][order_param[2]], orderId=ord_id)
+
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (105, "Sell", 1, "GTC", "bestOfferPrice", 100, "bestStaticOfferPrice"),
+    ],
+    indirect=True,
+)
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendExpPeristParkPeggedOrder(
+    context,
+    order_param,
+
+):
+    """
+    Trader submits a Limit order.
+    Trader submits a Pegged order that references Limit.
+    Trader updates size of the persistent order so that it's 0.
+    Limit Order is Cancelled and Pegged order is Parked.
+    """
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=1,
+        price=1,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=4550,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTC",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        size=10,
+        price=4550,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTC",
+        ordtype="Limit",
+    )
+    oref = ordersMod.Pegged_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["traders"][order_param[2]],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+    )
+    ordId_1 = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        side=order_param[1],
+        price=4550 + order_param[5],
+        status="Active",
+        ordRef=oref,
+        tforce=order_param[3],
+        ordtype="Limit",
+        pegOrdRef=order_param[4],
+        pegOrdOff=order_param[5],
+    )
+    time.sleep(5)
+    # expireAt = utils.AddSubVegaTime(-3)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"], trader=context["traders"][1], orderId=ord_id, sizeDelta=-10
+    )
+    # timeInForce='GTT',
+    # expireInSecs=expireAt)
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][1],
+            size=10,
+            side="Sell",
+            price=4550,
+            status="Cancelled",
+            ordRef=ord_ref_1,
+            tforce="GTC",
+            ordtype="Limit",
+            amendVer="1",
+        )
+        is not None
+    )
+    time.sleep(3)
+    order = ordersMod.Get_Order_ById(ordId_1)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ordId_1,
+        marketId=context["MarketID_Enacted"],
+        partyId=order_param[2],
+        size=order_param[0],
+        price="0",
+        remaining=order_param[0],
+        tif=order_param[3],
+        status="Parked",
+        side=order_param[1],
+        kind="Limit",
+        version="1",
+    )
+    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][order_param[2]], orderId=ordId_1)
+
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize(
+    "param_req", [("GTC", 10, 5000, 50), ("GTT", 10, 6000, 110)], indirect=True
+)
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_Amend_Persistent_CheckFees(
+ context,
+    param_req,
+  
+):
+    """
+    GTC order is amended so that it trades.
+    Correct Fees are generated on the trade.
+    """
+    ordersMod.EndAuction(context, context["MarketID_Enacted"], traders)
+    expireAt = None
+    if param_req[0] == "GTT":
+        expireAt = 60
+    evtBusTypeList = [
+        conftest.busEventTypeDict.get("Trade")["Val"],
+        conftest.busEventTypeDict.get("Account")["Val"],
+    ]
+    ebus = utils.events_bus_sub(evtBusTypeList, tmout=25)
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=param_req[1],
+        price=param_req[2],
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTC",
+    )
+    mprice = int(marketsTrading.GetMarkPrice(marketId=context["MarketID_Enacted"]))
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=param_req[1],
+        price=mprice,
+        side="Buy",
+        trader=context["traders"][2],
+        tforce=param_req[0],
+        expireInSecs=expireAt,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][2],
+        size=param_req[1],
+        price=mprice,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce=param_req[0],
+        ordtype="Limit",
+    )
+    time.sleep(3)
+    ebus_ord = utils.events_bus_sub(conftest.busEventTypeDict.get("Order")["Val"], tmout=5
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][2],
+        orderId=ord_id,
+        price=param_req[2],
+        timeInForce="Unspecified",
+    )
+    ordEvts = marketsTrading.EBusGetAllEvents(ebus_ord)
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][2],
+            size=param_req[1],
+            price=param_req[2],
+            status="Filled",
+            remaining=0,
+            ordRef=ord_ref_1,
+            tforce=param_req[0],
+            ordtype="Limit",
+            amendVer="2",
+            ebusOrdList=ordEvts,
+        )
+        is not None
+    )
+    tradeEvents = marketsTrading.EBusGetAllEvents(ebus)
+    # print(tradeEvents)
+    (_Mfee, _Lfee, _Ifee) = marketsTrading.GetFeeFactorForMarket(
+        context["MarketID_Enacted"]
+    )
+    bmkrFee = math.ceil(float(_Mfee * param_req[1] * param_req[2]))
+    binfraFee = math.ceil(float(_Ifee * param_req[1] * param_req[2]))
+    bliqFee = math.ceil(float(_Lfee * param_req[1] * param_req[2]))
+    assert marketsTrading.FindTradeInEventBus(
+        context,
+        tradeEvents,
+        bOrdId=ord_id,
+        buyer=context["traders"][2],
+        seller=context["traders"][1],
+        price=param_req[2],
+        size=param_req[1],
+        bmkrFee=bmkrFee,
+        binfraFee=binfraFee,
+        bliqFee=bliqFee,
+    )
+    balList = marketsTrading.GetAccBalListFromEBus(
+        tradeEvents, asset=context["AssetID_Enacted"], accType="Infra"
+    )
+    assert param_req[3] in balList
+    marketsTrading.CheckMarketData(marketId=context["MarketID_Enacted"], markPrice=param_req[2])
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendInsuffFees(
+    context
+):
+    """
+    User places an Active order.
+    User Amends the order which if traded will
+    fail due to Insufficient fees.
+    """
+    oref = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=100,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][0],
+            side="Sell",
+            size=10,
+            price=100,
+            status="Active",
+            ordRef=oref,
+            tforce="GTT",
+            ordtype="Limit",
+        )
+        is not None
+    )
+    oref = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=100,
+        side="Buy",
+        trader=context["traders"][1],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][1],
+            side="Buy",
+            size=10,
+            price=100,
+            status="Filled",
+            ordRef=oref,
+            tforce="GTT",
+            ordtype="Limit",
+        )
+        is not None
+    )
+    ruser = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
+    context["walletsPubKeys"][ruser] = pubKey
+    astsMod.DepositAsset(context,
+        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=578
+    )
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=20,
+        price=100,
+        side="Buy",
+        trader=context["traders"][1],
+        expireInSecs=600,
+        tforce="GTT",
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][1],
+            side="Buy",
+            size=20,
+            price=100,
+            status="Active",
+            ordRef=ord_ref,
+            tforce="GTT",
+            ordtype="Limit",
+        )
+        is not None
+    )
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=120,
+        side="Sell",
+        trader=ruser,
+        tforce="GTT",
+        expireInSecs=120,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=ruser,
+        side="Sell",
+        size=10,
+        price=120,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTT",
+        ordtype="Limit",
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=ruser,
+        orderId=ord_id,
+        sizeDelta=9,
+        price=100,
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=ruser,
+            size=19,
+            price=100,
+            status="Rejected",
+            ordRef=ord_ref_1,
+            tforce="GTT",
+            ordtype="Limit",
+            reason="InsufficientFeeFunds",
+            amendVer="2",
+        )
+        is not None
+    )
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=20,
+        price=100,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendPricePartiallyFilledGTCOrder(
+context
+):
+    """
+    Limit GTC order has been submitted.
+    Order is PartiallyFilled by a Limit Order.
+    User amends the price of the PartiallyFilled
+    order. Order is successfully amended.
+    """
+
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=15,
+        price=20,
+        side="Buy",
+        trader=context["traders"][4],
+        tforce="GTC",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][4],
+        size=15,
+        price=20,
+        status="Active",
+        ordRef=ord_ref,
+        tforce="GTC",
+        ordtype="Limit",
+    )
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=20,
+        side="Sell",
+        trader=context["traders"][5],
+        tforce="GTC",
+    )
+    # time.sleep(3)
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][4],
+            size=15,
+            price=20,
+            status="Active",
+            remaining=5,
+            ordRef=ord_ref,
+            tforce="GTC",
+            ordtype="Limit",
+        )
+        is not None
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"], trader=context["traders"][4], orderId=ord_id, price=21
+    )
+    assert ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][4],
+        size=15,
+        price=21,
+        status="Active",
+        remaining=5,
+        ordRef=ord_ref,
+        tforce="GTC",
+        ordtype="Limit",
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    print(order)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][4],
+        size="15",
+        price=21,
+        remaining="5",
+        tif="GTC",
+        status="Active",
+        side="Buy",
+        kind="Limit",
+    )
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=5,
+        price=21,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTC",
+    )
+    assert ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][4],
+        size=15,
+        price=21,
+        status="Filled",
+        remaining=0,
+        ordRef=ord_ref,
+        tforce="GTC",
+        ordtype="Limit",
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendPartFillMarketGTCGTT(
+ context
+):
+    """
+    Limit GTC Buy order has been submitted.
+    Order is PartiallyFilled by a Market Order.
+    User amends the price of the PartiallyFilled
+    order and tforce to GTT. Order is successfully amended.
+    Sell order for the remaining size is placed
+    which Fills with the Buy order.
+    """
+
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=100,
+        price=500,
+        side="Buy",
+        trader=context["traders"][4],
+        tforce="GTC",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][4],
+        size=100,
+        price=500,
+        status="Active",
+        ordRef=ord_ref,
+        tforce="GTC",
+        ordtype="Limit",
+    )
+    ordersMod.Market_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=50,
+        side="Sell",
+        trader=context["traders"][5],
+        tforce="IOC",
+    )
+    time.sleep(3)
+    expiresAt = utils.AddSubVegaTime(120)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][4],
+        orderId=ord_id,
+        price=550,
+        timeInForce="GTT",
+        expireInSecs=expiresAt,
+    )
+    time.sleep(5)
+    order = ordersMod.Get_Order_ById(ord_id)
+    print(order)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][4],
+        size="100",
+        price=550,
+        remaining="50",
+        tif="GTT",
+        status="Active",
+        side="Buy",
+        kind="Limit",
+    )
+    ordersMod.Market_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=50,
+        side="Sell",
+        trader=context["traders"][5],
+        tforce="IOC",
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][4],
+            size=100,
+            side="Buy",
+            price=550,
+            status="Filled",
+            ordRef=ord_ref,
+            tforce="GTT",
+            ordtype="Limit",
+        )
+        is not None
+    )
+    # time.sleep(3)
+    # order = ordersMod.Get_Order_ById(ord_id)
+    # print(order)
+    # ordersMod.Verify_Order(context,order, id=ord_id,
+    #              marketId=context["MarketID_Enacted"],
+    #              partyId=context["traders"][4],
+    #              size='100',
+    #              price=550,
+    #              remaining='0',
+    #              tif='GTC',
+    #              status='Filled',
+    #              side='Buy',
+    #              kind='Limit')
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendMarketOrderFail(
+context
+):
+    """
+    Trader has submitted Market Order.
+    Trader attempts to Amend the order and it fails.
+    Order remains the same.
+    """
+    ord_ref = ordersMod.Market_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=15,
+        side="Buy",
+        trader=context["traders"][1],
+        tforce="IOC",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        ordRef=ord_ref,
+        size=15,
+        status="Stopped",
+        tforce="IOC",
+        ordtype="Market",
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][6],
+        orderId=ord_id,
+        sizeDelta=10,
+        price=5,
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][1],
+        size="15",
+        price="0",
+        remaining="15",
+        tif="IOC",
+        status="Stopped",
+        side="Buy",
+        kind="Market",
+    )
+
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize("param_req", [60, 90])
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendSubExpireTimeGTTOrder(
+ context,
+    param_req,
+):
+    """
+    Submit Limit GTT order.
+    Amend expiresAt field.
+    """
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=3000,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        size=10,
+        price=3000,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTT",
+        ordtype="Limit",
+    )
+    newExpireTime = utils.AddSubVegaTime(param_req)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        orderId=ord_id,
+        timeInForce="GTT",
+        expireInSecs=newExpireTime,
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][1],
+            size=10,
+            price=3000,
+            status="Active",
+            ordRef=ord_ref_1,
+            tforce="GTT",
+            ordtype="Limit",
+            expiresAt=newExpireTime,
+            amendVer="2",
+        )
+        is not None
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][1],
+        size="10",
+        price="3000",
+        remaining="10",
+        tif="GTT",
+        status="Active",
+        side="Sell",
+        kind="Limit",
+    )
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=3000,
+        side="Buy",
+        trader=context["traders"][2],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendPastExpireNoTIFGTTOrder(
+context
+):
+    """
+    Amends a GTT order setting the expiresAt to current
+    time - 5 seconds:
+    Result: Order Status will be set to Expired
+    """
+
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=15,
+        price=3500,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTT",
+        expireInSecs=600,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        size=15,
+        price=3500,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTT",
+        ordtype="Limit",
+    )
+    time.sleep(8)
+    expireAt = utils.AddSubVegaTime(-5)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        orderId=ord_id,
+        expireInSecs=expireAt,
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][1],
+            size=15,
+            price=3500,
+            status="Expired",
+            ordRef=ord_ref_1,
+            tforce="GTT",
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][1],
+        size="15",
+        price="3500",
+        remaining="15",
+        tif="GTT",
+        status="Expired",
+        side="Sell",
+        kind="Limit",
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendPriceGTCOrder(
+context
+):
+    """
+    Trader submits Buy GTC order.
+    The order's price is being amended.
+    Result: Order has a new Price
+    """
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=21,
+        price=22,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][0],
+        size=21,
+        price=22,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTC",
+        ordtype="Limit",
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=ord_id, price=2000
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][0],
+            size=21,
+            price=2000,
+            status="Active",
+            ordRef=ord_ref_1,
+            tforce="GTC",
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=traders[0],
+        size="21",
+        price="2000",
+        remaining="21",
+        tif="GTC",
+        status="Active",
+        side="Buy",
+        kind="Limit",
+    )
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=21,
+        price=2000,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+
+
+@pytest.mark.full
+@pytest.mark.smoke
+def test_AmendSizeIncreaseGTCOrder(
+        context
+):
+    """
+    Trader submits Buy GTC order.
+    Trader amends order by increasing its size.
+    Result: Order has a new bigger Size
+    """
+    logging.info("Step1. Trader submits Buy Order 21@22")
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
+                                                   market=context["MarketID_Enacted"],
+                                                   size=21,
+                                                   price=22,
+                                                   side="Buy",
+                                                   trader=context["traders"][0],
+                                                   tforce="GTC",
+                                                   confirm_order=True)
+
+    logging.info(f"Step2. Trader amends the order {ord_id} by increasing" "the order size by 5")
+    ordersMod.Amend_Order(
+        context, market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=ord_id, sizeDelta=5
+    )
+    assert (
+            ordersMod.CheckOrderOnStream(context,
+                                         market=context["MarketID_Enacted"],
+                                         trader=context["traders"][0],
+                                         size=26,
+                                         price=22,
+                                         status="Active",
+                                         ordRef=ord_ref,
+                                         tforce="GTC",
+                                         ordtype="Limit",
+                                         amendVer="2",
+                                         first=False
+                                         )
+            is not None
+    )
+    logging.info("Step3. Order is stored with the new size")
+    order = ordersMod.Get_Order_ById(ord_id, ver=2)
+    ordersMod.Verify_Order(
+        context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][0],
+        size="26",
+        price="22",
+        remaining="26",
+        tif="GTC",
+        status="Active",
+        side="Buy",
+        kind="Limit",
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendSizeReduceGTCOrder(
+context
+):
+    """
+    Trader submits Buy GTC order.
+    Trader amends order by decreasing its size.
+    Result: Order has a new smaller Size
+    """
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=3400,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][0],
+        size=10,
+        price=3400,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTC",
+        ordtype="Limit",
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][0],
+        orderId=ord_id,
+        timeInForce="GTC",
+        sizeDelta=-5,
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][0],
+            size=5,
+            price=3400,
+            status="Active",
+            ordRef=ord_ref_1,
+            tforce="GTC",
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=traders[0],
+        size="5",
+        price="3400",
+        remaining="5",
+        tif="GTC",
+        status="Active",
+        side="Sell",
+        kind="Limit",
+    )
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=5,
+        price=3400,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendInvSizeGTCOrder(
+context
+):
+    """
+    Trader submits Buy GTC order.
+    Trader amends order by decreasing its size
+    below the original size.
+    Result: Order is Cancelled
+    """
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=3100,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][0],
+        size=10,
+        price=3100,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTC",
+        ordtype="Limit",
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][0],
+        orderId=ord_id,
+        timeInForce="GTC",
+        sizeDelta=-15,
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][0],
+            size=10,
+            price=3100,
+            status="Cancelled",
+            ordRef=ord_ref_1,
+            tforce="GTC",
+            ordtype="Limit",
+            amendVer="1",
+        )
+        is not None
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=traders[0],
+        size="10",
+        price="3100",
+        remaining="10",
+        tif="GTC",
+        status="Cancelled",
+        side="Sell",
+        kind="Limit",
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendSizeToZeroOrder(
+context
+):
+    """
+    Trader submits Buy GTC order.
+    Trader amends order by decreasing its size to 0.
+    Result: Order is Cancelled
+    """
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=3600,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][0],
+        size=10,
+        price=3600,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTC",
+        ordtype="Limit",
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][0],
+        orderId=ord_id,
+        price=3750,
+        timeInForce="GTC",
+        sizeDelta=-10,
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][0],
+            size=10,
+            price=3600,
+            status="Cancelled",
+            ordRef=ord_ref_1,
+            tforce="GTC",
+            ordtype="Limit",
+            amendVer="1",
+        )
+        is not None
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=traders[0],
+        size="10",
+        price="3600",
+        remaining="10",
+        tif="GTC",
+        status="Cancelled",
+        side="Sell",
+        kind="Limit",
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendNonOwnerLimit(
+context
+):
+    """
+    Trader submits Sell GTC order.
+    Different Trader tries to amends order price.
+    Result: Order is not amended
+    """
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=3350,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][0],
+        size=10,
+        price=3350,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTC",
+        ordtype="Limit",
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"], trader=context["traders"][1], orderId=ord_id, price=3150
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=traders[0],
+        size="10",
+        price="3350",
+        remaining="10",
+        tif="GTC",
+        status="Active",
+        side="Sell",
+        kind="Limit",
+    )
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=3350,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendGTCToGTTOrder(
+context
+):
+    """
+    Trader submits Sell GTC order.
+    Trader amends order to GTT.
+    Result: Order becomes GTT order
+    """
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=3800,
+        side="Sell",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][0],
+        size=10,
+        price=3800,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTC",
+        ordtype="Limit",
+    )
+    expireAt = utils.AddSubVegaTime(60)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][0],
+        orderId=ord_id,
+        timeInForce="GTT",
+        expireInSecs=expireAt,
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][0],
+            size=10,
+            price=3800,
+            status="Active",
+            ordRef=ord_ref_1,
+            tforce="GTT",
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=traders[0],
+        size="10",
+        price="3800",
+        remaining="10",
+        tif="GTT",
+        status="Active",
+        side="Sell",
+        kind="Limit",
+    )
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=3800,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendPriceDifferentPubKey(
+context
+):
+    """
+    Trader submits Limit GTC order.
+    Trader generates new key and add funds.
+    Attempt to amend GTC order fails.
+    """
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=17,
+        price=2200,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][0],
+        size=17,
+        price=2200,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTC",
+        ordtype="Limit",
+    )
+    pubkey = context["walletsPubKeys"]["traders"][0]
+    newpubKey = walletsMod.GenNewWalletKey(context, traders[0])
+    astsMod.DepositAsset(context,
+        partyId=traders[0],
+        pubKey=newpubKey,
+        assetId=context["AssetID_Enacted"],
+        amount=100000000,
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=ord_id, price=3000
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=pubkey,
+        size="17",
+        price="2200",
+        remaining="17",
+        tif="GTC",
+        status="Active",
+        side="Buy",
+        kind="Limit",
+    )
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=17,
+        price=2200,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendPriceTaintedKey(
+context
+):
+    """
+    After submitting an order,
+    the trader's public key is tainted.
+    Trader attempts to amend the order
+    and fails.
+    """
+    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
+    wcli.login(traders[0], good_pass)
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=21,
+        price=22,
+        side="Buy",
+        trader=context["traders"][0],
+        tforce="GTC",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][0],
+        size=21,
+        price=22,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTC",
+        ordtype="Limit",
+    )
+    assert isinstance(ord_id, str)
+    wcli.taintkey(context["walletsPubKeys"]["traders"][0], good_pass)
+    request = trd.PrepareAmendOrderRequest(
+        amendment=cmd.OrderAmendment(
+            market_id=context["MarketID_Enacted"],
+            order_id=ord_id,
+        )
+    )
+    request.amendment.price.value = 15
+    response = grpc_stub_trd_data().PrepareAmendOrder(request)
+    r = wcli.signtx(
+        base64.b64encode(response.blob).decode("ascii"),
+        context["walletsPubKeys"]["traders"][0],
+    )
+    assert r.status_code == 403
+    assert r.text == '{"error":"public key is tainted","details":null}'
+    # response = ordersMod.Get_Order_ById(ord_id)
+    # print(response)
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendGTCMarginCheckFail(
+context
+):
+    """
+    Limit GTC order is submitted.
+    User amends order with new price and size that causes
+    margin check to fail.
+    """
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=5,
+        price=1500,
+        side="Buy",
+        trader=context["traders"][7],
+        tforce="GTC",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][7],
+        size=5,
+        price=1500,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTC",
+        ordtype="Limit",
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][7],
+        orderId=ord_id,
+        sizeDelta=32000000,
+    )
+    # price=500000)
+    time.sleep(3)
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][7],
+        size="5",
+        price="1500",
+        remaining="5",
+        tif="GTC",
+        status="Active",
+        side="Buy",
+        kind="Limit",
+    )
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=5,
+        price=1500,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+
+
+# Can fail due to bug: https://github.com/vegaprotocol/vega/issues/1811
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendPastExpireTIFGTTOrder(
+context
+):
+    """
+    Amends a GTT order setting the expiresAt to current
+    time - 60 seconds and setting the TiF to GTT during
+    the amend request:
+    Result: Order Status will be set to Expired
+    """
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=40000,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTT",
+        expireInSecs=600,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        size=10,
+        price=40000,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTT",
+        ordtype="Limit",
+    )
+    time.sleep(10)
+    expireAt = utils.AddSubVegaTime(-7)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        orderId=ord_id,
+        timeInForce="GTT",
+        expireInSecs=expireAt,
+    )
+    assert ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        size=10,
+        price=40000,
+        status="Expired",
+        ordRef=ord_ref_1,
+        tforce="GTT",
+        ordtype="Limit",
+        amendVer="2",
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][1],
+        size="10",
+        price="40000",
+        remaining="10",
+        tif="GTT",
+        status="Expired",
+        side="Sell",
+        kind="Limit",
+        version="2",
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendOrderGTT_ToGTC(
+context
+):
+    """
+    Amends a GTT order setting it TiF to GTC:
+    Result: Order Status will be set to GTC
+    """
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=4500,
+        side="Sell",
+        trader=context["traders"][1],
+        expireInSecs=600,
+        tforce="GTT",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        size=10,
+        price=4500,
+        status="Active",
+        ordRef=ord_ref,
+        tforce="GTT",
+        ordtype="Limit",
+    )
+    time.sleep(5)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        orderId=ord_id,
+        timeInForce="GTC",
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][1],
+            size=10,
+            price=4500,
+            status="Active",
+            ordRef=ord_ref,
+            tforce="GTC",
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][1],
+        size="10",
+        price="4500",
+        remaining="10",
+        tif="GTC",
+        status="Active",
+        side="Sell",
+        kind="Limit",
+        version="2",
+    )
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=4500,
+        side="Buy",
+        trader=context["traders"][2],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendGTCToGTTExpireOrder(
+context
+):
+    """
+    Trader submits a GTC order.
+    Trader updates order to a GTT and expiresAt in the past.
+    Order is Expired.
+    """
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=4550,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTC",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        size=10,
+        price=4550,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTC",
+        ordtype="Limit",
+    )
+    time.sleep(5)
+    expireAt = utils.AddSubVegaTime(-3)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        orderId=ord_id,
+        timeInForce="GTT",
+        expireInSecs=expireAt,
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][1],
+            size=10,
+            price=4550,
+            status="Expired",
+            ordRef=ord_ref_1,
+            tforce="GTT",
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][1],
+        size="10",
+        price="4550",
+        remaining="10",
+        tif="GTT",
+        status="Expired",
+        side="Sell",
+        kind="Limit",
+        version="2",
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendSizeGTTOrder(
+context
+):
+    """
+    Original GTT order has been submitted.
+    sizeDelta has been modified.
+    """
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=5000,
+        side="Sell",
+        trader=context["traders"][1],
+        expireInSecs=600,
+        tforce="GTT",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        size=10,
+        price=5000,
+        status="Active",
+        ordRef=ord_ref,
+        tforce="GTT",
+        ordtype="Limit",
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        orderId=ord_id,
+        timeInForce="Unspecified",
+        sizeDelta=-9,
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][1],
+            size=1,
+            price=5000,
+            status="Active",
+            ordRef=ord_ref,
+            tforce="GTT",
+            remaining=1,
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][1],
+        size="1",
+        price="5000",
+        remaining="1",
+        tif="GTT",
+        status="Active",
+        side="Sell",
+        kind="Limit",
+        version="2",
+    )
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=1,
+        price=5000,
+        side="Buy",
+        trader=context["traders"][2],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendGTTOrderToZero(
+context
+):
+    """
+    Amend GTT order size to 0.
+    Order is Cancelled.
+    """
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=5500,
+        side="Sell",
+        trader=context["traders"][1],
+        expireInSecs=600,
+        tforce="GTT",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        size=10,
+        price=5500,
+        status="Active",
+        ordRef=ord_ref,
+        tforce="GTT",
+        ordtype="Limit",
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        orderId=ord_id,
+        timeInForce="Unspecified",
+        sizeDelta=-10,
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][1],
+            size=10,
+            price=5500,
+            status="Cancelled",
+            ordRef=ord_ref,
+            tforce="GTT",
+            remaining=10,
+            ordtype="Limit",
+            amendVer="1",
+        )
+        is not None
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][1],
+        size="10",
+        price="5500",
+        remaining="10",
+        tif="GTT",
+        status="Cancelled",
+        side="Sell",
+        kind="Limit",
+        version="1",
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendPriceThenSizeGTTOrder(
+context
+):
+    """
+    Submit Limit GTT order.
+    Amend order price as first amend.
+    Amend order size as the second amend.
+    """
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=6000,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        size=10,
+        price=6000,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTT",
+        ordtype="Limit",
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        orderId=ord_id,
+        price=6100,
+        timeInForce="Unspecified",
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][1],
+            size=10,
+            price=6100,
+            status="Active",
+            ordRef=ord_ref_1,
+            tforce="GTT",
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        orderId=ord_id,
+        sizeDelta=10,
+        timeInForce="Unspecified",
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][1],
+            size=20,
+            price=6100,
+            status="Active",
+            ordRef=ord_ref_1,
+            tforce="GTT",
+            ordtype="Limit",
+            amendVer="3",
+        )
+        is not None
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    print(order)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][1],
+        size="20",
+        price="6100",
+        remaining="20",
+        tif="GTT",
+        status="Active",
+        side="Sell",
+        kind="Limit",
+        version="3",
+    )
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=20,
+        price=6100,
+        side="Buy",
+        trader=context["traders"][2],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendBothPriceSizeGTTOrder(
+context
+):
+    """
+    Submit Limit GTT order.
+    Amend order price and sizeDelta.
+    Amend order size as the second amend.
+    """
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=6200,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        size=10,
+        price=6200,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTT",
+        ordtype="Limit",
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        orderId=ord_id,
+        price=6200,
+        sizeDelta=-5,
+        timeInForce="Unspecified",
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][1],
+            size=5,
+            price=6200,
+            status="Active",
+            ordRef=ord_ref_1,
+            tforce="GTT",
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    print(order)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][1],
+        size="5",
+        price="6200",
+        remaining="5",
+        tif="GTT",
+        status="Active",
+        side="Sell",
+        kind="Limit",
+        version="2",
+    )
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=6200,
+        side="Buy",
+        trader=context["traders"][2],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendFilledGTTOrder(
+context
+):
+    """
+    Submit Limit GTT order.
+    Order gets Filled immediately.
+    Amend order price.
+    Amend order fails.
+    """
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=1,
+        price=5050,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=1,
+        price=5050,
+        side="Buy",
+        trader=context["traders"][3],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][3],
+        size=1,
+        price=5050,
+        status="Filled",
+        ordRef=ord_ref_1,
+        tforce="GTT",
+        ordtype="Limit",
+        amendVer="1",
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][3],
+        orderId=ord_id,
+        sizeDelta=2,
+        timeInForce="Unspecified",
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    print(order)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][3],
+        size="1",
+        price="5050",
+        remaining="0",
+        tif="GTT",
+        status="Filled",
+        side="Buy",
+        kind="Limit",
+        version="1",
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendFilledGTC(
+context
+):
+    """
+    Limit GTC order is submitted.
+    Order is immediately Filled.
+    User attempts to amend order
+    and it fails.
+    """
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=5,
+        price=6250,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=5,
+        price=6250,
+        side="Buy",
+        trader=context["traders"][2],
+        tforce="GTC",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][2],
+        size=5,
+        price=6250,
+        status="Filled",
+        ordRef=ord_ref_1,
+        tforce="GTC",
+        ordtype="Limit",
+        amendVer="1",
+    )
+    # Market_Order_Submit(market=context["MarketID_Enacted"],
+    #                     size=5,
+    #                     side='Sell',
+    #                     trader=context["traders"][1],
+    #                     tforce='IOC')
+
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"], trader=context["traders"][2], orderId=ord_id, sizeDelta=2
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][2],
+        size="5",
+        price="6250",
+        remaining="0",
+        tif="GTC",
+        status="Filled",
+        side="Buy",
+        kind="Limit",
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendCancelledGTCOrder(
+context
+):
+    """
+    Trader submits Buy GTC order.
+    Trader Cancels the order.
+    Trader tries to amend the size delta of the order.
+    Result: Order is not amended and stays as is.
+    """
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=21,
+        price=2250,
+        side="Buy",
+        trader=context["traders"][2],
+        tforce="GTC",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][2],
+        size=21,
+        price=2250,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTC",
+        ordtype="Limit",
+    )
+    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][2], orderId=ord_id)
+    time.sleep(4)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][2],
+        orderId=ord_id,
+        price=2220,
+        sizeDelta=5,
+    )
+    time.sleep(5)
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][2],
+        size="21",
+        price="2250",
+        remaining="21",
+        tif="GTC",
+        status="Cancelled",
+        side="Buy",
+        kind="Limit",
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendCancelledGTTOrder(
+context
+):
+    """
+    User submits GTT order.
+    User Cancels the order.
+    User attempts to Amend the order and fails.
+    """
+    mprice = marketsTrading.GetMarkPrice(context["MarketID_Enacted"])
+    print(mprice)
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=200,
+        price=20,
+        side="Buy",
+        trader=context["traders"][1],
+        expireInSecs=600,
+        tforce="GTT",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        size=200,
+        price=20,
+        status="Active",
+        ordRef=ord_ref,
+        tforce="GTT",
+        ordtype="Limit",
+    )
+    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][1], orderId=ord_id)
+    time.sleep(3)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        orderId=ord_id,
+        timeInForce="Unspecified",
+        sizeDelta=-9,
+    )
+    time.sleep(5)
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][1],
+        size="200",
+        price="20",
+        remaining="200",
+        tif="GTT",
+        status="Cancelled",
+        side="Buy",
+        kind="Limit",
+        version="1",
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendGTT_GTC_PriceSize(
+context
+):
+    """
+    Submit Limit GTT order.
+    Amend all available fields
+    at once (sizeDelta,price,TiF).
+    """
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=1000,
+        side="Buy",
+        trader=context["traders"][1],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        size=10,
+        price=1000,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTT",
+        ordtype="Limit",
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        orderId=ord_id,
+        price=1100,
+        sizeDelta=5,
+        timeInForce="GTC",
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][1],
+            size=15,
+            price=1100,
+            status="Active",
+            ordRef=ord_ref_1,
+            tforce="GTC",
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    print(order)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][1],
+        size="15",
+        price="1100",
+        remaining="15",
+        tif="GTC",
+        status="Active",
+        side="Buy",
+        kind="Limit",
+        version="2",
+    )
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=15,
+        price=1100,
+        side="Sell",
+        trader=context["traders"][2],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendGTTMarginCheckFail(
+context
+):
+    """
+    Limit GTT order is submitted.
+    User amends order with new price and size that causes
+    margin check to fail.
+    """
+    mprice = marketsTrading.GetMarkPrice(context["MarketID_Enacted"])
+    print(mprice)
+    # mlevs = asyncio.get_event_loop(). \
+    #     run_in_executor(_executor,
+    #                     marginlevs_sub,
+    #                     context["MarketID_Enacted"],
+    #                     context["walletsPubKeys"][context["traders"][7]],
+    #                     grpc_stub_trd_data)
+    oref = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=2,
+        price=10,
+        side="Buy",
+        trader=context["traders"][7],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][7],
+        size=2,
+        price=10,
+        status="Active",
+        ordRef=oref,
+        tforce="GTT",
+        ordtype="Limit",
+    )
+    # CheckSubMarginLevels(mlevs, asset=context["AssetID_Enacted"], maintMargin=7,
+    #                      initMargin=8, searchLev=7, collRelLev=9)
+
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][7],
+        orderId=ord_id,
+        sizeDelta=1500000,
+        price=5000,
+    )
+    # CheckSubMarginLevels(mlevs, asset='VUSD', maintMargin=48951,
+    #                     initMargin=58741, searchLev=53846, collRelLev=68531)
+    time.sleep(5)
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][7],
+        size="2",
+        price="10",
+        remaining="2",
+        tif="GTT",
+        status="Active",
+        side="Buy",
+        kind="Limit",
+    )
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=2,
+        price=10,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendGTC_GTTAllFields(
+context
+):
+    """
+    Trader submits a GTC order.
+    Trader updates order to a GTT with price,sizeDelta,
+    expiresAt in the past.
+    Order is Amended.
+    """
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=2500,
+        side="Buy",
+        trader=context["traders"][1],
+        tforce="GTC",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        size=10,
+        price=2500,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTC",
+        ordtype="Limit",
+    )
+    time.sleep(5)
+    expireAt = utils.AddSubVegaTime(120)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        orderId=ord_id,
+        price=1500,
+        timeInForce="GTT",
+        sizeDelta=-5,
+        expireInSecs=expireAt,
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][1],
+            size=5,
+            price=1500,
+            status="Active",
+            ordRef=ord_ref_1,
+            tforce="GTT",
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][1],
+        size="5",
+        price="1500",
+        remaining="5",
+        tif="GTT",
+        status="Active",
+        side="Buy",
+        kind="Limit",
+    )
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=5,
+        price=1500,
+        side="Sell",
+        trader=context["traders"][2],
+        tforce="GTT",
+        expireInSecs=120,
+    )
+
+
+orders_batch_1 = [
+    [2, 20000, "Sell", 3, "GTC"],
+    [6, 2, "Buy", 1, "GTC"],
+    [2, 20000, "Sell", 2, "GTC"],
+    [8, 4, "Buy", 3, "GTC"],
+    [6, 20000, "Sell", 5, "GTC"],
+    [4, 2, "Buy", 1, "GTC"],
+    [3, 20000, "Sell", 5, "GTC"],
+    [1, 3, "Buy", 1, "GTC"],
+]
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendMultiGTCtoGTT(
+context
+):
+    """
+    Amends multiple GTC orders to GTT
+    """
+    order_batch = orders_batch_1
+    expireAt = utils.AddSubVegaTime(150)
+    for i in range(len(order_batch)):
+        ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+            market=context["MarketID_Enacted"],
+            size=order_batch[i][0],
+            price=order_batch[i][1],
+            side=order_batch[i][2],
+            trader=context["traders"][order_batch[i][3]],
+            tforce=order_batch[i][4],
+        )
+        ord_id = ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_batch[i][3]],
+            size=order_batch[i][0],
+            price=order_batch[i][1],
+            status="Active",
+            ordRef=ord_ref_1,
+            tforce=order_batch[i][4],
+            ordtype="Limit",
+        )
+        ordersMod.Amend_Order(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_batch[i][3]],
+            orderId=ord_id,
+            sizeDelta=2,
+            timeInForce="GTT",
+            expireInSecs=expireAt,
+        )
+        assert (
+            ordersMod.CheckOrderOnStream(context,
+                market=context["MarketID_Enacted"],
+                trader=context["traders"][order_batch[i][3]],
+                size=order_batch[i][0] + 2,
+                price=order_batch[i][1],
+                remaining=order_batch[i][0] + 2,
+                status="Active",
+                ordRef=ord_ref_1,
+                tforce="GTT",
+                ordtype="Limit",
+            )
+            is not None
+        )
+        # time.sleep(5)
+        # order = ordersMod.Get_Order_ById(ord_id)
+        # ordersMod.Verify_Order(context,order, id=ord_id,
+        #              marketId=context["MarketID_Enacted"],
+        #              partyId=order_batch[i][3],
+        #              size=str(order_batch[i][0] + 2),
+        #              price=str(order_batch[i][1]),
+        #              remaining=str(order_batch[i][0] + 2),
+        #              tif='GTT',
+        #              status='Active',
+        #              side=order_batch[i][2],
+        #              kind='Limit')
+    ordersMod.Market_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=19,
+        side="Sell",
+        trader=context["traders"][4],
+        tforce="IOC",
+    )
+    ordersMod.Market_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=13,
+        side="Sell",
+        trader=context["traders"][4],
+        tforce="IOC",
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_NoAmendGTT_to_GFA(
+context
+):
+    """
+    Original GTT order has been submitted.
+    Order cannot be modified with invalid TiF - GFA
+    as market trading period is not in Auction.
+    """
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=5000,
+        side="Sell",
+        trader=context["traders"][4],
+        expireInSecs=600,
+        tforce="GTT",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][4],
+        size=10,
+        price=5000,
+        status="Active",
+        ordRef=ord_ref,
+        tforce="GTT",
+        ordtype="Limit",
+    )
+    time.sleep(2)
+    ordersMod.Exception_Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][4],
+        orderId=ord_id,
+        sizeDelta=-5,
+        timeInForce="GFA",
+        errMsg="cannot amend to time in force GFA",
+    )
+    time.sleep(3)
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][4],
+        size="10",
+        price="5000",
+        remaining="10",
+        tif="GTT",
+        status="Active",
+        side="Sell",
+        kind="Limit",
+        version="1",
+    )
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=20,
+        price=5000,
+        side="Buy",
+        trader=context["traders"][2],
+        tforce="GTC",
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_NoAmendGTT_to_GFN(
+context
+):
+    """
+    Original GTT order cannot be amended to GFN.
+    """
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=5055,
+        side="Sell",
+        trader=context["traders"][2],
+        expireInSecs=600,
+        tforce="GTT",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][2],
+        size=10,
+        price=5055,
+        status="Active",
+        ordRef=ord_ref,
+        tforce="GTT",
+        ordtype="Limit",
+    )
+    time.sleep(2)
+    expireAt = utils.AddSubVegaTime(60)
+    ordersMod.Exception_Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][2],
+        orderId=ord_id,
+        sizeDelta=-5,
+        timeInForce="GFN",
+        errMsg="cannot amend to time in force GFN",
+        expireInSecs=expireAt,
+    )
+    time.sleep(3)
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][2],
+        size="10",
+        price="5055",
+        remaining="10",
+        tif="GTT",
+        status="Active",
+        side="Sell",
+        kind="Limit",
+        version="1",
+    )
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=5055,
+        side="Buy",
+        trader=context["traders"][3],
+        tforce="GTC",
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_NoAmendGTC_to_GFN(
+context
+):
+    """
+    Trader submits a GTC order.
+    The order cannot be amended
+    to the GFN order.
+    """
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=6,
+        price=1010,
+        side="Buy",
+        trader=context["traders"][2],
+        tforce="GTC",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][2],
+        size=6,
+        price=1010,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTC",
+        ordtype="Limit",
+    )
+    ordersMod.Exception_Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][2],
+        orderId=ord_id,
+        price=100,
+        errMsg="cannot amend to time in force GFN",
+        timeInForce="GFN",
+    )
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][2],
+        size="6",
+        price="1010",
+        remaining="6",
+        tif="GTC",
+        status="Active",
+        side="Buy",
+        kind="Limit",
+    )
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=6,
+        price=1010,
+        side="Sell",
+        trader=context["traders"][4],
+        tforce="GTC",
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_NoAmendGFN_to_GTT(
+context
+):
+    """
+    Original GFN order cannot be amended to GTT.
+    """
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=5,
+        side="Buy",
+        trader=context["traders"][1],
+        tforce="GFN",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        size=10,
+        price=5,
+        status="Active",
+        ordRef=ord_ref,
+        tforce="GFN",
+        ordtype="Limit",
+    )
+    time.sleep(2)
+    expireAt = utils.AddSubVegaTime(60)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        orderId=ord_id,
+        sizeDelta=-5,
+        timeInForce="GTT",
+        expireInSecs=expireAt,
+    )
+    time.sleep(3)
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][1],
+        size="10",
+        price="5",
+        remaining="10",
+        tif="GFN",
+        status="Active",
+        side="Buy",
+        kind="Limit",
+        version="1",
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_NoAmendGFN_to_GTC(
+context
+):
+    """
+    Trader submits a GFN order.
+    The order cannot be amended
+    to the GTC order.
+    """
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=6,
+        price=10,
+        side="Buy",
+        trader=context["traders"][2],
+        tforce="GFN",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][2],
+        size=6,
+        price=10,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GFN",
+        ordtype="Limit",
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][2],
+        orderId=ord_id,
+        price=100,
+        timeInForce="GTC",
+    )
+    time.sleep(3)
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][2],
+        size="6",
+        price="10",
+        remaining="6",
+        tif="GFN",
+        status="Active",
+        side="Buy",
+        kind="Limit",
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendLimitManyTimes(
+context
+):
+    """
+    Submit Limit GTT order.
+    Amend order price and sizeDelta.
+    Amend order size as the second amend.
+    """
+    mprice = marketsTrading.GetMarkPrice(context["MarketID_Enacted"])
+    print(mprice)
+    newPrice = int(mprice) + int("1".ljust(len(mprice), "0"))
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=newPrice,
+        side="Sell",
+        trader=context["traders"][1],
+        tforce="GTT",
+        expireInSecs=30,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        size=10,
+        price=newPrice,
+        status="Active",
+        ordRef=ord_ref_1,
+        tforce="GTT",
+        ordtype="Limit",
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        orderId=ord_id,
+        price=newPrice,
+        sizeDelta=-5,
+        timeInForce="Unspecified",
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][1],
+            size=5,
+            price=newPrice,
+            status="Active",
+            ordRef=ord_ref_1,
+            tforce="GTT",
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        orderId=ord_id,
+        price=newPrice,
+        sizeDelta=5,
+        timeInForce="Unspecified",
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][1],
+            size=10,
+            price=newPrice,
+            status="Active",
+            ordRef=ord_ref_1,
+            tforce="GTT",
+            ordtype="Limit",
+            amendVer="3",
+        )
+        is not None
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        orderId=ord_id,
+        price=newPrice,
+        sizeDelta=5,
+        timeInForce="Unspecified",
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][1],
+            size=15,
+            price=newPrice,
+            status="Active",
+            ordRef=ord_ref_1,
+            tforce="GTT",
+            ordtype="Limit",
+            amendVer="4",
+        )
+        is not None
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        orderId=ord_id,
+        timeInForce="GTC",
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][1],
+            size=15,
+            price=newPrice,
+            status="Active",
+            ordRef=ord_ref_1,
+            tforce="GTC",
+            ordtype="Limit",
+            amendVer="5",
+        )
+        is not None
+    )
+    assert len(ordersMod.OrderVersions_ById(ord_id)["orders"]) == 5
+    time.sleep(8)
+    order = ordersMod.Get_Order_ById(ord_id)
+    print(order)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][1],
+        size="15",
+        price=str(newPrice),
+        remaining="15",
+        tif="GTC",
+        status="Active",
+        side="Sell",
+        kind="Limit",
+    )
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=15,
+        price=newPrice,
+        side="Buy",
+        trader=context["traders"][3],
+        tforce="GTC",
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_CheckAmendsUpdatedAt(context):
+    """
+    Checks that all of the amended trades have
+    field updatedAt value set.
+    """
+    jsons = ordersMod.GetOrdersByMarket(context["MarketID_Enacted"])
+    if not jsons["orders"]:
+        assert False, "No orders for market: {}".format(context["MarketID_Enacted"])
+    for i in range(0, len(jsons["orders"])):
+        if jsons["orders"][i]["version"] != "1":
+            assert jsons["orders"][i]["updatedAt"] != "", (
+                "updatedAt not set for order: %s" % jsons["orders"][i]["id"]
+            )
+
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (100, "Buy", 1, "GTT", "bestBidPrice", 10, "bestStaticBidPrice"),
+        (110, "Sell", 2, "GTT", "bestOfferPrice", 10, "bestStaticOfferPrice"),
+        (120, "Buy", 3, "GTT", "midPrice", 15, "staticMidPrice"),
+    ],
+    indirect=True,
+)
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendGTTSize_Pegged_Active(
+context,
+    order_param,
+):
+    """
+    Pegged GTT orders are Active.
+    User Amends the size of the orders.
+    """
+    expireAt = None
+    if order_param[3] == "GTT":
+        expireAt = 60
+    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    if ref < 20:
+        ordersMod.Limit_Order_Submit(context,
+            market=context["MarketID_Enacted"],
+            size=20,
+            price=1000 + order_param[5],
+            side=order_param[1],
+            trader=context["traders"][1],
+            tforce="GTC",
+        )
+        time.sleep(2)
+        ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    expectedPrice = ref + order_param[5]
+    oref = ordersMod.Pegged_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["traders"][order_param[2]],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+        expireInSecs=expireAt,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        price=expectedPrice,
+        status="Active",
+        ordRef=oref,
+        tforce=order_param[3],
+        ordtype="Limit",
+    )
+    time.sleep(3)
+    expiresAt = utils.AddSubVegaTime(120)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        orderId=ord_id,
+        sizeDelta=-5,
+        timeInForce=order_param[3],
+        expireInSecs=expiresAt,
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_param[2]],
+            size=int(order_param[0]) - 5,
+            price=expectedPrice,
+            status="Active",
+            ordRef=oref,
+            tforce=order_param[3],
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+
+
+# @pytest.mark.skip(reason="allow bvt to run")
+# def test_Fill_GFN_To_GFN(
+        #         grpc_stub_trd_data,
+        #         CheckTrade, CheckOrderOnStream,
+        #         Limit_Order_Submit,
+        #         GetMarkPrice
+        # ):
+        #     """
+        #     GFN order is submitted and it trades
+        #     with another GFN order.
+        #     Correct Fees are generated on the trade.
+        #     """
+        #     ordersMod.Limit_Order_Submit(context,market=context["MarketID_Enacted"],
+        #                        size=1,
+        #                        price=6000,
+        #                        side='Buy',
+        #                        trader=context["traders"][1],
+        #                        tforce='GFN')
+        #     ordersMod.Limit_Order_Submit(context,market=context["MarketID_Enacted"],
+        #                        size=1,
+        #                        price=6000,
+        #                        side='Sell',
+        #                        trader=context["traders"][2],
+        #                        tforce='GFN')
+        #     ordersMod.Limit_Order_Submit(context,market=context["MarketID_Enacted"],
+        #                        size=4,
+        #                        price=6000,
+        #                        side='Buy',
+        #                        trader=context["traders"][1],
+        #                        tforce='GFN')
+        #     ordersMod.Limit_Order_Submit(context,market=context["MarketID_Enacted"],
+        #                        size=15,
+        #                        price=7000,
+        #                        side='Sell',
+        #                        trader=context["traders"][2],
+        #                        tforce='GFN')
+        #     time.sleep(3)\
+
+@pytest.mark.skip(reason="allow bvt to run")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (100, "Buy", 1, "GTT", "bestBidPrice", 10, "bestStaticBidPrice", 5),
+        (
+            100,
+            "Sell",
+            2,
+            "GTT",
+            "bestOfferPrice",
+            10,
+            "bestStaticOfferPrice",
+            5,
+        ),
+        (100, "Buy", 3, "GTT", "midPrice", 15, "staticMidPrice", 5),
+    ],
+    indirect=True,
+)
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_Amend_Pegged_Offset_Active(
+context,
+    order_param,
+
+):
+    """
+    Pegged orders is Active.
+    User Amends the reference price offset.
+    Order is repriced using new offset.
+    """
+    if order_param[3] == "GTT":
+        expireAt = 60
+    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    if ref < 20:
+        ordersMod.Limit_Order_Submit(context,
+            market=context["MarketID_Enacted"],
+            size=20,
+            price=1000 + order_param[5],
+            side=order_param[1],
+            trader=context["traders"][1],
+            tforce="GTC",
+        )
+        time.sleep(2)
+        ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    expectedPrice = ref + order_param[5]
+    oref = ordersMod.Pegged_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["traders"][order_param[2]],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+        expireInSecs=expireAt,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        price=expectedPrice,
+        status="Active",
+        ordRef=oref,
+        tforce=order_param[3],
+        ordtype="Limit",
+    )
+    time.sleep(3)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        orderId=ord_id,
+        pegOff=order_param[7],
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_param[2]],
+            size=order_param[0],
+            price=ref + order_param[7],
+            status="Active",
+            ordRef=oref,
+            tforce=order_param[3],
+            pegOrdOff=order_param[7],
+            ordtype="Limit",
+        )
+        is not None
+    )
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (
+            100,
+            "Buy",
+            1,
+            "GTT",
+            "bestBidPrice",
+            -10,
+            "bestStaticBidPrice",
+            "bestOfferPrice",
+            30,
+            "bestStaticOfferPrice",
+        ),
+        (
+            100,
+            "Sell",
+            2,
+            "GTT",
+            "bestOfferPrice",
+            10,
+            "bestStaticOfferPrice",
+            "bestBidPrice",
+            -30,
+            "bestStaticBidPrice",
+        ),
+        (
+            100,
+            "Buy",
+            3,
+            "GTT",
+            "midPrice",
+            -15,
+            "staticMidPrice",
+            "bestOfferPrice",
+            20,
+            "bestStaticOfferPrice",
+        ),
+    ],
+    indirect=True,
+)
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_Amend_Pegged_InvalidRefOffset_Active(
+context,
+    order_param,
+):
+    """
+    Pegged orders is Active.
+    User Amends the reference and offset with the invalid values.
+    Order is not amended with the new reference/offset.
+    """
+    if order_param[3] == "GTT":
+        expireAt = 60
+    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    if ref < 20:
+        if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
+            ordersMod.Limit_Order_Submit(context,
+                market=context["MarketID_Enacted"],
+                size=20,
+                price=1000 + order_param[5],
+                side=order_param[1],
+                trader=context["traders"][1],
+                tforce="GTC",
+            )
+            ordersMod.Limit_Order_Submit(context,
+                market=context["MarketID_Enacted"],
+                size=20,
+                price=1000 - order_param[5],
+                side="Sell",
+                trader=context["traders"][2],
+                tforce="GTC",
+            )
+        time.sleep(2)
+        ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    expectedPrice = ref + order_param[5]
+    oref = ordersMod.Pegged_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["traders"][order_param[2]],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+        expireInSecs=expireAt,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        price=expectedPrice,
+        status="Active",
+        ordRef=oref,
+        tforce=order_param[3],
+        ordtype="Limit",
+    )
+    time.sleep(3)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        orderId=ord_id,
+        pegRef=order_param[7],
+        pegOff=order_param[8],
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_param[2]],
+            size=order_param[0],
+            side=order_param[1],
+            price=expectedPrice,
+            status="Active",
+            ordRef=oref,
+            tforce=order_param[3],
+            pegOrdRef=order_param[4],
+            pegOrdOff=order_param[5],
+            ordtype="Limit",
+            amendVer="1",
+        )
+        is not None
+    )
+
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (100, "Buy", 1, "GTT", "bestBidPrice", 10, "bestStaticBidPrice"),
+        (100, "Buy", 3, "GTT", "midPrice", 15, "staticMidPrice"),
+    ],
+    indirect=True,
+)
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_Amend_Pegged_OffsetZero_Active(
+context,
+    order_param,
+
+):
+    """
+    Pegged orders is Active.
+    User Amends the reference price offset so that
+    order price is Zero.
+    Order is Parked and price is 0.
+    """
+    if order_param[3] == "GTT":
+        expireAt = 60
+    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    if ref < 20:
+        if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
+            ordersMod.Limit_Order_Submit(context,
+                market=context["MarketID_Enacted"],
+                size=20,
+                price=1000 + order_param[5],
+                side=order_param[1],
+                trader=context["traders"][1],
+                tforce="GTC",
+            )
+            ordersMod.Limit_Order_Submit(context,
+                market=context["MarketID_Enacted"],
+                size=20,
+                price=1000 - order_param[5],
+                side="Sell",
+                trader=context["traders"][2],
+                tforce="GTC",
+            )
+        time.sleep(2)
+        ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    expectedPrice = ref + order_param[5]
+    if order_param[6] == "staticMidPrice":
+        amendPrice = -ref
+    elif order_param[6] == "bestStaticBidPrice":
+        amendPrice = ref * -1
+    oref = ordersMod.Pegged_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["traders"][order_param[2]],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+        expireInSecs=expireAt,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        price=expectedPrice,
+        status="Active",
+        ordRef=oref,
+        tforce=order_param[3],
+        ordtype="Limit",
+    )
+    time.sleep(3)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        orderId=ord_id,
+        pegOff=amendPrice,
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_param[2]],
+            size=order_param[0],
+            side=order_param[1],
+            price=0,
+            remaining=order_param[0],
+            status="Parked",
+            ordRef=oref,
+            tforce=order_param[3],
+            pegOrdOff=amendPrice,
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (100, "Buy", "GTT", "bestBidPrice", 100, "bestStaticBidPrice"),
+        (100, "Sell", "GTT", "bestOfferPrice", 100, "bestStaticOfferPrice", 5),
+        (100, "Buy", "GTT", "midPrice", 150, "staticMidPrice", 5),
+    ],
+    indirect=True,
+)
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendMarginCheckFail_Pegged_Active(
+context,
+    order_param,
+
+):
+    """
+    Pegged orders are Active.
+    User Amends the size of the orders causing margin check fail.
+    User Amends the size of the order so that margin is not
+    breached.
+    """
+    if order_param[2] == "GTT":
+        expireAt = 60
+    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[5]))
+    print(ref)
+    if ref < 20:
+        if order_param[3] == "midPrice" or order_param[3] == "bestBidPrice":
+            ordersMod.Limit_Order_Submit(context,
+                market=context["MarketID_Enacted"],
+                size=20,
+                price=1000 + order_param[4],
+                side=order_param[1],
+                trader=context["traders"][1],
+                tforce="GTC",
+            )
+        ordersMod.Limit_Order_Submit(context,
+            market=context["MarketID_Enacted"],
+            size=20,
+            price=1000 - order_param[4],
+            side="Sell",
+            trader=context["traders"][2],
+            tforce="GTC",
+        )
+        time.sleep(2)
+        ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[5]))
+    expectedPrice = ref + order_param[4]
+    oref = ordersMod.Pegged_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["traders"][7],
+        tforce=order_param[2],
+        pegRef=order_param[3],
+        pegOffset=order_param[4],
+        expireInSecs=expireAt,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][7],
+        side=order_param[1],
+        size=order_param[0],
+        price=expectedPrice,
+        status="Active",
+        ordRef=oref,
+        tforce=order_param[2],
+        ordtype="Limit",
+    )
+    time.sleep(3)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][7],
+        orderId=ord_id,
+        sizeDelta=1000000000,
+        timeInForce="GTC",
+    )
+    time.sleep(3)
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][7],
+        size=order_param[0],
+        side=order_param[1],
+        price=expectedPrice,
+        status="Active",
+        tif=order_param[2],
+        kind="Limit",
+    )
+    time.sleep(3)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][7],
+        orderId=ord_id,
+        sizeDelta=20,
+        timeInForce="GTC",
+    )
+    time.sleep(5)
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][7],
+        size=order_param[0] + 20,
+        side=order_param[1],
+        price=expectedPrice,
+        status="Active",
+        tif="GTC",
+        kind="Limit",
+        version="2",
+    )
+
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (
+            100,
+            "Buy",
+            1,
+            "GTT",
+            "bestBidPrice",
+            -10,
+            "bestStaticBidPrice",
+            "GTC",
+        ),
+        (
+            100,
+            "Sell",
+            2,
+            "GTT",
+            "bestOfferPrice",
+            10,
+            "bestStaticOfferPrice",
+            "GTC",
+        ),
+        (100, "Buy", 3, "GTT", "midPrice", 15, "staticMidPrice", "GTC"),
+    ],
+    indirect=True,
+)
+@pytest.mark.skip(reason="allow bvt to run")
+def test_Amend_Pegged_TForce_Active(
+context,
+    order_param,
+
+):
+    """
+    Pegged orders is Active.
+    User Amends the timeInForce from GTT->GTC.
+    """
+    if order_param[3] == "GTT":
+        expireAt = 25
+    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    if ref < 20:
+        ordersMod.Limit_Order_Submit(context,
+            market=context["MarketID_Enacted"],
+            size=20,
+            price=1000 + order_param[5],
+            side=order_param[1],
+            trader=context["traders"][1],
+            tforce="GTC",
+        )
+        time.sleep(2)
+        ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    expectedPrice = ref + order_param[5]
+    oref = ordersMod.Pegged_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["traders"][order_param[2]],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+        expireInSecs=expireAt,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        side=order_param[1],
+        price=expectedPrice,
+        status="Active",
+        ordRef=oref,
+        tforce=order_param[3],
+        ordtype="Limit",
+    )
+    time.sleep(3)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        orderId=ord_id,
+        timeInForce=order_param[7],
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_param[2]],
+            size=order_param[0],
+            side=order_param[1],
+            price=expectedPrice,
+            status="Active",
+            ordRef=oref,
+            tforce=order_param[7],
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+    time.sleep(6)
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        marketId=context["MarketID_Enacted"],
+        partyId=order_param[2],
+        size=order_param[0],
+        side=order_param[1],
+        price=expectedPrice,
+        status="Active",
+        tif=order_param[7],
+        kind="Limit",
+    )
+
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (
+            100,
+            "Buy",
+            3,
+            "GTT",
+            "bestBidPrice",
+            -300,
+            "bestStaticBidPrice",
+            "midPrice",
+            -400,
+            "staticMidPrice",
+        ),
+        (
+            90,
+            "Buy",
+            3,
+            "GTT",
+            "midPrice",
+            -250,
+            "staticMidPrice",
+            "bestBidPrice",
+            -500,
+            "bestStaticBidPrice",
+        ),
+    ],
+    indirect=True,
+)
+@pytest.mark.skip(reason="allow bvt to run")
+def test_Amend_Pegged_RefOffset_Active(
+context,
+    order_param,
+):
+    """
+    Pegged orders is Active.
+    User Amends the reference and offset with the valid values.
+    Order is amended with the new reference/offset.
+    """
+    if order_param[3] == "GTT":
+        expireAt = 60
+    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    print(ref)
+    if ref < 20:
+        if order_param[7] == "midPrice" or order_param[7] == "bestBidPrice":
+            ordersMod.Limit_Order_Submit(context,
+                market=context["MarketID_Enacted"],
+                size=20,
+                price=1000 + order_param[5],
+                side=order_param[1],
+                trader=context["traders"][1],
+                tforce="GTC",
+            )
+            ordersMod.Limit_Order_Submit(context,
+                market=context["MarketID_Enacted"],
+                size=20,
+                price=1000 - order_param[5],
+                side="Sell",
+                trader=context["traders"][2],
+                tforce="GTC",
+            )
+        time.sleep(2)
+        ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    expectedPrice = ref + order_param[5]
+    oref = ordersMod.Pegged_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["traders"][order_param[2]],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+        expireInSecs=expireAt,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        price=expectedPrice,
+        status="Active",
+        ordRef=oref,
+        tforce=order_param[3],
+        ordtype="Limit",
+    )
+    time.sleep(3)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        orderId=ord_id,
+        pegRef=order_param[7],
+        pegOff=order_param[8],
+    )
+    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[9]))
+    expectedPrice = ref + int(order_param[8])
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_param[2]],
+            size=order_param[0],
+            side=order_param[1],
+            price=expectedPrice,
+            status="Active",
+            ordRef=oref,
+            tforce=order_param[3],
+            pegOrdRef=order_param[7],
+            pegOrdOff=order_param[8],
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (100, "Buy", 1, "GTT", "bestBidPrice", 10, "bestStaticBidPrice", 30),
+        (
+            100,
+            "Sell",
+            2,
+            "GTT",
+            "bestOfferPrice",
+            10,
+            "bestStaticOfferPrice",
+            -30,
+        ),
+        (100, "Buy", 3, "GTT", "midPrice", 15, "staticMidPrice", 20),
+    ],
+    indirect=True,
+)
+@pytest.mark.skip(reason="allow bvt to run")
+def test_Amend_Pegged_InvalidOffset_Active(
+context,
+    order_param,
+
+):
+    """
+    Pegged orders is Active.
+    User Amends the offset with the invalid values.
+    Order is not amended with the invalid offset.
+    """
+    if order_param[3] == "GTT":
+        expireAt = 60
+    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    if ref < 20:
+        if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
+            ordersMod.Limit_Order_Submit(context,
+                market=context["MarketID_Enacted"],
+                size=20,
+                price=1000 + order_param[5],
+                side=order_param[1],
+                trader=context["traders"][1],
+                tforce="GTC",
+            )
+            ordersMod.Limit_Order_Submit(context,
+                market=context["MarketID_Enacted"],
+                size=20,
+                price=1000 - order_param[5],
+                side="Sell",
+                trader=context["traders"][2],
+                tforce="GTC",
+            )
+        time.sleep(2)
+        ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    expectedPrice = ref + order_param[5]
+    oref = ordersMod.Pegged_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["traders"][order_param[2]],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+        expireInSecs=expireAt,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        price=expectedPrice,
+        status="Active",
+        ordRef=oref,
+        tforce=order_param[3],
+        ordtype="Limit",
+    )
+    time.sleep(3)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        orderId=ord_id,
+        pegOff=order_param[7],
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_param[2]],
+            size=order_param[0],
+            side=order_param[1],
+            price=expectedPrice,
+            status="Active",
+            ordRef=oref,
+            tforce=order_param[3],
+            pegOrdRef=order_param[4],
+            pegOrdOff=order_param[5],
+            ordtype="Limit",
+            amendVer="1",
+        )
+        is not None
+    )
+
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (100, "Buy", 1, "GTT", "bestBidPrice", 10, "bestStaticBidPrice"),
+        (100, "Buy", 3, "GTT", "midPrice", 15, "staticMidPrice"),
+    ],
+    indirect=True,
+)
+@pytest.mark.skip(reason="allow bvt to run")
+def test_Amend_Pegged_SizeRefUnspecified_Active(
+context,
+    order_param,
+
+):
+    """
+    Amend Pegged order to new size and reference to Unspecified.
+    Order is successfully amended.
+    """
+    if order_param[3] == "GTT":
+        expireAt = 60
+    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    if ref < 20:
+        if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
+            ordersMod.Limit_Order_Submit(context,
+                market=context["MarketID_Enacted"],
+                size=20,
+                price=1000 + order_param[5],
+                side=order_param[1],
+                trader=context["traders"][1],
+                tforce="GTC",
+            )
+            ordersMod.Limit_Order_Submit(context,
+                market=context["MarketID_Enacted"],
+                size=20,
+                price=1000 - order_param[5],
+                side="Sell",
+                trader=context["traders"][2],
+                tforce="GTC",
+            )
+        time.sleep(2)
+        ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    expectedPrice = ref + order_param[5]
+    if order_param[6] == "staticMidPrice" or order_param[6] == "bestStaticBidPrice":
+        amendPrice = -ref + 500
+
+    oref = ordersMod.Pegged_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["traders"][order_param[2]],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+        expireInSecs=expireAt,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        price=expectedPrice,
+        status="Active",
+        ordRef=oref,
+        tforce=order_param[3],
+        ordtype="Limit",
+    )
+    time.sleep(3)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        orderId=ord_id,
+        sizeDelta=5,
+        pegRef="Unspecified",
+        pegOff=amendPrice,
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_param[2]],
+            size=order_param[0] + 5,
+            side=order_param[1],
+            price=ref + amendPrice,
+            remaining=order_param[0] + 5,
+            status="Active",
+            ordRef=oref,
+            tforce=order_param[3],
+            pegOrdRef=order_param[4],
+            pegOrdOff=amendPrice,
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (
+            105,
+            "Buy",
+            1,
+            "GTT",
+            "bestBidPrice",
+            -10,
+            "bestStaticBidPrice",
+            "midPrice",
+            -100,
+            "staticMidPrice",
+            30,
+        ),
+        (
+            110,
+            "Sell",
+            2,
+            "GTT",
+            "bestOfferPrice",
+            10,
+            "bestStaticOfferPrice",
+            "bestOfferPrice",
+            30,
+            "bestStaticOfferPrice",
+            45,
+        ),
+    ],
+    indirect=True,
+)
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_Amend_Pegged_Expiry_Active(
+context,
+    order_param,
+
+):
+    """
+    Pegged orders is Active.
+    User Amends reference/offset and the expiresAt with the new values.
+    Order is successfully amended.
+    """
+    if order_param[3] == "GTT":
+        expireAt = 60
+    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    if ref < 20:
+        if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
+            ordersMod.Limit_Order_Submit(context,
+                market=context["MarketID_Enacted"],
+                size=20,
+                price=1000 + order_param[5],
+                side=order_param[1],
+                trader=context["traders"][1],
+                tforce="GTC",
+            )
+            ordersMod.Limit_Order_Submit(context,
+                market=context["MarketID_Enacted"],
+                size=20,
+                price=1000 - order_param[5],
+                side="Sell",
+                trader=context["traders"][2],
+                tforce="GTC",
+            )
+        time.sleep(2)
+        ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    expectedPrice = ref + order_param[5]
+    oref = ordersMod.Pegged_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["traders"][order_param[2]],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+        expireInSecs=expireAt,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        price=expectedPrice,
+        status="Active",
+        ordRef=oref,
+        tforce=order_param[3],
+        ordtype="Limit",
+    )
+    time.sleep(3)
+    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[9]))
+    expectedPrice = ref + order_param[8]
+    newExpireTime = utils.AddSubVegaTime(order_param[10])
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        orderId=ord_id,
+        pegRef=order_param[7],
+        pegOff=order_param[8],
+        expireInSecs=newExpireTime,
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_param[2]],
+            size=order_param[0],
+            side=order_param[1],
+            price=expectedPrice,
+            status="Active",
+            ordRef=oref,
+            expiresAt=newExpireTime,
+            tforce=order_param[3],
+            pegOrdRef=order_param[7],
+            pegOrdOff=order_param[8],
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_Amend_RetryMarginCheckFail(
+context
+):
+    """
+    User submits a GTC order where size and price
+    are too big causing Margin Check Failure.
+    Order status is set to Rejected.
+    User tries to amend the order with the valid margin.
+    and fails.
+    """
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=500000000000,
+        price=220000,
+        side="Buy",
+        trader=context["traders"][1],
+        tforce="GTC",
+    )
+    ordId = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        size=500000000000,
+        price=220000,
+        status="Rejected",
+        ordRef=ord_ref_1,
+        tforce="GTC",
+        ordtype="Limit",
+        reason="MarginCheckFailed",
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][1],
+        orderId=ordId,
+        sizeDelta=-499999999999,
+    )
+    time.sleep(3)
+    order = ordersMod.Get_Order_ById(ordId)
+    ordersMod.Verify_Order(context,
+        order,
+        marketId=context["MarketID_Enacted"],
+        partyId=context["traders"][1],
+        size=500000000000,
+        side="Buy",
+        price=220000,
+        status="Rejected",
+        tif="GTC",
+        kind="Limit",
+    )
+
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize(
+    "order_param",
+    (
+        [
+            [
+                55,
+                "Buy",
+                3,
+                "GTC",
+                "midPrice",
+                -1,
+                "staticMidPrice",
+                45,
+                999,
+                "Sell",
+                5,
+                "GTC",
+                "Buy",
+                1000,
+                5,
+            ]
+        ]
+    ),
+    indirect=True,
+)
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendPartiallyFilledPeggedOrder(
+context,
+    order_param
+):
+    """
+    Pegged Orders are (Active) PartiallyFilled with Persistent orders.
+    User amends the size of the Pegged order.
+    """
+
+    expireAt = None
+    if order_param[3] == "GTT":
+        expireAt = 60
+    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    if ref < 20:
+        if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
+            ordersMod.Limit_Order_Submit(context,
+                market=context["MarketID_Enacted"],
+                size=20,
+                price=1000 + order_param[5],
+                side=order_param[1],
+                trader=context["traders"][1],
+                tforce="GTC",
+            )
+            ordersMod.Limit_Order_Submit(context,
+                market=context["MarketID_Enacted"],
+                size=20,
+                price=1000 - order_param[5],
+                side="Sell",
+                trader=context["traders"][2],
+                tforce="GTC",
+            )
+        time.sleep(2)
+        ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    expectedPrice = ref + order_param[5]
+    print(expectedPrice)
+    oref = ordersMod.Pegged_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["traders"][order_param[2]],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+        expireInSecs=expireAt,
+    )
+    ordId = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        price=expectedPrice,
+        status="Active",
+        ordRef=oref,
+        tforce=order_param[3],
+        ordtype="Limit",
+        pegOrdRef=order_param[4],
+        pegOrdOff=order_param[5],
+    )
+
+    logging.info("Step1. Submit Limit order that PartiallyFills with Pegged")
+    expireAt = None
+    if order_param[4] == "GTT":
+        expireAt = 60
+
+    oref = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[7],
+        price=order_param[8],
+        side=order_param[9],
+        trader=context["traders"][order_param[10]],
+        tforce=order_param[11],
+        expireInSecs=expireAt,
+    )
+    time.sleep(2)
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_param[10]],
+            size=order_param[7],
+            side=order_param[9],
+            price=order_param[8],
+            status="Filled",
+            ordRef=oref,
+            tforce=order_param[11],
+            ordtype="Limit",
+        )
+        is not None
+    )
+
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[7],
+        price=order_param[13],
+        side=order_param[12],
+        trader=context["traders"][order_param[14]],
+        tforce=order_param[11],
+        expireInSecs=expireAt,
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"], trader=context["traders"][order_param[2]], orderId=ordId, sizeDelta=5
+    )
+    time.sleep(4)
+    order = ordersMod.Get_Order_ById(ordId)
+    ordersMod.Verify_Order(context,
+        order,
+        marketId=context["MarketID_Enacted"],
+        partyId=order_param[2],
+        size=order_param[0] + 5,
+        side="Buy",
+        remaining="15",
+        price=expectedPrice,
+        status="Active",
+        tif="GTC",
+        kind="Limit",
+        version="2",
+    )
+
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize(
+    "order_param",
+    (
+        [
+            [
+                55,
+                "Buy",
+                3,
+                "GTC",
+                "midPrice",
+                -1,
+                "staticMidPrice",
+                45,
+                999,
+                "Sell",
+                5,
+                "GTC",
+                "Buy",
+                1000,
+                5,
+                "bestBidPrice",
+                -2,
+                "bestStaticBidPrice",
+            ]
+        ]
+    ),
+    indirect=True,
+)
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendPartFilledRefOffsetPeggedOrder(
+context,
+    order_param
+):
+    """
+    Pegged Orders are (Active) PartiallyFilled with Persistent orders.
+    User amends size reference and offset of the Pegged order.
+    Order is successfully amended.
+    """
+
+    expireAt = None
+    if order_param[3] == "GTT":
+        expireAt = 60
+    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    if ref < 20:
+        if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
+            ordersMod.Limit_Order_Submit(context,
+                market=context["MarketID_Enacted"],
+                size=20,
+                price=1000 + order_param[5],
+                side=order_param[1],
+                trader=context["traders"][1],
+                tforce="GTC",
+            )
+            ordersMod.Limit_Order_Submit(context,
+                market=context["MarketID_Enacted"],
+                size=20,
+                price=1000 - order_param[5],
+                side="Sell",
+                trader=context["traders"][2],
+                tforce="GTC",
+            )
+        time.sleep(2)
+        ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    expectedPrice = ref + order_param[5]
+
+    oref = ordersMod.Pegged_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["traders"][order_param[2]],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+        expireInSecs=expireAt,
+    )
+    ordId = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        price=expectedPrice,
+        status="Active",
+        ordRef=oref,
+        tforce=order_param[3],
+        ordtype="Limit",
+        pegOrdRef=order_param[4],
+        pegOrdOff=order_param[5],
+    )
+
+    logging.info("Step1. Submit Limit order that PartiallyFills with Pegged")
+    expireAt = None
+    if order_param[4] == "GTT":
+        expireAt = 60
+
+    oref = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[7],
+        price=order_param[8],
+        side=order_param[9],
+        trader=context["traders"][order_param[10]],
+        tforce=order_param[11],
+        expireInSecs=expireAt,
+    )
+    time.sleep(2)
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_param[10]],
+            size=order_param[7],
+            side=order_param[9],
+            price=order_param[8],
+            status="Filled",
+            ordRef=oref,
+            tforce=order_param[11],
+            ordtype="Limit",
+        )
+        is not None
+    )
+
+    ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[7],
+        price=order_param[13],
+        side=order_param[12],
+        trader=context["traders"][order_param[14]],
+        tforce=order_param[11],
+        expireInSecs=expireAt,
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        orderId=ordId,
+        sizeDelta=5,
+        pegRef=order_param[15],
+        pegOff=order_param[16],
+    )
+    time.sleep(3)
+    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[17]))
+    order = ordersMod.Get_Order_ById(ordId)
+    ordersMod.Verify_Order(context,
+        order,
+        marketId=context["MarketID_Enacted"],
+        partyId=order_param[2],
+        size=order_param[0] + 5,
+        side="Buy",
+        remaining="30",
+        price=ref + order_param[16],
+        status="Active",
+        tif="GTC",
+        kind="Limit",
+        version="2",
+    )
+
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendAfterWithdraw(
+  context
+):
+    """
+    User places an Active order.
+    User withdraws all the funds immediately after.
+    User attempts to Amend the order and it fails.
+    """
+    ruser = utils.stringRand(10)
+    pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
+    context["walletsPubKeys"][ruser] = pubKey
+    astsMod.DepositAsset(context,
+        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
+    )
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=10,
+        price=6000,
+        side="Sell",
+        trader=ruser,
+        expireInSecs=600,
+        tforce="GTT",
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=ruser,
+        side="Sell",
+        size=10,
+        price=6000,
+        status="Active",
+        ordRef=ord_ref,
+        tforce="GTT",
+        ordtype="Limit",
+    )
+    accbal = int(
+        accountsMod.GetPartyAccountBal(
+            trader=ruser, accType="General", asset=context["AssetID_Enacted"]
+        )
+    )
+    if accbal > 0:
+        astsMod.WithdrawAsset(context,trader=ruser, assetId=context["AssetID_Enacted"], amount=accbal)
+    time.sleep(3)
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"], trader=ruser, orderId=ord_id, sizeDelta=10000
+    )
+    time.sleep(3)
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        id=ord_id,
+        marketId=context["MarketID_Enacted"],
+        partyId=ruser,
+        size="10",
+        price="6000",
+        remaining="10",
+        tif="GTT",
+        status="Active",
+        side="Sell",
+        kind="Limit",
+        version="1",
+    )
+    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=ruser, orderId=ord_id)
+    # Limit_Order_Submit(market=context["MarketID_Enacted"],
+    #                    size=10,
+    #                    price=6000,
+    #                    side='Buy',
+    #                    trader=context["traders"][5],
+    #                    tforce='GTT',
+    #                    expireInSecs=120)
+    # ord_ref = ordersMod.Limit_Order_Submit(context,market=context["MarketID_Enacted"],
+    #                              size=10,
+    #                              price=6000,
+    #                              side='Sell',
+    #                              trader=context["traders"][4],
+    #                              expireInSecs=600,
+    #                              tforce='GTT')
+    # assert ordersMod.CheckOrderOnStream(context,
+    #     market=context["MarketID_Enacted"],
+    #     trader=context["traders"][4],
+    #     side='Sell',
+    #     size=10,
+    #     price=6000,
+    #     status='Active',
+    #     ordRef=ord_ref,
+    #     tforce='GTT',
+    #     ordtype='Limit') is not None
+
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (
+            100,
+            "Buy",
+            3,
+            "GTT",
+            "bestBidPrice",
+            -300,
+            "bestStaticBidPrice",
+            "midPrice",
+            -400,
+            "staticMidPrice",
+        ),
+        (
+            90,
+            "Buy",
+            3,
+            "GTT",
+            "midPrice",
+            -250,
+            "staticMidPrice",
+            "bestBidPrice",
+            -500,
+            "bestStaticBidPrice",
+        ),
+    ],
+    indirect=True,
+)
+
+@pytest.mark.skip(reason="allow bvt to run")
+def test_Amend_ActivePegged_ManyTimes(
+ context,
+    order_param,
+
+):
+    """
+    Pegged Active order is amended mutliple times.
+    """
+    if order_param[3] == "GTT":
+        expireAt = 60
+    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    print(ref)
+    if ref < 20:
+        if order_param[7] == "midPrice" or order_param[7] == "bestBidPrice":
+            ordersMod.Limit_Order_Submit(context,
+                market=context["MarketID_Enacted"],
+                size=20,
+                price=1000 + order_param[5],
+                side=order_param[1],
+                trader=context["traders"][1],
+                tforce="GTC",
+            )
+        ordersMod.Limit_Order_Submit(context,
+            market=context["MarketID_Enacted"],
+            size=20,
+            price=1000 - order_param[5],
+            side="Sell",
+            trader=context["traders"][2],
+            tforce="GTC",
+        )
+        time.sleep(2)
+        ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    oref = ordersMod.Pegged_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["traders"][order_param[2]],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+        expireInSecs=expireAt,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        side=order_param[1],
+        status="Active",
+        ordRef=oref,
+        tforce=order_param[3],
+        ordtype="Limit",
+    )
+    time.sleep(3)
+    # amend offset and reference
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        orderId=ord_id,
+        pegRef=order_param[7],
+        pegOff=order_param[8],
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_param[2]],
+            size=order_param[0],
+            side=order_param[1],
+            status="Active",
+            ordRef=oref,
+            tforce=order_param[3],
+            pegOrdRef=order_param[7],
+            pegOrdOff=order_param[8],
+            ordtype="Limit",
+            amendVer="2",
+        )
+        is not None
+    )
+    time.sleep(3)
+    # amend size
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"], trader=context["traders"][order_param[2]], orderId=ord_id, sizeDelta=5
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_param[2]],
+            size=order_param[0] + 5,
+            side=order_param[1],
+            status="Active",
+            ordRef=oref,
+            tforce=order_param[3],
+            pegOrdRef=order_param[7],
+            pegOrdOff=order_param[8],
+            ordtype="Limit",
+            amendVer="3",
+        )
+        is not None
+    )
+    # amend timeInForce
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        orderId=ord_id,
+        timeInForce="GTC",
+    )
+    assert (
+        ordersMod.CheckOrderOnStream(context,
+            market=context["MarketID_Enacted"],
+            trader=context["traders"][order_param[2]],
+            size=order_param[0] + 5,
+            side=order_param[1],
+            status="Active",
+            ordRef=oref,
+            tforce="GTC",
+            pegOrdRef=order_param[7],
+            pegOrdOff=order_param[8],
+            ordtype="Limit",
+            amendVer="4",
+        )
+        is not None
+    )
+    assert len(ordersMod.OrderVersions_ById(ord_id)["orders"]) == 4
+
+
+@pytest.mark.skip(reason="ignore allow bvt run")
+@pytest.mark.parametrize(
+    "order_param",
+    [
+        (
+            100,
+            "Buy",
+            3,
+            "GTT",
+            "bestBidPrice",
+            -300,
+            "bestStaticBidPrice",
+            "midPrice",
+            -400,
+            "staticMidPrice",
+        ),
+    ],
+    indirect=True,
+)
+@pytest.mark.skip(reason="allow bvt to run")
+def test_AmendNonOwnerActivePegged(
+context,
+    order_param,
+):
+    """
+    Trader submits Active Pegged order.
+    Different Trader tries to amends order size.
+    Result: Order is not amended
+    """
+    if order_param[3] == "GTT":
+        expireAt = 60
+    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    print(ref)
+    if ref < 20:
+        if order_param[7] == "midPrice" or order_param[7] == "bestBidPrice":
+            ordersMod.Limit_Order_Submit(context,
+                market=context["MarketID_Enacted"],
+                size=20,
+                price=1000 + order_param[5],
+                side=order_param[1],
+                trader=context["traders"][1],
+                tforce="GTC",
+            )
+        ordersMod.Limit_Order_Submit(context,
+            market=context["MarketID_Enacted"],
+            size=20,
+            price=1000 - order_param[5],
+            side="Sell",
+            trader=context["traders"][2],
+            tforce="GTC",
+        )
+        time.sleep(2)
+        ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    expectedPrice = ref + order_param[5]
+    oref = ordersMod.Pegged_Order_Submit(context,
+        market=context["MarketID_Enacted"],
+        size=order_param[0],
+        side=order_param[1],
+        trader=context["traders"][order_param[2]],
+        tforce=order_param[3],
+        pegRef=order_param[4],
+        pegOffset=order_param[5],
+        expireInSecs=expireAt,
+    )
+    ord_id = ordersMod.CheckOrderOnStream(context,
+        market=context["MarketID_Enacted"],
+        trader=context["traders"][order_param[2]],
+        size=order_param[0],
+        price=expectedPrice,
+        status="Active",
+        ordRef=oref,
+        tforce=order_param[3],
+        ordtype="Limit",
+    )
+    ordersMod.Amend_Order(context,
+        market=context["MarketID_Enacted"], trader=context["traders"][1], orderId=ord_id, sizeDelta=10
+    )
+    time.sleep(3)
+    order = ordersMod.Get_Order_ById(ord_id)
+    ordersMod.Verify_Order(context,
+        order,
+        marketId=context["MarketID_Enacted"],
+        partyId=order_param[2],
+        size=order_param[0],
+        side=order_param[1],
+        price=expectedPrice,
+        status="Active",
+        tif=order_param[3],
+        kind="Limit",
+    )

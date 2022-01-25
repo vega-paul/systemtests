@@ -1,0 +1,246 @@
+import json
+import random
+import time
+from google.protobuf.json_format import MessageToDict, MessageToJson
+import pytest
+import requests
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+from vegaapiclient.generated.vega.commands.v1 import commands as cmd
+from settings import *
+from modules.acctsMod import accountsMod
+from modules.walletMod import walletsMod
+import logging
+from modules import grpc_stub_trd_data
+
+
+def faucet_mint(key: str, asset: str, amount: str) -> requests.Response:
+    faucet_url = BASE_URL["faucetserver"]
+    req = {"amount": str(amount), "asset": asset, "party": key}
+    logging.info(f"Minting asset request {req}")
+    retries = 0
+    while retries < max_mint_retry:
+        response = requests.post(f"{faucet_url}/api/v1/mint", json=req)
+        if response.status_code != 200:
+            logging.info(f"Minting unsuccessful {faucet_url} {req} {response.status_code} {response.text}")
+            retries += 1
+            time.sleep(3)
+        else:
+            return response
+
+
+def GetDepositsForParty(context):
+    def _GetDepositsForParty(partyId=None):
+        request = trd.DepositsRequest(
+            party_id=context["walletsPubKeys"][partyId]
+        )
+        response = grpc_stub_trd_data().Deposits(request)
+        if response:
+            jsons = json.loads(
+                MessageToJson(response, including_default_value_fields=True)
+            )
+            return jsons
+        else:
+            assert False, "Unable to submit Deposits request for the party"
+
+    return _GetDepositsForParty
+
+
+def GetWithdrawalsForParty(context, partyId=None):
+    request = trd.WithdrawalsRequest(
+        party_id=context["walletsPubKeys"][partyId]
+    )
+    response = grpc_stub_trd_data().Withdrawals(request)
+    if response:
+        jsons = json.loads(
+            MessageToJson(response, including_default_value_fields=True)
+        )
+        # print(jsons)
+        return jsons
+    else:
+        assert False, "Unable to submit Withdrawals request for the party"
+
+
+def DepositAsset(context,
+                 tDict=None,
+                 partyId=None,
+                 pubKey=None,
+                 assetId=None,
+                 amount=None,
+                 invalidDeposit=None,
+                 ):
+    start = time.time()
+    if tDict:
+        for trdr, pkey in tDict.items():
+            logging.info("Minting party=%s" % pkey)
+
+            start_minting = time.time()
+            while time.time() - start_minting < max_wait:
+                response = faucet_mint(pkey, assetId, amount)
+                logging.info(f"Minting response {response.status_code} {response.content}")
+                if response.status_code == 200:
+                    break
+                else:
+                    time.sleep(2)
+            try:
+                success = response.json()["success"]
+                assert (
+                    success
+                ), f"Unable to mint from faucet: {pkey} {response.text}"
+                context["walletsPubKeys"][trdr] = pkey
+            except KeyError:
+                assert False, f"Unable to get response success status from faucet: {pkey}"
+    else:
+        deposit_status = None
+        while time.time() - start < max_wait:
+            logging.info("Minting party=%s" % pubKey)
+            response = faucet_mint(pubKey, assetId, str(amount))
+            try:
+                logging.info(
+                    "Minting response.status_code %s" % response.status_code
+                )
+            except Exception:
+                return False
+            deposit_status = response
+            if invalidDeposit:
+                return str(response.text).rstrip("\n")
+            if str(response.text).rstrip("\n") == '{"success":true}':
+                depOk = True
+                if depOk:
+                    context["walletsPubKeys"][partyId] = pubKey
+                    i = 0
+                    accBal = amount + 1
+                    # accBal = int(
+                    #     accountsMod.GetPartyAccountBal(partyId, "General", assetId)
+                    # )
+                    while accBal != amount:
+                        accBal = int(
+                            accountsMod.GetPartyAccountBal(context, partyId, "General", assetId)
+                            or 0
+                        )
+                        logging.debug(i, accBal)
+                        if accBal >= int(amount):
+                            break
+                        i += 1
+                        if i > 120:
+                            assert False, (
+                                f"Gen Acc. bal for: {pubKey} = {accBal} "
+                                f"Expected: {amount}"
+                            )
+                        time.sleep(1)
+                        logging.info(
+                            "Party %s balance %s" % (pubKey, accBal)
+                        )
+                    logging.info(
+                        "Party %s final checked balance %s" % (pubKey, accBal)
+                    )
+                    break
+                else:
+                    assert (
+                        False
+                    ), f"Deposit asset: {assetId} failed {response.text}"
+            else:
+                print("Faucet deposit builtin asset failed...retrying")
+        return pubKey, assetId, amount, deposit_status
+
+
+def WithdrawAsset(
+        context,
+        trader=None,
+        assetId=None,
+        amount=None,
+        invalidWithdraw=None,
+        erc20_address="0xb8e34B54399348ea8bA32016E2882BD1b2356C87",
+):
+    withdraw = cmd.WithdrawSubmission()
+    if assetId:
+        withdraw.asset = assetId
+    if amount:
+        withdraw.amount = str(amount)
+    withdraw.ext.erc20.receiver_address = erc20_address
+    req = {
+        "withdrawSubmission": MessageToDict(
+            withdraw, including_default_value_fields=True
+        )
+    }
+    err = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    logging.info(f"Submitted WithdrawAsset:{assetId} amount:{str(amount)} err:{err}")
+
+    if invalidWithdraw:
+        return
+    assert accountsMod.GetPartyAccountBal(context, trader, "General", assetId) is not None
+
+
+def ExceptionWithdrawAsset(
+        context, trader=None, assetId=None, amount=None, errMsg=None
+):
+    request = cmd.WithdrawSubmission()
+    if assetId:
+        request.asset = assetId
+    if amount:
+        try:
+            request.amount = str(amount)
+        except ValueError as e:
+            return str(e)
+    req = {
+        "withdrawSubmission": MessageToDict(
+            request, including_default_value_fields=True
+        )
+    }
+    resp = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    try:
+        return json.dumps(resp["errors"])
+    except KeyError:
+        return resp
+
+
+def GetRandomBuiltInAssetId():
+    request = trd.AssetsRequest()
+    response = grpc_stub_trd_data().Assets(request)
+    jsons = json.loads(
+        MessageToJson(response, including_default_value_fields=True)
+    )
+    i = 0
+    while i <= 10:
+        ri = random.randint(0, len(jsons.get("assets")) - 1)
+        if "assets" in jsons:
+            if "builtinAsset" in jsons["assets"][ri]["details"]:
+                return jsons["assets"][ri]["id"]
+        else:
+            assert False, "Unable to get list of Vega Assets"
+        i += 1
+    return None
+
+
+def GetRandomERC20AssetId(g):
+    request = trd.AssetsRequest()
+    response = grpc_stub_trd_data().Assets(request)
+    jsons = json.loads(
+        MessageToJson(response, including_default_value_fields=True)
+    )
+    erc20Assets = [
+        x for x in jsons.get("assets") if "erc20" in x["details"]
+    ]
+    assert len(erc20Assets) > 0, "No ERC20 assets"
+    ri = random.randint(0, len(erc20Assets) - 1)
+    return erc20Assets[ri]["id"]
+
+
+def GetERC20AssetId(symbol=None):
+    request = trd.AssetsRequest()
+    response = grpc_stub_trd_data().Assets(request)
+    jsons = json.loads(
+        MessageToJson(response, including_default_value_fields=True)
+    )
+    erc20Asset = [
+        x
+        for x in jsons.get("assets")
+        # if "erc20" in x["details"] and x["symbol"] == symbol
+        if x["details"]["symbol"] == symbol
+           and "erc20" in x.get("details", {})
+    ]
+    assert len(erc20Asset) > 0, f"No ERC20 asset with symbol: {symbol}"
+    return erc20Asset[0]["id"]
+
+
+
+
