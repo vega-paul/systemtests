@@ -1,17 +1,21 @@
 import time
+import pytest
 from modules.walletMod import walletsMod
 from modules.assetsMod import astsMod
 from modules.acctsMod import accountsMod
 from modules.utils import utils
 from settings import *
 import managers.layer
-
 import logging
+from managers import layer
+
+prep_data = layer.Prep_data()
 
 
-prep_data = managers.layer.Prep_data()
-
-import pytest
+@pytest.fixture(autouse=True, scope='module')
+def setup(context):
+    prep_data.create_asset(context)
+    return
 
 
 # @pytest.mark.stackoverflow
@@ -24,8 +28,6 @@ def test_Withdraw_Enacted_BuiltIn_Asset(context):
     """
     Withdraw funds of the newly created (Enacted) Asset
     """
-
-    prep_data.assets(context)
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     context["walletsPubKeys"][ruser] = pubKey

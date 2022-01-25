@@ -1,9 +1,6 @@
 import datetime
-
-from tests import conftest
 import pytest
 import time
-import math
 from modules.orderMod import ordersMod
 from modules.walletMod import walletsMod
 from modules.assetsMod import astsMod
@@ -12,12 +9,10 @@ from modules.marketTrad import marketsTrading
 from modules.govMod import governMod
 from modules.utils import utils
 from settings import *
-from modules import grpc_stub_trd_data
-import managers.layer
 import logging
+from managers.layer import Prep_data
 
-
-
+prep_data = Prep_data()
 
 traders = []
 for n in range(4):
@@ -25,60 +20,12 @@ for n in range(4):
 
 
 @pytest.fixture(scope="module", autouse=True)
-def createWallets_topUpAccounts(
+def setup(
 context
 ):
-    # ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
-    # tradersDict = {}
-    # for trader in traders:
-    #     pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
-    #     tradersDict[trader] = pubKey
-    # astsMod.DepositAsset(context,tDict=tradersDict, assetId="VOTE", amount=1000)
-    # # ENACTED Asset
-    # context["AssetID_Enacted"] = governMod.NewAsset(context,traders[0], traders[1])
-    # for trader in traders[:3]:
-    #     if trader not in tradersDict:
-    #         pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
-    #         tradersDict[trader] = pubKey
-    # tradersDict.pop(traders[-1])
-    # astsMod.DepositAsset(context,tDict=tradersDict, assetId=context["AssetID_Enacted"], amount=10000000)
-    # ruser = utils.stringRand(10)
-    # pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    # context["walletsPubKeys"][ruser] = pubKey
-    # astsMod.DepositAsset(context,
-    #     partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=9000000
-    # )
-    # liqProvDict = dict()
-    # liqProvDict["provider"] = ruser
-    # liqProvDict["commitment"] = 200000
-    # liqProvDict["fee"] = "0.3"
-    # liqProvDict["bshape"] = [
-    #     [2, "bestBidPrice", -10],
-    # ]
-    # liqProvDict["shape"] = [
-    #     [13, "bestOfferPrice", 10],
-    # ]
-    # # ENACTED Market
-    # context["MarketID_Enacted"] = governMod.NewMarket(context,
-    #     proposer=traders[0],
-    #     voter=traders[1],
-    #     assetId=context["AssetID_Enacted"],
-    #     enactTimeOffset=20,
-    #     state="Passed",
-    #     liqProv=liqProvDict,
-    # )
-    # ordersMod.EndOpenAuction(context,context["MarketID_Enacted"], traders)
-    # ordersMod.EndAuction(context,context["MarketID_Enacted"], traders)
-    # context["pytest.MrktID_1_Enacted"] = governMod.NewMarket(context,
-    #     proposer=traders[1],
-    #     voter=traders[2],
-    #     assetId=context["AssetID_Enacted"],
-    #     enactTimeOffset=20,
-    #     state="Passed",
-    #     liqProv=liqProvDict,
-    # )
-    # ordersMod.EndOpenAuction(context,context["pytest.MrktID_1_Enacted"], traders)
-    # ordersMod.EndAuction(context,context["pytest.MrktID_1_Enacted"], traders)
+    prep_data.traders(context, count=5, deposit=True, trader_type='traders')
+    prep_data.market(context, reset=True)
+
     return
 
 
@@ -212,8 +159,8 @@ context
     assert accountsMod.GetPartyAccountBal(context, ruser, "Margin", context["AssetID_Enacted"]) is None
 
 
-# @pytest.mark.full
-# @pytest.mark.smoke
+@pytest.mark.full
+@pytest.mark.smoke
 def test_WashGTTOrder(context
                             ):
     """
@@ -221,17 +168,12 @@ def test_WashGTTOrder(context
     trying to create a Wash Trade.
     Second Sell order is Stopped.
     """
-    ordersMod.CancelOrdersResetMarket(context,
-                                      market=context["MarketID_Enacted"],
-                                       bestBid=50000,
-                                      bestAsk=100000,
-                                      provide_price_limits=True,
-                                      provide_crossing=True)
+    ordersMod.CancelOrdersResetMarket(context ,market=context["MarketID_Enacted"])
     logging.info("Step1. Trader A submits Buy Order 5@2")
     ord_ref_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=5,
-                                             price=60000,
+                                             price=950,
                                              side="Buy",
                                              trader=context["traders"][3],
                                              tforce="GTT",
@@ -242,7 +184,7 @@ def test_WashGTTOrder(context
                                          market=context["MarketID_Enacted"],
                                          trader=context["traders"][3],
                                          size=5,
-                                         price=60000,
+                                         price=950,
                                          status="Active",
                                          ordRef=ord_ref_1,
                                          tforce="GTT",
@@ -254,7 +196,7 @@ def test_WashGTTOrder(context
     ord_ref_2 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=5,
-                                             price=60000,
+                                             price=950,
                                              side="Sell",
                                              trader=context["traders"][3],
                                              tforce="GTT",
@@ -266,7 +208,7 @@ def test_WashGTTOrder(context
                                          market=context["MarketID_Enacted"],
                                          trader=context["traders"][3],
                                          size=5,
-                                         price=60000,
+                                         price=950,
                                          status="Stopped",
                                          ordRef=ord_ref_2,
                                          reason="SelfTrading",
@@ -283,7 +225,7 @@ def test_WashGTTOrder(context
         marketId=context["MarketID_Enacted"],
         partyId=context["traders"][3],
         size="5",
-        price="60000",
+        price="950",
         remaining="5",
         tif="GTT",
         status="Active",

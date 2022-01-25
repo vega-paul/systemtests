@@ -3,10 +3,10 @@ import time
 import uuid
 import grpc
 import pytest
+import logging
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.json_format import MessageToDict
-
 from modules.utils import utils
 from settings import *
 from tests import conftest
@@ -17,7 +17,11 @@ from types import SimpleNamespace
 from modules.walletMod import walletsMod
 from modules import grpc_stub_trd_data, exceptionHandler
 from modules.marketTrad import marketsTrading
-import logging
+from managers import layer
+
+prep_data = layer.Prep_data()
+
+
 
 
 @pytest.fixture(scope="module")
@@ -1032,15 +1036,19 @@ def ensure_order_submit_id(payload):
     return payload["submitId"]
 
 
-def EndOpenAuction(context, marketId, traders, duration=10, openBook=False):
+def EndOpenAuction(context, marketId, duration=10, openBook=False):
     logging.info("Provide market liquidity - submitting orders to cross and remain uncrossed")
+    if 'liquidity_traders' not in context:
+        _tr = prep_data.traders(context, count=2, trader_type='liquidity_providers', deposit=True)
+    else:
+        _tr = context['liquidity_providers']
     Limit_Order_Submit(
         context,
         market=marketId,
         size=5,
         price=1000,
         side="Buy",
-        trader=context["traders"][0],
+        trader=_tr[0],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -1049,7 +1057,7 @@ def EndOpenAuction(context, marketId, traders, duration=10, openBook=False):
         size=5,
         price=1000,
         side="Sell",
-        trader=context["traders"][1],
+        trader=_tr[1],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -1058,7 +1066,7 @@ def EndOpenAuction(context, marketId, traders, duration=10, openBook=False):
         size=5,
         price=900,
         side="Buy",
-        trader=context["traders"][0],
+        trader=_tr[0],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -1067,24 +1075,28 @@ def EndOpenAuction(context, marketId, traders, duration=10, openBook=False):
         size=5,
         price=1200,
         side="Sell",
-        trader=context["traders"][1],
+        trader=_tr[1],
         tforce="GTC",
     )
     time.sleep(duration)
     if not openBook:
-        Cancel_Order(context, market=marketId, trader=context["traders"][0])
-        Cancel_Order(context, market=marketId, trader=context["traders"][1])
+        Cancel_Order(context, market=marketId, trader=_tr[0])
+        Cancel_Order(context, market=marketId, trader=_tr[1])
 
 
-def EndAuction(context, marketId, traders, bestBid=100, bestAsk=100100):
-    logging.info(f"Submitting orders to provide large price spread")
+def EndAuction(context, marketId, bestBid=100, bestAsk=100100):
+    if 'liquidity_traders' not in context:
+        _tr = prep_data.traders(context, count=2, trader_type='liquidity_providers', deposit=True)
+    else:
+        _tr = context['liquidity_providers']
+    logging.info(f"Provide market liquidity - bestOffer/Bid")
     Limit_Order_Submit(
         context,
         market=marketId,
         size=1,
         price=bestBid,
         side="Buy",
-        trader=context["traders"][0],
+        trader=_tr[0],
         tforce="GTC",
     )
     Limit_Order_Submit(
@@ -1093,7 +1105,7 @@ def EndAuction(context, marketId, traders, bestBid=100, bestAsk=100100):
         size=1,
         price=bestAsk,
         side="Sell",
-        trader=context["traders"][1],
+        trader=_tr[1],
         tforce="GTC",
     )
 
@@ -1103,7 +1115,8 @@ def GetOrdersByParty(context, party_id):
     return to_json(orders_by_party(grpc_stub_trd_data, request))
 
 
-def CancelOrdersResetMarket(context, market,
+def CancelOrdersResetMarket(context,
+                            market,
                             trader_set=None,
                             exclude_traders=None,
                             trader_id=None,
@@ -1128,9 +1141,9 @@ def CancelOrdersResetMarket(context, market,
                 Cancel_Order(context, market=market, orderId=id, trader=t)
 
     if provide_crossing:
-        EndOpenAuction(context, market, traders, openBook=True)
+        EndOpenAuction(context, market, openBook=True)
     if provide_price_limits:
-        EndAuction(context, market, traders, bestBid, bestAsk)
+        EndAuction(context, market, bestBid, bestAsk)
     logging.info(f"Orders submitted to reset market")
     marketsTrading.market_check(context, market)
 

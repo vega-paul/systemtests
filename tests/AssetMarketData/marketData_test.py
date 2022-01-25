@@ -21,15 +21,7 @@ from managers.layer import Prep_data
 prep_data = Prep_data()
 
 
-
-
-
-
-
 global mdstrm
-traders = []
-for n in range(3):
-    traders.append(utils.stringRand(10))
 
 
 @pytest.fixture(scope="module")
@@ -39,65 +31,13 @@ def event_loop():
     loop.close()
 
 
-@pytest.fixture(autouse=True)
+@pytest.fixture(autouse=True, scope='module')
 def createWallets_topUpAccounts(
 context
 ):
-    # global mdstrm
-    # tradersDict = {}
-    # for trader in traders:
-    #     pubKey = walletsMod.wallet_create_auth(trader, good_pass)
-    #     tradersDict[trader] = pubKey
-    #
-    #     # add stakeholders to global vars
-    # for sh in context["valid_proposer"]:
-    #     context["walletsPubKeys"][sh] = context["stake_holder_keys"][sh]
-    #
-    # # ENACTED Asset
-    # context["AssetID_Enacted"] = governMod.NewAsset(context, context["valid_proposer"][0], context["valid_proposer"][1])
-    # for trader in traders:
-    #     if trader not in tradersDict:
-    #         pubKey = walletsMod.wallet_create_auth(trader, good_pass)
-    #         tradersDict[trader] = pubKey
-    # astsMod.DepositAsset(context, tDict=tradersDict, assetId=context["AssetID_Enacted"], amount=10000000)
-    #
-    # logging.info('Deposit Asset balance for staked wallets')
-    # astsMod.DepositAsset(
-    #     partyId=context["valid_proposer"][0], pubKey=context["stake_holder_keys"][context["valid_proposer"][0]],
-    #     assetId=context["AssetID_Enacted"], amount=90000000
-    # )
-    # astsMod.DepositAsset(
-    #     partyId=context["valid_proposer"][1], pubKey=context["stake_holder_keys"][context["valid_proposer"][1]],
-    #     assetId=context["AssetID_Enacted"], amount=90000000
-    # )
-    #
-    #
-    # liqProvDict = dict()
-    # liqProvDict["commitment"] = 26000
-    # liqProvDict["fee"] = "0.3"
-    # liqProvDict["bshape"] = [
-    #     [2, "bestBidPrice", -10],
-    # ]
-    # liqProvDict["shape"] = [
-    #     [13, "bestOfferPrice", 10],
-    # ]
-    # # Enacted Market
-    # context["MrktID_Enacted"] = governMod.NewMarket(
-    #     context,
-    #     proposer=context["valid_proposer"][0],
-    #     voter=context["valid_proposer"][1],
-    #     assetId=context["AssetID_Enacted"],
-    #     state="Passed",
-    #     liqProv=liqProvDict,
-    # )
-    # ordersMod.EndOpenAuction(context, context["MrktID_Enacted"], traders)
-    # for i in range(len(traders)):
-    #     ordersMod.Cancel_Order(context, market=context["MrktID_Enacted"], trader=traders[i])
-    #
-    # for trader in traders:
-    #     pubKey = walletsMod.wallet_create_auth(trader, good_pass)
-    #     context["walletsPubKeys"][trader] = pubKey
-    #     astsMod.WithdrawAsset(context, trader=trader, assetId=context["AssetID_Enacted"], amount=1000)
+    prep_data.traders(context, count=5, deposit=True, trader_type='traders')
+    prep_data.market(context, reset=True)
+
     return
 
 
@@ -909,9 +849,7 @@ def test_GetOrderByMarketAndId(
                                           )
     assert ord_id is not None,f"unable to find order {order_param[4]} {ord_ref}"
     logging.info("Step3. Fetch Order by Market and ID Request")
-
-    order = marketsTrading.orderByMarketAndID(context, context["MarketID_Enacted"], ord_id)
-    logging.info("Step4. Check all order fields present in response")
+    order = marketsTrading.orderByMarketAndID(context["MarketID_Enacted"], ord_id)
     ordersMod.OrderHasAllFields(order)
 
 
@@ -975,9 +913,9 @@ def test_OrdersByPartyId(context, order_param):
 @pytest.mark.parametrize(
     "order_param",
     (
-        [2, 15, "Buy", traders[0], "IOC"],
-        [6, 17, "Buy", traders[1], "GTC"],
-        [2, 15, "Buy", traders[2], "FOK"],
+        [2, 15, "Buy", 0, "IOC"],
+        [6, 17, "Buy", 1, "GTC"],
+        [2, 15, "Buy", 2, "FOK"],
     ),
     indirect=True,
 )
@@ -1022,9 +960,9 @@ def test_OrdersByOrderId(
 @pytest.mark.parametrize(
     "order_param",
     (
-        [2, 15, "Sell", traders[0], "IOC"],
-        [6, 13, "Buy", traders[1], "GTC"],
-        [2, 10, "Buy", traders[2], "FOK"],
+        [2, 15, "Sell", 0, "IOC"],
+        [6, 13, "Buy", 1, "GTC"],
+        [2, 10, "Buy", 2, "FOK"],
     ),
     indirect=True,
 )

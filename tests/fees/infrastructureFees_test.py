@@ -92,9 +92,9 @@ def test_multiple_assets_infrastructure_fees(
 
         # Do some trading on the market so that infrastructure fees are owed.
         logging.info('EndOpenAuction')
-        ordersMod.EndOpenAuction(context, market, traders, openBook=True)
+        ordersMod.EndOpenAuction(context, market, openBook=True)
         logging.info('EndAuction')
-        ordersMod.EndAuction(context, market, traders, bestBid=50000, bestAsk=100100)
+        ordersMod.EndAuction(context, market, bestBid=50000, bestAsk=100100)
         ord_ref = ordersMod.Limit_Order_Submit(
             context,
             market=market,

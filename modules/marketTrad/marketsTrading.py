@@ -1280,7 +1280,7 @@ def market_check(context, marketId, traders=None):
         time.sleep(10)
 
 
-def orderByMarketAndID(context, market_Id, ord_Id, timeout=30):
+def orderByMarketAndID(market_Id, ord_Id, timeout=30):
     request = trd.OrderByMarketAndIDRequest(
         market_id=market_Id, order_id=ord_Id
     )
@@ -1289,10 +1289,13 @@ def orderByMarketAndID(context, market_Id, ord_Id, timeout=30):
     while time.time() < now+timeout:
         try:
             response = grpc_stub_trd_data().OrderByMarketAndID(request)
-        except grpc.RpcError as rpc_error:
+        except grpc.RpcError:
             logging.info(f"OrderByMarketAndID response not ready yet {market_Id} {ord_Id}")
             time.sleep(1)
             continue
+        else:
+            break
+
     assert response is not None, f"Unable to retrieve OrderByMarketAndID response for {market_Id} {ord_Id}"
     order = json.loads(MessageToJson(response, including_default_value_fields=True))
     return order

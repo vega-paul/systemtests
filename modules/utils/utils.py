@@ -12,7 +12,7 @@ from settings import *
 from itertools import repeat
 
 
-logger = logging.getLogger()
+logger = logging.getLogger(__name__)
 
 
 def propstate(in_state):
@@ -151,6 +151,7 @@ def events_bus_sub(
 
     evts = [evts] if isinstance(evts, str) else evts
     for event_type in evts:
+        start_scan = time.time()
         logging.info(
             f"Event scanning {event_type} tmout {tmout} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder}")
         if type(event_type) is str:
@@ -248,9 +249,10 @@ def events_bus_sub(
                             logging.info(f"Found event - short circuit event scanner")
                             tmout = 0
                             break
-
-            logging.info(f"Event scan is over...events collected {len(events_selected)}")
+            elapsed_scan = time.time() - start_scan
+            logging.info(f"Event scan exhausted found {len(events_selected)} events in {elapsed_scan}secs")
             logging.info("Events collected %s" % [event for event in events_selected])
+
     if len(events_selected) == 0:
         logging.info(f"No event data found for event type")
     stream = events_selected

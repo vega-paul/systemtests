@@ -11,33 +11,61 @@ import logging
 
 class Prep_data():
 
-    def assets(self, context, state="Enacted", prefix="AssetID", create_new=False):
-        asset = f'{prefix}_{state}'
-        if asset not in context or create_new:
-            get_stakeholder = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
-            available_stakeholders = self._map_stakeholders(context, get_stakeholder,
-                                                           force_new=False)
+    def traders(self, context, count=1, deposit=False, update_balance=False, asset_to_deposit="AssetID_Enacted",
+                deposit_amount=100000000, trader_type='traders'):
+        logging.info(f"Creating traders - {count} of type {trader_type}")
+        build_list = []
+        if not "walletsPubKeys" in context:
+            context["walletsPubKeys"] = {}
+        if trader_type in context:
+            if count <= len(context[trader_type]):
+                if not update_balance:
+                    logging.info(f'Creating traders - returning {count} found {trader_type} list')
+                    return context[trader_type][:count]
+        else:
+            context[trader_type] = []
+        for tr in range(count):
+            user = utils.stringRand(10)
+            pubKey = walletsMod.wallet_create_auth(user, good_pass)
+            context["walletsPubKeys"][user] = pubKey
+            context[trader_type].append(user)
+            build_list.append(user)
+        if deposit:
+            logging.info(f"Creating traders - will deposit {deposit_amount} to asset {asset_to_deposit}")
+            self.deposit_assets(context, build_list, asset=asset_to_deposit, amount=deposit_amount)
+        logging.info(f"Creating traders - complete")
+        return build_list if len(build_list) > 1 else build_list[0]
 
+    def create_asset(self, context, state="Enacted", prefix="AssetID", create_new=False):
+        asset = f'{prefix}_{state}'
+        logging.info(f"Create asset - {asset} force create {create_new}")
+        if asset not in context or create_new:
+            logging.info("Create asset - checking for stakeholders")
+            stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+            available_stakeholders = self.stakeholders(context, stakeholder_type,
+                                                           force_new=False)
+            logging.info("Create asset - stakeholders now available")
             proposer = available_stakeholders[0][0]
             voter = available_stakeholders[1][0]
-
-            context[asset] = governMod.NewAsset(context,
-                                                proposer=proposer,
-                                                voter=voter,
-                                                state=state)
-            update_asset_balances = self._map_deposit_assets(context, [proposer, voter], asset)
-            logging.info(f"DepositAsset map response {update_asset_balances}")
-            return update_asset_balances
+            if not asset in context:
+                logging.info("Create asset - in progress")
+                context[asset] = governMod.NewAsset(context,
+                                                    proposer=proposer,
+                                                    voter=voter,
+                                                    state=state)
+            found_asset = context[asset]
         else:
             found_asset = context[asset]
-            logging.info(f"Reuse entity {asset} assetId {found_asset}")
-            return found_asset
+            logging.info(f"Create asset - found asset {found_asset}")
+        return found_asset
 
-    def _map_deposit_assets(self, context, partys, asset="AssetID_Enacted", amount=100000000):
+    def deposit_assets(self, context, partys, asset="AssetID_Enacted", amount=100000000):
+        logging.info(f"Deposit asset - {amount} balance to asset {asset} for partys {partys}")
         if not asset in context:
-            asset_workers = self.assets(context, create_new=True)
+            logging.info(f"Deposit asset - creating {asset} asset")
+            asset_workers = self.create_asset(context, create_new=True)
         pool_instance = utils.return_pool(workers=len(partys))
-        logging.info(f"Pool starmap DepositAsset {partys} {asset} {amount}")
+        logging.info(f"Deposit asset - in progress {partys}")
         deposit_worker_tasks = pool_instance.starmap(astsMod.DepositAsset,
                                                      [(context, None, party,
                                                        context["walletsPubKeys"][party],
@@ -45,10 +73,12 @@ class Prep_data():
                                                        amount) for
                                                       party in partys])
         pool_instance.close()
+        logging.info(f"Deposit asset - {asset} complete")
         return deposit_worker_tasks
 
-    def _map_stakeholders(self, context, get_stakeholder, force_new, deposit=True):
-        holder_list = [get_stakeholder] if type(get_stakeholder) is tuple else get_stakeholder
+    def stakeholders(self, context, stakeholder_type='stake_holder', force_new=False, deposit=True):
+        logging.info(f"Create stakeholders - force new {force_new}")
+        holder_list = [stakeholder_type] if type(stakeholder_type) is tuple else stakeholder_type
         processing_list = []
         existing_stakeholders = []
         for stake_tuple in holder_list:
@@ -58,14 +88,14 @@ class Prep_data():
             existing_stakeholders = context.get(stakeholder_type, {})
             len_existing_stakeholders = len(existing_stakeholders)
             if len_existing_stakeholders >= number_stake_holder and not force_new:
-                logging.info(f"Reuse entity {stakeholder_type} stakeholders {existing_stakeholders}")
+                logging.info(f"Create stakeholders - Found entities for {stakeholder_type} stakeholders {existing_stakeholders}")
                 return existing_stakeholders
 
             processing_list.extend(
                 [(st, stakeholder_type, tokens_staked, None, None) for st in range(number_stake_holder)])
         process_count = len(processing_list)
         if process_count > 0:
-            logging.info(f"Pool starmap stakeholders {processing_list}")
+            logging.info(f"Create stakeholders - in progress - {processing_list}")
             pool_instance = utils.return_pool(workers=process_count)
             stake_worker_tasks = pool_instance.starmap(stakingMod.set_stake_holder,
                                                        [(context, tuple[2], eth_index, None, None, tuple[4], tuple[3])
@@ -73,7 +103,6 @@ class Prep_data():
                                                         enumerate(processing_list)])
 
             pool_instance.close()
-            logging.info(f"set_stake_holder map response {stake_worker_tasks}")
             partys_need_balances = []
             for idx, return_tuple in enumerate(stake_worker_tasks):
                 processed = processing_list[idx]
@@ -87,7 +116,8 @@ class Prep_data():
                 context[stakeholder_type].append(stake_eth)
                 partys_need_balances.append(stake_holder)
             if deposit:
-                deposit_balances = self._map_deposit_assets(context, partys_need_balances)
+                logging.info(f"Create stakeholders - deposit balances - {partys_need_balances}")
+                deposit_balances = self.deposit_assets(context, partys_need_balances)
             return [(id[0], id[1]) for id in stake_worker_tasks]
         return existing_stakeholders
 
@@ -95,24 +125,26 @@ class Prep_data():
                state="Enacted",
                prefix="MarketID",
                asset_to_use='AssetID_Enacted',
-               closeTimeOffset=10,
-               enactTimeOffset=12,
+               closeTimeOffset=6,
+               enactTimeOffset=8,
                create_new=False,
-               continuous=True):
+               continuous=True,
+               reset=False):
 
         market = f"{prefix}_{state}"
+        logging.info(f"Create market - {market} - force new {create_new}")
         if not market in context or create_new:
-            get_stakeholder = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
-            available_stakeholders = self._map_stakeholders(context, get_stakeholder,
+            if not asset_to_use in context:
+                logging.info(f"Create market - No existing asset {asset_to_use}")
+                self.create_asset(context, create_new=True)
+
+            stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+            available_stakeholders = self.stakeholders(context, stakeholder_type,
                                                            force_new=False)
             proposer = available_stakeholders[0][0]
             voter = available_stakeholders[1][0]
-
             liqProv = marketsTrading.GetLiqProfile(provider=proposer)
-
-            if not asset_to_use in context:
-                asset_response = self.assets(context, create_new=True)
-
+            logging.info(f"Create market - {market} - in progress")
             context[market] = governMod.NewMarket(context,
                                                   proposer=proposer,
                                                   voter=voter,
@@ -122,33 +154,20 @@ class Prep_data():
                                                   closeTimeOffset=closeTimeOffset,
                                                   enactTimeOffset=enactTimeOffset)
             if continuous:
-                ordersMod.EndOpenAuction(context, context[market], context["traders"], openBook=True)
-                ordersMod.EndAuction(context, context[market], context["traders"])
+                logging.info(f"Create market - {market} - adding liqudity")
+                ordersMod.EndOpenAuction(context, context[market], openBook=True)
+                ordersMod.EndAuction(context, context[market])
+
         else:
+            logging.info(f"Create market - {market} - found existing")
             found_market = context[market]
-            state = marketsTrading.GetMarketData(marketId=context[market], marketData='marketTradMode')
-            if state != 'TRADING_MODE_CONTINUOUS':
-                ordersMod.CancelOrdersResetMarket(context, context[market])
-            marketsTrading.market_check(context, marketId=context[market])
-            logging.info(f"Reuse entity {market} market {found_market}")
+            if reset:
+                logging.info(f"Create market - {market} - resetting order book and price data")
+                ordersMod.CancelOrdersResetMarket(context, market=found_market)
+            md = marketsTrading.GetMarketData(marketId=context[market])
+            assert md['marketTradingMode'] == 'TRADING_MODE_CONTINUOUS', f"Create market - {market} - not continuous!!!!"
+            logging.info(md)
         return context[market]
 
-    def traders(self, context, count=1, deposit=None):
-        logging.info(f"Creating trader {count} set")
-        build_list = []
-        if not "walletsPubKeys" in context:
-            context["walletsPubKeys"] = {}
-            context["traders"] = []
-        for tr in range(count):
-            user = utils.stringRand(10)
-            pubKey = walletsMod.wallet_create_auth(user, good_pass)
-            # context["walletsPubKeys"].update({user: pubKey})
-            context["walletsPubKeys"][user] = pubKey
-            context["traders"].append(user)
-            build_list.append(user)
-        if deposit:
-            deposit_tasks = self._map_deposit_assets(context, build_list, asset="AssetID_Enacted", amount=100000000)
 
-        logging.info(f"{count} trader(s) setup")
 
-        return build_list

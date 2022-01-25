@@ -36,64 +36,9 @@ traders = []
 
 @pytest.fixture(autouse=True)
 def setup(context):
+    prep_data.traders(context, count=5, deposit=True, trader_type='traders')
     return
-# traders = prep_data.traders(context, 6)
-# prep_data.assets(context)
 
-# # astsMod.DepositAsset(context,tDict=tradersDict, assetId="VOTE", amount=1000)
-# # ENACTED Asset
-# context["AssetID_Enacted"] = NewAsset(traders[0], context["traders"][1])
-# for trader in traders:
-#     if trader not in tradersDict:
-#         pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
-#         tradersDict[trader] = pubKey
-#
-# for sh in context["valid_proposer"]:
-#     context["walletsPubKeys"][sh] = pytest.stake_holder_keys[sh]
-#
-# astsMod.DepositAsset(context,tDict=tradersDict, assetId=context["AssetID_Enacted"], amount=100000000)
-# ruser = utils.stringRand(10)
-# pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-# context["walletsPubKeys"][ruser] = pubKey
-# astsMod.DepositAsset(context,
-#     partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=90000000
-# )
-# liqProvDict = dict()
-# liqProvDict["provider"] = ruser
-# liqProvDict["commitment"] = 750000
-# liqProvDict["fee"] = "0.3"
-# liqProvDict["bshape"] = [
-#     [2, "bestBidPrice", -10],
-# ]
-# liqProvDict["shape"] = [
-#     [13, "bestOfferPrice", 10],
-# ]
-# # Enacted Market
-# context["MarketID_Enacted"] = NewMarket(
-#     proposer=pytest.share_holders[0],
-#     voter=pytest.share_holders[1],
-#     assetId=context["AssetID_Enacted"],
-#     enactTimeOffset=20,
-#     state="Passed",
-#     liqProv=liqProvDict,
-# )
-# EndOpenAuction(context["MarketID_Enacted"], traders)
-#
-# ruser = utils.stringRand(10)
-# pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-# context["walletsPubKeys"][ruser] = pubKey
-# astsMod.DepositAsset(context,
-#     partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=500000
-# )
-# traders.append(ruser)
-#
-# ruser = utils.stringRand(10)
-# pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-# context["walletsPubKeys"][ruser] = pubKey
-# astsMod.DepositAsset(context,
-#     partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=200000
-# )
-# traders.append(ruser)
 
 @pytest.mark.parametrize(
     "order_param",

@@ -1544,7 +1544,6 @@ def test_FilledIOCOrder(
         context
 ):
     ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
-    logging.info(marketsTrading.GetMarketData(context["MarketID_Enacted"]))
 
     """
     User submits IOC Market order which is matched
@@ -1553,7 +1552,7 @@ def test_FilledIOCOrder(
     ord_ref, id = ordersMod.Limit_Order_Submit(context,
                                            market=context["MarketID_Enacted"],
                                            size=1,
-                                           price=1199,
+                                           price=950,
                                            side="Buy",
                                            trader=context["traders"][3],
                                            tforce="GTC",
@@ -1563,13 +1562,13 @@ def test_FilledIOCOrder(
     ord_ref = ordersMod.Limit_Order_Submit(context,
                                            market=context["MarketID_Enacted"],
                                            size=1,
-                                           price=1199,
+                                           price=950,
                                            side="Sell",
                                            trader=context["traders"][2],
                                            tforce="IOC",
                                            )
     logging.info("Step2. Check IOC order is Filled")
-    logging.info(marketsTrading.GetMarketData(context["MarketID_Enacted"]))
+    
     ordId = ordersMod.CheckOrderOnStream(context,
                                          market=context["MarketID_Enacted"],
                                          trader=context["traders"][2],
@@ -1588,14 +1587,14 @@ def test_FilledIOCOrder(
                 orderId=ordId,
                 buyer=context["traders"][3],
                 seller=context["traders"][2],
-                price="1199",
+                price="950",
                 size="1",
             )
             is not None
     )
     logging.info("Step4. Check markPrice is updated")
     # best bid on book is 50k
-    marketsTrading.AssertMarkPrice(context["MarketID_Enacted"], "1199")
+    marketsTrading.AssertMarkPrice(context["MarketID_Enacted"], "950")
 
 
 @pytest.mark.skip(reason="allow bvt to run")

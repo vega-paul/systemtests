@@ -24,95 +24,20 @@ from modules import exceptionHandler
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 import vegaapiclient.generated.vega.events.v1 as events
 from modules.utils import utils
+from managers.layer import Prep_data
 
-
-traders = []
-for n in range(10):
-    traders.append(utils.stringRand(10))
+prep_data = Prep_data()
 
 global mdstream
 
 
-@pytest.fixture(scope="module", autouse=True)
+@pytest.fixture(autouse=True, scope='module')
 def setup_margins(
 context
 ):
-    # ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
+    prep_data.traders(context, count=5, deposit=True, trader_type='traders')
+    prep_data.market(context, reset=True)
 
-
-    # global mdstream
-    # tradersDict = {}
-    # for trader in traders[:3]:
-    #     pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
-    #     tradersDict[trader] = pubKey
-    # astsMod.DepositAsset(context,tDict=tradersDict, assetId="VOTE", amount=1000)
-    # # ENACTED Asset
-    # context["AssetID_Enacted"] = governMod.NewAsset(context,traders[0], traders[1])
-    # for trader in traders[:9]:
-    #     if trader not in tradersDict:
-    #         pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
-    #         tradersDict[trader] = pubKey
-    # astsMod.DepositAsset(context,tDict=tradersDict, assetId=context["AssetID_Enacted"], amount=100000000)
-    # pubKey  = walletsMod.wallet_create_auth(traders[9], good_pass)
-    # context["walletsPubKeys"][traders[9]] = pubKey
-    # astsMod.DepositAsset(context,
-    #     partyId=traders[9], pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000
-    # )
-    # users = []
-    # for m in range(2):
-    #     users.append(utils.stringRand(10))
-    # for trader in users:
-    #     pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
-    #     context["walletsPubKeys"][trader] = pubKey
-    #     print(trader, " - ", pubKey)
-    #     astsMod.DepositAsset(context,
-    #         partyId=trader,
-    #         pubKey=pubKey,
-    #         assetId=context["AssetID_Enacted"],
-    #         amount=99000000,
-    #     )
-    # liqProvDict = dict()
-    # liqProvDict["commitment"] = 25000000
-    # liqProvDict["fee"] = "0.0001"
-    # liqProvDict["bshape"] = [
-    #     [2, "bestBidPrice", -10],
-    # ]
-    # liqProvDict["shape"] = [
-    #     [13, "bestOfferPrice", 10],
-    # ]
-    # # Enacted Market
-    # context["MarketID_Enacted"] = governMod.NewMarket(context,
-    #     proposer=traders[0],
-    #     voter=traders[1],
-    #     assetId=context["AssetID_Enacted"],
-    #     liqProv=liqProvDict,
-    # )
-    #
-    # # Enacted Market 1
-    # context["MrktID_1_Enacted"] = governMod.NewMarket(context,
-    #     proposer=traders[1],
-    #     voter=traders[2],
-    #     assetId=context["AssetID_Enacted"],
-    #     liqProv=liqProvDict,
-    # )
-    # ordersMod.EndOpenAuction(context,context["MarketID_Enacted"], traders)
-    # ordersMod.EndAuction(context,context["MarketID_Enacted"], traders, bestBid=1, bestAsk=2000000)
-    # # Limit_Order_Submit(market=context["MarketID_Enacted"],
-    # #                    size=1,
-    # #                    price=800,
-    # #                    side='Sell',
-    # #                    trader=users[1],
-    # #                    tforce='GTC')
-    # # Limit_Order_Submit(market=context["MarketID_Enacted"],
-    # #                    size=1,
-    # #                    price=2600,
-    # #                    side='Buy',
-    # #                    trader=users[0],
-    # #                    tforce='GTC')
-    #
-    # mdstream = conftest.mdata_sub(
-    #     marketId=context["MarketID_Enacted"]
-    # )
     return
 
 
@@ -1228,16 +1153,16 @@ context
     "order_param",
     (
         [
-            [2000000000000, "Buy", traders[9], "GTC", "bestBidPrice", "bestStaticBidPrice"],
+            [2000000000000, "Buy", 9, "GTC", "bestBidPrice", "bestStaticBidPrice"],
             [
                 4000000000,
                 "Sell",
-                traders[9],
+                9,
                 "GTC",
                 "bestOfferPrice",
                 "bestStaticOfferPrice",
             ],
-            [20000000, "Buy", traders[9], "GTC", "midPrice", "staticMidPrice"],
+            [20000000, "Buy", 9, "GTC", "midPrice", "staticMidPrice"],
         ]
     ),
     indirect=True,
@@ -1325,8 +1250,8 @@ def test_MarginCheckFailOnActivePeggedOrder(
 @pytest.mark.parametrize(
     "order_param",
     (
-        [20, "Buy", traders[9], "GTC", "midPrice", -1200000],
-        [60, "Buy", traders[9], "GTC", "bestBidPrice", -1200000],
+        [20, "Buy", 9, "GTC", "midPrice", -1200000],
+        [60, "Buy", 9, "GTC", "bestBidPrice", -1200000],
     ),
     indirect=True,
 )
@@ -1353,7 +1278,7 @@ def test_NoMarginOnParkedPeggedOrder(
     expireAt = None
     if order_param[3] == "GTT":
         expireAt = 60
-    ordersMod.EndAuction(context,context["MarketID_Enacted"], traders)
+    ordersMod.EndAuction(context, context["MarketID_Enacted"])
 
     ebus_ord = utils.events_bus_sub(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=15

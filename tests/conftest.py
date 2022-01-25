@@ -46,11 +46,8 @@ prep_data = layer.Prep_data()
 
 @pytest.fixture(scope="session", autouse=True)
 def setUp(request, context):
+    context["walletsPubKeys"] = {}
     context["spam_protection_proposal_min_tokens"] = utils.get_spam_protection_proposal_min_tokens()
-    new_traders = prep_data.traders(context, count=10, deposit=True)
-    new_market_asset = prep_data.market(context, create_new=True)
-    state = marketsTrading.market_check(context, marketId=context["MarketID_Enacted"])
-
     logging.info('**TEST STARTUP COMPLETE**')
     yield
     logging.info("teardown")

@@ -12,9 +12,9 @@ from modules.marketTrad import marketsTrading
 from modules.utils import utils
 from settings import *
 from modules import grpc_stub_trd_data
-from managers.layer import Prep_data
 from google.protobuf.json_format import MessageToJson
 import logging
+from managers.layer import Prep_data
 
 prep_data = Prep_data()
 
@@ -62,7 +62,7 @@ def test_BulkCancelActivePeggedForTrader(
     Bulk Cancel large number of Active Pegged orders for a
     specific trader.
     """
-    ruser = prep_data.traders(context,count=1, deposit=True)[0]
+    ruser = prep_data.traders(context, deposit=True, update_balance=True, trader_type='temp')
     pubKey = context["walletsPubKeys"][ruser]
     orders = []
     for i in range(0, 2):
@@ -157,65 +157,13 @@ def test_BulkCancelActivePeggedForTrader(
         assert False
 
 
-@pytest.fixture(scope="module", autouse=True)
-@pytest.mark.skip(reason="allow bvt to run")
-def createWallets_topUpAccounts(
+@pytest.fixture(autouse=True)
+def setup(
   context
 ):
-    ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
-    # tradersDict = {}
-    # for trader in traders[:3]:
-    #     pubKey = walletsMod.wallet_create_auth(trader, good_pass)
-    #     tradersDict[trader] = pubKey
-    # astsMod.DepositAsset(context, tDict=tradersDict, assetId="VOTE", amount=100)
-    # # ENACTED Asset
-    # context["AssetID_Enacted"] = governMod.NewAsset(context,traders[0], traders[1])
-    # for trader in traders:
-    #     if trader not in tradersDict:
-    #         pubKey = walletsMod.wallet_create_auth(trader, good_pass)
-    #         tradersDict[trader] = pubKey
-    # astsMod.DepositAsset(tDict=tradersDict, assetId=context["AssetID_Enacted"], amount=100000000)
-    # ruser = utils.stringRand(10)
-    # pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
-    # context["walletsPubKeys"][ruser] = pubKey
-    # astsMod.DepositAsset(context,
-    #     partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=90000000
-    # )
-    # liqProvDict = dict()
-    # liqProvDict["provider"] = ruser
-    # liqProvDict["commitment"] = 2400000
-    # liqProvDict["fee"] = "0.3"
-    # liqProvDict["bshape"] = [
-    #     [2, "bestBidPrice", -10],
-    # ]
-    # liqProvDict["shape"] = [
-    #     [13, "bestOfferPrice", 10],
-    # ]
-    # # Enacted Market
-    # context["MarketID_Enacted"] = governMod.NewMarket(context,
-    #     proposer=traders[0],
-    #     voter=traders[1],
-    #     assetId=context["AssetID_Enacted"],
-    #     enactTimeOffset=20,
-    #     state="Passed",
-    #     liqProv=liqProvDict,
-    # )
-    # ordersMod.EndOpenAuction(context, context["MarketID_Enacted"], traders)
-    # ordersMod.EndAuction(context, context["MarketID_Enacted"], traders)
-    # # Enacted Market 1
-    # context["pytest.MrktID_1_Enacted"] = governMod.NewMarket(context,
-    #     proposer=traders[1],
-    #     voter=traders[2],
-    #     assetId=context["AssetID_Enacted"],
-    #     enactTimeOffset=20,
-    #     state="Passed",
-    #     liqProv=liqProvDict,
-    # )
-    # ordersMod.EndOpenAuction(context,context["MrktID_1_Enacted"],traders)
-    # ordersMod.EndAuction(context, context["MrktID_1_Enacted"], traders)
-    # context["walletsPubKeys"][traders[6]] = binascii.hexlify(os.urandom(32)).decode(
-    #     "utf-8"
-    # )
+    prep_data.traders(context, count=5, deposit=True, trader_type='traders')
+    prep_data.market(context, reset=True)
+
     return
 
 
@@ -652,6 +600,7 @@ def test_CancelGTCOrder(context
     Order is Active before being Cancelled.
     Order status is set to Cancelled.
     """
+    ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
     logging.info("Step1. Submit Limit Buy GTC order")
     ord_ref_1 = ordersMod.Limit_Order_Submit(
         context,

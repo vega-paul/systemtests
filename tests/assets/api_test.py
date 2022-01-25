@@ -5,9 +5,16 @@ import pytest
 from google.protobuf.json_format import MessageToJson
 from modules import grpc_stub_trd_data, exceptionHandler
 import logging
-import managers.layer
+from managers import layer
 
-prep_data = managers.layer.Prep_data()
+prep_data = layer.Prep_data()
+
+
+@pytest.fixture(autouse=True, scope='module')
+def setup(context):
+    prep_data.traders(context, count=5, deposit=True, trader_type='traders')
+    prep_data.market(context, reset=True)
+    return
 
 
 @pytest.mark.smoke
@@ -19,7 +26,6 @@ def test_Markets(context):
     data structure is as expected.
     """
 
-    prep_data.market(context)
     logging.info("Step1. Get list of all Markets")
     try:
         response = grpc_stub_trd_data().Markets(Empty())

@@ -38,8 +38,8 @@ scenario_csv = "margins_txfers_with_fees.csv"
 
 
 
-@pytest.fixture(autouse=True)
-def ScenarioSetup(
+@pytest.fixture(autouse=True, scope='module')
+def setup(
 context
 ):
     global traders
