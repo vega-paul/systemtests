@@ -167,14 +167,14 @@ pipeline {
         success {
             retry(3) {
                 script {
-                    slack.slackSendCISuccess name: 'System-Tests Repo CI', channel: '#qa-notify'
+                    slack.slackSendCISuccess name: 'System-Tests Full Nightly Run', channel: '#qa-notify'
                 }
             }
         }
         unsuccessful {
             retry(3) {
                 script {
-                    slack.slackSendCIFailure name: 'System-Tests Repo CI', channel: '#qa-notify'
+                    slack.slackSendCIFailure name: 'System-Tests Full Nightly Run', channel: '#qa-notify'
                 }
             }
         }
