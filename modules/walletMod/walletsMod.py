@@ -117,8 +117,8 @@ class WalletClient(object):
 
         pubKey must be a hex-encoded string.
         """
-        req = {"tx": tx, "pubKey": pubKey, "propagate": False}
-        url = "{}/api/v1/messages".format(self.url)
+        req = {"inputData": tx, "pubKey": pubKey, "propagate": False}
+        url = "{}/api/v1/sign".format(self.url)
         return self._httpsession.post(url, headers=self._header(), json=req)
 
     def signtx_v2(self, req, pubKey) -> requests.Response:
@@ -143,12 +143,31 @@ class WalletClient(object):
         url = "{}/api/v1/keys/{}/metadata".format(self.url, pubKey)
         return self._httpsession.put(url, headers=self._header(), json=req)
 
-    def importMnemonic(self, walletname: str, passphrase: str) -> requests.Response:
-        req = {"wallet":walletname,"passphrase":passphrase,"mnemonic":"cherry manage trip absorb logic half "
-                        "number test shed logic purpose rifle"}
+    def importMnemonic(self, walletname: str, passphrase: str, recoveryPhrase: str) -> requests.Response:
+        req = {"wallet": walletname, "passphrase": passphrase, "recoveryPhrase": recoveryPhrase}
         url = "{}/api/v1/wallets/import".format(self.url)
         return self._httpsession.post(url, headers=self._header(), json=req)
 
+    def serviceStatus(self) -> requests.Response:
+        """
+        List information (excluding private keys) on all keypairs.
+        """
+        url = "{}/api/v1/status".format(self.url)
+        return self._httpsession.get(url, headers=self._header())
+
+    def walletVersion(self) -> requests.Response:
+        """
+        List information (excluding private keys) on all keypairs.
+        """
+        url = "{}/api/v1/version".format(self.url)
+        return self._httpsession.get(url, headers=self._header())
+
+    def networkDetails(self) -> requests.Response:
+        """
+        List information (excluding private keys) on all keypairs.
+        """
+        url = "{}/api/v1/network".format(self.url)
+        return self._httpsession.get(url, headers=self._header())
 
 
 def wallet_sign_tx(wname, wpass, tnx, pubKey):
@@ -162,7 +181,7 @@ def wallet_sign_tx(wname, wpass, tnx, pubKey):
         if r.status_code != 200:
             # sys.exit("Failed to sign tx")
             return r.text
-        return r.json()["signedTx"]
+        return r.json()
 
 
 
@@ -227,11 +246,11 @@ def GenNewWalletKey(context, trader):
     wcli = WalletClient(BASE_URL["walletserver"])
     wcli.login(trader, good_pass)
     meta = random_metadata()
-    r = wcli.generatekey(good_pass, meta)
+    r = wcli.generatekey(conftest.good_pass, meta)
     context["walletsPubKeys"][trader] = r.json()["key"].get("pub")
     return context["walletsPubKeys"][trader]
 
 
 def AddWalletFunds(context, trader):
-    pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
+    pubKey = wallet_create_auth(trader, good_pass)
     context["walletsPubKeys"][trader] = pubKey
