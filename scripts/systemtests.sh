@@ -297,7 +297,7 @@ init_vegatendermint() {
 	"app_state": {
 		"assets": {
 			"f11862be7fc37c47372439f982a8f09912c4f995434120ff43ff51d9c34ef71a": {
-				"min_lp_stake": "1",
+				"quantum": "1",
 				"decimals": 5,
 				"name": "VOTE (local)",
 				"symbol": "tVOTE",
@@ -313,7 +313,7 @@ init_vegatendermint() {
 				"symbol": "VOTE",
 				"total_supply": "1000000",
 				"decimals": 5,
-				"min_lp_stake": "1",
+				"quantum": "1",
 				"source": {
 					"builtin_asset": {
 						"max_faucet_amount_mint": "100000"
