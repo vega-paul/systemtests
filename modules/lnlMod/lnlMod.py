@@ -327,16 +327,7 @@ def setup_reward_pool(context):
         no_of_tokens_to_mint_override=stakingMod.random_token_amount(token_instance, fixed=tokens)
     )
     logging.info("LNL Deposit rewards pool- end %s secs" % (get_time() - pool_start))
-    # Wait to confirm that the reward pool is active.
-    now = time.time()
-    timeout = 60
-    new_balance = apiMod.get_api_asset_reward_pool()
-    expected_balance = start_balance + tokens * (10**18) # Balance is returned based on 18 place decimal notation.
-    while time.time() < now + timeout and new_balance != expected_balance:
-        logging.info(f"Current reward balance: {new_balance}. Expecting: {expected_balance}")
-        sleep(1)
-        new_balance = apiMod.get_api_asset_reward_pool()
-    assert new_balance == expected_balance
+    # TODO: Wait to confirm that the reward pool is active.
 
 
 ##############################################################
@@ -489,8 +480,8 @@ def check_delegations(expected_delegations, epoch=None, do_reward_check=False, e
             r_amt = r_dele["amount"]
             if party == r_party and nodeId == r_nodeId and amt == r_amt:
                 found_dele = True
-                found_rewards = check_rewards(dele['epochSeq'], party)
                 if do_reward_check:
+                    found_rewards = check_rewards(dele['epochSeq'], party)
                     if found_rewards != expect_rewards:
                         logging.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Didn't find expected rewards for {party}.")
                         return False
