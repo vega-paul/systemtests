@@ -458,7 +458,7 @@ def check_the_rewards(global_reward_balance, checkpoint_delegations, reward_epoc
             if not found_rewards:
                 check_the_rewards_success = False
                 logging.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant find rewards for node pk {node_pubkey}")
-        return check_the_rewards_success
+    return check_the_rewards_success
 
 def check_delegations(expected_delegations, epoch=None, do_reward_check=False, expect_rewards=True):
     # Will return success if we find no failures
