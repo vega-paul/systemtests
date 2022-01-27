@@ -438,7 +438,7 @@ def check_parties():
     return check_parties_success
 
   
-def check_the_rewards(global_reward_balance, checkpoint_delegations, reward_epoch_start, skip_global=False):
+def check_the_rewards(global_reward_balance, checkpoint_delegations, reward_epoch_start, skip_global=False, expect_rewards=True):
     check_the_rewards_success = True
     if not skip_global:
         reward_balance = apiMod.get_api_asset_reward_pool()
@@ -446,7 +446,7 @@ def check_the_rewards(global_reward_balance, checkpoint_delegations, reward_epoc
         logging.info(f"Reward balance has been restored {reward_balance}")
 
     # Check all the delegations in the checkpoint file are there
-    assert check_delegations(checkpoint_delegations)
+    assert check_delegations(checkpoint_delegations, expect_rewards=expect_rewards)
 
     # Now check that any additional epochs are also present, if we missed those.
     # No need to check rewards, since the balance will have been 0.
@@ -468,7 +468,7 @@ def check_the_rewards(global_reward_balance, checkpoint_delegations, reward_epoc
             logging.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant find rewards for node pk {node_pubkey}")
     return check_the_rewards_success
 
-def check_delegations(expected_delegations, epoch=None, do_reward_check=False):
+def check_delegations(expected_delegations, epoch=None, do_reward_check=False, expect_rewards=True):
     # Will return success if we find no failures
     check_the_delegations_success = True
 
@@ -491,7 +491,7 @@ def check_delegations(expected_delegations, epoch=None, do_reward_check=False):
                 found_dele = True
                 found_rewards = check_rewards(dele['epochSeq'], party)
                 if do_reward_check:
-                    if not found_rewards:
+                    if found_rewards != expect_rewards:
                         logging.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Didn't find expected rewards for {party}.")
                         return False
                     else:

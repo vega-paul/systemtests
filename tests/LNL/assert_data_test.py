@@ -27,7 +27,7 @@ def test_lnl_check(
     # Expect global reward balance to be zero immediately after chekpoint reload. This is because we pay out once per epoch
     # And will have passed the end of an epoch during the restart (these tests use a short epoch).
     # We'll check again later, after topping up the account, to be sure rewards still work post-checkpoint load.
-    reward_result = lnlMod.check_the_rewards(0, checkpoint_delegations, reward_epoch_start)
+    reward_result = lnlMod.check_the_rewards(0, checkpoint_delegations, reward_epoch_start, expect_rewards=False)
 
     ##########################
     # ensure we can retrieve pending delegations for future epochs
@@ -86,9 +86,9 @@ def test_lnl_check(
 
     # Check rewards again now that we're in a new epoch. This enables us to check that the network is capable of handing
     # out new rewards after it restarts.
+    new_epoch = apiMod.getEpochData().epoch.seq
     lnlMod.setup_reward_pool(context)
     # Grab the epoch number again. The last steps may have taken some time, and we expect rewards in the current epoch.
-    new_epoch = apiMod.getEpochData().epoch.seq
     utils.pause_until_new_epoch() # Wait for the next epoch, then check they were there.
     # As such, we already expect the global reward balance to be zero because it was paid out.
     new_reward_result = lnlMod.check_the_rewards(0, lnlMod._convert_chk_deles_to_unique_current_set(checkpoint_delegations, new_epoch), new_epoch)
