@@ -3,7 +3,7 @@
 from modules.marketTrad.marketsTrading import *
 from modules.apiMod.apiMod import *
 from modules.apiMod import apiMod
-from tests.LNL.assert_data_test import json_compare
+from modules.lnlMod.lnlMod import json_compare
 import logging
 
 

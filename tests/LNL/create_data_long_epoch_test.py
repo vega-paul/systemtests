@@ -5,6 +5,7 @@ from definitions import ROOT_DIR
 from pathlib import Path
 import pytest
 import time
+from modules.lnlMod import lnlMod
 from modules.utils import utils
 from settings import *
 import logging
@@ -12,12 +13,6 @@ from managers.layer import Prep_data
 
 prep_data = Prep_data()
 
-
-
-
-from tests.LNL.create_data_test import clean_output_folder, setup_reward_pool, setup_users_and_wallets,\
-    get_minimum_stake_for_proposals,update_network_parameters, \
-    make_erc20_deposits, make_erc20_withdrawals, save_restart_data
 
 
 @pytest.mark.lnl_long_create
@@ -29,18 +24,18 @@ def test_lnl_create_long_epoch(context):
     stats = apiMod.get_api_statistics()
     logging.info(f"Current block {stats.statistics.block_height}")
 
-    clean_output_folder(output_folder)
+    lnlMod.clean_output_folder(output_folder)
 
     logging.info("LNL Generate data step - start")
 
 
     test_start = get_time()
 
-    setup_reward_pool(context)
+    lnlMod.setup_reward_pool(context)
 
-    setup_users_and_wallets(context, users_to_create=10)
+    lnlMod.setup_users_and_wallets(context, users_to_create=10)
     # set up staking balances
-    min_stake_for_proposals = get_minimum_stake_for_proposals()
+    min_stake_for_proposals = lnlMod.get_minimum_stake_for_proposals()
     staking_profile = [{"stake": min_stake_for_proposals, "eth_account": 1},
                        {"stake": min_stake_for_proposals * 2, "eth_account": 2},
                        {"stake": min_stake_for_proposals * 3, "eth_account": 3},
@@ -68,12 +63,12 @@ def test_lnl_create_long_epoch(context):
         {"proposer": proposers[2], "keyChange": "market.auction.maximumDuration",
          "valChange": "168h0m1s", "enactTimeOffset": 36000, "voteVal": "Y", "state": "Passed"}
     ]
-    update_network_parameters(context, network_params_proposals)
+    lnlMod.update_network_parameters(context, network_params_proposals)
 
     # await setup_assets()
 
     # delegations
-    min_stake_for_proposals = get_minimum_stake_for_proposals()
+    min_stake_for_proposals = lnlMod.get_minimum_stake_for_proposals()
     delegation_profile = [{'node': 0, 'trader': 0, 'vega_tokens': min_stake_for_proposals},
                           {'node': 1, 'trader': 1, 'vega_tokens': min_stake_for_proposals}]
     stakingMod.delegate_stake_to_nodes(context, delegation_profile, proposers)
@@ -83,12 +78,12 @@ def test_lnl_create_long_epoch(context):
     deposit_profiles = [{"proposer": 2, "tokens": 4},
                         {"proposer": 3, "tokens": 20}]
     token_instance = stakingMod.contract_info()["token"][0]
-    ERC20_asset_id = make_erc20_deposits(context, token_instance, deposit_profiles, proposers, proposers_eth)
+    ERC20_asset_id = lnlMod.make_erc20_deposits(context, token_instance, deposit_profiles, proposers, proposers_eth)
 
     # partial withdrawals to leave tokens on erc20 bridge
     withdrawal_profiles = [{"proposer": 2, "tokens": 2},
                            {"proposer": 3, "tokens": 10}]
-    make_erc20_withdrawals(context, ERC20_asset_id, proposers, token_instance, proposers_eth, withdrawal_profiles)
+    lnlMod.make_erc20_withdrawals(context, ERC20_asset_id, proposers, token_instance, proposers_eth, withdrawal_profiles)
 
     logging.info("LNL Generate data step - end %s secs" % (get_time() - test_start))
 
@@ -105,10 +100,10 @@ def test_lnl_create_long_epoch(context):
         {"proposer": proposers[1], "keyChange": "validators.epoch.length",
          "valChange": "10m", "enactTimeOffset": 16, "voteVal": "Y", "state": "Enacted"},
     ]
-    update_network_parameters(context, network_params_proposals)
+    lnlMod.update_network_parameters(context, network_params_proposals)
     wait_until_epoch_length_updated(apiMod.getEpochData, 10 * 60)
 
-    save_restart_data(context, output_folder, network_params_proposals, deposit_profiles, delegation_profile, proposers)
+    lnlMod.save_restart_data(context, output_folder, network_params_proposals, deposit_profiles, delegation_profile, proposers)
 
 
 def wait_until_epoch_length_updated(getEpochData, epoch_length):

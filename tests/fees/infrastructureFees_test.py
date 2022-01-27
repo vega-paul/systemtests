@@ -6,8 +6,7 @@ from modules.orderMod import ordersMod
 from modules.assetsMod import astsMod
 from modules.apiMod import apiMod
 from modules.utils import utils
-from tests.LNL.create_data_test import get_minimum_stake_for_proposals, \
-    update_network_parameters, setup_reward_pool
+from modules.lnlMod import lnlMod
 
 traders = [0] * 10
 
@@ -21,9 +20,9 @@ def test_multiple_assets_infrastructure_fees(
     """
 
     # Make sure we have rewards in the global pool
-    setup_reward_pool(context)
+    lnlMod.setup_reward_pool(context)
 
-    min_stake_for_proposals = get_minimum_stake_for_proposals()
+    min_stake_for_proposals = lnlMod.get_minimum_stake_for_proposals()
     staking_profile = [{"stake": min_stake_for_proposals, "eth_account": 1},
                        {"stake": min_stake_for_proposals * 2, "eth_account": 2},
                        {"stake": min_stake_for_proposals * 3, "eth_account": 3},
@@ -37,7 +36,7 @@ def test_multiple_assets_infrastructure_fees(
                  {"proposer": proposers[0], "keyChange": "market.fee.factors.infrastructureFee", "valChange": "0.5",
                   "enactTimeOffset": 16, "voteVal": "Y", "state": "Enacted"}
                  ]
-    update_network_parameters(context, proposals)
+    lnlMod.update_network_parameters(context, proposals)
     utils.pause_until_new_epoch()  # ensures future proposals find stakeholders balances
 
     delegation_profile = [{'node': 0, 'trader': 0, 'vega_tokens': min_stake_for_proposals},

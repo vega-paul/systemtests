@@ -1,9 +1,8 @@
 from pathlib import Path
 from definitions import ROOT_DIR
-from .assert_data_test import wait_for_and_check_rewards, check_stake_linkings, check_parties, check_nps, \
-    check_account_balances, check_the_rewards
-from modules.utils import utils
 from modules.apiMod import apiMod
+from modules.lnlMod import lnlMod
+from modules.utils import utils
 from modules import grpc_stub_trd_data
 import pytest
 import logging
@@ -16,7 +15,7 @@ input_folder = Path(
 
 @pytest.mark.lnl_long_assert
 
-async def test_lnl_check_long_epoch():
+def test_lnl_check_long_epoch(checkpoint_loaded):
 
     logging.info("Setting input folder %s" % input_folder)
 
@@ -61,22 +60,22 @@ async def test_lnl_check_long_epoch():
     ##########################
     # check partiesStakeLinkings
     ##########################
-    stake_result = check_stake_linkings(apiMod.get_parties_stake_linkings)
+    stake_result = lnlMod.check_stake_linkings(apiMod.get_parties_stake_linkings)
 
     ##########################
     # check parties
     ##########################
-    parties_result = check_parties(apiMod.get_api_parties)
+    parties_result = lnlMod.check_parties(apiMod.get_api_parties)
 
     ##########################
     # check accounts
     ##########################
-    accounts_result = check_account_balances(apiMod.get_api_accounts)
+    accounts_result = lnlMod.check_account_balances(apiMod.get_api_accounts)
 
     ##########################
     # check network parameters
     ##########################
-    np_result = check_nps(apiMod.GetNetworkParams)
+    np_result = lnlMod.check_nps(apiMod.GetNetworkParams)
 
     assert all([reward_result,
                 stake_result,
@@ -88,7 +87,7 @@ async def test_lnl_check_long_epoch():
 
     logging.info(f"Waiting for next epoch to check we still allocate new rewards after checkpoint resume.")
     utils.pause_until_new_epoch()
-    check_the_rewards(reward_epoch_start, skip_global=True)
+    lnlMod.check_the_rewards(reward_epoch_start, skip_global=True)
 
 
 def check_current_epoch_matches(reward_epoch_start, reward_epoch_start_time, reward_epoch_expiry_time):

@@ -140,8 +140,10 @@ def get_api_accounts(partyId):
 def get_api_asset_reward_pool():
     assetPoolReq = trd.GlobalRewardPoolAccountsRequest()
     assetPoolResp = grpc_stub_trd_data().GlobalRewardPoolAccounts(assetPoolReq)
+    if len(assetPoolResp.accounts) == 0:
+        return 0
     reward_balance = assetPoolResp.accounts[0].balance
-    return reward_balance
+    return int(reward_balance)
 
 
 def get_api_statistics():
