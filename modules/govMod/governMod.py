@@ -1063,7 +1063,7 @@ def NewBuiltInAsset_Proposal_Chain_Submission(
                     symbol=sym,
                     total_supply=totalSupply,
                     decimals=decimals,
-                    min_lp_stake="1",
+                    quantum="1",
                     builtin_asset=assets.BuiltinAsset(
                         max_faucet_amount_mint=str(maxDeposit),
                     )
@@ -1258,8 +1258,3 @@ def Vote_Registered_Proposal(context, vstrm, trader, propID, voteYN):
                     assert event.vote.timestamp != ""
                     return True
     return False
-
-
-
-
-

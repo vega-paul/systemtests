@@ -2,7 +2,7 @@
 	"app_state": {
 		"assets": {
 			"b4f2726571fbe8e33b442dc92ed2d7f0d810e21835b7371a7915a365f07ccd9b": {
-				"min_lp_stake": "1",
+				"quantum": "1",
 				"decimals": 18,
 				"name": "Vega",
 				"symbol": "VEGA",
@@ -14,7 +14,7 @@
 				}
 			},
 			"f11862be7fc37c47372439f982a8f09912c4f995434120ff43ff51d9c34ef71a": {
-				"min_lp_stake": "1",
+				"quantum": "1",
 				"decimals": 5,
 				"name": "VOTE (local)",
 				"symbol": "tVOTE",
@@ -30,7 +30,7 @@
 				"symbol": "VOTE",
 				"total_supply": "1000000",
 				"decimals": 5,
-				"min_lp_stake": "1",
+				"quantum": "1",
 				"source": {
 					"builtin_asset": {
 						"max_faucet_amount_mint": "100000"

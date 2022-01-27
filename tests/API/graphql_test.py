@@ -14,7 +14,7 @@ def test_Assets():
           id
           name
           symbol
-          minLpStake
+          quantum
           source {
             ... on BuiltinAsset {
               maxFaucetAmountMint
@@ -39,7 +39,7 @@ def test_Assets():
             assert "symbol" in asset, asset
             assert "totalSupply" in asset, asset
             assert "decimals" in asset, asset
-            assert "minLpStake" in asset, asset
+            assert "quantum" in asset, asset
             if "contractAddress" not in asset["source"]:
                 assert "maxFaucetAmountMint" in asset["source"], asset
         else:
