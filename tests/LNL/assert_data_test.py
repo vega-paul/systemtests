@@ -17,7 +17,10 @@ input_folder = Path(
 
 
 @pytest.mark.lnl_assert
-def test_lnl_check():
+def test_lnl_check(
+    checkpoint_loaded,
+    checkpoint_delegations,
+    ):
     logging.info("Setting input folder %s" % input_folder)
     logging.info("Retrieve and compare data using APIs from new network")
 
@@ -28,12 +31,10 @@ def test_lnl_check():
     ##########################
     # check delegations/rewards
     ##########################
-    # We use this first check as a way to detect that the network is ready to test.
-    # Rewards are the last thing to be loaded by the network, so we check these first, and thus "know" that the rest
-    # of the data should be ready to test. This means that in a failure case we'd be a little slower to fail, but is
-    # the fastest way to reliably detect the network is ready.
-    timeout = get_LNL_load_checkpoint_timeout()
-    reward_result = wait_for_and_check_rewards(reward_epoch_start, timeout)
+    # Expect global reward balance to be zero immediately after chekpoint reload. This is because we pay out once per epoch
+    # And will have passed the end of an epoch during the restart (these tests use a short epoch).
+    # We'll check again later, after topping up the account, to be sure rewards still work post-checkpoint load.
+    reward_result = check_the_rewards(0, checkpoint_delegations, reward_epoch_start)
 
     ##########################
     # ensure we can retrieve pending delegations for future epochs
@@ -92,7 +93,7 @@ def test_lnl_check():
 
     # Check rewards again now that we're in a new epoch. This enables us to check that the network is capable of handing
     # out new rewards after it restarts.
-    new_reward_result = check_the_rewards(reward_epoch_start, skip_global=True)
+    new_reward_result = check_the_rewards(0, _convert_chk_deles_to_unique_current_set(checkpoint_delegations, new_epoch), new_epoch)
 
     assert all([reward_result,
                 stake_result,
@@ -107,19 +108,37 @@ def test_lnl_check():
 
 
 def get_LNL_load_checkpoint_timeout():
-    return os.getenv("SYSTEM_TESTS_LNL_LOAD_TIMEOUT", 15*60)
+    return int(os.getenv("SYSTEM_TESTS_LNL_LOAD_TIMEOUT", 15*60))
 
+@pytest.fixture(scope="session")
+def checkpoint_loaded(
+    checkpoint_delegations,
+    ):
+    # We currently use the delegations check as a proxy to check that the checkpoint is loaded.
+    # Delegations are (currently) the last thing to be loaded by the network, out of the things we currently create in
+    # the create portion of the test, so we check these first, and thus "know" that the rest
+    # of the data should be ready to test. This means that in a failure case we'd be a little slower to fail, but is
+    # the fastest way to reliably detect the network is ready. Later, when available, we should query a Vega API for 
+    # this information.
+    timeout = get_LNL_load_checkpoint_timeout()
+    current_epoch = apiMod.getEpochData().epoch.seq
 
-def wait_for_and_check_rewards(reward_epoch_start, timeout):
+    # The current format of saved delegations is a list of delegations repeated over several epochs.
+    # The speed of epochs means we may not actually see those specific delegations when we request from the API,
+    # We only need to check the correct set is available for one epoch to be happy we've loaded them.
+    chosen_epoch = checkpoint_delegations[0]['epochSeq']
+    expected_delegations = _convert_chk_deles_to_unique_current_set(checkpoint_delegations, chosen_epoch)
+
     now = time.time()
-    reward_result = False
-    while (time.time() < timeout + now) and reward_result is False:
+    delegations_result = False
+    while (time.time() < timeout + now) and delegations_result is False:
         try:
-            reward_result = check_the_rewards(reward_epoch_start)
-            if not reward_result:
-                logging.info("Found a mismatch in rewards. Hoping this is because the test network is not live yet.")
+            # No expected rewards, since global reward pool will be empty,
+            delegations_result = check_delegations(expected_delegations, current_epoch, expect_rewards=False)
+            if not delegations_result:
+                logging.info("Found a mismatch in delegations. Hoping this is because the test network is not live yet.")
             else:
-                logging.info("Rewards check successful. Network is up. Test can proceed.")
+                logging.info("Delegations check successful. Network is up. Test can proceed.")
                 break
         except AssertionError as e:
             # Sometimes the underlying function asserts, sometimes it just returns a bool.
@@ -129,7 +148,20 @@ def wait_for_and_check_rewards(reward_epoch_start, timeout):
         time.sleep(1)
 
     assert time.time() < timeout + now, "Timed out waiting for checkpoint load."
-    return reward_result
+
+def _convert_chk_deles_to_unique_current_set(delegations, chosen_epoch):
+    # Get a unique set. Say they apply to the chosen epoch.
+    delegations = [dele for dele in delegations if dele['epochSeq'] == chosen_epoch]
+    for dele in delegations:
+        dele['epochSeq'] = chosen_epoch
+    return delegations
+
+@pytest.fixture(scope="session")
+def checkpoint_delegations():
+    filename = input_folder / 'delegations.json'
+    delegations_json = json.loads(filename.read_bytes())
+    checkpoint_delegations = delegations_json["delegations"]
+    return checkpoint_delegations
 
 
 def check_stake_linkings():
@@ -220,51 +252,31 @@ def check_parties():
     return check_parties_success
 
   
-def check_the_rewards(reward_epoch_start, skip_global=False):
+def check_the_rewards(global_reward_balance, checkpoint_delegations, reward_epoch_start, skip_global=False):
     check_the_rewards_success = True
     if not skip_global:
         assetPoolReq = trd.GlobalRewardPoolAccountsRequest()
         assetPoolResp = grpc_stub_trd_data().GlobalRewardPoolAccounts(assetPoolReq)
-        reward_balance = assetPoolResp.accounts[0].balance
-        assert int(reward_balance) > 0, f"Reward balance has not been restored {reward_balance}"
+        if len(assetPoolResp.accounts) == 0:
+            reward_balance = 0
+        else:
+            reward_balance = assetPoolResp.accounts[0].balance
+        assert int(reward_balance) == global_reward_balance, f"Reward balance has not been restored {reward_balance}"
         logging.info(f"Reward balance has been restored {reward_balance}")
 
-        # delegations
-    filename = input_folder / 'delegations.json'
-    delegations_json = json.loads(filename.read_bytes())
-    # filter latest epoch
-    latest_epoch = sorted(delegations_json["delegations"], key=lambda k: k['epochSeq'], reverse=True)[0]["epochSeq"]
+    # Check all the delegations in the checkpoint file are there
+    assert check_delegations(checkpoint_delegations)
 
-    new_delegations_json = apiMod.get_api_delegations()
-    new_delegations_json = new_delegations_json["delegations"]
-    (input_folder / "restored_delegations.json").write_text(
-        json.dumps(new_delegations_json)
-    )
+    # Now check that any additional epochs are also present, if we missed those.
+    current_epoch = apiMod.getEpochData().epoch.seq
+    for i in range(reward_epoch_start, current_epoch+1):
+        logging.info(f"Checking deles for {i} until {current_epoch}")
+        assert check_delegations(_convert_chk_deles_to_unique_current_set(checkpoint_delegations, i))
+
+    # Collect node ids so that we know which nodes have pending rewards.
     nodes_to_check = set()
-    created_delegations = delegations_json["delegations"]
-    for dele in created_delegations:
-        party = dele["party"]
-        nodeId = dele['nodeId']
-        nodes_to_check.add(nodeId)
-        amt = dele["amount"]
-
-        found_dele = False
-        for r_dele in new_delegations_json:
-            r_party = r_dele["party"]
-            r_nodeId = r_dele['nodeId']
-            r_amt = r_dele["amount"]
-            if party == r_party and nodeId == r_nodeId and amt == r_amt:
-                found_dele = True
-                found_rewards = check_rewards(reward_epoch_start, party)
-                if not found_rewards:
-                    logging.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant find rewards for delegation pk {party}")
-                    return False
-                else:
-                    break
-        if not found_dele:
-            logging.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant find delegation {dele}")
-            check_the_rewards_success = False
-            break
+    for nodeid in [dele["nodeId"] for dele in checkpoint_delegations]:
+        nodes_to_check.add(nodeid)
     for node in nodes_to_check:
         # check node party for validator rewards
         node_pubkey = apiMod.get_node_details(node=node)["pubKey"]
@@ -274,6 +286,38 @@ def check_the_rewards(reward_epoch_start, skip_global=False):
             logging.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant find rewards for node pk {node_pubkey}")
     return check_the_rewards_success
 
+def check_delegations(expected_delegations, epoch=None, expect_rewards=False):
+    # Will return success if we find no failures
+    check_the_delegations_success = True
+
+    new_delegations_json = apiMod.get_api_delegations(epoch_seq=epoch)
+    new_delegations_json = new_delegations_json["delegations"]
+    (input_folder / "restored_delegations.json").write_text(
+        json.dumps(new_delegations_json)
+    )
+    for dele in expected_delegations:
+        party = dele["party"]
+        nodeId = dele['nodeId']
+        amt = dele["amount"]
+
+        found_dele = False
+        for r_dele in new_delegations_json:
+            r_party = r_dele["party"]
+            r_nodeId = r_dele['nodeId']
+            r_amt = r_dele["amount"]
+            if party == r_party and nodeId == r_nodeId and amt == r_amt:
+                found_dele = True
+                found_rewards = check_rewards(epoch, party)
+                if bool(found_rewards) != expect_rewards:
+                    logging.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Didn't find expected reward state for {party}. Expected: {expect_rewards}. Found: {found_rewards}")
+                    return False
+                else:
+                    break
+        if not found_dele:
+            logging.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant find delegation {dele}")
+            check_the_delegations_success = False
+            break
+    return check_the_delegations_success
 
 def check_nps():
     check_nps_success = True

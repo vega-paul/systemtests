@@ -1,6 +1,6 @@
 from pathlib import Path
 from definitions import ROOT_DIR
-from .assert_data_test import wait_for_and_check_rewards, check_stake_linkings, check_parties, check_nps, \
+from .assert_data_test import checkpoint_loaded, check_stake_linkings, check_parties, check_nps, \
     check_account_balances, check_the_rewards
 from modules.utils import utils
 from modules.apiMod import apiMod
@@ -16,7 +16,7 @@ input_folder = Path(
 
 @pytest.mark.lnl_long_assert
 
-async def test_lnl_check_long_epoch():
+async def test_lnl_check_long_epoch(checkpoint_loaded):
 
     logging.info("Setting input folder %s" % input_folder)
 
