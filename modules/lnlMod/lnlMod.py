@@ -330,7 +330,7 @@ def setup_reward_pool(context):
     logging.info("LNL Deposit rewards pool- end %s secs" % (get_time() - pool_start))
     # Wait to confirm that the reward pool is active.
     now = time.time()
-    timeout = 20
+    timeout = 60
     new_balance = apiMod.get_api_asset_reward_pool()
     expected_balance = start_balance + tokens * (10**18) # Balance is returned based on 18 place decimal notation.
     while time.time() < now + timeout and new_balance != expected_balance:
