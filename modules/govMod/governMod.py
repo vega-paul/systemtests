@@ -1258,3 +1258,157 @@ def Vote_Registered_Proposal(context, vstrm, trader, propID, voteYN):
                     assert event.vote.timestamp != ""
                     return True
     return False
+
+
+def NewFreeFormProposal(
+        context,
+        proposer,
+        voter,
+        closeTimeOffset=10,
+        enactTimeOffset=12,
+        valTimeOffset=0,
+        voteVal="Y",
+        state="Enacted",
+        url=None,
+        description=None,
+        hash=None
+):
+    party = context["walletsPubKeys"][proposer]
+
+    prop_retry = 0
+    prop_id = None
+    while prop_retry <= max_prop_retry:
+
+        prop_retry += 1
+
+        now = time.time()
+        vote_closure_time = now + closeTimeOffset
+        enactment_time = now + enactTimeOffset
+        ref = utils.stringRand(15)
+
+        logging.info(f"PROPOSING NETWORK PARAM CHANGE Party {party} {ref} at state {utils.propstate(state)} - retry {prop_retry}")
+
+        submission_success = NewFreeFormProposal_Chain_Submission(
+            context=context,
+            trader=proposer,
+            ref=ref,
+            closeTimeOffSec=closeTimeOffset,
+            enactTimeOffSec=enactTimeOffset,
+            validTimeOffSec=valTimeOffset,
+            url=url,
+            description=description,
+            hash=hash
+        )
+
+        if not submission_success:
+            continue
+
+        ebus = utils.events_bus_sub(busEventTypeDict.get("Proposal")["Name"],
+                                       context=context,
+                                       tmout=vote_closure_time,
+                                       ref=ref,
+                                       state='STATE_OPEN')
+
+        if len(ebus) == 0:
+            continue
+        else:
+            prop_id = json.loads(ebus[0])['proposal'].get('id')
+            logging.info(f"Proposal Id = {prop_id}")
+
+        if prop_id is None:
+            return None
+
+        if state == "Rejected" or state == "Open" or voter is None:
+            return prop_id
+
+        logging.info(f"time left to find vote {vote_closure_time - time.time()}")
+        found_vote = SubmitVoteForProposal(
+            trader=voter,
+            propID=prop_id,
+            voteYN=voteVal,
+            context=context,
+            vote_closure_time=vote_closure_time
+        )
+
+        if found_vote:
+            # wait extended as delay between passed and enacted
+            ebus = utils.events_bus_sub(busEventTypeDict.get("Proposal")["Name"],
+                                           context=context,
+                                           tmout=enactment_time + 10,
+                                           ref=ref,
+                                           state=utils.proposalStateDict[state].get("Name"))
+            if len(ebus) == 0:
+                continue
+            else:
+                assert len(ebus) == 1, f"Unable to continue with proposal without one event"
+            prop_id = json.loads(ebus[0])['proposal'].get('id')
+            logging.info("Found {} Asset: {}".format(state, prop_id))
+            return prop_id
+    assert False, f"Unable to process proposal trx after {max_prop_retry} retries"
+
+
+def NewFreeFormProposal_Chain_Submission(
+            context, trader, ref, closeTimeOffSec, enactTimeOffSec, validTimeOffSec, url, description, hash
+    ):
+    if validTimeOffSec >= closeTimeOffSec:
+        sys.exit("validTimeOffSec >= closeTimeOffSec")
+    submission = cmd.ProposalSubmission(
+        terms=gov.ProposalTerms(
+            closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
+            validation_timestamp=calendar.timegm(time.gmtime())
+                                 + validTimeOffSec,
+            new_freeform=gov.NewFreeform(
+                url=url, description=description, hash=hash
+            ),
+        )
+    )
+
+    if ref:
+        submission.reference = ref
+    try:
+        req = {
+            'proposalSubmission': MessageToDict(submission, including_default_value_fields=True)
+        }
+        err = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+        logging.info(f"proposalSubmission signed and submitted {err}")
+        if "txHash" not in err:
+            return False
+        else:
+            return True
+    except grpc.RpcError as e:
+        if (
+                e.code() == grpc.StatusCode.INTERNAL
+                or e.code() == grpc.StatusCode.INVALID_ARGUMENT
+        ):
+            exceptionHandler.get_status_metadata(e)
+        else:
+            raise e
+    except Exception as e:
+        raise e
+
+
+def GetProposalByID(propID=None):
+    req = trd.GetProposalByIDRequest(proposal_id=propID)
+    try:
+        resp = grpc_stub_trd_data().GetProposalByID(req)
+        jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
+        # logging.info(jsons)
+    except grpc.RpcError as e:
+        logging.info(str(e))
+        assert False, str(e)
+    # if ref:
+    #     assert jsons["data"]["proposal"]["reference"] == ref
+    # if state:
+    #     assert (
+    #             jsons["data"]["proposal"]["state"]
+    #             == utils.proposalStateDict.get(state)["Name"]
+    #     )
+    # if partyId and partyId in context["walletsPubKeys"]:
+    #     assert (
+    #             jsons["data"]["proposal"]["party_id"]
+    #             == context["walletsPubKeys"][partyId]
+    #     )
+    #
+    # assert jsons["data"]["proposal"]["id"] != ""
+    return jsons
+
