@@ -446,18 +446,19 @@ def check_the_rewards(global_reward_balance, checkpoint_delegations, reward_epoc
         logging.info(f"Checking deles for {i} until {current_epoch}")
         assert check_delegations(_convert_chk_deles_to_unique_current_set(checkpoint_delegations, i), do_reward_check=False)
 
-    # Collect node ids so that we know which nodes have pending rewards.
-    nodes_to_check = set()
-    for nodeid in [dele["nodeId"] for dele in checkpoint_delegations]:
-        nodes_to_check.add(nodeid)
-    for node in nodes_to_check:
-        # check node party for validator rewards
-        node_pubkey = apiMod.get_node_details(node=node)["pubKey"]
-        found_rewards = check_rewards(reward_epoch_start, node_pubkey)
-        if not found_rewards:
-            check_the_rewards_success = False
-            logging.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant find rewards for node pk {node_pubkey}")
-    return check_the_rewards_success
+    if expect_rewards:
+        # Collect node ids so that we know which nodes have pending rewards.
+        nodes_to_check = set()
+        for nodeid in [dele["nodeId"] for dele in checkpoint_delegations]:
+            nodes_to_check.add(nodeid)
+        for node in nodes_to_check:
+            # check node party for validator rewards
+            node_pubkey = apiMod.get_node_details(node=node)["pubKey"]
+            found_rewards = check_rewards(reward_epoch_start, node_pubkey)
+            if not found_rewards:
+                check_the_rewards_success = False
+                logging.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant find rewards for node pk {node_pubkey}")
+        return check_the_rewards_success
 
 def check_delegations(expected_delegations, epoch=None, do_reward_check=False, expect_rewards=True):
     # Will return success if we find no failures
