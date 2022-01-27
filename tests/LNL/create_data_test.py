@@ -396,6 +396,7 @@ def setup_users_and_wallets(context, users_to_create=1):
 
 def setup_reward_pool(context):
     logging.info("LNL Deposit rewards pool- start")
+    start_balance = apiMod.get_api_asset_reward_pool()
     pool_start = get_time()
     web3_instances = {
         'token': stakingMod.web3_instance('VEGA', 'Base_Faucet_Token_ABI'),
@@ -415,3 +416,13 @@ def setup_reward_pool(context):
         no_of_tokens_to_mint_override=stakingMod.random_token_amount(token_instance, fixed=tokens)
     )
     logging.info("LNL Deposit rewards pool- end %s secs" % (get_time() - pool_start))
+    # Wait to confirm that the reward pool is active.
+    now = time.time()
+    timeout = 20
+    new_balance = apiMod.get_api_asset_reward_pool()
+    expected_balance = start_balance + tokens * (10**18) # Balance is returned based on 18 place decimal notation.
+    while time.time() < now + timeout and new_balance != expected_balance:
+        logging.info(f"Current reward balance: {new_balance}. Expecting: {expected_balance}")
+        sleep(1)
+        new_balance = apiMod.get_api_asset_reward_pool()
+    assert new_balance == expected_balance
