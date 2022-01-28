@@ -28,7 +28,7 @@ def setup(context):
     return
 
 
-@pytest.mark.smoke
+@pytest.mark.freeformproposals
 @pytest.mark.full
 def test_NewFreeFormProposal_Enacted(context):
     """
@@ -52,6 +52,8 @@ def test_NewFreeFormProposal_Enacted(context):
     # Check Proposal details
     check_proposal_details(context,data=resp, state="Enacted")
 
+
+@pytest.mark.freeformproposals
 @pytest.mark.full
 def test_NewFreeFormProposal_Declined(context):
     """
@@ -76,6 +78,7 @@ def test_NewFreeFormProposal_Declined(context):
     check_proposal_details(context, data=resp, state="Declined")
 
 
+@pytest.mark.freeformproposals
 @pytest.mark.full
 def test_NewFreeFormProposal_Open(context):
     """
