@@ -96,4 +96,4 @@ logs/*
 # protos
 *_.proto
 vegaapiclient/*
-sources/*
+*sources/*
