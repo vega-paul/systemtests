@@ -1,5 +1,5 @@
-from itertools import repeat
-
+import time
+from modules.apiMod import apiMod
 from modules.govMod import governMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
@@ -45,7 +45,7 @@ class Prep_data():
             logging.info("Create asset - checking for stakeholders")
             stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
             available_stakeholders = self.stakeholders(context, stakeholder_type,
-                                                           force_new=False)
+                                                       force_new=False)
             logging.info("Create asset - stakeholders now available")
             proposer = available_stakeholders[0][0]
             voter = available_stakeholders[1][0]
@@ -92,7 +92,8 @@ class Prep_data():
             existing_stakeholders = context.get(stakeholder_type, {})
             len_existing_stakeholders = len(existing_stakeholders)
             if len_existing_stakeholders >= number_stake_holder and not force_new:
-                logging.info(f"Create stakeholders - Found entities for {stakeholder_type} stakeholders {existing_stakeholders}")
+                logging.info(
+                    f"Create stakeholders - Found entities for {stakeholder_type} stakeholders {existing_stakeholders}")
                 return existing_stakeholders
 
             processing_list.extend(
@@ -120,7 +121,7 @@ class Prep_data():
                 context[stakeholder_type].append(stake_eth)
                 parties_need_balances.append(stake_holder)
             if deposit:
-                logging.info(f"Create stakeholders - deposit balances - {parties_need_balances}")
+                logging.info(f"Create stakeholders - deposit balances for asset - {parties_need_balances}")
                 deposit_balances = self.deposit_assets(context, parties_need_balances)
             return [(id[0], id[1], id[2]) for id in stake_worker_tasks]
         return existing_stakeholders
@@ -144,7 +145,7 @@ class Prep_data():
 
             stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
             available_stakeholders = self.stakeholders(context, stakeholder_type,
-                                                           force_new=False)
+                                                       force_new=False)
             proposer = available_stakeholders[0][0]
             voter = available_stakeholders[1][0]
             liqProv = marketsTrading.GetLiqProfile(provider=proposer)
@@ -169,7 +170,76 @@ class Prep_data():
                 logging.info(f"Create market - {market} - resetting order book and price data")
                 ordersMod.CancelOrdersResetMarket(context, market=found_market)
             md = marketsTrading.GetMarketData(marketId=context[market])
-            assert md['marketTradingMode'] == 'TRADING_MODE_CONTINUOUS', f"Create market - {market} - not continuous!!!!"
+            assert md[
+                       'marketTradingMode'] == 'TRADING_MODE_CONTINUOUS', f"Create market - {market} - not continuous!!!!"
             logging.info(md)
         return context[market]
+
+    def pool_np_proposals(self, context, profile, a_sync=False):
+        logging.info(f"Create NP proposals - submitting - {profile}")
+        _now = time.time()
+        _pool_instance = utils.return_pool(workers=len(profile))
+        if a_sync:
+            _pool_call = _pool_instance.starmap_async
+        else:
+            _pool_call = _pool_instance.starmap
+        _props = _pool_call(governMod.UpdateNetworkParam, [(context,
+                                                            param[0], param[1], param[2], param[3], param[4], param[5],
+                                                            param[6], param[7], param[8])
+                                                           for param in profile])
+        logging.info(f"Create NP Proposals - submitted - {(time.time() - _now)}s")
+        return _props
+
+    def pool_delegations(self, context, profile, proposers, a_sync=False):
+        logging.info(f"Create stake delegation/nominations - submitting - {profile}")
+        _now = time.time()
+        _pool_instance = utils.return_pool(workers=len(profile))
+        if a_sync:
+            _pool_call = _pool_instance.starmap_async
+        else:
+            _pool_call = _pool_instance.starmap
+        all_nodes = apiMod.get_node_details()
+        _hash = _pool_call(stakingMod.Delegate_Submission, [(context,
+                                                             all_nodes[param[0]].get('id'),
+                                                             proposers[param[1]],
+                                                             str(param[2]).encode('utf-8'))
+                                                            for param in profile])
+        logging.info(f"Create stake delegation/nominations - submitted - {(time.time() - _now)}s")
+        return _hash
+
+    def pool_erc20Deposits(self, context, profile, proposers, proposers_eth, a_sync=False):
+        logging.info(f"Depositing assets to vega - submitting - {profile}")
+        _now = time.time()
+        _pool_instance = utils.return_pool(workers=len(profile))
+        if a_sync:
+            _pool_call = _pool_instance.starmap_async
+        else:
+            _pool_call = _pool_instance.starmap
+
+        _contract_logs = _pool_call(stakingMod.erc20_deposits, [(context,
+                                                                 proposers[param[0]],
+                                                                 proposers_eth[param[0]],
+                                                                 param[1])
+                                                                for param in profile])
+        logging.info(f"Depositing assets - submitted - {(time.time() - _now)}s")
+        return _contract_logs
+
+    def pool_erc20Withdrawals(self, context, profile, proposers, proposers_eth, a_sync=False):
+        logging.info(f"Withdrawing assets from vega- submitting - {profile}")
+        _now = time.time()
+        _pool_instance = utils.return_pool(workers=len(profile))
+        if a_sync:
+            _pool_call = _pool_instance.starmap_async
+        else:
+            _pool_call = _pool_instance.starmap
+
+        # there must be enough unique eth accounts to support running the contract withdrawals
+        # concurrently using the eth account - hence we use a unique index for each worker
+        _contract_logs = _pool_call(stakingMod.erc20_withdrawals, [(context,
+                                                                    proposers[param[0]],
+                                                                    proposers_eth[eth_index],
+                                                                    param[1])
+                                                                   for eth_index, param in enumerate(profile)])
+        logging.info(f"Withdrawing assets from vega - submitted - {(time.time() - _now)}s")
+        return _contract_logs
 

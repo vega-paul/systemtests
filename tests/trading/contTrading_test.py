@@ -187,7 +187,6 @@ def test_CheckFeesAggressiveSell(
         conftest.busEventTypeDict.get("Account")["Val"],
     ]
     ebus = utils.events_bus_sub(evtBusTypeList,
-                                context=[],
                                 tmout=time.time() + 10,
                                 marketId=context["MarketID_Enacted"])
 

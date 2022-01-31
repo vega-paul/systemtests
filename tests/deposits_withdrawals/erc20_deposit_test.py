@@ -46,7 +46,6 @@ def test_ERC20_DepositWithdrawal_RoundTrip(context):
     ebus_evnts = utils.events_bus_sub(
         busEventTypeDict.get("Deposit")["Name"],
         state='STATUS_FINALIZED',
-        context=[],
         tmout=now+60,
         rows_reqd=1,
         pubkey=wallet_public_key
@@ -82,7 +81,6 @@ def test_ERC20_DepositWithdrawal_RoundTrip(context):
     logging.info("Locating EEF withdrawal event in core events (without hash)...")
     ebus_evnts = utils.events_bus_sub(
         busEventTypeDict.get("Withdrawal")["Name"],
-        context=[],
         tmout=time.time() + 60,
         pubkey=wallet_public_key,
         state='STATUS_FINALIZED',
@@ -116,12 +114,10 @@ def test_ERC20_DepositWithdrawal_RoundTrip(context):
             assert withdrawal_logs.get("asset_source") == ERC20_address
             logging.info("Core has validator signatures")
 
-            ext_dict = {'erc20':
-                            {'receiverAddress': to_eth_account}}
             now = time.time()
             ebus_evnts = utils.events_bus_sub(
                 busEventTypeDict.get("Withdrawal")["Name"],
-                context=[ext_dict],
+                search_list=[to_eth_account],
                 tmout=now+20,
                 pubkey=wallet_public_key,
                 rows_reqd=1,

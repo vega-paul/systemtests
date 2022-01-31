@@ -429,7 +429,7 @@ def CheckOrderOnStream(
         # if ordRef is None:
         ebus_evnts = utils.events_bus_sub(
             busEventTypeDict.get("Order")["Name"],
-            context=context,
+            search_list=[],
             tmout=time.time() + 10,
             ref=ordRef,
             OnlyFirstOrder=first

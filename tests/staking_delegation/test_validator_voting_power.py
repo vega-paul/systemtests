@@ -85,7 +85,6 @@ def test_validator_voting_power(context):
 
     for n in node_details:
         events = utils.events_bus_sub(evts=evtBusTypeList,
-                                         context=context,
                                          tmout=time.time() + 60,
                                          epoch_seq=score_epoch,
                                          node_id=n['id'])

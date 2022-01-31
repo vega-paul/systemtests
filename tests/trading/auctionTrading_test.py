@@ -759,6 +759,7 @@ def test_Amend_Size_Pegged_InAuction(
             is not None
     )
 
+
 #
 # @pytest.mark.full
 # @pytest.mark.smoke
@@ -1066,7 +1067,6 @@ def test_OpenAuction_ContTrade(
     )
 
     trade_events = utils.events_bus_sub(busEventTypeDict.get("Trade")["Name"],
-                                        context=[],
                                         tmout=time.time() + 10,
                                         marketId=newMarketId)
 
@@ -1083,7 +1083,6 @@ def test_OpenAuction_ContTrade(
                                               )
 
     account_events = utils.events_bus_sub(busEventTypeDict.get("Account")["Name"],
-                                          context=[],
                                           tmout=time.time() + 10,
                                           marketId=newMarketId)
 
@@ -1638,7 +1637,6 @@ def test_MultipleOpenAuction(
     """
     infrabal = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
     evtBusTypeList = utils.events_bus_sub(busEventTypeDict.get("Trade")["Name"],
-                                          context=[],
                                           tmout=time.time() + 10,
                                           marketId=newMarketId)
 
@@ -2442,12 +2440,12 @@ def test_OpenAuction_AmendOrders(
                                      rows_reqd=1
                                      )
     market_events = utils.events_bus_sub(busEventTypeDict.get("MarketData")["Name"],
-                                         context=["TRADING_MODE_CONTINUOUS"],
+                                         search_list=["TRADING_MODE_CONTINUOUS"],
                                          tmout=time.time() + 10,
                                          marketId=marketId,
                                          rows_reqd=1)
     risk_events = utils.events_bus_sub(busEventTypeDict.get("RiskFactor")["Name"],
-                                       context=["TRADING_MODE_CONTINUOUS"],
+                                       search_list=["TRADING_MODE_CONTINUOUS"],
                                        tmout=time.time() + 10,
                                        marketId=marketId,
                                        rows_reqd=1)

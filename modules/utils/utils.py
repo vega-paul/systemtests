@@ -133,13 +133,15 @@ def events_bus_sub(
         ref=None,
         prop=None,
         state=None,
-        context=None,
+        search_list=None,
         OnlyFirstOrder=None,
         extra=None,
         rows_reqd=None
 ):
 
     # collect events from txt and filter if provided
+    if search_list is None:
+        search_list = []
     events_selected = []
     eventscanner_path = f"{ROOT_DIR}/eventscanner/"
 
@@ -212,11 +214,12 @@ def events_bus_sub(
 
                         if any(substring in event_type for substring in ["DEPOSIT", "WITHDRAWAL"]):
                             if pubkey is not None and pubkey in row:
-                                if state is not None and state in row:
-                                    if len(context) > 0 and not any([search_string in row for search_string in context]):
-                                        continue
-                                    add_row = True
-                                    lets_return = True
+                                if state is not None:
+                                    if state in row:
+                                        if len(search_list) > 0 and not any([search_string in row for search_string in search_list]):
+                                            continue
+                                        add_row = True
+
                                 else:
                                     add_row = True
 
@@ -235,8 +238,8 @@ def events_bus_sub(
 
                         if event_type == "BUS_EVENT_TYPE_MARKET_DATA":
                             if marketId is not None and marketId in row:
-                                if len(context) > 0:
-                                    if not any([search_string in row for search_string in context]):
+                                if len(search_list) > 0:
+                                    if not any([search_string in row for search_string in search_list]):
                                         continue
                                     else:
                                         add_row = True
@@ -265,3 +268,26 @@ def events_bus_sub(
         logging.info(f"No event data found for event type")
     stream = events_selected
     return stream
+
+
+def wait_until_epoch_length_updated(getEpochData, epoch_length):
+    timeout = 5 * 60
+    now = time.time()
+    epoch_data = getEpochData()
+    epoch_start = float(epoch_data.epoch.timestamps.start_time) / 1000000000
+    epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+    cur_epoch = epoch_data.epoch.seq
+    last_epoch = 0
+
+    while (epoch_expiry - epoch_start) != epoch_length and time.time() - now < timeout:
+        if cur_epoch > last_epoch:
+            logging.info(f"Waiting for updated epoch length {epoch_length}. Epoch: {cur_epoch} Length: {epoch_expiry - epoch_start}")
+            logging.info(f"Time until current epoch expiry: {epoch_expiry-now}")
+        time.sleep(1)
+        last_epoch = cur_epoch
+        epoch_data = getEpochData()
+        cur_epoch = epoch_data.epoch.seq
+        epoch_start = float(epoch_data.epoch.timestamps.start_time) / 1000000000
+        epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+    assert time.time() - now < timeout, f"Timed out waiting for epoch length to update. Expected: {epoch_length} Current length: {epoch_expiry - epoch_start}"
+    logging.info(f"Epoch length updated. Epoch: {cur_epoch} Length: {epoch_expiry - epoch_start}")

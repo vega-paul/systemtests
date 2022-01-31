@@ -2014,7 +2014,7 @@ context
 
     now = time.time()
     ebus_evnts = utils.events_bus_sub(
-        busEventTypeDict.get("Deposit")["Name"], context=context, tmout=now + 10, pubkey=pubKey
+        busEventTypeDict.get("Deposit")["Name"], tmout=now + 10, pubkey=pubKey
     )
 
     values = {
@@ -2093,7 +2093,7 @@ context
         )
         now = time.time()
         ebus_evnts = utils.events_bus_sub(
-            busEventTypeDict.get("Deposit")["Name"], context=context, tmout=now + 10, pubkey=pubKey
+            busEventTypeDict.get("Deposit")["Name"], tmout=now + 10, pubkey=pubKey
         )
         values = {
             'status': 'STATUS_FINALIZED',

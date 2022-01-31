@@ -107,7 +107,7 @@ def NewMarket(
             continue
 
         ebus = utils.events_bus_sub(busEventTypeDict.get("Proposal")["Name"],
-                                       context=context,
+                                       search_list=[],
                                        ref=ref,
                                        tmout=vote_closure_time,
                                        state='STATE_OPEN')
@@ -136,7 +136,7 @@ def NewMarket(
             continue
 
         ebus = utils.events_bus_sub(busEventTypeDict.get("Proposal")["Name"],
-                                       context=context,
+                                       search_list=[],
                                        ref=ref,
                                        tmout=enactment_time + 10,
                                        state=utils.proposalStateDict[state].get("Name"),
@@ -199,7 +199,7 @@ def NewAsset(context,
             return
 
         ebus = utils.events_bus_sub(busEventTypeDict.get("Proposal")["Name"],
-                                       context=context,
+                                       search_list=[],
                                        tmout=vote_closure_time,
                                        ref=ref,
                                        state='STATE_OPEN')
@@ -229,7 +229,7 @@ def NewAsset(context,
         end_state = utils.proposalStateDict[state].get("Name")
         logging.info(f"Search for event containing final proposal state {end_state}")
         ebus = utils.events_bus_sub(busEventTypeDict.get("Proposal")["Name"],
-                                       context=context,
+                                       search_list=[],
                                        tmout=enactment_time + 10,
                                        ref=ref,
                                        state=end_state)
@@ -285,7 +285,7 @@ def UpdateNetworkParam(
             continue
 
         ebus = utils.events_bus_sub(busEventTypeDict.get("Proposal")["Name"],
-                                       context=context,
+                                       search_list=[],
                                        tmout=vote_closure_time,
                                        ref=ref,
                                        state='STATE_OPEN')
@@ -314,7 +314,7 @@ def UpdateNetworkParam(
         if found_vote:
             # wait extended as delay between passed and enacted
             ebus = utils.events_bus_sub(busEventTypeDict.get("Proposal")["Name"],
-                                           context=context,
+                                           search_list=[],
                                            tmout=enactment_time + 10,
                                            ref=ref,
                                            state=utils.proposalStateDict[state].get("Name"))
@@ -776,7 +776,7 @@ def SubmitVoteForProposal(context, trader, propID, voteYN, locate=True, vote_clo
 
     allow_time_for_block_to_return = 2
     vstrm = utils.events_bus_sub(busEventTypeDict.get("Vote")["Name"],
-                                    context=context,
+                                    search_list=[],
                                     tmout=vote_closure_time + allow_time_for_block_to_return,
                                     prop=propID)
     assert len(vstrm) > 0, f"Unable to locate vote {propID} {voteYN}"
@@ -902,7 +902,7 @@ def GetVoteCountForParty(propId, party, vote):
 def GetNewMarketIdFromPropStream(context, ref=None, state=None, tmout=None, prop=None):
     search_state = utils.proposalStateDict.get(state)["Name"]
     ebus = utils.events_bus_sub(busEventTypeDict.get("Proposal")["Name"],
-                                   context=context,
+                                   search_list=[],
                                    ref=ref,
                                    state=utils.proposalStateDict[state].get("Name"),
                                    tmout=tmout + 10)
@@ -1298,7 +1298,7 @@ def NewFreeFormProposal(
             continue
 
         ebus = utils.events_bus_sub(busEventTypeDict.get("Proposal")["Name"],
-                                       context=context,
+                                       search_list=[],
                                        tmout=vote_closure_time,
                                        ref=ref,
                                        state='STATE_OPEN')
@@ -1327,7 +1327,7 @@ def NewFreeFormProposal(
         if found_vote:
             # wait extended as delay between passed and enacted
             ebus = utils.events_bus_sub(busEventTypeDict.get("Proposal")["Name"],
-                                           context=context,
+                                           search_list=[],
                                            tmout=enactment_time + 10,
                                            ref=ref,
                                            state=utils.proposalStateDict[state].get("Name"))

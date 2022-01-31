@@ -79,8 +79,7 @@ def save_restart_data(context, output_folder, network_params_proposals, deposit_
         json.dumps(networkparams_json)
     )
     with open(output_folder / 'network_params_proposals.txt', 'w') as f:
-        for item in network_params_proposals:
-            f.write("%s\n" % item)
+        f.write(' '.join(str(tp) for tp in network_params_proposals) + '\n')
     delegations_json = apiMod.get_api_delegations()
     (output_folder / 'delegations.json').write_text(
         json.dumps(delegations_json)
@@ -91,7 +90,7 @@ def save_restart_data(context, output_folder, network_params_proposals, deposit_
         with open(output_folder / f"accounts.json") as feedsjson:
             data = json.load(feedsjson)
 
-        trader = proposers[dep['proposer']]
+        trader = proposers[dep[0]]
         pubKey = context["walletsPubKeys"][trader]
         accounts_json = apiMod.get_api_accounts(partyId=pubKey)
 
@@ -103,7 +102,7 @@ def save_restart_data(context, output_folder, network_params_proposals, deposit_
     for delegate in delegation_profile:
         with open(output_folder / f"partiesStakeLinkings.json") as feedsjson:
             data = json.load(feedsjson)
-        trader = proposers[delegate['trader']]
+        trader = proposers[delegate[1]]
         pubKey = context["walletsPubKeys"][trader]
         response = apiMod.get_parties_stake_linkings(partyId=pubKey)
         data.append(response)
@@ -112,125 +111,6 @@ def save_restart_data(context, output_folder, network_params_proposals, deposit_
     reward_bal = apiMod.get_api_asset_reward_pool()
     logging.info(f"Final reward balance before shutdown {reward_bal}")
     logging.info("Output json data - end %s secs" % (get_time() - json_start))
-
-
-def make_erc20_withdrawals(context, ERC20_asset_id, proposers, token_instance, proposers_eth, withdrawal_profiles):
-    global response_ERC20_vega
-    logging.info("ERC20 Token withdrawals for users - start")
-    start = get_time()
-    for wth in withdrawal_profiles:
-        withdrawal_amt = stakingMod.random_token_amount(token_instance, wth['tokens'])
-
-        # sign withdraw submission
-        trader = proposers[wth["proposer"]]
-        astsMod.WithdrawAsset(context,
-                              trader=trader,
-                              assetId=ERC20_asset_id,
-                              amount=withdrawal_amt,
-                              erc20_address=proposers_eth[wth["proposer"]])
-
-        # obtain withdrawal Id from event
-        ext_dict = {'erc20':
-                        {'receiverAddress': proposers_eth[wth["proposer"]]}}
-        pubkey = context["walletsPubKeys"][trader]
-        state = 'STATUS_FINALIZED'
-
-        now = time.time()
-        events = utils.events_bus_sub(
-            busEventTypeDict.get("Withdrawal")["Name"],
-            context=[ext_dict],
-            tmout=now + 60,
-            pubkey=pubkey,
-            state=state,
-            rows_reqd=1
-        )
-
-        assert len(events) > 0, f"unable to locate {state} event in withdrawal event stream for pubkey {pubkey}"
-
-        logging.info("Found withdrawal event %s" % events)
-
-        request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=json.loads(events[0])['withdrawal']['id'])
-        logging.info("ERC20WithdrawalApprovalRequest %s" % request)
-
-        c = 0
-        while True:
-            try:
-                response_ERC20_vega = grpc_stub_trd_data().ERC20WithdrawalApproval(request)
-                break
-            except Exception as err:
-                logging.info("Error retrieving response from grpc %s" % err)
-                c += 1
-                if c > 20:
-                    logging.info("Giving up")
-                    sys.exit(1)
-                sleep(1)
-                continue
-
-        logging.info("ERC20WithdrawalApproval response %s" % response_ERC20_vega)
-
-        withdrawal_logs = stakingMod.ERC20Withdrawal(
-            bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
-            token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
-            wallet_public_key=context["walletsPubKeys"][trader],
-            response_ERC20_vega=response_ERC20_vega,
-            test_eth_account=proposers_eth[wth["proposer"]]
-        )
-
-        bal = accountsMod.GetPartyAccountBal(context, trader, "General", ERC20_asset_id)
-        logging.info(f"Vega Account Balance after withdrawal {bal}")
-
-    logging.info("ERC20 Token withdrawals for users - end %s secs" % (get_time() - start))
-    logging.info("\n" * 3)
-    # #
-
-
-def make_erc20_deposits(context, token_instance, deposit_profiles, proposers, proposers_eth):
-    logging.info("ERC20 Token deposits for users - start")
-    start = get_time()
-    ERC20_asset, ERC20_asset_id = stakingMod.return_erc20_asset_id()
-
-    for dep in deposit_profiles:
-        trader = proposers[dep["proposer"]]
-        pubkey = context["walletsPubKeys"][trader]
-        deposit_amt = stakingMod.random_token_amount(token_instance, fixed=dep["tokens"])
-        logging.info(f"Depositing {deposit_amt} for pk {pubkey}")
-        deposit_logs = stakingMod.ERC20Deposit(
-            bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
-            token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
-            wallet_public_key=pubkey,
-            test_eth_account=proposers_eth[dep["proposer"]],
-            main_eth_account=stakingMod.get_eth_accounts()[0],
-            no_of_tokens_to_mint_override=deposit_amt
-        )
-
-        logging.info("Locating EEF deposit event in core events...")
-        now = time.time()
-        ebus_evnts = utils.events_bus_sub(
-            busEventTypeDict.get("Deposit")["Name"],
-            state='STATUS_FINALIZED',
-            context=[],
-            tmout=now + 60,
-            rows_reqd=1,
-            pubkey=pubkey
-        )
-
-        assert len(ebus_evnts) > 0, "unable to find deposit STATUS_FINALIZED event"
-
-        wait_for_bal = True
-        now = time.time()
-        bal = 0
-        while wait_for_bal and (time.time() < now + 60):
-            bal = accountsMod.GetPartyAccountBal(context, trader, "General", ERC20_asset_id)
-            if int(bal) > 0:
-                wait_for_bal = False
-            else:
-                time.sleep(1)
-                logging.info(f"vega wallet balance not yet updated for party {pubkey}")
-        assert int(bal) > 0, f"Unable to confirm deposit balance for party {pubkey}"
-        logging.info(f"Vega wallet deposit confirmed for party {pubkey} for {deposit_amt}")
-    logging.info("ERC20 Token deposits for users - end %s secs" % (get_time() - start))
-    logging.info("\n" * 3)
-    return ERC20_asset_id
 
 
 def update_network_parameters(context, network_params_proposals):
