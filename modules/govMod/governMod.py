@@ -1280,7 +1280,7 @@ def NewFreeFormProposal(
         enactment_time = now + enactTimeOffset
         ref = utils.stringRand(15)
 
-        logging.info(f"PROPOSING NETWORK PARAM CHANGE Party {party} {ref} at state {utils.propstate(state)} - retry {prop_retry}")
+        logging.info(f"PROPOSING NEW FREEFORM GOVERNANCE Proposal Party {party} {ref} at state {utils.propstate(state)} - retry {prop_retry}")
 
         submission_success = NewFreeFormProposal_Chain_Submission(
             context=context,
@@ -1346,13 +1346,14 @@ def NewFreeFormProposal_Chain_Submission(
     ):
     if validTimeOffSec >= closeTimeOffSec:
         sys.exit("validTimeOffSec >= closeTimeOffSec")
+
     submission = cmd.ProposalSubmission(
         terms=gov.ProposalTerms(
             closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
             validation_timestamp=calendar.timegm(time.gmtime())
                                  + validTimeOffSec,
             new_freeform=gov.NewFreeform(
-                url=url, description=description, hash=hash
+                changes=gov.NewFreeformDetails(url=url, description=description, hash=hash)
             ),
         )
     )

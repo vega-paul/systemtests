@@ -28,6 +28,7 @@ def setup(context):
 
 
 @pytest.mark.freeformproposals
+@pytest.mark.smoke
 @pytest.mark.full
 def test_NewFreeFormProposal_Enacted(context):
     """
