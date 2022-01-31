@@ -13,9 +13,8 @@ from settings import busEventTypeDict
 
 @pytest.mark.votingpower
 def test_validator_voting_power(context):
-    context['web3_instances'] = stakingMod.contract_info()
 
-    staked_tokens = stakingMod.random_token_amount(context['web3_instances']["token"][0], fixed=10)
+    staked_tokens = stakingMod.random_token_amount(stakingMod.contract_info()["token"][0], fixed=10)
     stake_holders = []
     stake_holderskeys = {}
     start = time.time()

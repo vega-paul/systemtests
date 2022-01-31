@@ -789,7 +789,6 @@ def withdrawERC20tokens(context, amt, user, to_eth_idx):
     return ebus_evnts
 
 
-
 def setup_stakeholders(context, staking_profile):
     logging.info("Setup stakeholders - start")
     start = get_time()

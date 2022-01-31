@@ -18,7 +18,6 @@ from modules.walletMod import walletsMod
 from modules.utils import utils
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 
-
 input_folder = Path(
     os.getenv('SYSTEM_TESTS_LNL_STATE', pathlib.Path(f'{ROOT_DIR}/tests/LNL/system_state'))
 )
@@ -57,7 +56,8 @@ def setup_assets():
     #
 
 
-def save_restart_data(context, output_folder, network_params_proposals, deposit_profiles, delegation_profile, proposers):
+def save_restart_data(context, output_folder, network_params_proposals, deposit_profiles, delegation_profile,
+                      proposers):
     #
     # # run APIS to extract data for checking
     logging.info("Output json data - start")
@@ -134,33 +134,22 @@ def make_erc20_withdrawals(context, ERC20_asset_id, proposers, token_instance, p
                         {'receiverAddress': proposers_eth[wth["proposer"]]}}
         pubkey = context["walletsPubKeys"][trader]
         state = 'STATUS_FINALIZED'
-        final_event = {
-            'status': state,  # STATUS_OPEN
-            'partyId': pubkey,
-            'asset': ERC20_asset_id,
-            'amount': str(withdrawal_amt),
-            'ext': ext_dict
-        }
+
         now = time.time()
         events = utils.events_bus_sub(
             busEventTypeDict.get("Withdrawal")["Name"],
-            context=context,
+            context=[ext_dict],
             tmout=now + 60,
             pubkey=pubkey,
-            state=state
+            state=state,
+            rows_reqd=1
         )
 
-        Evts = marketsTrading.EBusGetMatchingEvents(events,
-                                                    object='withdrawal',
-                                                    values=final_event, debug=False)
+        assert len(events) > 0, f"unable to locate {state} event in withdrawal event stream for pubkey {pubkey}"
 
-        assert len(Evts) == 1, "unable to match withdrawal STATUS_FINALIZED event"
+        logging.info("Found withdrawal event %s" % events)
 
-        logging.info("Found withdrawal event %s" % Evts)
-
-        # sleep(10)
-
-        request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=json.loads(Evts[0])['withdrawal']['id'])
+        request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=json.loads(events[0])['withdrawal']['id'])
         logging.info("ERC20WithdrawalApprovalRequest %s" % request)
 
         c = 0
@@ -214,28 +203,18 @@ def make_erc20_deposits(context, token_instance, deposit_profiles, proposers, pr
             no_of_tokens_to_mint_override=deposit_amt
         )
 
-        state = 'STATUS_FINALIZED'
-        final_event = {
-            'status': state,
-            'partyId': bytearray(deposit_logs['vega_public_key']).hex(),
-            'asset': bytearray(deposit_logs["asset_id"]).hex(),
-            'amount': str(deposit_logs["amount"]),
-            'txHash': '0x' + deposit_logs['txn_hash']
-        }
+        logging.info("Locating EEF deposit event in core events...")
         now = time.time()
-        events = utils.events_bus_sub(
+        ebus_evnts = utils.events_bus_sub(
             busEventTypeDict.get("Deposit")["Name"],
-            context=context,
+            state='STATUS_FINALIZED',
+            context=[],
             tmout=now + 60,
-            pubkey=pubkey,
-            state=state
+            rows_reqd=1,
+            pubkey=pubkey
         )
 
-        Evts = marketsTrading.EBusGetMatchingEvents(events,
-                                                    object='deposit',
-                                                    values=final_event, debug=False)
-
-        assert len(Evts) == 1, "unable to match deposit STATUS_FINALIZED event"
+        assert len(ebus_evnts) > 0, "unable to find deposit STATUS_FINALIZED event"
 
         wait_for_bal = True
         now = time.time()
@@ -246,9 +225,9 @@ def make_erc20_deposits(context, token_instance, deposit_profiles, proposers, pr
                 wait_for_bal = False
             else:
                 time.sleep(1)
-                logging.info(f"Data Node Balance not yet updated for party {pubkey}")
+                logging.info(f"vega wallet balance not yet updated for party {pubkey}")
         assert int(bal) > 0, f"Unable to confirm deposit balance for party {pubkey}"
-        logging.info(f"Deposit confirmed for party {pubkey} for {deposit_amt}")
+        logging.info(f"Vega wallet deposit confirmed for party {pubkey} for {deposit_amt}")
     logging.info("ERC20 Token deposits for users - end %s secs" % (get_time() - start))
     logging.info("\n" * 3)
     return ERC20_asset_id
@@ -313,9 +292,8 @@ def setup_reward_pool(context):
         'token': stakingMod.web3_instance('VEGA', 'Base_Faucet_Token_ABI'),
         'bridge': stakingMod.web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
     }
-    context['web3_instances'] = web3_instances
     main_eth_account = stakingMod.get_eth_accounts()[0]
-    token_instance = context['web3_instances']['token'][0]
+    token_instance = stakingMod.contract_info()['token'][0]
     tokens = 100
     vega_pool = '0' * 64
     deposit_logs = stakingMod.ERC20Deposit(
@@ -338,8 +316,9 @@ def get_LNL_load_checkpoint_timeout():
     # to os.getenv(). Test for empty string, return default if not. (Explicitly setting to '0' is still respected)
     timeout = os.getenv("SYSTEM_TESTS_LNL_LOAD_TIMEOUT", '')
     if not timeout:
-        timeout = 15*60
+        timeout = 15 * 60
     return int(timeout)
+
 
 def check_stake_linkings():
     check_stake_linkings_success = True
@@ -428,8 +407,9 @@ def check_parties():
             check_parties_success = False
     return check_parties_success
 
-  
-def check_the_rewards(global_reward_balance, checkpoint_delegations, reward_epoch_start, skip_global=False, expect_rewards=True):
+
+def check_the_rewards(global_reward_balance, checkpoint_delegations, reward_epoch_start, skip_global=False,
+                      expect_rewards=True):
     check_the_rewards_success = True
     if not skip_global:
         reward_balance = apiMod.get_api_asset_reward_pool()
@@ -442,9 +422,10 @@ def check_the_rewards(global_reward_balance, checkpoint_delegations, reward_epoc
     # Now check that any additional epochs are also present, if we missed those.
     # No need to check rewards, since the balance will have been 0.
     current_epoch = apiMod.getEpochData().epoch.seq
-    for i in range(reward_epoch_start, current_epoch+1):
+    for i in range(reward_epoch_start, current_epoch + 1):
         logging.info(f"Checking deles for {i} until {current_epoch}")
-        assert check_delegations(_convert_chk_deles_to_unique_current_set(checkpoint_delegations, i), do_reward_check=False)
+        assert check_delegations(_convert_chk_deles_to_unique_current_set(checkpoint_delegations, i),
+                                 do_reward_check=False)
 
     if expect_rewards:
         # Collect node ids so that we know which nodes have pending rewards.
@@ -459,6 +440,7 @@ def check_the_rewards(global_reward_balance, checkpoint_delegations, reward_epoc
                 check_the_rewards_success = False
                 logging.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Cant find rewards for node pk {node_pubkey}")
     return check_the_rewards_success
+
 
 def check_delegations(expected_delegations, epoch=None, do_reward_check=False, expect_rewards=True):
     # Will return success if we find no failures
@@ -493,6 +475,7 @@ def check_delegations(expected_delegations, epoch=None, do_reward_check=False, e
             check_the_delegations_success = False
             break
     return check_the_delegations_success
+
 
 def check_nps():
     check_nps_success = True
@@ -608,6 +591,7 @@ def check_rewards(reward_epoch_start, party):
 
     logging.info(f"Delegator {party} has {number_of_rewards} rewards after restore epoch {reward_epoch_start}")
     return number_of_rewards
+
 
 def _convert_chk_deles_to_unique_current_set(delegations, chosen_epoch):
     # Get a unique set. Say they apply to the chosen epoch.

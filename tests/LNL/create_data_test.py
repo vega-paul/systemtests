@@ -10,6 +10,10 @@ from pathlib import Path
 from settings import *
 import logging
 
+from managers import layer
+
+prep_data = layer.Prep_data()
+
 
 @pytest.mark.lnl_create
 def test_lnl_create(
@@ -46,18 +50,14 @@ def test_lnl_create(
 
     lnlMod.setup_users_and_wallets(context, users_to_create=10)
 
-    # set up staking balances
-    min_stake_for_proposals = lnlMod.get_minimum_stake_for_proposals()
-    staking_profile = [{"stake": min_stake_for_proposals, "eth_account": 1},
-                       {"stake": min_stake_for_proposals * 2, "eth_account": 2},
-                       {"stake": min_stake_for_proposals * 3, "eth_account": 3},
-                       {"stake": min_stake_for_proposals * 4, "eth_account": 4}]
-    responses = stakingMod.setup_stakeholders(context, staking_profile)
+    stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+    responses = prep_data.stakeholders(context, stakeholder_type, force_new=True)
     utils.pause_until_new_epoch()  # ensures future proposals find stakeholders balances
 
     #
     # adjust network params to enacted and passed
     #
+
     proposers = [r[0] for r in responses]
     proposers_eth = [r[2] for r in responses]
     network_params_proposals = [
@@ -65,14 +65,14 @@ def test_lnl_create(
          "enactTimeOffset": 16, "voteVal": "Y", "state": "Enacted"},
         {"proposer": proposers[1], "keyChange": "validators.epoch.length",
          "valChange": "1m", "enactTimeOffset": 16, "voteVal": "Y", "state": "Enacted"},
-        {"proposer": proposers[2], "keyChange": "governance.proposal.asset.minVoterBalance",
+        {"proposer": proposers[0], "keyChange": "governance.proposal.asset.minVoterBalance",
          "valChange": "2", "enactTimeOffset": 16, "voteVal": "Y", "state": "Enacted"},
-        {"proposer": proposers[0],
+        {"proposer": proposers[1],
          "keyChange": "reward.staking.delegation.maxPayoutPerParticipant",
          "valChange": "1", "enactTimeOffset": 36000, "voteVal": "Y", "state": "Passed"},
-        {"proposer": proposers[1], "keyChange": "governance.proposal.updateMarket.maxEnact",
+        {"proposer": proposers[0], "keyChange": "governance.proposal.updateMarket.maxEnact",
          "valChange": "1760h0m0s", "enactTimeOffset": 36000, "voteVal": "Y", "state": "Passed"},
-        {"proposer": proposers[2], "keyChange": "market.auction.maximumDuration",
+        {"proposer": proposers[1], "keyChange": "market.auction.maximumDuration",
          "valChange": "168h0m1s", "enactTimeOffset": 36000, "voteVal": "Y", "state": "Passed"}
     ]
     lnlMod.update_network_parameters(context, network_params_proposals)
@@ -87,14 +87,15 @@ def test_lnl_create(
 
     # # erc20 balances
     # # token deposits erc20 bridge
-    deposit_profiles = [{"proposer": 2, "tokens": 4},
-                        {"proposer": 3, "tokens": 20}]
+    deposit_profiles = [{"proposer": 0, "tokens": 4},
+                        {"proposer": 1, "tokens": 20}]
     token_instance = stakingMod.contract_info()["token"][0]
+
     ERC20_asset_id = lnlMod.make_erc20_deposits(context, token_instance, deposit_profiles, proposers, proposers_eth)
 
     # partial withdrawals to leave tokens on erc20 bridge
-    withdrawal_profiles = [{"proposer": 2, "tokens": 2},
-                           {"proposer": 3, "tokens": 10}]
+    withdrawal_profiles = [{"proposer": 0, "tokens": 2},
+                           {"proposer": 1, "tokens": 10}]
     lnlMod.make_erc20_withdrawals(context, ERC20_asset_id, proposers, token_instance, proposers_eth, withdrawal_profiles)
 
     logging.info("LNL Generate data step - end %s secs" % (get_time() - test_start))
@@ -104,4 +105,6 @@ def test_lnl_create(
     utils.pause_until_new_epoch()
     logging.info("\n" * 3)
 
-    lnlMod.save_restart_data(context, output_folder, network_params_proposals, deposit_profiles, delegation_profile, proposers)
+    lnlMod.save_restart_data(context, output_folder, network_params_proposals, deposit_profiles, delegation_profile,
+                             proposers)
+

@@ -23,9 +23,8 @@ prep_data = layer.Prep_data()
 
 @pytest.fixture(autouse=True, scope='module')
 def setup(context):
-    prep_data.traders(context, count=5, deposit=True, trader_type='trader')
-    # prep_data.market(context, reset=True)
     return
+
 
 
 @pytest.mark.freeformproposals

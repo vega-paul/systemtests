@@ -24,12 +24,12 @@ def propstate(in_state):
 
 def pause_until_new_epoch(max_wait=300, no_epochs=1):
     cur_epoch = int(grpc_stub_trd_data().GetEpoch(Empty()).epoch.seq)
-    logger.info(f"Current epoch {cur_epoch} pausing for next epoch....")
+    logging.info(f"Current epoch {cur_epoch} pausing for next epoch....")
     now = time.time()
     while time.time() <= (now + max_wait):
         new_epoch = int(apiMod.grpc_stub_trd_data().GetEpoch(Empty()).epoch.seq)
         if (new_epoch - cur_epoch) == no_epochs:
-            logger.info("Reached new epoch %s" % new_epoch)
+            logging.info("Reached new epoch %s" % new_epoch)
             break
         else:
             time.sleep(1)
@@ -62,6 +62,7 @@ def setup_quick_user(context):
 def starmap_with_kwargs(pool, fn, args_iter, kwargs_iter):
     args_for_starmap = zip(repeat(fn), args_iter, kwargs_iter)
     return pool.starmap(apply_args_and_kwargs, args_for_starmap)
+
 
 def apply_args_and_kwargs(fn, args, kwargs):
     return fn(*args, **kwargs)
@@ -127,7 +128,7 @@ def events_bus_sub(
         evts,
         marketId=None,
         trader=None,
-        tmout=None,
+        tmout=time.time() + 10,
         pubkey=None,
         ref=None,
         prop=None,
@@ -137,8 +138,6 @@ def events_bus_sub(
         extra=None,
         rows_reqd=None
 ):
-    if tmout is None:
-        tmout = time.time() + 10
 
     # collect events from txt and filter if provided
     events_selected = []
@@ -155,7 +154,15 @@ def events_bus_sub(
         logging.info(
             f"Event scanning {event_type} tmout {tmout} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder}")
         if type(event_type) is str:
-            logfile = open(eventscanner_path + event_type + '.txt', "r")
+            try:
+                logfilepath = eventscanner_path + event_type + '.txt'
+                logfile = open(logfilepath, "r")
+            except FileNotFoundError:
+                logging.info(
+                    f"Didn't find log file for {event_type}. Scanner may not have created file yet. Waiting patiently until {tmout}...")
+                while not pathlib.Path(logfilepath).exists() and time.time() < tmout:
+                    time.sleep(1)
+                logfile = open(logfilepath, "r")
             rows_collected = 0
             while time.time() <= tmout:
                 for row in logfile:
@@ -205,10 +212,11 @@ def events_bus_sub(
 
                         if any(substring in event_type for substring in ["DEPOSIT", "WITHDRAWAL"]):
                             if pubkey is not None and pubkey in row:
-                                if state is not None:
-                                    if state in row:
-                                        add_row = True
-                                        lets_return = True
+                                if state is not None and state in row:
+                                    if len(context) > 0 and not any([search_string in row for search_string in context]):
+                                        continue
+                                    add_row = True
+                                    lets_return = True
                                 else:
                                     add_row = True
 

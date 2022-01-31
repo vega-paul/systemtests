@@ -27,7 +27,6 @@ from modules.apiMod import apiMod
 
 import logging
 
-_executor = ThreadPoolExecutor(20)
 
 
 
@@ -155,8 +154,8 @@ def NewMarket(
 def NewAsset(context,
              proposer,
              voter,
-             closeTimeOffset=6,
-             enactTimeOffset=8,
+             closeTimeOffset=8,
+             enactTimeOffset=10,
              voteVal="Y",
              state="Enacted",
              maxDep=100000000,
@@ -472,7 +471,8 @@ def NewMarket_Proposal_Chain_Submission(
         'proposalSubmission': MessageToDict(submission, including_default_value_fields=True),
     }
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info("Market proposal signed and submitted %s" % wallet_response)
+    logging.info(f"New market proposal {ref} submitted {req} with {wallet_response}")
+
     if "txHash" not in wallet_response:
         return False
     else:
@@ -862,7 +862,6 @@ def CheckVoteForProposalId(context, trader, propId, vote):
     return voteCheck
 
 
-
 def GetVoteCountForProposalId(context, propId, vote, partyId=None):
     req = trd.GetProposalByIDRequest(proposal_id=propId)
     resp = grpc_stub_trd_data().GetProposalByID(req)
@@ -886,23 +885,18 @@ def GetVoteCountForProposalId(context, propId, vote, partyId=None):
     return voteCount
 
 
-
-@pytest.fixture(scope="module")
-def GetVoteCountForParty(grpc_stub_trd_data):
-    def _GetVoteCountForParty(propId, party, vote):
-        req = trd.GetProposalByIDRequest(proposal_id=propId)
-        resp = grpc_stub_trd_data().GetProposalByID(req)
-        jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
-        # logging.info("json is: ", jsons)
-        voteCount = 0
-        vl = jsons["data"][vote]
-        # logging.info(vl)
-        if vl:
-            for j in range(0, len(jsons["data"][vote])):
-                voteCount += 1
+def GetVoteCountForParty(propId, party, vote):
+    req = trd.GetProposalByIDRequest(proposal_id=propId)
+    resp = grpc_stub_trd_data().GetProposalByID(req)
+    jsons = json.loads(MessageToJson(resp, including_default_value_fields=True))
+    # logging.info("json is: ", jsons)
+    voteCount = 0
+    vl = jsons["data"][vote]
+    # logging.info(vl)
+    if vl:
+        for j in range(0, len(jsons["data"][vote])):
+            voteCount += 1
         return voteCount
-
-    return _GetVoteCountForParty
 
 
 def GetNewMarketIdFromPropStream(context, ref=None, state=None, tmout=None, prop=None):
@@ -1396,19 +1390,4 @@ def GetProposalByID(propID=None):
     except grpc.RpcError as e:
         logging.info(str(e))
         assert False, str(e)
-    # if ref:
-    #     assert jsons["data"]["proposal"]["reference"] == ref
-    # if state:
-    #     assert (
-    #             jsons["data"]["proposal"]["state"]
-    #             == utils.proposalStateDict.get(state)["Name"]
-    #     )
-    # if partyId and partyId in context["walletsPubKeys"]:
-    #     assert (
-    #             jsons["data"]["proposal"]["party_id"]
-    #             == context["walletsPubKeys"][partyId]
-    #     )
-    #
-    # assert jsons["data"]["proposal"]["id"] != ""
     return jsons
-

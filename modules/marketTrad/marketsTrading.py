@@ -46,8 +46,6 @@ def CheckSubMarginLevels(marglevs=None,
         return False
 
 
-
-
 def GetLiqProfile(provider):
     liqProvDict = dict()
     liqProvDict["provider"] = provider
@@ -60,6 +58,7 @@ def GetLiqProfile(provider):
         [13, "bestOfferPrice", 1],
     ]
     return liqProvDict
+
 
 # @pytest.fixture(scope='module')
 # def CheckMarginLevels(grpc_stub_trd_data):
@@ -84,42 +83,10 @@ def GetLiqProfile(provider):
 #     return _CheckMarginLevels
 
 
-def AssertMarkPrice(marketId, new_price):
-    request = trd.MarketsDataResponse()
-    response = grpc_stub_trd_data().MarketsData(request)
-    if response:
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True)
-        )
-        # print(jsons)
-        checked = False
-        for i in range(0, len(jsons["marketsData"])):
-            if jsons["marketsData"][i]["market"] == marketId:
-                assert jsons["marketsData"][i]["markPrice"] == str(new_price)
-                checked = True
-        assert checked, "Mark Price set to: {}, Expected: {}".format(
-            jsons["marketsData"][i]["markPrice"], new_price
-        )
-    else:
-        assert False, "No Mark Price for Market: {}".format(marketId)
-
-
-def GetMarkPrice(marketId):
-    start = time.time()
-    while time.time() - start < max_wait:
-        request = trd.MarketsDataResponse()
-        response = grpc_stub_trd_data().MarketsData(request)
-        if response:
-            jsons = json.loads(
-                MessageToJson(response, including_default_value_fields=True)
-            )
-            # print(jsons)
-            for i in range(0, len(jsons["marketsData"])):
-                if jsons["marketsData"][i]["market"] == marketId:
-                    return jsons["marketsData"][i]["markPrice"]
-        time.sleep(1)
-
-        return None
+def AssertMarketData(marketId, marketData, val):
+    curr_marketData = GetMarketData(marketId=marketId, marketData=marketData)
+    assert str(val) == str(curr_marketData),\
+        f"Price mismatch expected {marketData} to be={val} actual={curr_marketData}"
 
 
 def WaitMarkPriceUpdate(marketId, markPriceupdt):
@@ -536,56 +503,13 @@ def EndLiqMonAuct(context, marketId=None, traders=None):
 
 
 def GetMarketData(marketId=None, marketData=None):
-
-    try:
-        request = trd.MarketDataByIDRequest(market_id=marketId)
-        response = grpc_stub_trd_data().MarketDataByID(request)
-    except grpc.RpcError as e:
-        if (
-                e.code() == grpc.StatusCode.INTERNAL
-                or e.code() == grpc.StatusCode.INVALID_ARGUMENT
-        ):
-            exceptionHandler.get_status_metadata(e)
-        else:
-            raise e
-    except Exception as e:
-        raise e
-    # print(response)
-    if response:
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True)
-        )
-        if marketData is None:
-            return jsons["marketData"]
-        if marketData == "marketTradMode":
-            return jsons["marketData"]["marketTradingMode"]
-        elif marketData == "bestBidPrice":
-            return int(jsons["marketData"]["bestBidPrice"])
-        elif marketData == "bestOfferPrice":
-            return int(jsons["marketData"]["bestOfferPrice"])
-        elif marketData == "bestStaticBidPrice":
-            return int(jsons["marketData"]["bestStaticBidPrice"])
-        elif marketData == "bestStaticOfferPrice":
-            return int(jsons["marketData"]["bestStaticOfferPrice"])
-        elif marketData == "midPrice":
-            return int(jsons["marketData"]["midPrice"])
-        elif marketData == "staticMidPrice":
-            return int(jsons["marketData"]["staticMidPrice"])
-        elif marketData == "openInterest":
-            return int(jsons["marketData"]["openInterest"])
-        elif marketData == "markPrice":
-            return int(jsons["marketData"]["markPrice"])
-        elif marketData == "liqProviderParties":
-            plist = []
-            for prov in jsons["marketData"]["liquidityProviderFeeShare"]:
-                plist.append(prov["party"])
-            return plist
-        else:
-            return jsons
-            # assert False, 'Market data: {} does not exist in: {}'.format(
-            #     marketData, jsons)
+    request = trd.MarketDataByIDRequest(market_id=marketId)
+    response = grpc_stub_trd_data().MarketDataByID(request)
+    if marketData is not None:
+        marketData = json.loads(MessageToJson(response, including_default_value_fields=True))["marketData"][marketData]
     else:
-        assert False, "No response for MarketDataByID"
+        marketData = json.loads(MessageToJson(response, including_default_value_fields=True))["marketData"]
+    return marketData
 
 
 def GetOrdersByMarket(marketId):
@@ -1257,27 +1181,23 @@ def GetLPResponseData(lp):
     }
 
 
-def market_check(context, marketId, traders=None):
-    state = GetMarketData(marketId=marketId, marketData='marketTradMode')
-    logging.info(f"Market state is {state}")
-    logging.info(GetMarketData(marketId=marketId))
-    if state == 'TRADING_MODE_CONTINUOUS':
-        return True
+def market_check(marketId, reqd_state='TRADING_MODE_CONTINUOUS'):
+    state = None
     count = 0
     start = time.time()
-    while state != 'TRADING_MODE_CONTINUOUS' and count < 120:
-        state = GetMarketData(marketId=marketId, marketData='marketTradMode')
-        logging.info(f"Check auction state {state}")
+    while state != reqd_state and count < 60:
+        state = GetMarketData(marketId=marketId, marketData='marketTradingMode')
+        if state == reqd_state:
+            break
+        logging.info(f"Waiting for auction state {state}")
         logging.info(GetMarketData(marketId=marketId))
         count += 1
         time.sleep(1)
-    if count == 120:
-        assert False, f"Market has not reached TRADING_MODE_CONTINUOUS state in 120s"
+    if count == 60:
+        assert False, f"Market has not reached {reqd_state}"
     else:
         took = time.time() - start
-        logging.info(f"Market {marketId} is {state} took {took}s, sleeping for 10s")
-        logging.info(GetMarketData(marketId=marketId))
-        time.sleep(10)
+        logging.info(f"Market {marketId} is {state} took {took}s, sleeping for 3s")
 
 
 def orderByMarketAndID(market_Id, ord_Id, timeout=30):
@@ -1299,3 +1219,4 @@ def orderByMarketAndID(market_Id, ord_Id, timeout=30):
     assert response is not None, f"Unable to retrieve OrderByMarketAndID response for {market_Id} {ord_Id}"
     order = json.loads(MessageToJson(response, including_default_value_fields=True))
     return order
+

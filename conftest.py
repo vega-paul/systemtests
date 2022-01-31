@@ -92,7 +92,6 @@ def set_up(request):
                              stderr=subprocess.STDOUT,
                              shell=False)
             for s in scanners_list]
-
     pids = [popen.pid for popen in popens]
     logging.info(f"Scanners starting {pids}")
     check_scanners_for_errors(popens)

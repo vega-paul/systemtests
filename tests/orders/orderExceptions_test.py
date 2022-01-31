@@ -14,6 +14,7 @@ from managers.layer import Prep_data
 
 prep_data = Prep_data()
 
+
 traders = []
 for n in range(4):
     traders.append(utils.stringRand(10))
@@ -34,6 +35,7 @@ context
     ([["Buy", "GTC"], ["Sell", "GTC"], ["Buy", "GFN"], ["Sell", "GFN"]]),
     indirect=True,
 )
+
 @pytest.mark.skip(reason="allow bvt to run")
 def test_SubmitInvalidGTCOrder(context, param_req):
     """
@@ -86,6 +88,7 @@ def test_SubmitZeroPriceGTCOrder(context, param_req):
     ([["Buy", "GTC"], ["Sell", "GTC"], ["Buy", "GFN"], ["Sell", "GFN"]]),
     indirect=True,
 )
+
 @pytest.mark.skip(reason="allow bvt to run")
 def test_SubmitZeroSizeGTCOrder(context, param_req):
     """
@@ -107,7 +110,9 @@ def test_SubmitZeroSizeGTCOrder(context, param_req):
 
 
 @pytest.mark.parametrize("param_req", ["Buy", "Sell"], indirect=True)
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_SubmitZeroExpireGTTOrder(context, param_req):
     """
     Order fails to submit when
@@ -129,7 +134,9 @@ def test_SubmitZeroExpireGTTOrder(context, param_req):
     )
 
 
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_SubmitInvalidMarketIdOrder(
 context
 ):
@@ -169,11 +176,13 @@ def test_WashGTTOrder(context
     Second Sell order is Stopped.
     """
     ordersMod.CancelOrdersResetMarket(context ,market=context["MarketID_Enacted"])
+
     logging.info("Step1. Trader A submits Buy Order 5@2")
     ord_ref_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=5,
                                              price=950,
+
                                              side="Buy",
                                              trader=context["traders"][3],
                                              tforce="GTT",
@@ -197,6 +206,7 @@ def test_WashGTTOrder(context
                                              market=context["MarketID_Enacted"],
                                              size=5,
                                              price=950,
+
                                              side="Sell",
                                              trader=context["traders"][3],
                                              tforce="GTT",
@@ -239,7 +249,9 @@ def test_WashGTTOrder(context
     (["Buy", traders[0], "Active"], ["Sell", traders[1], "Filled"]),
     indirect=True,
 )
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_SubmitDistantFutureGTTOrder(
 context, order_param
 ):
@@ -271,7 +283,9 @@ context, order_param
     )
 
 
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_NoFundsSubmitGTTOrder(
 context
 ):
@@ -350,7 +364,9 @@ context
 
 
 @pytest.mark.parametrize("param_req", ["Buy", "Sell"])
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_SubmitNegativePriceLimitOrder(context, param_req):
     """
     Limit Order has failed to submit with
@@ -370,7 +386,9 @@ def test_SubmitNegativePriceLimitOrder(context, param_req):
     (["Buy", traders[0], "Active"], ["Sell", traders[1], "Filled"]),
     indirect=True,
 )
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendZeroPriceGTCOrder(
 context,
     order_param,
@@ -411,7 +429,9 @@ context,
 
 
 @pytest.mark.parametrize("param_req", ["Buy", "Sell"])
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendNegPriceGTCOrder(
 context,
     param_req,
@@ -461,7 +481,9 @@ context,
     )
 
 
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendExpiredGTTOrder(
 context
 ):
@@ -526,7 +548,9 @@ context
     )
 
 
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendSizePartiallyFilledIOCOrder(
 context
 ):
@@ -582,7 +606,9 @@ context
     )
 
 
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_PrepSubMrktOrder_NoMarketId(context):
     """
     Submitting an order with no context["MarketID_Enacted"]
@@ -599,7 +625,9 @@ def test_PrepSubMrktOrder_NoMarketId(context):
 
 
 @pytest.mark.parametrize("param_req", ["IOC", "FOK"], indirect=True)
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_PrepSubMrktOrder_NoSize(context, param_req):
     """
     Submitting a Market order where size is 0
@@ -617,7 +645,9 @@ def test_PrepSubMrktOrder_NoSize(context, param_req):
 
 
 @pytest.mark.parametrize("param_req", ["IOC", "FOK"], indirect=True)
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_PrepSubMrktOrder_NegSize(context, param_req):
     """
     Submitting an order with negative size
@@ -637,7 +667,9 @@ def test_PrepSubMrktOrder_NegSize(context, param_req):
 
 
 @pytest.mark.parametrize("param_req", ["Market", "Limit"], indirect=True)
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_PrepSubOrder_NoTiF(context, param_req):
     """
     Submitting an order where TimeInForce
@@ -658,7 +690,9 @@ def test_PrepSubOrder_NoTiF(context, param_req):
 
 
 @pytest.mark.parametrize("param_req", ["GTC", "GTT", "GFN", "GFA"], indirect=True)
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_PrepSubMrktOrder_InvalidTiF(context, param_req):
     """
     Submitting an order where TimeInForce
@@ -679,7 +713,9 @@ def test_PrepSubMrktOrder_InvalidTiF(context, param_req):
 
 
 @pytest.mark.parametrize("param_req", ["Market", "Limit"], indirect=True)
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_PrepSubOrder_UnspecifiedTiF(context, param_req):
     """
     Submitting an order where TimeInForce
@@ -707,7 +743,9 @@ def test_PrepSubOrder_UnspecifiedTiF(context, param_req):
     ],
     indirect=True,
 )
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_SubmitInvalidOrderType(context, param_req):
     """
     User submits an order where Type is unspecified
@@ -735,7 +773,9 @@ def test_SubmitInvalidOrderType(context, param_req):
     ],
     indirect=True,
 )
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_SubmitInvalidSideType(context, param_req):
     """
     User submits an order where Side is unspecified
@@ -755,7 +795,9 @@ def test_SubmitInvalidSideType(context, param_req):
     )
 
 
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_SubmitNetworkOrderType(context):
     """
     User submits an order where Type is Network
@@ -775,7 +817,9 @@ def test_SubmitNetworkOrderType(context):
     )
 
 
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_SubmitManyInvalidArgs(context):
     """
     User submits an order where few args are invalid.
@@ -795,7 +839,9 @@ def test_SubmitManyInvalidArgs(context):
     )
 
 
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_SubmitOrderNoSide(context):
     """
     User submits an order where Side is not specified.
@@ -814,7 +860,9 @@ def test_SubmitOrderNoSide(context):
     )
 
 
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_InvalidTimestampGTT(
 context
 ):
@@ -879,7 +927,9 @@ context
         )
 
 
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_NoWash_DifferentMarkets(
 context
 ):
@@ -961,7 +1011,9 @@ context
 
 
 @pytest.mark.parametrize("param_req", ["IOC", "FOK"])
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendGTC_IOC_FOK_Order(
 context,
     param_req,
@@ -1012,7 +1064,9 @@ context,
 
 
 @pytest.mark.parametrize("param_req", ["IOC", "FOK"])
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendGTT_IOC_FOK_Order(
 context,
     param_req,
@@ -1055,7 +1109,9 @@ context,
 
 
 
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_OpenAuction_InvalidGTTOrders(
 context
 ):
@@ -1234,7 +1290,9 @@ context
     ),
     indirect=True,
 )
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_SubmitInvalidPreparePeggedOrders(
 context, order_param
 ):
@@ -1276,7 +1334,9 @@ context, order_param
     ),
     indirect=True,
 )
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_SubmitPeggedInsuffAssets(
 context, order_param
 ):
@@ -1327,7 +1387,9 @@ context, order_param
     ),
     indirect=True,
 )
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_SubmitLimitInsuffAssets(
 context,
     order_param,
@@ -1368,7 +1430,9 @@ context,
     ([[25, "Buy", traders[-1], "IOC"], [25, "Buy", traders[-1], "FOK"]]),
     indirect=True,
 )
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_SubmitMarketInsuffAssets(
 context,
     order_param,
@@ -1397,7 +1461,9 @@ context,
     )
 
 
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_PartiallyFilledGFNOrder(
 context
 ):
@@ -1454,7 +1520,9 @@ context
     indirect=True,
 )
 
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_Submit_Pegged_InsuffBal_Active(
     order_param,
 context
@@ -1510,7 +1578,9 @@ context
     indirect=True,
 )
 
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_Amend_Pegged_InvalidTForce_Active(
 context,
     order_param,
@@ -1598,7 +1668,9 @@ context,
     ),
     indirect=True,
 )
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_SubmitPeggedZeroPrices(
 context, order_param
 ):
@@ -1673,7 +1745,9 @@ context, order_param
     indirect=True,
 )
 
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_Amend_To_Pegged(
     order_param,
 context
@@ -1735,7 +1809,9 @@ context
     indirect=True,
 )
 
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_Amend_Pegged_InvalidExpiry_Active(
 context,
     order_param,
@@ -1817,7 +1893,9 @@ context,
     )
 
 
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_GetNonExistOrderVersion(
 context
 ):
@@ -1860,7 +1938,9 @@ context
     indirect=True,
 )
 
+
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_Amend_Pegged_FailPrice_Active(
 context,
     order_param,

@@ -31,6 +31,7 @@ prep_data = Prep_data()
 global mdstream
 
 
+
 @pytest.fixture(autouse=True, scope='module')
 def setup_margins(
 context
@@ -335,7 +336,7 @@ context
 
     maccbal_aft = int(accountsMod.GetPartyAccountBal(context,context, ruser, "Margin", context["AssetID_Enacted"]))
     gaccbal_aft = int(accountsMod.GetPartyAccountBal(context,context, ruser, "General", context["AssetID_Enacted"]))
-    marketsTrading.AssertMarkPrice(context["MrktID_Enacted"], "100000")
+    marketsTrading.AssertMarketData(context["MrktID_Enacted"], 'markPrice', "100000")
 
 
 
@@ -561,7 +562,7 @@ def test_StoppedFOK_NonMatch(context):
                                             trader=context["traders"][0],
                                             tforce="FOK",
                                             )
-    marketsTrading.market_check(context, context["MarketID_Enacted"])
+    marketsTrading.market_check(context["MarketID_Enacted"])
 
     logging.info("Step2. Order doesn't Fills and it's Stopped")
     assert (
@@ -677,7 +678,7 @@ def test_StoppedFOK_MatchPartially(
     User submits FOK Market order which is matched
     partially by another order. Order is Stopped.
     """
-    mprice = marketsTrading.GetMarkPrice(context["MarketID_Enacted"])
+    mprice = marketsTrading.GetMarketData(context["MarketID_Enacted"], 'markPrice')
     logging.info("Step1. Submit Limit Buy GTC order")
     ordersMod.Limit_Order_Submit(
         context,
@@ -711,7 +712,7 @@ def test_StoppedFOK_MatchPartially(
             is not None
     )
     logging.info("Step4. Check markPrice is unchanged")
-    marketsTrading.AssertMarkPrice(context["MarketID_Enacted"], mprice)
+    marketsTrading.AssertMarketData(context["MarketID_Enacted"], 'markPrice', mprice)
 
 
 def test_StoppedIOC_NonMatch(context):
@@ -742,7 +743,7 @@ def test_StoppedIOC_NonMatch(context):
     )
     mpriceAft = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData="markPrice"))
     assert mpriceBef == mpriceAft, "markPrice"
-    marketsTrading.AssertMarkPrice(context["MarketID_Enacted"], '10000')
+    marketsTrading.AssertMarketData(context["MarketID_Enacted"], 'markPrice', '10000')
 
 
 
@@ -1182,7 +1183,7 @@ def test_MarginCheckFailOnActivePeggedOrder(
     Trader submits both bestBid/Offer and midPrice Pegged orders.
     Orders are Rejected as the margin check fails.
     """
-    ordersMod.EndAuction(context,context["MarketID_Enacted"], traders)
+    ordersMod.EndAuction(context, context["MarketID_Enacted"])
     ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[5]))
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":

@@ -20,18 +20,7 @@ from modules import grpc_stub_trd_data
 import managers.layer
 import logging
 
-
 prep_data = managers.layer.Prep_data()
-
-traders = []
-# @pytest.mark.skip(reason="allow bvt to run")
-# def pytest_configure():
-#     context["MarketID_Enacted"] = (None,)
-#     pytest.ProposalID_Enacted = (None,)
-#     context["AssetID_Enacted"] = (None,)
-#     pytest.Mfee = (None,)
-#     pytest.Lfee = (None,)
-#     pytest.Ifee = None
 
 
 @pytest.fixture(autouse=True)
@@ -39,6 +28,68 @@ def setup(context):
     prep_data.traders(context, count=5, deposit=True, trader_type='traders')
     return
 
+
+
+@pytest.fixture(autouse=True)
+def setup(context):
+    return
+# traders = prep_data.traders(context, 6)
+# prep_data.assets(context)
+
+# # astsMod.DepositAsset(context,tDict=tradersDict, assetId="VOTE", amount=1000)
+# # ENACTED Asset
+# context["AssetID_Enacted"] = NewAsset(traders[0], context["traders"][1])
+# for trader in traders:
+#     if trader not in tradersDict:
+#         pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
+#         tradersDict[trader] = pubKey
+#
+# for sh in context["valid_proposer"]:
+#     context["walletsPubKeys"][sh] = pytest.stake_holder_keys[sh]
+#
+# astsMod.DepositAsset(context,tDict=tradersDict, assetId=context["AssetID_Enacted"], amount=100000000)
+# ruser = utils.stringRand(10)
+# pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+# context["walletsPubKeys"][ruser] = pubKey
+# astsMod.DepositAsset(context,
+#     partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=90000000
+# )
+# liqProvDict = dict()
+# liqProvDict["provider"] = ruser
+# liqProvDict["commitment"] = 750000
+# liqProvDict["fee"] = "0.3"
+# liqProvDict["bshape"] = [
+#     [2, "bestBidPrice", -10],
+# ]
+# liqProvDict["shape"] = [
+#     [13, "bestOfferPrice", 10],
+# ]
+# # Enacted Market
+# context["MarketID_Enacted"] = NewMarket(
+#     proposer=pytest.share_holders[0],
+#     voter=pytest.share_holders[1],
+#     assetId=context["AssetID_Enacted"],
+#     enactTimeOffset=20,
+#     state="Passed",
+#     liqProv=liqProvDict,
+# )
+# EndOpenAuction(context["MarketID_Enacted"], traders)
+#
+# ruser = utils.stringRand(10)
+# pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+# context["walletsPubKeys"][ruser] = pubKey
+# astsMod.DepositAsset(context,
+#     partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=500000
+# )
+# traders.append(ruser)
+#
+# ruser = utils.stringRand(10)
+# pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
+# context["walletsPubKeys"][ruser] = pubKey
+# astsMod.DepositAsset(context,
+#     partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=200000
+# )
+# traders.append(ruser)
 
 @pytest.mark.parametrize(
     "order_param",
@@ -110,7 +161,6 @@ context, order_param
     )
     ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][order_param[2]], orderId=ord_id)
 
-
 @pytest.mark.skip(reason="ignore allow bvt run")
 @pytest.mark.parametrize(
     "order_param",
@@ -122,7 +172,7 @@ context, order_param
     indirect=True,
 )
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendSize_Pegged_Parked(
     order_param,
     context
@@ -178,6 +228,7 @@ def test_AmendSize_Pegged_Parked(
         is not None
     )
     ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][order_param[2]], orderId=ord_id)
+
 
 
 @pytest.mark.skip(reason="ignore allow bvt run")
@@ -262,6 +313,7 @@ def test_AmendSizeToZero_Pegged_Parked(
 )
 
 @pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendPrice_Pegged_Parked(
     context,
     order_param,
@@ -327,6 +379,7 @@ def test_AmendPrice_Pegged_Parked(
     ],
     indirect=True,
 )
+
 
 @pytest.mark.skip(reason="allow bvt to run")
 def test_AmendPriceSize_Reject_Pegged_Parked(
@@ -418,7 +471,7 @@ def test_AmendPriceSize_Reject_Pegged_Parked(
     indirect=True,
 )
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_Amend_Pegged_TForce_Parked(
     context,
     order_param
@@ -491,6 +544,7 @@ def test_Amend_Pegged_TForce_Parked(
     ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][order_param[2]], orderId=ord_id)
 
 
+
 @pytest.mark.skip(reason="ignore allow bvt run")
 @pytest.mark.parametrize(
     "order_param",
@@ -523,7 +577,7 @@ def test_Amend_Pegged_TForce_Parked(
     indirect=True,
 )
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_Amend_Pegged_RefOffset_Parked(
    context,
     order_param
@@ -583,6 +637,7 @@ def test_Amend_Pegged_RefOffset_Parked(
     ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][order_param[2]], orderId=ord_id)
 
 
+
 @pytest.mark.skip(reason="ignore allow bvt run")
 @pytest.mark.parametrize(
     "order_param",
@@ -613,7 +668,7 @@ def test_Amend_Pegged_RefOffset_Parked(
     indirect=True,
 )
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_Amend_Pegged_InvalidRefOffset_Parked(
     context,
     order_param,
@@ -673,6 +728,7 @@ def test_Amend_Pegged_InvalidRefOffset_Parked(
     ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][order_param[2]], orderId=ord_id)
 
 
+
 @pytest.mark.skip(reason="ignore allow bvt run")
 @pytest.mark.parametrize(
     "order_param",
@@ -681,7 +737,7 @@ def test_Amend_Pegged_InvalidRefOffset_Parked(
     ],
     indirect=True,
 )
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendExpPeristParkPeggedOrder(
     context,
     order_param,
@@ -782,12 +838,13 @@ def test_AmendExpPeristParkPeggedOrder(
     ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][order_param[2]], orderId=ordId_1)
 
 
+
 @pytest.mark.skip(reason="ignore allow bvt run")
 @pytest.mark.parametrize(
     "param_req", [("GTC", 10, 5000, 50), ("GTT", 10, 6000, 110)], indirect=True
 )
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_Amend_Persistent_CheckFees(
  context,
     param_req,
@@ -886,6 +943,7 @@ def test_Amend_Persistent_CheckFees(
     )
     assert param_req[3] in balList
     marketsTrading.CheckMarketData(marketId=context["MarketID_Enacted"], markPrice=param_req[2])
+
 
 
 @pytest.mark.skip(reason="allow bvt to run")
@@ -1025,7 +1083,7 @@ def test_AmendInsuffFees(
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendPricePartiallyFilledGTCOrder(
 context
 ):
@@ -1127,7 +1185,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendPartFillMarketGTCGTT(
  context
 ):
@@ -1227,7 +1285,7 @@ def test_AmendPartFillMarketGTCGTT(
     #              kind='Limit')
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendMarketOrderFail(
 context
 ):
@@ -1275,9 +1333,9 @@ context
     )
 
 
-@pytest.mark.skip(reason="ignore allow bvt run")
+
+
 @pytest.mark.parametrize("param_req", [60, 90])
-@pytest.mark.skip(reason="allow bvt to run")
 def test_AmendSubExpireTimeGTTOrder(
  context,
     param_req,
@@ -1353,7 +1411,7 @@ def test_AmendSubExpireTimeGTTOrder(
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendPastExpireNoTIFGTTOrder(
 context
 ):
@@ -1420,7 +1478,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendPriceGTCOrder(
 context
 ):
@@ -1546,6 +1604,7 @@ def test_AmendSizeIncreaseGTCOrder(
     )
 
 
+
 @pytest.mark.skip(reason="allow bvt to run")
 def test_AmendSizeReduceGTCOrder(
 context
@@ -1619,7 +1678,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendInvSizeGTCOrder(
 context
 ):
@@ -1684,7 +1743,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendSizeToZeroOrder(
 context
 ):
@@ -1749,7 +1808,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendNonOwnerLimit(
 context
 ):
@@ -1804,7 +1863,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendGTCToGTTOrder(
 context
 ):
@@ -1878,7 +1937,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendPriceDifferentPubKey(
 context
 ):
@@ -1941,7 +2000,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendPriceTaintedKey(
 context
 ):
@@ -1991,7 +2050,7 @@ context
     # print(response)
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendGTCMarginCheckFail(
 context
 ):
@@ -2054,7 +2113,7 @@ context
 # Can fail due to bug: https://github.com/vegaprotocol/vega/issues/1811
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendPastExpireTIFGTTOrder(
 context
 ):
@@ -2120,7 +2179,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendOrderGTT_ToGTC(
 context
 ):
@@ -2194,7 +2253,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendGTCToGTTExpireOrder(
 context
 ):
@@ -2261,7 +2320,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendSizeGTTOrder(
 context
 ):
@@ -2336,7 +2395,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendGTTOrderToZero(
 context
 ):
@@ -2402,7 +2461,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendPriceThenSizeGTTOrder(
 context
 ):
@@ -2500,7 +2559,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendBothPriceSizeGTTOrder(
 context
 ):
@@ -2577,7 +2636,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendFilledGTTOrder(
 context
 ):
@@ -2641,7 +2700,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendFilledGTC(
 context
 ):
@@ -2704,7 +2763,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendCancelledGTCOrder(
 context
 ):
@@ -2758,7 +2817,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendCancelledGTTOrder(
 context
 ):
@@ -2815,7 +2874,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendGTT_GTC_PriceSize(
 context
 ):
@@ -2893,7 +2952,7 @@ context
 
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendGTTMarginCheckFail(
 context
 ):
@@ -2967,7 +3026,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendGTC_GTTAllFields(
 context
 ):
@@ -3057,7 +3116,7 @@ orders_batch_1 = [
 ]
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendMultiGTCtoGTT(
 context
 ):
@@ -3135,7 +3194,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_NoAmendGTT_to_GFA(
 context
 ):
@@ -3198,7 +3257,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_NoAmendGTT_to_GFN(
 context
 ):
@@ -3261,7 +3320,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_NoAmendGTC_to_GFN(
 context
 ):
@@ -3320,7 +3379,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_NoAmendGFN_to_GTT(
 context
 ):
@@ -3373,7 +3432,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_NoAmendGFN_to_GTC(
 context
 ):
@@ -3424,7 +3483,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendLimitManyTimes(
 context
 ):
@@ -3569,7 +3628,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_CheckAmendsUpdatedAt(context):
     """
     Checks that all of the amended trades have
@@ -3585,7 +3644,7 @@ def test_CheckAmendsUpdatedAt(context):
             )
 
 
-@pytest.mark.skip(reason="ignore allow bvt run")
+
 @pytest.mark.parametrize(
     "order_param",
     [
@@ -3596,7 +3655,7 @@ def test_CheckAmendsUpdatedAt(context):
     indirect=True,
 )
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendGTTSize_Pegged_Active(
 context,
     order_param,
@@ -3667,7 +3726,6 @@ context,
     )
 
 
-# @pytest.mark.skip(reason="allow bvt to run")
 # def test_Fill_GFN_To_GFN(
         #         grpc_stub_trd_data,
         #         CheckTrade, CheckOrderOnStream,
@@ -3705,7 +3763,7 @@ context,
         #                        tforce='GFN')
         #     time.sleep(3)\
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 @pytest.mark.parametrize(
     "order_param",
     [
@@ -3725,7 +3783,7 @@ context,
     indirect=True,
 )
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_Amend_Pegged_Offset_Active(
 context,
     order_param,
@@ -3837,7 +3895,7 @@ context,
     indirect=True,
 )
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_Amend_Pegged_InvalidRefOffset_Active(
 context,
     order_param,
@@ -3918,7 +3976,7 @@ context,
     )
 
 
-@pytest.mark.skip(reason="ignore allow bvt run")
+
 @pytest.mark.parametrize(
     "order_param",
     [
@@ -3928,7 +3986,7 @@ context,
     indirect=True,
 )
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_Amend_Pegged_OffsetZero_Active(
 context,
     order_param,
@@ -4014,7 +4072,7 @@ context,
     )
 
 
-@pytest.mark.skip(reason="ignore allow bvt run")
+
 @pytest.mark.parametrize(
     "order_param",
     [
@@ -4024,7 +4082,7 @@ context,
     ],
     indirect=True,
 )
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendMarginCheckFail_Pegged_Active(
 context,
     order_param,
@@ -4127,7 +4185,7 @@ context,
     )
 
 
-@pytest.mark.skip(reason="ignore allow bvt run")
+
 @pytest.mark.parametrize(
     "order_param",
     [
@@ -4155,7 +4213,7 @@ context,
     ],
     indirect=True,
 )
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_Amend_Pegged_TForce_Active(
 context,
     order_param,
@@ -4238,7 +4296,7 @@ context,
     )
 
 
-@pytest.mark.skip(reason="ignore allow bvt run")
+
 @pytest.mark.parametrize(
     "order_param",
     [
@@ -4269,7 +4327,7 @@ context,
     ],
     indirect=True,
 )
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_Amend_Pegged_RefOffset_Active(
 context,
     order_param,
@@ -4353,7 +4411,7 @@ context,
     )
 
 
-@pytest.mark.skip(reason="ignore allow bvt run")
+
 @pytest.mark.parametrize(
     "order_param",
     [
@@ -4372,7 +4430,7 @@ context,
     ],
     indirect=True,
 )
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_Amend_Pegged_InvalidOffset_Active(
 context,
     order_param,
@@ -4453,7 +4511,7 @@ context,
     )
 
 
-@pytest.mark.skip(reason="ignore allow bvt run")
+
 @pytest.mark.parametrize(
     "order_param",
     [
@@ -4462,7 +4520,7 @@ context,
     ],
     indirect=True,
 )
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_Amend_Pegged_SizeRefUnspecified_Active(
 context,
     order_param,
@@ -4548,7 +4606,7 @@ context,
     )
 
 
-@pytest.mark.skip(reason="ignore allow bvt run")
+
 @pytest.mark.parametrize(
     "order_param",
     [
@@ -4582,7 +4640,7 @@ context,
     indirect=True,
 )
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_Amend_Pegged_Expiry_Active(
 context,
     order_param,
@@ -4669,7 +4727,7 @@ context,
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_Amend_RetryMarginCheckFail(
 context
 ):
@@ -4720,7 +4778,7 @@ context
     )
 
 
-@pytest.mark.skip(reason="ignore allow bvt run")
+
 @pytest.mark.parametrize(
     "order_param",
     (
@@ -4747,7 +4805,7 @@ context
     indirect=True,
 )
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendPartiallyFilledPeggedOrder(
 context,
     order_param
@@ -4865,7 +4923,7 @@ context,
     )
 
 
-@pytest.mark.skip(reason="ignore allow bvt run")
+
 @pytest.mark.parametrize(
     "order_param",
     (
@@ -4895,7 +4953,7 @@ context,
     indirect=True,
 )
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendPartFilledRefOffsetPeggedOrder(
 context,
     order_param
@@ -5020,7 +5078,7 @@ context,
     )
 
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendAfterWithdraw(
   context
 ):
@@ -5109,7 +5167,7 @@ def test_AmendAfterWithdraw(
     #     ordtype='Limit') is not None
 
 
-@pytest.mark.skip(reason="ignore allow bvt run")
+
 @pytest.mark.parametrize(
     "order_param",
     [
@@ -5141,7 +5199,7 @@ def test_AmendAfterWithdraw(
     indirect=True,
 )
 
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_Amend_ActivePegged_ManyTimes(
  context,
     order_param,
@@ -5266,6 +5324,7 @@ def test_Amend_ActivePegged_ManyTimes(
     assert len(ordersMod.OrderVersions_ById(ord_id)["orders"]) == 4
 
 
+
 @pytest.mark.skip(reason="ignore allow bvt run")
 @pytest.mark.parametrize(
     "order_param",
@@ -5285,7 +5344,7 @@ def test_Amend_ActivePegged_ManyTimes(
     ],
     indirect=True,
 )
-@pytest.mark.skip(reason="allow bvt to run")
+
 def test_AmendNonOwnerActivePegged(
 context,
     order_param,

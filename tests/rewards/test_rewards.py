@@ -19,14 +19,13 @@ from google.protobuf.json_format import MessageToJson
 
 @pytest.mark.testrewards
 def test_epoch_main_loop(context):
-    context['web3_instances'] = stakingMod.contract_info()
     main_eth_account = stakingMod.w3.eth.get_accounts()[0]
     test_eth_account1 = stakingMod.w3.eth.get_accounts()[1]
     test_eth_account2 = stakingMod.w3.eth.get_accounts()[2]
     context['test_eth_account1'] = test_eth_account1
     context['test_eth_account2'] = test_eth_account2
     context['main_eth_account'] = main_eth_account
-    token_instance = context['web3_instances']['token'][0]
+    token_instance = stakingMod.contract_info()['token'][0]
 
     context['mismatches'] = 0
     rewards_eth_wallet = main_eth_account
@@ -365,14 +364,13 @@ def test_rewards_minimum_validator_stake(context):
     This param defines the minimum stake the validator should self delegate
     for rewards to be paid out to the validator
     """
-    context['web3_instances'] = stakingMod.contract_info()
     main_eth_account = stakingMod.w3.eth.get_accounts()[0]
     test_eth_account1 = stakingMod.w3.eth.get_accounts()[1]
     test_eth_account2 = stakingMod.w3.eth.get_accounts()[2]
     context['test_eth_account1'] = test_eth_account1
     context['test_eth_account2'] = test_eth_account2
     context['main_eth_account'] = main_eth_account
-    token_instance = context['web3_instances']['token'][0]
+    token_instance = stakingMod.contract_info()['token'][0]
 
     context['mismatches'] = 0
     rewards_eth_wallet = main_eth_account
@@ -542,14 +540,13 @@ def test_no_cap_delegation_amount(context,
         governMod.CheckNetworkParam('validators.epoch.length', '1m')
 
     # Set up the config for the Web 3 instances to mint, stake and delegate tokens
-    context['web3_instances'] = stakingMod.contract_info()
     main_eth_account = stakingMod.w3.eth.get_accounts()[0]
     test_eth_account1 = stakingMod.w3.eth.get_accounts()[1]
     test_eth_account2 = stakingMod.w3.eth.get_accounts()[2]
     context['test_eth_account1'] = test_eth_account1
     context['test_eth_account2'] = test_eth_account2
     context['main_eth_account'] = main_eth_account
-    token_instance = context['web3_instances']['token'][0]
+    token_instance = stakingMod.contract_info()['token'][0]
 
     # Set up the stakeholders to delegate tokens to the nodes
     stake_holders = []
@@ -638,14 +635,13 @@ def test_validator_self_staking_delegation(context,
         governMod.CheckNetworkParam('validators.epoch.length', '1m')
 
     # Set up the config for the Web 3 instances to mint, stake and delegate tokens
-    context['web3_instances'] = stakingMod.contract_info()
     main_eth_account = stakingMod.w3.eth.get_accounts()[0]
     test_eth_account1 = stakingMod.w3.eth.get_accounts()[1]
     test_eth_account2 = stakingMod.w3.eth.get_accounts()[2]
     context['test_eth_account1'] = test_eth_account1
     context['test_eth_account2'] = test_eth_account2
     context['main_eth_account'] = main_eth_account
-    token_instance = context['web3_instances']['token'][0]
+    token_instance = stakingMod.contract_info()['token'][0]
 
     # Get the validator node details from the node wallet
     validator_pub_key, validator_node_id = get_validator_details_from_nodewallet()
@@ -816,7 +812,7 @@ def submit_delegation(
         node_id,
         stake_holder
 ):
-    context["delegated_tokens"] = stakingMod.random_token_amount(context['web3_instances']['token'][0],
+    context["delegated_tokens"] = stakingMod.random_token_amount(stakingMod.contract_info()['token'][0],
                                                                  fixed=delegated_tokens)
     resp = stakingMod.Delegate_Submission(context, node_id, stake_holder,
                                           str(delegated_tokens).encode('utf-8'))

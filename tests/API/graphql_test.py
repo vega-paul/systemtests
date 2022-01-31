@@ -44,3 +44,4 @@ def test_Assets():
                 assert "maxFaucetAmountMint" in asset["source"], asset
         else:
             assert False, "No assets from GraphQL query"
+

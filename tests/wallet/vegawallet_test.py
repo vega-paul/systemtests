@@ -8,6 +8,7 @@ from managers import layer
 
 prep_data = layer.Prep_data()
 
+
 @pytest.fixture(autouse=True, scope='module')
 def setup(context):
     prep_data.traders(context, count=5, deposit=False, trader_type='traders')

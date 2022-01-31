@@ -11,15 +11,10 @@ from settings import *
 
 @pytest.mark.testdelegationsmemory
 def test_delegation_memory_limit(context):
-    web3_instances = {
-        'token': stakingMod.web3_instance('VEGA', 'Base_Faucet_Token_ABI'),
-        'bridge': stakingMod.web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
-    }
-    context['web3_instances'] = web3_instances
 
     # setup stakeholder matrix
 
-    staked_tokens = stakingMod.random_token_amount(web3_instances["token"][0], fixed=10)
+    staked_tokens = stakingMod.random_token_amount(stakingMod.contract_info()["token"][0], fixed=10)
     stake_holders = []
     stake_holderskeys = {}
 

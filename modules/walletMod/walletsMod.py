@@ -4,10 +4,8 @@ import random
 import string
 from modules.apiMod import apiMod
 from typing import Any, Dict, List
-from tests import conftest
 from settings import *
 import logging
-
 
 
 def random_metadata() -> List[Dict[str, str]]:
@@ -233,12 +231,12 @@ def wallet_sign_submit_txn_v2(context, trader, req):
         return r.text
     else:
         stats = apiMod.get_api_statistics()
-        logging.info(f"Current block pre trx signing {stats.statistics.block_height}")
+        logging.debug(f"Current block pre trx signing {stats.statistics.block_height}")
         r = wallet.signtx_v2(req, context["walletsPubKeys"][trader])
 
         if r.status_code != 200:
             logging.info("Failed to sign tx because " + r.text)
-            # raise Exception(r.text)
+            raise Exception(f"Wallet failed to sign {r.text}")
         return r.json()
 
 
@@ -246,11 +244,11 @@ def GenNewWalletKey(context, trader):
     wcli = WalletClient(BASE_URL["walletserver"])
     wcli.login(trader, good_pass)
     meta = random_metadata()
-    r = wcli.generatekey(conftest.good_pass, meta)
+    r = wcli.generatekey(good_pass, meta)
     context["walletsPubKeys"][trader] = r.json()["key"].get("pub")
     return context["walletsPubKeys"][trader]
 
 
 def AddWalletFunds(context, trader):
-    pubKey = wallet_create_auth(trader, good_pass)
+    pubKey  = wallet_create_auth(trader, good_pass)
     context["walletsPubKeys"][trader] = pubKey

@@ -1,67 +1,34 @@
-import random
-import grpc
 import json
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
-from concurrent.futures import ThreadPoolExecutor
-import sys
-import time
-import asyncio
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
-from modules.smartContractsMod import stakingMod
-from modules.apiMod import apiMod
-from modules.walletMod import walletsMod
-from modules.govMod import governMod
-from modules.assetsMod import astsMod
-from modules.acctsMod import accountsMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
 from modules import grpc_stub_trd_data
-from modules.marketTrad import marketsTrading
 from settings import *
 import logging
-
-
-
-use_cache_toggle = os.getenv("use_cache", None) == 'True'
-
-
-_executor = ThreadPoolExecutor(20)
-
-
 import pytest
+from managers import layer
 
-
-
+prep_data = layer.Prep_data()
 
 
 def setup_module(module):
     logging.info("\n%s" % (module.__name__))
 
 
-from managers import layer
-
-prep_data = layer.Prep_data()
-
-
 @pytest.fixture(scope="session", autouse=True)
-def setUp(request, context):
-    context["walletsPubKeys"] = {}
-    context["spam_protection_proposal_min_tokens"] = utils.get_spam_protection_proposal_min_tokens()
+def setup(request, context):
+
     logging.info('**TEST STARTUP COMPLETE**')
     yield
+    # cache_context = ContextEncoder().encode(context)
+    request.config.cache.set("context", context)
     logging.info("teardown")
 
 
 def param_req(request):
     return request.param
-
-
-@pytest.fixture
-def order_param(request):
-    return request.param
-
-
 
 
 def Get_Party_OpenVolume(context, trader):
@@ -175,5 +142,15 @@ def write_line(line):
 
 @pytest.fixture(scope='session')
 def context(request):
-    c = request.config.cache.get("context",{})
+    c = {"walletsPubKeys": {}, "spam_protection_proposal_min_tokens": utils.get_spam_protection_proposal_min_tokens()}
     return c
+
+
+@pytest.fixture
+def order_param(request):
+    return request.param
+
+
+@pytest.fixture(scope='function')
+def market_reset(context):
+    ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])

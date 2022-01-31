@@ -1,3 +1,5 @@
+from itertools import repeat
+
 from modules.govMod import governMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
@@ -33,7 +35,7 @@ class Prep_data():
         if deposit:
             logging.info(f"Creating traders - will deposit {deposit_amount} to asset {asset_to_deposit}")
             self.deposit_assets(context, build_list, asset=asset_to_deposit, amount=deposit_amount)
-        logging.info(f"Creating traders - complete")
+        logging.info(f"Creating traders - complete {build_list}")
         return build_list if len(build_list) > 1 else build_list[0]
 
     def create_asset(self, context, state="Enacted", prefix="AssetID", create_new=False):
@@ -83,6 +85,8 @@ class Prep_data():
         existing_stakeholders = []
         for stake_tuple in holder_list:
             stakeholder_type = stake_tuple[0]
+            if force_new:
+                context[stakeholder_type] = []
             number_stake_holder = int(stake_tuple[1])
             tokens_staked = int(stake_tuple[2])
             existing_stakeholders = context.get(stakeholder_type, {})
@@ -98,12 +102,12 @@ class Prep_data():
             logging.info(f"Create stakeholders - in progress - {processing_list}")
             pool_instance = utils.return_pool(workers=process_count)
             stake_worker_tasks = pool_instance.starmap(stakingMod.set_stake_holder,
-                                                       [(context, tuple[2], eth_index, None, None, tuple[4], tuple[3])
+                                                       [(context, tuple[2], eth_index)
                                                         for eth_index, tuple in
                                                         enumerate(processing_list)])
 
             pool_instance.close()
-            partys_need_balances = []
+            parties_need_balances = []
             for idx, return_tuple in enumerate(stake_worker_tasks):
                 processed = processing_list[idx]
                 stakeholder_type = processed[1]
@@ -114,11 +118,11 @@ class Prep_data():
                 context.setdefault(stakeholder_type, [])
                 stake_eth = (stake_holder, eth_account)
                 context[stakeholder_type].append(stake_eth)
-                partys_need_balances.append(stake_holder)
+                parties_need_balances.append(stake_holder)
             if deposit:
-                logging.info(f"Create stakeholders - deposit balances - {partys_need_balances}")
-                deposit_balances = self.deposit_assets(context, partys_need_balances)
-            return [(id[0], id[1]) for id in stake_worker_tasks]
+                logging.info(f"Create stakeholders - deposit balances - {parties_need_balances}")
+                deposit_balances = self.deposit_assets(context, parties_need_balances)
+            return [(id[0], id[1], id[2]) for id in stake_worker_tasks]
         return existing_stakeholders
 
     def market(self, context,
@@ -168,6 +172,4 @@ class Prep_data():
             assert md['marketTradingMode'] == 'TRADING_MODE_CONTINUOUS', f"Create market - {market} - not continuous!!!!"
             logging.info(md)
         return context[market]
-
-
 

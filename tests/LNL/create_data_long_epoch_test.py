@@ -11,6 +11,7 @@ from settings import *
 import logging
 from managers.layer import Prep_data
 
+
 prep_data = Prep_data()
 
 
@@ -27,7 +28,6 @@ def test_lnl_create_long_epoch(context):
     lnlMod.clean_output_folder(output_folder)
 
     logging.info("LNL Generate data step - start")
-
 
     test_start = get_time()
 

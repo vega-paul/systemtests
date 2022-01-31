@@ -38,3 +38,4 @@ def grpc_stub_trd():
     return trading_grpc.CoreServiceStub(data_channel)
 
 
+

@@ -10,7 +10,6 @@ from google.protobuf.empty_pb2 import Empty
 import time
 import asyncio
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
-
 from modules.assetsMod import astsMod
 from modules.utils import utils
 from modules.marketTrad import marketsTrading
@@ -468,8 +467,6 @@ def test_MarketDepthRejectedOrder(context):
     time.sleep(4)
     marketsTrading.CheckMarketDepth(marketId=context["MrktID_Enacted"])
 
-
-
 def test_MarketDepthExpiredOrder(
         context
 ):
@@ -826,7 +823,7 @@ def test_GetOrderByMarketAndId(
     Retrieve order using OrderByMarketID
     and check fields and values.
     """
-
+    ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
     logging.info("Step1. Submit a Limit Order")
     ord_ref = ordersMod.Limit_Order_Submit(context,
                                            market=context["MarketID_Enacted"],
@@ -871,8 +868,6 @@ def test_OrdersByMarket(context
     for i in range(0, len(jsons["orders"])):
         ordersMod.OrderListHasAllFields(jsons["orders"][i])
 
-
-
 @pytest.mark.full
 @pytest.mark.smoke
 @pytest.mark.parametrize(
@@ -889,6 +884,7 @@ def test_OrdersByPartyId(context, order_param):
     Check that orders belong to the given
     PartyId using OrdersByParty.
     """
+    ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
     logging.info("Step1. Submit Limit order")
     ordersMod.Limit_Order_Submit(
         context,

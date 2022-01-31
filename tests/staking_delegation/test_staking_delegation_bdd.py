@@ -38,12 +38,11 @@ def test_self_delegation_rewards_and_withdrawal():
 
 
 @given("Create web3 token and staking bridge instances for token and staking bridge")
-def test_create_instances(fix_web3_instance, context):
+def test_create_instances(fix_web3_instance):
     web3_instances = {
         'token': fix_web3_instance('VEGA', 'Base_Faucet_Token_ABI'),
         'bridge': fix_web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
     }
-    context['web3_instances'] = web3_instances
     return
 
 

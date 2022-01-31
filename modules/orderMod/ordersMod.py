@@ -3,13 +3,10 @@ import time
 import uuid
 import grpc
 import pytest
-import logging
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.json_format import MessageToDict
-from modules.utils import utils
 from settings import *
-from tests import conftest
 from vegaapiclient.generated.vega import vega_pb2 as vega
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
@@ -17,38 +14,15 @@ from types import SimpleNamespace
 from modules.walletMod import walletsMod
 from modules import grpc_stub_trd_data, exceptionHandler
 from modules.marketTrad import marketsTrading
+from modules.utils import utils
 from managers import layer
+
 
 prep_data = layer.Prep_data()
 
 
-
-
-@pytest.fixture(scope="module")
-def Generic_Market_Order(grpc_stub_trd, wallet_sign_submit_txn_v2, context):
-    async def _Generic_Market_Order(market, size, side, trader, tforce, kind):
-        # setup the reference
-        pubkey = context["walletsPubKeys"][trader]
-        ord_ref = f"{pubkey}-{uuid.uuid4()}"
-
-        submission = cmd.OrderSubmission(market_id=market)
-        submission.type = orderTypeDict.get(kind)["Val"]
-        submission.time_in_force = tifDict.get(tforce)["Val"]
-        submission.side = sideDict.get(side)
-        submission.size = size
-        submission.reference = ord_ref
-        req = {
-            'orderSubmission': MessageToDict(submission, including_default_value_fields=True)
-        }
-
-        wallet_sign_submit_txn_v2(trader, req)
-        return ord_ref
-
-    return _Generic_Market_Order
-
-
 def Limit_Order_Submit(context, market, size, side, price, trader, tforce, expireInSecs=None, confirm_order=False,
-                       status=None
+                       confirm_status='Active'
                        ):
     pubkey = context["walletsPubKeys"][trader]
     ord_id = None
@@ -77,9 +51,10 @@ def Limit_Order_Submit(context, market, size, side, price, trader, tforce, expir
                 "reference": ord_ref,
             }
         }
-        err = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-        logging.info(f"Submitted order with ref: {ord_ref} {req} {err}")
-        assert "txHash" in err, f"Order submission error {err}"
+        logging.info(f"Submitting order with ref: {ord_ref} {req}")
+        wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+        assert "txHash" in wallet_response, f"Order submission error {wallet_response}"
+
         if confirm_order:
             ord_id = CheckOrderOnStream(
                 context,
@@ -87,7 +62,6 @@ def Limit_Order_Submit(context, market, size, side, price, trader, tforce, expir
                 trader=trader,
                 size=size,
                 price=str(price),
-                status=status,
                 ordRef=ord_ref,
                 tforce=tforce,
                 ordtype="Limit"
@@ -115,10 +89,10 @@ def Market_Order_Submit(context, market, size, side, trader, tforce):
     submission.side = sideDict.get(side)["Val"]
     submission.size = size
     submission.reference = ord_ref
-
     req = {
         'orderSubmission': MessageToDict(submission, including_default_value_fields=True)
     }
+    logging.info(f"Submitting market order with ref: {ord_ref} {req}")
     walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
     return ord_ref
 
@@ -144,7 +118,7 @@ def Pegged_Order_Submit(
     submission.size = size
     submission.reference = ord_ref
     submission.pegged_order.reference = peggOrdRef.get(pegRef)["Val"]
-    submission.pegged_order.offset = pegOffset
+    submission.pegged_order.offset = str(pegOffset)
 
     if expireInSecs:
         if isinstance(expireInSecs, int):
@@ -206,6 +180,7 @@ def Exception_Pegged_Order_Submit(context,
 
 
 def Cancel_Order(context, market=None, trader=None, orderId=None):
+    assert trader is not None, f"Trader must not be None"
     cancellation = cmd.OrderCancellation()
     if market:
         cancellation.market_id = market
@@ -216,8 +191,8 @@ def Cancel_Order(context, market=None, trader=None, orderId=None):
         'orderCancellation': MessageToDict(cancellation, including_default_value_fields=True)
     }
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    logging.info(f"{wallet_response}")
-    assert 'txHash' in wallet_response, f"unable to sign cancel order ia wallet {wallet_response}"
+    logging.debug(f"{wallet_response}")
+    assert 'txHash' in wallet_response, f"unable to sign cancel order via wallet {wallet_response}"
 
 
 def Exception_Order_Cancellation(context, market=None, trader=None, orderId=None, errMsg=None
@@ -460,6 +435,7 @@ def CheckOrderOnStream(
             OnlyFirstOrder=first
         )
         if len(ebus_evnts) == 0:
+            logging.info(f"Failed to find order in stream ref {ordRef}")
             return False
 
         if not (first):
@@ -530,7 +506,7 @@ def CheckOrderOnStream(
                 if remaining:
                     assert ordStream.order.remaining == remaining, (
                             "Order remaining mismatch: %s"
-                            % ordStream.orders.id
+                            % ordStream.order.id
                     )
                 if reason:
                     assert (
@@ -921,6 +897,23 @@ def LiqProvisionSubmission(
     return wallet_response
 
 
+
+def LiqProvisionCancellation(
+        context,
+        trader,
+        marketId=None
+):
+    submission = cmd.LiquidityProvisionCancellation(market_id=marketId)
+    req = {
+        'liquidityProvisionCancellation': MessageToDict(submission, including_default_value_fields=True)
+    }
+    wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    logging.info(f"Submitted LiqProvisionCancellation with ref: {req} {wallet_response}")
+    assert "txHash" in wallet_response
+    return wallet_response
+
+
+
 def LiqProOrderShapes(shapeL=None):
     ordList = []
     if shapeL is None:
@@ -936,7 +929,8 @@ def LiqProOrderShapes(shapeL=None):
     return ordList
 
 
-def ProvideLiquidity(marketId=None,
+def ProvideLiquidity(context,
+                     marketId=None,
                      trader=None,
                      commitment=None,
                      fee=None,
@@ -947,6 +941,7 @@ def ProvideLiquidity(marketId=None,
     bshp = LiqProOrderShapes(buyshape)
     sshp = LiqProOrderShapes(sellshape)
     LiqProvisionSubmission(
+        context,
         marketId=marketId,
         trader=trader,
         commitAmt=commitment,
@@ -955,6 +950,19 @@ def ProvideLiquidity(marketId=None,
         buys=bshp,
         ref=ref,
     )
+
+
+
+def CancelLiquidity(context,
+                    trader,
+                    marketId=None,
+                    ):
+    LiqProvisionCancellation(
+        context,
+        trader,
+        marketId=marketId
+    )
+
 
 
 def CheckLPOrders(lpd=None, status=None, sides="both"):
@@ -972,6 +980,7 @@ def CheckLPOrders(lpd=None, status=None, sides="both"):
                     ), response
 
 
+
 def order_version_by_id(grpc_stub, req):
     return catch_rpc_error(lambda: grpc_stub().OrderVersionsByID(req))
 
@@ -983,8 +992,12 @@ def estimate_fee(grpc_stub, req):
 def estimate_margin(grpc_stub, req):
     return catch_rpc_error(lambda: grpc_stub().EstimateMargin(req))
 
+#
+# def prepare_liquidity_provision(grpc_stub, req):
+#     return catch_rpc_error(lambda: grpc_stub().PrepareLiquidityProvision(req))
 
 #
+
 # def prepare_liquidity_provision(grpc_stub, req):
 #     return catch_rpc_error(lambda: grpc_stub().PrepareLiquidityProvision(req))
 
@@ -1036,7 +1049,7 @@ def ensure_order_submit_id(payload):
     return payload["submitId"]
 
 
-def EndOpenAuction(context, marketId, duration=10, openBook=False):
+def EndOpenAuction(context, marketId, openBook=False):
     logging.info("Provide market liquidity - submitting orders to cross and remain uncrossed")
     if 'liquidity_traders' not in context:
         _tr = prep_data.traders(context, count=2, trader_type='liquidity_providers', deposit=True)
@@ -1078,14 +1091,13 @@ def EndOpenAuction(context, marketId, duration=10, openBook=False):
         trader=_tr[1],
         tforce="GTC",
     )
-    time.sleep(duration)
     if not openBook:
         Cancel_Order(context, market=marketId, trader=_tr[0])
         Cancel_Order(context, market=marketId, trader=_tr[1])
 
 
 def EndAuction(context, marketId, bestBid=100, bestAsk=100100):
-    if 'liquidity_traders' not in context:
+    if 'liquidity_providers' not in context:
         _tr = prep_data.traders(context, count=2, trader_type='liquidity_providers', deposit=True)
     else:
         _tr = context['liquidity_providers']
@@ -1118,33 +1130,35 @@ def GetOrdersByParty(context, party_id):
 def CancelOrdersResetMarket(context,
                             market,
                             trader_set=None,
+                            state_reqd='TRADING_MODE_CONTINUOUS',
                             exclude_traders=None,
-                            trader_id=None,
-                            provide_price_limits=True,
-                            provide_crossing=True,
                             bestBid=100,
                             bestAsk=100000):
-    logging.info(f"Initiating Market Reset...{market}")
+    if exclude_traders is None:
+        exclude_traders = []
+
+    logging.info(f"Initiating Market Reset to state {state_reqd} {market}")
     if trader_set is None:
         traders = context["traders"]
     else:
         traders = trader_set
-    exclude_traders = []
-    if exclude_traders is None:
-        # exclude default for liq prov
-        exclude_traders = [context["traders"][0], context["traders"][1]]
+
+    # we want auction so cancel all liquidity orders
+    if state_reqd != 'TRADING_MODE_CONTINUOUS':
+        traders = traders + context['liquidity_providers']
+
     for t in traders:
         if t not in exclude_traders:
-            t_orders = GetOrdersByParty(context, t)
-            for i in range(0, len(t_orders["orders"])):
-                id = t_orders["orders"][i]["id"]
-                Cancel_Order(context, market=market, orderId=id, trader=t)
+            t_orders = GetOrdersByParty(context, t)["orders"]
+            for order in t_orders:
+                if order['status'] in ['STATUS_ACTIVE', 'STATUS_PARKED']:
+                    Cancel_Order(context, market=market, orderId=order['id'], trader=t)
 
-    if provide_crossing:
-        EndOpenAuction(context, market, openBook=True)
-    if provide_price_limits:
-        EndAuction(context, market, bestBid, bestAsk)
-    logging.info(f"Orders submitted to reset market")
-    marketsTrading.market_check(context, market)
+    if state_reqd != 'TRADING_MODE_CONTINUOUS':
+        return
 
-    time.sleep(10)  # replace with API deterministic loop
+    EndOpenAuction(context, market, openBook=True)
+    EndAuction(context, market, bestBid, bestAsk)
+
+    marketsTrading.market_check(market, reqd_state=state_reqd)
+

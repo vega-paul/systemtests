@@ -82,7 +82,7 @@ eventscanner/*
 !eventscanner/.gitkeep 
 
 test_logs/*
-logs/*
+*/logs/*
 *_.log*
 **/logs/system-test.log
 
@@ -95,5 +95,5 @@ logs/*
 
 # protos
 *_.proto
-vegaapiclient/*
-*sources/*
+*/sources/**
+*vegaapiclient/**

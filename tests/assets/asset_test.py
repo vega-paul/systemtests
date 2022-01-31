@@ -6,6 +6,7 @@ from modules.acctsMod import accountsMod
 from modules.utils import utils
 from settings import *
 import managers.layer
+
 import logging
 from managers import layer
 
@@ -17,10 +18,6 @@ def setup(context):
     prep_data.create_asset(context)
     return
 
-
-# @pytest.mark.stackoverflow
-# def test_checkficture(context):
-#     assert context =="hello", 'failed'
 
 @pytest.mark.full
 @pytest.mark.smoke

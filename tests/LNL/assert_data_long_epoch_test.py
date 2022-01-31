@@ -47,7 +47,7 @@ def test_lnl_check_long_epoch(checkpoint_loaded):
     # the fastest way to reliably detect the network is ready.
     # Here, we only expect to find rewards from the **last** epoch, since the current epoch won't have any
     # rewards yet, since it hasn't finished. (We'll check that these rewards are still pending later in the test).
-    reward_result = wait_for_and_check_rewards(apiMod.get_api_delegations, apiMod.get_node_details, grpc_stub_trd_data,
+    reward_result = lnlMod.wait_for_and_check_rewards(apiMod.get_api_delegations, apiMod.get_node_details, grpc_stub_trd_data,
                                                      reward_epoch_start - 1, 20 * 60)
     check_current_epoch_matches(reward_epoch_start, reward_epoch_start_time, reward_epoch_expiry_time)
 
@@ -60,22 +60,23 @@ def test_lnl_check_long_epoch(checkpoint_loaded):
     ##########################
     # check partiesStakeLinkings
     ##########################
-    stake_result = lnlMod.check_stake_linkings(apiMod.get_parties_stake_linkings)
+    stake_result = lnlMod.check_stake_linkings()
 
     ##########################
     # check parties
     ##########################
-    parties_result = lnlMod.check_parties(apiMod.get_api_parties)
+    parties_result = lnlMod.check_parties()
 
     ##########################
     # check accounts
     ##########################
-    accounts_result = lnlMod.check_account_balances(apiMod.get_api_accounts)
+    accounts_result = lnlMod.check_account_balances()
 
     ##########################
     # check network parameters
     ##########################
-    np_result = lnlMod.check_nps(apiMod.GetNetworkParams)
+
+    np_result = lnlMod.check_nps()
 
     assert all([reward_result,
                 stake_result,
