@@ -21,7 +21,6 @@ from settings import *
 from timeit import default_timer as get_time
 import logging
 
-
 w3 = Web3(Web3.HTTPProvider(BASE_URL["ganache_url"]))
 
 
@@ -64,8 +63,13 @@ class ContractsClient(object):
 def erc20_withdrawals(context, trader, trader_eth, amount, confirm_event=True, confirm_withdrawal=True):
     logging.info("ERC20 Token withdrawals for users - start")
     start = get_time()
-    withdrawal_amt = random_token_amount(contract_info()["token"][0], fixed=amount)
+
+    withdrawal_amt = erc20_token_formatter(contract_info()["token"][0], fixed=amount)
     ERC20_asset, ERC20_asset_id = return_erc20_asset_id()
+
+    pre_bal = accountsMod.GetPartyAccountBal(context, trader, "General", ERC20_asset_id)
+    logging.info(f"Pre withdraw vega wallet balance {pre_bal}")
+
     # sign withdraw submission
     astsMod.WithdrawAsset(context,
                           trader=trader,
@@ -97,7 +101,8 @@ def erc20_withdrawals(context, trader, trader_eth, amount, confirm_event=True, c
         while True:
             try:
                 response_ERC20_vega = grpc_stub_trd_data().ERC20WithdrawalApproval(request)
-                assert len(response_ERC20_vega.signatures) == 262, f"Withdrawal Approval core response signature bad length"
+                assert len(
+                    response_ERC20_vega.signatures) == 262, f"Withdrawal Approval core response signature bad length"
                 break
             except grpc.RpcError:
                 continue
@@ -112,17 +117,19 @@ def erc20_withdrawals(context, trader, trader_eth, amount, confirm_event=True, c
 
     logging.info(f"Received core response ERC20WithdrawalApproval {response_ERC20_vega}")
     assert len(response_ERC20_vega.signatures) == 262, f"Withdrawal Approval core response signature bad length"
-    logging.info(f"Running smart contract withdrawing {amount} from vega wallet {pubkey} to eth {trader_eth}")
+    logging.info(f"Running smart contract withdrawing {withdrawal_amt} from vega wallet {pubkey} to eth {trader_eth}")
     withdrawal_logs = ERC20Withdrawal(
         bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
         token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
         wallet_public_key=pubkey,
         response_ERC20_vega=response_ERC20_vega,
-        test_eth_account=trader_eth
+        test_eth_account=trader_eth,
+        amount=withdrawal_amt
     )
 
     bal = accountsMod.GetPartyAccountBal(context, trader, "General", ERC20_asset_id)
     logging.info(f"Vega Account Balance after withdrawal {bal}")
+    assert pre_bal - withdrawal_amt == bal, f"Vega wallet balance {bal} incorrect after withdrawal - expected {pre_bal - withdrawal_amt}"
     return withdrawal_logs
 
 
@@ -132,8 +139,9 @@ def erc20_deposits(context, trader, trader_eth, amount, confirm_event=True, conf
     ERC20_asset, ERC20_asset_id = return_erc20_asset_id()
 
     pubkey = context["walletsPubKeys"][trader]
-    deposit_amt = random_token_amount(contract_info()["token"][0], fixed=amount)
-    logging.info(f"Running smart contract depositing {deposit_amt} from eth account {trader_eth} to vega wallet {pubkey}")
+    deposit_amt = erc20_token_formatter(contract_info()["token"][0], fixed=amount)
+    logging.info(
+        f"Running smart contract depositing {deposit_amt} from eth account {trader_eth} to vega wallet {pubkey}")
 
     deposit_logs = ERC20Deposit(
         bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
@@ -176,16 +184,15 @@ def erc20_deposits(context, trader, trader_eth, amount, confirm_event=True, conf
 
 
 def ERC20Deposit(
-            bridge_contract,
-            token_contract,
-            wallet_public_key,
-            test_eth_account,
-            main_eth_account,
-            no_of_tokens_to_mint_override=None
-    ):
+        bridge_contract,
+        token_contract,
+        wallet_public_key,
+        test_eth_account,
+        main_eth_account,
+        no_of_tokens_to_mint_override=None
+):
     token_instance, token_address_checksum = web3_instance(token_contract[0], token_contract[1])
     bridge_instance, bridge_contract_address = web3_instance(bridge_contract[0], bridge_contract[1])
-
     asset_id = getVegaAssetId(bridge_instance, token_address_checksum)
 
     # Get balance of account [0] wallet created by ganache
@@ -193,7 +200,7 @@ def ERC20Deposit(
     if no_of_tokens_to_mint_override is not None:
         tokens = no_of_tokens_to_mint_override
     else:
-        tokens = random_token_amount(token_instance)
+        tokens = erc20_token_formatter(token_instance)
 
     #  minting tokens into local wallet
     issueToken(tokens, token_instance, test_eth_account, main_eth_account)
@@ -248,27 +255,24 @@ def processApprovalReceipt(token_instance, receipt):
     return log_dict
 
 
-
-
 def ERC20Withdrawal(
-            bridge_contract,
-            token_contract,
-            wallet_public_key,
-            response_ERC20_vega,
-            test_eth_account
+        bridge_contract,
+        token_contract,
+        wallet_public_key,
+        response_ERC20_vega,
+        test_eth_account,
+        amount
 
-    ):
+):
     token_instance, token_address_checksum = web3_instance(token_contract[0], token_contract[1])
     bridge_instance, bridge_contract_address = web3_instance(bridge_contract[0], bridge_contract[1])
-
     asset_id = getVegaAssetId(bridge_instance, token_address_checksum)
 
-    # Get balance of account [0] wallet created by ganache
+    # Get pre withdrawal balance of target eth wallet created by ganache
     token_balance = getTokenWalletBalance(token_instance, test_eth_account)
-    # get new balance of from on chain token wallet
 
     # use token contract to approve the bridge to spend
-    approveTransaction(token_instance, bridge_contract_address, token_balance, test_eth_account)
+    approveTransaction(token_instance, bridge_contract_address, amount, test_eth_account)
 
     withdraw_receipt, txn_hash = withdrawAssetToBridge(
         bridge_instance=bridge_instance,
@@ -325,18 +329,21 @@ def issueToken(tokens,
     txn_receipt = None
     count = 0
     while txn_receipt is None and (count < 10):
-        logging.info("No receipt")
+        logging.debug("No receipt")
         try:
             count += 1
             txn_receipt = w3.eth.getTransactionReceipt(txn_hash)
+            break
         except:
             pass
         time.sleep(0.2)
     assert txn_receipt is not None
-    logging.info("Receipt received")
+    logging.info(f"Contract receipt received")
 
 
 def approveTransaction(token_instance, bridge_contract_address, new_balance, target_account):
+    logging.info(
+        f"Approving moving {new_balance} to bridge contract {bridge_contract_address} eth_account {target_account}")
     try:
         approve_hash = token_instance.functions.approve(bridge_contract_address, new_balance).transact(
             {'from': target_account})
@@ -346,18 +353,16 @@ def approveTransaction(token_instance, bridge_contract_address, new_balance, tar
     approve_receipt = None
     count = 0
     while approve_receipt is None and (count < 10):
-        logging.info("No receipt")
+        logging.debug("No receipt")
         try:
             count += 1
             approve_receipt = w3.eth.getTransactionReceipt(approve_hash)
+            break
         except:
             pass
         time.sleep(0.2)
     assert approve_receipt is not None
-
-    logging.info("Receipt received")
-    logging.info(
-        f"Approving moving {new_balance} to bridge contract {bridge_contract_address} eth_account {target_account}")
+    logging.info(f"Contract receipt received")
 
     event = processApprovalReceipt(token_instance, approve_receipt)
     assert event["value"] == new_balance
@@ -412,7 +417,7 @@ def stakeAssetToStakingBridge(bridge_instance,
         time.sleep(0.2)
 
     assert stake_receipt is not None
-    logging.info("Receipt received")
+    logging.info(f"Contract receipt received")
     return stake_receipt
 
 
@@ -437,16 +442,15 @@ def removeStakeFromStakingBridge(bridge_instance,
     stake_receipt_status = 0
     count = 0
     while stake_receipt_status == 0 and (count < 10):
-        logging.info("No Receipt")
+        logging.debug("No Receipt")
         try:
             stake_receipt = w3.eth.getTransactionReceipt(txn_hash)
             stake_receipt_status = stake_receipt.status
-            print(stake_receipt_status)
         except:
             pass
         time.sleep(0.2)
     assert stake_receipt is not None
-    logging.info("Receipt received")
+    logging.info(f"Contract receipt received")
     return stake_receipt, txn_hash
 
 
@@ -644,7 +648,7 @@ def undelegate_Submission(context,
     return resp
 
 
-def random_token_amount(token_instance, fixed=None):
+def erc20_token_formatter(token_instance, fixed=None):
     dps = token_instance.functions.decimals().call()
     if fixed is None:
         tokens = int(str(random.randint(1, 9)) + ("0" * dps))
@@ -701,6 +705,7 @@ def staked_amount(context):
 @pytest.fixture()
 def eth_beginning_balance(context):
     return context.get('eth_beginning_balance')
+
 
 def get_eth_accounts():
     return w3.eth.accounts
@@ -777,7 +782,6 @@ def set_stake_holder(context,
         return no_tokens
 
 
-
 def contract_info():
     web3_instances = {
         'token': web3_instance('VEGA', 'Base_Faucet_Token_ABI'),
@@ -807,100 +811,6 @@ def get_normalised_score(node_details, node_id, totalStake, minVal, numVall, com
         normalisedScore = 1.0
     logging.info(f"normalisedScore is {normalisedScore}")
     return normalisedScore
-
-
-
-def withdrawERC20tokens(context, amt, user, to_eth_idx):
-    """
-      Withdrawal
-      """
-    eths = w3.eth.get_accounts()
-    ERC20_asset, ERC20_asset_id = return_erc20_asset_id()
-
-    # snd withdrawSubmission for partyid/amount with ERC20Withdraw
-    withdrawal_amt = amt
-    client = ContractsClient(BASE_URL["smart_contracts"])
-    ERC20_address = client.getEthereumAddresses(ERC20_asset)
-    wallet_public_key = context["walletsPubKeys"][user]
-    retry_withdraw = True
-    retry_withdraw_count = 0
-    Evts = []
-    while retry_withdraw and retry_withdraw_count < 3:
-        astsMod.WithdrawAsset(context, trader=user, assetId=ERC20_asset_id, amount=withdrawal_amt,
-                              erc20_address=eths[to_eth_idx])
-        ext_dict = {'erc20':
-                        {'receiverAddress': eths[to_eth_idx]}}
-        open_event = {
-            'status': 'STATUS_OPEN',  # STATUS_OPEN
-            'partyId': wallet_public_key,
-            'asset': ERC20_asset_id,
-            'amount': str(withdrawal_amt),
-            'ext': ext_dict
-        }
-        logging.info("Searching for events matching %s" % open_event)
-        now = time.time()
-        ebus_evnts = utils.events_bus_sub(
-            busEventTypeDict.get("Withdrawal")["Name"], search_list=[], tmout=now + 60, pubkey=wallet_public_key
-        )
-        Evts = marketsTrading.EBusGetMatchingEvents(ebus_evnts,
-                                                    object='withdrawal',
-                                                    values=open_event)
-        if len(Evts) > 0:
-            retry_withdraw = False
-        else:
-            retry_withdraw_count += 1
-            logging.info(f"Failed to find STATUS_OPEN event so retrying WithdrawAsset submission")
-
-    assert Evts != [], "unable to match withdrawal STATUS_OPEN event"
-
-    # call API grpc ERC20WithdrawalApproval returns asset_source, etc, signature
-    with_try_count = 0
-    while with_try_count < 20:
-        with_try_count += 1
-        try:
-            request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=json.loads(Evts[0])['withdrawal']['id'])
-            response_ERC20_vega = grpc_stub_trd_data().ERC20WithdrawalApproval(request)
-
-            # call ERC20 bridge withdraw_asset
-            withdrawal_logs = ERC20Withdrawal(
-                bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
-                token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
-                wallet_public_key=wallet_public_key,
-                response_ERC20_vega=response_ERC20_vega,
-                test_eth_account=eths[to_eth_idx]
-            )
-            assert withdrawal_logs.get("amount") == 1
-            assert withdrawal_logs.get("user_address") == eths[to_eth_idx]
-            assert withdrawal_logs.get("asset_source") == ERC20_address
-
-            # chk events contain withdraw event STATUS_FINALISED
-            ext_dict = {'erc20':
-                            {'receiverAddress': eths[to_eth_idx]}}
-            finalised_event = {
-                'status': 'STATUS_FINALIZED',
-                'partyId': wallet_public_key,
-                'asset': ERC20_asset_id,
-                'amount': str(withdrawal_amt),
-                'ext': ext_dict
-            }
-            now = time.time()
-            ebus_evnts = utils.events_bus_sub(
-                busEventTypeDict.get("Withdrawal")["Name"], search_list=[], tmout=now + 10, pubkey=wallet_public_key
-            )
-
-            Evts = marketsTrading.EBusGetMatchingEvents(ebus_evnts,
-                                                        object='withdrawal',
-                                                        values=finalised_event)
-            assert Evts != "", "unable to match withdrawal STATUS_FINALIZED event"
-            return
-        except grpc.RpcError:
-            time.sleep(0.2)
-            continue
-        else:
-            break
-    assert with_try_count < 20, f"Was unable to get an ERC20WithdrawalApproval response for {Evts[0].withdrawal.id}"
-    assert len(ebus_evnts) > 0, f"No withdrawal events to return"
-    return ebus_evnts
 
 
 def setup_stakeholders(context, staking_profile):

@@ -182,7 +182,7 @@ def setup_reward_pool(context):
         wallet_public_key=vega_pool,
         test_eth_account=main_eth_account,
         main_eth_account=main_eth_account,
-        no_of_tokens_to_mint_override=stakingMod.random_token_amount(token_instance, fixed=tokens)
+        no_of_tokens_to_mint_override=stakingMod.erc20_token_formatter(token_instance, fixed=tokens)
     )
     logging.info("LNL Deposit rewards pool- end %s secs" % (get_time() - pool_start))
     # TODO: Wait to confirm that the reward pool is active.

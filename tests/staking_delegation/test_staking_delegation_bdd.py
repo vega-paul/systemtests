@@ -102,9 +102,9 @@ async def test_check_stake_balance_for_trf(approveTransaction,
                                            context,
                                            stakeAssetToStakingBridge,
                                            stakes_tokens,
-                                           random_token_amount):
+                                           erc20_token_formatter):
     eth_balance = context["eth_token_balance"]
-    tokens = random_token_amount(fix_token_instance, fixed=stakes_tokens)
+    tokens = erc20_token_formatter(fix_token_instance, fixed=stakes_tokens)
     test_eth_account1 = context["test_eth_account1"]
     pubkey = context['wallet_public_key']
     approve_receipt = approveTransaction(fix_token_instance,
@@ -132,14 +132,14 @@ async def test_check_stake_balance_for_trf(approveTransaction,
 
 
 @given('mint <tokens> and confirm balance')
-def test_mint_eth_token_if_zero(fix_w3, random_token_amount, fix_token_instance, getTokenWalletBalance,
+def test_mint_eth_token_if_zero(fix_w3, erc20_token_formatter, fix_token_instance, getTokenWalletBalance,
                                       issueToken, context, tokens):
-    issueToken(random_token_amount(fix_token_instance, fixed=tokens), fix_token_instance,
+    issueToken(erc20_token_formatter(fix_token_instance, fixed=tokens), fix_token_instance,
                      to_eth_account=context["test_eth_account1"],
                      main_eth_account=context["main_eth_account"])
     bal = getTokenWalletBalance(fix_token_instance, context["test_eth_account1"])
     assert bal > 0
-    context["eth_token_minted"] = random_token_amount(fix_token_instance, fixed=tokens)
+    context["eth_token_minted"] = erc20_token_formatter(fix_token_instance, fixed=tokens)
     context['eth_token_balance'] = bal
     return
 
@@ -179,9 +179,9 @@ def test_bridge_stake_token(context,
                             stakeAssetToStakingBridge,
                             fix_bridge_instance,
                             stakes_tokens,
-                            random_token_amount,
+                            erc20_token_formatter,
                             fix_token_instance):
-    tokens = int(random_token_amount(fix_token_instance, fixed=stakes_tokens))
+    tokens = int(erc20_token_formatter(fix_token_instance, fixed=stakes_tokens))
     stake_receipt = stakeAssetToStakingBridge(fix_bridge_instance,
                                               tokens,
                                               context['wallet_public_key'],
@@ -199,16 +199,16 @@ def test_confirm_eth_account_balance(fix_bridge_instance,
                                      context,
                                      new_eth_account_bal,
                                      staked_balance,
-                                     random_token_amount,
+                                     erc20_token_formatter,
                                      fix_token_instance
                                      ):
     new_balance = stakingBridgeBalance(fix_bridge_instance,
                                        context['test_eth_account1'],
                                        vega_pub_key=context['wallet_public_key'])
 
-    assert random_token_amount(fix_token_instance, fixed=staked_balance) == new_balance
+    assert erc20_token_formatter(fix_token_instance, fixed=staked_balance) == new_balance
     eth_bal = getTokenWalletBalance(fix_token_instance, context["test_eth_account1"])
-    assert eth_bal == random_token_amount(fix_token_instance, fixed=new_eth_account_bal)
+    assert eth_bal == erc20_token_formatter(fix_token_instance, fixed=new_eth_account_bal)
     return
 
 
@@ -315,9 +315,9 @@ def test_withdraw_stake_from_bridge(approveTransaction,
                                     fix_bridge_instance,
                                     fix_token_instance,
                                     fix_bridge_checksum,
-                                    random_token_amount,
+                                    erc20_token_formatter,
                                     unstake):
-    unstake_tokens = random_token_amount(fix_token_instance, fixed=unstake)
+    unstake_tokens = erc20_token_formatter(fix_token_instance, fixed=unstake)
     stake_receipt, txn_hash = removeStakeFromStakingBridge(fix_bridge_instance,
                                                            unstake_tokens,
                                                            context["wallet_public_key"],
@@ -334,10 +334,10 @@ def test_stake_transfer(fix_bridge_instance,
                         transferStake,
                         context,
                         transfer_stake,
-                        random_token_amount,
+                        erc20_token_formatter,
                         fix_token_instance):
     staked_tokens = context["staked_tokens"]
-    trf_tokens = random_token_amount(fix_token_instance, fixed=transfer_stake)
+    trf_tokens = erc20_token_formatter(fix_token_instance, fixed=transfer_stake)
     stake_receipt, txn_hash = transferStake(fix_bridge_instance,
                                             trf_tokens,
                                             context["wallet_public_key"],
@@ -360,7 +360,7 @@ def test_wait_for_confirmation(grpc_stub_trd_data):
 def test_check_transfer_balances(fix_bridge_instance,
                                  context,
                                  stakingBridgeBalance,
-                                 random_token_amount,
+                                 erc20_token_formatter,
                                  from_balance,
                                  to_balance,
                                  fix_token_instance):
@@ -368,13 +368,13 @@ def test_check_transfer_balances(fix_bridge_instance,
                                             vega_pub_key=context["wallet_public_key"])
     logging.info("Balance of 'from' eth_account %s is %s" % (context["test_eth_account1"],
                                                             from_eth_balance))
-    assert from_eth_balance == random_token_amount(fix_token_instance, fixed=from_balance)
+    assert from_eth_balance == erc20_token_formatter(fix_token_instance, fixed=from_balance)
 
     to_eth_balance = stakingBridgeBalance(fix_bridge_instance, context["test_eth_account2"],
                                           vega_pub_key=context["wallet_public_key"])
     logging.info("Balance of 'to' eth_account %s is %s" % (context["test_eth_account2"],
                                                           to_eth_balance))
-    assert to_eth_balance == random_token_amount(fix_token_instance, fixed=to_balance)
+    assert to_eth_balance == erc20_token_formatter(fix_token_instance, fixed=to_balance)
     return from_balance, to_balance
 
 
@@ -462,10 +462,10 @@ def test_check_staking_balance_on_core(get_parties_stake, context):
 
 
 @when("we submit the delegation to a party and node in the network for <delegated_tokens>")
-def test_submit_delegation_command(Delegate_Submission, context, staked_amount, delegated_tokens, random_token_amount,
+def test_submit_delegation_command(Delegate_Submission, context, staked_amount, delegated_tokens, erc20_token_formatter,
                                    fix_token_instance):
     node_details = context['nodes']
-    context["delegated_tokens"] = random_token_amount(fix_token_instance, fixed=delegated_tokens)
+    context["delegated_tokens"] = erc20_token_formatter(fix_token_instance, fixed=delegated_tokens)
     resp = Delegate_Submission(node_details.get('id'), context['trader'],
                                str(context["delegated_tokens"]).encode('utf-8'))
     if "errors" in resp:
@@ -474,7 +474,7 @@ def test_submit_delegation_command(Delegate_Submission, context, staked_amount, 
 
 
 @given("we get the historic stake balances for the target node")
-def test_confirm_node_balances_before_delegation(get_node_details, context, random_token_amount):
+def test_confirm_node_balances_before_delegation(get_node_details, context, erc20_token_formatter):
     node_details = get_node_details()
     for n in node_details:
         if n["id"] == context["node_id"]:
@@ -574,7 +574,7 @@ def test_submit_undelegate(undelegate_Submission,
                            get_node_details,
                            grpc_stub_trd_data,
                            undelegate_tokens,
-                           random_token_amount,
+                           erc20_token_formatter,
                            fix_token_instance):
     logging.info("Submitting undelegation %s" % context['trader'])
     node_details = get_node_details()
@@ -582,7 +582,7 @@ def test_submit_undelegate(undelegate_Submission,
         if n["id"] == context["node_id"]:
             node_details = n
             break
-    tokens = str(random_token_amount(fix_token_instance, fixed=undelegate_tokens))
+    tokens = str(erc20_token_formatter(fix_token_instance, fixed=undelegate_tokens))
     resp = undelegate_Submission(node_details.get('id'), context['trader'],
                                  tokens.encode('utf-8'))
     if "errors" in resp:
@@ -723,7 +723,7 @@ def test_parties_account_balance(context, get_api_accounts):
 
 @given("Validator is given reward.staking.delegation.minimumValidatorStake")
 def test_issue_to_validator(issueToken,
-                            random_token_amount,
+                            erc20_token_formatter,
                             fix_contract_info,
                             getTokenWalletBalance,
                             GetNetworkParams,
@@ -751,7 +751,7 @@ def test_stake_validator(approveTransaction,
                                the_wallet_public_key,
                                context,
                                stakeAssetToStakingBridge,
-                               random_token_amount,
+                               erc20_token_formatter,
                                GetNetworkParams,
                                get_node_details):
     tokens = context["val_tokens"]

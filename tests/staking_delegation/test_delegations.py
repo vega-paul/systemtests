@@ -14,7 +14,7 @@ def test_delegation_memory_limit(context):
 
     # setup stakeholder matrix
 
-    staked_tokens = stakingMod.random_token_amount(stakingMod.contract_info()["token"][0], fixed=10)
+    staked_tokens = stakingMod.erc20_token_formatter(stakingMod.contract_info()["token"][0], fixed=10)
     stake_holders = []
     stake_holderskeys = {}
 
