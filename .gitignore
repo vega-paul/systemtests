@@ -95,5 +95,5 @@ test_logs/*
 
 # protos
 *_.proto
-*/sources/**
-*vegaapiclient/**
+/sources/**
+/vegaapiclient/**
