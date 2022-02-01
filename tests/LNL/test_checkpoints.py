@@ -69,7 +69,8 @@ def check_assets(assets):
     logging.info(f"Assets found on network: {live_assets}")
     assert len(live_assets) == len(assets)
     # Have a slightly different format
-    live_assets[0]["assetDetails"] = live_assets[0].pop("details")
+    for i in range(0, len(assets)):
+        assets[i]["details"] = assets[i].pop("assetDetails")
     # Returns whether they mismatch
     assert not json_compare(live_assets, assets)
 
@@ -177,6 +178,6 @@ def check_new_checkpoint(balances, delegates):
     check_pending_and_auto_delegates(delegates)
 
     # Also, for belt and braces, we can check that in the new checkpoint file everything matches exactly.
-    with open(pathlib.Path("after_checkpoint_load.json"), 'r') as checkpoint_file:
+    with open(new_checkpoint_path, 'r') as checkpoint_file:
         after_checkpoint_load_json = json.load(checkpoint_file)
     assert balances == after_checkpoint_load_json["collateral"]["balances"]

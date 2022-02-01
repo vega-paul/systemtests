@@ -30,6 +30,7 @@ export GOOS=linux
 export GOARCH=$(shell go env GOARCH)
 
 # Input arguments
+SYSTEM_TESTS_ENV ?= "127.0.0.1"
 VALIDATOR_NODE_COUNT ?= 2
 NON_VALIDATOR_NODE_COUNT ?= 1
 ifdef TEST_MARK
@@ -39,6 +40,12 @@ else
 	TEST_DIRECTORY ?= "tests"
 endif
 TEST_FUNCTION ?= ""
+
+# In the mainnet case, we have no smartcontracts file to mount.
+smartcontractsmount=-v "${DOCKERISED_VEGA_HOME}/smartcontracts/addresses.json:/workspace/addresses.json"
+ifeq ($(DV_MAINNET),true)
+	smartcontractsmount=
+endif
 
 # Jenkins
 SYSTEM_TESTS_PORTBASE ?= 1000
@@ -73,6 +80,7 @@ check:
 	@echo "GOOS=${GOOS}"
 	@echo "GOARCH=${GOARCH}"
 	@echo "GOPROXY=${GOPROXY}"
+	@echo "SYSTEM_TESTS_ENV=${SYSTEM_TESTS_ENV}"
 	@echo "VALIDATOR_NODE_COUNT=${VALIDATOR_NODE_COUNT}"
 	@echo "NON_VALIDATOR_NODE_COUNT=${NON_VALIDATOR_NODE_COUNT}"
 	@echo "DOCKERISED_VEGA_NAME=${DOCKERISED_VEGA_NAME}"
@@ -86,6 +94,8 @@ check:
 	@echo "UID=${UID}"
 	@echo "GID=${GID}"
 	@echo "VEGA_LOG_LEVEL=${VEGA_LOG_LEVEL}"
+	@echo "smartcontractsmount=${smartcontractsmount}"
+	@echo "DV_MAINNET=${DV_MAINNET}"
 
 	@if [ ! -d "${SYSTEM_TEST_DIR}" ]; then \
 		echo -e "\n\tError: missing system-tests repo.\n\tPlease checkout system-tests into ${SYSTEM_TEST_DIR}.\n"; \
@@ -161,7 +171,9 @@ prepare: check \
 
 .PHONY: build-vega-tools
 build-vega-tools:
+	@echo "Build vegatools: Start"
 	@cd "${VEGATOOLS_DIR}" && go build -o ./vegatools-linux-${GOARCH} ./main.go
+	@echo "Build vegatools: End"
 
 
 .PHONY: build-vega-core
@@ -306,10 +318,12 @@ run-tests:
 		-e "SMART_CONTRACTS_ADDRESSES=/workspace/addresses.json" \
 		-e "DOCKERISED_VEGA_HOME=${DOCKERISED_VEGA_HOME}" \
 		-e "DOCKERISED_VEGA_NAME=${DOCKERISED_VEGA_NAME}" \
+		-e "SYSTEM_TESTS_ENV=${SYSTEM_TESTS_ENV}" \
+		-e "DV_MAINNET=${DV_MAINNET}" \
 		-v "${SYSTEM_TEST_DIR}:/workspace" \
 		-v "${SYSTEM_TESTS_LNL_STATE}:/lnl_system_state" \
 		-v "${VEGATOOLS_DIR}/vegatools-linux-${GOARCH}:/vegatools/vegatools" \
-		-v "${DOCKERISED_VEGA_HOME}/smartcontracts/addresses.json:/workspace/addresses.json" \
+		${smartcontractsmount} \
 		-v "${DOCKERISED_VEGA_HOME}:${DOCKERISED_VEGA_HOME}" \
 		-w "/workspace" \
 		--network="host" \

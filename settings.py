@@ -38,7 +38,10 @@ BASE_URL = {
 }
 
 ERC20_CONTRACT_ADDRESS_FILE = pathlib.Path(os.getenv("SMART_CONTRACTS_ADDRESSES", SMART_CONTRACTS_ADDR_DEFAULT))
-assert ERC20_CONTRACT_ADDRESS_FILE.is_file(), f"Could not locate smartcontracts addresses.json at {ERC20_CONTRACT_ADDRESS_FILE}"
+# Unless we're testing mainnet case, we should find addresses.json
+logging.warning(f"Checking for DV_MAINNET: {os.getenv('DV_MAINNET')}")
+if not(os.getenv("DV_MAINNET")):
+    assert ERC20_CONTRACT_ADDRESS_FILE.is_file(), f"Could not locate smartcontracts addresses.json at {ERC20_CONTRACT_ADDRESS_FILE}"
 
 # Validator Node constants
 VALIDATOR_CONSTANTS = {

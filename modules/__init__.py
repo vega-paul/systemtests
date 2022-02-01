@@ -11,14 +11,14 @@ data_channel = grpc.insecure_channel(BASE_URL["data_grpc_node"])
 try:
     grpc.channel_ready_future(data_channel).result(timeout=10)
 except grpc.FutureTimeoutError as future_error:
-    logging.exception(future_error)
+    logging.exception(f"Failed to connect to data node at: {BASE_URL['data_grpc_node']}. Was this the IP/port you meant?")
     sys.exit(1)
 
 core_channel = grpc.insecure_channel(BASE_URL["core_grpc_node"])
 try:
     grpc.channel_ready_future(core_channel).result(timeout=10)
 except grpc.FutureTimeoutError as future_error:
-    logging.exception(future_error)
+    logging.exception(f"Failed to connect to core node at: {BASE_URL['core_grpc_node']}. Was this the IP/port you meant?")
     sys.exit("Error connecting to server")
 
 
