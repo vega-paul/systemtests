@@ -144,7 +144,7 @@
   "app_state": {
     "assets": {
       "d1984e3d365faa05bcafbe41f50f90e3663ee7c0da22bb1e24b164e9532691b2": {
-        "min_lp_stake": "1000000000000000000",
+        "quantum": "1000000000000000000",
         "decimals": 18,
         "name": "VEGA",
         "symbol": "VEGA",
