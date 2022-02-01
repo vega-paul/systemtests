@@ -5,56 +5,33 @@ import pytest
 from google.protobuf.empty_pb2 import Empty
 from modules import grpc_stub_trd_data
 from modules.apiMod import apiMod
-from modules.govMod import governMod
 from modules.smartContractsMod import stakingMod
 from modules.utils import utils
 from settings import busEventTypeDict
+from managers import layer
 
+prep_data = layer.Prep_data()
 
+@pytest.mark.full
 @pytest.mark.votingpower
 def test_validator_voting_power(context):
+    """
+    Test validator voting power. Scenarios:
+    1. Voting power when no delegations exist
+    2. Voting power after delegations/score calculation
+    3. Voting power after one undelegation
+    """
 
-    staked_tokens = stakingMod.erc20_token_formatter(stakingMod.contract_info()["token"][0], fixed=10)
-    stake_holders = []
-    stake_holderskeys = {}
-    start = time.time()
-    logging.info("Setup stakeholder - start %s " % time.time())
-    stake_holder, test_eth_account1, no_tokens, tx_hash = stakingMod.set_stake_holder(context, staked_tokens)
-    pk = context["walletsPubKeys"][stake_holder]
-    logging.info(f"Setup stakeholder {pk} - {(time.time() - start)} %s secs")
-    stake_holderskeys[stake_holder] = pk
-    stake_holders.append(stake_holder)
-
-    epoch_len = '15s'
-    params = apiMod.GetNetworkParams()
-    nps = params["networkParameters"]
-    validators_epoch_length = next(x['value'] for x in nps if x['key'] == 'validators.epoch.length')
-
-    if validators_epoch_length != epoch_len:
-        governMod.UpdateNetworkParam(
-            context=context,
-            proposer=context["valid_proposer"][0],
-            voter=context["valid_proposer"][1],
-            keyChange="validators.epoch.length",
-            valChange=epoch_len,
-        )
-        governMod.CheckNetworkParam('validators.epoch.length', epoch_len)
-
-    # set up staking balances
-    staking_profile = [{"stake": 100000000000000000, "eth_account": 1},
-                       {"stake": 200000000000000000 * 2, "eth_account": 2}]
-    responses = stakingMod.setup_stakeholders(context, staking_profile)
-    utils.pause_until_new_epoch(max_wait=15)
+    stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+    responses = prep_data.stakeholders(context, stakeholder_type, force_new=True)
+    utils.pause_until_new_epoch()
     proposers = [r[0] for r in responses]
-
-    delegation_profile = [{'node': 0, 'trader': 0, 'vega_tokens': 100000000000000000},
-                          {'node': 1, 'trader': 1, 'vega_tokens': 200000000000000000}]
 
     cur_epoch = grpc_stub_trd_data().GetEpoch(Empty()).epoch.seq
     response = apiMod.get_api_delegations(epoch_seq=cur_epoch)
     assert response['delegations'] == [], f"Delegation found for epoch {cur_epoch}. Expected none at this stage"
 
-    # Voting power should default to 10 when no delegation exists on any node
+    # 1. Voting power when no delegations exist. Voting power should default to 10.
     node_details = apiMod.get_node_details()
     tm_pub_keys = [n['tmPubKey'] for n in node_details]
 
@@ -63,12 +40,17 @@ def test_validator_voting_power(context):
         logging.info(f"Voting power before submitting delegations: {api_vp}")
         assert api_vp[tm_key] == '10', f"Validator voting power before submitting delegations was {api_vp[tm_key]}"
 
-    stakingMod.delegate_stake_to_nodes(context, delegation_profile, proposers)
+    # delegations to nodes
+    min_stake_for_proposals = context["spam_protection_proposal_min_tokens"]
+    delegation_profile = [(0, 0, min_stake_for_proposals), (1, 1, min_stake_for_proposals)]
+    delegation_hashs = prep_data.pool_delegations(context, delegation_profile, proposers, a_sync=True)
+    logging.info(f'Delegation hashs returned from core {delegation_hashs}')
     utils.pause_until_new_epoch(max_wait=15)
 
     score_epoch = grpc_stub_trd_data().GetEpoch(Empty()).epoch.seq
 
-    # Ensure successful node delegation
+    # 2. Voting power after delegations/score calculation.
+    # Ensure successful node delegation first.
     node_details = apiMod.get_node_details()
     for n in node_details:
         n_id = n["id"]
@@ -85,9 +67,9 @@ def test_validator_voting_power(context):
 
     for n in node_details:
         events = utils.events_bus_sub(evts=evtBusTypeList,
-                                         tmout=time.time() + 60,
-                                         epoch_seq=score_epoch,
-                                         node_id=n['id'])
+                                      tmout=time.time() + 60,
+                                      epoch_seq=score_epoch,
+                                      node_id=n['id'])
         assert len(events) == 1, f"Expected 1 VALIDATOR_SCORE match, got {len(events)}"
         logging.info(f"Captured VALIDATOR_SCORE event: {events}")
         event_val_score = json.loads(events[0])
@@ -99,6 +81,7 @@ def test_validator_voting_power(context):
         float_diff = abs(float(api_vp[k]) - float(event_voting_power[k]))
         assert float_diff <= 1, f"Voting power mismatch for {api_vp}"
 
+    # 3. Voting power after one undelegation
     trader = proposers[0]
     undelegate_node_id = node_details[0]['id']
     undelegate_amount = node_details[0]['stakedTotal'].encode('utf-8')
@@ -110,3 +93,7 @@ def test_validator_voting_power(context):
     api_vp = apiMod.get_api_voting_power(undelegate_node_tm)
     logging.info(f"Voting power after undelegating: {api_vp}")
     assert api_vp[undelegate_node_tm] == '1', f"Voting power for validator with no stake failure on {api_vp}"
+
+
+
+
