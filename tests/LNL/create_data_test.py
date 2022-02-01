@@ -4,6 +4,7 @@ import pytest
 from modules.utils import utils
 from modules.lnlMod import lnlMod
 from definitions import ROOT_DIR
+from modules.smartContractsMod import stakingMod
 from pathlib import Path
 from settings import *
 import logging
@@ -21,7 +22,7 @@ def test_lnl_create(context):
     )
 
     lnlMod.clean_output_folder(output_folder)
-
+    traders = prep_data.traders(context, count=2, deposit=False)
     logging.info("LNL Generate data step - start")
     test_start = get_time()
 
@@ -56,16 +57,17 @@ def test_lnl_create(context):
     delegation_hashs = prep_data.pool_delegations(context, delegation_profile, proposers, a_sync=True)
     logging.info(f'Delegation hashs returned from core {delegation_hashs}')
 
+    traders_eth = [stakingMod.get_eth_accounts()[x] for x in range(5,7)]
     # token deposits from eth to vega wallets via erc20 bridge
     deposit_profiles = [(0, 4), (1, 20)]
     now = time.time()
-    deposit_logs = prep_data.pool_erc20Deposits(context, deposit_profiles, proposers, proposers_eth)
+    deposit_logs = prep_data.pool_erc20Deposits(context, deposit_profiles, traders, traders_eth)
     logging.info(f'Deposit elapsed {time.time() - now} logs {deposit_logs}')
 
     # partial withdrawals to leave tokens on erc20 bridge
     withdrawal_profiles = [(0, 2), (1, 10)]
     now = time.time()
-    withdrawal_logs = prep_data.pool_erc20Withdrawals(context, withdrawal_profiles, proposers, proposers_eth)
+    withdrawal_logs = prep_data.pool_erc20Withdrawals(context, withdrawal_profiles, traders, traders_eth)
     logging.info(f'Withdrawal elapsed {time.time() - now} logs {withdrawal_logs}')
 
     logging.info("LNL Generate data step - end %s secs" % (get_time() - test_start))

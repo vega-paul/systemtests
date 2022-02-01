@@ -166,12 +166,7 @@ def setup_users_and_wallets(context, users_to_create=1):
 
 def setup_reward_pool(context):
     logging.info("LNL Deposit rewards pool- start")
-    start_balance = apiMod.get_api_asset_reward_pool()
     pool_start = get_time()
-    web3_instances = {
-        'token': stakingMod.web3_instance('VEGA', 'Base_Faucet_Token_ABI'),
-        'bridge': stakingMod.web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
-    }
     main_eth_account = stakingMod.get_eth_accounts()[0]
     token_instance = stakingMod.contract_info()['token'][0]
     tokens = 100

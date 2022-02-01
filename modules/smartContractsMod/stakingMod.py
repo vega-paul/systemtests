@@ -151,6 +151,7 @@ def erc20_deposits(context, trader, trader_eth, amount, confirm_event=True, conf
         main_eth_account=get_eth_accounts()[0],
         no_of_tokens_to_mint_override=deposit_amt
     )
+    wallet_balance = deposit_logs['vega_wallet_balance']
     assert isinstance(deposit_logs['txn_hash'], str)
     if confirm_event:
         logging.info("Locating EEF deposit event in core events...")
@@ -177,8 +178,8 @@ def erc20_deposits(context, trader, trader_eth, amount, confirm_event=True, conf
             else:
                 time.sleep(0.2)
                 logging.info(f"vega wallet balance not yet updated for party {pubkey}")
-        assert int(bal) > 0, f"Unable to confirm deposit balance for party {pubkey}"
-        logging.info(f"Vega wallet deposit confirmed for party {pubkey} for {deposit_amt}")
+        assert int(bal) == wallet_balance, f"Expecting wallet balance to be {wallet_balance} but its {bal}"
+        logging.info(f"Vega wallet deposit confirmed for party {pubkey} new balance is {bal}")
     logging.info("ERC20 Token deposits for users - end %s secs" % (get_time() - start))
     return deposit_logs
 
@@ -204,9 +205,12 @@ def ERC20Deposit(
 
     #  minting tokens into local wallet
     issueToken(tokens, token_instance, test_eth_account, main_eth_account)
+    
+    # possible there may be already a balance at the eth address with want to issue to
     updated_token_balance = getTokenWalletBalance(token_instance, test_eth_account)
     assert updated_token_balance > original_token_balance, "Token balance has not been increased via issue function"
 
+    logging.info(f"ERC20Deposit After issuing tokens the new updated balance is {updated_token_balance}")
     # get new balance of from on chain token wallet
     updated_token_balance = getTokenWalletBalance(token_instance, test_eth_account)
 
@@ -217,7 +221,7 @@ def ERC20Deposit(
     assert approval_receipt.status == 1
     # use bridge contract instance to deposit tokens
 
-    deposit_receipt, txn_hash = depositAssetToWallet(bridge_instance, token_address_checksum, updated_token_balance,
+    deposit_receipt, txn_hash = depositTokentoVegaWallet(bridge_instance, token_address_checksum, updated_token_balance,
                                                      wallet_public_key, test_eth_account)
 
     assert deposit_receipt.status == 1, "unable to get receipt for erc20 token deposit"
@@ -231,6 +235,7 @@ def ERC20Deposit(
     log_dict['txn_hash'] = bytearray(txn_hash).hex()
     log_dict["asset_id"] = asset_id
     log_dict["eth_token_balance"] = eth_token_balance
+    log_dict["vega_wallet_balance"] = updated_token_balance
     # check final balance on token instance for from account
 
     assert eth_token_balance < updated_token_balance, "Account token balance has not been reduced"
@@ -270,7 +275,7 @@ def ERC20Withdrawal(
 
     # Get pre withdrawal balance of target eth wallet created by ganache
     token_balance = getTokenWalletBalance(token_instance, test_eth_account)
-
+    logging.info(f"ERC20Withdrawal getTokenWalletBalance returns {amount}")
     # use token contract to approve the bridge to spend
     approveTransaction(token_instance, bridge_contract_address, amount, test_eth_account)
 
@@ -343,7 +348,7 @@ def issueToken(tokens,
 
 def approveTransaction(token_instance, bridge_contract_address, new_balance, target_account):
     logging.info(
-        f"Approving moving {new_balance} to bridge contract {bridge_contract_address} eth_account {target_account}")
+        f"Contract function to approve moving {new_balance} tokens to bridge {bridge_contract_address} from eth_account {target_account}")
     try:
         approve_hash = token_instance.functions.approve(bridge_contract_address, new_balance).transact(
             {'from': target_account})
@@ -383,8 +388,7 @@ def stakeAssetToStakingBridge(bridge_instance,
       }
     """
 
-    logging.info("Staking %s tokens using wallet pubkey %s from eth_account %s" % (
-        staking_amt, wallet_public_key, target_account))
+    logging.info(f"Contract function to stake {staking_amt} from vega wallet {wallet_public_key} to the staking bridge")
     txn_hash = None
     c = 0
     while True:
@@ -436,7 +440,7 @@ def removeStakeFromStakingBridge(bridge_instance,
     emit Stake_Removed(msg.sender, amount, vega_public_key);
     }
     """
-    logging.info("Removing Stake %s tokens from eth_account %s" % (staking_amt, wallet_public_key))
+    logging.info(f"Contract function to remove {staking_amt} staked tokens from staking bridge to vega wallet {wallet_public_key}")
     txn_hash = bridge_instance.functions.remove_stake(staking_amt, wallet_public_key).transact(
         {'from': eth_account})
     stake_receipt_status = 0
@@ -454,7 +458,8 @@ def removeStakeFromStakingBridge(bridge_instance,
     return stake_receipt, txn_hash
 
 
-def depositAssetToWallet(bridge_instance, token_address_checksum, new_balance, wallet_public_key, eth_account):
+def depositTokentoVegaWallet(bridge_instance, token_address_checksum, new_balance, wallet_public_key, eth_account):
+    logging.info(f"Contract function to deposit {new_balance} tokens to vega wallet {wallet_public_key}")
     txn_hash = bridge_instance.functions.deposit_asset(token_address_checksum, new_balance,
                                                        wallet_public_key).transact(
         {'from': eth_account})
@@ -651,6 +656,7 @@ def undelegate_Submission(context,
 def erc20_token_formatter(token_instance, fixed=None):
     dps = token_instance.functions.decimals().call()
     if fixed is None:
+        logging.info('Randomizing token amount')
         tokens = int(str(random.randint(1, 9)) + ("0" * dps))
     else:
         tokens = int(str(fixed) + ("0" * dps))

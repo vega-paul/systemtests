@@ -207,7 +207,7 @@ class Prep_data():
         logging.info(f"Create stake delegation/nominations - submitted - {(time.time() - _now)}s")
         return _hash
 
-    def pool_erc20Deposits(self, context, profile, proposers, proposers_eth, a_sync=False):
+    def pool_erc20Deposits(self, context, profile, traders, traders_eth, a_sync=False):
         logging.info(f"Depositing assets to vega - submitting - {profile}")
         _now = time.time()
         _pool_instance = utils.return_pool(workers=len(profile))
@@ -217,14 +217,14 @@ class Prep_data():
             _pool_call = _pool_instance.starmap
 
         _contract_logs = _pool_call(stakingMod.erc20_deposits, [(context,
-                                                                 proposers[param[0]],
-                                                                 proposers_eth[param[0]],
+                                                                 traders[param[0]],
+                                                                 traders_eth[param[0]],
                                                                  param[1])
                                                                 for param in profile])
         logging.info(f"Depositing assets - submitted - {(time.time() - _now)}s")
         return _contract_logs
 
-    def pool_erc20Withdrawals(self, context, profile, proposers, proposers_eth, a_sync=False):
+    def pool_erc20Withdrawals(self, context, profile, traders, traders_eth, a_sync=False):
         logging.info(f"Withdrawing assets from vega- submitting - {profile}")
         _now = time.time()
         _pool_instance = utils.return_pool(workers=len(profile))
@@ -236,8 +236,8 @@ class Prep_data():
         # there must be enough unique eth accounts to support running the contract withdrawals
         # concurrently using the eth account - hence we use a unique index for each worker
         _contract_logs = _pool_call(stakingMod.erc20_withdrawals, [(context,
-                                                                    proposers[param[0]],
-                                                                    proposers_eth[eth_index],
+                                                                    traders[param[0]],
+                                                                    traders_eth[param[0]],
                                                                     param[1])
                                                                    for eth_index, param in enumerate(profile)])
         logging.info(f"Withdrawing assets from vega - submitted - {(time.time() - _now)}s")
