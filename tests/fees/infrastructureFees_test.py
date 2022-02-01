@@ -8,10 +8,12 @@ from modules.apiMod import apiMod
 from modules.utils import utils
 from modules.lnlMod import lnlMod
 
-traders = [0] * 10
+from managers import layer
+
+prep_data = layer.Prep_data()
 
 
-@pytest.mark.full
+@pytest.mark.skip(reason='To be covered in another test')
 def test_multiple_assets_infrastructure_fees(
         context,
 ):
@@ -49,9 +51,17 @@ def test_multiple_assets_infrastructure_fees(
     for i in range(5):
         assetname = f"My Asset {i}"
         logging.info(f"Creating new asset: {assetname}.")
+        # Set up the stakeholders
+        logging.info("Create asset - checking for stakeholders")
+        stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+        available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
+                                                        force_new=False)
+        logging.info("Create asset - stakeholders now available")
+        proposer = available_stakeholders[0][0]
+        voter = available_stakeholders[1][0]
         asset = governMod.NewAsset(context,
-                                   proposer=context["valid_proposer"][0],
-                                   voter=context["valid_proposer"][1],
+                                   proposer=proposer,
+                                   voter=voter,
                                    name=assetname,
                                    )
         assert asset
@@ -62,30 +72,31 @@ def test_multiple_assets_infrastructure_fees(
         liqProvDict["commitment"] = 390500
         liqProvDict["fee"] = "0.3"
         liqProvDict["bshape"] = [
-            [2, "bestBidPrice", -1],
+            [2, "bestBidPrice", 1],
         ]
         liqProvDict["shape"] = [
             [13, "bestOfferPrice", 1],
         ]
+        logging.info(f"Context = {context}")
         astsMod.DepositAsset(context,
-                             partyId=context["valid_proposer"][0],
-                             pubKey=context["walletsPubKeys"][context["valid_proposer"][0]],
+                             partyId=proposer,
+                             pubKey=context["walletsPubKeys"][proposer],
                              assetId=asset,
                              amount=100000000)
         market = governMod.NewMarket(context,
-                                     proposer=context["valid_proposer"][0],
-                                     voter=context["valid_proposer"][1],
+                                     proposer=proposer,
+                                     voter=voter,
                                      assetId=asset, liqProv=liqProvDict)
         assert market
         logging.info('Enacted Market %s' % market)
         astsMod.DepositAsset(context,
-                             partyId=context["traders"][0],
-                             pubKey=context["walletsPubKeys"][context["traders"][0]],
+                             partyId=proposer,
+                             pubKey=context["walletsPubKeys"][proposer],
                              assetId=asset,
                              amount=100000000)
         astsMod.DepositAsset(context,
-                             partyId=context["traders"][1],
-                             pubKey=context["walletsPubKeys"][context["traders"][1]],
+                             partyId=voter,
+                             pubKey=context["walletsPubKeys"][voter],
                              assetId=asset,
                              amount=100000000)
 
@@ -100,7 +111,7 @@ def test_multiple_assets_infrastructure_fees(
             size=1,
             price=1300,
             side="Buy",
-            trader=context["traders"][3],
+            trader=voter,
             tforce="GTC",
         )
         # Delegated stake to nodes 1 and 2, check they earned infrastructure rewards.
