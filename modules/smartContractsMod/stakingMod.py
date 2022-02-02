@@ -81,7 +81,7 @@ def erc20_withdrawals(context, trader, trader_eth, amount, confirm_event=True, c
         # obtain withdrawal Id from event
         state = 'STATUS_FINALIZED'
         now = time.time()
-        events = utils.events_bus_sub(
+        events = utils.scan_events(
             busEventTypeDict.get("Withdrawal")["Name"],
             search_list=[trader_eth],
             tmout=now + 60,
@@ -156,7 +156,7 @@ def erc20_deposits(context, trader, trader_eth, amount, confirm_event=True, conf
     if confirm_event:
         logging.info("Locating EEF deposit event in core events...")
         now = time.time()
-        ebus_evnts = utils.events_bus_sub(
+        ebus_evnts = utils.scan_events(
             busEventTypeDict.get("Deposit")["Name"],
             state='STATUS_FINALIZED',
             search_list=[deposit_logs['txn_hash']],
@@ -841,7 +841,7 @@ def setup_stakeholders(context, staking_profile):
         tx_hash = r[4]
         now = time.time()
 
-        staking_events = utils.events_bus_sub(
+        staking_events = utils.scan_events(
             evtBusTypeList, search_list=[], tmout=now + 60, pubkey=pubKey, extra=tx_hash, state=state
         )
         if len(staking_events) == 0:

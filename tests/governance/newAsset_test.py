@@ -134,7 +134,7 @@ context
         mu=0.1,
         liqProv=liqProvDict,
     )
-    ordersMod.EndOpenAuction(context, context["MarketID_Enacted"], traders)
+    ordersMod.EndAuctionPriceAndLiquidity(context, context["MarketID_Enacted"], traders)
 
 
 
@@ -296,7 +296,7 @@ def test_Withdraw_InvalidAssetId(context):
     BuiltInAsset - Fail to Withdraw funds with Invalid Asset Id
     """
 
-    ebus = utils.events_bus_sub([conftest.busEventTypeDict.get("TxErrEvent")["Val"]], tmout=30)
+    ebus = utils.scan_events([conftest.busEventTypeDict.get("TxErrEvent")["Val"]], tmout=30)
 
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
@@ -352,7 +352,7 @@ context
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
     print(pubKey)
 
-    ebus = utils.events_bus_sub(conftest.busEventTypeDict.get("TxErrEvent")["Val"], tmout=30)
+    ebus = utils.scan_events(conftest.busEventTypeDict.get("TxErrEvent")["Val"], tmout=30)
 
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000

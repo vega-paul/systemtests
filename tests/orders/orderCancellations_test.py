@@ -634,9 +634,9 @@ def test_CancelGTCOrder(context
                                  status="Cancelled",
                                  ordRef=ord_ref_1,
                                  tforce="GTC",
-                                 ordtype="Limit",
-                                 first=False
+                                 ordtype="Limit"
                                  )
+
 
 @pytest.mark.skip(reason="allow bvt to run")
 def test_CancelGTTOrder(

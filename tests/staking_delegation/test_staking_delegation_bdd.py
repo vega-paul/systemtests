@@ -85,7 +85,7 @@ def test_establish_eth_accounts(get_eth_accounts,
 @given("vega event bus stream is open for staking events")
 async def test_vega_event_stream_trf(grpc_stub_trd_data, context):
     evtBusTypeList = [conftest.busEventTypeDict.get("Staking")["Val"]]
-    ebus_evnts = utils.events_bus_sub(
+    ebus_evnts = utils.scan_events(
         grpc_stub_trd_data, evtBusTypeList, context, tmout=50
     )
     context["ebus_evnts"] = ebus_evnts
@@ -708,7 +708,7 @@ async def test_listen_for_delegations(grpc_stub_trd_data, context):
     evtBusTypeList = [
         conftest.busEventTypeDict.get("Delegation")["Val"]
     ]
-    ebus_evnts = utils.events_bus_sub(
+    ebus_evnts = utils.scan_events(
         grpc_stub_trd_data, evtBusTypeList, context, tmout=200
     )
     context["ebus_evnts_delegate"] = ebus_evnts
@@ -845,7 +845,7 @@ async def test_validator_withdraws(context,
     reward_balance = context["reward_balance"]
 
     evtBusTypeList = [conftest.busEventTypeDict.get("Withdrawal")["Val"]]
-    ebus_evnts = utils.events_bus_sub(
+    ebus_evnts = utils.scan_events(
         grpc_stub_trd_data, evtBusTypeList, context, tmout=40
     )
 

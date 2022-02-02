@@ -66,7 +66,7 @@ def test_validator_voting_power(context):
     score_epoch = str(score_epoch)
 
     for n in node_details:
-        events = utils.events_bus_sub(evts=evtBusTypeList,
+        events = utils.scan_events(evts=evtBusTypeList,
                                       tmout=time.time() + 60,
                                       epoch_seq=score_epoch,
                                       node_id=n['id'])

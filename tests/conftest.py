@@ -17,9 +17,9 @@ def setup_module(module):
     logging.info("\n%s" % (module.__name__))
 
 
-@pytest.fixture(scope="session", autouse=True)
+@pytest.fixture(scope='session', autouse=True)
 def setup(request, context):
-
+    utils.reset_epoch(context)
     logging.info('**TEST STARTUP COMPLETE**')
     yield
     # cache_context = ContextEncoder().encode(context)
@@ -154,3 +154,7 @@ def order_param(request):
 @pytest.fixture(scope='function')
 def market_reset(context):
     ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
+
+
+
+

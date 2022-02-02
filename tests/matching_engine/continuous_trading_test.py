@@ -1,8 +1,9 @@
+import time
+
 import pytest
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 import logging
-from modules.utils import utils
 from managers import layer
 
 prep_data = layer.Prep_data()
@@ -11,12 +12,13 @@ prep_data = layer.Prep_data()
 @pytest.fixture(autouse=True)
 def setup(context):
     prep_data.market(context, create_new=True)
-    prep_data.traders(context, count=4, deposit=True)
+    prep_data.traders(context, count=4, deposit=True, new_trader_set=True)
     return
 
 
 @pytest.mark.skip("pricing at 0 - bug")
 @pytest.mark.smoke
+@pytest.mark.full
 @pytest.mark.matching_engine
 def test_FilledIOCMarketPartialOrder(
         context
@@ -30,7 +32,6 @@ def test_FilledIOCMarketPartialOrder(
     ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
     ord_ref, id = ordersMod.Limit_Order_Submit(context,
                                                market=context["MarketID_Enacted"],
-                                               size=1,
                                                price=950,
                                                side="Buy",
                                                trader=context["traders"][3],
@@ -40,7 +41,6 @@ def test_FilledIOCMarketPartialOrder(
 
     ord_ref, id = ordersMod.Limit_Order_Submit(context,
                                                market=context["MarketID_Enacted"],
-                                               size=1,
                                                price=950,
                                                side="Buy",
                                                trader=context["traders"][3],
@@ -71,6 +71,7 @@ def test_FilledIOCMarketPartialOrder(
 
 @pytest.mark.skip("pricing at 0 - bug")
 @pytest.mark.smoke
+@pytest.mark.full
 @pytest.mark.matching_engine
 def test_FilledIOCMarketOrder(
         context
@@ -84,7 +85,6 @@ def test_FilledIOCMarketOrder(
     ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
     ord_ref, id = ordersMod.Limit_Order_Submit(context,
                                                market=context["MarketID_Enacted"],
-                                               size=1,
                                                price=950,
                                                side="Buy",
                                                trader=context["traders"][3],
@@ -94,7 +94,6 @@ def test_FilledIOCMarketOrder(
 
     ord_ref, id = ordersMod.Limit_Order_Submit(context,
                                                market=context["MarketID_Enacted"],
-                                               size=1,
                                                price=950,
                                                side="Buy",
                                                trader=context["traders"][3],
@@ -127,6 +126,7 @@ def test_FilledIOCMarketOrder(
 
 @pytest.mark.skip("is expected to have a time in force of type GTT or GTC when the order is pegged")
 @pytest.mark.smoke
+@pytest.mark.full
 @pytest.mark.matching_engine
 def test_IOCLimitOrderNoMatchLeftActive(
         context
@@ -141,7 +141,6 @@ def test_IOCLimitOrderNoMatchLeftActive(
     mprice = marketsTrading.GetMarketData(context["MarketID_Enacted"], 'markPrice')
     ord_ref, id = ordersMod.Limit_Order_Submit(context,
                                                market=context["MarketID_Enacted"],
-                                               size=1,
                                                price=950,
                                                side="Buy",
                                                trader=context["traders"][3],
@@ -151,7 +150,6 @@ def test_IOCLimitOrderNoMatchLeftActive(
 
     ord_ref, id = ordersMod.Limit_Order_Submit(context,
                                                market=context["MarketID_Enacted"],
-                                               size=1,
                                                price=960,
                                                side="Sell",
                                                trader=context["traders"][3],
@@ -176,6 +174,7 @@ def test_IOCLimitOrderNoMatchLeftActive(
 
 @pytest.mark.skip("pricing at 0 - bug")
 @pytest.mark.smoke
+@pytest.mark.full
 @pytest.mark.matching_engine
 def test_IOCLimitOrderPartialMatchCancelled(
         context
@@ -189,7 +188,6 @@ def test_IOCLimitOrderPartialMatchCancelled(
     mprice = marketsTrading.GetMarketData(context["MarketID_Enacted"])
     ord_ref, id = ordersMod.Limit_Order_Submit(context,
                                                market=context["MarketID_Enacted"],
-                                               size=1,
                                                price=950,
                                                side="Buy",
                                                trader=context["traders"][3],
@@ -209,7 +207,6 @@ def test_IOCLimitOrderPartialMatchCancelled(
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
                                         trader=context["traders"][2],
-                                        size=1,
                                         price=950,
                                         status="PartiallyFilled",
                                         ordRef=ord_ref,
@@ -223,6 +220,7 @@ def test_IOCLimitOrderPartialMatchCancelled(
 
 @pytest.mark.skip("pricing at 0 - bug")
 @pytest.mark.smoke
+@pytest.mark.full
 @pytest.mark.matching_engine
 def test_FilledIOCOrder(
         context
@@ -236,7 +234,6 @@ def test_FilledIOCOrder(
     ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
     ord_ref, id = ordersMod.Limit_Order_Submit(context,
                                                market=context["MarketID_Enacted"],
-                                               size=1,
                                                price=950,
                                                side="Buy",
                                                trader=context["traders"][3],
@@ -246,7 +243,6 @@ def test_FilledIOCOrder(
 
     ord_ref, id = ordersMod.Limit_Order_Submit(context,
                                                market=context["MarketID_Enacted"],
-                                               size=1,
                                                price=950,
                                                side="Buy",
                                                trader=context["traders"][3],
@@ -278,6 +274,7 @@ def test_FilledIOCOrder(
 
 @pytest.mark.skip("is expected to have a time in force of type GTT or GTC when the order is pegged")
 @pytest.mark.smoke
+@pytest.mark.full
 @pytest.mark.matching_engine
 def test_PeggedOrderActive(
         context
@@ -288,10 +285,8 @@ def test_PeggedOrderActive(
     """
     ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
 
-    logging.info("Step1. Submit Limit order that Fills with Pegged")
     oref = ordersMod.Pegged_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
-                                         size=1,
                                          side='Buy',
                                          trader=context["traders"][3],
                                          tforce='IOC',
@@ -302,7 +297,6 @@ def test_PeggedOrderActive(
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
                                         trader=context["traders"][3],
-                                        size=1,
                                         side='Buy',
                                         price=800,
                                         status="Active",
@@ -313,6 +307,7 @@ def test_PeggedOrderActive(
 
 @pytest.mark.skip("is expected to have a time in force of type GTT or GTC when the order is pegged")
 @pytest.mark.smoke
+@pytest.mark.full
 @pytest.mark.matching_engine
 def test_PeggedOrderParked(
         context
@@ -321,11 +316,9 @@ def test_PeggedOrderParked(
     0068-MATC-007
     Pegged Orders with invalid price are parked
     """
-    logging.info("Step1. Submit Limit order that Fills with Pegged")
     ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
     oref = ordersMod.Pegged_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
-                                         size=1,
                                          side='Buy',
                                          trader=context["traders"][2],
                                          tforce='IOC',
@@ -336,7 +329,6 @@ def test_PeggedOrderParked(
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
                                         trader=context["traders"][2],
-                                        size=1,
                                         side='Buy',
                                         price=0,
                                         status="Parked",
@@ -348,6 +340,7 @@ def test_PeggedOrderParked(
 
 @pytest.mark.skip("pricing at 0 - bug")
 @pytest.mark.smoke
+@pytest.mark.full
 @pytest.mark.matching_engine
 def test_FilledFOKMarketOrder(
         context
@@ -361,7 +354,6 @@ def test_FilledFOKMarketOrder(
     ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
     ord_ref, id = ordersMod.Limit_Order_Submit(context,
                                                market=context["MarketID_Enacted"],
-                                               size=1,
                                                price=950,
                                                side="Buy",
                                                trader=context["traders"][3],
@@ -371,7 +363,6 @@ def test_FilledFOKMarketOrder(
 
     ord_ref, id = ordersMod.Limit_Order_Submit(context,
                                                market=context["MarketID_Enacted"],
-                                               size=1,
                                                price=950,
                                                side="Buy",
                                                trader=context["traders"][3],
@@ -404,6 +395,7 @@ def test_FilledFOKMarketOrder(
 
 @pytest.mark.skip(reason='FOK market Order filling should stop due to lack of available volume')
 @pytest.mark.smoke
+@pytest.mark.full
 @pytest.mark.matching_engine
 def test_UnFilledFOKMarketOrder(
         context
@@ -417,7 +409,6 @@ def test_UnFilledFOKMarketOrder(
     ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
     ord_ref, id = ordersMod.Limit_Order_Submit(context,
                                                market=context["MarketID_Enacted"],
-                                               size=1,
                                                price=950,
                                                side="Buy",
                                                trader=context["traders"][3],
@@ -427,7 +418,6 @@ def test_UnFilledFOKMarketOrder(
 
     ord_ref, id = ordersMod.Limit_Order_Submit(context,
                                                market=context["MarketID_Enacted"],
-                                               size=1,
                                                price=950,
                                                side="Buy",
                                                trader=context["traders"][3],
@@ -457,6 +447,7 @@ def test_UnFilledFOKMarketOrder(
 
 
 @pytest.mark.smoke
+@pytest.mark.full
 @pytest.mark.matching_engine
 def test_FilledFOKLimitOrder(
         context
@@ -470,7 +461,6 @@ def test_FilledFOKLimitOrder(
     ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
     ord_ref, id = ordersMod.Limit_Order_Submit(context,
                                                market=context["MarketID_Enacted"],
-                                               size=1,
                                                price=950,
                                                side="Buy",
                                                trader=context["traders"][3],
@@ -480,7 +470,6 @@ def test_FilledFOKLimitOrder(
 
     ord_ref, id = ordersMod.Limit_Order_Submit(context,
                                                market=context["MarketID_Enacted"],
-                                               size=1,
                                                price=950,
                                                side="Buy",
                                                trader=context["traders"][3],
@@ -514,6 +503,7 @@ def test_FilledFOKLimitOrder(
 
 @pytest.mark.matching_engine
 @pytest.mark.smoke
+@pytest.mark.full
 def test_UnFilledFOKLimitOrder(
         context
 ):
@@ -526,7 +516,6 @@ def test_UnFilledFOKLimitOrder(
     ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
     ord_ref, id = ordersMod.Limit_Order_Submit(context,
                                                market=context["MarketID_Enacted"],
-                                               size=1,
                                                price=950,
                                                side="Buy",
                                                trader=context["traders"][3],
@@ -536,7 +525,6 @@ def test_UnFilledFOKLimitOrder(
 
     ord_ref, id = ordersMod.Limit_Order_Submit(context,
                                                market=context["MarketID_Enacted"],
-                                               size=1,
                                                price=950,
                                                side="Buy",
                                                trader=context["traders"][3],
@@ -570,6 +558,7 @@ def test_UnFilledFOKLimitOrder(
 
 @pytest.mark.skip(reason="is expected to have a time in force of type GTT or GTC when the order is pegged")
 @pytest.mark.smoke
+@pytest.mark.full
 @pytest.mark.matching_engine
 def test_PeggedFOKOrderActive(
         context
@@ -583,7 +572,6 @@ def test_PeggedFOKOrderActive(
     logging.info("Step1. Submit Limit order that Fills with Pegged")
     oref = ordersMod.Pegged_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
-                                         size=1,
                                          side='Buy',
                                          trader=context["traders"][0],
                                          tforce='FOK',
@@ -594,7 +582,6 @@ def test_PeggedFOKOrderActive(
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
                                         trader=context["traders"][0],
-                                        size=1,
                                         side='Buy',
                                         price=800,
                                         status="Active",
@@ -605,6 +592,7 @@ def test_PeggedFOKOrderActive(
 
 @pytest.mark.skip(reason="is expected to have a time in force of type GTT or GTC when the order is pegged")
 @pytest.mark.smoke
+@pytest.mark.full
 @pytest.mark.matching_engine
 def test_PeggedFOKOrderParked(
         context
@@ -616,7 +604,6 @@ def test_PeggedFOKOrderParked(
     ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
     oref = ordersMod.Pegged_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
-                                         size=1,
                                          side='Buy',
                                          trader=context["traders"][0],
                                          tforce='FOK',
@@ -627,7 +614,6 @@ def test_PeggedFOKOrderParked(
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
                                         trader=context["traders"][0],
-                                        size=1,
                                         side='Buy',
                                         price=0,
                                         status="Parked",
@@ -648,6 +634,7 @@ def test_PeggedFOKOrderParked(
 )
 @pytest.mark.skip(reason="wallet rejection stops test")
 @pytest.mark.smoke
+@pytest.mark.full
 @pytest.mark.matching_engine
 def test_MarketOrderRejectionsWrongTIF(
         context,
@@ -661,7 +648,6 @@ def test_MarketOrderRejectionsWrongTIF(
     ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
     order = ordersMod.Market_Order_Submit(context,
                                           market=context["MarketID_Enacted"],
-                                          size=1,
                                           side="Buy",
                                           trader=context["traders"][2],
                                           tforce=order_param[0],
@@ -670,7 +656,6 @@ def test_MarketOrderRejectionsWrongTIF(
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
                                         trader=context["traders"][2],
-                                        size=1,
                                         side='Buy',
                                         status="Rejected",
                                         ordRef=order,
@@ -690,6 +675,7 @@ def test_MarketOrderRejectionsWrongTIF(
 )
 @pytest.mark.usefixtures('market_reset')
 @pytest.mark.smoke
+@pytest.mark.full
 @pytest.mark.matching_engine
 def test_FilledLimitOrder_GTT_GTC_GFN(
         context,
@@ -704,32 +690,30 @@ def test_FilledLimitOrder_GTT_GTC_GFN(
         expireInSecs = 60
     else:
         expireInSecs = None
-    ord_ref, id = ordersMod.Limit_Order_Submit(context,
-                                               market=context["MarketID_Enacted"],
-                                               size=1,
-                                               price=950,
-                                               side="Buy",
-                                               trader=context["traders"][4],
-                                               tforce="GTC",
-                                               confirm_order=True
-                                               )
-    ord_ref, id = ordersMod.Limit_Order_Submit(context,
-                                               market=context["MarketID_Enacted"],
-                                               size=1,
-                                               price=950,
-                                               side="Sell",
-                                               trader=context["traders"][3],
-                                               tforce=order_param[0],
-                                               expireInSecs=expireInSecs,
-                                               confirm_order=True
-                                               )
+    ord_ref1, id = ordersMod.Limit_Order_Submit(context,
+                                                market=context["MarketID_Enacted"],
+                                                price=950,
+                                                side="Buy",
+                                                trader=context["traders"][1],
+                                                tforce="GTC",
+                                                confirm_order=True
+                                                )
+    ord_ref2, id = ordersMod.Limit_Order_Submit(context,
+                                                market=context["MarketID_Enacted"],
+                                                price=950,
+                                                side="Sell",
+                                                trader=context["traders"][3],
+                                                tforce=order_param[0],
+                                                expireInSecs=expireInSecs,
+                                                confirm_order=True
+                                                )
 
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
-                                        trader=context["traders"][4],
+                                        trader=context["traders"][1],
                                         price=950,
                                         status="Filled",
-                                        ordRef=ord_ref,
+                                        ordRef=ord_ref2,
                                         tforce=order_param[0],
                                         ordtype="Limit"
                                         )
@@ -746,6 +730,7 @@ def test_FilledLimitOrder_GTT_GTC_GFN(
 )
 @pytest.mark.usefixtures('market_reset')
 @pytest.mark.smoke
+@pytest.mark.full
 @pytest.mark.matching_engine
 def test_ActivePeggedOrder_GTT_GTC_GFN(
         context,
@@ -767,7 +752,6 @@ def test_ActivePeggedOrder_GTT_GTC_GFN(
 
     oref = ordersMod.Pegged_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
-                                         size=1,
                                          side='Buy',
                                          trader=context["traders"][2],
                                          tforce=order_param[0],
@@ -779,7 +763,6 @@ def test_ActivePeggedOrder_GTT_GTC_GFN(
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
                                         trader=context["traders"][2],
-                                        size=1,
                                         side='Buy',
                                         price=800,
                                         status="Active",
@@ -799,6 +782,7 @@ def test_ActivePeggedOrder_GTT_GTC_GFN(
 )
 @pytest.mark.matching_engine
 @pytest.mark.smoke
+@pytest.mark.full
 def test_ParkedPeggedOrder_GTT_GTC_GFN(
         context,
         order_param
@@ -822,7 +806,6 @@ def test_ParkedPeggedOrder_GTT_GTC_GFN(
 
     oref = ordersMod.Pegged_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
-                                         size=1,
                                          side='Buy',
                                          trader=context["traders"][1],
                                          tforce=order_param[0],
@@ -834,7 +817,6 @@ def test_ParkedPeggedOrder_GTT_GTC_GFN(
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
                                         trader=context["traders"][1],
-                                        size=1,
                                         side='Buy',
                                         price=0,
                                         status="Parked",
@@ -845,6 +827,7 @@ def test_ParkedPeggedOrder_GTT_GTC_GFN(
 
 
 @pytest.mark.smoke
+@pytest.mark.full
 @pytest.mark.matching_engine
 def test_NoBookVolumeEnterAuction(
         context,
@@ -869,6 +852,7 @@ def test_NoBookVolumeEnterAuction(
 
 @pytest.mark.matching_engine
 @pytest.mark.smoke
+@pytest.mark.full
 def test_PriceMovementEnterAuction(
         context,
 
@@ -884,7 +868,7 @@ def test_PriceMovementEnterAuction(
                                                size=2000,
                                                price=2000,
                                                side="Buy",
-                                               trader=context["traders"][4],
+                                               trader=context["traders"][1],
                                                tforce="GTC",
                                                confirm_order=True
                                                )
@@ -901,6 +885,7 @@ def test_PriceMovementEnterAuction(
 
 
 @pytest.mark.smoke
+@pytest.mark.full
 @pytest.mark.matching_engine
 def test_LimitOrderWashTrades(
         context,
@@ -913,7 +898,6 @@ def test_LimitOrderWashTrades(
     ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
     order = ordersMod.Limit_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
-                                         size=1,
                                          side="Buy",
                                          price=970,
                                          trader=context["traders"][2],
@@ -922,7 +906,6 @@ def test_LimitOrderWashTrades(
 
     stopped_order, id = ordersMod.Limit_Order_Submit(context,
                                                      market=context["MarketID_Enacted"],
-                                                     size=1,
                                                      side="Sell",
                                                      price=970,
                                                      trader=context["traders"][2],
@@ -933,7 +916,6 @@ def test_LimitOrderWashTrades(
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
                                         trader=context["traders"][2],
-                                        size=1,
                                         side='Sell',
                                         status="Stopped",
                                         ordRef=stopped_order,
@@ -942,296 +924,268 @@ def test_LimitOrderWashTrades(
                                         )
 
 
-@pytest.mark.parametrize(
-    "order_param",
-    (
-            ["IOC"],
-            ["FOK"],
-            ["GFN"],
-    ),
-    indirect=True,
-)
 @pytest.mark.smoke
-@pytest.mark.matching_engine1
-def test_AuctionLimitRejectedInAuction_IOC_FOK_GFN(
-        context, order_param
+@pytest.mark.full
+@pytest.mark.matching_engine
+def test_UncrossBookOnExitAuction(
+        context,
 
 ):
     """
-    0068-MATC-021
-    Incoming orders have their status set to REJECTED and are not processed further
+    0068-MATC-029
+    When a market market exits an auction:
+    The book is uncrossed.
     """
     ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"],
                                       state_reqd='TRADING_MODE_MONITORING_AUCTION')
-    ord_ref, id = ordersMod.Limit_Order_Submit(context,
-                                               market=context["MarketID_Enacted"],
-                                               size=1,
-                                               price=1000,
-                                               side="Buy",
-                                               trader=context["traders"][1],
-                                               tforce=order_param[0],
-                                               confirm_order=True)
+
+    gtc_order = ordersMod.Limit_Order_Submit(context,
+                                             market=context["MarketID_Enacted"],
+                                             side="Buy",
+                                             price=970,
+                                             trader=context["traders"][2],
+                                             tforce='GTC',
+                                             )
+
+    gtt_order_match = ordersMod.Limit_Order_Submit(context,
+                                                   market=context["MarketID_Enacted"],
+                                                   side="Buy",
+                                                   price=980,
+                                                   trader=context["traders"][2],
+                                                   tforce='GTT',
+                                                   expireInSecs=120
+                                                   )
+
+    gtc_order_match = ordersMod.Limit_Order_Submit(context,
+                                                   market=context["MarketID_Enacted"],
+                                                   side="Sell",
+                                                   price=970,
+                                                   trader=context["traders"][3],
+                                                   tforce='GTC'
+                                                   )
+
+    gtt_order = ordersMod.Limit_Order_Submit(context,
+                                             market=context["MarketID_Enacted"],
+                                             side="Sell",
+                                             price=980,
+                                             trader=context["traders"][3],
+                                             tforce='GTC'
+                                             )
 
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
-                                        trader=context["traders"][1],
-                                        size=1,
+                                        trader=context["traders"][2],
+                                        side='Sell',
+                                        status="Filled",
+                                        ordRef=gtc_order_match,
+                                        tforce="GTC",
+                                        ordtype="Limit"
+                                        )
+
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market=context["MarketID_Enacted"],
+                                        trader=context["traders"][2],
                                         side='Buy',
-                                        status="Rejected",
-                                        ordRef=ord_ref,
-                                        tforce=order_param[0],
+                                        status="Filled",
+                                        ordRef=gtt_order_match,
+                                        tforce="GTT",
                                         ordtype="Limit"
                                         )
 
 
-@pytest.mark.parametrize(
-    "order_param",
-    (
-            ["GTC"],
-            ["GTT"],
-            ["GFA"],
-            ["IOC"],
-            ["FOK"],
-            ["GFN"],
-    ),
-    indirect=True,
-)
-@pytest.mark.matching_engine1
-def test_AuctionMarketOrdersRejected_GTC_GTT_GFA_IOC_FOK_GFN(
-        context, order_param
+@pytest.mark.smoke
+@pytest.mark.full
+@pytest.mark.matching_engine
+def test_SelfTradingAllowedExitAuction(
+        context,
 
 ):
     """
-    0068-MATC-022
-    All MARKET orders are rejected GTC_GTT_GFA_IOC_FOK_GFN
+    0068-MATC-030
+    When a market market exits an auction:
+    Self trading is allowed during uncrossing.
     """
     ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"],
                                       state_reqd='TRADING_MODE_MONITORING_AUCTION')
 
-    ord_ref = ordersMod.Market_Order_Submit(context,
-                                            market=context["MarketID_Enacted"],
-                                            size=1,
-                                            side="Buy",
-                                            trader=context["traders"][1],
-                                            tforce=order_param[0])
+
+    order = ordersMod.Limit_Order_Submit(context,
+                                         market=context["MarketID_Enacted"],
+                                         side="Buy",
+                                         price=970,
+                                         trader=context["traders"][2],
+                                         tforce='GTC',
+                                         )
+
+    check_order, id = ordersMod.Limit_Order_Submit(context,
+                                                   market=context["MarketID_Enacted"],
+                                                   side="Sell",
+                                                   price=970,
+                                                   trader=context["traders"][2],
+                                                   tforce='GTC',
+                                                   confirm_order=True
+                                                   )
+
+    ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"], cancel_orders=False)
 
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
-                                        trader=context["traders"][1],
-                                        size=1,
-                                        side='Buy',
-                                        status="Rejected",
-                                        ordRef=ord_ref,
-                                        tforce=order_param[0],
-                                        ordtype="Market"
-                                        )
-
-
-@pytest.mark.parametrize(
-    "order_param",
-    (
-            ["GTC"],
-            ["GTT"],
-            ["GFA"]
-    ),
-    indirect=True,
-)
-@pytest.mark.matching_engine1
-def test_AuctionLimitOrdersBookedNoMatching_GTC_GTT_GFA(
-        context, order_param
-
-):
-    """
-    0068-MATC-023
-    LIMIT orders are placed into the book and no matching takes place
-    """
-    ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"],
-                                      state_reqd='TRADING_MODE_MONITORING_AUCTION')
-
-    if order_param[0] == "GTT":
-        expireInSecs = 60
-    else:
-        expireInSecs = None
-
-    ord_ref, id = ordersMod.Limit_Order_Submit(context,
-                                               market=context["MarketID_Enacted"],
-                                               size=1,
-                                               side="Buy",
-                                               price='980',
-                                               trader=context["traders"][1],
-                                               tforce=order_param[0],
-                                               expireInSecs=expireInSecs)
-
-    assert ordersMod.CheckOrderOnStream(context,
-                                        market=context["MarketID_Enacted"],
-                                        trader=context["traders"][1],
-                                        size=1,
-                                        side='Buy',
-                                        status="Active",
-                                        ordRef=ord_ref,
-                                        tforce=order_param[0],
+                                        trader=context["traders"][2],
+                                        side='Sell',
+                                        status="Filled",
+                                        ordRef=check_order,
+                                        tforce="GTC",
                                         ordtype="Limit"
                                         )
 
 
-@pytest.mark.parametrize(
-    "order_param",
-    (
-            ["GTC"],
-            ["GTT"],
-            ["GFA"]
-    ),
-    indirect=True,
-)
-@pytest.mark.matching_engine1
-def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(
-        context, order_param
+@pytest.mark.smoke
+@pytest.mark.full
+@pytest.mark.matching_engine
+def test_GFACancelledExitAuction(
+        context,
 
 ):
     """
-    0068-MATC-024
-    The indicative price and volume values are updated after every change to the order book.
+    0068-MATC-031
+    When a market market exits an auction:
+    All GFA orders are cancelled.
     """
     ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"],
                                       state_reqd='TRADING_MODE_MONITORING_AUCTION')
 
-    if order_param[0] == "GTT":
-        expireInSecs = 60
-    else:
-        expireInSecs = None
+    check_limit_buy = ordersMod.Limit_Order_Submit(context,
+                                                   market=context["MarketID_Enacted"],
+                                                   side="Buy",
+                                                   price=970,
+                                                   trader=context["traders"][0],
+                                                   tforce='GFA',
+                                                   )
 
-    _ipb = marketsTrading.GetMarketData(marketId=context["MarketID_Enacted"], marketData='indicativePrice')
-    _ivb = marketsTrading.GetMarketData(marketId=context["MarketID_Enacted"], marketData='indicativeVolume')
-
-    assert int(_ipb) == 0
-    assert int(_ivb) == 0
-
-    ord_ref = ordersMod.Limit_Order_Submit(context,
-                                           market=context["MarketID_Enacted"],
-                                           size=1,
-                                           side="Sell",
-                                           price='1000',
-                                           trader=context["traders"][1],
-                                           tforce=order_param[0],
-                                           expireInSecs=expireInSecs)
-
-    ord_ref = ordersMod.Limit_Order_Submit(context,
-                                           market=context["MarketID_Enacted"],
-                                           size=1,
-                                           side="Buy",
-                                           price='1000',
-                                           trader=context["traders"][1],
-                                           tforce=order_param[0],
-                                           expireInSecs=expireInSecs)
-
-    _ipa = marketsTrading.GetMarketData(marketId=context["MarketID_Enacted"], marketData='indicativePrice')
-    _iva = marketsTrading.GetMarketData(marketId=context["MarketID_Enacted"], marketData='indicativeVolume')
-
-    assert int(_ipa) == 1000
-    assert int(_iva) == 1
-
-    marketsTrading.market_check(marketId=context["MarketID_Enacted"],
-                                reqd_state='TRADING_MODE_MONITORING_AUCTION')
-
-
-@pytest.mark.parametrize(
-    "order_param",
-    (
-            ["GTC"],
-            ["GTT"],
-            ["GFA"]
-    ),
-    indirect=True,
-)
-@pytest.mark.matching_engine2
-def test_AuctionPeggedOrdersParked_GTC_GTT_GFA(
-        context, order_param
-
-):
-    """
-    0068-MATC-025
-    PEGGED orders are parked (and have their status set to PARKED).
-    """
-    ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"],
-                                      state_reqd='TRADING_MODE_MONITORING_AUCTION')
-
-    if order_param[0] == "GTT":
-        expireInSecs = 60
-    else:
-        expireInSecs = None
-
-    ord_ref = ordersMod.Pegged_Order_Submit(context,
-                                            market=context["MarketID_Enacted"],
-                                            size=1,
-                                            side="Buy",
-                                            trader=context["traders"][1],
-                                            tforce=order_param[0],
-                                            expireInSecs=expireInSecs,
-                                            pegOffset=1000,
-                                            pegRef='bestBidPrice')
+    ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"], cancel_orders=False)
 
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
-                                        trader=context["traders"][1],
-                                        size=1,
+                                        trader=context["traders"][0],
+                                        side='Buy',
+                                        status="Cancelled",
+                                        ordRef=check_limit_buy,
+                                        tforce="GFA",
+                                        ordtype="Limit"
+                                        )
+
+
+@pytest.mark.smoke
+@pytest.mark.full
+@pytest.mark.matching_engine
+def test_PeggedOrdersRepricedExitAuction(
+        context,
+
+):
+    """
+    0068-MATC-032
+    When a market market exits an auction:
+    PEGGED orders are repriced where possible.
+    """
+    ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"],
+                                      state_reqd='TRADING_MODE_MONITORING_AUCTION')
+
+
+    pegged_ref = ordersMod.Pegged_Order_Submit(context,
+                                               market=context["MarketID_Enacted"],
+                                               side='Buy',
+                                               trader=context["traders"][2],
+                                               tforce='GTC',
+                                               pegOffset=100,
+                                               pegRef='bestBidPrice'
+                                               )
+
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market=context["MarketID_Enacted"],
+                                        trader=context["traders"][2],
                                         side='Buy',
                                         status="Parked",
-                                        ordRef=ord_ref,
-                                        tforce=order_param[0],
+                                        ordRef=pegged_ref,
+                                        tforce="GTC",
+                                        ordtype="Limit"
+                                        )
+
+    ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"], cancel_orders=False)
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market=context["MarketID_Enacted"],
+                                        trader=context["traders"][2],
+                                        side='Buy',
+                                        status="Active",
+                                        ordRef=pegged_ref,
+                                        tforce="GTC",
                                         ordtype="Limit"
                                         )
 
 
 @pytest.mark.smoke
-@pytest.mark.matching_engine3
-def test_PeggedParkedIntoAuction(
+@pytest.mark.full
+@pytest.mark.matching_engine
+def test_cancelActiveAndParkedOrdersInTrading(
         context
 
 ):
     """
-    0068-MATC-026
-    When a market moves into an auction:
-    All PEGGED orders are parked (and have their status set to PARKED).
+    0068-MATC-033
+    Any persistent order that is currently ACTIVE or PARKED can be canceled.
     """
     ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
+    active_GTC = ordersMod.Limit_Order_Submit(context,
+                                              market=context["MarketID_Enacted"],
+                                              side="Buy",
+                                              price=970,
+                                              trader=context["traders"][0],
+                                              tforce="GTC")
+    active_GTT = ordersMod.Limit_Order_Submit(context,
+                                              market=context["MarketID_Enacted"],
+                                              side="Buy",
+                                              price=971,
+                                              trader=context["traders"][0],
+                                              tforce="GTT",
+                                              expireInSecs=120)
+    parked_ref = ordersMod.Pegged_Order_Submit(context,
+                                               market=context["MarketID_Enacted"],
+                                               side='Buy',
+                                               trader=context["traders"][0],
+                                               tforce='GTC',
+                                               pegOffset=100,
+                                               pegRef='bestBidPrice'
+                                               )
 
-    ord_ref = ordersMod.Pegged_Order_Submit(context,
-                                            market=context["MarketID_Enacted"],
-                                            size=1,
-                                            side="Sell",
-                                            trader=context["traders"][1],
-                                            tforce="GTC",
-                                            pegOffset=1000,
-                                            pegRef='bestOfferPrice')
-
+    ordersMod.CancelOrdersResetMarket(context,
+                                      market=context["MarketID_Enacted"],
+                                      trader_set=[context["traders"][0]],
+                                      submit_liquidity=False)
+    time.sleep(3)  # need to wait for order book to adjust - no other way to suspend
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
-                                        trader=context["traders"][1],
-                                        size=1,
-                                        side='Sell',
-                                        status="Active",
-                                        ordRef=ord_ref,
-                                        tforce="GTC",
+                                        trader=context["traders"][0],
+                                        side='Buy',
+                                        status="Cancelled",
+                                        ordRef=active_GTT,
+                                        tforce="GTT",
                                         ordtype="Limit"
                                         )
 
-    # force market auction as empties one side of book
-    ordersMod.Market_Order_Submit(context,
-                                  market=context["MarketID_Enacted"],
-                                  size=200,
-                                  side="Sell",
-                                  trader=context["traders"][2],
-                                  tforce="IOC"
-                                  )
-
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
-                                        trader=context["traders"][1],
-                                        size=1,
-                                        side='Sell',
-                                        status="Parked",
-                                        ordRef=ord_ref,
+                                        trader=context["traders"][0],
+                                        side='Buy',
+                                        status="Cancelled",
+                                        ordRef=active_GTC,
                                         tforce="GTC",
-                                        ordtype="Limit",
-                                        first=False
+                                        ordtype="Limit"
+                                        )
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market=context["MarketID_Enacted"],
+                                        trader=context["traders"][0],
+                                        side='Buy',
+                                        status="Cancelled",
+                                        ordRef=parked_ref,
+                                        tforce="GTC",
+                                        ordtype="Limit"
                                         )

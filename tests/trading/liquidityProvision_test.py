@@ -67,7 +67,7 @@ context
     #     state="Passed",
     #     liqProv=liqProvDict,
     # )
-    # ordersMod.EndOpenAuction(context,context["MarketID_Enacted"], traders)
+    # ordersMod.EndAuctionPriceAndLiquidity(context,context["MarketID_Enacted"], traders)
     return
 
 @pytest.mark.parametrize(
@@ -170,7 +170,7 @@ context
         conftest.busEventTypeDict.get("RiskFactor")["Val"],
         conftest.busEventTypeDict.get("MarketData")["Val"],
     ]
-    ebus = utils.events_bus_sub(
+    ebus = utils.scan_events(
         grpc_stub_trd_data, evtBusTypeList, marketId=context["MarketID_Enacted"], tmout=20
     )
     for i in range(0, 10):
@@ -218,7 +218,7 @@ context
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
     lpdict = marketsTrading.GetLPResponseData(lp)
     assert "" not in lpdict.get("sells")
@@ -283,8 +283,8 @@ context
         #  horizon=[5, 10], probability=[0.95, 0.99], auctExt=[6, 8],
         liqProv=liqProvDict,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
-    # EndAuction(newMarketId, traders)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
+    # EndAuctionBidAsk(newMarketId, traders)
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
     print(lp)
@@ -295,7 +295,7 @@ context
     ordersMod.Market_Order_Submit(context,
         market=newMarketId, size=2, side="Sell", trader=context["traders"][2], tforce="FOK"
     )
-    ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=20)
+    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=20)
     ordersMod.Limit_Order_Submit(context,
         market=newMarketId,
         size=1,
@@ -379,8 +379,8 @@ context
         trader=context["traders"][1],
         tforce="GFA",
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders)
-    # ebus = utils.events_bus_sub(
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders)
+    # ebus = utils.scan_events(
     #     grpc_stub_trd_data, evtBusTypeList, tmout=10)
     ordersMod.Limit_Order_Submit(context,
         market=newMarketId,
@@ -470,7 +470,7 @@ context
         pegRef="bestBidPrice",
         pegOffset=-50,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     # allevts = marketsTrading.EBusGetAllEvents(ebus)
     # print(allevts)
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
@@ -535,7 +535,7 @@ context
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     print(newMarketId)
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
@@ -588,7 +588,7 @@ context
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
     astsMod.DepositAsset(context,partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
-    # ebus = utils.events_bus_sub(
+    # ebus = utils.scan_events(
     #     grpc_stub_trd_data, evtBusTypeList, tmout=35)
 
     liqProvDict = dict()
@@ -608,7 +608,7 @@ context
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
     # lpdict_init = marketsTrading.GetLPResponseData(lp)
     ordersMod.Pegged_Order_Submit(context,
@@ -673,7 +673,7 @@ context
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     time.sleep(3)
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
     lpdict_init = marketsTrading.GetLPResponseData(lp)
@@ -767,8 +767,8 @@ context
         buyshape=bshape,
         sellshape=sshape,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders)
-    # EndAuction(newMarketId, traders)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders)
+    # EndAuctionBidAsk(newMarketId, traders)
     ordersMod.Limit_Order_Submit(context,
         market=newMarketId,
         size=1,
@@ -834,7 +834,7 @@ context
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     lp = marketsTrading.GetLiqProvOrders(context,partyId=traders[2], marketId=newMarketId)
     lpdict = marketsTrading.GetLPResponseData(lp)
     ordersMod.Amend_Order(context,
@@ -918,7 +918,7 @@ context
         buyshape=None,
         sellshape=None,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
     lpdict = marketsTrading.GetLPResponseData(lp)
     assert conftest.liqProvisionDict.get("Cancelled")["Name"] in lpdict.get("status")
@@ -960,7 +960,7 @@ context
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     marketsTrading.EndLiqMonAuct(context,newMarketId, traders)
     ordersMod.ProvideLiquidity(
         marketId=newMarketId, trader=ruser, commitment=0, buyshape=None, sellshape=None
@@ -1026,7 +1026,7 @@ context
         buyshape=bshape,
         sellshape=sshape,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     marketsTrading.CheckMarketData(marketId=newMarketId, sstake="41000")
     ordersMod.ProvideLiquidity(
         marketId=newMarketId, trader=ruser, commitment=0, buyshape=None, sellshape=None
@@ -1098,7 +1098,7 @@ context
         buyshape=bshape,
         sellshape=sshape,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     marketsTrading.CheckMarketData(marketId=newMarketId, sstake="42000")
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
@@ -1179,7 +1179,7 @@ context
         buyshape=bshape,
         sellshape=sshape,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     marketsTrading.CheckMarketData(marketId=newMarketId, sstake="42000")
     assert accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID_Enacted"]) == "15000"
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
@@ -1260,7 +1260,7 @@ context
         sellshape=sshape,
         ref="lp1",
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     marketsTrading.CheckMarketData(marketId=newMarketId, sstake="41000")
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
@@ -1323,7 +1323,7 @@ context
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
     print(lp)
     lpdict = marketsTrading.GetLPResponseData(lp)
@@ -1424,7 +1424,7 @@ def test_ZeroFee(
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
     astsMod.DepositAsset(context,partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
-    # auct_ebus = utils.events_bus_sub(
+    # auct_ebus = utils.scan_events(
     #     grpc_stub_trd_data, auct_evtBusTypeList, tmout=20)
 
     liqProvDict = dict()
@@ -1441,7 +1441,7 @@ def test_ZeroFee(
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     time.sleep(5)
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
     print(lp)
@@ -1499,7 +1499,7 @@ def test_MultiTraderLPSameFees(
     astsMod.DepositAsset(context,
         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
-    # auct_ebus = utils.events_bus_sub(
+    # auct_ebus = utils.scan_events(
     #     grpc_stub_trd_data, auct_evtBusTypeList, tmout=20)
 
     liqProvDict = dict()
@@ -1526,7 +1526,7 @@ def test_MultiTraderLPSameFees(
         buyshape=bshape,
         sellshape=sshape,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
     # print(lp)
     lpdict = marketsTrading.GetLPResponseData(lp)
@@ -1574,7 +1574,7 @@ def test_MultiTraderLPDiffFees(
     astsMod.DepositAsset(context,
         partyId=ruser_2, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
-    # auct_ebus = utils.events_bus_sub(
+    # auct_ebus = utils.scan_events(
     #     grpc_stub_trd_data, auct_evtBusTypeList, tmout=30)
 
     liqProvDict = dict()
@@ -1611,7 +1611,7 @@ def test_MultiTraderLPDiffFees(
         buyshape=bshape,
         sellshape=sshape,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     # allevts = marketsTrading.EBusGetAllEvents(auct_ebus)
     time.sleep(5)
     # print(allevts)
@@ -1698,8 +1698,8 @@ def test_LargeShapesProportions(
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders)
-    ordersMod.EndAuction(context,newMarketId, traders, bestBid=1000, bestAsk=1100)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders)
+    ordersMod.EndAuctionBidAsk(context,newMarketId, traders, bestBid=1000, bestAsk=1100)
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
     time.sleep(3)
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
@@ -1750,7 +1750,7 @@ def test_OverMaxShapesAllowed(context):
     #     assetId=context["AssetID_Enacted"], sgm=20.0,
     #     enactTimeOffset=20, state='Passed',
     #     liqProv=liqProvDict)
-    # EndOpenAuction(newMarketId, traders)
+    # EndAuctionPriceAndLiquidity(newMarketId, traders)
     #
     # lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
     # print(lp)
@@ -1783,7 +1783,7 @@ def test_MidPriceOnlyShape(
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders)
     ordersMod.Limit_Order_Submit(context,
         market=newMarketId,
         size=100,
@@ -1830,7 +1830,7 @@ def test_ZeroProportion(context):
     #     assetId=context["AssetID_Enacted"], sgm=20.0,
     #     enactTimeOffset=20, state='Passed',
     #     liqProv=liqProvDict)
-    # EndOpenAuction(newMarketId, traders)
+    # EndAuctionPriceAndLiquidity(newMarketId, traders)
     #
     # lp = marketsTrading.GetLiqProvOrders(context,partyId=traders[2], marketId=newMarketId)
     # print(lp)
@@ -1889,7 +1889,7 @@ def test_WithdrawGenAccTradeLps(
         ), "General acc bal for asset: {} not set to 0".format(context["AssetID_Enacted"])
     else:
         assert False, f"No Gen. acc bal for: {pubKey}"
-    ordersMod.EndOpenAuction(context,newMarketId, traders, duration=25, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, duration=25, openBook=True)
 
     ordersMod.Limit_Order_Submit(context,
         market=newMarketId,
@@ -2027,7 +2027,7 @@ def test_TradeReplenishLP(
     liqProvDict["shape"] = [
         [13, "bestOfferPrice", 2],
     ]
-    # ebus = utils.events_bus_sub(
+    # ebus = utils.scan_events(
     #     grpc_stub_trd_data, evtBusTypeList, tmout=35)
     newMarketId = governMod.NewMarket(context,
         proposer=ruser,
@@ -2046,7 +2046,7 @@ def test_TradeReplenishLP(
         buyshape=liqProvDict["bshape"],
         sellshape=liqProvDict["shape"],
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
     # allevts = marketsTrading.EBusGetAllEvents(ebus)
     # print(allevts)
@@ -2134,7 +2134,7 @@ def test_LPValidThenInvalid(
         buyshape=bshape,
         sellshape=sshape,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders)
     ordersMod.Limit_Order_Submit(context,
         market=newMarketId,
         size=1,
@@ -2218,10 +2218,10 @@ def test_CloseOutLPWithLimitTrades(
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.EndOpenAuction(context,marketId, traders)
-    ordersMod.EndAuction(context,marketId, traders)
+    ordersMod.EndAuctionPriceAndLiquidity(context,marketId, traders)
+    ordersMod.EndAuctionBidAsk(context,marketId, traders)
     time.sleep(15)
-    ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=25)
+    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=25)
     marketsTrading.CheckMarketData(marketId=marketId, state="Continuous")
     ordersMod.Limit_Order_Submit(context,
         market=marketId, size=10, price=5000, side="Sell", trader=ruser_3, tforce="GTC"
@@ -2345,11 +2345,11 @@ def test_CancelAllOrdersMarketLiqMon(
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders)
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
     lpdict_init = marketsTrading.GetLPResponseData(lp)
     ordersMod.Cancel_Order(context,market=newMarketId, trader=ruser)
-    ordersMod.EndAuction(context,newMarketId, traders, bestBid=1050, bestAsk=1060)
+    ordersMod.EndAuctionBidAsk(context,newMarketId, traders, bestBid=1050, bestAsk=1060)
     time.sleep(3)
     ordersMod.CheckLPOrders(lpd=lpdict_init, status="Active")
     accountsMod.WaitUpdatePartyAccountBal(context,
@@ -2401,8 +2401,8 @@ def test_CancelAllOrdersPartyCont(
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders)
-    ordersMod.EndAuction(context,newMarketId, traders, bestBid=1050, bestAsk=1060)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders)
+    ordersMod.EndAuctionBidAsk(context,newMarketId, traders, bestBid=1050, bestAsk=1060)
     ordersMod.Cancel_Order(context,trader=ruser)
     time.sleep(6)
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
@@ -2452,8 +2452,8 @@ def test_RepriceLPOrders(
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
-    # EndAuction(newMarketId, traders, bestBid=1050, bestAsk=1060)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
+    # EndAuctionBidAsk(newMarketId, traders, bestBid=1050, bestAsk=1060)
     ordersMod.Limit_Order_Submit(context,
         market=newMarketId,
         size=200,
@@ -2556,7 +2556,7 @@ def test_WashTradeTradeLP(
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     # Limit_Order_Submit(market=newMarketId,
     #                    size=100,
     #                    price=800,
@@ -2638,7 +2638,7 @@ def test_MarginCheckFailLPAfterUncross(
         buyshape=bshape,
         sellshape=sshape,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders)
     marketsTrading.EndLiqMonAuct(context,newMarketId, traders)
     # check LP orders not Stopped/Cancelled
     time.sleep(5)
@@ -2690,8 +2690,8 @@ def test_CloseOutWithLPOrder(
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders)
-    ordersMod.EndAuction(context,newMarketId, traders, bestBid=1000, bestAsk=1100)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders)
+    ordersMod.EndAuctionBidAsk(context,newMarketId, traders, bestBid=1000, bestAsk=1100)
     time.sleep(3)
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
@@ -2702,7 +2702,7 @@ def test_CloseOutWithLPOrder(
     astsMod.DepositAsset(context,
         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=2178
     )
-    # ebus = utils.events_bus_sub(
+    # ebus = utils.scan_events(
     #     grpc_stub_trd_data, evtBusTypeList, tmout=5)
 
     oref = ordersMod.Market_Order_Submit(context,
@@ -2826,8 +2826,8 @@ def test_OnlyMidPriceProbTrad(
         probability=[0.95, 0.99],
         auctExt=[6, 8],
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders)
-    ordersMod.EndAuction(context,newMarketId, traders, bestBid=975, bestAsk=1000)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders)
+    ordersMod.EndAuctionBidAsk(context,newMarketId, traders, bestBid=975, bestAsk=1000)
     time.sleep(4)
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
@@ -2892,7 +2892,7 @@ def test_FullProbTradingShape(
         probability=[0.95, 0.99],
         auctExt=[6, 8],
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     time.sleep(2)
     ordersMod.Limit_Order_Submit(context,
         market=newMarketId,
@@ -2979,7 +2979,7 @@ def test_NoTxferFeeToInactiveLP(
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
     astsMod.DepositAsset(context,partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
-    ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=55)
+    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=55)
 
     liqProvDict = dict()
     liqProvDict["provider"] = ruser
@@ -2999,7 +2999,7 @@ def test_NoTxferFeeToInactiveLP(
         probability=[0.95, 0.99],
         auctExt=[6, 8],
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     time.sleep(2)
     ordersMod.Limit_Order_Submit(context,
         market=newMarketId,
@@ -3060,7 +3060,7 @@ def test_NoTxferFeeToInactiveLP(
         [10, "bestOfferPrice", 5],
     ]
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
-    ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=10)
+    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=10)
     ordersMod.ProvideLiquidity(
         marketId=newMarketId,
         trader=ruser,
@@ -3097,7 +3097,7 @@ def test_MultiMarketOneLP(
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
     astsMod.DepositAsset(context,partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
-    # auct_ebus = utils.events_bus_sub(
+    # auct_ebus = utils.scan_events(
     #     grpc_stub_trd_data, auct_evtBusTypeList, tmout=20)
 
     liqProvDict = dict()
@@ -3114,7 +3114,7 @@ def test_MultiMarketOneLP(
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     liqProvDict["commitment"] = 400000
     newMarketId_1 = governMod.NewMarket(context,
         proposer=ruser,
@@ -3124,7 +3124,7 @@ def test_MultiMarketOneLP(
         state="Passed",
         liqProv=liqProvDict,
     )
-    ordersMod.EndOpenAuction(context,newMarketId_1, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId_1, traders, openBook=True)
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
     print(lp)
     lpdict = marketsTrading.GetLPResponseData(lp)
@@ -3266,8 +3266,8 @@ def test_BondSlashParty(
             sellshape=sshp,
             ref=party,
         )
-    ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=25)
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=25)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     time.sleep(2)
     ordersMod.Limit_Order_Submit(context,
         market=newMarketId,
@@ -3418,7 +3418,7 @@ def test_MultiPartyBondSlash(
             ref=party,
         )
         i += 1
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     time.sleep(2)
     ordersMod.Limit_Order_Submit(context,
         market=newMarketId,
@@ -3454,7 +3454,7 @@ def test_MultiPartyBondSlash(
     )
     time.sleep(2)
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
-    ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=20)
+    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=20)
     for i in range(5):
         ordersMod.Limit_Order_Submit(context,
             market=newMarketId,
@@ -3537,7 +3537,7 @@ def test_MultiPartyBondSlash(
     # assert conftest.liqProvisionDict.get('Active')['Name'] in \
     #        lpdict.get('status')
     # assert '' not in lpdict.get('buys')
-    # ebus = utils.events_bus_sub(
+    # ebus = utils.scan_events(
     #     grpc_stub_trd_data, evtBusTypeList, tmout=25)
     # ordersMod.ProvideLiquidity(marketId=newMarketId, trader=ruser,
     #                  commitment=0,
@@ -3637,7 +3637,7 @@ def test_CeaseCommitKeepPegged(
         buyshape=liqProvDict["bshape"],
         sellshape=liqProvDict["shape"],
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     time.sleep(2)
     ordersMod.Limit_Order_Submit(context,
         market=newMarketId,
@@ -3671,7 +3671,7 @@ def test_CeaseCommitKeepPegged(
         trader=context["traders"][1],
         tforce="GTC",
     )
-    ordersMod.EndAuction(context,newMarketId, traders)
+    ordersMod.EndAuctionBidAsk(context,newMarketId, traders)
     # Cancel_Order(trader=ruser)
     ordersMod.ProvideLiquidity(
         marketId=newMarketId,
@@ -3777,9 +3777,9 @@ def test_AmendCancelPeggedDeployLP(
         tforce="GTC",
         ordtype="Limit",
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     time.sleep(2)
-    # ebus = utils.events_bus_sub(
+    # ebus = utils.scan_events(
     #     grpc_stub_trd_data, evtBusTypeList, tmout=35)
     ordersMod.Limit_Order_Submit(context,
         market=newMarketId,
@@ -3884,7 +3884,7 @@ def test_MarketOrderFromLP(
         auctExt=[6, 8],
         liqProv=liqProvDict,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     ordersMod.Limit_Order_Submit(context,
         market=newMarketId,
         size=2,
@@ -3922,7 +3922,7 @@ def test_MarketOrderFromLP(
     lp = marketsTrading.GetLiqProvOrders(context,partyId=ruser, marketId=newMarketId)
     lpdict = marketsTrading.GetLPResponseData(lp)
     ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
-    ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=10)
+    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=10)
     ordersMod.Market_Order_Submit(context,
         market=newMarketId, size=1, side="Buy", trader=ruser, tforce="FOK"
     )
@@ -4012,14 +4012,14 @@ def test_LPFeeFactorFromMany(
         buyshape=bshape,
         sellshape=sshape,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     (Mfee, Lfee, Ifee) = marketsTrading.GetFeeFactorForMarket(newMarketId)
     assert Lfee == 0.05, "Expected Liq. fee. factor of 0.3"
     evtBusTypeList = [
         conftest.busEventTypeDict.get("Trade")["Val"],
         conftest.busEventTypeDict.get("Txfer")["Val"],
     ]
-    ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=7)
+    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=7)
     ordersMod.Limit_Order_Submit(context,
         market=newMarketId,
         size=5,
@@ -4057,7 +4057,7 @@ def test_LPFeeFactorFromMany(
         size=5,
         sliqFee=263,
     )
-    ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=7)
+    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=7)
     ordersMod.Limit_Order_Submit(context,
         market=newMarketId,
         size=5,
@@ -4181,7 +4181,7 @@ def test_LowCollateralLP(
         sellshape=sshp,
         ref=ruser_1,
     )
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     # (Mfee, Lfee, Ifee) = marketsTrading.GetFeeFactorForMarket(
     #     newMarketId)
     # mdata = marketsTrading.GetMarketData(marketId=newMarketId)
@@ -4189,7 +4189,7 @@ def test_LowCollateralLP(
     # evtBusTypeList = [
     #     conftest.busEventTypeDict.get('Trade')['Val'],
     #     conftest.busEventTypeDict.get('Txfer')['Val']]
-    # ebus = utils.events_bus_sub(
+    # ebus = utils.scan_events(
     #     grpc_stub_trd_data, evtBusTypeList, tmout=15)
     for i in range(25):
         ordersMod.Limit_Order_Submit(context,
@@ -4281,7 +4281,7 @@ def test_DeployMultiPartyLP(
             ref=party,
         )
         i += 1
-    ordersMod.EndOpenAuction(context,newMarketId, traders, openBook=True)
+    ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     time.sleep(2)
     ordersMod.Limit_Order_Submit(context,
         market=newMarketId,

@@ -109,8 +109,8 @@ context
         assetId=context["AssetID_Enacted"],
         liqProv=liqProvDict,
     )
-    ordersMod.EndOpenAuction(context,context["MarketID_Enacted"], traders)
-    ordersMod.EndAuction(context,context["MarketID_Enacted"], traders)
+    ordersMod.EndAuctionPriceAndLiquidity(context,context["MarketID_Enacted"], traders)
+    ordersMod.EndAuctionBidAsk(context,context["MarketID_Enacted"], traders)
 
 
 
@@ -376,7 +376,7 @@ context
     )
     marketsTrading.CheckMarketData(marketId=prop_id, state="OpenAuction")
     evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
-    ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=30)
+    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=30)
     for i in range(5):
         ordersMod.Limit_Order_Submit(context,
             market=prop_id,
@@ -458,7 +458,7 @@ context
     Check on chain events
     """
     # epoch should be defaulting to 1m on zero-genesis.json
-    governMod.CheckNetworkParam('validators.epoch.length', '5s')
+    assert governMod.CheckNetworkParam('validators.epoch.length', '5s')
     current_block = apiMod.get_api_statistics().statistics.block_height
     valChange = "10s"
     prop_id = governMod.UpdateNetworkParam(context,
@@ -469,8 +469,8 @@ context
     )
     governMod.CheckNetworkParam("validators.epoch.length", "10s")
     utils.pause_until_new_epoch()
-    e_list = utils.events_bus_sub(busEventTypeDict.get("EpochUpdate")["Name"])
-    event = utils.events_bus_sub(e_list,
+    e_list = utils.scan_events(busEventTypeDict.get("EpochUpdate")["Name"])
+    event = utils.scan_events(e_list,
                                   rows_reqd=1,
                                   extra = current_block
                                   )

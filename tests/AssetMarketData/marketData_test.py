@@ -34,6 +34,7 @@ def event_loop():
 def createWallets_topUpAccounts(
 context
 ):
+    utils.reset_epoch(context)
     prep_data.traders(context, count=5, deposit=True, trader_type='traders')
     prep_data.market(context, reset=True)
 
@@ -475,7 +476,7 @@ def test_MarketDepthExpiredOrder(
     are Expired.
     """
     evtBusTypeList = [busEventTypeDict.get("Order")["Val"]]
-    ebus_ord = utils.events_bus_sub(
+    ebus_ord = utils.scan_events(
         grpc_stub_trd_data, evtBusTypeList, tmout=7
     )
     oref = ordersMod.Limit_Order_Submit(context,
