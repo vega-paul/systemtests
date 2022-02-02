@@ -1293,9 +1293,10 @@ def NewFreeFormProposal(
             description=description,
             hash=hash
         )
-
-        if not submission_success:
-            continue
+        if submission_success == True:
+            logging.info(f"Proposal submission status is {submission_success}")
+        else:
+            return submission_success
 
         ebus = utils.events_bus_sub(busEventTypeDict.get("Proposal")["Name"],
                                        search_list=[],
@@ -1347,16 +1348,30 @@ def NewFreeFormProposal_Chain_Submission(
     if validTimeOffSec >= closeTimeOffSec:
         sys.exit("validTimeOffSec >= closeTimeOffSec")
 
-    submission = cmd.ProposalSubmission(
-        terms=gov.ProposalTerms(
-            closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
-            validation_timestamp=calendar.timegm(time.gmtime())
-                                 + validTimeOffSec,
-            new_freeform=gov.NewFreeform(
-                changes=gov.NewFreeformDetails(url=url, description=description, hash=hash)
-            ),
+    if enactTimeOffSec == 12:
+        submission = cmd.ProposalSubmission(
+            terms=gov.ProposalTerms(
+                closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
+                validation_timestamp=calendar.timegm(time.gmtime())
+                                     + validTimeOffSec,
+                new_freeform=gov.NewFreeform(
+                    changes=gov.NewFreeformDetails(url=url, description=description, hash=hash)
+                ),
+            )
         )
-    )
+    else:
+        submission = cmd.ProposalSubmission(
+            terms=gov.ProposalTerms(
+                closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
+                validation_timestamp=calendar.timegm(time.gmtime())
+                                     + validTimeOffSec,
+                enactment_timestamp=calendar.timegm(time.gmtime())
+                                    + enactTimeOffSec,
+                new_freeform=gov.NewFreeform(
+                    changes=gov.NewFreeformDetails(url=url, description=description, hash=hash)
+                ),
+            )
+        )
 
     if ref:
         submission.reference = ref
@@ -1379,7 +1394,7 @@ def NewFreeFormProposal_Chain_Submission(
         else:
             raise e
     except Exception as e:
-        raise e
+        return str(e)
 
 
 def GetProposalByID(propID=None):

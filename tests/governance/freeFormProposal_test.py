@@ -1,21 +1,7 @@
-import grpc
-from google.protobuf.empty_pb2 import Empty
-import json
 import pytest
-from google.protobuf.json_format import MessageToJson
-from modules import grpc_stub_trd_data, exceptionHandler
-import logging
 from managers import layer
-
 from modules.govMod import governMod
-from modules.orderMod import ordersMod
-from modules.marketTrad import marketsTrading
-from modules.walletMod import walletsMod
-from modules.assetsMod import astsMod
-from modules.smartContractsMod import stakingMod
 from modules.utils import utils
-from settings import *
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 import logging
 
 prep_data = layer.Prep_data()
@@ -32,14 +18,14 @@ def setup(context):
 @pytest.mark.full
 def test_NewFreeFormProposal_Enacted(context):
     """
-    Create a new Free Form Proposal
-    and proposal is in status OPEN
+    Create a new Free Form Proposal and proposal is in status ENACTED
+    Test to satisfy Acceptance Criteria 0028-GOVE-020 , 0028-GOVE-021, 0028-GOVE-023
     """
     # Create the stakeholders
     stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
-    logging.info("Create Freeform Prpoosal - stakeholders now available")
+    logging.info("Create Freeform Proposal - stakeholders now available")
     proposer = available_stakeholders[0][0]
     voter = available_stakeholders[1][0]
 
@@ -49,22 +35,24 @@ def test_NewFreeFormProposal_Enacted(context):
 
     # Retrieve the Proposal details and assert the data
     resp = governMod.GetProposalByID(propID=proposal_id)
+    logging.info(f"Freeform proposal details {resp}")
     # Check Proposal details
-    check_proposal_details(context,data=resp, state="Enacted")
+    check_proposal_details(context, data=resp, state="Enacted")
+    check_proposal_votes(context, data=resp, partyId=voter, votes="yes")
 
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
 def test_NewFreeFormProposal_Declined(context):
     """
-    Create a new Free Form Proposal
-    and proposal is in status Declined
+    Create a new Free Form Proposal and proposal is in status Declined
+    Test to satisfy Acceptance Criteria 0028-GOVE-020 , 0028-GOVE-021, 0028-GOVE-023
     """
     # Create the stakeholders
     stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
-    logging.info("Create Freeform Prpoosal - stakeholders now available")
+    logging.info("Create Freeform Proposal - stakeholders now available")
     proposer = available_stakeholders[0][0]
     voter = available_stakeholders[1][0]
 
@@ -74,22 +62,24 @@ def test_NewFreeFormProposal_Declined(context):
 
     # Retrieve the Proposal details and assert the data
     resp = governMod.GetProposalByID(propID=proposal_id)
+    logging.info(f"Freeform proposal details {resp}")
     # Check Proposal details
     check_proposal_details(context, data=resp, state="Declined")
+    check_proposal_votes(context, data=resp, partyId=voter, votes="no")
 
 
 @pytest.mark.freeformproposals
 @pytest.mark.full
 def test_NewFreeFormProposal_Open(context):
     """
-    Create a new Free Form Proposal
-    and proposal is in status Open
+    Create a new Free Form Proposal and proposal is in status Open
+    Test to satisfy Acceptance Criteria 0028-GOVE-020 , 0028-GOVE-021
     """
     # Create the stakeholders
     stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
-    logging.info("Create Freeform Prpoosal - stakeholders now available")
+    logging.info("Create Freeform Proposal - stakeholders now available")
     proposer = available_stakeholders[0][0]
     voter = available_stakeholders[1][0]
 
@@ -102,6 +92,192 @@ def test_NewFreeFormProposal_Open(context):
     resp = governMod.GetProposalByID(propID=proposal_id)
     # Check Proposal details
     check_proposal_details(context, data=resp, state="Open")
+
+
+@pytest.mark.freeformproposals
+@pytest.mark.full
+def test_NewFreeFormProposal_Null_Description(context):
+    """
+    Create a new Free Form Proposal with Null decsription
+    Proposal successfully created with description
+    Test to satisfy Acceptance Criteria 0028-GOVE-019
+    """
+    # Create the stakeholders
+    stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+    available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
+                                                    force_new=False)
+    logging.info("Create Freeform Proposal - stakeholders now available")
+    proposer = available_stakeholders[0][0]
+    voter = available_stakeholders[1][0]
+
+    # Proposal with NO description provided - proposal created with null description
+    proposal_id = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted",
+                                                url="www.nodescription.com", hash="SomeHash")
+
+    # Retrieve the Proposal details and assert the data
+    resp = governMod.GetProposalByID(propID=proposal_id)
+    logging.info(f"Freeform proposal details {resp}")
+    # Check that a proposal with description as empty string is created
+    assert resp["data"]["proposal"]["terms"]["newFreeform"]["changes"]["description"] == ""
+    # Check Proposal details
+    check_proposal_details(context, data=resp, state="Enacted")
+
+
+@pytest.mark.freeformproposals
+@pytest.mark.full
+def test_NewFreeFormProposal_Empty_Description(context):
+    """
+    Create a new Free Form Proposal with Empty decsription
+    Proposal successfully created with description as empty string
+    Test to satisfy Acceptance Criteria 0028-GOVE-019
+    """
+    # Create the stakeholders
+    stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+    available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
+                                                    force_new=False)
+    logging.info("Create Freeform Proposal - stakeholders now available")
+    proposer = available_stakeholders[0][0]
+    voter = available_stakeholders[1][0]
+
+    # Proposal with NO description provided - proposal created with null description
+    proposal_id = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted",
+                                                url="www.nodescription.com", description="", hash="SomeHash")
+
+    # Retrieve the Proposal details and assert the data
+    resp = governMod.GetProposalByID(propID=proposal_id)
+    logging.info(f"Freeform proposal details {resp}")
+    # Check that a proposal with description as empty string is created
+    assert resp["data"]["proposal"]["terms"]["newFreeform"]["changes"]["description"] == ""
+    # Check Proposal details
+    check_proposal_details(context, data=resp, state="Enacted")
+
+
+@pytest.mark.freeformproposals
+@pytest.mark.full
+def test_NewFreeFormProposal_255Char_Description(context):
+    """
+    Create a new Free Form Proposal with 255 Character decsription
+    Proposal successfully created with 255 character description
+    Test to satisfy Acceptance Criteria 0028-GOVE-019
+    """
+    # Create the stakeholders
+    stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+    available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
+                                                    force_new=False)
+    logging.info("Create Freeform Proposal - stakeholders now available")
+    proposer = available_stakeholders[0][0]
+    voter = available_stakeholders[1][0]
+
+    desc = "A" * 255
+    # Proposal with NO description provided - proposal created with null description
+    proposal_id = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted",
+                                                url="www.verylongdesc.com", description=desc, hash="SomeHash")
+
+    # Retrieve the Proposal details and assert the data
+    resp = governMod.GetProposalByID(propID=proposal_id)
+    logging.info(f"Freeform proposal details {resp}")
+    # Check that a proposal with 255 character description is created
+    assert resp["data"]["proposal"]["terms"]["newFreeform"]["changes"]["description"] == desc
+    # Check Proposal details
+    check_proposal_details(context, data=resp, state="Enacted")
+
+
+@pytest.mark.freeformproposals
+@pytest.mark.full
+def test_NewFreeFormProposal_256Char_Description(context):
+    """
+    Create a new Free Form Proposal with 256 Character decsription
+    Proposal creation fails - error with description field
+    Test to satisfy Acceptance Criteria 0028-GOVE-019
+    """
+    # Create the stakeholders
+    stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+    available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
+                                                    force_new=False)
+    logging.info("Create Freeform Proposal - stakeholders now available")
+    proposer = available_stakeholders[0][0]
+    voter = available_stakeholders[1][0]
+
+    desc = "A" * 256
+    # Proposal with NO description provided - proposal created with null description
+    resp = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted",
+                                                url="www.verylongdesc.com", description=desc, hash="SomeHash")
+
+    logging.info(f"Response from proposal submission with 256 Character description is {resp}")
+    assert '{"errors":{"proposal_submission.terms.change.new_freeform.description":["is required"]}}' in resp
+
+
+@pytest.mark.freeformproposals
+@pytest.mark.full
+def test_NewFreeFormProposal_Invalid_Hash(context):
+    """
+    Create a new Free Form Proposal with NO value for Hash
+    Proposal creation fails as Hash is a required field
+    Test to satisfy Acceptance Criteria 0028-GOVE-020
+    """
+    # Create the stakeholders
+    stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+    available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
+                                                    force_new=False)
+    logging.info("Create Freeform Proposal - stakeholders now available")
+    proposer = available_stakeholders[0][0]
+    voter = available_stakeholders[1][0]
+
+    # Proposal submission where NO URL is provided
+    resp = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted",
+                                                url="www.somelink.com", description="Proposal with NO HASH")
+
+    logging.info(f"Response from proposal submission with NO HASH is {resp}")
+    assert '{"errors":{"proposal_submission.terms.change.new_freeform.hash":["is required"]}}' in resp
+
+
+@pytest.mark.freeformproposals
+@pytest.mark.full
+def test_NewFreeFormProposal_Invalid_Link(context):
+    """
+    Create a new Free Form Proposal with NO value for URL
+    Proposal creation fails as URL is a required field
+    Test to satisfy Acceptance Criteria 0028-GOVE-021
+    """
+    # Create the stakeholders
+    stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+    available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
+                                                    force_new=False)
+    logging.info("Create Freeform Proposal - stakeholders now available")
+    proposer = available_stakeholders[0][0]
+    voter = available_stakeholders[1][0]
+
+    # Proposal submission where NO URL is provided
+    resp = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted",
+                                                description="Proposal with NO URL", hash="SomeHash")
+
+    logging.info(f"Response from proposal submission with NO URL Link is {resp}")
+    assert '{"errors":{"proposal_submission.terms.change.new_freeform.url":["is required"]}}' in resp
+
+
+@pytest.mark.freeformproposals
+@pytest.mark.full
+def test_NewFreeFormProposal_With_EnactedTime(context):
+    """
+    Create a new Free Form Proposal by providing an Enacted time
+    Proposal creation fails as Enacted Time is NOT required for free form proposals
+    Test to satisfy Acceptance Criteria 0028-GOVE-022
+    """
+    # Create the stakeholders
+    stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+    available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
+                                                    force_new=False)
+    logging.info("Create Freeform Proposal - stakeholders now available")
+    proposer = available_stakeholders[0][0]
+    voter = available_stakeholders[1][0]
+
+    # Proposal with Enacted Time Offset provided
+    resp = governMod.NewFreeFormProposal(context, proposer, voter, voteVal="Y", state="Enacted",
+                                                enactTimeOffset=100,
+                                                url="www.test.com", description="Desc", hash="SomeHash")
+
+    logging.info(f"Response from proposal submission with Enacted Time is {resp}")
+    assert '{"errors":{"proposal_submission.terms.enactment_timestamp":["is not a valid value"]}}' in resp
 
 
 def check_proposal_details(context, data=None, ref=None, state=None, partyId=None):
@@ -118,5 +294,23 @@ def check_proposal_details(context, data=None, ref=None, state=None, partyId=Non
                 data["data"]["proposal"]["party_id"]
                 == context["walletsPubKeys"][partyId]
         )
-
     assert data["data"]["proposal"]["id"] != ""
+
+
+def check_proposal_votes(context, data=None, partyId=None, votes=None):
+
+    if votes:
+        assert (
+                data["data"][votes][0]["partyId"]
+                == context["walletsPubKeys"][partyId]
+        )
+        if votes == "yes":
+            assert (
+                    data["data"][votes][0]["value"]
+                    == "VALUE_YES"
+            )
+        elif votes == "no":
+            assert (
+                    data["data"][votes][0]["value"]
+                    == "VALUE_NO"
+            )
