@@ -12,7 +12,7 @@ from managers import layer
 
 prep_data = layer.Prep_data()
 
-@pytest.mark.full
+
 @pytest.mark.votingpower
 def test_validator_voting_power(context):
     """
@@ -40,16 +40,15 @@ def test_validator_voting_power(context):
         logging.info(f"Voting power before submitting delegations: {api_vp}")
         assert api_vp[tm_key] == '10', f"Validator voting power before submitting delegations was {api_vp[tm_key]}"
 
-    # delegations to nodes
+    # 2. Voting power after delegations/score calculation.
     min_stake_for_proposals = context["spam_protection_proposal_min_tokens"]
     delegation_profile = [(0, 0, min_stake_for_proposals), (1, 1, min_stake_for_proposals)]
     delegation_hashs = prep_data.pool_delegations(context, delegation_profile, proposers, a_sync=True)
     logging.info(f'Delegation hashs returned from core {delegation_hashs}')
-    utils.pause_until_new_epoch(max_wait=15)
+    utils.pause_until_new_epoch()
 
     score_epoch = grpc_stub_trd_data().GetEpoch(Empty()).epoch.seq
 
-    # 2. Voting power after delegations/score calculation.
     # Ensure successful node delegation first.
     node_details = apiMod.get_node_details()
     for n in node_details:
@@ -59,7 +58,7 @@ def test_validator_voting_power(context):
         assert response is not [], f"No delegation for node {n_id} on epoch {score_epoch}"
 
     # Wait for one more epoch to allow score calculation
-    utils.pause_until_new_epoch(max_wait=15)
+    utils.pause_until_new_epoch()
 
     evtBusTypeList = [busEventTypeDict.get("ValidatorScore")["Name"]]
     event_voting_power = {}
@@ -86,14 +85,21 @@ def test_validator_voting_power(context):
     undelegate_node_id = node_details[0]['id']
     undelegate_amount = node_details[0]['stakedTotal'].encode('utf-8')
     undelegate_node_tm = node_details[0]['tmPubKey']
+    ref_vp = apiMod.get_api_voting_power(undelegate_node_tm)
+    logging.info(f"Reference voting power before undelegation: {ref_vp}")
+
     resp = stakingMod.undelegate_Submission(context, undelegate_node_id, trader, undelegate_amount)
     assert "errors" not in resp, f"Undelegate submit returned an error {resp}"
-    utils.pause_until_new_epoch(max_wait=15, no_epochs=2)
+    utils.pause_until_new_epoch()
 
     api_vp = apiMod.get_api_voting_power(undelegate_node_tm)
+    i = 0
+    while api_vp == ref_vp:
+        time.sleep(1)
+        i += 1
+        api_vp = apiMod.get_api_voting_power(undelegate_node_tm)
+        if i > 20:
+            assert False, f"Voting power remained {api_vp[undelegate_node_tm]} after undelegation"
     logging.info(f"Voting power after undelegating: {api_vp}")
     assert api_vp[undelegate_node_tm] == '1', f"Voting power for validator with no stake failure on {api_vp}"
-
-
-
 
