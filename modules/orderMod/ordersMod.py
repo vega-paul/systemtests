@@ -65,14 +65,14 @@ def Limit_Order_Submit(context, market, side, price, trader, tforce, size=1, exp
                 tforce=tforce,
                 ordtype="Limit"
             )
-            if ord_id is not None:
+            if ord_id is not None and ord_id is not False:
                 break
             retry_order_count += 1
             logging.info(f"Order confirm failed - retrying...{retry_order_count}")
         else:
             break
     if confirm_order:
-        assert ord_id is not None, f"Unable to confirm order from events after retries"
+        assert ord_id is not None and ord_id is not False, f"Unable to confirm order from events after retries"
         return ord_ref, ord_id
     else:
         return ord_ref
