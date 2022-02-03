@@ -13,9 +13,19 @@ import logging
 
 class Prep_data():
 
-    def traders(self, context, count=1, deposit=False, update_balance=False, asset_to_deposit="AssetID_Enacted",
-                deposit_amount=100000000, trader_type='traders'):
+    def traders(self,
+                context,
+                count=1,
+                deposit=False,
+                update_balance=False,
+                asset_to_deposit="AssetID_Enacted",
+                deposit_amount=100000000,
+                trader_type='traders',
+                new_trader_set=False):
         logging.info(f"Creating traders - {count} of type {trader_type}")
+        if new_trader_set:
+            logging.info(f"Creating traders - new set required")
+            context[trader_type] = []
         build_list = []
         if not "walletsPubKeys" in context:
             context["walletsPubKeys"] = {}
@@ -80,7 +90,7 @@ class Prep_data():
 
     def stakeholders(self, context, stakeholder_type='stake_holder', force_new=False, deposit=True):
         logging.info(f"Create stakeholders - force new {force_new}")
-        holder_list = [stakeholder_type] if type(stakeholder_type) is tuple else stakeholder_type
+        holder_list = [stakeholder_type] if type(stakeholder_type) is tuple else [(stakeholder_type, 2, context['spam_protection_proposal_min_tokens'])]
         processing_list = []
         existing_stakeholders = []
         for stake_tuple in holder_list:
@@ -160,8 +170,8 @@ class Prep_data():
                                                   enactTimeOffset=enactTimeOffset)
             if continuous:
                 logging.info(f"Create market - {market} - adding liqudity")
-                ordersMod.EndOpenAuction(context, context[market], openBook=True)
-                ordersMod.EndAuction(context, context[market])
+                ordersMod.EndAuctionPriceAndLiquidity(context, context[market], openBook=True)
+                ordersMod.EndAuctionBidAsk(context, context[market])
 
         else:
             logging.info(f"Create market - {market} - found existing")

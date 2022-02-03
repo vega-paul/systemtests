@@ -404,7 +404,7 @@ def test_rewards_minimum_validator_stake(context):
             keyChange="validators.epoch.length",
             valChange="5s",
         )
-        governMod.CheckNetworkParam('validators.epoch.length', '5s')
+        assert governMod.CheckNetworkParam('validators.epoch.length', '5s')
 
     # Get the minimum validator stake network param value
     validators_rewards_minimumValidatorStake = \

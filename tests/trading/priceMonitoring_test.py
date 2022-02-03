@@ -43,7 +43,7 @@ context
     #     [13, "bestOfferPrice", 10],
     # ]
     # auct_evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
-    # auct_ebus = utils.events_bus_sub(
+    # auct_ebus = utils.scan_events(
     #     grpc_stub_trd_data, auct_evtBusTypeList, tmout=35
     # )
     # context["MarketID_Enacted"] = governMod.NewMarket(context,
@@ -149,7 +149,7 @@ context
         conftest.busEventTypeDict.get("Auction")["Val"],
         conftest.busEventTypeDict.get("Txfer")["Val"],
     ]
-    auct_ebus = utils.events_bus_sub(
+    auct_ebus = utils.scan_events(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=15
     )
     ordersMod.Limit_Order_Submit(context,
@@ -358,7 +358,7 @@ def test_TriggerWithLowerBounds(
     auct_evtBusTypeList = [
         conftest.busEventTypeDict.get("Auction")["Val"],
     ]
-    auct_ebus = utils.events_bus_sub(grpc_stub_trd_data, auct_evtBusTypeList)
+    auct_ebus = utils.scan_events(grpc_stub_trd_data, auct_evtBusTypeList)
     assert marketsTrading.EBusCheckAuctionEnd(auct_ebus, marketId=context["MarketID_Enacted"]) is True
 
     # ensure the mark price is what we expect it to be
@@ -402,7 +402,7 @@ def test_TriggerWithGTT(
 
     # set up the event stream for auction events
     auct_evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
-    auct_ebus = utils.events_bus_sub(
+    auct_ebus = utils.scan_events(
         grpc_stub_trd_data,
         auct_evtBusTypeList,
     )
@@ -484,8 +484,8 @@ def test_TriggerWithAmendOrder(
     auct_evtBusTypeList = [
         conftest.busEventTypeDict.get("Auction")["Val"],
     ]
-    auct_ebus = utils.events_bus_sub(grpc_stub_trd_data, auct_evtBusTypeList)
-    ebus_ord = utils.events_bus_sub(
+    auct_ebus = utils.scan_events(grpc_stub_trd_data, auct_evtBusTypeList)
+    ebus_ord = utils.scan_events(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=17
     )
     ordersMod.Amend_Order(context,
@@ -557,7 +557,7 @@ context, order_param
         conftest.busEventTypeDict.get("Auction")["Val"],
         conftest.busEventTypeDict.get("Order")["Val"],
     ]
-    ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=20)
+    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=20)
     ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=15,
@@ -593,7 +593,7 @@ context, order_param
         conftest.busEventTypeDict.get("Order")["Val"],
         conftest.busEventTypeDict.get("Txfer")["Val"],
     ]
-    ebus_auct = utils.events_bus_sub(
+    ebus_auct = utils.scan_events(
         grpc_stub_trd_data, evtBusTypeList, tmout=25
     )
     ordersMod.Limit_Order_Submit(context,
@@ -613,7 +613,7 @@ context, order_param
         tforce="GTC",
     )
     # CheckMarketData(marketId=context["MarketID_Enacted"], state="Continuous")
-    ebus = utils.events_bus_sub(
+    ebus = utils.scan_events(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Auction")["Val"]], tmout=20
     )
     ordersMod.Limit_Order_Submit(context,
@@ -744,7 +744,7 @@ def test_RemainPriceMonNoBestAsk(
     Remain in the Price Mon auction as no best Ask.
     """
     auct_evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
-    auct_ebus = utils.events_bus_sub(
+    auct_ebus = utils.scan_events(
         grpc_stub_trd_data,
         auct_evtBusTypeList,
     )

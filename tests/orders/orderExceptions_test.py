@@ -175,14 +175,13 @@ def test_WashGTTOrder(context
     trying to create a Wash Trade.
     Second Sell order is Stopped.
     """
-    ordersMod.CancelOrdersResetMarket(context ,market=context["MarketID_Enacted"])
+    ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
 
     logging.info("Step1. Trader A submits Buy Order 5@2")
     ord_ref_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=5,
                                              price=950,
-
                                              side="Buy",
                                              trader=context["traders"][3],
                                              tforce="GTT",
@@ -206,7 +205,6 @@ def test_WashGTTOrder(context
                                              market=context["MarketID_Enacted"],
                                              size=5,
                                              price=950,
-
                                              side="Sell",
                                              trader=context["traders"][3],
                                              tforce="GTT",

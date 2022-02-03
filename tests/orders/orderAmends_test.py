@@ -73,7 +73,7 @@ def setup(context):
 #     state="Passed",
 #     liqProv=liqProvDict,
 # )
-# EndOpenAuction(context["MarketID_Enacted"], traders)
+# EndAuctionPriceAndLiquidity(context["MarketID_Enacted"], traders)
 #
 # ruser = utils.stringRand(10)
 # pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
@@ -854,7 +854,7 @@ def test_Amend_Persistent_CheckFees(
     GTC order is amended so that it trades.
     Correct Fees are generated on the trade.
     """
-    ordersMod.EndAuction(context, context["MarketID_Enacted"], traders)
+    ordersMod.EndAuctionBidAsk(context, context["MarketID_Enacted"], traders)
     expireAt = None
     if param_req[0] == "GTT":
         expireAt = 60
@@ -862,7 +862,7 @@ def test_Amend_Persistent_CheckFees(
         conftest.busEventTypeDict.get("Trade")["Val"],
         conftest.busEventTypeDict.get("Account")["Val"],
     ]
-    ebus = utils.events_bus_sub(evtBusTypeList, tmout=25)
+    ebus = utils.scan_events(evtBusTypeList, tmout=25)
     ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=param_req[1],
@@ -892,7 +892,7 @@ def test_Amend_Persistent_CheckFees(
         ordtype="Limit",
     )
     time.sleep(3)
-    ebus_ord = utils.events_bus_sub(conftest.busEventTypeDict.get("Order")["Val"], tmout=5
+    ebus_ord = utils.scan_events(conftest.busEventTypeDict.get("Order")["Val"], tmout=5
     )
     ordersMod.Amend_Order(context,
         market=context["MarketID_Enacted"],

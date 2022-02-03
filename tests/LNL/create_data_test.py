@@ -70,6 +70,13 @@ def test_lnl_create(context):
     withdrawal_logs = prep_data.pool_erc20Withdrawals(context, withdrawal_profiles, traders, traders_eth)
     logging.info(f'Withdrawal elapsed {time.time() - now} logs {withdrawal_logs}')
 
+    logging.info(f"Reset validators.epoch.length")
+    network_params_proposals = [
+        {"proposer": proposers[1], "keyChange": "validators.epoch.length",
+         "valChange": "5s", "enactTimeOffset": 12, "voteVal": "Y", "state": "Enacted"},
+    ]
+    lnlMod.update_network_parameters(context, network_params_proposals)
+
     logging.info("LNL Generate data step - end %s secs" % (get_time() - test_start))
 
     np_proposal_ids = prop_ids.get()

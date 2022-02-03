@@ -94,7 +94,7 @@ context
     position to 0.
     Margin acc balance should be 0.
     """
-    ordersMod.EndAuction(context,context["MarketID_Enacted"], traders, bestBid=1, bestAsk=2000000)
+    ordersMod.EndAuctionBidAsk(context,context["MarketID_Enacted"], traders, bestBid=1, bestAsk=2000000)
 
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
@@ -204,7 +204,7 @@ context
         confirm_order=True
     )
     ordersMod.Amend_Order(context,market=context["MarketID_Enacted"], trader=ruser, orderId=ord_id, price=200)
-    ordersMod.EndAuction(context,context["MarketID_Enacted"], traders)
+    ordersMod.EndAuctionBidAsk(context,context["MarketID_Enacted"], traders)
 
     ppos = int(marketsTrading.GetPartyPosition(context,trader=ruser, posFld="openVolume"))
     i = 0
@@ -236,7 +236,7 @@ context
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
     )
 
-    ebus_ord = utils.events_bus_sub(
+    ebus_ord = utils.scan_events(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=15
     )
 
@@ -292,7 +292,7 @@ context
       Tests that on PartiallyFilled(Active) order
       margin is being recalculated.
       """
-    # EndAuction(context["MrktID_Enacted"], traders)
+    # EndAuctionBidAsk(context["MrktID_Enacted"], traders)
     # mlevs = await asyncio.get_event_loop().run_in_executor(
     #     _executor,
     #     conftest.marginlevs_sub,
@@ -458,7 +458,7 @@ context
         pubKey= context["walletsPubKeys"][traders[8]]
     )
 
-    ebus_ord = utils.events_bus_sub(
+    ebus_ord = utils.scan_events(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=15
     )
 
@@ -488,7 +488,7 @@ context
         is not None
     )
 
-    ebus_ord = utils.events_bus_sub(
+    ebus_ord = utils.scan_events(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=15
     )
 
@@ -815,17 +815,17 @@ context
 
 
 def test_RejectedIOC_MarginCheckFail(
-    CheckMarketData, CheckOrderOnStream, Market_Order_Submit, GetMarketData, EndAuction, grpc_stub_trd_data, EBusGetAllEvents
+    CheckMarketData, CheckOrderOnStream, Market_Order_Submit, GetMarketData, EndAuctionBidAsk, grpc_stub_trd_data, EBusGetAllEvents
 ):
     """
     User submits IOC Market order which is Rejected
     as it fails Margin check. markPrice is not updated.
     """
-    ordersMod.EndAuction(context,context["MarketID_Enacted"], traders)
+    ordersMod.EndAuctionBidAsk(context,context["MarketID_Enacted"], traders)
     marketsTrading.CheckMarketData(marketId=context["MarketID_Enacted"], state="Continuous")
     mpriceBef = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData="markPrice"))
 
-    ebus_ord = utils.events_bus_sub(
+    ebus_ord = utils.scan_events(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=15
     )
 
@@ -906,7 +906,7 @@ def test_InsuffMarginUnParkedPegged(
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000
     )
 
-    ebus_ord = utils.events_bus_sub(
+    ebus_ord = utils.scan_events(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=15
     )
 
@@ -950,7 +950,7 @@ def test_InsuffMarginUnParkedPegged(
     maccbal_bef = int(accountsMod.GetPartyAccountBal(context,context, ruser, "Margin", context["AssetID_Enacted"]))
     gaccbal_bef = int(accountsMod.GetPartyAccountBal(context,context, ruser, "General", context["AssetID_Enacted"]))
 
-    ebus_ord = utils.events_bus_sub(
+    ebus_ord = utils.scan_events(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=15
     )
 
@@ -1019,7 +1019,7 @@ context
     )
 
     evtBusTypeList = [conftest.busEventTypeDict.get("Order")["Val"]]
-    ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=15)
+    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=15)
 
     oref_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
@@ -1176,14 +1176,14 @@ def test_MarginCheckFailOnActivePeggedOrder(
     GetMarketData,
     grpc_stub_trd_data,
     order_param,
-    EndAuction,
+    EndAuctionBidAsk,
     EBusGetAllEvents
 ):
     """
     Trader submits both bestBid/Offer and midPrice Pegged orders.
     Orders are Rejected as the margin check fails.
     """
-    ordersMod.EndAuction(context, context["MarketID_Enacted"])
+    ordersMod.EndAuctionBidAsk(context, context["MarketID_Enacted"])
     ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[5]))
     if ref < 20:
         if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
@@ -1217,7 +1217,7 @@ def test_MarginCheckFailOnActivePeggedOrder(
         pegOff = round(ref * 0.5)
 
     evtBusTypeList = [conftest.busEventTypeDict.get("Order")["Val"]]
-    ebus_ord = utils.events_bus_sub(
+    ebus_ord = utils.scan_events(
         grpc_stub_trd_data, evtBusTypeList, tmout=15
     )
 
@@ -1266,7 +1266,7 @@ def test_NoMarginOnParkedPeggedOrder(
     GetPartyAccountBal,
     Cancel_Order,
     Verify_Order,
-    EndAuction,
+    EndAuctionBidAsk,
     grpc_stub_trd_data,
     EBusGetAllEvents
 ):
@@ -1279,9 +1279,9 @@ def test_NoMarginOnParkedPeggedOrder(
     expireAt = None
     if order_param[3] == "GTT":
         expireAt = 60
-    ordersMod.EndAuction(context, context["MarketID_Enacted"])
+    ordersMod.EndAuctionBidAsk(context, context["MarketID_Enacted"])
 
-    ebus_ord = utils.events_bus_sub(
+    ebus_ord = utils.scan_events(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=15
     )
 

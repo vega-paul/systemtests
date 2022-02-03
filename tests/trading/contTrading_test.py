@@ -91,8 +91,8 @@ def setup_AccountsMarketAsset(
                                                       assetId=context["AssetID_Enacted"],
                                                       liqProv=liqProvDict,
                                                       )
-    ordersMod.EndOpenAuction(context, context["MarketID_Enacted"], traders)
-    ordersMod.EndAuction(context, context["MarketID_Enacted"], traders)
+    ordersMod.EndAuctionPriceAndLiquidity(context, context["MarketID_Enacted"], traders)
+    ordersMod.EndAuctionBidAsk(context, context["MarketID_Enacted"], traders)
     # Enacted Market 1
     context["MrktID_1_Enacted"] = governMod.NewMarket(context,
                                                       proposer=ruser,
@@ -103,8 +103,8 @@ def setup_AccountsMarketAsset(
     (pytest.Mfee, pytest.Lfee, pytest.Ifee) = marketsTrading.GetFeeFactorForMarket(
         context["MarketID_Enacted"]
     )
-    ordersMod.EndOpenAuction(context, context["MrktID_1_Enacted"], traders)
-    ordersMod.EndAuction(context, context["MrktID_1_Enacted"], traders)
+    ordersMod.EndAuctionPriceAndLiquidity(context, context["MrktID_1_Enacted"], traders)
+    ordersMod.EndAuctionBidAsk(context, context["MrktID_1_Enacted"], traders)
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[0], good_pass)
     context["walletsPubKeys"][users[0]] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
@@ -160,7 +160,7 @@ def test_CheckFeesAggressiveSell(
     sliqFee = float(pytest.Lfee * 110000 * 6)
     logging.info("Step0. Calculate expected fees for the market/order")
 
-    ordersMod.EndAuction(context, context["MarketID_Enacted"], traders)
+    ordersMod.EndAuctionBidAsk(context, context["MarketID_Enacted"], traders)
     ordersMod.Limit_Order_Submit(context,
                                  market=context["MarketID_Enacted"],
                                  size=6,
@@ -186,7 +186,7 @@ def test_CheckFeesAggressiveSell(
         conftest.busEventTypeDict.get("MarketData")["Val"],
         conftest.busEventTypeDict.get("Account")["Val"],
     ]
-    ebus = utils.events_bus_sub(evtBusTypeList,
+    ebus = utils.scan_events(evtBusTypeList,
                                 tmout=time.time() + 10,
                                 marketId=context["MarketID_Enacted"])
 
@@ -257,7 +257,7 @@ def test_CheckFeesAggressiveBuy(
         busEventTypeDict.get("Trade")["Val"],
         busEventTypeDict.get("Account")["Val"],
     ]
-    ebus = conftest.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, context, tmout=15)
+    ebus = conftest.scan_events(grpc_stub_trd_data, evtBusTypeList, context, tmout=15)
 
     logging.info(
         "Step1. Place Limit Sell order 6@75000 on the " "newly Enacted market"
@@ -371,7 +371,7 @@ def test_FillGTC_ToGTC(
         marketId=context["MarketID_Enacted"],
         pubKey=context["walletsPubKeys"][traders[0]])
 
-    ordersMod.EndAuction(context, context["MarketID_Enacted"], traders)
+    ordersMod.EndAuctionBidAsk(context, context["MarketID_Enacted"], traders)
 
     ord_ref, id = ordersMod.Limit_Order_Submit(context,
                                                market=context["MarketID_Enacted"],
@@ -455,7 +455,7 @@ def test_FillGTT_ToGTT(
         pubKey=context["walletsPubKeys"][traders[0]])
 
     evtBusTypeList = [conftest.busEventTypeDict.get("Order")["Val"]]
-    ebus_ord = utils.events_bus_sub(
+    ebus_ord = utils.scan_events(
         grpc_stub_trd_data, evtBusTypeList, tmout=5
     )
     ordersMod.Limit_Order_Submit(context,
@@ -547,7 +547,7 @@ def test_TradeGTC_ToIOC(
     tstrm = conftest.trades_subscribe_req(
         marketId=context["MarketID_Enacted"],
         pubKey=context["walletsPubKeys"][traders[0]])
-    ordersMod.EndAuction(context, context["MarketID_Enacted"], traders)
+    ordersMod.EndAuctionBidAsk(context, context["MarketID_Enacted"], traders)
     ordersMod.Limit_Order_Submit(context,
                                  market=context["MarketID_Enacted"],
                                  size=20,
@@ -751,7 +751,7 @@ def test_CloseOutTraderBuyOrders(
     Other traders trade and the mark price goes below
     traders position. Trader A must be closed out.
     """
-    ordersMod.EndAuction(context, context["MarketID_Enacted"], traders)
+    ordersMod.EndAuctionBidAsk(context, context["MarketID_Enacted"], traders)
     ordersMod.Limit_Order_Submit(context,
                                  market=context["MarketID_Enacted"],
                                  size=5,
@@ -946,7 +946,7 @@ def test_CloseOutTraderSellOrders(
                                    seller="network",
                                    size="4",
                                    )
-    ebus = utils.events_bus_sub(evtBusTypeList,
+    ebus = utils.scan_events(evtBusTypeList,
                                 marketId=context["MarketID_Enacted"])
 
     allEvents = marketsTrading.EBusGetAllEvents(ebus)
@@ -1660,7 +1660,7 @@ def test_PartialFills(
                                   tforce=order_param[40],
                                   )
 
-    ebus = utils.events_bus_sub(evtBusTypeList,
+    ebus = utils.scan_events(evtBusTypeList,
                                 marketId=context["MarketID_Enacted"])
     allEvents = marketsTrading.EBusGetAllEvents(ebus)
     # print(allEvents)
@@ -1728,7 +1728,7 @@ def test_MultiWashTrades(
 ):
     # evtBusTypeList = [events.BusEventType.BUS_EVENT_TYPE_MARKET_DATA,
     #                   events.BusEventType.BUS_EVENT_TYPE_ACCOUNT]
-    # ebus = utils.events_bus_sub(
+    # ebus = utils.scan_events(
     #     grpc_stub_trd_data, evtBusTypeList)
     ordersMod.Limit_Order_Submit(context,
                                  market=context["MarketID_Enacted"],
@@ -1860,7 +1860,7 @@ def test_CheckMakeRecFees(
     transferStrm = conftest.transfers_subscribe_req()
     # evtBusTypeList = [
     #     conftest.busEventTypeDict.get('Account')['Val']]
-    # ebus = utils.events_bus_sub(
+    # ebus = utils.scan_events(
     #     grpc_stub_trd_data, evtBusTypeList)
     smkrFee = math.ceil(float(pytest.Mfee * 1000 * order_param[0]))
     # sinfraFee = \
@@ -2264,7 +2264,7 @@ def test_Fill_GFN_To_IOC_FOK(
                                           tforce=param_req,
                                           ordtype="Limit",
                                           )
-    ebus = utils.events_bus_sub(evtBusTypeList,
+    ebus = utils.scan_events(evtBusTypeList,
                                 marketId=context["MarketID_Enacted"])
     assert (
             marketsTrading.EBusTrades(
@@ -2345,7 +2345,7 @@ def test_PeggedPassiveBuy(
     sinfraFee = math.ceil(float(pytest.Ifee * expectedPrice * 10))
     sliqFee = math.ceil(float(pytest.Lfee * expectedPrice * 10))
     evtBusTypeList = [conftest.busEventTypeDict.get("Trade")["Val"]]
-    ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=15)
+    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=15)
     expireAt = None
     if order_param[8] == "GTT":
         expireAt = 60
@@ -2487,7 +2487,7 @@ def test_PeggedPassiveSell(
                                           tforce=order_param[16],
                                           ordtype="Limit",
                                           )
-    ebus = utils.events_bus_sub(evtBusTypeList,
+    ebus = utils.scan_events(evtBusTypeList,
                                 marketId=context["MarketID_Enacted"],
                                 tmout=15)
     trades = marketsTrading.EBusGetAllEvents(ebus)
@@ -2667,7 +2667,7 @@ def test_MultiMarketCloseOutTradersBuy(
     # evtBusTypeList = [conftest.busEventTypeDict.get('Txfer')['Val'],
     #                   conftest.busEventTypeDict.get('Trade')['Val'],
     #                   conftest.busEventTypeDict.get('Account')['Val']]
-    # ebus = utils.events_bus_sub(
+    # ebus = utils.scan_events(
     #     grpc_stub_trd_data, evtBusTypeList)
     ordersMod.Limit_Order_Submit(context,
                                  market=context["MarketID_Enacted"],

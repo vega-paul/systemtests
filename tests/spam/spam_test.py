@@ -61,7 +61,7 @@ def setupSpamTestData(request, context):
                                  keyChange="validators.epoch.length",
                                  valChange="5s",
                                  )
-    governMod.CheckNetworkParam('validators.epoch.length', '5s')
+    assert governMod.CheckNetworkParam('validators.epoch.length', '5s')
     logging.info("Current EPOCH seq %s" % apiMod.getEpochData().epoch.seq)
     utils.pause_until_new_epoch()
     logging.info("New EPOCH seq %s" % apiMod.getEpochData().epoch.seq)
@@ -90,7 +90,7 @@ def test_spam_proposal_under_min_votes(request, context):
         decimals=5,
         maxDeposit=100000000,
     )
-    ebus_evnts = utils.events_bus_sub(busEventTypeDict.get("Proposal")["Val"], tmout=time.time()+10, ref=ref, state='OPEN')
+    ebus_evnts = utils.scan_events(busEventTypeDict.get("Proposal")["Val"], tmout=time.time()+10, ref=ref, state='OPEN')
     prop_id = governMod.GetNewMarketIdFromPropStream(stream=ebus_evnts)
     assert prop_id == None, 'Proposals by stakeholders with less than spam.protection.proposal.min.tokens were opened'
     return

@@ -38,7 +38,7 @@ def test_network_endoflifedate_networkparam(context):
             keyChange="validators.epoch.length",
             valChange="5s",
         )
-        governMod.CheckNetworkParam('validators.epoch.length', '5s')
+        assert governMod.CheckNetworkParam('validators.epoch.length', '5s')
 
     network_endoflife_date = \
         [x["value"] for x in nps if

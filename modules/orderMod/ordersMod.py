@@ -15,13 +15,12 @@ from modules.walletMod import walletsMod
 from modules import grpc_stub_trd_data, exceptionHandler
 from modules.marketTrad import marketsTrading
 from modules.utils import utils
-from managers import layer
+from managers.layer import Prep_data
+
+prep_data = Prep_data()
 
 
-prep_data = layer.Prep_data()
-
-
-def Limit_Order_Submit(context, market, size, side, price, trader, tforce, expireInSecs=None, confirm_order=False,
+def Limit_Order_Submit(context, market, side, price, trader, tforce, size=1, expireInSecs=None, confirm_order=False,
                        confirm_status='Active'
                        ):
     pubkey = context["walletsPubKeys"][trader]
@@ -100,7 +99,7 @@ def Market_Order_Submit(context, market, size, side, trader, tforce):
 def Pegged_Order_Submit(
         context,
         market=None,
-        size=None,
+        size=1,
         side=None,
         trader=None,
         tforce=None,
@@ -193,6 +192,7 @@ def Cancel_Order(context, market=None, trader=None, orderId=None):
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
     logging.debug(f"{wallet_response}")
     assert 'txHash' in wallet_response, f"unable to sign cancel order via wallet {wallet_response}"
+    return wallet_response
 
 
 def Exception_Order_Cancellation(context, market=None, trader=None, orderId=None, errMsg=None
@@ -411,7 +411,7 @@ def CheckOrderOnStream(
         ordtype=None,
         ordRef=None,
         price=None,
-        size=None,
+        size=1,
         side=None,
         remaining=None,
         reason=None,
@@ -420,25 +420,28 @@ def CheckOrderOnStream(
         pegOrdRef=None,
         pegOrdOff=None,
         ebusOrdList=None,
-        first=True
+        first=True  # set to true for selecting 2nd order with same status i.e. order amendments
 ):
     if ordRef is None:
         assert False, "Order ref must be supplied"
     if ebusOrdList is None:
-
-        # if ordRef is None:
-        ebus_evnts = utils.events_bus_sub(
+        if status is None:
+            search_state = None
+        else:
+            search_state = statusDict.get(status)['Name']
+        ebus_evnts = utils.scan_events(
             busEventTypeDict.get("Order")["Name"],
             search_list=[],
             tmout=time.time() + 10,
             ref=ordRef,
+            state=search_state,
             OnlyFirstOrder=first
         )
         if len(ebus_evnts) == 0:
             logging.info(f"Failed to find order in stream ref {ordRef}")
             return False
 
-        if not (first):
+        if not first:
             assert len(ebus_evnts) == 2, f"Expecting two order events but we only found one {ebus_evnts}"
 
         for ordStream_str in ebus_evnts:
@@ -897,7 +900,6 @@ def LiqProvisionSubmission(
     return wallet_response
 
 
-
 def LiqProvisionCancellation(
         context,
         trader,
@@ -911,7 +913,6 @@ def LiqProvisionCancellation(
     logging.info(f"Submitted LiqProvisionCancellation with ref: {req} {wallet_response}")
     assert "txHash" in wallet_response
     return wallet_response
-
 
 
 def LiqProOrderShapes(shapeL=None):
@@ -952,7 +953,6 @@ def ProvideLiquidity(context,
     )
 
 
-
 def CancelLiquidity(context,
                     trader,
                     marketId=None,
@@ -962,7 +962,6 @@ def CancelLiquidity(context,
         trader,
         marketId=marketId
     )
-
 
 
 def CheckLPOrders(lpd=None, status=None, sides="both"):
@@ -980,7 +979,6 @@ def CheckLPOrders(lpd=None, status=None, sides="both"):
                     ), response
 
 
-
 def order_version_by_id(grpc_stub, req):
     return catch_rpc_error(lambda: grpc_stub().OrderVersionsByID(req))
 
@@ -991,6 +989,7 @@ def estimate_fee(grpc_stub, req):
 
 def estimate_margin(grpc_stub, req):
     return catch_rpc_error(lambda: grpc_stub().EstimateMargin(req))
+
 
 #
 # def prepare_liquidity_provision(grpc_stub, req):
@@ -1049,7 +1048,7 @@ def ensure_order_submit_id(payload):
     return payload["submitId"]
 
 
-def EndOpenAuction(context, marketId, openBook=False):
+def EndAuctionPriceAndLiquidity(context, marketId, openBook=False):
     logging.info("Provide market liquidity - submitting orders to cross and remain uncrossed")
     if 'liquidity_traders' not in context:
         _tr = prep_data.traders(context, count=2, trader_type='liquidity_providers', deposit=True)
@@ -1096,7 +1095,7 @@ def EndOpenAuction(context, marketId, openBook=False):
         Cancel_Order(context, market=marketId, trader=_tr[1])
 
 
-def EndAuction(context, marketId, bestBid=100, bestAsk=100100):
+def EndAuctionBidAsk(context, marketId, bestBid=100, bestAsk=100100):
     if 'liquidity_providers' not in context:
         _tr = prep_data.traders(context, count=2, trader_type='liquidity_providers', deposit=True)
     else:
@@ -1129,36 +1128,44 @@ def GetOrdersByParty(context, party_id):
 
 def CancelOrdersResetMarket(context,
                             market,
+                            cancel_orders=True,
                             trader_set=None,
                             state_reqd='TRADING_MODE_CONTINUOUS',
                             exclude_traders=None,
                             bestBid=100,
-                            bestAsk=100000):
-    if exclude_traders is None:
-        exclude_traders = []
+                            bestAsk=100000,
+                            submit_liquidity=True):
+    if cancel_orders:
+        if exclude_traders is None:
+            exclude_traders = []
 
-    logging.info(f"Initiating Market Reset to state {state_reqd} {market}")
-    if trader_set is None:
-        traders = context["traders"]
-    else:
-        traders = trader_set
+        logging.info(f"Initiating Market Reset to state {state_reqd} {market}")
+        if trader_set is None:
+            traders = context["traders"]
+        else:
+            traders = trader_set
 
-    # we want auction so cancel all liquidity orders
-    if state_reqd != 'TRADING_MODE_CONTINUOUS':
-        traders = traders + context['liquidity_providers']
-
-    for t in traders:
-        if t not in exclude_traders:
-            t_orders = GetOrdersByParty(context, t)["orders"]
-            for order in t_orders:
-                if order['status'] in ['STATUS_ACTIVE', 'STATUS_PARKED']:
-                    Cancel_Order(context, market=market, orderId=order['id'], trader=t)
+        # we want auction so cancel all liquidity orders
+        if state_reqd != 'TRADING_MODE_CONTINUOUS':
+            traders = traders + context['liquidity_providers']
+        time.sleep(3)  # have to wait for datanode to update with order list for cancellation, I see no other way to do this
+        m_orders = marketsTrading.GetOrdersByMarket(marketId=market)['orders']
+        key_map = {context['walletsPubKeys'][key]:key for key in traders}
+        for ord in m_orders:
+            if key_map.get(ord['partyId']):
+                if not ord['status'] in ["STATUS_EXPIRED",
+                                         "STATUS_CANCELLED",
+                                         "STATUS_STOPPED",
+                                         "STATUS_FILLED",
+                                         "STATUS_REJECTED",
+                                         "STATUS_PARTIALLY_FILLED",
+                                         "STATUS_PARKED"]:
+                    Cancel_Order(context, market=market, orderId=ord['id'], trader=key_map.get(ord['partyId']))
 
     if state_reqd != 'TRADING_MODE_CONTINUOUS':
         return
-
-    EndOpenAuction(context, market, openBook=True)
-    EndAuction(context, market, bestBid, bestAsk)
+    if submit_liquidity:
+        EndAuctionPriceAndLiquidity(context, market, openBook=True)
+        EndAuctionBidAsk(context, market, bestBid, bestAsk)
 
     marketsTrading.market_check(market, reqd_state=state_reqd)
-

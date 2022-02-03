@@ -34,8 +34,8 @@ def NewMarket(
         proposer,
         voter,
         assetId=None,
-        closeTimeOffset=6,
-        enactTimeOffset=8,
+        closeTimeOffset=8,
+        enactTimeOffset=10,
         validTimeOffset=0,
         ravp=0.001,
         r=0.016,
@@ -107,7 +107,7 @@ def NewMarket(
         if not submission_success:
             continue
 
-        ebus = utils.events_bus_sub(busEventTypeDict.get("Proposal")["Name"],
+        ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
                                        search_list=[],
                                        ref=ref,
                                        tmout=vote_closure_time,
@@ -136,7 +136,7 @@ def NewMarket(
         if not found_vote:
             continue
 
-        ebus = utils.events_bus_sub(busEventTypeDict.get("Proposal")["Name"],
+        ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
                                        search_list=[],
                                        ref=ref,
                                        tmout=enactment_time + 10,
@@ -199,7 +199,7 @@ def NewAsset(context,
             logging.info(f"NewAsset 'submission only' required - returning")
             return
 
-        ebus = utils.events_bus_sub(busEventTypeDict.get("Proposal")["Name"],
+        ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
                                        search_list=[],
                                        tmout=vote_closure_time,
                                        ref=ref,
@@ -229,7 +229,7 @@ def NewAsset(context,
 
         end_state = utils.proposalStateDict[state].get("Name")
         logging.info(f"Search for event containing final proposal state {end_state}")
-        ebus = utils.events_bus_sub(busEventTypeDict.get("Proposal")["Name"],
+        ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
                                        search_list=[],
                                        tmout=enactment_time + 10,
                                        ref=ref,
@@ -285,7 +285,7 @@ def UpdateNetworkParam(
         if not submission_success:
             continue
 
-        ebus = utils.events_bus_sub(busEventTypeDict.get("Proposal")["Name"],
+        ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
                                        search_list=[],
                                        tmout=vote_closure_time,
                                        ref=ref,
@@ -314,7 +314,7 @@ def UpdateNetworkParam(
 
         if found_vote:
             # wait extended as delay between passed and enacted
-            ebus = utils.events_bus_sub(busEventTypeDict.get("Proposal")["Name"],
+            ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
                                            search_list=[],
                                            tmout=enactment_time + 10,
                                            ref=ref,
@@ -860,8 +860,8 @@ def SubmitVoteForProposal(context, trader, propID, voteYN, locate=True, vote_clo
         )
         closeOffsetTime = jsons["data"]["proposal"]["closetime"]
 
-    allow_time_for_block_to_return = 2
-    vstrm = utils.events_bus_sub(busEventTypeDict.get("Vote")["Name"],
+    allow_time_for_block_to_return = 4
+    vstrm = utils.scan_events(busEventTypeDict.get("Vote")["Name"],
                                     search_list=[],
                                     tmout=vote_closure_time + allow_time_for_block_to_return,
                                     prop=propID)
@@ -870,61 +870,35 @@ def SubmitVoteForProposal(context, trader, propID, voteYN, locate=True, vote_clo
     return True
 
 
-def FindProposalVoteOnStream(context, trader, propID, voteYN):
+def Exception_Vote_Proposal(context, errMsg, trader, propID, voteYN):
+    # voteVal = None
     if voteYN.lower() == "y":
-        voteVal = proposalVoteDict.get("Yes")["Name"]
+        voteVal = proposalVoteDict.get("Yes")["Val"]
     elif voteYN.lower() == "n":
-        voteVal = proposalVoteDict.get("No")["Name"]
+        voteVal = proposalVoteDict.get("No")["Val"]
     else:
-        voteVal = proposalVoteDict.get("Unspecified")["Name"]
-    found_vote = False
-    for event_str in vstream:
-        event = json.loads(event_str, object_hook=lambda d: SimpleNamespace(**d))
-        if event.vote.partyId == context["walletsPubKeys"][trader]:
-            if (
-                    event.vote.proposalId == propID
-                    and event.vote.value == voteVal
-            ):
-                assert event.vote.timestamp != ""
-                logging.info("Found vote event %s %s" % (propID, voteYN))
-                found_vote = True
-                break
-    return found_vote
-
-
-@pytest.fixture(scope="module")
-def Exception_Vote_Proposal(grpc_stub_trd, context):
-    def _Exception_Vote_Proposal(errMsg, trader, propID, voteYN):
-        # voteVal = None
-        if voteYN.lower() == "y":
-            voteVal = proposalVoteDict.get("Yes")["Val"]
-        elif voteYN.lower() == "n":
-            voteVal = proposalVoteDict.get("No")["Val"]
-        else:
-            voteVal = proposalVoteDict.get("Unspecified")["Val"]
-        request = trd.PrepareVoteRequest(
-            vote=gov.Vote(
-                value=voteVal,
-                party_id=context["walletsPubKeys"][trader],
-                proposal_id=propID,
-            )
+        voteVal = proposalVoteDict.get("Unspecified")["Val"]
+    request = trd.PrepareVoteRequest(
+        vote=gov.Vote(
+            value=voteVal,
+            party_id=context["walletsPubKeys"][trader],
+            proposal_id=propID,
         )
-        try:
-            with pytest.raises(ValueError) as e_info:
-                try:
-                    grpc_stub_trd.PrepareVote(request)
-                except grpc.RpcError as e:
-                    if e.code() == grpc.StatusCode.INTERNAL:
-                        exceptionHandler.get_status_metadata(e)
-                    else:
-                        raise e
-                except Exception as e:
+    )
+    try:
+        with pytest.raises(ValueError) as e_info:
+            try:
+                grpc_stub_trd.PrepareVote(request)
+            except grpc.RpcError as e:
+                if e.code() == grpc.StatusCode.INTERNAL:
+                    exceptionHandler.get_status_metadata(e)
+                else:
                     raise e
-            assert errMsg in str(e_info.value)
-        except Failed as exc:
-            pass
-
-    return _Exception_Vote_Proposal
+            except Exception as e:
+                raise e
+        assert errMsg in str(e_info.value)
+    except Failed as exc:
+        pass
 
 
 def CheckVoteForProposalId(context, trader, propId, vote):
@@ -987,7 +961,7 @@ def GetVoteCountForParty(propId, party, vote):
 
 def GetNewMarketIdFromPropStream(context, ref=None, state=None, tmout=None, prop=None):
     search_state = utils.proposalStateDict.get(state)["Name"]
-    ebus = utils.events_bus_sub(busEventTypeDict.get("Proposal")["Name"],
+    ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
                                    search_list=[],
                                    ref=ref,
                                    state=utils.proposalStateDict[state].get("Name"),
@@ -1271,10 +1245,11 @@ context, trader=None,
 
 
 def CheckNetworkParam(key, val):
+    logging.info(f"Checking network param {key} = {val}")
     resp = apiMod.GetNetworkParams()
     paramVal = [x["value"] for x in resp["networkParameters"] if x["key"] == key]
     assert len(paramVal) > 0, f"Network param not found: {key}"
-    assert val == paramVal[0]
+    return val == paramVal[0]
 
 
 def NoProposalByRef(ref):
@@ -1387,7 +1362,7 @@ def NewFreeFormProposal(
         else:
             return submission_success
 
-        ebus = utils.events_bus_sub(busEventTypeDict.get("Proposal")["Name"],
+        ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
                                        search_list=[],
                                        tmout=vote_closure_time,
                                        ref=ref,
@@ -1416,7 +1391,7 @@ def NewFreeFormProposal(
 
         if found_vote:
             # wait extended as delay between passed and enacted
-            ebus = utils.events_bus_sub(busEventTypeDict.get("Proposal")["Name"],
+            ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
                                            search_list=[],
                                            tmout=enactment_time + 10,
                                            ref=ref,

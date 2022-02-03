@@ -282,7 +282,7 @@ context
         conftest.busEventTypeDict.get("Proposal")["Val"],
         conftest.busEventTypeDict.get("Vote")["Val"],
     ]
-    ebus = utils.events_bus_sub(evtBusTypeList)
+    ebus = utils.scan_events(evtBusTypeList)
     logging.info("Step1. Submit new Market proposal")
     tm = calendar.timegm(time.gmtime())
     governMod.NewMarket_Proposal_Chain_Submission(context,
@@ -387,7 +387,7 @@ context
 #         conftest.busEventTypeDict.get("Proposal")["Val"],
 #         conftest.busEventTypeDict.get("Vote")["Val"],
 #     ]
-#     ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
+#     ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList)
 #     logging.info("Step1. Submit new Market proposal")
 #     governMod.NewMarket_Proposal_Chain_Submission(context,
 #         trader=context["valid_proposer"][0],
@@ -575,7 +575,7 @@ context
 #     global liqProvDict
 #     # evtBusTypeList = [conftest.busEventTypeDict.get('Proposal')['Val'],
 #     #                   conftest.busEventTypeDict.get('Vote')['Val']]
-#     # ebus = utils.events_bus_sub(
+#     # ebus = utils.scan_events(
 #     #     grpc_stub_trd_data, evtBusTypeList)
 #     ref = utils.stringRand(15)
 #     # print(ref)
@@ -638,7 +638,7 @@ context
         conftest.busEventTypeDict.get("Proposal")["Val"],
         conftest.busEventTypeDict.get("Vote")["Val"],
     ]
-    ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
+    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList)
     ref = utils.stringRand(15)
     tm = calendar.timegm(time.gmtime())
     governMod.NewMarket_Proposal_Chain_Submission(context,
@@ -2013,7 +2013,7 @@ context
     )
 
     now = time.time()
-    ebus_evnts = utils.events_bus_sub(
+    ebus_evnts = utils.scan_events(
         busEventTypeDict.get("Deposit")["Name"], tmout=now + 10, pubkey=pubKey
     )
 
@@ -2092,7 +2092,7 @@ context
             no_of_tokens_to_mint_override=tokens
         )
         now = time.time()
-        ebus_evnts = utils.events_bus_sub(
+        ebus_evnts = utils.scan_events(
             busEventTypeDict.get("Deposit")["Name"], tmout=now + 10, pubkey=pubKey
         )
         values = {
@@ -2180,7 +2180,7 @@ context, order_param
     now = pytz.utc.localize(datetime.datetime.utcnow())
     t = now + datetime.timedelta(seconds=60)
     maturity = datetime.datetime.strftime(t, fmt)
-    ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
+    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList)
     logging.info("Step1. Submit new Market proposal")
     governMod.NewMarket_Proposal_Chain_Submission(context,
         trader=context["valid_proposer"][0],
@@ -2362,7 +2362,7 @@ context
         liqProv=liqProvDict,
     )
 
-    ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
+    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList)
     ordersMod.Limit_Order_Submit(context,
         market=marketId,
         size=5,

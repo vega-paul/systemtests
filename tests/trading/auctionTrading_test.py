@@ -892,12 +892,12 @@ def test_Amend_Size_Pegged_InAuction(
 #         tforce="GTC",
 #     )
 #
-#     trade_events = utils.events_bus_sub(busEventTypeDict.get("Trade")["Name"],
+#     trade_events = utils.scan_events(busEventTypeDict.get("Trade")["Name"],
 #                                         context=[],
 #                                         tmout=time.time() + 10,
 #                                         marketId=auction_market)
 #
-#     market_events = utils.events_bus_sub(busEventTypeDict.get("MarketData")["Name"],
+#     market_events = utils.scan_events(busEventTypeDict.get("MarketData")["Name"],
 #                                          context=["TRADING_MODE_CONTINUOUS"],
 #                                          tmout=time.time() + 10,
 #                                          marketId=auction_market,
@@ -1012,7 +1012,7 @@ def test_OpenAuction_ContTrade(
                                  trader=context["traders"][1],
                                  tforce="GTC",
                                  )
-    ebus = utils.events_bus_sub(conftest.busEventTypeDict.get("Auction")["Val"],
+    ebus = utils.scan_events(conftest.busEventTypeDict.get("Auction")["Val"],
                                 marketId=newMarketId,
                                 rows_reqd=1
                                 )
@@ -1023,7 +1023,7 @@ def test_OpenAuction_ContTrade(
         conftest.busEventTypeDict.get("Account")["Val"],
         conftest.busEventTypeDict.get("Trade")["Val"],
     ]
-    ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=7)
+    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=7)
     ord_ref = ordersMod.Limit_Order_Submit(context,
                                            market=newMarketId,
                                            size=4,
@@ -1066,7 +1066,7 @@ def test_OpenAuction_ContTrade(
             is not None
     )
 
-    trade_events = utils.events_bus_sub(busEventTypeDict.get("Trade")["Name"],
+    trade_events = utils.scan_events(busEventTypeDict.get("Trade")["Name"],
                                         tmout=time.time() + 10,
                                         marketId=newMarketId)
 
@@ -1082,7 +1082,7 @@ def test_OpenAuction_ContTrade(
                                               sliqFee=sliqFee,
                                               )
 
-    account_events = utils.events_bus_sub(busEventTypeDict.get("Account")["Name"],
+    account_events = utils.scan_events(busEventTypeDict.get("Account")["Name"],
                                           tmout=time.time() + 10,
                                           marketId=newMarketId)
 
@@ -1158,7 +1158,7 @@ def test_OpenAuction_SelfTrade(
                                  tforce="GTC",
                                  )
 
-    ebus = utils.events_bus_sub(conftest.busEventTypeDict.get("Auction")["Val"],
+    ebus = utils.scan_events(conftest.busEventTypeDict.get("Auction")["Val"],
                                 marketId=newMarketId,
                                 rows_reqd=1
                                 )
@@ -1295,7 +1295,7 @@ def test_OpenAuction_MarginCheckFail(
                                  trader=context["traders"][1],
                                  tforce="GTC",
                                  )
-    ebus = utils.events_bus_sub(conftest.busEventTypeDict.get("Auction")["Val"],
+    ebus = utils.scan_events(conftest.busEventTypeDict.get("Auction")["Val"],
                                 marketId=newMarketId,
                                 rows_reqd=1
                                 )
@@ -1462,7 +1462,7 @@ def test_WithdrawAllFundsDuringAuction(
         )
         if accbal:
             astsMod.WithdrawAsset(context, trader=trader, assetId=newAssetId, amount=accbal)
-    auct_ebus = utils.events_bus_sub(conftest.busEventTypeDict.get("Auction")["Val"],
+    auct_ebus = utils.scan_events(conftest.busEventTypeDict.get("Auction")["Val"],
                                      marketId=newMarketId,
                                      rows_reqd=1
                                      )
@@ -1555,7 +1555,7 @@ def test_NoCloseOutInOpenAuction(
         events.events.BusEventType.BUS_EVENT_TYPE_SETTLE_POSITION,
         events.events.BusEventType.BUS_EVENT_TYPE_SETTLE_DISTRESSED,
     ]
-    ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList)
+    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList)
     ordersMod.Limit_Order_Submit(context,
                                  market=newMarketId, size=5, price=100, side="Buy", trader=ruser_10, tforce="GTC"
                                  )
@@ -1636,7 +1636,7 @@ def test_MultipleOpenAuction(
     uncrossed generate the trades in their respective markets.
     """
     infrabal = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
-    evtBusTypeList = utils.events_bus_sub(busEventTypeDict.get("Trade")["Name"],
+    evtBusTypeList = utils.scan_events(busEventTypeDict.get("Trade")["Name"],
                                           tmout=time.time() + 10,
                                           marketId=newMarketId)
 
@@ -1657,7 +1657,7 @@ def test_MultipleOpenAuction(
                                    enactTimeOffset=80,
                                    liqProv=liqProvDict,
                                    )
-    auct_ebus = utils.events_bus_sub(
+    auct_ebus = utils.scan_events(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=90
     )
     marketId_1 = governMod.NewMarket(context,
@@ -1668,10 +1668,10 @@ def test_MultipleOpenAuction(
                                      enactTimeOffset=60,
                                      liqProv=liqProvDict,
                                      )
-    auct_ebus_1 = utils.events_bus_sub(
+    auct_ebus_1 = utils.scan_events(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=70
     )
-    ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=75)
+    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=75)
     oref = ordersMod.Limit_Order_Submit(context,
                                         market=marketId, size=5, price=9000, side="Buy", trader=context["traders"][0],
                                         tforce="GFA"
@@ -2184,7 +2184,7 @@ def test_OpenAuction_PeggedOrders(
                                    liqProv=liqProvDict,
                                    )
     auct_evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
-    auct_ebus = utils.events_bus_sub(
+    auct_ebus = utils.scan_events(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=22
     )
 
@@ -2435,16 +2435,16 @@ def test_OpenAuction_AmendOrders(
                                  tforce="GTC",
                                  )
 
-    auct_ebus = utils.events_bus_sub(conftest.busEventTypeDict.get("Auction")["Val"],
+    auct_ebus = utils.scan_events(conftest.busEventTypeDict.get("Auction")["Val"],
                                      marketId=newMarketId,
                                      rows_reqd=1
                                      )
-    market_events = utils.events_bus_sub(busEventTypeDict.get("MarketData")["Name"],
+    market_events = utils.scan_events(busEventTypeDict.get("MarketData")["Name"],
                                          search_list=["TRADING_MODE_CONTINUOUS"],
                                          tmout=time.time() + 10,
                                          marketId=marketId,
                                          rows_reqd=1)
-    risk_events = utils.events_bus_sub(busEventTypeDict.get("RiskFactor")["Name"],
+    risk_events = utils.scan_events(busEventTypeDict.get("RiskFactor")["Name"],
                                        search_list=["TRADING_MODE_CONTINUOUS"],
                                        tmout=time.time() + 10,
                                        marketId=marketId,
@@ -2476,7 +2476,7 @@ def test_NoFundsPeggedOrdersAuction(
         pubKey = walletsMod.wallet_create_auth(trader, good_pass)
         astsMod.DepositAsset(context, partyId=trader, pubKey=pubKey, assetId=newAssetId, amount=1)
     auct_evtBusTypeList = [conftest.busEventTypeDict.get("Auction")["Val"]]
-    auct_ebus = utils.events_bus_sub(
+    auct_ebus = utils.scan_events(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=45
     )
     liqProvDict = dict()
@@ -2783,7 +2783,7 @@ def test_OpenAuct_WithdrawAllPeggedOrders(
                                  trader=context["traders"][1],
                                  tforce="GTC",
                                  )
-    auct_ebus = utils.events_bus_sub(conftest.busEventTypeDict.get("Auction")["Val"],
+    auct_ebus = utils.scan_events(conftest.busEventTypeDict.get("Auction")["Val"],
                                      marketId=newMarketId,
                                      rows_reqd=1
                                      )
@@ -2904,7 +2904,7 @@ def test_AuctPosCloseNoCollateral(
                                  trader=context["traders"][1],
                                  tforce="GTC",
                                  )
-    auct_ebus = utils.events_bus_sub(conftest.busEventTypeDict.get("Auction")["Val"],
+    auct_ebus = utils.scan_events(conftest.busEventTypeDict.get("Auction")["Val"],
                                      marketId=newMarketId,
                                      rows_reqd=1
                                      )
@@ -2953,16 +2953,16 @@ def test_LiqMonAuction_NoUncrossOnGFA(
                                    enactTimeOffset=20,
                                    liqProv=liqProvDict,
                                    )
-    ordersMod.EndOpenAuction(context, marketId, traders)
+    ordersMod.EndAuctionPriceAndLiquidity(context, marketId, traders)
     marketsTrading.CheckMarketData(marketId=marketId, state="MonitorAuction")
     # evtBusTypeList = [conftest.busEventTypeDict.get('RiskFactor')['Val'],
     #                   conftest.busEventTypeDict.get('MarketData')['Val']]
-    # ebus = utils.events_bus_sub(
+    # ebus = utils.scan_events(
     #     grpc_stub_trd_data, evtBusTypeList,
     #     marketId=marketId,
     #     tmout=35)
     # auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
-    # auct_ebus = utils.events_bus_sub(
+    # auct_ebus = utils.scan_events(
     #     grpc_stub_trd_data, auct_evtBusTypeList, tmout=32)
     oref = ordersMod.Limit_Order_Submit(context,
                                         market=marketId, size=5, price=9000, side="Buy", trader=ruser, tforce="GFA"
@@ -3126,9 +3126,9 @@ def test_LiqMonAuction_SelfTrade(
                                       state="Passed",
                                       liqProv=liqProvDict,
                                       )
-    ordersMod.EndOpenAuction(context, newMarketId, traders)
+    ordersMod.EndAuctionPriceAndLiquidity(context, newMarketId, traders)
     marketsTrading.CheckMarketData(marketId=newMarketId, state="MonitorAuction")
-    ebus = utils.events_bus_sub(grpc_stub_trd_data, evtBusTypeList, tmout=7)
+    ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=7)
     ordersMod.Limit_Order_Submit(context,
                                  market=newMarketId, size=5, price=2000, side="Buy", trader=ruser, tforce="GTC"
                                  )

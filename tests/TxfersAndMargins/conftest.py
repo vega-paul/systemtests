@@ -138,7 +138,7 @@ def StartEventBusMonitor(
             coreConftest.busEventTypeDict.get("Account")["Val"],
             coreConftest.busEventTypeDict.get("MarginLevs")["Val"],
         ]
-        ebus = await utils.events_bus_sub(
+        ebus = await utils.scan_events(
             grpc_stub_trd_data, evtBusTypeList, tmout=15
         )
         return ebus

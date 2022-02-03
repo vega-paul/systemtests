@@ -498,7 +498,7 @@ def EndLiqMonAuct(context, marketId=None, traders=None):
             jsons["marketData"]["marketTradingMode"]
             == tradingModeDict.get("MonitorAuction")["Name"]
     ):
-        ordersMod.EndAuction(context, marketId, traders)
+        ordersMod.EndAuctionBidAsk(context, marketId, traders)
         time.sleep(2)
 
 
@@ -520,11 +520,22 @@ def GetMarketData(marketId=None, marketData=None):
 
 def GetOrdersByMarket(marketId):
     request = trd.OrdersByMarketRequest(market_id=marketId)
-    response = grpc_stub_trd_data().OrdersByMarket(request)
-    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    if not jsons["orders"]:
-        assert False, "Expected orders but got none"
-    return jsons
+    response = None
+    now = time.time()
+    while time.time() < now+20:
+        try:
+            response = grpc_stub_trd_data().OrdersByMarket(request)
+        except grpc.RpcError:
+            logging.info(f"GetOrdersByMarket response not ready yet {marketId}")
+            time.sleep(1)
+            continue
+        else:
+            break
+
+    assert response is not None, f"Unable to retrieve GetOrdersByMarket response for {marketId}"
+    orders = json.loads(MessageToJson(response, including_default_value_fields=True))
+    return orders
+
 
 
 def CheckMarketData(
@@ -1203,7 +1214,7 @@ def market_check(marketId, reqd_state='TRADING_MODE_CONTINUOUS'):
         assert False, f"Market has not reached {reqd_state}"
     else:
         took = time.time() - start
-        logging.info(f"Market {marketId} is {state} took {took}s, sleeping for 3s")
+        logging.info(f"Market {marketId} is {state} took {took}s")
 
 
 def orderByMarketAndID(market_Id, ord_Id, timeout=30):

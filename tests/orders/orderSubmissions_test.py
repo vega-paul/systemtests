@@ -102,10 +102,10 @@ def test_WithdrawAllUnParkPegged(
                                  tforce="GTC",
                                  )
     evtBusTypeList = [conftest.busEventTypeDict.get("Order")["Val"]]
-    ebus_ord = utils.events_bus_sub(
+    ebus_ord = utils.scan_events(
         grpc_stub_trd_data, evtBusTypeList, tmout=15
     )
-    ordersMod.EndAuction(context, context["MarketID_Enacted"], traders)
+    ordersMod.EndAuctionBidAsk(context, context["MarketID_Enacted"], traders)
     ordersMod.Limit_Order_Submit(context,
                                  market=context["MarketID_Enacted"],
                                  size=10,
@@ -172,7 +172,7 @@ def test_ParkActiveRefExpirePegged(
                                  )
     # expectedPrice = 25000 + order_param[5]
     evtBusTypeList = [conftest.busEventTypeDict.get("Order")["Val"]]
-    ebus_ord = utils.events_bus_sub(
+    ebus_ord = utils.scan_events(
         grpc_stub_trd_data, evtBusTypeList, tmout=15
     )
     oref = ordersMod.Pegged_Order_Submit(context,
@@ -224,7 +224,7 @@ def test_TimeExpireParkedPeggedOrder(
         expireAt = 6
 
     evtBusTypeList = [conftest.busEventTypeDict.get("Order")["Val"]]
-    ebus_ord = utils.events_bus_sub(
+    ebus_ord = utils.scan_events(
         grpc_stub_trd_data, evtBusTypeList, tmout=15
     )
     oref = ordersMod.Pegged_Order_Submit(context,
@@ -308,7 +308,7 @@ def test_ParkUnParkFillPeggedOrder(
                                          ordtype="Limit",
                                          )
     assert ordId is not None, f"No ord id for ref: {oref}"
-    ebus_ord = utils.events_bus_sub(
+    ebus_ord = utils.scan_events(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=10
     )
     ordersMod.Limit_Order_Submit(context,
@@ -351,7 +351,7 @@ def test_ParkUnParkFillPeggedOrder(
                                  trader=context["traders"][2],
                                  tforce="GTC",
                                  )
-    ebus_ord = utils.events_bus_sub(
+    ebus_ord = utils.scan_events(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=5
     )
     ordersMod.Limit_Order_Submit(context,
@@ -401,7 +401,7 @@ def test_ParkUnParkFillPeggedOrder(
                                  trader=context["traders"][2],
                                  tforce="GTC",
                                  )
-    ebus_ord = utils.events_bus_sub(
+    ebus_ord = utils.scan_events(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=10
     )
     ordersMod.Limit_Order_Submit(context,
@@ -583,7 +583,7 @@ def test_ActiveGTCOrder(
     User can submit a GTC order.
     Order status is set to Active.
     """
-    ordersMod.EndAuction(context, context["MarketID_Enacted"], traders)
+    ordersMod.EndAuctionBidAsk(context, context["MarketID_Enacted"], traders)
     time.sleep(4)
     logging.info("Step1. Get current markPrice")
     mprice = marketsTrading.GetMarkPrice(context["MarketID_Enacted"])
@@ -1738,7 +1738,7 @@ def test_StopLimitOrderOnCloseout(
     Trader is closed out.
     Trader's Active order is Stopped.
     """
-    ordersMod.EndAuction(context, context["MarketID_Enacted"], traders)
+    ordersMod.EndAuctionBidAsk(context, context["MarketID_Enacted"], traders)
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     astsMod.DepositAsset(context,
@@ -2214,7 +2214,7 @@ def test_FullyFilledPeggedOrder(
     expireAt = None
     if order_param[4] == "GTT":
         expireAt = 60
-    ebus_ord = utils.events_bus_sub(
+    ebus_ord = utils.scan_events(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=10
     )
     ordersMod.Limit_Order_Submit(context,
@@ -2698,7 +2698,7 @@ def test_StopActivePeggedOnCloseOut(
                                  tforce="GTC",
                                  )
     evtBusTypeList = [conftest.busEventTypeDict.get("Order")["Val"]]
-    ebus_ord = utils.events_bus_sub(
+    ebus_ord = utils.scan_events(
         grpc_stub_trd_data, evtBusTypeList, tmout=5
     )
     ordersMod.Limit_Order_Submit(context,
@@ -2757,7 +2757,7 @@ def test_WithdrawAllCloseOutPeggedOrders(
     """
     for i in range(len(traders)):
         ordersMod.Cancel_Order(context, market=context["MarketID_Enacted"], trader=traders[i])
-    ordersMod.EndAuction(context, context["MarketID_Enacted"], traders)
+    ordersMod.EndAuctionBidAsk(context, context["MarketID_Enacted"], traders)
     ordersMod.Limit_Order_Submit(context,
                                  market=context["MarketID_Enacted"],
                                  size=5,
@@ -2951,7 +2951,7 @@ def test_WithdrawAllCloseOutPeggedOrders(
     astsMod.DepositAsset(context,
                          partyId=ruser_11, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
                          )
-    ordersMod.EndAuction(context, context["MarketID_Enacted"], traders)
+    ordersMod.EndAuctionBidAsk(context, context["MarketID_Enacted"], traders)
     ordersMod.Limit_Order_Submit(context,
                                  market=context["MarketID_Enacted"],
                                  size=5,
@@ -3133,7 +3133,7 @@ def test_RepriceParkedPeggedOrder(
     # evtBusTypeList = [conftest.busEventTypeDict.get('Order')['Val'],
     #                   # conftest.busEventTypeDict.get('MarketData')['Val'],
     #                   conftest.busEventTypeDict.get('Auction')['Val']]
-    # ebus = utils.events_bus_sub(
+    # ebus = utils.scan_events(
     #     grpc_stub_trd_data, evtBusTypeList, tmout=320)
     for i in range(0, 50):
         ordersMod.Pegged_Order_Submit(context,

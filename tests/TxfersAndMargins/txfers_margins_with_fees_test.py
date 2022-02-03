@@ -110,7 +110,7 @@ context
     tradOrdDict = dict()
     for trader in tlist:
         tradOrdDict.setdefault(trader, None)
-    eBusAuct = utils.events_bus_sub(
+    eBusAuct = utils.scan_events(
         grpc_stub_trd_data, [busEventTypeDict.get("Auction")["Val"]]
     )
     for testItem in testScenList[1:]:
@@ -143,7 +143,7 @@ context
                         tradOrdDict[trader] = ordId
         else:
             for trader in traders:
-                eBusMon = utils.events_bus_sub(
+                eBusMon = utils.scan_events(
                     grpc_stub_trd_data, evtBusTypeList, tmout=20
                 )
                 if trader in testItem and testItem[trader] != "":

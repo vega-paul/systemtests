@@ -6,11 +6,14 @@ from logging.handlers import QueueHandler, QueueListener
 import logging.handlers
 from google.protobuf.empty_pb2 import Empty
 from modules.apiMod import apiMod
+from modules.govMod import governMod
 from modules.walletMod import walletsMod
 from modules import grpc_stub_trd_data
 from settings import *
 from itertools import repeat
+from managers.layer import Prep_data
 
+prep_data = Prep_data()
 
 logger = logging.getLogger(__name__)
 
@@ -32,7 +35,7 @@ def pause_until_new_epoch(max_wait=300, no_epochs=1):
             logging.info("Reached new epoch %s" % new_epoch)
             break
         else:
-            time.sleep(1)
+            time.sleep(0.2)
 
 
 def stringRand(size):
@@ -116,6 +119,7 @@ def AddSubVegaTime(secs):
     else:
         return None
 
+
 def is_json(myjson):
     try:
         json.loads(myjson)
@@ -124,7 +128,7 @@ def is_json(myjson):
     return True
 
 
-def events_bus_sub(
+def scan_events(
         evts,
         marketId=None,
         trader=None,
@@ -134,13 +138,12 @@ def events_bus_sub(
         prop=None,
         state=None,
         search_list=None,
-        OnlyFirstOrder=None,
+        OnlyFirstOrder=True,
         extra=None,
         node_id=None,
         epoch_seq=None,
         rows_reqd=None
 ):
-
     # collect events from txt and filter if provided
     if search_list is None:
         search_list = []
@@ -165,7 +168,7 @@ def events_bus_sub(
                 logging.info(
                     f"Didn't find log file for {event_type}. Scanner may not have created file yet. Waiting patiently until {tmout}...")
                 while not pathlib.Path(logfilepath).exists() and time.time() < tmout:
-                    time.sleep(1)
+                    time.sleep(0.2)
                 logfile = open(logfilepath, "r")
             rows_collected = 0
             while time.time() <= tmout:
@@ -185,61 +188,44 @@ def events_bus_sub(
 
                         # votes - collect single matching proposal vote event
                         if "VOTE" in event_type:
-                            if prop is not None and prop in row:
+                            if row_check(row, prop):
                                 add_row = True
                                 lets_return = True
 
                         if "PROPOSAL" in event_type:
                             # proposals with known ID, ref and known State reqd - single record event
-                            if state is not None and state in row and ref in row:
+                            if row_check(row, state) and row_check(row, ref):
                                 add_row = True
                                 lets_return = True
 
                         # return specific order events if ref supplied
                         if "ORDER" in event_type:
-                            if ref is not None and ref in row:
+                            if row_check(row, state) and row_check(row, ref) and row_check(row, marketId):
                                 add_row = True
-                                if OnlyFirstOrder is True:  # only interested in one order to lets return
+                                if OnlyFirstOrder:  # only interested in one order to lets return
                                     lets_return = True
-                                else:
-                                    # interested in two orders if we already collected the first order then
-                                    # return
-                                    if len(events_selected) == 1:
-                                        lets_return = True
-
-                            if marketId is not None and marketId in row:
-                                add_row = True
 
                         if "TRADE" in event_type:
-                            if marketId is not None and marketId in row:
+                            if row_check(row, marketId):
                                 add_row = True
 
                         if any(substring in event_type for substring in ["DEPOSIT", "WITHDRAWAL"]):
-                            if pubkey is not None and pubkey in row:
-                                if state is not None:
-                                    if state in row:
-                                        if len(search_list) > 0 and not any([search_string in row for search_string in search_list]):
-                                            continue
-                                        add_row = True
-
-                                else:
-                                    add_row = True
-
-                        if "STAKE" in event_type:
-                            if extra is not None and extra in row:
-                                if state is not None and state in row:
-                                    add_row = True
-                                    lets_return = True
-                            else:
-                                if pubkey is not None and pubkey in row:
-                                    add_row = True
-
-                            # No filters provided? collect event row
-                            if not add_row and prop is None and pubkey is None and trader is None and marketId is None and ref is None and state is None:
+                            if row_check(row, pubkey) and row_check(row, state):
+                                if len(search_list) > 0 and not any(
+                                        [search_string in row for search_string in search_list]):
+                                    continue
                                 add_row = True
 
+                        if "STAKE" in event_type:
+                            if row_check(row, extra) and row_check(row, state):
+                                add_row = True
+                                lets_return = True
+                            else:
+                                if row_check(row, pubkey):
+                                    add_row = True
+
                         if event_type == "BUS_EVENT_TYPE_MARKET_DATA":
-                            if marketId is not None and marketId in row:
+                            if row_check(row, marketId):
                                 if len(search_list) > 0:
                                     if not any([search_string in row for search_string in search_list]):
                                         continue
@@ -249,14 +235,13 @@ def events_bus_sub(
                                     add_row = True
 
                         if event_type == "BUS_EVENT_TYPE_RISK_FACTOR":
-                            if marketId is not None and marketId in row:
+                            if row_check(row, marketId):
                                 add_row = True
 
                         if event_type == "BUS_EVENT_TYPE_VALIDATOR_SCORE":
-                            if epoch_seq is not None and epoch_seq in row:
-                                if node_id is not None and node_id in row:
-                                    add_row = True
-                                    lets_return = True
+                            if row_check(row, epoch_seq) and row_check(row, node_id):
+                                add_row = True
+                                lets_return = True
 
                     if add_row:
                         events_selected.append(row)
@@ -278,6 +263,12 @@ def events_bus_sub(
     return stream
 
 
+def row_check(row, filter):
+    if filter is None:
+        return True
+    return True if filter in row else False
+
+
 def wait_until_epoch_length_updated(getEpochData, epoch_length):
     timeout = 5 * 60
     now = time.time()
@@ -289,9 +280,10 @@ def wait_until_epoch_length_updated(getEpochData, epoch_length):
 
     while (epoch_expiry - epoch_start) != epoch_length and time.time() - now < timeout:
         if cur_epoch > last_epoch:
-            logging.info(f"Waiting for updated epoch length {epoch_length}. Epoch: {cur_epoch} Length: {epoch_expiry - epoch_start}")
-            logging.info(f"Time until current epoch expiry: {epoch_expiry-now}")
-        time.sleep(1)
+            logging.info(
+                f"Waiting for updated epoch length {epoch_length}. Epoch: {cur_epoch} Length: {epoch_expiry - epoch_start}")
+            logging.info(f"Time until current epoch expiry: {epoch_expiry - now}")
+        time.sleep(0.2)
         last_epoch = cur_epoch
         epoch_data = getEpochData()
         cur_epoch = epoch_data.epoch.seq
@@ -299,3 +291,17 @@ def wait_until_epoch_length_updated(getEpochData, epoch_length):
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
     assert time.time() - now < timeout, f"Timed out waiting for epoch length to update. Expected: {epoch_length} Current length: {epoch_expiry - epoch_start}"
     logging.info(f"Epoch length updated. Epoch: {cur_epoch} Length: {epoch_expiry - epoch_start}")
+
+
+def reset_epoch(context):
+    if not governMod.CheckNetworkParam('validators.epoch.length', '5s'):
+        logging.info(f"Resetting epoch length for tests")
+        prep_data.stakeholders(context, stakeholder_type='valid_proposer')
+        governMod.UpdateNetworkParam(context,
+                                     proposer=context["valid_proposer"][0][0],
+                                     voter=context["valid_proposer"][1][0],
+                                     keyChange="validators.epoch.length",
+                                     valChange="5s",
+                                     )
+        pause_until_new_epoch()
+        assert governMod.CheckNetworkParam('validators.epoch.length', '5s')
