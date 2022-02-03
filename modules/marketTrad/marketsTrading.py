@@ -502,6 +502,12 @@ def EndLiqMonAuct(context, marketId=None, traders=None):
         time.sleep(2)
 
 
+def GetMarket(marketId=None):
+    request = trd.MarketByIDRequest(market_id=marketId)
+    response = grpc_stub_trd_data().MarketByID(request)
+    return json.loads(MessageToJson(response, including_default_value_fields=True))["market"]
+
+
 def GetMarketData(marketId=None, marketData=None):
     request = trd.MarketDataByIDRequest(market_id=marketId)
     response = grpc_stub_trd_data().MarketDataByID(request)

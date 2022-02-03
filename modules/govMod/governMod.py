@@ -1,33 +1,32 @@
 import calendar
-from datetime import datetime
-import grpc
-import random
 import datetime
+import grpc
+import logging
 import pytz
+import random
 from _pytest.outcomes import Failed
+from concurrent.futures import ThreadPoolExecutor
+from google.protobuf.json_format import MessageToDict
+from google.protobuf.json_format import MessageToJson
+from google.protobuf.json_format import Parse
+from types import SimpleNamespace
+
+from conftest import *
+from modules import *
+from modules import exceptionHandler
+from modules.apiMod import apiMod
+from modules.orderMod import ordersMod
+from modules.utils import utils
+from modules.walletMod import walletsMod
+from settings import *
+from tests import conftest
 from vegaapiclient.generated.vega import (
     markets as mrkt,
     vega,
     assets,
 )
-from modules import *
-from settings import *
-from conftest import *
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
-from types import SimpleNamespace
-from google.protobuf.json_format import MessageToJson
-from google.protobuf.json_format import MessageToDict
-from tests import conftest
-from modules import exceptionHandler
-from concurrent.futures import ThreadPoolExecutor
-from modules.utils import utils
-from modules.walletMod import walletsMod
-from modules.orderMod import ordersMod
-from modules.apiMod import apiMod
-
-import logging
-
-
+from vegaapiclient.generated.vega.commands.v1 import oracles as orcl
 
 
 def NewMarket(
@@ -49,6 +48,7 @@ def NewMarket(
         auctExt=None,
         maturity=None,
         liqProv=None,
+        oracle=None,
 ):
     if liqProv is None:
         assert False, "LP must be submitted with proposal"
@@ -100,6 +100,7 @@ def NewMarket(
             lpfee=liqProv.get("fee"),
             lp_sells=liqProv.get("shape"),
             lp_buys=liqProv.get("bshape"),
+            oracle=oracle,
 
         )
 
@@ -357,7 +358,8 @@ def NewMarket_Proposal_Chain_Submission(
         lpfee=None,
         lp_sells=None,
         lp_buys=None,
-        reqd_state=None
+        reqd_state=None,
+        oracle=None,
 ):
     tags = []
     pmTrigs = []
@@ -377,43 +379,9 @@ def NewMarket_Proposal_Chain_Submission(
         pmParams = mrkt.PriceMonitoringParameters(triggers=pmTrigs)
     tags.extend(["asset_class:fx/crypto", "product:futures"])
     if product == "Future":
-        cond = oracles.spec.Condition(
-            value="100", operator=oracleCondOper.get("Equals")["Val"]
-        )
-        fltr = oracles.spec.Filter(
-            key=oracles.spec.PropertyKey(), conditions=[cond]
-        )
-        fltr.key.name = "price.BTC.value"
-        fltr.key.type = oraclePropKeyType.get("Integer")["Val"]
-        fltrs = [fltr]
         if ref is None:
             ref = "0x123456"
-        orclSpecForSettlementPrice = oracles.spec.OracleSpecConfiguration(
-            pub_keys=[context["walletsPubKeys"][trader]], filters=fltrs
-        )
-        cond2 = oracles.spec.Condition(
-            value="True", operator=oracleCondOper.get("Equals")["Val"]
-        )
-        fltr2 = oracles.spec.Filter(
-            key=oracles.spec.PropertyKey(), conditions=[cond2]
-        )
-        fltr2.key.name = "trading.termination"
-        fltr2.key.type = oraclePropKeyType.get("Boolean")["Val"]
-        fltrs2 = [fltr2]
-        orclSpecForTradingTermination = oracles.spec.OracleSpecConfiguration(
-            pub_keys=[context["walletsPubKeys"][trader]], filters=fltrs2
-        )
-        bindings = mrkt.OracleSpecToFutureBinding()
-        bindings.settlement_price_property = "price.BTC.value"
-        bindings.trading_termination_property = "trading.termination"
-        fut = gov.FutureProduct(
-            maturity=f_maturity,
-            settlement_asset=f_asset,
-            quote_name=ins_quote,
-            oracle_spec_binding=bindings,
-            oracle_spec_for_settlement_price=orclSpecForSettlementPrice,
-            oracle_spec_for_trading_termination=orclSpecForTradingTermination
-        )
+        fut = CreateFuture(context, f_asset, f_maturity, ins_quote, trader, oracle)
     else:
         fut = None
     if tmode == "Continuous":
@@ -478,6 +446,124 @@ def NewMarket_Proposal_Chain_Submission(
     else:
         return True
 
+
+class Oracle():
+
+    def __init__(self,
+                 context,
+                 public_key,
+                 settlement_key_name="price.BTC.value",
+                 settlement_condition="Equals",
+                 settlement_value="100",
+                 termination_key_name="trading.termination",
+                 termination_value="True",
+                 ):
+        self.context = context
+        self.public_key = public_key
+        self.settlement_key_name = settlement_key_name
+        self.settlement_condition = settlement_condition
+        self.settlement_value = settlement_value
+        self.termination_key_name = termination_key_name
+        self.termination_value = termination_value
+
+    @property
+    def settlement_spec(self):
+        return CreateOracleSpecForSettPrice(self.context,
+                                            self.public_key,
+                                            self.settlement_key_name,
+                                            self.settlement_condition,
+                                            self.settlement_value,
+                                            )
+
+    @property
+    def termination_spec(self):
+        return CreateOracleSpecforTradingTerm(self.context,
+                                              self.public_key,
+                                              self.termination_key_name,
+                                              self.termination_value,
+                                              )
+
+    @property
+    def spec_binding(self):
+        bindings = mrkt.OracleSpecToFutureBinding()
+        bindings.settlement_price_property = self.settlement_key_name
+        bindings.trading_termination_property = self.termination_key_name
+        return bindings
+
+    def send_message(self, message):
+        payload = bytes(json.dumps(message), 'utf-8')
+        msg = orcl.OracleDataSubmission(
+            source="ORACLE_SOURCE_JSON",
+            payload=payload,
+        )
+        req = {
+            'oracleDataSubmission': MessageToDict(msg, including_default_value_fields=True)
+        }
+        logging.info("Sending oracle data message %s" % message)
+        resp = walletsMod.wallet_sign_submit_txn_v2(self.context, self.public_key, req)
+        logging.info(f"Submission response: {resp}")
+        return resp
+
+
+def CreateOracleSpecforTradingTerm(context,
+                                   trader,
+                                   termination_key_name="trading.termination",
+                                   termination_value="True",
+                                   ):
+    cond2 = oracles.spec.Condition(
+        value=termination_value, operator=oracleCondOper.get("Equals")["Val"]
+    )
+    fltr = oracles.spec.Filter(
+        key=oracles.spec.PropertyKey(), conditions=[cond2]
+    )
+    fltr.key.name = termination_key_name
+    fltr.key.type = oraclePropKeyType.get("Boolean")["Val"]
+    fltrs = [fltr]
+    orclSpecForTradingTermination = oracles.spec.OracleSpecConfiguration(
+        pub_keys=[context["walletsPubKeys"][trader]], filters=fltrs
+    )
+    return orclSpecForTradingTermination
+
+
+def CreateOracleSpecForSettPrice(context,
+                                 trader,
+                                 settlement_key_name="price.BTC.value",
+                                 settlement_condition="Equals",
+                                 settlement_value="100",
+                                 ):
+    cond = oracles.spec.Condition(
+        value=settlement_value, operator=oracleCondOper.get(settlement_condition)["Val"]
+    )
+    fltr = oracles.spec.Filter(
+        key=oracles.spec.PropertyKey(), conditions=[cond]
+    )
+    fltr.key.name = settlement_key_name
+    fltr.key.type = oraclePropKeyType.get("Integer")["Val"]
+    fltrs = [fltr]
+    orclSpecForSettlementPrice = oracles.spec.OracleSpecConfiguration(
+        pub_keys=[context["walletsPubKeys"][trader]], filters=fltrs
+    )
+    return orclSpecForSettlementPrice
+
+
+def CreateFuture(context,
+                 f_asset,
+                 f_maturity,
+                 ins_quote,
+                 trader=None,
+                 oracle=None,
+                 ):
+    if not oracle:
+        oracle = Oracle(context, trader)
+    fut = gov.FutureProduct(
+        maturity=f_maturity,
+        settlement_asset=f_asset,
+        quote_name=ins_quote,
+        oracle_spec_binding=oracle.spec_binding,
+        oracle_spec_for_settlement_price=oracle.settlement_spec,
+        oracle_spec_for_trading_termination=oracle.termination_spec
+    )
+    return fut
 
 
 def FailPrepareNewMarket(context,
