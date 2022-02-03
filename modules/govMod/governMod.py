@@ -1,32 +1,33 @@
 import calendar
 import datetime
 import grpc
+import json
 import logging
+import pytest
 import pytz
 import random
+import time
 from _pytest.outcomes import Failed
 from concurrent.futures import ThreadPoolExecutor
-from google.protobuf.json_format import MessageToDict
-from google.protobuf.json_format import MessageToJson
-from google.protobuf.json_format import Parse
+from google.protobuf.json_format import MessageToDict, MessageToJson, Parse
 from types import SimpleNamespace
 
-from conftest import *
-from modules import *
 from modules import exceptionHandler
 from modules.apiMod import apiMod
 from modules.orderMod import ordersMod
 from modules.utils import utils
 from modules.walletMod import walletsMod
 from settings import *
-from tests import conftest
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from vegaapiclient.generated.vega import (
+    governance as gov,
     markets as mrkt,
     vega,
     assets,
 )
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 from vegaapiclient.generated.vega.commands.v1 import oracles as orcl
+
 
 
 def NewMarket(
@@ -1275,11 +1276,11 @@ def NoProposalByRef(ref):
 
 def Vote_Proposal_Chain_Submission(context, vstrm, trader, propID, voteYN):
     if voteYN.lower() == "y":
-        voteVal = conftest.proposalVoteDict.get("Yes")["Val"]
+        voteVal = proposalVoteDict.get("Yes")["Val"]
     elif voteYN.lower() == "n":
-        voteVal = conftest.proposalVoteDict.get("No")["Val"]
+        voteVal = proposalVoteDict.get("No")["Val"]
     else:
-        voteVal = conftest.proposalVoteDict.get("Unspecified")["Val"]
+        voteVal = proposalVoteDict.get("Unspecified")["Val"]
 
     submission = cmd.VoteSubmission(value=voteVal, proposal_id=propID)
     req = {
@@ -1293,11 +1294,11 @@ def Vote_Proposal_Chain_Submission(context, vstrm, trader, propID, voteYN):
 
 def Vote_Registered_Proposal(context, vstrm, trader, propID, voteYN):
     if voteYN.lower() == "y":
-        voteVal = conftest.proposalVoteDict.get("Yes")["Val"]
+        voteVal = proposalVoteDict.get("Yes")["Val"]
     elif voteYN.lower() == "n":
-        voteVal = conftest.proposalVoteDict.get("No")["Val"]
+        voteVal = proposalVoteDict.get("No")["Val"]
     else:
-        voteVal = conftest.proposalVoteDict.get("Unspecified")["Val"]
+        voteVal = proposalVoteDict.get("Unspecified")["Val"]
     # start = time.time()
     # while time.time() - start < conftest.max_wait:
     for vote in vstrm:

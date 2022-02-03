@@ -1200,21 +1200,18 @@ def GetLPResponseData(lp):
 
 def market_check(marketId, reqd_state='TRADING_MODE_CONTINUOUS'):
     state = None
-    count = 0
+    timeout = 60
     start = time.time()
-    while state != reqd_state and count < 60:
+    while state != reqd_state and time.time() < start + timeout:
         state = GetMarketData(marketId=marketId, marketData='marketTradingMode')
         if state == reqd_state:
             break
-        logging.info(f"Waiting for auction state {state}")
+        logging.info(f"Waiting for auction state {reqd_state}. State is: {state}")
         logging.info(GetMarketData(marketId=marketId))
-        count += 1
-        time.sleep(1)
-    if count == 60:
-        assert False, f"Market has not reached {reqd_state}"
-    else:
-        took = time.time() - start
-        logging.info(f"Market {marketId} is {state} took {took}s")
+        time.sleep(0.2)
+    assert state == reqd_state, f"Market has not reached {reqd_state}"
+    took = time.time() - start
+    logging.info(f"Market {marketId} is {state} took {took}s")
 
 
 def orderByMarketAndID(market_Id, ord_Id, timeout=30):

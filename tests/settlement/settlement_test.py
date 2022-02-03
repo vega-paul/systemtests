@@ -19,17 +19,22 @@ def available_stakeholders(context):
     stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
     return prep_data.stakeholders(context, stakeholder_type,
                                   force_new=False)
+
+
 @pytest.fixture(scope='module')
 def proposer(available_stakeholders):
     return available_stakeholders[0][0]
+
 
 @pytest.fixture(scope='module')
 def liq_prov(proposer):
     return marketsTrading.GetLiqProfile(provider=proposer)
 
+
 @pytest.fixture(scope='module')
 def voter(available_stakeholders):
     return available_stakeholders[1][0]
+
 
 @pytest.fixture(scope='function')
 def traders(context):
@@ -68,8 +73,7 @@ def test_settlement_with_simple_oracle(
                                  oracle=oracle,
                                  )
     # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.EndAuctionPriceAndLiquidity(context, market)
-    ordersMod.EndAuctionBidAsk(context, market)
+    ordersMod.CancelOrdersResetMarket(context, market, cancel_orders=False)
     order1 = ordersMod.Limit_Order_Submit(
         context,
         market=market,
@@ -92,7 +96,7 @@ def test_settlement_with_simple_oracle(
     wait_for_order_filled(order2ref)
     # Magic numbers are unfortunate, but this is how much the risk algo wants in margin in a default market for this
     # trade
-    check_balances(starting_balances, get_balances(traders), [-5716, -594932])
+    check_balances(starting_balances, get_balances(traders), [-296, -3057])
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(market)
@@ -124,6 +128,7 @@ def get_balances(traders):
         balances.append(balance)
     return balances
 
+
 def check_balances(start_balances, new_balances, diff=None):
     """Checks that the second balances have been modified by the list of diffs."""
     assert len(start_balances) == len(new_balances)
@@ -132,6 +137,7 @@ def check_balances(start_balances, new_balances, diff=None):
     for i in range(len(start_balances)):
         logging.info(f"Expecting {start_balances[i]} + {diff[i]} to equal {new_balances[i]}")
         assert start_balances[i] + diff[i] == new_balances[i]
+
 
 def wait_for_order_filled(order_ref, timeout=10):
     order_status = False
@@ -148,11 +154,13 @@ def wait_for_order_filled(order_ref, timeout=10):
         logging.info(f"Waiting for order to be filled... {order}")
     assert order_status == "STATUS_FILLED"
 
+
 def wait_for_market_state(market_id, expected_state, timeout=10):
     start = time.time()
     logging.info(market_id)
     market = marketsTrading.GetMarket(market_id)
     logging.info(market)
+    state = None
     if "state" in market:
         state = market["state"]
     while time.time() < start + timeout and state != expected_state:
@@ -163,8 +171,10 @@ def wait_for_market_state(market_id, expected_state, timeout=10):
         logging.info(f"State is currently: {state}")
     assert state == expected_state
 
+
 def wait_for_market_terminated(market_id):
     wait_for_market_state(market_id, "STATE_TRADING_TERMINATED")
+
 
 def wait_for_market_settled(market_id):
     wait_for_market_state(market_id, "STATE_SETTLED")
