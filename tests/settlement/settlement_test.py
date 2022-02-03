@@ -68,8 +68,8 @@ def test_settlement_with_simple_oracle(
                                  oracle=oracle,
                                  )
     # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.EndOpenAuction(context, market)
-    ordersMod.EndAuction(context, market)
+    ordersMod.EndAuctionPriceAndLiquidity(context, market)
+    ordersMod.EndAuctionBidAsk(context, market)
     order1 = ordersMod.Limit_Order_Submit(
         context,
         market=market,
@@ -100,6 +100,20 @@ def test_settlement_with_simple_oracle(
     oracle.send_message({oracle.settlement_key_name: "1000"})
     wait_for_market_settled(market)
     check_balances(starting_balances, starting_balances)
+    # Check we get an error if we attempt to trade again.
+    with pytest.raises(AssertionError, match=r".*Unable to confirm order.*"):
+        order3ref, order3id = ordersMod.Limit_Order_Submit(
+            context,
+            market=market,
+            size=5,
+            price=1000,
+            side="Sell",
+            trader=traders[1],
+            tforce="GTC",
+            confirm_order=True,
+        )
+    check_balances(starting_balances, starting_balances)
+
 
 def get_balances(traders):
     balances = []
