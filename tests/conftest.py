@@ -19,7 +19,10 @@ def setup_module(module):
 
 @pytest.fixture(scope='session', autouse=True)
 def setup(request, context):
-    utils.reset_epoch(context)
+    if not MAINNET_TEST_CASE:
+        # Mainnet test cases don't allow modifying things.
+        utils.reset_epoch(context)
+
     logging.info('**TEST STARTUP COMPLETE**')
     yield
     # cache_context = ContextEncoder().encode(context)

@@ -19,6 +19,7 @@ non_validators = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 1))
 validators = int(os.getenv("VALIDATOR_NODE_COUNT", 2))
 dockerised_vega_home = pathlib.Path(os.getenv("DOCKERISED_VEGA_HOME", f"{pathlib.Path.home()}/dockerised-st-local"))
 SMART_CONTRACTS_ADDR_DEFAULT = pathlib.Path(f"{dockerised_vega_home}/smartcontracts/addresses.json")
+MAINNET_TEST_CASE = bool(os.getenv("DV_MAINNET"))
 
 assert port_base > 0 and non_validators > 0 and validators > 0
 
@@ -40,7 +41,7 @@ BASE_URL = {
 ERC20_CONTRACT_ADDRESS_FILE = pathlib.Path(os.getenv("SMART_CONTRACTS_ADDRESSES", SMART_CONTRACTS_ADDR_DEFAULT))
 # Unless we're testing mainnet case, we should find addresses.json
 logging.warning(f"Checking for DV_MAINNET: {os.getenv('DV_MAINNET')}")
-if not(os.getenv("DV_MAINNET")):
+if not MAINNET_TEST_CASE:
     assert ERC20_CONTRACT_ADDRESS_FILE.is_file(), f"Could not locate smartcontracts addresses.json at {ERC20_CONTRACT_ADDRESS_FILE}"
 
 # Validator Node constants
