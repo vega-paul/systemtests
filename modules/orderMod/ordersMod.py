@@ -21,13 +21,13 @@ prep_data = Prep_data()
 
 
 def Limit_Order_Submit(context, market, side, price, trader, tforce, size=1, expireInSecs=None, confirm_order=False,
-                       confirm_status='Active'
+                       confirm_status='Active', max_retries=2
                        ):
     pubkey = context["walletsPubKeys"][trader]
     ord_id = None
     ord_ref = None
     retry_order_count = 0
-    while retry_order_count < 3:
+    while retry_order_count <= max_retries:
         ord_ref = f"{pubkey}-{uuid.uuid4()}"
         expiresAt = 0
         if expireInSecs:
@@ -230,6 +230,7 @@ def Limit_Order_Submit_Exception(context, market, size, side, price, trader, tfo
             "timeInForce": tifDict.get(tforce)["Val"],
             "expiresAt": expires_at,
             "type": orderTypeDict.get("Limit")["Val"],
+            "reference": ord_ref,
         }
     }
 
