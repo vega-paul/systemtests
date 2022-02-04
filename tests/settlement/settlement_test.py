@@ -95,8 +95,9 @@ def test_settlement_with_simple_oracle(
         confirm_order=True,
     )
     wait_for_order_filled(order2ref)
-    # Magic numbers are unfortunate, but this is how much the risk algo wants in margin in a default market for this
-    # trade
+    assert all(get_balances(traders, account_type="ACCOUNT_TYPE_MARGIN"))  # Check *some* margin has been taken
+    # Check that the general account has been debited. Magic numbers are unfortunate, but this is how much the risk
+    # algo wants in margin in a default market for this trade
     check_balances(traders, starting_balances, [-296, -3057])
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
@@ -109,6 +110,7 @@ def test_settlement_with_simple_oracle(
     # Trader 2: Gains 500 * 5, but paid fees ({"makerFee":"20","infrastructureFee":"5","liquidityFee":"1500"}) as
     # aggressor in opening trader. 2500 - 1525 = 975 profit.
     check_balances(traders, starting_balances, [-2480, +975], wait=5)  # It may take a moment to settle things.
+    assert not any(get_balances(traders, account_type="ACCOUNT_TYPE_MARGIN"))  # Check no margin balance remaining
     # Check we get an error if we attempt to trade again.
     with pytest.raises(AssertionError, match=r".*Unable to confirm order.*"):
         order3ref, order3id = ordersMod.Limit_Order_Submit(
@@ -125,11 +127,12 @@ def test_settlement_with_simple_oracle(
     check_balances(traders, starting_balances, [-2480, +975])
 
 
-def get_balances(traders):
+def get_balances(traders, account_type="ACCOUNT_TYPE_GENERAL"):
     balances = []
     for trader in traders:
         accounts = apiMod.get_api_accounts(partyId=layer.Prep_data.context['walletsPubKeys'][trader])["accounts"]
-        logging.info(f"Found accounts: {accounts}")
+        accounts = [account for account in accounts if account["type"] == account_type]
+        assert len(accounts) == 1
         balance = int(accounts[0]["balance"])
         logging.info(f"Retrieved balance for trader: {trader} : {balance}")
         balances.append(balance)
