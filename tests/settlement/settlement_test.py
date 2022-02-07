@@ -7,6 +7,7 @@ from modules.apiMod import apiMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
+from modules.smartContractsMod import stakingMod
 from modules.utils import utils
 
 prep_data = layer.Prep_data()
@@ -40,6 +41,9 @@ def voter(available_stakeholders):
 def traders(context):
     return prep_data.traders(context, count=5, deposit=True, trader_type='traders')
 
+@pytest.fixture(scope='module')
+def asset(context):
+    return prep_data.create_asset(context)
 
 @pytest.mark.full
 @pytest.mark.smoke
@@ -49,13 +53,14 @@ def test_settlement_with_simple_oracle(
         liq_prov,
         voter,
         traders,
+        asset,
 ):
     """
     Open orders are settled when active market receives termination signal/price from oracle.
     Test to satisfy Acceptance Criteria 0028-GOVE-019
     """
     traders = traders[:2]  # Only need two traders for this test
-    starting_balances = get_balances(traders)
+    starting_balances = get_balances(traders, asset=asset)
     # Create a new oracle. Source is the proposer of the market. Add some random chars to the key names to avoid
     # interference with other oracles in other tests in this/other modules.
     oracle = governMod.Oracle(context,
@@ -68,7 +73,7 @@ def test_settlement_with_simple_oracle(
     market = governMod.NewMarket(context,
                                  proposer=proposer,
                                  voter=voter,
-                                 assetId=context["AssetID_Enacted"],
+                                 assetId=asset,
                                  liqProv=liq_prov,
                                  state="Enacted",
                                  oracle=oracle,
@@ -95,10 +100,11 @@ def test_settlement_with_simple_oracle(
         confirm_order=True,
     )
     wait_for_order_filled(order2ref)
-    assert all(get_balances(traders, account_type="ACCOUNT_TYPE_MARGIN"))  # Check *some* margin has been taken
+    # Check *some* margin has been taken
+    assert all(get_balances(traders, account_type="ACCOUNT_TYPE_MARGIN", asset=asset))
     # Check that the general account has been debited. Magic numbers are unfortunate, but this is how much the risk
     # algo wants in margin in a default market for this trade
-    check_balances(traders, starting_balances, [-296, -3057])
+    check_balances(traders, starting_balances, [-296, -3057], asset=asset)
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(market)
@@ -109,8 +115,9 @@ def test_settlement_with_simple_oracle(
     # Trader 1: Loses 500 * 5. = -2500. TODO: Work out why they lose an extra 20. Could be a bug?
     # Trader 2: Gains 500 * 5, but paid fees ({"makerFee":"20","infrastructureFee":"5","liquidityFee":"1500"}) as
     # aggressor in opening trader. 2500 - 1525 = 975 profit.
-    check_balances(traders, starting_balances, [-2480, +975], wait=5)  # It may take a moment to settle things.
-    assert not any(get_balances(traders, account_type="ACCOUNT_TYPE_MARGIN"))  # Check no margin balance remaining
+    check_balances(traders, starting_balances, [-2480, +975], wait=5, asset=asset)
+    # Check no margin balance remaining
+    assert not any(get_balances(traders, account_type="ACCOUNT_TYPE_MARGIN", asset=asset))
     # Check we get an error if we attempt to trade again.
     with pytest.raises(AssertionError, match=r".*Unable to confirm order.*"):
         order3ref, order3id = ordersMod.Limit_Order_Submit(
@@ -124,14 +131,21 @@ def test_settlement_with_simple_oracle(
             confirm_order=True,
             max_retries=0,
         )
-    check_balances(traders, starting_balances, [-2480, +975])
+    check_balances(traders, starting_balances, [-2480, +975], asset=asset)
 
 
-def get_balances(traders, account_type="ACCOUNT_TYPE_GENERAL"):
+def get_balances(traders,
+                 account_type="ACCOUNT_TYPE_GENERAL",
+                 asset=None,
+                 ):
     balances = []
     for trader in traders:
         accounts = apiMod.get_api_accounts(partyId=layer.Prep_data.context['walletsPubKeys'][trader])["accounts"]
+        logging.info(accounts)
+        logging.info(asset)
         accounts = [account for account in accounts if account["type"] == account_type]
+        if asset:
+            accounts = [account for account in accounts if account["asset"] == asset]
         assert len(accounts) == 1
         balance = int(accounts[0]["balance"])
         logging.info(f"Retrieved balance for trader: {trader} : {balance}")
@@ -139,9 +153,9 @@ def get_balances(traders, account_type="ACCOUNT_TYPE_GENERAL"):
     return balances
 
 
-def check_balances(traders, start_balances, diff=None, wait=0):
+def check_balances(traders, start_balances, diff=None, wait=0, asset=None):
     """Checks that the second balances have been modified by the list of diffs."""
-    new_balances = get_balances(traders)
+    new_balances = get_balances(traders, asset=asset)
     if diff is None:
         diff = [0]*len(start_balances)
     assert len(start_balances) == len(new_balances) == len(diff)
@@ -151,7 +165,7 @@ def check_balances(traders, start_balances, diff=None, wait=0):
     while time.time() < now + wait and expected_balances != new_balances:
         time.sleep(0.2)
         logging.info(f"Waiting for {expected_balances} to equal {new_balances}")
-        new_balances = get_balances(traders)
+        new_balances = get_balances(traders, asset=asset)
     assert expected_balances == new_balances
 
 
