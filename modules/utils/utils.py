@@ -172,6 +172,7 @@ def scan_events(
                 logfile = open(logfilepath, "r")
             rows_collected = 0
             while time.time() <= tmout:
+                logfile.seek(0)
                 for row in logfile:
                     if not is_json(row):
                         continue
@@ -253,6 +254,8 @@ def scan_events(
                             logging.info(f"Found event - short circuit event scanner")
                             tmout = 0
                             break
+                time.sleep(0.1)
+
             elapsed_scan = time.time() - start_scan
             logging.info(f"Event scan exhausted found {len(events_selected)} events in {elapsed_scan}secs")
             logging.info("Events collected %s" % [event for event in events_selected])
