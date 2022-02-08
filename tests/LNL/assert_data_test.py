@@ -84,7 +84,7 @@ def test_lnl_check(
         matching_delegation_result = True
         logging.info(f"Delegations across epochs are matching {delegation_amount} and {rolled_delegation_amount}")
 
-    new_reward_result = check_can_accrue_new_rewards(context, checkpoint_delegations)
+    new_reward_result = lnlMod.check_can_accrue_new_rewards(context, checkpoint_delegations)
 
     assert all([reward_result,
                 stake_result,
@@ -96,27 +96,3 @@ def test_lnl_check(
                 ]), \
         "AT LEAST ONE API DATASET MISMATCHES AFTER CHECKPOINT LOAD - INVESTIGATE"
     logging.info("NO MISMATCHES BETWEEN API DATASETS AFTER CHECKPOINT LOAD  - WE'RE GOOD!")
-
-def check_can_accrue_new_rewards(context, checkpoint_delegations):
-    # Check rewards again now that we're in a new epoch. This enables us to check that the network is capable of handing
-    # out new rewards after it restarts.
-    new_epoch = apiMod.getEpochData().epoch.seq
-    lnlMod.setup_reward_pool(context)
-    # It takes some time for the rewards to go in. Not easy to reliably detects when this happens right now, so
-    # just confirm we see some rewards in an epoch fairly soon.
-    timeout=30
-    now = time.time()
-    new_reward_result = False
-    while time.time() < now + timeout and not new_reward_result:
-        new_reward_result = lnlMod.check_the_rewards(
-            0,
-            lnlMod._convert_chk_deles_to_unique_current_set(checkpoint_delegations, new_epoch),
-            new_epoch,
-            skip_global=True, # Skip this check because we don't quite know when the balance will go in
-            )
-        if new_reward_result:
-            break
-        else:
-            logging.info(f"Didn't find rewards yet. Waiting up to {int((now+timeout)-time.time())} seconds.")
-            time.sleep(1)
-    return new_reward_result

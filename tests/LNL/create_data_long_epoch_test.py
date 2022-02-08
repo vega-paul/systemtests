@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 import time
 from modules.lnlMod import lnlMod
+from modules.smartContractsMod import stakingMod
 from modules.utils import utils
 from settings import *
 import logging
@@ -16,6 +17,13 @@ prep_data = Prep_data()
 @pytest.mark.lnl_long_create
 def test_lnl_create_long_epoch(context):
 
+    output_folder = Path(
+        os.getenv('SYSTEM_TESTS_LNL_STATE', ROOT_DIR + 'tests/LNL/system_state')
+    )
+
+    lnlMod.clean_output_folder(output_folder)
+    traders = prep_data.traders(context, count=2, deposit=False)
+    logging.info("LNL Generate data step - start")
     test_start = get_time()
 
     lnlMod.setup_reward_pool(context)
@@ -48,16 +56,17 @@ def test_lnl_create_long_epoch(context):
     delegation_hashs = prep_data.pool_delegations(context, delegation_profile, proposers, a_sync=True)
     logging.info(f'Delegation hashs returned from core {delegation_hashs}')
 
+    traders_eth = [stakingMod.get_eth_accounts()[x] for x in range(5,7)]
     # token deposits from eth to vega wallets via erc20 bridge
     deposit_profiles = [(0, 4), (1, 20)]
     now = time.time()
-    deposit_logs = prep_data.pool_erc20Deposits(context, deposit_profiles, proposers, proposers_eth)
+    deposit_logs = prep_data.pool_erc20Deposits(context, deposit_profiles, traders, traders_eth)
     logging.info(f'Deposit elapsed {time.time() - now} logs {deposit_logs}')
 
     # partial withdrawals to leave tokens on erc20 bridge
     withdrawal_profiles = [(0, 2), (1, 10)]
     now = time.time()
-    withdrawal_logs = prep_data.pool_erc20Withdrawals(context, withdrawal_profiles, proposers, proposers_eth)
+    withdrawal_logs = prep_data.pool_erc20Withdrawals(context, withdrawal_profiles, traders, traders_eth)
     logging.info(f'Withdrawal elapsed {time.time() - now} logs {withdrawal_logs}')
 
     logging.info("LNL Generate data step - end %s secs" % (get_time() - test_start))
@@ -75,6 +84,8 @@ def test_lnl_create_long_epoch(context):
     ]
     lnlMod.update_network_parameters(context, network_params_proposals)
     utils.wait_until_epoch_length_updated(apiMod.getEpochData, 10 * 60)
+    # Make sure we have some money in the pool, so that we can expect rewards at the end of the loaded epoch.
+    lnlMod.setup_reward_pool(context, wait_for_balance=True)
 
     lnlMod.save_restart_data(context, output_folder, network_params_proposals, deposit_profiles, delegation_profile, proposers)
 

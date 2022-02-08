@@ -25,17 +25,21 @@ def propstate(in_state):
         return proposalStateDict[in_state].get("Name")
 
 
-def pause_until_new_epoch(max_wait=300, no_epochs=1):
-    cur_epoch = int(grpc_stub_trd_data().GetEpoch(Empty()).epoch.seq)
-    logging.info(f"Current epoch {cur_epoch} pausing for next epoch....")
-    now = time.time()
-    while time.time() <= (now + max_wait):
-        new_epoch = int(apiMod.grpc_stub_trd_data().GetEpoch(Empty()).epoch.seq)
+def pause_until_new_epoch(max_wait=30, no_epochs=1):
+    epoch_data = grpc_stub_trd_data().GetEpoch(Empty())
+    epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000  # billionths of a second
+    cur_epoch = int(epoch_data.epoch.seq)
+    logging.info(f"Current epoch {cur_epoch} pausing for {no_epochs} epochs...")
+    while time.time() < epoch_expiry + max_wait:
+        epoch_data = grpc_stub_trd_data().GetEpoch(Empty())
+        epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+        new_epoch = int(epoch_data.epoch.seq)
         if (new_epoch - cur_epoch) == no_epochs:
             logging.info("Reached new epoch %s" % new_epoch)
             break
         else:
             time.sleep(0.2)
+    assert new_epoch == cur_epoch + no_epochs, f"Did not reach epoch {cur_epoch + no_epochs}."
 
 
 def stringRand(size):
