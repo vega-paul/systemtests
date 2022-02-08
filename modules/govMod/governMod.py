@@ -407,7 +407,6 @@ def NewMarket_Proposal_Chain_Submission(
         bindings.settlement_price_property = "price.BTC.value"
         bindings.trading_termination_property = "trading.termination"
         fut = gov.FutureProduct(
-            maturity=f_maturity,
             settlement_asset=f_asset,
             quote_name=ins_quote,
             oracle_spec_binding=bindings,
@@ -416,10 +415,8 @@ def NewMarket_Proposal_Chain_Submission(
         )
     else:
         fut = None
-    if tmode == "Continuous":
-        trdm = mrkt.ContinuousTrading(tick_size=str(tickSize))
-    else:
-        trdm = None
+
+    trdm = None
     logging.debug("Building submission...ref %s" % ref)
     submission = cmd.ProposalSubmission(
         terms=gov.ProposalTerms(
@@ -451,7 +448,6 @@ def NewMarket_Proposal_Chain_Submission(
                     ),  # 0.1
                     decimal_places=dec,  # 5,
                     metadata=tags,
-                    continuous=trdm,
                     price_monitoring_parameters=pmParams,
                 ),
                 liquidity_commitment=gov.NewMarketCommitment(
@@ -494,7 +490,6 @@ def FailPrepareNewMarket(context,
         horizon=None,
         probability=None,
         auctExt=None,
-        maturity=None,
         liqProv=None,
 ):
     ref = utils.stringRand(15)
@@ -512,7 +507,6 @@ def FailPrepareNewMarket(context,
         ins_name="Aug 2020 GBP vs USD future",
         ins_base="GBP",
         ins_quote="USD",
-        f_maturity=maturity,
         f_asset=assetId,
         rmod_ravp=ravp,
         rmod_tau=0.00011407711613050422,
@@ -541,7 +535,6 @@ def Exception_NewMarket_Proposal(context,
                                  ins_name,
                                  ins_base,
                                  ins_quote,
-                                 f_maturity,
                                  f_asset,
                                  rmod_ravp,
                                  rmod_tau,
@@ -626,7 +619,6 @@ def Exception_NewMarket_Proposal(context,
         bindings.settlement_price_property = orclSettlePriceProp
         bindings.trading_termination_property = "trading.termination"
         fut = gov.FutureProduct(
-            maturity=f_maturity,
             settlement_asset=f_asset,
             quote_name=ins_quote,
             oracle_spec_binding=bindings,
@@ -636,10 +628,7 @@ def Exception_NewMarket_Proposal(context,
 
     else:
         fut = None
-    if tickSize:
-        mode = mrkt.ContinuousTrading(tick_size=str(tickSize))
-    else:
-        mode = None
+    mode = None
     submission = cmd.ProposalSubmission(
         terms=gov.ProposalTerms(
             closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
