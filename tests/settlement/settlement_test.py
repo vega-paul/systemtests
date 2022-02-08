@@ -101,7 +101,7 @@ def test_settlement_with_simple_oracle(
     )
     wait_for_order_filled(order2ref)
     # Check *some* margin has been taken
-    assert all(get_balances(traders, account_type="ACCOUNT_TYPE_MARGIN", asset=asset))
+    assert all(get_balances(traders, account_type="ACCOUNT_TYPE_MARGIN", market=market))
     # Check that the general account has been debited. Magic numbers are unfortunate, but this is how much the risk
     # algo wants in margin in a default market for this trade
     check_balances(traders, starting_balances, [-296, -3057], asset=asset)
@@ -117,7 +117,7 @@ def test_settlement_with_simple_oracle(
     # aggressor in opening trader. 2500 - 1525 = 975 profit.
     check_balances(traders, starting_balances, [-2480, +975], wait=5, asset=asset)
     # Check no margin balance remaining
-    assert not any(get_balances(traders, account_type="ACCOUNT_TYPE_MARGIN", asset=asset))
+    assert not any(get_balances(traders, account_type="ACCOUNT_TYPE_MARGIN", market=market))
     # Check we get an error if we attempt to trade again.
     with pytest.raises(AssertionError, match=r".*Unable to confirm order.*"):
         order3ref, order3id = ordersMod.Limit_Order_Submit(
@@ -137,6 +137,7 @@ def test_settlement_with_simple_oracle(
 def get_balances(traders,
                  account_type="ACCOUNT_TYPE_GENERAL",
                  asset=None,
+                 market=None,
                  ):
     balances = []
     for trader in traders:
@@ -146,6 +147,9 @@ def get_balances(traders,
         accounts = [account for account in accounts if account["type"] == account_type]
         if asset:
             accounts = [account for account in accounts if account["asset"] == asset]
+        if market:
+            accounts = [account for account in accounts if account["market"] == market]
+
         assert len(accounts) == 1
         balance = int(accounts[0]["balance"])
         logging.info(f"Retrieved balance for trader: {trader} : {balance}")
