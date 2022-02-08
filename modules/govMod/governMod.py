@@ -5,6 +5,8 @@ import random
 import datetime
 import pytz
 from _pytest.outcomes import Failed
+
+from modules.marketTrad import marketsTrading
 from vegaapiclient.generated.vega import (
     markets as mrkt,
     vega,
@@ -147,6 +149,8 @@ def NewMarket(
             assert len(ebus) == 1, f"Unable to continue with proposal without one event"
         end_state_prop_id = json.loads(ebus[0])['proposal'].get('id')
         logging.info("Found {} Market: {}".format(state, prop_id))
+        logging.info(marketsTrading.GetMarketData(marketId=prop_id))
+
         return end_state_prop_id
     assert False, f"Unable to process proposal trx after {max_prop_retry} retries"
 
@@ -356,8 +360,8 @@ def NewMarket_Proposal_Chain_Submission(
         cmt_amnt=None,
         lpfee=None,
         lp_sells=None,
-        lp_buys=None,
-        reqd_state=None
+        lp_buys=None
+
 ):
     tags = []
     pmTrigs = []

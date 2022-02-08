@@ -1,3 +1,4 @@
+import functools
 import glob
 import inspect
 import json
@@ -238,3 +239,5 @@ def pytest_unconfigure(config):
     """
     called before test process is exited.
     """
+
+

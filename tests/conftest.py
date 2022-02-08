@@ -25,7 +25,6 @@ def setup(request, context):
         utils.reset_epoch(context)
     logging.info('**TEST STARTUP COMPLETE**')
     yield
-    # cache_context = ContextEncoder().encode(context)
     request.config.cache.set("context", context)
     logging.info("teardown")
 
@@ -156,7 +155,7 @@ def order_param(request):
 
 @pytest.fixture(scope='function')
 def market_reset(context):
-    ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
 
 
 

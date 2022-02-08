@@ -66,15 +66,6 @@ def setup_quick_user(context):
     return user, pub_wallet
 
 
-def starmap_with_kwargs(pool, fn, args_iter, kwargs_iter):
-    args_for_starmap = zip(repeat(fn), args_iter, kwargs_iter)
-    return pool.starmap(apply_args_and_kwargs, args_for_starmap)
-
-
-def apply_args_and_kwargs(fn, args, kwargs):
-    return fn(*args, **kwargs)
-
-
 def worker_init(q):
     # all records from worker processes go to qh and then into q
     qh = QueueHandler(q)
@@ -312,3 +303,28 @@ def reset_epoch(context):
                                      )
         pause_until_new_epoch()
         assert governMod.CheckNetworkParam('validators.epoch.length', '5s')
+
+
+def inverse_trader_lookup(context, pubkey):
+    trader = next(key for key, value in context['walletsPubKeys'].items() if value == pubkey)
+    return trader
+
+
+def market_profile(profile):
+    profiles = []
+    profile.append = {'closeTimeOffset': 6,
+         'enactTimeOffset': 8}
+    return p
+
+
+def pm_market_profile():
+    p = {'closeTimeOffset': 6,
+         'enactTimeOffset': 8,
+         'horizon': 5,
+         'probability': 0.95,
+         'auctExt': 6,
+         'sgm': 2.0,
+         }
+    return p
+
+

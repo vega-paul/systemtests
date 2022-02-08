@@ -69,6 +69,7 @@ def get_vegatools():
     logging.info(f"Vegatools binary found at: {vegatools}")
     return vegatools
 
+
 VEGATOOLS = get_vegatools()
 
 pool_workers_default = multiprocessing.cpu_count()
@@ -80,7 +81,6 @@ max_ord_retry = 3
 max_mint_retry = 20
 good_pass = BASE_URL["walletpass"]
 bad_pass = "Iambad1$"
-
 
 proposalStateDict = {
     "Unspecified": {
@@ -112,7 +112,6 @@ proposalStateDict = {
         "Name": gov.Proposal.State.Name(gov.Proposal.STATE_ENACTED),
     },
 }
-
 
 statusDict = {
     "Unspecified": {
@@ -965,3 +964,5 @@ oracleSpecStatus = {
         ),
     },
 }
+
+

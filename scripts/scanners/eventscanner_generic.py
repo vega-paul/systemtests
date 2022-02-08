@@ -12,8 +12,6 @@ except ModuleNotFoundError:
     sys.path.append(path_to_settings)
     from settings import ROOT_DIR, VEGATOOLS, BASE_URL
 
-
-logger = logging.getLogger(__name__)
 url = BASE_URL["local_vegatools"]
 
 
@@ -32,9 +30,9 @@ def launch_event_scanner(events_to_filter):
             stderr=subprocess.PIPE,
         )
         out, error = p.communicate()
-        logger.info(out)
+        logging.info(out)
         if error is not None:
-            logger.error(error)
+            logging.error(error)
 
 
 if __name__ == "__main__":

@@ -90,7 +90,8 @@ class Prep_data():
 
     def stakeholders(self, context, stakeholder_type='stake_holder', force_new=False, deposit=True):
         logging.info(f"Create stakeholders - force new {force_new}")
-        holder_list = [stakeholder_type] if type(stakeholder_type) is tuple else [(stakeholder_type, 2, context['spam_protection_proposal_min_tokens'])]
+        holder_list = [stakeholder_type] if type(stakeholder_type) is tuple else [
+            (stakeholder_type, 2, context['spam_protection_proposal_min_tokens'])]
         processing_list = []
         existing_stakeholders = []
         for stake_tuple in holder_list:
@@ -144,7 +145,8 @@ class Prep_data():
                enactTimeOffset=8,
                create_new=False,
                continuous=True,
-               reset=False):
+               reset=False,
+               price_monitoring=False):
 
         market = f"{prefix}_{state}"
         logging.info(f"Create market - {market} - force new {create_new}")
@@ -159,6 +161,13 @@ class Prep_data():
             proposer = available_stakeholders[0][0]
             voter = available_stakeholders[1][0]
             liqProv = marketsTrading.GetLiqProfile(provider=proposer)
+            if price_monitoring:
+                horizon = [5]
+                probability = [0.95]
+                auctExt = [6]
+                sgm=2.0
+            else:
+                horizon = probability = auctExt = sgm = None
             logging.info(f"Create market - {market} - in progress")
             context[market] = governMod.NewMarket(context,
                                                   proposer=proposer,
@@ -167,18 +176,26 @@ class Prep_data():
                                                   liqProv=liqProv,
                                                   state=state,
                                                   closeTimeOffset=closeTimeOffset,
-                                                  enactTimeOffset=enactTimeOffset)
+                                                  enactTimeOffset=enactTimeOffset,
+                                                  # sgm=sgm,
+                                                  # horizon=horizon,
+                                                  # probability=probability,
+                                                  # auctExt=auctExt
+                                                  )
             if continuous:
-                logging.info(f"Create market - {market} - adding liqudity")
-                ordersMod.EndAuctionPriceAndLiquidity(context, context[market], openBook=True)
-                ordersMod.EndAuctionBidAsk(context, context[market])
+                logging.info(f"Create market - {market} - adding liquidity")
+                if 'traders' not in context:
+                    context['traders'] = []
+                ordersMod.reset_market(context,
+                                                  market=context[market],
+                                                  submit_liquidity=True)
 
         else:
             logging.info(f"Create market - {market} - found existing")
             found_market = context[market]
             if reset:
                 logging.info(f"Create market - {market} - resetting order book and price data")
-                ordersMod.CancelOrdersResetMarket(context, market=found_market)
+                ordersMod.reset_market(context, market=found_market)
             md = marketsTrading.GetMarketData(marketId=context[market])
             assert md[
                        'marketTradingMode'] == 'TRADING_MODE_CONTINUOUS', f"Create market - {market} - not continuous!!!!"
@@ -252,4 +269,3 @@ class Prep_data():
                                                                    for eth_index, param in enumerate(profile)])
         logging.info(f"Withdrawing assets from vega - submitted - {(time.time() - _now)}s")
         return _contract_logs
-

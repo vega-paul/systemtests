@@ -766,6 +766,7 @@ def set_stake_holder(context,
     c = 0
     logging.info("Waiting for Protocol Stake linking STATUS_ACCEPTED")
     req = trd.PartyStakeRequest(party=pub_wallet)
+    found = False
     while True:
         stake_object = grpc_stub_trd_data().PartyStake(req)
         try:
@@ -776,12 +777,14 @@ def set_stake_holder(context,
             continue
         if int(stake_object.current_stake_available) > 0 and len(stake_object.stake_linkings) >= 1 and \
                 stake_object.stake_linkings[0].status == events.events.StakeLinking.STATUS_ACCEPTED:
+            found = True
             break
         time.sleep(0.2)
         c += 1
         if c == 45:
             sys.exit('Unable to confirm party stake for %s' % pub_wallet)
 
+    assert found
     if top_up_token is None:
         return stake_holder, pub_wallet, test_eth_account, no_tokens, stake_object.stake_linkings[0].tx_hash
     else:

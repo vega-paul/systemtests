@@ -1,5 +1,7 @@
 
 import json
+
+from modules.acctsMod import accountsMod
 from vegaapiclient.generated.vega.api.v1 import core as trd
 from tests import conftest
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
@@ -18,35 +20,34 @@ from managers.layer import Prep_data
 
 prep_data = Prep_data()
 
-
-tradersBTCBal = {}
 traders = []
 for n in range(8):
     traders.append(utils.stringRand(10))
 
 
-# def pytest_configure():
-#     context["AssetID_Enacted"] = (None,)
-#     context["MarketID_Enacted"] = (None,)
-#     context["pytest.MrktID_1_Enacted"] = (None,)
-#     pytest.ProposalID_Enacted = None
+@pytest.fixture(autouse=True, scope='module')
+def setup(context):
+    prep_data.traders(context, count=1, deposit=True, new_trader_set=True, trader_type='whales')
+    prep_data.traders(context, count=5, deposit=True, new_trader_set=True)
+    prep_data.market(context, create_new=True)
+    return
 
 
 @pytest.mark.parametrize(
     "order_param",
     [
         (
-                1,
+                10,
                 "Buy",
                 "GTC",
                 "bestBidPrice",
                 20,
                 "bestStaticBidPrice",
-                1,
+                30,
                 "Sell",
                 "GTC",
                 "bestOfferPrice",
-                10,
+                40,
                 "bestStaticOfferPrice",
         ),
     ],
@@ -60,13 +61,20 @@ def test_BulkCancelActivePeggedForTrader(
 ):
     """
     Bulk Cancel large number of Active Pegged orders for a
-    specific trader.
+    specific trader. Assert margin is released back to general acc.
     """
+    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
     ruser = prep_data.traders(context, deposit=True, update_balance=True, trader_type='temp')
+    mprice = marketsTrading.GetMarketData(context["MarketID_Enacted"], 'markPrice')
     pubKey = context["walletsPubKeys"][ruser]
-    orders = []
+
+    pre_generalBal = int(
+        accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID_Enacted"])
+        or 0
+    )
+
     for i in range(0, 2):
-        oref1 = ordersMod.Pegged_Order_Submit(
+        oref1, oref1_id = ordersMod.Pegged_Order_Submit(
             context,
             market=context["MarketID_Enacted"],
             size=order_param[0],
@@ -75,19 +83,9 @@ def test_BulkCancelActivePeggedForTrader(
             tforce=order_param[2],
             pegRef=order_param[3],
             pegOffset=str(order_param[4]),
+            confirm_order=True
         )
-        assert ordersMod.CheckOrderOnStream(context,
-                                            market=context["MarketID_Enacted"],
-                                            trader=ruser,
-                                            size=order_param[0],
-                                            side=order_param[1],
-                                            status="Active",
-                                            ordRef=oref1,
-                                            tforce=order_param[2],
-                                            ordtype="Limit",
-                                            ) is not None
-        orders.append(oref1)
-        oref2 = ordersMod.Pegged_Order_Submit(
+        oref2, oref2_id = ordersMod.Pegged_Order_Submit(
             context,
             market=context["MarketID_Enacted"],
             size=order_param[6],
@@ -96,75 +94,26 @@ def test_BulkCancelActivePeggedForTrader(
             tforce=order_param[8],
             pegRef=order_param[9],
             pegOffset=str(order_param[10]),
+            confirm_order=True
         )
-        assert ordersMod.CheckOrderOnStream(context,
-                                            market=context["MarketID_Enacted"],
-                                            trader=ruser,
-                                            size=order_param[6],
-                                            side=order_param[7],
-                                            status="Active",
-                                            ordRef=oref2,
-                                            tforce=order_param[8],
-                                            ordtype="Limit",
-                                            ) is not None
-        orders.append(oref2)
-    now = time.time()
-    no_of_orders = len(ordersMod.GetOrdersByParty(context, ruser)["orders"])
-    while no_of_orders < 4 and time.time() < now + 60:
-        time.sleep(1)
-        no_of_orders = len(ordersMod.GetOrdersByParty(context, ruser)["orders"])
-    assert no_of_orders == 4
-    for ord in range(len(orders)):
-        ordersMod.Cancel_Order(context, orderId=orders[ord], trader=ruser)
-
-    retry_orders = 0
-    while retry_orders < 10:
-        orders = ordersMod.GetOrdersByParty(context, ruser)["orders"]
-        cancelled_count = 0
-        for order in orders:
-            order_status = order["status"]
-            if order_status == statusDict.get("Cancelled")["Name"] or order_status == \
-                    statusDict.get("Stopped")["Name"]:
-                cancelled_count += 1
-        if cancelled_count == no_of_orders:
-            break
-        else:
-            retry_orders += 1
-            time.sleep(1)
-
-    request = trd.PositionsByPartyRequest(party_id=pubKey)
-    response = grpc_stub_trd_data().PositionsByParty(request)
-    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-    assert len(jsons["positions"]) == 0
-
-    request = trd.PartyAccountsRequest(party_id=pubKey)
-    response = grpc_stub_trd_data().PartyAccounts(request)
-    if response:
-        jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        i = 0
-        # print(jsons['accounts'])
-        for i in range(0, len(jsons["accounts"])):
-            if "type" in jsons["accounts"][i]:
-                if jsons["accounts"][i]["type"] == "GENERAL" and (
-                        jsons["accounts"][i]["asset"] == context["AssetID_Enacted"]
-                ):
-                    assert 900000 == int(jsons["accounts"][i]["balance"])
-                elif jsons["accounts"][i]["type"] == "MARGIN":
-                    assert 0 == int(
-                        jsons["accounts"][i]["balance"]
-                    ), "Margin not set to 0"
-    else:
-        assert False
-
-
-@pytest.fixture(autouse=True)
-def setup(
-  context
-):
-    prep_data.traders(context, count=5, deposit=True, trader_type='traders')
-    prep_data.market(context, reset=True)
-
-    return
+    time.sleep(3)
+    orders = ordersMod.GetOrdersByParty(pubKey)["orders"]
+    assert len(orders) == 4
+    ordersMod.cancel_traders_orders(context, [ruser])
+    cancelled_orders = ordersMod.GetOrdersByParty(pubKey)["orders"]
+    assert len(cancelled_orders) == 4
+    assert [o['status'] == 'STATUS_CANCELLED' for o in cancelled_orders]
+    time.sleep(3) # allow time for data-node to refresh
+    generalBal = int(
+        accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID_Enacted"])
+        or 0
+    )
+    marginBal = int(
+        accountsMod.GetPartyAccountBal(context, ruser, "Margin", context["AssetID_Enacted"])
+        or 0
+    )
+    assert generalBal == pre_generalBal, f"General account for party {pubKey} has changed after cancellations to {generalBal} from {pre_generalBal}"
+    assert marginBal == 0, f"Margin account for party {pubKey} should be zero after cancellations  {marginBal}"
 
 
 @pytest.mark.parametrize(
@@ -600,7 +549,7 @@ def test_CancelGTCOrder(context
     Order is Active before being Cancelled.
     Order status is set to Cancelled.
     """
-    ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
     logging.info("Step1. Submit Limit Buy GTC order")
     ord_ref_1 = ordersMod.Limit_Order_Submit(
         context,

@@ -14,19 +14,15 @@ from managers.layer import Prep_data
 
 prep_data = Prep_data()
 
-
 traders = []
-for n in range(4):
+for n in range(8):
     traders.append(utils.stringRand(10))
 
-
-@pytest.fixture(scope="module", autouse=True)
-def setup(
-context
-):
-    prep_data.traders(context, count=5, deposit=True, trader_type='traders')
-    prep_data.market(context, reset=True)
-
+@pytest.fixture(autouse=True, scope='module')
+def setup(context):
+    prep_data.traders(context, count=1, deposit=True, new_trader_set=True, trader_type='whales')
+    prep_data.traders(context, count=5, deposit=True, new_trader_set=True)
+    prep_data.market(context, create_new=True)
     return
 
 
@@ -175,7 +171,7 @@ def test_WashGTTOrder(context
     trying to create a Wash Trade.
     Second Sell order is Stopped.
     """
-    ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
 
     logging.info("Step1. Trader A submits Buy Order 5@2")
     ord_ref_1 = ordersMod.Limit_Order_Submit(context,
@@ -219,7 +215,7 @@ def test_WashGTTOrder(context
                                          price=950,
                                          status="Stopped",
                                          ordRef=ord_ref_2,
-                                         reason="SelfTrading",
+                                         reason="ORDER_ERROR_SELF_TRADING",
                                          tforce="GTT",
                                          ordtype="Limit",
                                          )
