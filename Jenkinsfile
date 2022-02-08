@@ -51,11 +51,6 @@ pipeline {
                 cleanWs()
                 sh 'printenv'
                 echo "params=${params}"
-                echo "isPRBuild=${isPRBuild()}"
-                script {
-                    params = pr.injectPRParams()
-                }
-                echo "params (after injection)=${params}"
             }
         }
         stage('Git Clone') {
