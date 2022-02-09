@@ -1,3 +1,5 @@
+import logging
+
 import grpc
 import json
 import time
@@ -6,20 +8,19 @@ import pandas as pd
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
 from modules import grpc_stub_trd_data
+from modules.apiMod import apiMod
+from managers import layer
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from settings import *
 
 
-@pytest.fixture(scope="module")
-def accounts_subscribe_req(grpc_stub_trd_data):
-    def _accounts_subscribe_req(market, pubKey, asset):
-        accounts_sub_req = trd.AccountsSubscribeRequest(
-            market_id=market, party_id=pubKey, asset=asset
-        )
-        accounts_sub_req.type = accTypeDict.get("General")["Val"]
-        return grpc_stub_trd_data().AccountsSubscribe(accounts_sub_req, timeout=12)
+def accounts_subscribe_req(market, pubKey, asset, type="General"):
+    accounts_sub_req = trd.AccountsSubscribeRequest(
+        market_id=market, party_id=pubKey, asset=asset
+    )
+    accounts_sub_req.type = accTypeDict.get(type)["Val"]
 
-    return _accounts_subscribe_req
+    return grpc_stub_trd_data().AccountsSubscribe(accounts_sub_req, timeout=12)
 
 
 def transfers_subscribe_req():
@@ -55,20 +56,71 @@ def CheckBalTransfers(tstrm=None, txfrRef=None, asset=None, accType=None, bal=No
         return None
 
 
-def GetAccBalance(context, market, trader, asset):
-    accs = accounts_subscribe_req(market, context["walletsPubKeys"][trader], asset)
+def GetAccBalance(context, market, trader, asset, type="General"):
+    pubKey = context["walletsPubKeys"][trader]
+    logging.info(f"Retrieving account balance for {trader}: {pubKey}, {asset}, {type}")
+    accs = accounts_subscribe_req(market, context["walletsPubKeys"][trader], asset, type)
     try:
         for acc in accs:
-            # print(acc)
             if (
                     acc.account.asset == asset
-                    and acc.account.type == accTypeDict.get("General")["Val"]
+                    and acc.account.type == type
             ):
                 return acc.account.balance
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
             return None
+        raise
 
+
+def GetAccBalances(context, traders, market=None, asset=None, type="General"):
+    """TODO: GetAccBalance (the function this relies on) Possibly doesn't even work since refactor, and/or
+    recent version of vega. Consider using get_balances() instead."""
+    balances = []
+    for trader in traders:
+        balances.append(GetAccBalance(context, market, trader, asset, type))
+    return balances
+
+
+def get_balances(traders,
+                 type="ACCOUNT_TYPE_GENERAL",
+                 asset=None,
+                 market=None,
+                 ):
+    """Retrieves the balances for traders. Uses direct API calls in apiMod, where GetAccBalances uses
+    subscribe requests. TODO: GetAccBalances Possibly doesn't even work."""
+    balances = []
+    for trader in traders:
+        accounts = apiMod.get_api_accounts(partyId=layer.Prep_data.context['walletsPubKeys'][trader])["accounts"]
+        logging.info(accounts)
+        logging.info(asset)
+        accounts = [account for account in accounts if account["type"] == type]
+        if asset:
+            accounts = [account for account in accounts if account["asset"] == asset]
+        if market:
+            accounts = [account for account in accounts if account["marketId"] == market]
+
+        assert len(accounts) == 1
+        balance = int(accounts[0]["balance"])
+        logging.info(f"Retrieved balance for trader: {trader} : {balance}")
+        balances.append(balance)
+    return balances
+
+
+def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None):
+    """Checks that the second balances have been modified by the list of diffs."""
+    new_balances = get_balances(traders, asset=asset)
+    if diff is None:
+        diff = [0]*len(start_balances)
+    assert len(start_balances) == len(new_balances) == len(diff)
+    expected_balances = [b + d for b, d in zip(start_balances, diff)]
+    logging.info(f"Expecting {expected_balances} to equal {new_balances}")
+    now = time.time()
+    while time.time() < now + wait and expected_balances != new_balances:
+        time.sleep(0.2)
+        logging.info(f"Waiting for {expected_balances} to equal {new_balances}")
+        new_balances = get_balances(traders, asset=asset)
+    assert expected_balances == new_balances
 
 
 def GetSubStreamAcc(stream, asset, acctype, bal):
@@ -86,7 +138,6 @@ def GetSubStreamAcc(stream, asset, acctype, bal):
     except grpc.RpcError as e:
         if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
             return None
-
 
 
 # @pytest.fixture(scope='module')

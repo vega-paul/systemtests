@@ -1170,3 +1170,18 @@ def CancelOrdersResetMarket(context,
         EndAuctionBidAsk(context, market, bestBid, bestAsk)
 
     marketsTrading.market_check(market, reqd_state=state_reqd)
+
+def WaitOrderFilled(order_ref, timeout=10):
+    order_status = False
+    start = time.time()
+    order = Get_Order_ByRef(order_ref)
+    if "status" in order:
+        order_status = order["status"]
+    logging.info(order)
+    while time.time() < start + timeout and order_status != "STATUS_FILLED":
+        time.sleep(0.2)
+        order = Get_Order_ByRef(order_ref)
+        if "status" in order:
+            order_status = order["status"]
+        logging.info(f"Waiting for order to be filled... {order}")
+    assert order_status == "STATUS_FILLED"

@@ -1234,3 +1234,26 @@ def orderByMarketAndID(market_Id, ord_Id, timeout=30):
     order = json.loads(MessageToJson(response, including_default_value_fields=True))
     return order
 
+def wait_for_market_state(market_id, expected_state, timeout=10):
+    start = time.time()
+    logging.info(market_id)
+    market = GetMarket(market_id)
+    logging.info(market)
+    state = None
+    if "state" in market:
+        state = market["state"]
+    while time.time() < start + timeout and state != expected_state:
+        time.sleep(0.2)
+        market = GetMarket(market_id)
+        if "state" in market:
+            state = market["state"]
+        logging.info(f"State is currently: {state}")
+    assert state == expected_state
+
+
+def wait_for_market_terminated(market_id):
+    wait_for_market_state(market_id, "STATE_TRADING_TERMINATED")
+
+
+def wait_for_market_settled(market_id):
+    wait_for_market_state(market_id, "STATE_SETTLED")
