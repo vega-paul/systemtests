@@ -51,10 +51,6 @@ def test_Markets(context):
             assert "metadata" in jsons["markets"][i]["tradableInstrument"]["instrument"]
             assert "future" in jsons["markets"][i]["tradableInstrument"]["instrument"]
             assert (
-                    "maturity"
-                    in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"]
-            )
-            assert (
                     "settlementAsset"
                     in jsons["markets"][i]["tradableInstrument"]["instrument"]["future"]
             )
@@ -188,7 +184,6 @@ def test_Markets(context):
             assert "makerFee" in jsons["markets"][i]["fees"]["factors"]
             assert "infrastructureFee" in jsons["markets"][i]["fees"]["factors"]
             assert "liquidityFee" in jsons["markets"][i]["fees"]["factors"]
-            assert "tickSize" in jsons["markets"][i]["continuous"]
 
     else:
         assert False, "No response for Markets()"

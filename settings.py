@@ -625,16 +625,6 @@ proposalErrDict = {
         "Val": gov.ProposalError.PROPOSAL_ERROR_UNSUPPORTED_PRODUCT,
         "Name": gov.ProposalError.Name(gov.PROPOSAL_ERROR_UNSUPPORTED_PRODUCT),
     },
-    "InvalidFutureTimestamp": {
-        "Val": gov.ProposalError.PROPOSAL_ERROR_INVALID_FUTURE_PRODUCT_TIMESTAMP,
-        "Name": gov.ProposalError.Name(
-            gov.PROPOSAL_ERROR_INVALID_FUTURE_PRODUCT_TIMESTAMP
-        ),
-    },
-    "MaturityPassed": {
-        "Val": gov.ProposalError.PROPOSAL_ERROR_PRODUCT_MATURITY_IS_PASSED,
-        "Name": gov.ProposalError.Name(gov.PROPOSAL_ERROR_PRODUCT_MATURITY_IS_PASSED),
-    },
     "NoTradingMode": {
         "Val": gov.ProposalError.PROPOSAL_ERROR_NO_TRADING_MODE,
         "Name": gov.ProposalError.Name(gov.PROPOSAL_ERROR_NO_TRADING_MODE),
