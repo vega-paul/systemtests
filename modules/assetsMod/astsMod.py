@@ -2,7 +2,6 @@ import json
 import random
 import time
 from google.protobuf.json_format import MessageToDict, MessageToJson
-import pytest
 import requests
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
@@ -13,19 +12,19 @@ import logging
 from modules import grpc_stub_trd_data
 
 
-def faucet_mint(key: str, asset: str, amount: str) -> requests.Response:
+def faucet_mint(key: str, asset: str, amount: str):
     faucet_url = BASE_URL["faucetserver"]
     req = {"amount": str(amount), "asset": asset, "party": key}
     logging.info(f"Minting asset request {req}")
-    retries = 0
-    while retries < max_mint_retry:
+    now = time.time()
+    response = ''
+    while now + 30 > time.time():
         response = requests.post(f"{faucet_url}/api/v1/mint", json=req)
         if response.status_code != 200:
             logging.info(f"Minting unsuccessful {faucet_url} {req} {response.status_code} {response.text}")
-            retries += 1
-            time.sleep(3)
         else:
-            return response
+            break
+    return response
 
 
 def GetDepositsForParty(context):
@@ -68,79 +67,25 @@ def DepositAsset(context,
                  amount=None,
                  invalidDeposit=None,
                  ):
-    start = time.time()
     if tDict:
         for trdr, pkey in tDict.items():
-            logging.info("Minting party=%s" % pkey)
-
-            start_minting = time.time()
-            while time.time() - start_minting < max_wait:
-                response = faucet_mint(pkey, assetId, amount)
-                logging.info(f"Minting response {response.status_code} {response.content}")
-                if response.status_code == 200:
-                    break
-                else:
-                    time.sleep(2)
-            try:
-                success = response.json()["success"]
-                assert (
-                    success
-                ), f"Unable to mint from faucet: {pkey} {response.text}"
-                context["walletsPubKeys"][trdr] = pkey
-            except KeyError:
-                assert False, f"Unable to get response success status from faucet: {pkey}"
+            assert faucet_mint(pkey, assetId, amount)
     else:
-        deposit_status = None
-        while time.time() - start < max_wait:
-            logging.info("Minting party=%s" % pubKey)
-            response = faucet_mint(pubKey, assetId, str(amount))
-            try:
-                logging.info(
-                    "Minting response.status_code %s" % response.status_code
+        response = faucet_mint(pubKey, assetId, str(amount))
+        if str(response.text).rstrip("\n") == '{"success":true}':
+            accBal = 0
+            now = time.time()
+            while accBal != amount and now + 30 > time.time():
+                accBal = int(
+                    accountsMod.GetPartyAccountBal(context, partyId, "General", assetId)
+                    or 0
                 )
-            except Exception:
-                return False
-            deposit_status = response
-            if invalidDeposit:
-                return str(response.text).rstrip("\n")
-            if str(response.text).rstrip("\n") == '{"success":true}':
-                depOk = True
-                if depOk:
-                    context["walletsPubKeys"][partyId] = pubKey
-                    i = 0
-                    accBal = amount + 1
-                    # accBal = int(
-                    #     accountsMod.GetPartyAccountBal(partyId, "General", assetId)
-                    # )
-                    while accBal != amount:
-                        accBal = int(
-                            accountsMod.GetPartyAccountBal(context, partyId, "General", assetId)
-                            or 0
-                        )
-                        logging.debug(i, accBal)
-                        if accBal >= int(amount):
-                            break
-                        i += 1
-                        if i > 120:
-                            assert False, (
-                                f"Gen Acc. bal for: {pubKey} = {accBal} "
-                                f"Expected: {amount}"
-                            )
-                        time.sleep(1)
-                        logging.info(
-                            "Party %s balance %s" % (pubKey, accBal)
-                        )
-                    logging.info(
-                        "Party %s final checked balance %s" % (pubKey, accBal)
-                    )
-                    break
-                else:
-                    assert (
-                        False
-                    ), f"Deposit asset: {assetId} failed {response.text}"
-            else:
-                print("Faucet deposit builtin asset failed...retrying")
-        return pubKey, assetId, amount, deposit_status
+            assert accBal == amount, f"Deposit failed"
+            logging.info(f"Deposit confirmed - balance now {accBal}")
+        else:
+            assert False, f"Deposit asset: {assetId} failed {response.text}"
+
+    return pubKey, assetId, amount
 
 
 def WithdrawAsset(

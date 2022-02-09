@@ -14,6 +14,7 @@ from types import SimpleNamespace
 from modules import grpc_stub_trd, grpc_stub_trd_data, exceptionHandler
 from modules.apiMod import apiMod
 from modules.orderMod import ordersMod
+from modules.marketTrad import marketsTrading
 from modules.utils import utils
 from modules.walletMod import walletsMod
 from settings import *
@@ -148,6 +149,8 @@ def NewMarket(
             assert len(ebus) == 1, f"Unable to continue with proposal without one event"
         end_state_prop_id = json.loads(ebus[0])['proposal'].get('id')
         logging.info("Found {} Market: {}".format(state, prop_id))
+        logging.info(marketsTrading.GetMarketData(marketId=prop_id))
+
         return end_state_prop_id
     assert False, f"Unable to process proposal trx after {max_prop_retry} retries"
 
@@ -358,7 +361,6 @@ def NewMarket_Proposal_Chain_Submission(
         lpfee=None,
         lp_sells=None,
         lp_buys=None,
-        reqd_state=None,
         oracle=None,
 ):
     tags = []

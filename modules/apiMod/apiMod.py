@@ -4,6 +4,7 @@ import logging
 import sys
 from modules import grpc_stub_trd_data, exceptionHandler
 from modules import grpc_stub_trd_core, grpc_stub_trd_corestate
+from modules.smartContractsMod import stakingMod
 from requests import get
 import modules.exceptionHandler
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
@@ -137,12 +138,17 @@ def get_api_accounts(partyId):
     return json.loads(MessageToJson(response, including_default_value_fields=True))
 
 
-def get_api_asset_reward_pool():
+def get_api_asset_reward_pool(asset=None):
     assetPoolReq = trd.GlobalRewardPoolAccountsRequest()
     assetPoolResp = grpc_stub_trd_data().GlobalRewardPoolAccounts(assetPoolReq)
     if len(assetPoolResp.accounts) == 0:
         return 0
-    reward_balance = assetPoolResp.accounts[0].balance
+    if asset is None:
+        # Assume caller wants the Vega reward pool if unspecified
+        asset = stakingMod.return_erc20_asset_id()[1]
+    accounts = [account for account in assetPoolResp.accounts if account.asset == asset]
+    assert len(accounts) == 1
+    reward_balance = accounts[0].balance
     return int(reward_balance)
 
 

@@ -552,7 +552,7 @@ def test_StoppedFOK_NonMatch(context):
     immediately. Order is Stopped.
     """
 
-    ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
 
     logging.info("Step1. Submit Market FOK order")
     ord_ref = ordersMod.Market_Order_Submit(context,
@@ -665,54 +665,6 @@ context
         avgEntryPrc=10000,
     )
     # CheckMrktDataStream(mdstream, markPrice=100, openInt=9)
-
-
-@pytest.mark.full
-@pytest.mark.smoke
-def test_StoppedFOK_MatchPartially(
-        context
-):
-    ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
-
-    """
-    User submits FOK Market order which is matched
-    partially by another order. Order is Stopped.
-    """
-    mprice = marketsTrading.GetMarketData(context["MarketID_Enacted"], 'markPrice')
-    logging.info("Step1. Submit Limit Buy GTC order")
-    ordersMod.Limit_Order_Submit(
-        context,
-        market=context["MarketID_Enacted"],
-        size=15,
-        price=11,
-        side="Buy",
-        trader=context["traders"][2],
-        tforce="GTC",
-    )
-    # time.sleep(10)
-    logging.info("Step2. Submit Market Sell FOK order")
-    ord_ref = ordersMod.Market_Order_Submit(context,
-                                            market=context["MarketID_Enacted"],
-                                            size=800,
-                                            side="Sell",
-                                            trader=context["traders"][3],
-                                            tforce="FOK",
-                                            )
-    logging.info("Step3. Check Market Sell FOK order is Stopped")
-    assert (
-            ordersMod.CheckOrderOnStream(context,
-                                         market=context["MarketID_Enacted"],
-                                         trader=context["traders"][2],
-                                         ordRef=ord_ref,
-                                         size=800,
-                                         status="Stopped",
-                                         tforce="FOK",
-                                         ordtype="Market",
-                                         )
-            is not None
-    )
-    logging.info("Step4. Check markPrice is unchanged")
-    marketsTrading.AssertMarketData(context["MarketID_Enacted"], 'markPrice', mprice)
 
 
 def test_StoppedIOC_NonMatch(context):

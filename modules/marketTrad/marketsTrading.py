@@ -49,7 +49,7 @@ def CheckSubMarginLevels(marglevs=None,
 def GetLiqProfile(provider):
     liqProvDict = dict()
     liqProvDict["provider"] = provider
-    liqProvDict["commitment"] = 390500
+    liqProvDict["commitment"] = 3905000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
         [2, "bestBidPrice", 1],
@@ -84,6 +84,7 @@ def GetLiqProfile(provider):
 
 
 def AssertMarketData(marketId, marketData, val):
+    time.sleep(3) # allow datanode to update
     curr_marketData = GetMarketData(marketId=marketId, marketData=marketData)
     assert str(val) == str(curr_marketData),\
         f"Price mismatch expected {marketData} to be={val} actual={curr_marketData}"
@@ -510,7 +511,18 @@ def GetMarket(marketId=None):
 
 def GetMarketData(marketId=None, marketData=None):
     request = trd.MarketDataByIDRequest(market_id=marketId)
-    response = grpc_stub_trd_data().MarketDataByID(request)
+    response = None
+    now = time.time()
+    while time.time() < now + 20:
+        try:
+            response = grpc_stub_trd_data().MarketDataByID(request)
+        except grpc.RpcError as err:
+            logging.info(f"MarketDataByIDRequest response not ready yet {marketId} {err}")
+            time.sleep(0.2)
+            continue
+        else:
+            break
+    assert response != '', f"Unable to retrieve market data {marketId}"
     if marketData is not None:
         marketData = json.loads(MessageToJson(response, including_default_value_fields=True))["marketData"][marketData]
     else:
@@ -522,12 +534,12 @@ def GetOrdersByMarket(marketId):
     request = trd.OrdersByMarketRequest(market_id=marketId)
     response = None
     now = time.time()
-    while time.time() < now+20:
+    while time.time() < now + 20:
         try:
             response = grpc_stub_trd_data().OrdersByMarket(request)
         except grpc.RpcError:
             logging.info(f"GetOrdersByMarket response not ready yet {marketId}")
-            time.sleep(1)
+            time.sleep(0.2)
             continue
         else:
             break
@@ -1200,18 +1212,24 @@ def GetLPResponseData(lp):
 
 def market_check(marketId, reqd_state='TRADING_MODE_CONTINUOUS'):
     state = None
-    timeout = 60
-    start = time.time()
-    while state != reqd_state and time.time() < start + timeout:
+    logging.info(f"Market state check reqd={reqd_state} {GetMarketData(marketId=marketId)}")
+    now = time.time()
+    while state != reqd_state and now + 10 > time.time():
         state = GetMarketData(marketId=marketId, marketData='marketTradingMode')
         if state == reqd_state:
             break
-        logging.info(f"Waiting for auction state {reqd_state}. State is: {state}")
-        logging.info(GetMarketData(marketId=marketId))
         time.sleep(0.2)
-    assert state == reqd_state, f"Market has not reached {reqd_state}"
-    took = time.time() - start
-    logging.info(f"Market {marketId} is {state} took {took}s")
+    if state != reqd_state:
+        logging.info(f"Failed to reach state reqd={reqd_state} {GetMarketData(marketId=marketId)}")
+        logging.info(f"These orders are still persistent on book")
+        orders = GetOrdersByMarket(marketId)['orders']
+        for o in orders:
+            if o['status'] not in ['STATUS_CANCELLED', 'STATUS_REJECTED', 'STATUS_FILLED', 'STATUS_STOPPED', 'STATUS_PARTIALLY_FILLED']:
+                logging.info(f'order still open {o}')
+        assert False, f"Market has not reached {reqd_state}"
+    else:
+        took = time.time() - now
+        logging.info(f"Market {marketId} is {state} took {took}s")
 
 
 def orderByMarketAndID(market_Id, ord_Id, timeout=30):

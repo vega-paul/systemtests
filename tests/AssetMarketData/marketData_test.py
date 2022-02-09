@@ -824,29 +824,16 @@ def test_GetOrderByMarketAndId(
     Retrieve order using OrderByMarketID
     and check fields and values.
     """
-    ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
-    logging.info("Step1. Submit a Limit Order")
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                            market=context["MarketID_Enacted"],
                                            size=order_param[0],
                                            price=order_param[1],
                                            side=order_param[2],
                                            trader=context["traders"][order_param[3]],
                                            tforce=order_param[4],
+                                           confirm_order=True
                                            )
-    logging.info("Step2. Check Order received on stream")
-    ord_id = ordersMod.CheckOrderOnStream(context,
-                                          market=context["MarketID_Enacted"],
-                                          trader=context["traders"][order_param[3]],
-                                          size=order_param[0],
-                                          price=order_param[1],
-                                          side=order_param[2],
-                                          ordRef=ord_ref,
-                                          tforce=order_param[4],
-                                          ordtype="Limit"
-                                          )
-    assert ord_id is not None,f"unable to find order {order_param[4]} {ord_ref}"
-    logging.info("Step3. Fetch Order by Market and ID Request")
     order = marketsTrading.orderByMarketAndID(context["MarketID_Enacted"], ord_id)
     ordersMod.OrderHasAllFields(order)
 
@@ -885,7 +872,7 @@ def test_OrdersByPartyId(context, order_param):
     Check that orders belong to the given
     PartyId using OrdersByParty.
     """
-    ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
     logging.info("Step1. Submit Limit order")
     ordersMod.Limit_Order_Submit(
         context,

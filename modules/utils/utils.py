@@ -25,17 +25,21 @@ def propstate(in_state):
         return proposalStateDict[in_state].get("Name")
 
 
-def pause_until_new_epoch(max_wait=300, no_epochs=1):
-    cur_epoch = int(grpc_stub_trd_data().GetEpoch(Empty()).epoch.seq)
-    logging.info(f"Current epoch {cur_epoch} pausing for next epoch....")
-    now = time.time()
-    while time.time() <= (now + max_wait):
-        new_epoch = int(apiMod.grpc_stub_trd_data().GetEpoch(Empty()).epoch.seq)
+def pause_until_new_epoch(max_wait=30, no_epochs=1):
+    epoch_data = grpc_stub_trd_data().GetEpoch(Empty())
+    epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000  # billionths of a second
+    cur_epoch = int(epoch_data.epoch.seq)
+    logging.info(f"Current epoch {cur_epoch} pausing for {no_epochs} epochs...")
+    while time.time() < epoch_expiry + max_wait:
+        epoch_data = grpc_stub_trd_data().GetEpoch(Empty())
+        epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+        new_epoch = int(epoch_data.epoch.seq)
         if (new_epoch - cur_epoch) == no_epochs:
             logging.info("Reached new epoch %s" % new_epoch)
             break
         else:
             time.sleep(0.2)
+    assert new_epoch == cur_epoch + no_epochs, f"Did not reach epoch {cur_epoch + no_epochs}."
 
 
 def stringRand(size):
@@ -60,15 +64,6 @@ def setup_quick_user(context):
     pub_wallet = walletsMod.wallet_create_auth(user, good_pass)
     context["walletsPubKeys"][user] = pub_wallet
     return user, pub_wallet
-
-
-def starmap_with_kwargs(pool, fn, args_iter, kwargs_iter):
-    args_for_starmap = zip(repeat(fn), args_iter, kwargs_iter)
-    return pool.starmap(apply_args_and_kwargs, args_for_starmap)
-
-
-def apply_args_and_kwargs(fn, args, kwargs):
-    return fn(*args, **kwargs)
 
 
 def worker_init(q):
@@ -308,3 +303,28 @@ def reset_epoch(context):
                                      )
         pause_until_new_epoch()
         assert governMod.CheckNetworkParam('validators.epoch.length', '5s')
+
+
+def inverse_trader_lookup(context, pubkey):
+    trader = next(key for key, value in context['walletsPubKeys'].items() if value == pubkey)
+    return trader
+
+
+def market_profile(profile):
+    profiles = []
+    profile.append = {'closeTimeOffset': 6,
+         'enactTimeOffset': 8}
+    return p
+
+
+def pm_market_profile():
+    p = {'closeTimeOffset': 6,
+         'enactTimeOffset': 8,
+         'horizon': 5,
+         'probability': 0.95,
+         'auctExt': 6,
+         'sgm': 2.0,
+         }
+    return p
+
+

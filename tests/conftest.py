@@ -23,12 +23,12 @@ def setup(request, context):
     # having to pass it around
     # TODO: If we stop creating brand new objects in each module, we can store it on the object instead.
     layer.Prep_data.context = context
-    if not MAINNET_TEST_CASE:
+    if not (os.getenv("DISABLE_EPOCH_OVERRIDE") or MAINNET_TEST_CASE):
         # Mainnet test cases don't allow modifying things.
+        # LNL (possibly others) doesn't want it
         utils.reset_epoch(context)
     logging.info('**TEST STARTUP COMPLETE**')
     yield
-    # cache_context = ContextEncoder().encode(context)
     request.config.cache.set("context", context)
     logging.info("teardown")
 
@@ -159,7 +159,7 @@ def order_param(request):
 
 @pytest.fixture(scope='function')
 def market_reset(context):
-    ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
 
 
 

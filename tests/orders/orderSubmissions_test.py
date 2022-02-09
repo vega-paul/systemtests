@@ -16,21 +16,17 @@ import logging
 from managers import layer
 
 prep_data = layer.Prep_data()
-# _executor = ThreadPoolExecutor(2)
 
 traders = []
 for n in range(10):
     traders.append(utils.stringRand(10))
 
-
-@pytest.fixture(autouse=True)
-def Setup(
-        context
-):
-    ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
+@pytest.fixture(autouse=True, scope='module')
+def setup(context):
+    prep_data.traders(context, count=1, deposit=True, new_trader_set=True, trader_type='whales')
+    prep_data.traders(context, count=5, deposit=True, new_trader_set=True)
+    prep_data.market(context, create_new=True)
     return
-
-
 
 
 @pytest.mark.parametrize(
@@ -1466,7 +1462,7 @@ def test_RejectedGTT_MarginCheckFail(context):
     Order status is set to Rejected.
     """
 
-    ordersMod.CancelOrdersResetMarket(context, market=context["MarketID_Enacted"])
+    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
 
     logging.info("Step1. Submit Order with huge price and size")
     ord_ref_1 = ordersMod.Limit_Order_Submit(
@@ -1490,7 +1486,7 @@ def test_RejectedGTT_MarginCheckFail(context):
                                          ordRef=ord_ref_1,
                                          tforce="GTT",
                                          ordtype="Limit",
-                                         reason="MarginCheckFailed",
+                                         reason="ORDER_ERROR_MARGIN_CHECK_FAILED",
                                          )
             is not None
     )
