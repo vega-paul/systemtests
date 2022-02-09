@@ -27,12 +27,12 @@ input_folder = pathlib.Path(
 )
 
 def main():
-    # wait_for_new_checkpoint()  # Comment out for re-runs
+    wait_for_new_checkpoint()  # Comment out for re-runs
     dv_resume_stop()
-    # prepare_resume_cp_dir()  # Comment out for re-runs
+    prepare_resume_cp_dir()  # Comment out for re-runs
     logging.info("Arranging checkpoint for assert test.")
-    # latest_checkpoint = get_latest_checkpoint()  # Comment out for re-runs
-    latest_checkpoint = get_latest_checkpoint(modify_last=True)  # Use this for re-runs
+    latest_checkpoint = get_latest_checkpoint()  # Comment out for re-runs
+    # latest_checkpoint = get_latest_checkpoint(modify_last=True)  # Use this for re-runs
     cp_file = create_resume_checkpoint(latest_checkpoint)
     dv_resume_start(cp_file, get_next_epoch_genesis())
     dv_bootstrap_wait()
