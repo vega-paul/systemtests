@@ -9,7 +9,7 @@ try:
 except ModuleNotFoundError:
     # Our package structure means we can't import settings from outside of test runs. Work around that.
     path_to_settings = str(pathlib.Path(__file__).resolve().parent.parent.parent)
-    sys.path.append(path_to_settings)
+    sys.path.insert(0, path_to_settings)  # Put at the front to avoid some naming conflicts
     import settings
 import time
 from settings import RESUME_CP_DIR
