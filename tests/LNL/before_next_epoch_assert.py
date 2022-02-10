@@ -94,11 +94,6 @@ def dv_resume_start(checkpoint_file=None, genesis=None):
 def get_next_epoch_genesis():
     with open(TEST_GENESIS) as test_genesis_file:
         test_genesis_json = json.load(test_genesis_file)
-    # Remove the override, so that we take the network setting
-    test_genesis_json["app_state"]["network_parameters_checkpoint_overwrite"].remove("validators.epoch.length")
-    # Even so, we still have to change the network setting, since this is used to judge epoch length prior to
-    # the checkpoint network settings kicking in once the checkpoint has been loaded
-    test_genesis_json["app_state"]["network_parameters"]["validators.epoch.length"] = "10m"
     with open(NEXT_EPOCH_GENESIS, 'w') as next_epoch_genesis_file:
         json.dump(test_genesis_json, next_epoch_genesis_file)
     return NEXT_EPOCH_GENESIS
