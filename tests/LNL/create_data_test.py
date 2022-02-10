@@ -50,7 +50,7 @@ def test_lnl_create(context):
         # And set a reward limit so that we don't exhaust the reward pool, which means we can check that vega gives
         # rewards for all the intervening epochs
         (proposers[0], proposers[1], 10, 12, 0, "Y", "Enacted", "validators.epoch.length", "5s"),
-        (proposers[0], proposers[1], 10, 12, 0, "Y", "Enacted",
+        (proposers[1], proposers[0], 10, 12, 0, "Y", "Enacted",
          "reward.staking.delegation.maxPayoutPerParticipant", "1000"),
     ]
     prop_ids = prep_data.pool_np_proposals(context, network_params_proposals, a_sync=True)
