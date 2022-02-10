@@ -33,7 +33,8 @@ def main():
     logging.info("Arranging checkpoint for assert test.")
     latest_checkpoint = get_latest_checkpoint()  # Comment out for re-runs
     # latest_checkpoint = get_latest_checkpoint(modify_last=True)  # Use this for re-runs
-    cp_file = create_resume_checkpoint(latest_checkpoint)
+    cp_file = create_resume_checkpoint(latest_checkpoint)  # Comment out for re-runs **if you don't want to refresh the time
+    # cp_file = get_latest_checkpoint(modify_last=True)  # Use this for re-runs **if you don't want to refresh the time.**
     dv_resume_start(cp_file, get_next_epoch_genesis())
     dv_bootstrap_wait()
 
@@ -71,6 +72,12 @@ def dv_resume_start(checkpoint_file=None, genesis=None):
         f"{settings.validators}",
         "--nonvalidators",
         f"{settings.non_validators}",
+        "--vega-version",
+        f"{settings.VEGA_CORE_IMAGE_TAG}",
+        "--vegawallet-version",
+        f"{settings.VEGA_WALLET_IMAGE_TAG}",
+        "--datanode-version",
+        f"{settings.DATA_NODE_IMAGE_TAG}",
         "start"
     ]
     if genesis:
@@ -88,7 +95,11 @@ def dv_resume_start(checkpoint_file=None, genesis=None):
 def get_next_epoch_genesis():
     with open(TEST_GENESIS) as test_genesis_file:
         test_genesis_json = json.load(test_genesis_file)
+    # Remove the override, so that we take the network setting
     test_genesis_json["app_state"]["network_parameters_checkpoint_overwrite"].remove("validators.epoch.length")
+    # Even so, we still have to change the network setting, since this is used to judge epoch length prior to
+    # the checkpoint network settings kicking in once the checkpoint has been loaded
+    test_genesis_json["app_state"]["network_parameters"]["validators.epoch.length"] = "10m"
     with open(NEXT_EPOCH_GENESIS, 'w') as next_epoch_genesis_file:
         json.dump(test_genesis_json, next_epoch_genesis_file)
     return NEXT_EPOCH_GENESIS
@@ -105,8 +116,10 @@ def update_epoch():
     # Set expiry time to now.
     # Set start time to be 10 minutes ago.
     now = time.time()
-    cp_json["epoch"]["expireTime"] = str(int(now * 1000000000))
-    cp_json["epoch"]["startTime"] = str(int((now - 10 * 60) * 1000000000))
+    expire_time = str(int(now * 1000000000))
+    start_time = str(int((now - 10 * 60) * 1000000000))
+    cp_json["epoch"]["expireTime"] = expire_time
+    cp_json["epoch"]["startTime"] = start_time
     # Overwrite file
     with open(INTERMEDIATE_JSON, 'w') as json_file:
         json.dump(cp_json, json_file)
