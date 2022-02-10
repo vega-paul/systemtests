@@ -361,9 +361,9 @@ def check_delegations(expected_delegations, epoch=None, do_reward_check=False, e
             if party == r_party and nodeId == r_nodeId and amt == r_amt:
                 found_dele = True
                 if do_reward_check:
-                    found_rewards = check_rewards(dele['epochSeq'], party)
+                    found_rewards = check_rewards(dele['epochSeq'], party, this_epoch=True)
                     if found_rewards != expect_rewards:
-                        logging.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Didn't find expected rewards for {party}.")
+                        logging.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Didn't find expected reward state for {party}. Expected {expect_rewards}, Found: {found_rewards}")
                         return False
                     else:
                         break
@@ -472,7 +472,7 @@ def json_compare(json1, json2, exclude=None, mismatch=False):
     return mismatch
 
 
-def check_rewards(reward_epoch_start, party):
+def check_rewards(reward_epoch_start, party, this_epoch=False):
     rd = apiMod.get_rewards(party)
     if not rd:
         return 0
@@ -482,6 +482,9 @@ def check_rewards(reward_epoch_start, party):
     number_of_rewards = 0
     for epoch_reward in rd:
         if int(epoch_reward.get('epoch')) < int(reward_epoch_start):
+            continue
+        # Don't include results for more recent epochs if we only want exact matches.
+        if this_epoch and int(epoch_reward.get('epoch')) > int(reward_epoch_start):
             continue
         else:
             number_of_rewards += 1

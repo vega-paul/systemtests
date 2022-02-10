@@ -1,6 +1,7 @@
 import time
 from timeit import default_timer as get_time
 import pytest
+from modules.apiMod import apiMod
 from modules.utils import utils
 from modules.lnlMod import lnlMod
 from definitions import ROOT_DIR
@@ -54,6 +55,10 @@ def test_lnl_create(context):
          "reward.staking.delegation.maxPayoutPerParticipant", "1000"),
     ]
     prop_ids = prep_data.pool_np_proposals(context, network_params_proposals, a_sync=True)
+    np_proposal_ids = prop_ids.get()
+    logging.info(f"NP proposals completed - {np_proposal_ids}")
+    utils.pause_until_new_epoch()
+
     # setup_assets()
 
     # Now make sure there are actually some rewards available to hand out.
@@ -80,9 +85,15 @@ def test_lnl_create(context):
 
     logging.info("LNL Generate data step - end %s secs" % (get_time() - test_start))
 
-    np_proposal_ids = prop_ids.get()
-    logging.info(f"NP proposals completed - {np_proposal_ids}")
-    utils.pause_until_new_epoch()
+    # Just before we end, we need to make sure that the epoch length is slightly saner.
+    # We want to check all intervening epochs for delegations and rewards, and the resume/restart process may take a
+    # couple of minutes. Let's set to 15 seconds, which should ensure we have *some* epochs between, but not too many.
+    network_params_proposals = [
+        {"proposer": proposers[1], "keyChange": "validators.epoch.length",
+         "valChange": "15s", "enactTimeOffset": 16, "voteVal": "Y", "state": "Enacted"},
+    ]
+    lnlMod.update_network_parameters(context, network_params_proposals)
+    utils.wait_until_epoch_length_updated(apiMod.getEpochData, 15)
 
     logging.info("\n" * 3)
 

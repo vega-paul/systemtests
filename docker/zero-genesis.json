@@ -30,7 +30,6 @@
 			"ReplayAttackThreshold": 30
 		},
 		"network_parameters_checkpoint_overwrite": [
-			"validators.epoch.length",
 			"reward.staking.delegation.payoutDelay",
 			"governance.proposal.asset.minVoterBalance",
 			"governance.proposal.updateMarket.maxEnact"

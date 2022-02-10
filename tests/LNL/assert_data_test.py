@@ -136,7 +136,7 @@ def check_epoch_data(checkpoint_epoch, epoch_info):
         assert new_epoch == last_epoch_num + 1
         assert new_epoch_start - last_epoch_expiry < 10  # All epochs start 1s after end of last one.
         assert last_epoch_end == new_epoch_start
-        assert new_epoch_expiry - new_epoch_start == 5  # These tests use a 5s epoch
+        assert new_epoch_expiry - new_epoch_start == 15  # These tests use a 15s epoch
         last_epoch_num = new_epoch
         last_epoch_expiry = new_epoch_expiry
         last_epoch_end = float(new_epoch_data.epoch.timestamps.end_time) / 1000000000
