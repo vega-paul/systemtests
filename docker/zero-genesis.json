@@ -33,7 +33,6 @@
 			"validators.epoch.length",
 			"reward.staking.delegation.payoutDelay",
 			"governance.proposal.asset.minVoterBalance",
-			"reward.staking.delegation.maxPayoutPerParticipant",
 			"governance.proposal.updateMarket.maxEnact"
 		],
 		"network_parameters": {

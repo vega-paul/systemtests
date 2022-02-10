@@ -110,19 +110,20 @@ def check_epoch_data(checkpoint_epoch, epoch_info):
     last_epoch_data = apiMod.getEpochData(id=checkpoint_epoch)
 
     last_epoch_num = last_epoch_data.epoch.seq
-    last_epoch_end = float(last_epoch_data.epoch.timestamps.expiry_time) / 1000000000
     last_epoch_start = float(last_epoch_data.epoch.timestamps.start_time) / 1000000000
+    last_epoch_expiry = float(last_epoch_data.epoch.timestamps.expiry_time) / 1000000000
+    last_epoch_end = float(last_epoch_data.epoch.timestamps.end_time) / 1000000000
 
     # Check that the info saved by the create step at least vaguely matches the checkpoint data. (It won't be precise,
     # since the create step doens't control when the checkpoint is taken).
     # This is effectively a sanity check that the epoch save didn't save a completely silly epoch start/expiry.
     assert last_epoch_start - float(epoch_info[1]) < 120
-    assert last_epoch_end - float(epoch_info[2]) < 120
+    assert last_epoch_expiry - float(epoch_info[2]) < 120
 
     new_epoch_data = apiMod.getEpochData()
     new_epoch = new_epoch_data.epoch.seq
     logging.info(f"Checking now interruption to epochs since {last_epoch_num}. Currently at {new_epoch}")
-    logging.info(f"Old end: {last_epoch_end}")
+    logging.info(f"Old End: {last_epoch_end}, Expiry: {last_epoch_expiry}")
     for i in range(last_epoch_num + 1, new_epoch + 1):
         new_epoch_data = apiMod.getEpochData(id=i)
         new_epoch = new_epoch_data.epoch.seq
@@ -131,12 +132,14 @@ def check_epoch_data(checkpoint_epoch, epoch_info):
         logging.info(f"Next epoch num: {new_epoch}")
         logging.info(f"New start: {new_epoch_start}")
         logging.info(f"New expiry: {new_epoch_expiry}")
-        logging.info(f"New start minus old expiry {new_epoch_start - last_epoch_end}")
+        logging.info(f"New start minus old expiry {new_epoch_start - last_epoch_expiry}")
         assert new_epoch == last_epoch_num + 1
-        assert new_epoch_start - last_epoch_end < 2  # All epochs start 1s after end of last one.
+        assert new_epoch_start - last_epoch_expiry < 10  # All epochs start 1s after end of last one.
+        assert last_epoch_end == new_epoch_start
         assert new_epoch_expiry - new_epoch_start == 5  # These tests use a 5s epoch
         last_epoch_num = new_epoch
-        last_epoch_end = new_epoch_expiry
+        last_epoch_expiry = new_epoch_expiry
+        last_epoch_end = float(new_epoch_data.epoch.timestamps.end_time) / 1000000000
 
 def get_checkpoint_epoch():
     """Return the epoch number saved in the checkpoint"""
