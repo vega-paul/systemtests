@@ -15,7 +15,11 @@ input_folder = Path(
 
 @pytest.mark.lnl_long_assert
 
-def test_lnl_check_long_epoch(checkpoint_loaded):
+def test_lnl_check_long_epoch(
+        context,
+        checkpoint_loaded,
+        checkpoint_delegations,
+):
 
     logging.info("Setting input folder %s" % input_folder)
 
@@ -41,14 +45,16 @@ def test_lnl_check_long_epoch(checkpoint_loaded):
     ##########################
     # check delegations/rewards
     ##########################
-    # We use this first check as a way to detect that the network is ready to test.
-    # Rewards are the last thing to be loaded by the network, so we check these first, and thus "know" that the rest
-    # of the data should be ready to test. This means that in a failure case we'd be a little slower to fail, but is
-    # the fastest way to reliably detect the network is ready.
+    reward_result = lnlMod.check_the_rewards(
+        100000000000000000000,
+        checkpoint_delegations,
+        reward_epoch_start,
+        expect_rewards=False,
+    )
     # Here, we only expect to find rewards from the **last** epoch, since the current epoch won't have any
     # rewards yet, since it hasn't finished. (We'll check that these rewards are still pending later in the test).
-    reward_result = lnlMod.wait_for_and_check_rewards(apiMod.get_api_delegations, apiMod.get_node_details, grpc_stub_trd_data,
-                                                     reward_epoch_start - 1, 20 * 60)
+    # reward_result = lnlMod.wait_for_and_check_rewards(apiMod.get_api_delegations, apiMod.get_node_details, grpc_stub_trd_data,
+    #                                                  reward_epoch_start - 1, 20 * 60)
     check_current_epoch_matches(reward_epoch_start, reward_epoch_start_time, reward_epoch_expiry_time)
 
     ##########################
@@ -88,7 +94,7 @@ def test_lnl_check_long_epoch(checkpoint_loaded):
 
     logging.info(f"Waiting for next epoch to check we still allocate new rewards after checkpoint resume.")
     utils.pause_until_new_epoch()
-    lnlMod.check_the_rewards(reward_epoch_start, skip_global=True)
+    lnlMod.check_the_rewards(0, reward_epoch_start, checkpoint_delegations, skip_global=True)
 
 
 def check_current_epoch_matches(reward_epoch_start, reward_epoch_start_time, reward_epoch_expiry_time):
