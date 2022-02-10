@@ -94,7 +94,7 @@ def test_lnl_check_long_epoch(
 
     logging.info(f"Waiting for next epoch to check we still allocate new rewards after checkpoint resume.")
     utils.pause_until_new_epoch()
-    lnlMod.check_the_rewards(0, reward_epoch_start, checkpoint_delegations, skip_global=True)
+    lnlMod.check_the_rewards(0, checkpoint_delegations, reward_epoch_start, skip_global=True)
 
 
 def check_current_epoch_matches(reward_epoch_start, reward_epoch_start_time, reward_epoch_expiry_time):
