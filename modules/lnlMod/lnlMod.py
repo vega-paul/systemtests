@@ -3,6 +3,7 @@ from timeit import default_timer as get_time
 import json
 import logging
 from pathlib import Path
+import subprocess
 import time
 from time import sleep
 import sys
@@ -21,6 +22,7 @@ from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 input_folder = Path(
     os.getenv('SYSTEM_TESTS_LNL_STATE', pathlib.Path(f'{ROOT_DIR}/tests/LNL/system_state'))
 )
+INTERMEDIATE_JSON = "checkpoint-resume.json"
 
 
 ##############################################################
@@ -300,24 +302,27 @@ def check_parties():
 
 
 def check_the_rewards(global_reward_balance, checkpoint_delegations, reward_epoch_start, skip_global=False,
-                      expect_rewards=True):
+                      expect_rewards=True, global_greater_than=False):
     check_the_rewards_success = True
     if not skip_global:
         reward_balance = apiMod.get_api_asset_reward_pool()
         logging.info(reward_balance)
-        assert int(reward_balance) == global_reward_balance, f"Reward balance has not been restored {reward_balance}"
+        err_msg = f"Reward balance has not been restored {reward_balance}"
+        if global_greater_than:
+            assert int(reward_balance) > global_reward_balance, err_msg
+        else:
+            assert int(reward_balance) == global_reward_balance, err_msg
         logging.info(f"Reward balance has been restored {reward_balance}")
 
-    # Check all the delegations in the checkpoint file are there
-    assert check_delegations(checkpoint_delegations, expect_rewards=expect_rewards)
-
-    # Now check that any additional epochs are also present, if we missed those.
-    # No need to check rewards, since the balance will have been 0.
     current_epoch = apiMod.getEpochData().epoch.seq
-    for i in range(reward_epoch_start, current_epoch + 1):
+    # Check all the delegations in the checkpoint file are there
+    # Check that any additional epochs are also present, if we missed those.
+    # Check for rewards if we think there should be rewards present (assumes all should have if specified, or None)
+    # If you want more fine-grained control, call check_delegations() manually.
+    for i in range(reward_epoch_start, current_epoch):
         logging.info(f"Checking deles for {i} until {current_epoch}")
         assert check_delegations(_convert_chk_deles_to_unique_current_set(checkpoint_delegations, i),
-                                 do_reward_check=False)
+                                 do_reward_check=expect_rewards)
 
     if expect_rewards:
         # Collect node ids so that we know which nodes have pending rewards.
@@ -518,3 +523,72 @@ def check_can_accrue_new_rewards(context, checkpoint_delegations):
             logging.info(f"Didn't find rewards yet. Waiting up to {int((now+timeout)-time.time())} seconds.")
             time.sleep(1)
     return new_reward_result
+
+
+def convert_json_to_checkpoint(checkpoint_filename):
+    logging.info("Generating new checkpoint binary")
+    output_filename = pathlib.Path(RESUME_CP_DIR, checkpoint_filename.name)
+    output = vegatools(
+        [
+        "checkpoint",
+        "-o",
+        output_filename,
+        "-f",
+        INTERMEDIATE_JSON,
+        "-g",
+    ]
+    )
+    logging.info(output)
+    newhash = output.split("Hash for checkpoint is ")[-1].strip("\\n'")
+    filename = pathlib.Path(checkpoint_filename).name
+    logging.info(filename)
+    # Replace the front of the filename with 2099, to make sure we're the most recent checkpoint DV sees.
+    # TODO: When dockerisedvega.sh dies, soon, we can specify a file explicitly.
+    filename = "2099" + filename[4:]
+    logging.warning("Ugly dockerisedvega.sh workaround. Are you not getting the checkpoint you expect? This could be why.")
+    filename = "-".join(filename.split("-")[:2] + [newhash]) + ".cp"
+    filename = pathlib.Path(RESUME_CP_DIR, filename)
+    logging.info(f"Renaming checkpoint to make sure DV.sh picks it. Now called: {filename}")
+    os.rename(output_filename, filename)
+    return filename
+
+
+def convert_to_json(checkpoint_file):
+    logging.info("Creating JSON from checkpoint file")
+    output = vegatools([
+        "checkpoint",
+        "-f",
+        checkpoint_file,
+        "-o",
+        INTERMEDIATE_JSON,
+    ])
+
+
+def vegatools(args):
+    vegatools_args = [
+        VEGATOOLS,
+        ]
+    vegatools_args.extend(args)
+    logging.info(vegatools_args)
+    popen = subprocess.Popen(
+        vegatools_args,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        )
+    output, err = popen.communicate()
+    errno = popen.poll()
+    logging.info(errno)
+    assert not errno, f"Error calling vegatools: Output:\n{output}\nErr:\n{err}"
+    logging.info(f"Vegatools error output: {err}")
+    return str(output)
+
+
+def get_latest_checkpoint(resume_cp_dir=False):
+    files = CHECKPOINT_DIR.glob("*")
+    # Makes it easier to rerun a test without taking later checkpoints made by vega.
+    # Once you've created the checkpoint once, edit the caller to send "True" here and
+    # we'll update the checkpoint originally selected instead.
+    if resume_cp_dir:
+        files = RESUME_CP_DIR.glob("*")
+    files = sorted(files)
+    return files[-1]

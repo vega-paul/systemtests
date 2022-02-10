@@ -204,8 +204,9 @@ def GetNetworkParams():
 
 
 
-def getEpochData():
-    response = grpc_stub_trd_data().GetEpoch(Empty())
+def getEpochData(id=0):
+    req = trd.GetEpochRequest(id=id)
+    response = grpc_stub_trd_data().GetEpoch(req)
     return response
 
 def get_api_voting_power(tm_pub_key=None):

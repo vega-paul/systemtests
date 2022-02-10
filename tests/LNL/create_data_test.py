@@ -26,8 +26,6 @@ def test_lnl_create(context):
     logging.info("LNL Generate data step - start")
     test_start = get_time()
 
-    lnlMod.setup_reward_pool(context)
-
     stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
     responses = prep_data.stakeholders(context, stakeholder_type, force_new=True)
     utils.pause_until_new_epoch()  # ensures future proposals find stakeholders balances
@@ -46,10 +44,20 @@ def test_lnl_create(context):
         (proposers[1], proposers[0], 10, 36000, 0, "Y", "Passed", "reward.staking.delegation.maxPayoutPerParticipant",
          "1"),
         (proposers[1], proposers[0], 10, 36000, 0, "Y", "Passed", "governance.proposal.updateMarket.maxEnact",
-         "1760h0m0s")
+         "1760h0m0s"),
+
+        # Also make sure we set/reset the epoch length to what the test expects.
+        # And set a reward limit so that we don't exhaust the reward pool, which means we can check that vega gives
+        # rewards for all the intervening epochs
+        (proposers[0], proposers[1], 10, 12, 0, "Y", "Enacted", "validators.epoch.length", "5s"),
+        (proposers[0], proposers[1], 10, 12, 0, "Y", "Enacted",
+         "reward.staking.delegation.maxPayoutPerParticipant", "1000"),
     ]
     prop_ids = prep_data.pool_np_proposals(context, network_params_proposals, a_sync=True)
     # setup_assets()
+
+    # Now make sure there are actually some rewards available to hand out.
+    lnlMod.setup_reward_pool(context)
 
     # delegations to nodes
     min_stake_for_proposals = lnlMod.get_minimum_stake_for_proposals()
@@ -69,13 +77,6 @@ def test_lnl_create(context):
     now = time.time()
     withdrawal_logs = prep_data.pool_erc20Withdrawals(context, withdrawal_profiles, traders, traders_eth)
     logging.info(f'Withdrawal elapsed {time.time() - now} logs {withdrawal_logs}')
-
-    logging.info(f"Reset validators.epoch.length")
-    network_params_proposals = [
-        {"proposer": proposers[1], "keyChange": "validators.epoch.length",
-         "valChange": "5s", "enactTimeOffset": 12, "voteVal": "Y", "state": "Enacted"},
-    ]
-    lnlMod.update_network_parameters(context, network_params_proposals)
 
     logging.info("LNL Generate data step - end %s secs" % (get_time() - test_start))
 
