@@ -167,7 +167,8 @@ class Prep_data():
                 auctExt = [6]
                 sgm=2.0
             else:
-                horizon = probability = auctExt = sgm = None
+                horizon = probability = auctExt = None
+                sgm = 1.5
             logging.info(f"Create market - {market} - in progress")
             context[market] = governMod.NewMarket(context,
                                                   proposer=proposer,
@@ -177,18 +178,16 @@ class Prep_data():
                                                   state=state,
                                                   closeTimeOffset=closeTimeOffset,
                                                   enactTimeOffset=enactTimeOffset,
-                                                  # sgm=sgm,
-                                                  # horizon=horizon,
-                                                  # probability=probability,
-                                                  # auctExt=auctExt
+                                                  sgm=sgm,
+                                                  horizon=horizon,
+                                                  probability=probability,
+                                                  auctExt=auctExt
                                                   )
             if continuous:
                 logging.info(f"Create market - {market} - adding liquidity")
                 if 'traders' not in context:
                     context['traders'] = []
-                ordersMod.reset_market(context,
-                                                  market=context[market],
-                                                  submit_liquidity=True)
+                ordersMod.reset_market(context, market=context[market])
 
         else:
             logging.info(f"Create market - {market} - found existing")

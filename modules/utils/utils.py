@@ -200,6 +200,9 @@ def scan_events(
                                 add_row = True
                                 if OnlyFirstOrder:  # only interested in one order to lets return
                                     lets_return = True
+                                else:
+                                    # if we require 2nd order and already captured 1st then return
+                                    if len(events_selected) == 1: lets_return = True
 
                         if "TRADE" in event_type:
                             if row_check(row, marketId):
@@ -236,6 +239,11 @@ def scan_events(
 
                         if event_type == "BUS_EVENT_TYPE_VALIDATOR_SCORE":
                             if row_check(row, epoch_seq) and row_check(row, node_id):
+                                add_row = True
+                                lets_return = True
+
+                        if event_type == "BUS_EVENT_TYPE_TX_ERROR":
+                            if row_check(row, search_list[0]):
                                 add_row = True
                                 lets_return = True
 
