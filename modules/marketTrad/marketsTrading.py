@@ -401,7 +401,6 @@ def GetActiveNetworkOrder():
     return None
 
 
-
 @pytest.fixture(scope="module")
 def MarketDepthLoop():
     def _MarketDepthLoop(jsons, depth, direction):

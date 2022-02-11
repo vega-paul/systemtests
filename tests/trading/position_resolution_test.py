@@ -1,0 +1,271 @@
+import time
+
+import pytest
+from modules.orderMod import ordersMod
+from modules.marketTrad import marketsTrading
+from modules.acctsMod import accountsMod
+import logging
+from managers import layer
+
+from modules.utils import utils
+from settings import busEventTypeDict
+
+prep_data = layer.Prep_data()
+
+
+@pytest.mark.smoke
+@pytest.mark.full
+@pytest.mark.position_resolution
+def test_position_resolution(
+        context
+):
+    """
+        Test to satisfy the below acceptance criteria for position resolution
+        0012-POSR-001 - All orders of distressed traders are closed
+        0012-POSR-002 - Open positions of distressed traders are closed
+        0012-POSR-003 - One market order submitted for net liability of distressed trader
+        0012-POSR-004 - Mark price never updated during the position resolution process
+        0012-POSR-005 - Non distressed traders who traded with distressed traders are settled correctly
+    """
+    # A new market and a trader with very less balance is created as part of test set up
+    prep_data.market(context, create_new=True)
+    prep_data.traders(context, count=1, deposit=True, deposit_amount=1300, new_trader_set=True,
+                      trader_type='distressed')
+    # Save the party ID for the party with less deposit to assert later
+    # This will be the party who will be distressed
+    party_to_be_distressed = context["distressed"][0]
+
+    # Get the party balances before starting the test and assert
+    party_gen_acc_bal, party_margin_acc_bal = get_party_balance(context, trader=party_to_be_distressed)
+    # Assert that the acc balance of party is equal to the initial deposit
+    assert party_gen_acc_bal == 1300
+    # Assert that the party's margin account balance is 0
+    assert party_margin_acc_bal == 0
+
+    # Populate the order for the trader to be distressed - this will be order that will be filled
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+                                           market=context["MarketID_Enacted"],
+                                           size=2,
+                                           price=105,
+                                           side="Sell",
+                                           trader=party_to_be_distressed,
+                                           tforce="GTC"
+                                           )
+    # Populate another order for the trader to be distressed - this order will NOT be filled
+    # But will be cancelled when the trader is distressed
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+                                           market=context["MarketID_Enacted"],
+                                           size=1,
+                                           price=5000,
+                                           side="Sell",
+                                           trader=party_to_be_distressed,
+                                           tforce="GTC"
+                                           )
+
+    party_orders = get_orders_for_party(pubKey=context["walletsPubKeys"][party_to_be_distressed], expectedNoOfOrders=2)
+    count_party_active_orders = 0
+    count_party_filled_orders = 0
+    for i in range(len(party_orders["orders"])):
+        if party_orders["orders"][i]["status"] == "STATUS_ACTIVE":
+            count_party_active_orders += 1
+        elif party_orders["orders"][i]["status"] == "STATUS_FILLED":
+            count_party_filled_orders += 1
+
+    # Assert the total number of filled and active orders for the trader to be distressed
+    assert count_party_filled_orders == 1, f"Expected 1 filed order for party , but found {count_party_filled_orders} filled orders"
+    assert count_party_active_orders == 1, f"Expected 1 open order for party , but found {count_party_active_orders} open orders"
+
+    # Get list of positions for party
+    party_position = marketsTrading.GetPartyPosition(context, party_to_be_distressed, posFld="openVolume")
+
+    # The open position for the party is 2 units SELL at 105 as per our order earlier Note: (-2) indicates SELL position
+    assert party_position == str(-2)
+
+    # Get the party balances after starting the test and assert
+    party_gen_acc_bal, party_margin_acc_bal = get_party_balance(context, trader=party_to_be_distressed)
+    # Assert that the acc balance of party is zero
+    assert party_gen_acc_bal == 0
+    # Assert that the party's margin account balance is greater than 0
+    assert party_margin_acc_bal > 0
+
+    # Create more traders
+    prep_data.traders(context, 2, deposit=True, new_trader_set=True)
+
+    # Place orders for the above traders to move the price up and distress the trader with small deposit
+    # The below orders will fill and move the price UP
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+                                           market=context["MarketID_Enacted"],
+                                           size=200,
+                                           price=4000,
+                                           side="Sell",
+                                           trader=context["traders"][0],
+                                           tforce="GTC"
+                                           )
+
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+                                           market=context["MarketID_Enacted"],
+                                           size=200,
+                                           price=4000,
+                                           side="Buy",
+                                           trader=context["traders"][1],
+                                           tforce="GTC"
+                                           )
+
+    ord_ref = ordersMod.Limit_Order_Submit(context,
+                                           market=context["MarketID_Enacted"],
+                                           size=200,
+                                           price=4001,
+                                           side="Buy",
+                                           trader=context["traders"][1],
+                                           tforce="GTC"
+                                           )
+
+    # Get the market mark price and store to assert later
+    mark_price = get_mark_price(marketId=context["MarketID_Enacted"], expectedPrice="4000")
+
+    # The above orders should have executed and the party would be distressed by now
+    # Check for Settle Distressed Event for the Party
+    check_settle_distressed_event(context, pubKey=context["walletsPubKeys"][party_to_be_distressed])
+
+    # Get party orders after the trader is distressed
+    party_orders = get_orders_for_party(pubKey=context["walletsPubKeys"][party_to_be_distressed], expectedNoOfOrders=2)
+    count_party_active_orders = 0
+    count_party_cancelled_orders = 0
+    for i in range(len(party_orders["orders"])):
+        if party_orders["orders"][i]["status"] == "STATUS_ACTIVE":
+            count_party_active_orders += 1
+        elif party_orders["orders"][i]["status"] == "STATUS_STOPPED":
+            count_party_cancelled_orders += 1
+
+    # No Active orders for the distressed party
+    assert count_party_active_orders == 0
+    # One STOPPED Orders - Should this be CANCELLED Orders ?
+    # TODO: Confirm the below and update if required - Action Muthu
+    assert count_party_cancelled_orders == 1
+
+    # Get list of positions for party after being distressed
+    party_position = marketsTrading.GetPartyPosition(context, party_to_be_distressed, posFld="openVolume")
+    # Position for party is 0 as the trader has been distressed and his position liquidated
+    assert party_position == str(0)
+
+    # Get the distressed trader's account balance - should be all zero as the balance should have been confiscated
+    party_gen_acc_bal, party_margin_acc_bal = get_party_balance(context, trader=party_to_be_distressed)
+    assert party_gen_acc_bal == 0
+    assert party_margin_acc_bal == 0
+
+    # Assert only one market order of type Network is created for the market
+    network_orders = get_orders_for_party(pubKey="network", expectedNoOfOrders=1)
+    check_market_order_for_network(context, orders=network_orders, side="SIDE_BUY", size="2", marketID=context["MarketID_Enacted"])
+
+    # Get All trades for market and check if there is 1 Network Bad and 1 Network Good trade
+    market_trades = marketsTrading.GetTradesForMarket(context["MarketID_Enacted"])
+    check_trades_for_network(context, trades=market_trades)
+
+    # Check that the markPrice is never updated during the processing of distressed trader
+    curr_mark_price = get_mark_price(marketId=context["MarketID_Enacted"])
+    assert mark_price == curr_mark_price, f"Mark price updated from {mark_price} to {curr_mark_price}"
+
+    # End of Test
+
+
+def check_trades_for_network(context, trades=None):
+    count_network_good_trade = 0
+    count_network_bad_trade = 0
+
+    for i in range(0, len(trades)):
+        if trades[i]["type"] == "TYPE_NETWORK_CLOSE_OUT_GOOD":
+            count_network_good_trade += 1
+            # Assert key data from the network bad trade
+            # The seller of this trade should be network
+            assert trades[i]["buyer"] == "network"
+        elif trades[i]["type"] == "TYPE_NETWORK_CLOSE_OUT_BAD":
+            count_network_bad_trade += 1
+            # Assert key data from the network bad trade
+            # The seller of this trade should be network
+            assert trades[i]["seller"] == "network"
+    # There should be 1 network good and 1 network bad trade
+    assert count_network_good_trade == 1
+    assert count_network_bad_trade == 1
+
+
+def get_party_balance(context, trader=None):
+    party_gen_acc_bal = 0
+    party_margin_acc_bal = 0
+
+    party_gen_acc_bal = accountsMod.GetPartyAccountBal(context=context, trader=trader,
+                                                       accType="General", asset=context["AssetID_Enacted"])
+    logging.info(f"Party General Account balance is {party_gen_acc_bal}")
+    party_margin_acc_bal = accountsMod.GetPartyAccountBal(context=context, trader=trader,
+                                                          accType="Margin", asset=context["AssetID_Enacted"])
+    logging.info(f"Party Margin Account balance is {party_margin_acc_bal}")
+    return party_gen_acc_bal, party_margin_acc_bal
+
+
+def check_market_order_for_network(context, orders=None, side=None, size=None, marketID=None):
+    # First loop through and find the correct network orders
+    count_network_order = 0
+    for i in range(0, len(orders["orders"])):
+        if (
+                orders["orders"][i]["marketId"]
+                == marketID
+        ):
+            if (
+                orders["orders"][i]["side"]
+                == side
+            ):
+                if (
+                        orders["orders"][i]["size"]
+                        == size
+                ):
+                    if (
+                            orders["orders"][i]["type"]
+                            == "TYPE_NETWORK"
+                    ):
+                        if (
+                                orders["orders"][i]["price"]
+                                == "0"
+                        ):
+                            assert orders["orders"][i]["reference"].startswith("LS-")
+                            count_network_order += 1
+    # Assert Only one market order is created for closing out distressed trades
+    assert count_network_order == 1
+
+
+def get_orders_for_party(pubKey=None, expectedNoOfOrders=None):
+    # Get the orders for the party
+    now = time.time()
+    while time.time() < now + 10:
+        party_orders = ordersMod.GetOrdersByParty(pubKey)
+        if expectedNoOfOrders is not None and (party_orders["orders"]) != expectedNoOfOrders:
+            time.sleep(0.2)
+            continue
+        else:
+            break
+    logging.info(f"List of Orders for Party is {party_orders}")
+    return party_orders
+
+
+def get_mark_price(marketId=None, expectedPrice=None):
+    # Get the markPrice for the market
+    now = time.time()
+    while time.time() < now + 10:
+        mark_price = marketsTrading.GetMarketData(marketId=marketId, marketData="markPrice")
+        if expectedPrice is not None and mark_price != expectedPrice:
+            time.sleep(0.2)
+            continue
+        else:
+            break
+    logging.info(f"Mark price for Market ID {marketId}" is {mark_price})
+    return mark_price
+
+def check_settle_distressed_event(context,pubKey=None):
+    evtBusTypeList = [busEventTypeDict.get("Distressed")["Name"]]
+
+    events = utils.scan_events(evts=evtBusTypeList,
+                               tmout=time.time() + 10,
+                               marketId=context["MarketID_Enacted"],
+                               pubkey=pubKey
+                               )
+    assert len(events) == 1, f"Expected 1 BUS_EVENT_TYPE_SETTLE_DISTRESSED event, got {len(events)}"
+    logging.info(f"Captured BUS_EVENT_TYPE_SETTLE_DISTRESSED event: {events}")
+

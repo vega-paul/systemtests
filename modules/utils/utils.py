@@ -242,6 +242,11 @@ def scan_events(
                                 add_row = True
                                 lets_return = True
 
+                        if event_type == "BUS_EVENT_TYPE_SETTLE_DISTRESSED":
+                            if row_check(row, marketId) and row_check(row, pubkey):
+                                add_row = True
+                                lets_return = True
+
                         if event_type == "BUS_EVENT_TYPE_TX_ERROR":
                             if row_check(row, search_list[0]):
                                 add_row = True
