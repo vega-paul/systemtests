@@ -109,10 +109,13 @@ def test_lnl_check_next_epoch(
 
 def check_in_next_epoch(reward_epoch_expiry_time, next_epoch):
     epoch_data = apiMod.getEpochData()
-    logging.info(f"Expecting epoch {next_epoch}")
-    logging.info(float(epoch_data.epoch.timestamps.start_time) / 1000000000)
-    logging.info(reward_epoch_expiry_time)
-    logging.info(float(epoch_data.epoch.timestamps.start_time) / 1000000000 - reward_epoch_expiry_time)
+    logging.info(f"Expecting epoch {next_epoch}. Found epoch: {epoch_data.epoch.seq}")
+    new_epoch_start = float(epoch_data.epoch.timestamps.start_time) / 1000000000
+    new_epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+    logging.info(f"Old end: {reward_epoch_expiry_time}")
+    logging.info(f"New start: {new_epoch_start}")
+    logging.info(f"New expiry: {new_epoch_expiry}")
+    logging.info(f"New start minus old expiry {new_epoch_start - reward_epoch_expiry_time}")
     assert next_epoch == epoch_data.epoch.seq
-    assert float(epoch_data.epoch.timestamps.start_time) / 1000000000 > reward_epoch_expiry_time
-    assert float(epoch_data.epoch.timestamps.start_time) / 1000000000 < reward_epoch_expiry_time + 60 * 5
+    assert new_epoch_start == reward_epoch_expiry_time + 1
+    assert new_epoch_expiry - new_epoch_start == 10 * 60

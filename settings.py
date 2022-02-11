@@ -20,6 +20,11 @@ validators = int(os.getenv("VALIDATOR_NODE_COUNT", 2))
 dockerised_vega_home = pathlib.Path(os.getenv("DOCKERISED_VEGA_HOME", f"{pathlib.Path.home()}/dockerised-st-local"))
 SMART_CONTRACTS_ADDR_DEFAULT = pathlib.Path(f"{dockerised_vega_home}/smartcontracts/addresses.json")
 MAINNET_TEST_CASE = bool(os.getenv("DV_MAINNET"))
+VEGA_CORE_IMAGE_TAG = os.getenv("VEGA_CORE_IMAGE_TAG", "local")
+VEGA_WALLET_IMAGE_TAG = os.getenv("VEGA_WALLET_IMAGE_TAG", "local")
+DATA_NODE_IMAGE_TAG = os.getenv("DATA_NODE_IMAGE_TAG", "local")
+CHECKPOINT_DIR = pathlib.Path(f"{dockerised_vega_home}/vega/node0/.local/state/vega/node/checkpoints/")
+RESUME_CP_DIR = pathlib.Path(f"{dockerised_vega_home}/checkpoint")
 
 assert port_base > 0 and non_validators > 0 and validators > 0
 

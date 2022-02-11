@@ -1,8 +1,6 @@
+import json
 import logging
-import time
-from pathlib import Path
 import pytest
-from definitions import ROOT_DIR
 from modules.apiMod import apiMod
 from modules.lnlMod import lnlMod
 from modules.utils import utils
@@ -19,15 +17,25 @@ def test_lnl_check(
 
     filename = lnlMod.input_folder / 'epoch.txt'
     epoch_info = filename.read_text().split(",")
-    reward_epoch_start = int(epoch_info[0])
+    # Need to know when the checkpoint was taken, since we can't query back in time past then.
+    # The number stored in reward_epoch_start
+    reward_epoch_start = get_checkpoint_epoch()
+    check_epoch_data(reward_epoch_start, epoch_info)
 
     ##########################
     # check delegations/rewards
     ##########################
-    # Expect global reward balance to be zero immediately after chekpoint reload. This is because we pay out once per epoch
+    # Expect global reward balance to be zero immediately after checkpoint reload. This is because we pay out once per epoch
     # And will have passed the end of an epoch during the restart (these tests use a short epoch).
     # We'll check again later, after topping up the account, to be sure rewards still work post-checkpoint load.
-    reward_result = lnlMod.check_the_rewards(0, checkpoint_delegations, reward_epoch_start, expect_rewards=False)
+    reward_result = lnlMod.check_the_rewards(99999999999990000000,  # A rough number we should be definitely larger than
+                                             checkpoint_delegations,
+                                             reward_epoch_start,
+                                             skip_global=True,
+                                             expect_rewards=True,
+                                             global_greater_than=True,  # Dealing with lots of epochs. Being course.
+                                             )
+
 
     ##########################
     # ensure we can retrieve pending delegations for future epochs
@@ -96,3 +104,49 @@ def test_lnl_check(
                 ]), \
         "AT LEAST ONE API DATASET MISMATCHES AFTER CHECKPOINT LOAD - INVESTIGATE"
     logging.info("NO MISMATCHES BETWEEN API DATASETS AFTER CHECKPOINT LOAD  - WE'RE GOOD!")
+
+def check_epoch_data(checkpoint_epoch, epoch_info):
+    # Expect to be several epochs down the line, since several 5s epochs passed during the checkpoint downtime.
+    last_epoch_data = apiMod.getEpochData(id=checkpoint_epoch)
+
+    last_epoch_num = last_epoch_data.epoch.seq
+    last_epoch_start = float(last_epoch_data.epoch.timestamps.start_time) / 1000000000
+    last_epoch_expiry = float(last_epoch_data.epoch.timestamps.expiry_time) / 1000000000
+    last_epoch_end = float(last_epoch_data.epoch.timestamps.end_time) / 1000000000
+
+    # Check that the info saved by the create step at least vaguely matches the checkpoint data. (It won't be precise,
+    # since the create step doens't control when the checkpoint is taken).
+    # This is effectively a sanity check that the epoch save didn't save a completely silly epoch start/expiry.
+    assert last_epoch_start - float(epoch_info[1]) < 120
+    assert last_epoch_expiry - float(epoch_info[2]) < 120
+
+    new_epoch_data = apiMod.getEpochData()
+    new_epoch = new_epoch_data.epoch.seq
+    logging.info(f"Checking now interruption to epochs since {last_epoch_num}. Currently at {new_epoch}")
+    logging.info(f"Old End: {last_epoch_end}, Expiry: {last_epoch_expiry}")
+    for i in range(last_epoch_num + 1, new_epoch + 1):
+        new_epoch_data = apiMod.getEpochData(id=i)
+        new_epoch = new_epoch_data.epoch.seq
+        new_epoch_start = float(new_epoch_data.epoch.timestamps.start_time) / 1000000000
+        new_epoch_expiry = float(new_epoch_data.epoch.timestamps.expiry_time) / 1000000000
+        logging.info(f"Next epoch num: {new_epoch}")
+        logging.info(f"New start: {new_epoch_start}")
+        logging.info(f"New expiry: {new_epoch_expiry}")
+        logging.info(f"New start minus old expiry {new_epoch_start - last_epoch_expiry}")
+        assert new_epoch == last_epoch_num + 1
+        assert new_epoch_start - last_epoch_expiry < 10  # All epochs start 1s after end of last one.
+        assert last_epoch_end == new_epoch_start
+        assert new_epoch_expiry - new_epoch_start == 15  # These tests use a 15s epoch
+        last_epoch_num = new_epoch
+        last_epoch_expiry = new_epoch_expiry
+        last_epoch_end = float(new_epoch_data.epoch.timestamps.end_time) / 1000000000
+
+def get_checkpoint_epoch():
+    """Return the epoch number saved in the checkpoint"""
+    # Go find the checkpoint we actually used to restart the network
+    latest_checkpoint = lnlMod.get_latest_checkpoint(resume_cp_dir=True)
+    # Turn that into json.
+    lnlMod.convert_to_json(latest_checkpoint)
+    with open(lnlMod.INTERMEDIATE_JSON, 'r') as json_file:
+        cp_json = json.load(json_file)
+    return int(cp_json["epoch"]["seq"])
