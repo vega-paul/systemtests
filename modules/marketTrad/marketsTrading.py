@@ -502,6 +502,12 @@ def EndLiqMonAuct(context, marketId=None, traders=None):
         time.sleep(2)
 
 
+def GetMarket(marketId=None):
+    request = trd.MarketByIDRequest(market_id=marketId)
+    response = grpc_stub_trd_data().MarketByID(request)
+    return json.loads(MessageToJson(response, including_default_value_fields=True))["market"]
+
+
 def GetMarketData(marketId=None, marketData=None):
     request = trd.MarketDataByIDRequest(market_id=marketId)
     response = None
@@ -1205,14 +1211,12 @@ def GetLPResponseData(lp):
 
 def market_check(marketId, reqd_state='TRADING_MODE_CONTINUOUS'):
     state = None
-    count = 0
     logging.info(f"Market state check reqd={reqd_state} {GetMarketData(marketId=marketId)}")
     now = time.time()
     while state != reqd_state and now + 10 > time.time():
         state = GetMarketData(marketId=marketId, marketData='marketTradingMode')
         if state == reqd_state:
             break
-        count += 1
         time.sleep(0.2)
     if state != reqd_state:
         logging.info(f"Failed to reach state reqd={reqd_state} {GetMarketData(marketId=marketId)}")
@@ -1247,3 +1251,26 @@ def orderByMarketAndID(market_Id, ord_Id, timeout=30):
     order = json.loads(MessageToJson(response, including_default_value_fields=True))
     return order
 
+def wait_for_market_state(market_id, expected_state, timeout=10):
+    start = time.time()
+    logging.info(market_id)
+    market = GetMarket(market_id)
+    logging.info(market)
+    state = None
+    if "state" in market:
+        state = market["state"]
+    while time.time() < start + timeout and state != expected_state:
+        time.sleep(0.2)
+        market = GetMarket(market_id)
+        if "state" in market:
+            state = market["state"]
+        logging.info(f"State is currently: {state}")
+    assert state == expected_state
+
+
+def wait_for_market_terminated(market_id):
+    wait_for_market_state(market_id, "STATE_TRADING_TERMINATED")
+
+
+def wait_for_market_settled(market_id):
+    wait_for_market_state(market_id, "STATE_SETTLED")

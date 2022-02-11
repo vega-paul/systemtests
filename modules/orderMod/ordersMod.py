@@ -20,13 +20,13 @@ prep_data = Prep_data()
 
 
 def Limit_Order_Submit(context, market, side, price, trader, tforce, size=1, expireInSecs=None, confirm_order=False,
-                       confirm_status='Active'
+                       confirm_status='Active', max_retries=2
                        ):
     pubkey = context["walletsPubKeys"][trader]
     ord_id = None
     ord_ref = None
     retry_order_count = 0
-    while retry_order_count < 3:
+    while retry_order_count <= max_retries:
         ord_ref = f"{pubkey}-{uuid.uuid4()}"
         expiresAt = 0
         if expireInSecs:
@@ -66,14 +66,14 @@ def Limit_Order_Submit(context, market, side, price, trader, tforce, size=1, exp
                 tforce=tforce,
                 ordtype="Limit"
             )
-            if ord_id is not None:
+            if ord_id not in [None, False]:
                 break
             retry_order_count += 1
             logging.info(f"Limit Order confirm failed - retrying...{retry_order_count}")
         else:
             break
     if confirm_order:
-        assert ord_id is not None, f"Unable to confirm limit order from events after retries"
+        assert ord_id not in [None, False], f"Unable to confirm order from events after retries"
         return ord_ref, ord_id
     else:
         return ord_ref
@@ -314,6 +314,7 @@ def Limit_Order_Submit_Exception(context, market, size, side, price, trader, tfo
             "timeInForce": tifDict.get(tforce)["Val"],
             "expiresAt": expires_at,
             "type": orderTypeDict.get("Limit")["Val"],
+            "reference": ord_ref,
         }
     }
 
@@ -1229,7 +1230,6 @@ def reset_market(context,
         EndAuctionBidAsk(context, market, bestBid, bestAsk)
 
     marketsTrading.market_check(market, reqd_state=state_reqd)
-    return
 
 
 def compare_order(order, expected, actual_val, lookup_dict=None):
@@ -1261,4 +1261,19 @@ def clear_order_book(context, market, side=None):
                             tforce="IOC"
                             )
     time.sleep(2)
-    return
+
+
+def WaitOrderFilled(order_ref, timeout=10):
+    order_status = False
+    start = time.time()
+    order = Get_Order_ByRef(order_ref)
+    if "status" in order:
+        order_status = order["status"]
+    logging.info(order)
+    while time.time() < start + timeout and order_status != "STATUS_FILLED":
+        time.sleep(0.2)
+        order = Get_Order_ByRef(order_ref)
+        if "status" in order:
+            order_status = order["status"]
+        logging.info(f"Waiting for order to be filled... {order}")
+    assert order_status == "STATUS_FILLED"

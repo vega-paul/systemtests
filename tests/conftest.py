@@ -19,6 +19,10 @@ def setup_module(module):
 
 @pytest.fixture(scope='session', autouse=True)
 def setup(request, context):
+    # Store the current context on the class object, so that anything can grab the current context without necessarily
+    # having to pass it around
+    # TODO: If we stop creating brand new objects in each module, we can store it on the object instead.
+    layer.Prep_data.context = context
     if not (os.getenv("DISABLE_EPOCH_OVERRIDE") or MAINNET_TEST_CASE):
         # Mainnet test cases don't allow modifying things.
         # LNL (possibly others) doesn't want it
