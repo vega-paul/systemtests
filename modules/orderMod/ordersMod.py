@@ -51,7 +51,8 @@ def Limit_Order_Submit(context, market, side, price, trader, tforce, size=1, exp
         }
         logging.info(f"Submitting Limit order with ref: {ord_ref} {req}")
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-        assert "txHash" in wallet_response, f"Order submission error {wallet_response}"
+        if "txHash" not in wallet_response:
+            return wallet_response
 
         if confirm_order:
             ord_id = CheckOrderOnStream(
@@ -92,8 +93,11 @@ def Market_Order_Submit(context, market,  side, trader, tforce, size=1):
         'orderSubmission': MessageToDict(submission, including_default_value_fields=True)
     }
     logging.info(f"Submitting market order with ref: {ord_ref} {req}")
-    walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    return ord_ref
+    wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    if "txHash" not in wallet_response:
+        return wallet_response
+    else:
+        return ord_ref
 
 
 def Pegged_Order_Submit(
@@ -138,7 +142,9 @@ def Pegged_Order_Submit(
         }
         logging.info(f"Submitting Pegged order with ref: {ord_ref} {req}")
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-        assert "txHash" in wallet_response, f"Order submission error {wallet_response}"
+        if "txHash" not in wallet_response:
+            return wallet_response
+
         if confirm_order:
             ord_id = CheckOrderOnStream(
                 context,
@@ -956,7 +962,9 @@ def LiqProvisionSubmission(
     }
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
     logging.info(f"Submitted LiqProvisionSubmission with ref: {ref} {req} {wallet_response}")
-    assert "txHash" in wallet_response
+    if "txHash" not in wallet_response:
+        return wallet_response
+
     return wallet_response
 
 

@@ -27,9 +27,7 @@ def test_FilledIOCMarketPartialOrder(
 ):
     """
     0068-MATC-002
-    An Immediate or Cancel (IOC) order
-    If not enough volume is available to fully fill the order,
-    the remaining will be cancelled
+    If not enough volume is available to fully fill the order, the remaining will be cancelled
     """
 
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
@@ -78,8 +76,7 @@ def test_FilledIOCMarketOrder(
 ):
     """
     0068-MATC-001
-    User submits IOC Market order which is matched
-    immediately with 2 other orders. Order is immediately Filled.
+    Incoming MARKET orders will be matched against the opposite side of the book
     """
 
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
@@ -119,20 +116,19 @@ def test_FilledIOCMarketOrder(
                                         ordtype="Market"
                                         )
 
-    logging.info("Step4. Check markPrice is updated")
     marketsTrading.AssertMarketData(context["MarketID_Enacted"], 'markPrice', '950')
 
 
 @pytest.mark.smoke
 @pytest.mark.full
-@pytest.mark.matching_engine_pete
+@pytest.mark.matching_engine
 def test_IOCLimitOrderNoMatchLeftActive(
         context
 ):
     """
     0068-MATC-004
-    User submits IOC Limit order which is not matched
-    immediately with order. Order is left Stopped.
+    Incoming LIMIT orders will be matched against the opposite side of the book
+    If there is no match the order will be cancelled
     """
 
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
@@ -168,7 +164,6 @@ def test_IOCLimitOrderNoMatchLeftActive(
     marketsTrading.AssertMarketData(context["MarketID_Enacted"], 'markPrice', mprice)
 
 
-@pytest.mark.skip(reason='weird size after fill')
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
@@ -177,8 +172,8 @@ def test_IOCLimitOrderPartialMatchCancelled(
 ):
     """
     0068-MATC-005
-    User submits IOC Limit order which is partially matched
-    with order.  Order is Cancelled.
+    Incoming LIMIT orders will be matched against the opposite side of the book
+    If there is a partial match then the remaining will be cancelled
     """
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
     mprice = marketsTrading.GetMarketData(context["MarketID_Enacted"])
@@ -205,7 +200,7 @@ def test_IOCLimitOrderPartialMatchCancelled(
                                         trader=context["traders"][2],
                                         price=950,
                                         status="PartiallyFilled",
-                                        size=1,
+                                        size=2,
                                         ordRef=ord_ref,
                                         remaining=1,
                                         tforce="IOC",
@@ -223,8 +218,7 @@ def test_FilledIOCOrder(
 ):
     """
     0068-MATC-003
-    User submits IOC Market order which is matched
-    immediately with 2 other orders. Order is immediately Filled.
+    Incoming LIMIT orders will be matched against the opposite side of the book,
     """
 
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
@@ -268,7 +262,6 @@ def test_FilledIOCOrder(
     marketsTrading.AssertMarketData(context["MarketID_Enacted"], 'markPrice', '950')
 
 
-@pytest.mark.skip("is expected to have a time in force of type GTT or GTC when the order is pegged")
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
@@ -277,28 +270,21 @@ def test_PeggedOrderActive(
 ):
     """
     0068-MATC-006
-    Pegged Orders are repriced and Filled with normal orders.
+    Incoming PEGGED orders will be rejected by the wallet as they are not valid.
     """
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
 
-    oref = ordersMod.Pegged_Order_Submit(context,
-                                         market=context["MarketID_Enacted"],
-                                         side='Buy',
-                                         trader=context["traders"][3],
-                                         tforce='IOC',
-                                         pegOffset=100,
-                                         pegRef='bestBidPrice'
-                                         )
+    wallet_response = ordersMod.Pegged_Order_Submit(context,
+                                                    market=context["MarketID_Enacted"],
+                                                    side='Buy',
+                                                    trader=context["traders"][3],
+                                                    tforce='IOC',
+                                                    pegOffset=100,
+                                                    pegRef='bestBidPrice'
+                                                    )
+    # wallet will reject
 
-    assert ordersMod.CheckOrderOnStream(context,
-                                        market=context["MarketID_Enacted"],
-                                        trader=context["traders"][3],
-                                        side='Buy',
-                                        price=800,
-                                        status="Active",
-                                        ordRef=oref,
-                                        tforce='IOC',
-                                        ordtype="Limit")
+    assert "is expected to have a time in force of type GTT or GTC when the order is pegged" in wallet_response
 
 
 @pytest.mark.smoke
@@ -332,12 +318,12 @@ def test_FilledFOKMarketOrder(
                                                confirm_order=True
                                                )
 
-    ord_ref = ordersMod.Market_Order_Submit(context,
-                                            market=context["MarketID_Enacted"],
-                                            size=2,
-                                            side="Sell",
-                                            trader=context["traders"][2],
-                                            tforce="FOK")
+    fok_ord_ref = ordersMod.Market_Order_Submit(context,
+                                                market=context["MarketID_Enacted"],
+                                                size=2,
+                                                side="Sell",
+                                                trader=context["traders"][2],
+                                                tforce="FOK")
 
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
@@ -345,16 +331,14 @@ def test_FilledFOKMarketOrder(
                                         size=2,
                                         price=0,
                                         status="Filled",
-                                        ordRef=ord_ref,
+                                        ordRef=fok_ord_ref,
                                         tforce="FOK",
                                         ordtype="Market"
                                         )
 
-    logging.info("Step4. Check markPrice is updated")
     marketsTrading.AssertMarketData(context["MarketID_Enacted"], 'markPrice', '950')
 
 
-@pytest.mark.skip(reason='FOK market Order filling should stop due to lack of available volume')
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
@@ -363,10 +347,10 @@ def test_UnFilledFOKMarketOrder(
 ):
     """
     0068-MATC-008
-    User submits FOC Market order which is matched
-    immediately with 2 other orders. Order is immediately Filled.
+    FOK order
+    Incoming MARKET orders will be matched fully if the volume is available, otherwise the order is cancelled.
     """
-
+    mprice = marketsTrading.GetMarketData(context["MarketID_Enacted"], 'markPrice')
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
     ord_ref, id = ordersMod.Limit_Order_Submit(context,
                                                market=context["MarketID_Enacted"],
@@ -385,10 +369,10 @@ def test_UnFilledFOKMarketOrder(
                                                tforce="GTC",
                                                confirm_order=True
                                                )
-
+    # submit order bigger than liquidity orders to clear book
     ord_ref = ordersMod.Market_Order_Submit(context,
                                             market=context["MarketID_Enacted"],
-                                            size=200,
+                                            size=200000,
                                             side="Sell",
                                             trader=context["traders"][2],
                                             tforce="FOK")
@@ -396,7 +380,7 @@ def test_UnFilledFOKMarketOrder(
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
                                         trader=context["traders"][2],
-                                        size=200,
+                                        size=200000,
                                         status="Stopped",
                                         ordRef=ord_ref,
                                         tforce="FOK",
@@ -404,7 +388,7 @@ def test_UnFilledFOKMarketOrder(
                                         )
 
     logging.info("Step4. Check markPrice is updated")
-    marketsTrading.AssertMarketData(context["MarketID_Enacted"], 'markPrice', '1000')
+    marketsTrading.AssertMarketData(context["MarketID_Enacted"], 'markPrice', mprice)
 
 
 @pytest.mark.smoke
@@ -516,7 +500,6 @@ def test_UnFilledFOKLimitOrder(
     marketsTrading.AssertMarketData(context["MarketID_Enacted"], 'markPrice', '950')
 
 
-@pytest.mark.skip(reason="is expected to have a time in force of type GTT or GTC when the order is pegged")
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
@@ -525,29 +508,20 @@ def test_PeggedFOKOrderActive(
 ):
     """
     0068-MATC-011
-    FOK Pegged Orders are repriced and Filled with normal orders.
+    Incoming PEGGED orders will be rejected by the wallet as they are not valid.
     """
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
 
     logging.info("Step1. Submit Limit order that Fills with Pegged")
-    oref = ordersMod.Pegged_Order_Submit(context,
-                                         market=context["MarketID_Enacted"],
-                                         side='Buy',
-                                         trader=context["traders"][0],
-                                         tforce='FOK',
-                                         pegOffset=100,
-                                         pegRef='bestBidPrice'
-                                         )
-
-    assert ordersMod.CheckOrderOnStream(context,
-                                        market=context["MarketID_Enacted"],
-                                        trader=context["traders"][0],
-                                        side='Buy',
-                                        price=800,
-                                        status="Active",
-                                        ordRef=oref,
-                                        tforce='FOK',
-                                        ordtype="Limit")
+    wallet_response = ordersMod.Pegged_Order_Submit(context,
+                                                    market=context["MarketID_Enacted"],
+                                                    side='Buy',
+                                                    trader=context["traders"][0],
+                                                    tforce='FOK',
+                                                    pegOffset=100,
+                                                    pegRef='bestBidPrice'
+                                                    )
+    assert "is expected to have a time in force of type GTT or GTC when the order is pegged" in wallet_response
 
 
 @pytest.mark.parametrize(
@@ -559,10 +533,9 @@ def test_PeggedFOKOrderActive(
     ),
     indirect=True,
 )
-@pytest.mark.skip(reason="wallet rejection stops test")
 @pytest.mark.smoke
 @pytest.mark.full
-@pytest.mark.matching_engine
+@pytest.mark.matching_enginex
 def test_MarketOrderRejectionsWrongTIF(
         context,
         order_param
@@ -573,22 +546,14 @@ def test_MarketOrderRejectionsWrongTIF(
     Incoming MARKET orders are marked as rejected.
     """
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
-    order = ordersMod.Market_Order_Submit(context,
-                                          market=context["MarketID_Enacted"],
-                                          side="Buy",
-                                          trader=context["traders"][2],
-                                          tforce=order_param[0],
-                                          )
-
-    assert ordersMod.CheckOrderOnStream(context,
-                                        market=context["MarketID_Enacted"],
-                                        trader=context["traders"][2],
-                                        side='Buy',
-                                        status="Rejected",
-                                        ordRef=order,
-                                        tforce="FOK",
-                                        ordtype="Market"
-                                        )
+    wallet_response = ordersMod.Market_Order_Submit(context,
+                                                    market=context["MarketID_Enacted"],
+                                                    side="Buy",
+                                                    trader=context["traders"][2],
+                                                    tforce=order_param[0],
+                                                    )
+    # wallet will reject
+    assert "is expected to be of type FOK or IOC when order is of type MARKET" in wallet_response
 
 
 @pytest.mark.parametrize(
@@ -650,8 +615,7 @@ def test_FilledLimitOrder_GTT_GTC_GFN(
     "order_param",
     (
             ["GTT"],
-            ["GTC"],
-            ["GFN"],
+            ["GTC"]
     ),
     indirect=True,
 )
@@ -665,13 +629,9 @@ def test_ActivePeggedOrder_GTT_GTC_GFN(
     """
     0068-MATC-015
     For Good 'Til Time (GTT) / Good 'Till Cancelled (GTC) / Good For Normal (GFN) orders:
-    Incoming PEGGED orders are repriced and placed on the book if the price is valid,
+    Incoming PEGGED orders are repriced and placed on the book if the price is valid
     """
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
-    if order_param[0] == 'GFN':
-        logging.info(
-            'skipping GFN order_submission.time_in_force":["is expected to have a time in force of type GTT or GTC when the order is pegged')
-        return
     if order_param[0] == "GTT":
         expireInSecs = 120
     else:
@@ -702,8 +662,7 @@ def test_ActivePeggedOrder_GTT_GTC_GFN(
     "order_param",
     (
             ["GTT"],
-            ["GTC"],
-            ["GFN"],
+            ["GTC"]
     ),
     indirect=True,
 )
@@ -720,11 +679,6 @@ def test_ParkedPeggedOrder_GTT_GTC_GFN(
     Incoming PEGGED orders are repriced and placed on the book if the price is valid,
     otherwise they are parked.
     """
-
-    if order_param[0] == 'GFN':
-        logging.info(
-            'skipping GFN order_submission.time_in_force":["is expected to have a time in force of type GTT or GTC when the order is pegged')
-        return
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
     if order_param[0] == "GTT":
         expireInSecs = 60
@@ -781,7 +735,6 @@ def test_NoBookVolumeEnterAuction(
                                   )
     marketsTrading.market_check(marketId=context["MarketID_Enacted"],
                                 reqd_state='TRADING_MODE_MONITORING_AUCTION')
-
 
 
 def test_PriceMovementEnterAuction(

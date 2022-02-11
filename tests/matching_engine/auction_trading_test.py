@@ -61,40 +61,30 @@ def test_AuctionLimitRejectedInAuction_IOC_FOK_GFN(
     (
             ["GTC"],
             ["GTT"],
-            ["GFA"],
-            ["IOC"],
-            ["FOK"],
-            ["GFN"],
+            ["GFA"]
     ),
     indirect=True,
 )
-@pytest.mark.matching_engine1
-def test_AuctionMarketOrdersRejected_GTC_GTT_GFA_IOC_FOK_GFN(
+@pytest.mark.matching_engine
+def test_AuctionMarketOrdersRejected_GTC_GTT_GFA(
         context, order_param
 
 ):
     """
     0068-MATC-022
-    All MARKET orders are rejected GTC_GTT_GFA_IOC_FOK_GFN
+    GTC/GTT/GFA
+    All MARKET orders are rejected.
     """
     ordersMod.reset_market(context, market=context["MarketID_Enacted"],
                            state_reqd='TRADING_MODE_MONITORING_AUCTION')
 
-    ord_ref = ordersMod.Market_Order_Submit(context,
-                                            market=context["MarketID_Enacted"],
-                                            side="Buy",
-                                            trader=context["traders"][1],
-                                            tforce=order_param[0])
+    wallet_response = ordersMod.Market_Order_Submit(context,
+                                                    market=context["MarketID_Enacted"],
+                                                    side="Buy",
+                                                    trader=context["traders"][1],
+                                                    tforce=order_param[0])
 
-    assert ordersMod.CheckOrderOnStream(context,
-                                        market=context["MarketID_Enacted"],
-                                        trader=context["traders"][1],
-                                        side='Buy',
-                                        status="Rejected",
-                                        ordRef=ord_ref,
-                                        tforce=order_param[0],
-                                        ordtype="Market"
-                                        )
+    assert "is expected to be of type FOK or IOC when order is of type MARKET" in wallet_response
 
 
 @pytest.mark.parametrize(
@@ -106,7 +96,7 @@ def test_AuctionMarketOrdersRejected_GTC_GTT_GFA_IOC_FOK_GFN(
     ),
     indirect=True,
 )
-@pytest.mark.matching_engine1
+@pytest.mark.matching_engine
 def test_AuctionLimitOrdersBookedNoMatching_GTC_GTT_GFA(
         context, order_param
 
@@ -677,7 +667,6 @@ def test_update_cancelled_orders_rejected_auction(
                           sizeDelta=2, confirm_amendment=True)
     ordersMod.Amend_Order(context, market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=parked_id,
                           sizeDelta=2, confirm_amendment=True)
-
 
     ordersMod.Amend_Order(context, market=context["MarketID_Enacted"], trader=context["traders"][0],
                           orderId=limit_cancelled_id,
