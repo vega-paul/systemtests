@@ -113,7 +113,7 @@ def test_settlement_with_simple_oracle(
     oracle.send_message({oracle.settlement_key_name: "500"})
     wait_for_market_settled(market)
     # Original trade at 5 * 1000. Market settles outstanding positions.
-    # Trader 1: Loses 500 * 5. = -2500. TODO: Work out why they lose an extra 20. Could be a bug?
+    # Trader 1: Loses 500 * 5. = -2500. However, receives "makerFee" as passive party, so overall: -2480.
     # Trader 2: Gains 500 * 5, but paid fees ({"makerFee":"20","infrastructureFee":"5","liquidityFee":"1500"}) as
     # aggressor in opening trader. 2500 - 1525 = 975 profit.
     CheckAccBalances(traders, starting_balances, [-2480, +975], wait=5, asset=asset)
