@@ -78,7 +78,6 @@ def NewMarket(
             context=context,
             trader=proposer,
             ref=ref,
-            tickSize=1,
             closeTimeOffSec=closeTimeOffset,
             enactTimeOffSec=enactTimeOffset,
             validTimeOffSec=validTimeOffset,
@@ -381,7 +380,7 @@ def NewMarket_Proposal_Chain_Submission(
     if product == "Future":
         if ref is None:
             ref = "0x123456"
-        fut = CreateFuture(context, f_asset, f_maturity, ins_quote, trader, oracle)
+        fut = CreateFuture(context, f_asset, ins_quote, trader, oracle)
     else:
         fut = None
 
@@ -584,7 +583,6 @@ def FailPrepareNewMarket(context,
         trader=proposer,
         errDict=errmsg,
         ref=ref,
-        tickSize=1,
         closeTimeOffSec=closeTimeOffset,
         enactTimeOffSec=enactTimeOffset,
         validTimeOffSec=validTimeOffset,
@@ -612,7 +610,6 @@ def Exception_NewMarket_Proposal(context,
                                  errDict,
                                  trader,
                                  ref,
-                                 tickSize,
                                  closeTimeOffSec,
                                  enactTimeOffSec,
                                  validTimeOffSec,
