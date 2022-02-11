@@ -47,6 +47,7 @@ def asset(context):
 
 @pytest.mark.full
 @pytest.mark.smoke
+@pytest.mark.settlement
 def test_settlement_with_simple_oracle(
         context,
         proposer,
@@ -79,7 +80,7 @@ def test_settlement_with_simple_oracle(
                                  oracle=oracle,
                                  )
     # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.CancelOrdersResetMarket(context, market, cancel_orders=False)
+    ordersMod.reset_market(context, market, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
     order1 = ordersMod.Limit_Order_Submit(
         context,
         market=market,
@@ -104,7 +105,7 @@ def test_settlement_with_simple_oracle(
     assert all(get_balances(traders, type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market))
     # Check that the general account has been debited. Magic numbers are unfortunate, but this is how much the risk
     # algo wants in margin in a default market for this trade
-    CheckAccBalances(traders, starting_balances, [-296, -3057], asset=asset)
+    CheckAccBalances(traders, starting_balances, [-288, -3057], asset=asset)
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
     wait_for_market_terminated(market)
