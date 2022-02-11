@@ -9,7 +9,7 @@ from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
 from modules import grpc_stub_trd_data
 from modules.apiMod import apiMod
-from managers import layer
+import managers
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from settings import *
 
@@ -91,7 +91,7 @@ def get_balances(traders,
     subscribe requests. TODO: GetAccBalances Possibly doesn't even work."""
     balances = []
     for trader in traders:
-        accounts = apiMod.get_api_accounts(partyId=layer.Prep_data.context['walletsPubKeys'][trader])["accounts"]
+        accounts = apiMod.get_api_accounts(partyId=managers.layer.Prep_data.context['walletsPubKeys'][trader])["accounts"]
         logging.info(accounts)
         logging.info(asset)
         accounts = [account for account in accounts if account["type"] == type]
