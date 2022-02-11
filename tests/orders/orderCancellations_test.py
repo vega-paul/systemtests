@@ -103,7 +103,7 @@ def test_BulkCancelActivePeggedForTrader(
     cancelled_orders = ordersMod.GetOrdersByParty(pubKey)["orders"]
     assert len(cancelled_orders) == 4
     assert [o['status'] == 'STATUS_CANCELLED' for o in cancelled_orders]
-    time.sleep(3) # allow time for data-node to refresh
+    time.sleep(5) # allow time for data-node to refresh
     generalBal = int(
         accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID_Enacted"])
         or 0

@@ -78,7 +78,7 @@ def Limit_Order_Submit(context, market, side, price, trader, tforce, size=1, exp
         return ord_ref
 
 
-def Market_Order_Submit(context, market, size, side, trader, tforce):
+def Market_Order_Submit(context, market,  side, trader, tforce, size=1):
     pubkey = context["walletsPubKeys"][trader]
     ord_ref = f"{pubkey}-{uuid.uuid4()}"
 
@@ -348,27 +348,49 @@ def Amend_Order(
         timeInForce=None,
         pegOff=None,
         pegRef=None,
-        confirm_amendment=None
+        status='Active',
+        reason=None,
+        confirm_amendment=None,
+        error_msg=None
 ):
+    if expireInSecs:
+        expires_at = str(
+            int(grpc_stub_trd_data().GetVegaTime(Empty()).timestamp)
+            + int(expireInSecs) * 1000000000
+        )  # 120000000000
+    else:
+        expires_at = ''
+    if sizeDelta:
+        pre_amend_state = Get_Order_ById(orderId=orderId)
+        new_size = int(pre_amend_state['size']) + int(sizeDelta)
+    else:
+        new_size = None
+
     amend = Amend_Order_Request(
         market=market,
         trader=trader,
         orderId=orderId,
         price=price,
         sizeDelta=sizeDelta,
-        expireInSecs=expireInSecs,
+        expireInSecs=expires_at,
         timeInForce=timeInForce,
         pOff=pegOff,
         pRef=pegRef,
     )
-
     req = {
         'orderAmendment': MessageToDict(amend, including_default_value_fields=True)
     }
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
-    assert "txHash", f"Failed to submit order amendment {wallet_response}"
+    if not "txHash" in wallet_response:
+        return wallet_response
+
+    if error_msg:
+        assert error_msg in find_tx_error_event_by_hash(wallet_response['txHash'])
+        return
 
     if confirm_amendment:
+        if expires_at == '':
+            expires_at = None
         found_ref = Get_Order_ById(orderId=orderId, ver=2)['reference']
         ord_id = CheckOrderOnStream(
             context,
@@ -376,17 +398,32 @@ def Amend_Order(
             market=market,
             trader=trader,
             price=price,
-            size=sizeDelta,
-            expiresAt=expireInSecs,
+            size=new_size,
+            expiresAt=expires_at,
             tforce=timeInForce,
             pegOrdRef=pegRef,
             pegOrdOff=pegOff,
             amendVer=2,
+            status=status,
+            reason=reason,
             first=False
         )
         assert ord_id is not None, f"Cannot confirm order amendment {orderId}"
 
-    return wallet_response
+    return
+
+
+def find_tx_error_event_by_hash(txHash):
+    ebus_evnts = utils.scan_events(
+        busEventTypeDict.get("TxErrEvent")["Name"],
+        search_list=[txHash],
+        tmout=time.time() + 10
+    )
+    if len(ebus_evnts) == 0:
+        logging.info(f"Failed to find TxErrEvent with txHash {txHash}")
+        return ''
+    return ebus_evnts[0]
+
 
 
 def Amend_Order_Request(
@@ -542,7 +579,6 @@ def CheckOrderOnStream(
 
         if not first:
             assert len(ebus_evnts) == 2, f"Expecting two order events but we only found one {ebus_evnts}"
-
         for event_order in ebus_evnts:
             order = json.loads(event_order)['order']
             if amendVer and order.get('version') != str(amendVer):
@@ -561,7 +597,7 @@ def CheckOrderOnStream(
             compare_order(order, size, 'size')
             compare_order(order, remaining, 'remaining')
             compare_order(order, reason, 'reason')
-            compare_order(order, expiresAt, 'expires_at')
+            compare_order(order, expiresAt, 'expiresAt')
             compare_order(order.get("peggedOrder"), pegOrdRef, 'reference', peggOrdRef)
             compare_order(order.get("peggedOrder"), pegOrdOff, 'offset')
             logging.info(f"Order {ordRef} confirmed match")
@@ -761,20 +797,18 @@ def Verify_Order(context,
 
 
 def Get_Order_ById(orderId, ver=1):
-    get_order_retry = 0
-    jsons = {}
-    while get_order_retry < 50:
+    now = time.time()
+    while now + 10 > time.time():
         try:
             request = trd.OrderByIDRequest(order_id=orderId, version=ver)
             response = grpc_stub_trd_data().OrderByID(request)
             jsons = to_json(response)
         except grpc.RpcError as e:
-            get_order_retry += 1
             time.sleep(0.2)
         else:
-            break
-    assert get_order_retry < 50, f"Unable to retrieve order_by_id within 50 seconds {orderId} {ver}"
-    return jsons["order"]
+            return jsons["order"]
+    assert False, f"Unable to retrieve order_by_id {orderId} {ver}"
+
 
 
 def Get_Order_ByRef(ref_id):
@@ -1195,7 +1229,7 @@ def compare_order(order, expected, actual_val, lookup_dict=None):
         if lookup_dict:
             expected = lookup_dict.get(expected)["Name"]
         actual = order.get(actual_val)
-        assert str(expected) == str(actual), f"Order mismatch {order} expected {expected} actual {actual}"
+        assert str(expected) == str(actual), f"Order mismatch field {actual_val} expected {expected} actual {actual} {order}"
 
 
 def clear_order_book(context, market, side=None):
