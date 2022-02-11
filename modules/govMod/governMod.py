@@ -1431,7 +1431,7 @@ def NewFreeFormProposal_Chain_Submission(
         err = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
         logging.info(f"proposalSubmission signed and submitted {err}")
         if "txHash" not in err:
-            return False
+            return err
         else:
             return True
     except grpc.RpcError as e:
