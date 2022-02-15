@@ -15,7 +15,6 @@ from google.protobuf.empty_pb2 import Empty
 from settings import env, port_base
 
 
-
 def get_api_validators(epoch_seq=None, node_id=None):
     try:
         if epoch_seq is not None or node_id is not None:

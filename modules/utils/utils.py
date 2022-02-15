@@ -252,6 +252,9 @@ def scan_events(
                                 add_row = True
                                 lets_return = True
 
+                        if "TRANSFER" in event_type:
+                            add_row = True
+
                     if add_row:
                         events_selected.append(row)
                         rows_collected += 1
