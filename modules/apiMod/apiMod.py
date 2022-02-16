@@ -2,6 +2,7 @@ import json
 import grpc
 import logging
 import sys
+import time
 from modules import grpc_stub_trd_data, exceptionHandler
 from modules import grpc_stub_trd_core, grpc_stub_trd_corestate
 from modules.smartContractsMod import stakingMod
@@ -122,7 +123,25 @@ def get_api_rewards(partyId=None):
     return json.loads(MessageToJson(response, including_default_value_fields=True))
 
 
-def get_api_accounts(partyId):
+def get_api_accounts(partyId, epoch_safe=False):
+    if epoch_safe:
+        # If the calling code cares about rewards, we want to wait a couple blocks to give the network time to sort itself out.
+        epoch_data = getEpochData()
+        epoch_start = float(epoch_data.epoch.timestamps.start_time) / 1000000000
+        epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+        now = time.time()
+        vegatime = get_vega_time() / 1000000000
+        logging.info(vegatime)
+        logging.info(epoch_start)
+        logging.info(vegatime-epoch_start)
+        # Account balances take some time (blocks) to update rewards after an epoch.
+        while vegatime - epoch_start < 2 and time.time() - now < 5:
+            assert epoch_expiry - epoch_start >= 2.5, "Danger of infinite loop."
+            logging.info(f"Waiting until vega reports we're > 2 seconds into current epoch. Current time: {vegatime}")
+            time.sleep(0.2)
+            vegatime = get_vega_time() / 1000000000
+        logging.info(f"Time since epoch start: {vegatime - epoch_start}")
+        assert vegatime - epoch_start > 2, "Possibly not still making blocks?"
     try:
         request = trd.PartyAccountsRequest(party_id=partyId)
         response = grpc_stub_trd_data().PartyAccounts(request)
@@ -253,3 +272,6 @@ def get_api_assets():
         MessageToJson(response, including_default_value_fields=True)
     )
     return jsons
+
+def get_vega_time():
+    return float(grpc_stub_trd_data().GetVegaTime(Empty()).timestamp)

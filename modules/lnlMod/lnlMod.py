@@ -69,6 +69,7 @@ def save_restart_data(context, output_folder, network_params_proposals, deposit_
     epoch_start = float(epoch_data.epoch.timestamps.start_time) / 1000000000
     epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
     cur_epoch = epoch_data.epoch.seq
+
     (output_folder / "epoch.txt").write_text(
         str(cur_epoch) + "," + str(epoch_start) + "," + str(epoch_expiry)
     )
@@ -94,7 +95,7 @@ def save_restart_data(context, output_folder, network_params_proposals, deposit_
 
         trader = proposers[dep[0]]
         pubKey = context["walletsPubKeys"][trader]
-        accounts_json = apiMod.get_api_accounts(partyId=pubKey)
+        accounts_json = apiMod.get_api_accounts(partyId=pubKey, epoch_safe=True)
 
         data.append(accounts_json)
         with open(output_folder / f"accounts.json", mode='w+', encoding='utf-8') as json_output:
@@ -248,33 +249,51 @@ def check_stake_linkings():
     return check_stake_linkings_success
 
 
-def check_account_balances():
+def check_account_balances(data_save_epoch):
     check_account_balances_success = True
     with open(input_folder / 'accounts.json') as acc_file:
         acc_data = json.load(acc_file)
-        with open(input_folder / "restored_accounts.json", mode='w', encoding='utf-8') as json_output:
-            json.dump([], json_output)
 
-        if acc_data is []:
-            return False
+    if acc_data is []:
+        return False
 
-        for acc in acc_data:
-            accounts = acc["accounts"][0]
-            pubkey = accounts["owner"]
+    # We're going to save the new account data later, to make it easier to find out what happened
+    newaccounts = []
+    for party in acc_data:
+        # Each party can have multiple accounts saved.
+        pre_check_accounts = party["accounts"]
+        # Grab the current accounts from the network.
+        pubkey = pre_check_accounts[0]["owner"]
+        new_accounts_json = apiMod.get_api_accounts(partyId=pubkey, epoch_safe=True)["accounts"]
+        newaccounts.append(new_accounts_json)
+
+        for pre_check_account in pre_check_accounts:
+            # Grab the corresponding account from the accounts returned by the API.
+            new_account = [a for a in new_accounts_json if a["asset"] == pre_check_account["asset"]]
+            assert len(new_account) == 1, "Test not coded to cope with more than one account for an asset"
+            new_account = new_account[0]
+            # Now check that it all matches.
             logging.info(f"Comparing account balances for {pubkey}")
-            with open(input_folder / 'restored_accounts.json') as feedsjson:
-                data = json.load(feedsjson)
+            # Notably the new balance will be different to the value stored in the file for the VEGA token,
+            # due to rewards being distributed. We know which epoch we took the balance, we know what epoch
+            # it is now, so we know how many rewards it should have been given.
+            if pre_check_account["asset"] == stakingMod.return_erc20_asset_id()[1]:
+                # We need extra 1000 tokens per epoch.
+                extra_rewards = ((apiMod.getEpochData().epoch.seq - int(data_save_epoch))) * 1000
+                logging.info(f"Compensating for extra rewards in VEGA token account. Adding {extra_rewards} tokens.")
+                pre_check_account["balance"] = str(int(pre_check_account["balance"]) + extra_rewards)
 
-            new_accounts_json = apiMod.get_api_accounts(partyId=pubkey)
-            data.append(new_accounts_json)
-            with open(input_folder / f"restored_accounts.json", mode='w+', encoding='utf-8') as json_output:
-                json_output.write(json.dumps(data, indent=2))
-
-            if new_accounts_json["accounts"][0]["balance"] != accounts["balance"]:
+            if new_account["balance"] != pre_check_account["balance"]:
                 check_account_balances_success = False
                 logging.info(f"!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!Account balances for key {pubkey} mismatch")
+                logging.info(f"New account: {new_account}, Old account: {pre_check_account}")
             else:
-                logging.info(f"Account balances for key {pubkey} match")
+                logging.info(f"Account balances for party: {pubkey} asset: {pre_check_account['asset']} match")
+
+    # Save the data before we return the result
+    with open(input_folder / f"restored_accounts.json", mode='w+', encoding='utf-8') as json_output:
+        json_output.write(json.dumps(newaccounts, indent=2))
+
     return check_account_balances_success
 
 

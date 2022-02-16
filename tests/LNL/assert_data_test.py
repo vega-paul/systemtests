@@ -62,7 +62,7 @@ def test_lnl_check(
     ##########################
     # check accounts
     ##########################
-    accounts_result = lnlMod.check_account_balances()
+    accounts_result = lnlMod.check_account_balances(epoch_info[0])
 
     ##########################
     # check network parameters
@@ -97,7 +97,8 @@ def test_lnl_check(
     assert all([reward_result,
                 stake_result,
                 parties_result,
-                np_result, accounts_result,
+                np_result,
+                accounts_result,
                 pending_delegation_result,
                 matching_delegation_result,
                 new_reward_result,

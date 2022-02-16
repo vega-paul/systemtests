@@ -2,6 +2,7 @@ import time
 from timeit import default_timer as get_time
 import pytest
 from modules.apiMod import apiMod
+from modules.govMod import governMod
 from modules.utils import utils
 from modules.lnlMod import lnlMod
 from definitions import ROOT_DIR
@@ -41,19 +42,18 @@ def test_lnl_create(context):
     # profile matches gov update np func signature
     network_params_proposals = [
         (proposers[0], proposers[1], 10, 12, 0, "Y", "Enacted", "reward.staking.delegation.payoutDelay", "1h"),
-        (proposers[0], proposers[1], 10, 12, 0, "Y", "Enacted", "validators.epoch.length", "1m"),
         (proposers[1], proposers[0], 10, 36000, 0, "Y", "Passed", "reward.staking.delegation.maxPayoutPerParticipant",
          "1"),
         (proposers[1], proposers[0], 10, 36000, 0, "Y", "Passed", "governance.proposal.updateMarket.maxEnact",
          "1760h0m0s"),
-
-        # Also make sure we set/reset the epoch length to what the test expects.
         # And set a reward limit so that we don't exhaust the reward pool, which means we can check that vega gives
         # rewards for all the intervening epochs
-        (proposers[0], proposers[1], 10, 12, 0, "Y", "Enacted", "validators.epoch.length", "5s"),
         (proposers[1], proposers[0], 10, 12, 0, "Y", "Enacted",
          "reward.staking.delegation.maxPayoutPerParticipant", "1000"),
     ]
+    # Also make sure we set/reset the epoch length to what the test expects, if needed.
+    if not governMod.CheckNetworkParam('validators.epoch.length', '5s'):
+        network_params_proposals.append((proposers[0], proposers[1], 10, 12, 0, "Y", "Enacted", "validators.epoch.length", "5s"))
     prop_ids = prep_data.pool_np_proposals(context, network_params_proposals, a_sync=True)
     np_proposal_ids = prop_ids.get()
     logging.info(f"NP proposals completed - {np_proposal_ids}")
@@ -88,11 +88,11 @@ def test_lnl_create(context):
     # Just before we end, we need to make sure that the epoch length is slightly saner.
     # We want to check all intervening epochs for delegations and rewards, and the resume/restart process may take a
     # couple of minutes. Let's set to 15 seconds, which should ensure we have *some* epochs between, but not too many.
-    network_params_proposals = [
+    extra_network_params = [
         {"proposer": proposers[1], "keyChange": "validators.epoch.length",
          "valChange": "15s", "enactTimeOffset": 16, "voteVal": "Y", "state": "Enacted"},
     ]
-    lnlMod.update_network_parameters(context, network_params_proposals)
+    lnlMod.update_network_parameters(context, extra_network_params)
     utils.wait_until_epoch_length_updated(apiMod.getEpochData, 15)
 
     logging.info("\n" * 3)
