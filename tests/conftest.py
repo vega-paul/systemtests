@@ -151,9 +151,9 @@ def context(request):
     c = {"walletsPubKeys": {}, "spam_protection_proposal_min_tokens": utils.get_spam_protection_proposal_min_tokens()}
     if USE_CACHE:
         c = request.config.cache.get("context", None)
+    yield c
     # No matter what, mark the context to be cached at the end of the test.
     request.config.cache.set("context", c)
-    return c
 
 
 @pytest.fixture
