@@ -91,10 +91,9 @@ def test_fee_collection(context):
     trader1_orders = ordersMod.GetOrdersByParty(pubkey=context['fees_trader'][1])
     logging.info(f"{len(trader1_orders)} order by trader 1 ({context['fees_trader'][1]}) orders: {trader1_orders}")
 
-    time.sleep(3)
     market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID_Enacted"])
-    logging.info(f"List of trades for market{context['MarketID_Enacted']}: \n{market_trades}")
-    context['test_trade'] = next((t for t in market_trades if t['id'].startswith(order_data['id'])), None)
+    logging.info(f"List of trades for market {context['MarketID_Enacted']}: \n{market_trades}")
+    context['test_trade'] = next((t for t in market_trades if t['sellOrder'] == order_data['id']), None)
 
     assert context['test_trade'], f"Could not find trade for order {order_data['id']}. Trade did no execute (?)"
 
@@ -236,7 +235,7 @@ def test_fees_auction_insufficient_balance(context):
     order_data = ordersMod.Get_Order_ByRef(ord_ref)
 
     market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID_Enacted"])
-    test_trade = next((t for t in market_trades if t['id'].startswith(order_data['id'])), None)
+    test_trade = next((t for t in market_trades if t['sellOrder'] == order_data['id']), None)
 
     assert not test_trade, f"Trade found for order {order_data['id']} when insufficient balance to execute"
 
@@ -300,7 +299,7 @@ def test_fees_pegged_order(context):
     marketsTrading.CheckFeesForTrade(context, orderId=order_data['id'])
 
     market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID_Enacted"])
-    test_trade = next((t for t in market_trades if t['id'].startswith(order_data['id'])), None)
+    test_trade = next((t for t in market_trades if t['buyOrder'] == order_data['id']), None)
 
     assert test_trade, f"Could not find trade for order {order_data['id']}. Trade did no execute (?)"
 
@@ -385,7 +384,7 @@ def test_fees_amend_price(context):
     marketsTrading.CheckFeesForTrade(context, orderId=order_data['id'])
 
     market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID_Enacted"])
-    test_trade = next((t for t in market_trades if t['id'].startswith(order_data['id'])), None)
+    test_trade = next((t for t in market_trades if t['sellOrder'] == order_data['id']), None)
 
     assert test_trade, f"Could not find trade for order {order_data['id']}. Trade did no execute (?)"
 
@@ -468,7 +467,7 @@ def test_price_cont_trad_taker_insufficient_balance(context):
     logging.info(f"{len(trader3_orders)} order by trader 3 ({context['fees_trader'][3]}) orders: {trader3_orders}")
 
     market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID_Enacted"])
-    test_trade = next((t for t in market_trades if t['id'].startswith(order_data['id'])), None)
+    test_trade = next((t for t in market_trades if t['sellOrder'] == order_data['id']), None)
 
     assert not test_trade, f"Trade found for order {order_data['id']} when insufficient balance to execute. Trade: \n{test_trade}"
 
@@ -558,7 +557,7 @@ def test_change_network_params(context, order_param):
 
     market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID_Enacted"])
     logging.info(f"Market Trades: \n{market_trades}")
-    test_trade = next((t for t in market_trades if t['id'].startswith(order_data['id'])), None)
+    test_trade = next((t for t in market_trades if t['sellOrder'] == order_data['id']), None)
 
     assert test_trade, f"Could not find trade for order {order_data['id']}. Trade did no execute (?)"
 
