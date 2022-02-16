@@ -23,6 +23,7 @@ class Prep_data():
                 trader_type='traders',
                 new_trader_set=False):
         logging.info(f"Creating traders - {count} of type {trader_type}")
+        new_trader_set = new_trader_set and not USE_CACHE
         if new_trader_set:
             logging.info(f"Creating traders - new set required")
             context[trader_type] = []
@@ -49,6 +50,7 @@ class Prep_data():
         return build_list if len(build_list) > 1 else build_list[0]
 
     def create_asset(self, context, state="Enacted", prefix="AssetID", create_new=False):
+        create_new = create_new and not USE_CACHE
         asset = f'{prefix}_{state}'
         logging.info(f"Create asset - {asset} force create {create_new}")
         if asset not in context or create_new:
@@ -89,6 +91,7 @@ class Prep_data():
         return deposit_worker_tasks
 
     def stakeholders(self, context, stakeholder_type='stake_holder', force_new=False, deposit=True):
+        force_new = force_new and not USE_CACHE
         logging.info(f"Create stakeholders - force new {force_new}")
         holder_list = [stakeholder_type] if type(stakeholder_type) is tuple else [
             (stakeholder_type, 2, context['spam_protection_proposal_min_tokens'])]
@@ -147,7 +150,7 @@ class Prep_data():
                continuous=True,
                reset=False,
                price_monitoring=False):
-
+        create_new = create_new and not USE_CACHE
         market = f"{prefix}_{state}"
         logging.info(f"Create market - {market} - force new {create_new}")
         if not market in context or create_new:
