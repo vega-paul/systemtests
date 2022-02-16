@@ -29,7 +29,6 @@ def setup(request, context):
         utils.reset_epoch(context)
     logging.info('**TEST STARTUP COMPLETE**')
     yield
-    request.config.cache.set("context", context)
     logging.info("teardown")
 
 
@@ -148,7 +147,12 @@ def write_line(line):
 
 @pytest.fixture(scope='session')
 def context(request):
+    logging.info(f"use_cache is set to: {USE_CACHE}")
     c = {"walletsPubKeys": {}, "spam_protection_proposal_min_tokens": utils.get_spam_protection_proposal_min_tokens()}
+    if USE_CACHE:
+        c = request.config.cache.get("context", None)
+    # No matter what, mark the context to be cached at the end of the test.
+    request.config.cache.set("context", c)
     return c
 
 

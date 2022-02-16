@@ -320,6 +320,7 @@ run-tests:
 		-e "DOCKERISED_VEGA_NAME=${DOCKERISED_VEGA_NAME}" \
 		-e "SYSTEM_TESTS_ENV=${SYSTEM_TESTS_ENV}" \
 		-e "DV_MAINNET=${DV_MAINNET}" \
+		-e "USE_CACHE=${USE_CACHE}" \
 		-v "${SYSTEM_TEST_DIR}:/workspace" \
 		-v "${SYSTEM_TESTS_LNL_STATE}:/lnl_system_state" \
 		-v "${VEGATOOLS_DIR}/vegatools-linux-${GOARCH}:/vegatools/vegatools" \
