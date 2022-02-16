@@ -15,7 +15,7 @@ from managers import layer
 prep_data = layer.Prep_data()
 
 
-@pytest.fixture(scope='module', autouse=True)
+@pytest.fixture(scope='module')
 def setup(context):
     prep_data.market(context, create_new=False)
     prep_data.traders(context, trader_type='fees_trader', deposit=True, deposit_amount=50000)
@@ -91,7 +91,9 @@ def test_fee_collection(context):
     trader1_orders = ordersMod.GetOrdersByParty(pubkey=context['fees_trader'][1])
     logging.info(f"{len(trader1_orders)} order by trader 1 ({context['fees_trader'][1]}) orders: {trader1_orders}")
 
+    time.sleep(3)
     market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID_Enacted"])
+    logging.info(f"List of trades for market{context['MarketID_Enacted']}: \n{market_trades}")
     context['test_trade'] = next((t for t in market_trades if t['id'].startswith(order_data['id'])), None)
 
     assert context['test_trade'], f"Could not find trade for order {order_data['id']}. Trade did no execute (?)"
