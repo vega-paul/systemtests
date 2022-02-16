@@ -616,6 +616,31 @@ def test_fee_factors(context):
     The three component fee rates (fee_factor[infrastructure, fee_factor[maker], fee_factor[liquidity]
     are available via an API such as the market data API or market framework. (0029-FEES-012)
     """
+    governMod.UpdateNetworkParam(context,
+                                 proposer=context["valid_proposer"][0][0],
+                                 voter=context["valid_proposer"][1][0],
+                                 keyChange="market.fee.factors.makerFee",
+                                 valChange=context['fee_factors']['maker_fee'],
+                                 )
+    governMod.CheckNetworkParam("market.fee.factors.makerFee", context['fee_factors']['maker_fee'])
+
+    governMod.UpdateNetworkParam(context,
+                                 proposer=context["valid_proposer"][0][0],
+                                 voter=context["valid_proposer"][1][0],
+                                 keyChange="market.fee.factors.infrastructureFee",
+                                 valChange=context['fee_factors']['infrastructure_fee'],
+                                 )
+    governMod.CheckNetworkParam("market.fee.factors.infrastructureFee", context['fee_factors']['infrastructure_fee'])
+
+    governMod.UpdateNetworkParam(context,
+                                 proposer=context["valid_proposer"][0][0],
+                                 voter=context["valid_proposer"][1][0],
+                                 keyChange="market.liquidity.maximumLiquidityFeeFactorLevel",
+                                 valChange=context['fee_factors']['liquidity_fee'],
+                                 )
+    governMod.CheckNetworkParam("market.liquidity.maximumLiquidityFeeFactorLevel", context['fee_factors']['liquidity_fee'])
+    utils.pause_until_new_epoch()
+
     ffactors = marketsTrading.GetFeeFactorForMarket(context["MarketID_Enacted"])
     logging.info(f"Fee factors for market id {context['MarketID_Enacted']}: {ffactors}")
 
