@@ -144,7 +144,15 @@ class WalletClient(object):
     def importMnemonic(self, walletname: str, passphrase: str, recoveryPhrase: str) -> requests.Response:
         req = {"wallet": walletname, "passphrase": passphrase, "recoveryPhrase": recoveryPhrase}
         url = "{}/api/v1/wallets/import".format(self.url)
-        return self._httpsession.post(url, headers=self._header(), json=req)
+        # return self._httpsession.post(url, headers=self._header(), json=req)
+        r = self._httpsession.post(url,  json=req)
+        if r.status_code == 200:
+            self.token = r.json()["token"]
+        else:
+            self.token = ""
+        return r
+
+
 
     def serviceStatus(self) -> requests.Response:
         """
