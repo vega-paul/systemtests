@@ -144,6 +144,8 @@ def Pegged_Order_Submit(
         logging.info(f"Submitting Pegged order with ref: {ord_ref} {req}")
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
         if "txHash" not in wallet_response:
+            if confirm_order:
+                raise AssertionError(f"Error submitting pegged order. Wallet returned: {wallet_response}")
             return wallet_response
 
         if confirm_order:
@@ -1230,17 +1232,28 @@ def reset_market(context,
                  bestAsk=100000,
                  submit_liquidity=False,
                  keep_orders=False):
+    current_state = marketsTrading.GetMarketData(marketId=market, marketData='marketTradingMode')
+    # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
+    if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
+        reset_market(context, market, cancel_traders, "TRADING_MODE_CONTINUOUS", bestBid, bestAsk,
+                     submit_liquidity, keep_orders)
+        current_state = marketsTrading.GetMarketData(marketId=market, marketData='marketTradingMode')
+
     if not cancel_traders:
         cancel_traders = []
     else:
         cancel_traders = [cancel_traders] if type(cancel_traders) is str else [cancel_traders]
-    current_state = marketsTrading.GetMarketData(marketId=market, marketData='marketTradingMode')
     logging.info(f"Reset - target state {state_reqd} current state {current_state} {market}")
 
     if len(cancel_traders) > 0:
         logging.info(f"Reset - Cancelling specific traders orders {cancel_traders}....")
         cancel_traders_orders(context, [context['traders'][t] for t in cancel_traders])
         current_state = marketsTrading.GetMarketData(marketId=market, marketData='marketTradingMode')
+
+    if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_MONITORING_AUCTION":
+        if not keep_orders:
+            logging.info("Reset - Cancelling traders orders....")
+            cancel_traders_orders(context, context['traders'])
 
     if "CONTINUOUS" in state_reqd and "CONTINUOUS" in current_state:
         logging.info("Reset - Cancelling traders orders....")

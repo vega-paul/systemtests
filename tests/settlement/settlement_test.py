@@ -57,8 +57,8 @@ def test_settlement_with_simple_oracle(
         asset,
 ):
     """
+    0002-STTL-001
     Open orders are settled when active market receives termination signal/price from oracle.
-    Test to satisfy Acceptance Criteria 0028-GOVE-019
     """
     traders = traders[:2]  # Only need two traders for this test
     starting_balances = get_balances(traders, asset=asset)

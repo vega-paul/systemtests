@@ -201,12 +201,13 @@ class Prep_data():
         else:
             logging.info(f"Create market - {market} - found existing")
             found_market = context[market]
-            if reset:
+            state_reqd = "TRADING_MODE_CONTINUOUS" if continuous else "TRADING_MODE_MONITORING_AUCTION"
+            if reset or USE_CACHE:  # If we're using the cache, we want to reset the market instead of creating new.
                 logging.info(f"Create market - {market} - resetting order book and price data")
-                ordersMod.reset_market(context, market=found_market)
+                ordersMod.reset_market(context, market=found_market, state_reqd=state_reqd)
             md = marketsTrading.GetMarketData(marketId=context[market])
             assert md[
-                       'marketTradingMode'] == 'TRADING_MODE_CONTINUOUS', f"Create market - {market} - not continuous!!!!"
+                       'marketTradingMode'] == state_reqd, f"Create market - {market} - not {state_reqd}!!!! Found {md['marketTradingMode']}"
             logging.info(md)
         return context[market]
 
