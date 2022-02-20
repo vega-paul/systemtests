@@ -261,6 +261,7 @@ def test_FilledIOCOrder(
     marketsTrading.AssertMarketData(context["MarketID_Enacted"], 'markPrice', '950')
 
 
+@pytest.mark.pegged
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
@@ -594,6 +595,7 @@ def test_FilledLimitOrder_GTT_GTC_GFN(
     ),
     indirect=True,
 )
+@pytest.mark.pegged
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
@@ -641,6 +643,7 @@ def test_ActivePeggedOrder_GTT_GTC_GFN(
     ),
     indirect=True,
 )
+@pytest.mark.pegged
 @pytest.mark.matching_engine
 @pytest.mark.smoke
 @pytest.mark.full
@@ -936,6 +939,7 @@ def test_GFACancelledExitAuction(
                                         )
 
 
+@pytest.mark.pegged
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
@@ -982,6 +986,7 @@ def test_PeggedOrdersRepricedExitAuction(
                                         )
 
 
+@pytest.mark.pegged
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
@@ -1070,6 +1075,7 @@ def test_cancelActiveAndParkedOrdersInTrading(
                                         )
 
 
+@pytest.mark.pegged
 @pytest.mark.full
 @pytest.mark.smoke
 @pytest.mark.matching_engine
@@ -1078,7 +1084,7 @@ def test_amend_price_active_and_parked_orders_in_trading(
 
 ):
     """
-    0068-MATC-034, 0037-OPEG-006, 0037-OPEG-0012, 0037-OPEG-016
+    0068-MATC-034, 0037-OPEG-006, 0037-OPEG-012, 0037-OPEG-014, 0037-OPEG-016
     The price of any persistent order can be updated
     """
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
@@ -1124,6 +1130,7 @@ def test_amend_price_active_and_parked_orders_in_trading(
     ordersMod.CheckOrderOnStream(context, market=context["MarketID_Enacted"], trader=context["traders"][0],
                                  ordRef=active_peg, pegOrdRef='bestBidPrice', pegOrdOff=100, amendVer=1,
                                  first=False, expected_events=2, price=871)
+    assert ordersMod.Get_Order_ByRef(active_peg)["version"] == "1"  # Version should not be affected by price change.
     # Check that the parked order is still parked.
     ordersMod.CheckOrderStatus(order_ref=parked_ref, status="STATUS_PARKED")
     # Now deliberately amend the pegged orders and check that takes effect.
@@ -1138,6 +1145,7 @@ def test_amend_price_active_and_parked_orders_in_trading(
                                  ordRef=active_peg, pegOrdRef='bestBidPrice', pegOrdOff=120, amendVer=2,
                                  first=False, expected_events=2, status="Active", price=851)
 
+@pytest.mark.pegged
 @pytest.mark.full
 @pytest.mark.smoke
 @pytest.mark.matching_engine

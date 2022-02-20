@@ -1187,8 +1187,17 @@ context
             traders[0],
             "GTC",
             "midPrice",
-            10,
-            "pegged order offset must be < 0",
+            -1,
+            "must be positive",
+        ],
+        [
+            2,
+            "Buy",
+            traders[0],
+            "GTC",
+            "midPrice",
+            0,
+            "must be positive",
         ],
         [
             6,
@@ -1196,8 +1205,8 @@ context
             traders[1],
             "GTC",
             "bestBidPrice",
-            20,
-            "pegged order offset must be <= 0",
+            -20,
+            "must be positive or zero",
         ],
         [
             2,
@@ -1206,7 +1215,7 @@ context
             "GTT",
             "bestOfferPrice",
             -50,
-            "pegged order offset must be >= 0",
+            "must be positive or zero",
         ],
         [
             20,
@@ -1215,7 +1224,7 @@ context
             "GTT",
             "bestOfferPrice",
             50,
-            "pegged buy order cannot reference best ask",
+            "cannot have a reference of type BEST_ASK when on BUY side",
         ],
         [
             20,
@@ -1224,16 +1233,16 @@ context
             "GTT",
             "bestBidPrice",
             -50,
-            "pegged sell order cannot reference best bid",
+            "cannot have a reference of type BEST_BID when on SELL side",
         ],
         [
             10,
             "Sell",
             traders[2],
-            "FOK",
+            "GTC",
             "bestOfferPrice",
             50,
-            "pegged orders must be limit orders",
+            "is expected to be an order of type LIMIT when the order is pegged",
             "Market",
         ],
         [
@@ -1243,7 +1252,7 @@ context
             "IOC",
             "bestOfferPrice",
             1005,
-            "pegged orders must be GTT or GTC orders",
+            "is expected to have a time in force of type GTT or GTC when the order is pegged",
         ],
         [
             15,
@@ -1252,7 +1261,7 @@ context
             "FOK",
             "bestBidPrice",
             -1500,
-            "pegged orders must be GTT or GTC orders",
+            "is expected to have a time in force of type GTT or GTC when the order is pegged",
         ],
         [
             25,
@@ -1261,7 +1270,7 @@ context
             "GFN",
             "bestBidPrice",
             -1500,
-            "pegged orders must be GTT or GTC orders",
+            "is expected to have a time in force of type GTT or GTC when the order is pegged",
         ],
         [
             15,
@@ -1270,7 +1279,7 @@ context
             "GFA",
             "bestOfferPrice",
             1500,
-            "pegged orders must be GTT or GTC orders",
+            "is expected to have a time in force of type GTT or GTC when the order is pegged",
         ],
         [
             15,
@@ -1279,18 +1288,18 @@ context
             "Unspecified",
             "bestOfferPrice",
             1500,
-            "no value has been set for the time in force",
+            "is expected to have a time in force of type GTT or GTC when the order is pegged",
         ],
     ),
     indirect=True,
 )
-
-@pytest.mark.skip(reason="allow bvt to run")
-
+@pytest.mark.pegged
+@pytest.mark.full
 def test_SubmitInvalidPreparePeggedOrders(
 context, order_param
 ):
     """
+    0037-OPEG-001, 0037-OPEG-002, 0037-OPEG-015
     Submits different types of Pegged orders that
     cannot be accepted.
     """

@@ -198,6 +198,10 @@ def Exception_Pegged_Order_Submit(context,
         submission.side = sideDict.get(side)["Val"]
     if size:
         submission.size = size
+    if pegRef:
+        submission.pegged_order.reference = peggOrdRef.get(pegRef)["Val"]
+    if pegOffset is not None:
+        submission.pegged_order.offset = str(pegOffset)
     if expireInSecs:
         if isinstance(expireInSecs, int):
             submission.expires_at = (

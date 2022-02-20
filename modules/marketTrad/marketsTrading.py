@@ -554,6 +554,7 @@ def CheckMarketData(
         markPrice=None,
         bestBid=None,
         bestOffer=None,
+        mid=None,
         bestBidVolume=None,
         bestOfferVolume=None,
         openInterest=None,
@@ -581,6 +582,8 @@ def CheckMarketData(
         if data:
             if markPrice:
                 assert data["markPrice"] == str(markPrice)
+            if mid:
+                assert data["midPrice"] == str(mid)
             if bestBid:
                 assert data["bestBidPrice"] == str(bestBid)
             if bestOffer:

@@ -213,6 +213,7 @@ def test_ParkActiveRefExpirePegged(
                                         ordtype="Limit",
                                         )
 
+@pytest.mark.pegged
 @pytest.mark.full
 @pytest.mark.parametrize(
     "order_param",
@@ -287,6 +288,7 @@ def test_TimeExpireParkedPeggedOrder(
                                         )
 
 
+@pytest.mark.pegged
 @pytest.mark.full
 @pytest.mark.parametrize(
     "order_param",
@@ -360,6 +362,7 @@ def test_TimeExpireActivePeggedOrder(
                                         )
 
 
+@pytest.mark.pegged
 @pytest.mark.full
 def test_pegged_order_position_maintained_when_other_refs_change(
         context,
@@ -367,7 +370,7 @@ def test_pegged_order_position_maintained_when_other_refs_change(
         market,
 ):
     """
-    0037-OPEG-010
+    0037-OPEG-009, 0037-OPEG-010
     Pegged orders are not repriced and do not lose time priority when their specific reference price is unchanged,
     even if other peg reference prices move.
     """
@@ -444,6 +447,66 @@ def test_pegged_order_position_maintained_when_other_refs_change(
                                         ), "Pegged order not filled. This order should have been filled if it maintained position in the book."
     ordersMod.CheckOrderStatus(order_ref=o2_ref,
                                status="STATUS_ACTIVE")
+
+
+@pytest.mark.pegged
+@pytest.mark.full
+def test_pegged_orders_round_mid_price(
+        context,
+        traders,
+        market,
+):
+    """
+    0037-OPEG-011, 0037-OPEG-013
+    If the midprice is calculated to be a fraction (e.g. 102.5), it should be rounded up for a buy and rounded down for
+    a sell.
+    """
+    o1_ref, o1_id = ordersMod.Limit_Order_Submit(context,
+                                                 market=market,
+                                                 size=1,
+                                                 price=1000,
+                                                 side="Buy",
+                                                 trader=traders[1],
+                                                 tforce="GTC",
+                                                 confirm_order=True,
+                                                 )
+    o2_ref, o2_id = ordersMod.Limit_Order_Submit(context,
+                                                 market=market,
+                                                 size=1,
+                                                 price=1005,
+                                                 side="Sell",
+                                                 trader=traders[2],
+                                                 tforce="GTC",
+                                                 confirm_order=True,
+                                                 )
+    marketsTrading.CheckMarketData(market, bestBid=1000, mid=1002.5, bestOffer=1005, wait=5)
+    peg1_ref, peg1_id = ordersMod.Pegged_Order_Submit(context,
+                                                    market=market,
+                                                    size=1,
+                                                    side="Buy",
+                                                    trader=traders[3],
+                                                    pegRef="midPrice",
+                                                    pegOffset=1,
+                                                    tforce="GTC",
+                                                    confirm_order=True,
+                                                    confirm_status="Active"
+                                                    )
+    peg2_ref, peg2_id = ordersMod.Pegged_Order_Submit(context,
+                                                    market=market,
+                                                    size=1,
+                                                    side="Sell",
+                                                    trader=traders[4],
+                                                    pegRef="midPrice",
+                                                    pegOffset=1,
+                                                    tforce="GTC",
+                                                    confirm_order=True,
+                                                    confirm_status="Active"
+                                                    )
+    # Check that the pegged orders didn't change any of the market data prices.
+    assert ordersMod.Get_Order_ByRef(peg1_ref)["price"] == "1002"
+    assert ordersMod.Get_Order_ByRef(peg2_ref)["price"] == "1003"
+    marketsTrading.CheckMarketData(market, bestBid=1000, mid=1002.5, bestOffer=1005)
+
 
 
 # @pytest.mark.parametrize(
