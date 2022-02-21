@@ -592,7 +592,7 @@ def CheckOrderOnStream(
             state=search_state,
             OnlyFirstOrder=first,
             version=amendVer,
-            expected_events=expected_events,
+            rows_reqd=expected_events,
         )
         if len(ebus_evnts) == 0:
             logging.info(f"Failed to find order in stream ref {ordRef}")

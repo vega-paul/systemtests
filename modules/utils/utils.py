@@ -139,14 +139,13 @@ def scan_events(
         epoch_seq=None,
         rows_reqd=None,
         version=None,
-        expected_events=None,
 ):
     if tmout is None:
         tmout = time.time() + 10
 
     # Pegged orders, for instance, can have multiple events without version field changing if they get repriced.
     # Tests should be able to know how many times the orders have been repriced.
-    expected_events = 1 if OnlyFirstOrder or expected_events is None else expected_events
+    rows_reqd = 1 if OnlyFirstOrder or rows_reqd is None else rows_reqd
 
     # collect events from txt and filter if provided
     if search_list is None:
@@ -212,7 +211,7 @@ def scan_events(
                                 else:
                                     # if we require an amended order event, and we think we have the right one, return
                                     version_string = f'"version":"{version}'
-                                    if len(events_selected) >= expected_events and row_check(row, version_string):
+                                    if len(events_selected) >= rows_reqd and row_check(row, version_string):
                                         lets_return = True
 
                         if "TRADE" in event_type:
