@@ -555,6 +555,9 @@ def CheckMarketData(
         bestBid=None,
         bestOffer=None,
         mid=None,
+        bestStaticBid=None,
+        bestStaticOffer=None,
+        midStatic=None,
         bestBidVolume=None,
         bestOfferVolume=None,
         openInterest=None,
@@ -578,38 +581,45 @@ def CheckMarketData(
         # Once we fall out the bottom of this loop, we'll run through the function as normal, meaning we'll fail
         # the final check if the market is still not OK.
     data = GetMarketData(marketId)
+    assert data is not None
+    logging.info(data)
     if data:
-        if data:
-            if markPrice:
-                assert data["markPrice"] == str(markPrice)
-            if mid:
-                assert data["midPrice"] == str(mid)
-            if bestBid:
-                assert data["bestBidPrice"] == str(bestBid)
-            if bestOffer:
-                assert data["bestOfferPrice"] == str(bestOffer)
-            if bestBidVolume:
-                assert data["bestBidVolume"] == str(bestBidVolume)
-            if bestOfferVolume:
-                assert data["bestOfferVolume"] == str(bestOfferVolume)
-            if openInterest:
-                assert data["openInterest"] == str(openInterest)
-            if state:
-                assert (
-                        data["marketTradingMode"]
-                        == tradingModeDict.get(state)["Name"]
-                )
-            if status:
-                assert (
-                        data["status"]
-                        == tradingModeDict.get(state)["Name"]
-                )
-            if sstake:
-                assert data["suppliedStake"] == str(sstake)
-            if tstake:
-                assert data["targetStake"] == str(tstake)
-            if mvalproxy:
-                assert data["marketValueProxy"] == str(mvalproxy)
+        if markPrice:
+            assert data["markPrice"] == str(markPrice)
+        if mid:
+            assert data["midPrice"] == str(mid)
+        if bestBid:
+            assert data["bestBidPrice"] == str(bestBid)
+        if bestOffer:
+            assert data["bestOfferPrice"] == str(bestOffer)
+        if bestBidVolume:
+            assert data["bestBidVolume"] == str(bestBidVolume)
+        if bestOfferVolume:
+            assert data["bestOfferVolume"] == str(bestOfferVolume)
+        if midStatic:
+            assert data["staticMidPrice"] == str(midStatic)
+        if bestStaticBid:
+            assert data["bestStaticBidPrice"] == str(bestStaticBid)
+        if bestStaticOffer:
+            assert data["bestStaticOfferPrice"] == str(bestStaticOffer)
+        if openInterest:
+            assert data["openInterest"] == str(openInterest)
+        if state:
+            assert (
+                    data["marketTradingMode"]
+                    == tradingModeDict.get(state)["Name"]
+            )
+        if status:
+            assert (
+                    data["status"]
+                    == tradingModeDict.get(state)["Name"]
+            )
+        if sstake:
+            assert data["suppliedStake"] == str(sstake)
+        if tstake:
+            assert data["targetStake"] == str(tstake)
+        if mvalproxy:
+            assert data["marketValueProxy"] == str(mvalproxy)
 
 
 def CheckMrktDataStream(

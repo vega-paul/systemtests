@@ -473,20 +473,21 @@ def test_pegged_orders_round_mid_price(
     o2_ref, o2_id = ordersMod.Limit_Order_Submit(context,
                                                  market=market,
                                                  size=1,
-                                                 price=1005,
+                                                 price=1009,
                                                  side="Sell",
                                                  trader=traders[2],
                                                  tforce="GTC",
                                                  confirm_order=True,
                                                  )
-    marketsTrading.CheckMarketData(market, bestBid=1000, mid=1002.5, bestOffer=1005, wait=5)
+    # Mid is always reported as rounded down.
+    marketsTrading.CheckMarketData(market, bestBid=1000, mid=1004, bestOffer=1009, wait=5)
     peg1_ref, peg1_id = ordersMod.Pegged_Order_Submit(context,
                                                     market=market,
                                                     size=1,
                                                     side="Buy",
                                                     trader=traders[3],
                                                     pegRef="midPrice",
-                                                    pegOffset=1,
+                                                    pegOffset=3,
                                                     tforce="GTC",
                                                     confirm_order=True,
                                                     confirm_status="Active"
@@ -502,10 +503,11 @@ def test_pegged_orders_round_mid_price(
                                                     confirm_order=True,
                                                     confirm_status="Active"
                                                     )
-    # Check that the pegged orders didn't change any of the market data prices.
     assert ordersMod.Get_Order_ByRef(peg1_ref)["price"] == "1002"
-    assert ordersMod.Get_Order_ByRef(peg2_ref)["price"] == "1003"
-    marketsTrading.CheckMarketData(market, bestBid=1000, mid=1002.5, bestOffer=1005)
+    assert ordersMod.Get_Order_ByRef(peg2_ref)["price"] == "1005"
+    # Check that the pegged orders didn't change any of the market data prices.
+    marketsTrading.CheckMarketData(market, bestBid=1002, mid=1003, bestOffer=1005,
+                                   bestStaticBid=1000, midStatic=1004, bestStaticOffer=1009, wait=5)
 
 
 
