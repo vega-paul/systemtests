@@ -1,4 +1,5 @@
 import time
+from modules.acctsMod import accountsMod
 from modules.apiMod import apiMod
 from modules.govMod import governMod
 from modules.orderMod import ordersMod
@@ -168,6 +169,7 @@ class Prep_data():
             available_stakeholders = self.stakeholders(context, stakeholder_type,
                                                        force_new=False)
             proposer = available_stakeholders[0][0]
+            self._top_up_stakeholders_if_needed([proposer], asset_to_use)
             voter = available_stakeholders[1][0]
             liqProv = marketsTrading.GetLiqProfile(provider=proposer)
             if price_monitoring:
@@ -210,6 +212,19 @@ class Prep_data():
                        'marketTradingMode'] == state_reqd, f"Create market - {market} - not {state_reqd}!!!! Found {md['marketTradingMode']}"
             logging.info(md)
         return context[market]
+
+    def _top_up_stakeholders_if_needed(self, stakeholders, asset, min_required=5000000):
+        stakeholder_balances = accountsMod.get_balances(stakeholders, asset=self.context[asset])
+        logging.info(f"Proposer asset balance is: {stakeholder_balances}")
+        top_up = [(s, b) for s, b in zip(stakeholders, stakeholder_balances) if b < min_required]
+
+        if top_up:
+            parties = [t[0] for t in top_up]
+            logging.info(f"Topping up stakeholders: {parties}. Balances were: {[t[1] for t in top_up]}")
+            self.deposit_assets(self.context, parties, asset=asset)
+        else:
+            logging.info(f"Determined stakeholders do not need topping up.")
+
 
     def pool_np_proposals(self, context, profile, a_sync=False):
         logging.info(f"Create NP proposals - submitting - {profile}")
