@@ -310,7 +310,7 @@ def Limit_Order_Submit_Exception(context, market, size, side, price, trader, tfo
             + int(expireInSecs) * 1000000000
         )  # 120000000000
     else:
-        expires_at = ''
+        expires_at = 0
     pubkey = context["walletsPubKeys"][trader]
     ord_ref = f"{pubkey}-{uuid.uuid4()}"
     req = {
@@ -328,7 +328,6 @@ def Limit_Order_Submit_Exception(context, market, size, side, price, trader, tfo
 
     err = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
     logging.info(f"Submitted exception order with ref: {ord_ref} {req} {err}")
-    assert "txHash" in err, f"Order submission error {err}"
     assert errMsg in err, f"Exception returned {err} does not contain {errMsg} "
 
 
