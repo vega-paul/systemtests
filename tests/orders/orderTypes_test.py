@@ -292,6 +292,8 @@ def test_aggressive_gtt_limit_order(
 
     # Check Trade Event to ensure Order has been filled and trade created
     check_trade_event(context, pubKey=context["traders"][0])
+    # Wait for trade to appear in data node.
+    marketsTrading.WaitTradeByOrderId(id)
 
     # Another check to ensure trade has been created
     market_trades = marketsTrading.GetTradesForMarket(marketId=context["MarketID_Enacted"])
@@ -466,7 +468,7 @@ def check_trade_event(context, pubKey=None):
     events = utils.scan_events(evts=evtBusTypeList,
                                tmout=time.time() + 10,
                                marketId=context["MarketID_Enacted"],
-                               pubkey=pubKey
+                               pubkey=pubKey,
                                )
     # assert len(events) == 2, f"Expected 1 BUS_EVENT_TYPE_TRADE event, got {len(events)}"
     logging.info(f"Captured BUS_EVENT_TYPE_TRADE event: {events}")

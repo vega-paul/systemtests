@@ -423,7 +423,7 @@ def Amend_Order(
             amendVer=new_version,
             status=status,
             reason=reason,
-            first=False,
+            first=not bool(expected_events),
             expected_events=expected_events,
         )
         assert ord_id is not None, f"Cannot confirm order amendment {orderId}"
@@ -599,7 +599,7 @@ def CheckOrderOnStream(
             return False
 
         if not first:
-            expected_events = 2 if not expected_events else expected_events
+            expected_events = 1 if expected_events is None else expected_events
             assert len(ebus_evnts) >= expected_events,\
                 f"Expecting at least {expected_events} order events but we only found one {ebus_evnts}"
         found = False

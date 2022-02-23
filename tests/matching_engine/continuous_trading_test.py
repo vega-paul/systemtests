@@ -1121,6 +1121,9 @@ def test_amend_price_active_and_parked_orders_in_trading(
                                                         pegRef='bestBidPrice',
                                                         confirm_order=True,
                                                         confirm_status="Active")
+    ordersMod.CheckOrderOnStream(context, market=context["MarketID_Enacted"], trader=context["traders"][0],
+                                 ordRef=active_peg, pegOrdRef='bestBidPrice', pegOrdOff=100,
+                                 first=True, expected_events=1, price=861)
 
     ordersMod.Amend_Order(context, market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=GFA_id,
                           price=971, confirm_amendment=True)
@@ -1135,15 +1138,15 @@ def test_amend_price_active_and_parked_orders_in_trading(
     ordersMod.CheckOrderStatus(order_ref=parked_ref, status="STATUS_PARKED")
     # Now deliberately amend the pegged orders and check that takes effect.
     ordersMod.Amend_Order(context, market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=pegg_id,
-                          pegRef='bestBidPrice', pegOff=110, confirm_amendment=True, expected_events=1)
+                          pegRef='bestBidPrice', pegOff=110, confirm_amendment=True)
     ordersMod.CheckOrderOnStream(context, market=context["MarketID_Enacted"], trader=context["traders"][0],
-                                 ordRef=parked_ref, pegOrdRef='bestBidPrice', pegOrdOff=110, amendVer=2, first=False,
-                                 price=861, expected_events=1)  # Only expect 1 matching event due to status change.
+                                 ordRef=parked_ref, pegOrdRef='bestBidPrice', pegOrdOff=110, amendVer=2,
+                                 price=861)  # Only expect 1 matching event due to status change.
     ordersMod.Amend_Order(context, market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=active_peg_id,
                           pegRef='bestBidPrice', pegOff=120, confirm_amendment=True)
     ordersMod.CheckOrderOnStream(context, market=context["MarketID_Enacted"], trader=context["traders"][0],
                                  ordRef=active_peg, pegOrdRef='bestBidPrice', pegOrdOff=120, amendVer=2,
-                                 first=False, expected_events=2, status="Active", price=851)
+                                 status="Active", price=851)
 
 @pytest.mark.pegged
 @pytest.mark.full
