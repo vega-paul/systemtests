@@ -1521,7 +1521,6 @@ def test_AmendSizeIncreaseGTCOrder(
                                          tforce="GTC",
                                          ordtype="Limit",
                                          amendVer="2",
-                                         first=False
                                          )
             is not None
     )
