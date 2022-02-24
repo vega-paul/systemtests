@@ -80,7 +80,7 @@ def test_SubmitZeroPriceGTCOrder(context, order_param):
                                            side=order_param[0],
                                            tforce=order_param[1],
                                            trader=context["traders"][0],
-                                           errMsg='{"errors":{"order_submission.price":["is required when the order is of type LIMIT"]}}',
+                                           errMsg='{"errors":{"order_submission.price":["must be positive when the order is of type LIMIT"]}}',
                                            )
 
 
@@ -359,15 +359,14 @@ def test_NoFundsSubmitGTTOrder(
 
 
 @pytest.mark.parametrize("order_param", ["Buy", "Sell"])
-@pytest.mark.skip(reason="Not working - being fixed in issue https://github.com/vegaprotocol/protos/issues/300")
+
+@pytest.mark.full
+@pytest.mark.orders
 def test_SubmitNegativePriceLimitOrder(context, order_param):
     """
     Limit Order has failed to submit with
     the negative price.
     """
-    # TODO: Looks like a BUG - Raised Issue https://github.com/vegaprotocol/vega/issues/4837
-    # Revisit when that issue is resolved
-
     # Reset the Market
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
 
@@ -379,7 +378,7 @@ def test_SubmitNegativePriceLimitOrder(context, order_param):
                                            side=order_param,
                                            tforce="GTC",
                                            trader=context["traders"][0],
-                                           errMsg='{"errors":{"order_submission.price":["is required when the order is of type LIMIT"]}}',
+                                           errMsg='{"errors":{"order_submission.price":["must be positive when the order is of type LIMIT"]}}',
                                            )
 
 
