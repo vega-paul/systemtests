@@ -45,7 +45,7 @@ def setup_Wallets(grpc_stub_trd, wallet_create_auth, DepositAsset, CheckMarketDa
     def _setup_Wallet(traders):
         for trader in traders:
             pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
-            context["walletsPubKeys"][trader] = pubKey
+            context["pubkeys"][trader] = pubKey
             astsMod.DepositAsset(context,
                 partyId=trader, pubKey=pubKey, assetId=pytest.VUSD_ID, amount=10000000
             )
@@ -389,7 +389,7 @@ async def test_EnactBuiltInAsset(
 ):
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=100)
     ref = utils.stringRand(15)
     print(ref)
@@ -410,7 +410,7 @@ async def test_EnactBuiltInAsset(
     prop_id = None
 
     vstrm = await asyncio.get_event_loop().run_in_executor(
-        _executor, party_votes_sub, context["walletsPubKeys"][ruser], grpc_stub_trd_data
+        _executor, party_votes_sub, context["pubkeys"][ruser], grpc_stub_trd_data
     )
     assert SubmitVoteForProposal(
         None, trader=ruser, propID=prop_id, voteYN="Y"
@@ -439,7 +439,7 @@ async def test_NewMarketProposal_Enacted(
     astsMod.DepositAsset(context,partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
     ref = utils.stringRand(15)
     print(ref)
-    NewMarket_Proposal_Chain_Submission(
+    new_market_submission(
         trader=ruser,
         ref=ref,
         tickSize=1,
@@ -461,7 +461,7 @@ async def test_NewMarketProposal_Enacted(
     )
     prop_id = None
     vstrm = await asyncio.get_event_loop().run_in_executor(
-        _executor, party_votes_sub, context["walletsPubKeys"][ruser], grpc_stub_trd_data
+        _executor, party_votes_sub, context["pubkeys"][ruser], grpc_stub_trd_data
     )
     assert SubmitVoteForProposal(
         None, trader=ruser, propID=prop_id, voteYN="Y"

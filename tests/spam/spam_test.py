@@ -6,20 +6,21 @@ from modules import grpc_stub_trd_data
 from modules.smartContractsMod import stakingMod
 from modules.apiMod import apiMod
 from modules.utils import utils
+from modules.genMod import genesis
 from settings import *
 
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 import logging
 
+np = genesis.Genesis()
+
 
 @pytest.fixture(scope="module", autouse=True)
 def setupSpamTestData(request, context):
-    networkparams = apiMod.GetNetworkParams()["networkParameters"]
-    spam_protection_proposal_min_tokens = \
-        [x["value"] for x in networkparams if x["key"] == "spam.protection.proposal.min.tokens"][0]
-    less_min_tokens = int(spam_protection_proposal_min_tokens) - int(spam_protection_proposal_min_tokens[:-1])
+    proposal_min_tokens = np.governance_proposal_updateNetParam_minProposerBalance
+    less_min_tokens = int(np.spam_protection_proposal_min_tokens ) - int(np.spam_protection_proposal_min_tokens [:-1])
 
-    stake = int(spam_protection_proposal_min_tokens)
+    stake = int(proposal_min_tokens)
     lt_stake = less_min_tokens
 
     stake_profiles = [stake, stake, stake, lt_stake, lt_stake, lt_stake]
@@ -40,7 +41,7 @@ def setupSpamTestData(request, context):
                                                        "proposer_eth":
                                                            [r[1] for r in responses],
                                                        "min_stake_for_proposals":
-                                                           int(spam_protection_proposal_min_tokens) })
+                                                           int(proposal_min_tokens) })
 
     logging.info("Current EPOCH seq %s" % apiMod.getEpochData().epoch.seq)
     utils.pause_until_new_epoch()
@@ -92,7 +93,7 @@ def test_spam_proposal_under_min_votes(request, context):
     )
     ebus_evnts = utils.scan_events(busEventTypeDict.get("Proposal")["Val"], tmout=time.time()+10, ref=ref, state='OPEN')
     prop_id = governMod.GetNewMarketIdFromPropStream(stream=ebus_evnts)
-    assert prop_id == None, 'Proposals by stakeholders with less than spam.protection.proposal.min.tokens were opened'
+    assert prop_id == None, 'Proposals by stakeholders with less than spam_protection_proposal_min_tokens were opened'
     return
 
 
@@ -190,7 +191,7 @@ def test_spam_unstake_during_epoch(
     min_stake_for_proposals = cache["min_stake_for_proposals"]
     proposers = cache["proposers"]
     proposer_eth = cache["proposer_eth"]
-    pubkey = context["walletsPubKeys"][proposers[0]]
+    pubkey = context["pubkeys"][proposers[0]]
     bridge_instance, bridge_contract_address = stakingMod.web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
 
     #  reset to start of 2m epoch
@@ -223,7 +224,7 @@ def test_spam_unstake_during_epoch(
     from_eth_account = proposer_eth[1]
     to_eth_account = proposer_eth[0]
     # User did not have any propose tokens at the start of the epoch. Enough tokens are transferred to them before they submit a proposal
-    pubkey = context["walletsPubKeys"][proposers[0]]
+    pubkey = context["pubkeys"][proposers[0]]
     stake_receipt, txn_hash = stakingMod.transferStake(bridge_instance,
                                                        min_stake_for_proposals,
                                                        pubkey,

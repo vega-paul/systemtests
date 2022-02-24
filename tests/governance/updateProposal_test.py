@@ -86,7 +86,7 @@ context
     and ENACTED
     """
 
-    context["AssetID_Enacted"] = governMod.NewAsset(context,context["valid_proposer"][0], context["valid_proposer"][1])
+    context["AssetID_Enacted"] = governMod.NewAsset(context,context["valid_proposer_voter"][0], context["valid_proposer_voter"][1])
     tradersDict = {}
     for trader in traders:
         if trader not in tradersDict:
@@ -103,9 +103,9 @@ context
         [13, "bestOfferPrice", 10],
     ]
     # Enacted Market
-    context["MarketID_Enacted"] = governMod.NewMarket(context,
-        proposer=context["valid_proposer"][0],
-        voter=context["valid_proposer"][1],
+    context["MarketID_Enacted"] = governMod.propose_new_market(context,
+        proposer=context["valid_proposer_voter"][0],
+        voter=context["valid_proposer_voter"][1],
         assetId=context["AssetID_Enacted"],
         liqProv=liqProvDict,
     )
@@ -123,8 +123,8 @@ context
     """
     logging.info("Step1. Submit proposal for the update of the Network Parameter")
     governMod.UpdateNetworkParam(context,
-        proposer=context["valid_proposer"][0],
-        voter=context["valid_proposer"][1],
+        proposer=context["valid_proposer_voter"][0],
+        voter=context["valid_proposer_voter"][1],
         enactTimeOffset=7,
         closeTimeOffset=7,
         valTimeOffset=6,
@@ -132,8 +132,8 @@ context
         valChange="0.0011",
     )
     governMod.UpdateNetworkParam(context,
-        proposer=context["valid_proposer"][0],
-        voter=context["valid_proposer"][1],
+        proposer=context["valid_proposer_voter"][0],
+        voter=context["valid_proposer_voter"][1],
         enactTimeOffset=7,
         closeTimeOffset=7,
         valTimeOffset=6,
@@ -158,14 +158,14 @@ context
     infrBalBeg = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
 
     tstrm = conftest.trades_subscribe_req(marketId=context["MarketID_Enacted"],
-                                          pubKey=context["walletsPubKeys"][context["valid_proposer"][0]])
+                                          pubKey=context["pubkeys"][context["valid_proposer_voter"][0]])
 
     ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=15,
         price=5000,
         side="Buy",
-        trader=context["valid_proposer"][0],
+        trader=context["valid_proposer_voter"][0],
         tforce="GTC",
     )
 
@@ -174,12 +174,12 @@ context
         size=15,
         price=5000,
         side="Sell",
-        trader=context["valid_proposer"][1],
+        trader=context["valid_proposer_voter"][1],
         tforce="GTC",
     )
     ord_id = ordersMod.CheckOrderOnStream(context,
         market=context["MarketID_Enacted"],
-        trader=context["valid_proposer"][1],
+        trader=context["valid_proposer_voter"][1],
         size=15,
         price=5000,
         status="Filled",
@@ -193,8 +193,8 @@ context
             marketsTrading.CheckTrade(
                 tstrm,
                 sOrdId=ord_id,
-                buyer=context["valid_proposer"][0],
-                seller=context["valid_proposer"][1],
+                buyer=context["valid_proposer_voter"][0],
+                seller=context["valid_proposer_voter"][1],
                 price=5000,
                 size=15,
                 smkrFee=smkrFee,
@@ -222,14 +222,14 @@ context
     #                    asset=context["AssetID_Enacted"],
     #                    balance=0)
     governMod.UpdateNetworkParam(context,
-        proposer=context["valid_proposer"][0],
-        voter=context["valid_proposer"][1],
+        proposer=context["valid_proposer_voter"][0],
+        voter=context["valid_proposer_voter"][1],
         keyChange="market.fee.factors.infrastructureFee",
         valChange="0.001",
     )
     governMod.UpdateNetworkParam(context,
-        proposer=context["valid_proposer"][0],
-        voter=context["valid_proposer"][1],
+        proposer=context["valid_proposer_voter"][0],
+        voter=context["valid_proposer_voter"][1],
         enactTimeOffset=7,
         closeTimeOffset=7,
         valTimeOffset=6,
@@ -248,8 +248,8 @@ context
     """
     logging.info("Step1. Submit proposal for the " "update of the Network Parameter")
     governMod.UpdateNetworkParam(context,
-        proposer=context["valid_proposer"][0],
-        voter=context["valid_proposer"][1],
+        proposer=context["valid_proposer_voter"][0],
+        voter=context["valid_proposer_voter"][1],
         keyChange="market.margin.scalingFactors",
         valChange='{"search_level": 1.5, "initial_margin": 1.7, '
                   '"collateral_release": 2}',
@@ -261,8 +261,8 @@ context
     )
     utils.pause_until_new_epoch()
     governMod.UpdateNetworkParam(context,
-        proposer=context["valid_proposer"][0],
-        voter=context["valid_proposer"][1],
+        proposer=context["valid_proposer_voter"][0],
+        voter=context["valid_proposer_voter"][1],
         keyChange="market.margin.scalingFactors",
         valChange='{"search_level": 1.1, "initial_margin": 1.2, '
                   '"collateral_release": 1.4}',
@@ -279,8 +279,8 @@ context
 ):
     logging.info("Step1. Submit proposal for the " "update of the Network Parameter")
     governMod.UpdateNetworkParam(context,
-        proposer=context["valid_proposer"][0],
-        voter=context["valid_proposer"][1],
+        proposer=context["valid_proposer_voter"][0],
+        voter=context["valid_proposer_voter"][1],
         keyChange="governance.proposal.updateMarket.maxEnact",
         valChange="100s",
     )
@@ -288,8 +288,8 @@ context
     governMod.CheckNetworkParam("governance.proposal.updateMarket.maxEnact", "100s")
     utils.pause_until_new_epoch()
     governMod.UpdateNetworkParam(context,
-        proposer=context["valid_proposer"][0],
-        voter=context["valid_proposer"][1],
+        proposer=context["valid_proposer_voter"][0],
+        voter=context["valid_proposer_voter"][1],
         keyChange="governance.proposal.updateMarket.maxEnact",
         valChange="8760h0m0s",
     )
@@ -300,8 +300,8 @@ context
 def test_UpdateNetParam_NoVote(context):
     logging.info("Step1. Submit proposal for the " "update of the Network Parameter")
     governMod.UpdateNetworkParam(context,
-        proposer=context["valid_proposer"][0],
-        voter=context["valid_proposer"][1],
+        proposer=context["valid_proposer_voter"][0],
+        voter=context["valid_proposer_voter"][1],
         voteVal="N",
         state="Declined",
         keyChange="governance.proposal.updateMarket.maxEnact",
@@ -326,7 +326,7 @@ context
     tm = calendar.timegm(time.gmtime())
     governMod.UpdateNetworkParam_Chain_Submission(
         context,
-        trader=context["valid_proposer"][0],
+        trader=context["valid_proposer_voter"][0],
         ref=ref,
         closeTimeOffSec=10,
         enactTimeOffSec=12,
@@ -336,7 +336,7 @@ context
     )
     governMod.UpdateNetworkParam_Chain_Submission(
         context,
-        trader=context["valid_proposer"][0],
+        trader=context["valid_proposer_voter"][0],
         ref=ref2,
         closeTimeOffSec=10,
         enactTimeOffSec=12,
@@ -347,10 +347,10 @@ context
     prop_id = governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Open", tmout=tm+10)
     prop_id2 = governMod.GetNewMarketIdFromPropStream(context, ref=ref2, state="Open", tmout=tm+10)
     assert governMod.SubmitVoteForProposal(
-        None, trader=context["valid_proposer"][1], propID=prop_id, voteYN="Y"
+        None, trader=context["valid_proposer_voter"][1], propID=prop_id, voteYN="Y"
     )
     assert governMod.SubmitVoteForProposal(
-        None, trader=context["valid_proposer"][1], propID=prop_id2, voteYN="Y"
+        None, trader=context["valid_proposer_voter"][1], propID=prop_id2, voteYN="Y"
     )
     utils.pause_until_new_epoch()
     logging.info("Step2. Check that network param has not been updated")
@@ -366,7 +366,7 @@ context
     during an Opening Auction
     """
     tm = calendar.timegm(time.gmtime())
-    prop_id = governMod.NewMarket(context,
+    prop_id = governMod.propose_new_market(context,
         proposer=ref,
         voter=traders[1],
         enactTimeOffset=22,
@@ -383,7 +383,7 @@ context
             size=5,
             price=2000,
             side="Buy",
-            trader=context["valid_proposer"][0],
+            trader=context["valid_proposer_voter"][0],
             tforce="GFA",
         )
         ordersMod.Limit_Order_Submit(context,
@@ -391,12 +391,12 @@ context
             size=5,
             price=2000,
             side="Sell",
-            trader=context["valid_proposer"][1],
+            trader=context["valid_proposer_voter"][1],
             tforce="GFA",
         )
     governMod.UpdateNetworkParam(context,
-        proposer=context["valid_proposer"][0],
-        voter=context["valid_proposer"][1],
+        proposer=context["valid_proposer_voter"][0],
+        voter=context["valid_proposer_voter"][1],
         keyChange="market.auction.maximumDuration",
         valChange="20s",
     )
@@ -405,7 +405,7 @@ context
     tm = calendar.timegm(time.gmtime())
     governMod.Exception_NewMarket_Proposal(
         context,
-        trader=context["valid_proposer"][0],
+        trader=context["valid_proposer_voter"][0],
         errDict={'errors': {'proposal_submission.terms.change.new_market.changes.instrument.product.future.maturity': [
             'must be a RFC3339 date']}},
         ref=utils.stringRand(15),
@@ -431,8 +431,8 @@ context
     auct_evts = marketsTrading.EBusGetAllEvents(ebus)
     # print(auct_evts)
     governMod.UpdateNetworkParam(context,
-        proposer=context["valid_proposer"][0],
-        voter=context["valid_proposer"][1],
+        proposer=context["valid_proposer_voter"][0],
+        voter=context["valid_proposer_voter"][1],
         keyChange="market.auction.maximumDuration",
         valChange="168h0m0s",
     )
@@ -462,8 +462,8 @@ context
     current_block = apiMod.get_api_statistics().statistics.block_height
     valChange = "10s"
     prop_id = governMod.UpdateNetworkParam(context,
-        proposer=context["valid_proposer"][0],
-        voter=context["valid_proposer"][1],
+        proposer=context["valid_proposer_voter"][0],
+        voter=context["valid_proposer_voter"][1],
         keyChange="validators.epoch.length",
         valChange=valChange,
     )
@@ -484,8 +484,8 @@ context
 
     # Set back to standard 1m
     governMod.UpdateNetworkParam(context,
-        proposer=context["valid_proposer"][0],
-        voter=context["valid_proposer"][1],
+        proposer=context["valid_proposer_voter"][0],
+        voter=context["valid_proposer_voter"][1],
         keyChange="validators.epoch.length",
         valChange="5s",
     )

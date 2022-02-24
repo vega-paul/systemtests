@@ -942,7 +942,7 @@ def test_AmendInsuffFees(
     )
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=578
     )
@@ -1903,7 +1903,7 @@ context
         tforce="GTC",
         ordtype="Limit",
     )
-    pubkey = context["walletsPubKeys"]["traders"][0]
+    pubkey = context["pubkeys"]["traders"][0]
     newpubKey = walletsMod.GenNewWalletKey(context, traders[0])
     astsMod.DepositAsset(context,
         partyId=traders[0],
@@ -1970,7 +1970,7 @@ context
         ordtype="Limit",
     )
     assert isinstance(ord_id, str)
-    wcli.taintkey(context["walletsPubKeys"]["traders"][0], good_pass)
+    wcli.taintkey(context["pubkeys"]["traders"][0], good_pass)
     request = trd.PrepareAmendOrderRequest(
         amendment=cmd.OrderAmendment(
             market_id=context["MarketID_Enacted"],
@@ -1981,7 +1981,7 @@ context
     response = grpc_stub_trd_data().PrepareAmendOrder(request)
     r = wcli.signtx(
         base64.b64encode(response.blob).decode("ascii"),
-        context["walletsPubKeys"]["traders"][0],
+        context["pubkeys"]["traders"][0],
     )
     assert r.status_code == 403
     assert r.text == '{"error":"public key is tainted","details":null}'
@@ -2906,7 +2906,7 @@ context
     #     run_in_executor(_executor,
     #                     marginlevs_sub,
     #                     context["MarketID_Enacted"],
-    #                     context["walletsPubKeys"][context["traders"][7]],
+    #                     context["pubkeys"][context["traders"][7]],
     #                     grpc_stub_trd_data)
     oref = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
@@ -5028,7 +5028,7 @@ def test_AmendAfterWithdraw(
     """
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
     )

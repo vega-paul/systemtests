@@ -1,9 +1,7 @@
 import logging
-import time
-
 import pytest
 import math
-
+from modules.genMod import genesis
 from modules.acctsMod import accountsMod
 from modules.marketTrad import marketsTrading
 from modules.govMod import governMod
@@ -13,9 +11,10 @@ from modules.utils import utils
 from managers import layer
 
 prep_data = layer.Prep_data()
+np = genesis.Genesis()
 
 
-@pytest.fixture(scope='module')
+@pytest.fixture(scope='module', autouse=True)
 def setup(context):
     prep_data.market(context, create_new=False)
     prep_data.traders(context, trader_type='fees_trader', deposit=True, deposit_amount=50000)
@@ -27,22 +26,15 @@ def setup(context):
 
 @pytest.mark.full
 @pytest.mark.feescollection
+@pytest.mark.dependency()
 def test_fee_collection(context):
     """
     Fees are collected during continuous trading mod as per spec.
     (0029-FEES-001) (0029-FEES-002) (0029-FEES-003) (0029-FEES-011)
     """
-    nps = apiMod.GetNetworkParams()
-    fee_factors = {}
-    fee_factors['maker_fee'] = next(
-        x['value'] for x in nps["networkParameters"] if x['key'] == 'market.fee.factors.makerFee'
-    )
-    fee_factors['infrastructure_fee'] = next(
-        x['value'] for x in nps["networkParameters"] if x['key'] == 'market.fee.factors.infrastructureFee'
-    )
-    fee_factors['liquidity_fee'] = next(
-        x['value'] for x in nps["networkParameters"] if x['key'] == 'market.liquidity.maximumLiquidityFeeFactorLevel'
-    )
+    fee_factors = {'maker_fee': np.market_fee_factors_makerFee,
+                   'infrastructure_fee': np.market_fee_factors_infrastructureFee,
+                   'liquidity_fee': np.market_liquidity_maximumLiquidityFeeFactorLevel}
     context['fee_factors'] = fee_factors
 
     ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
@@ -487,24 +479,24 @@ def test_change_network_params(context, order_param):
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
 
     governMod.UpdateNetworkParam(context,
-                                 proposer=context["valid_proposer"][0][0],
-                                 voter=context["valid_proposer"][1][0],
+                                 proposer=context["valid_proposer_voter"][0][0],
+                                 voter=context["valid_proposer_voter"][1][0],
                                  keyChange="market.fee.factors.makerFee",
                                  valChange=str(order_param[0]),
                                  )
     governMod.CheckNetworkParam("market.fee.factors.makerFee", str(order_param[0]))
 
     governMod.UpdateNetworkParam(context,
-                                 proposer=context["valid_proposer"][0][0],
-                                 voter=context["valid_proposer"][1][0],
+                                 proposer=context["valid_proposer_voter"][0][0],
+                                 voter=context["valid_proposer_voter"][1][0],
                                  keyChange="market.fee.factors.infrastructureFee",
                                  valChange=str(order_param[1]),
                                  )
     governMod.CheckNetworkParam("market.fee.factors.infrastructureFee", str(order_param[1]))
 
     governMod.UpdateNetworkParam(context,
-                                 proposer=context["valid_proposer"][0][0],
-                                 voter=context["valid_proposer"][1][0],
+                                 proposer=context["valid_proposer_voter"][0][0],
+                                 voter=context["valid_proposer_voter"][1][0],
                                  keyChange="market.liquidity.maximumLiquidityFeeFactorLevel",
                                  valChange=str(order_param[2]),
                                  )
@@ -582,6 +574,7 @@ def test_change_network_params(context, order_param):
 
 @pytest.mark.full
 @pytest.mark.feebalances
+@pytest.mark.dependency(depends=['test_fee_collection'])
 def test_buy_sell_fees(context):
     """
     A "buyer_fee" and "seller_fee" are exposed in APIs for every trade, split into the three components
@@ -617,24 +610,24 @@ def test_fee_factors(context):
     are available via an API such as the market data API or market framework. (0029-FEES-012)
     """
     governMod.UpdateNetworkParam(context,
-                                 proposer=context["valid_proposer"][0][0],
-                                 voter=context["valid_proposer"][1][0],
+                                 proposer=context["valid_proposer_voter"][0][0],
+                                 voter=context["valid_proposer_voter"][1][0],
                                  keyChange="market.fee.factors.makerFee",
                                  valChange=context['fee_factors']['maker_fee'],
                                  )
     governMod.CheckNetworkParam("market.fee.factors.makerFee", context['fee_factors']['maker_fee'])
 
     governMod.UpdateNetworkParam(context,
-                                 proposer=context["valid_proposer"][0][0],
-                                 voter=context["valid_proposer"][1][0],
+                                 proposer=context["valid_proposer_voter"][0][0],
+                                 voter=context["valid_proposer_voter"][1][0],
                                  keyChange="market.fee.factors.infrastructureFee",
                                  valChange=context['fee_factors']['infrastructure_fee'],
                                  )
     governMod.CheckNetworkParam("market.fee.factors.infrastructureFee", context['fee_factors']['infrastructure_fee'])
 
     governMod.UpdateNetworkParam(context,
-                                 proposer=context["valid_proposer"][0][0],
-                                 voter=context["valid_proposer"][1][0],
+                                 proposer=context["valid_proposer_voter"][0][0],
+                                 voter=context["valid_proposer_voter"][1][0],
                                  keyChange="market.liquidity.maximumLiquidityFeeFactorLevel",
                                  valChange=context['fee_factors']['liquidity_fee'],
                                  )

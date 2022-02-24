@@ -30,7 +30,7 @@ def faucet_mint(key: str, asset: str, amount: str):
 def GetDepositsForParty(context):
     def _GetDepositsForParty(partyId=None):
         request = trd.DepositsRequest(
-            party_id=context["walletsPubKeys"][partyId]
+            party_id=context["pubkeys"][partyId]
         )
         response = grpc_stub_trd_data().Deposits(request)
         if response:
@@ -46,7 +46,7 @@ def GetDepositsForParty(context):
 
 def GetWithdrawalsForParty(context, partyId=None):
     request = trd.WithdrawalsRequest(
-        party_id=context["walletsPubKeys"][partyId]
+        party_id=context["pubkeys"][partyId]
     )
     response = grpc_stub_trd_data().Withdrawals(request)
     if response:
@@ -75,11 +75,13 @@ def DepositAsset(context,
         if str(response.text).rstrip("\n") == '{"success":true}':
             accBal = 0
             now = time.time()
-            while accBal != amount and now + 30 > time.time():
+            while now + 30 > time.time():
                 accBal = int(
                     accountsMod.GetPartyAccountBal(context, partyId, "General", assetId)
                     or 0
                 )
+                if accBal == amount:
+                    break
             assert accBal == amount, f"Deposit failed"
             logging.info(f"Deposit confirmed - balance now {accBal}")
         else:

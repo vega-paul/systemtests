@@ -22,7 +22,7 @@ traders = [
     "tamlyn9",
 ]
 
-conftest.env = "stagnet"
+conftest.ENV = "stagnet"
 good_pass = BASE_URL["walletpass"]
 
 
@@ -65,7 +65,7 @@ async def createWallets_topUpAccounts(
 ):
     for trader in traders:
         pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
-        context["walletsPubKeys"][trader] = pubKey
+        context["pubkeys"][trader] = pubKey
         # astsMod.DepositAsset(context,partyId=trader,
         #              pubKey=pubKey,
         #              assetId='VOTE',
@@ -83,7 +83,7 @@ async def createWallets_topUpAccounts(
     #                  assetId=context["AssetID_Enacted"],
     #                  amount=10000000)
 
-    # context["MarketID_Enacted"] = governMod.NewMarket(context,
+    # context["MarketID_Enacted"] = governMod.propose_new_market(context,
     #     proposer=traders[0], voter=traders[0], closeTimeOffset=601,
     #     enactTimeOffset=1201, state='Passed',
     #     assetId=context["AssetID_Enacted"], ebustmout=615)
@@ -108,7 +108,7 @@ def test_NewMarketProposal(
     assetId = GetERC20AssetId("tBTC")
     ref = utils.stringRand(15)
     pubKey  = walletsMod.wallet_create_auth("tamlyn1", "123")
-    context["walletsPubKeys"][ref] = pubKey
+    context["pubkeys"][ref] = pubKey
 
     prepare_submit_new_market_proposal(ref, pubKey, assetId, cmtAmnt, fee, sells, buys)
     time.sleep(3)
@@ -477,13 +477,13 @@ def test_PeggedSubmit(grpc_stub_trd_data, Limit_Order_Submit, Pegged_Order_Submi
     #         MessageToJson(response, including_default_value_fields=True))
     #     print(jsons)
     # testnet
-    # context["walletsPubKeys"]['0xBEcA1fe6e5be313BA72551f6f1F4715061a672A9'] = \
+    # context["pubkeys"]['0xBEcA1fe6e5be313BA72551f6f1F4715061a672A9'] = \
     # '71f48f85ad44fa088842565636d35b632dceac85db7c0d0c4f77b761210003ab'
     # stagnet
     # 1F0BB6EB5703B099
     # djordje
     # d9ede99f10f21cf4b438391c8410aedd034839fd040bba049da6e74ef5d33acf
-    context["walletsPubKeys"][
+    context["pubkeys"][
         "djordje"
     ] = "d9ede99f10f21cf4b438391c8410aedd034839fd040bba049da6e74ef5d33acf"
     for i in range(25):
@@ -526,10 +526,10 @@ def test_PeggedSubmit(grpc_stub_trd_data, Limit_Order_Submit, Pegged_Order_Submi
 #     pprops = await asyncio.get_event_loop(). \
 #         run_in_executor(_executor,
 #                         party_proposals_sub,
-#                         context["walletsPubKeys"]['test_trader_1'],
+#                         context["pubkeys"]['test_trader_1'],
 #                         grpc_stub_trd_data)
 #
-#     NewMarket_Proposal_Chain_Submission(
+#     new_market_submission(
 #         # errMsg='abc',
 #         trader='test_trader_1',
 #         ref=ref,
@@ -602,7 +602,7 @@ def test_PeggedSubmit(grpc_stub_trd_data, Limit_Order_Submit, Pegged_Order_Submi
 #     pprops = await asyncio.get_event_loop(). \
 #         run_in_executor(_executor,
 #                         party_proposals_sub,
-#                         context["walletsPubKeys"]['test_trader_1'],
+#                         context["pubkeys"]['test_trader_1'],
 #                         grpc_stub_trd_data)
 #
 #     NewBuiltInAsset_Proposal_Chain_Submission(
@@ -626,7 +626,7 @@ def test_PeggedSubmit(grpc_stub_trd_data, Limit_Order_Submit, Pegged_Order_Submi
 #     vstrm = await asyncio.get_event_loop() \
 #         .run_in_executor(_executor,
 #                          party_votes_sub,
-#                          context["walletsPubKeys"]['test_trader_2'],
+#                          context["pubkeys"]['test_trader_2'],
 #                          grpc_stub_trd_data)
 #
 #     assert SubmitVoteForProposal(None,

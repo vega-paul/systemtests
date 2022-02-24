@@ -50,19 +50,10 @@ def convert_kwargs(kwargs):
     return ", ".join(f"{key}={value}" for key, value in kwargs.items())
 
 
-def get_spam_protection_proposal_min_tokens():
-    params = apiMod.GetNetworkParams()
-    nps = params["networkParameters"]
-    spam_protection_proposal_min_tokens = \
-        [x["value"] for x in nps if
-         x["key"] == "spam.protection.proposal.min.tokens"][0]
-    return spam_protection_proposal_min_tokens
-
-
 def setup_quick_user(context):
     user = stringRand(10)
     pub_wallet = walletsMod.wallet_create_auth(user, good_pass)
-    context["walletsPubKeys"][user] = pub_wallet
+    context["pubkeys"][user] = pub_wallet
     return user, pub_wallet
 
 
@@ -185,8 +176,10 @@ def scan_events(
                         # votes - collect single matching proposal vote event
                         if "VOTE" in event_type:
                             if row_check(row, prop):
+                                if len(search_list) > 0 and not any(
+                                        [search_string in row for search_string in search_list]):
+                                    continue
                                 add_row = True
-                                lets_return = True
 
                         if "PROPOSAL" in event_type:
                             # proposals with known ID, ref and known State reqd - single record event
@@ -262,14 +255,14 @@ def scan_events(
                             logging.info(f"Reached maximum required event rows {rows_reqd}")
                             lets_return = True
                         if lets_return:
-                            logging.info(f"Found event - short circuit event scanner")
+                            logging.debug(f"Found event - short circuit event scanner")
                             tmout = 0
                             break
                 time.sleep(0.1)
 
             elapsed_scan = time.time() - start_scan
             logging.info(f"Event scan exhausted found {len(events_selected)} events in {elapsed_scan}secs")
-            logging.info("Events collected %s" % [event for event in events_selected])
+            logging.debug("Events collected %s" % [event for event in events_selected])
 
     if len(events_selected) == 0:
         logging.info(f"No event data found for event type")
@@ -310,10 +303,10 @@ def wait_until_epoch_length_updated(getEpochData, epoch_length):
 def reset_epoch(context):
     if not governMod.CheckNetworkParam('validators.epoch.length', '5s'):
         logging.info(f"Resetting epoch length for tests")
-        prep_data.stakeholders(context, stakeholder_type='valid_proposer')
+        prep_data.stakeholders(context, stakeholder_type=('valid_proposer_voter', 2, governMod.token_threshold(type='np')))
         governMod.UpdateNetworkParam(context,
-                                     proposer=context["valid_proposer"][0][0],
-                                     voter=context["valid_proposer"][1][0],
+                                     proposer=context["valid_proposer_voter"][0][0],
+                                     voter=context["valid_proposer_voter"][1][0],
                                      keyChange="validators.epoch.length",
                                      valChange="5s",
                                      )
@@ -322,7 +315,7 @@ def reset_epoch(context):
 
 
 def inverse_trader_lookup(context, pubkey):
-    trader = next(key for key, value in context['walletsPubKeys'].items() if value == pubkey)
+    trader = next(key for key, value in context['pubkeys'].items() if value == pubkey)
     return trader
 
 

@@ -163,7 +163,7 @@ def ValidateAccsTxfersViaEbus(
             allEvents,
             asset=assetId,
             accType="General",
-            owner=corecontext["walletsPubKeys"][trader],
+            owner=corecontext["pubkeys"][trader],
         )
         genAccBalsToCheck = [
             {k: v} for k, v in expected.items() if "Gen" in k and expected[k] != ""
@@ -185,7 +185,7 @@ def ValidateAccsTxfersViaEbus(
             marketId=marketId,
             asset=assetId,
             accType="Margin",
-            owner=corecontext["walletsPubKeys"][trader],
+            owner=corecontext["pubkeys"][trader],
         )
         mrgAccBalsToCheck = [
             {k: v}
@@ -207,8 +207,8 @@ def ValidateAccsTxfersViaEbus(
 
         txfrList = marketsTrading.GetTxfrBalListFromEBus(
             allEvents,
-            fromAcct=corecontext["walletsPubKeys"][trader],
-            toAcct=corecontext["walletsPubKeys"][trader],
+            fromAcct=corecontext["pubkeys"][trader],
+            toAcct=corecontext["pubkeys"][trader],
         )
         txfrsToCheck = [
             {k: v} for k, v in expected.items() if "Txfer" in k and expected[k] != ""

@@ -97,6 +97,7 @@ def test_SubmitZeroSizeGTCOrder(context, order_param):
     size is 0 for GTC/GFN orders
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
+
     # Reset the Market
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
 
@@ -690,7 +691,6 @@ def test_PrepSubMrktOrder_NegSize(context, order_param):
     """
     # Reset the Market
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
-
     ordersMod.Sub_Args_Order(context,
                              marketId=context["MarketID_Enacted"],
                              size=-5,
@@ -712,7 +712,6 @@ def test_PrepSubOrder_NoTiF(context):
     """
     # Reset the Market
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
-
     ordersMod.Sub_Args_Order(context,
                              marketId=context["MarketID_Enacted"],
                              size=10,
@@ -828,7 +827,6 @@ def test_SubmitInvalidSideType(context, order_param):
     """
     # Reset the Market
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
-
     ordersMod.Sub_Args_Order(context,
                              marketId=context["MarketID_Enacted"],
                              size=20,
@@ -895,7 +893,6 @@ def test_SubmitOrderNoSide(context, order_param):
     """
     # Reset the Market
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
-
     ordersMod.Sub_Args_Order(context,
                              marketId=context["MarketID_Enacted"],
                              size=20,
@@ -1355,7 +1352,7 @@ def test_SubmitInvalidPreparePeggedOrders(
         otype = "Market"
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     ordersMod.Exception_Pegged_Order_Submit(
         context,
         trader=ruser,

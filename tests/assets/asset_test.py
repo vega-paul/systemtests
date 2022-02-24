@@ -27,7 +27,7 @@ def test_Withdraw_Enacted_BuiltIn_Asset(context):
     """
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     logging.info("Step1. Deposit 200 for the Enacted Asset - GTK")
     astsMod.DepositAsset(
         context=context, partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=200

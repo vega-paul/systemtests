@@ -68,8 +68,8 @@ def test_epoch_main_loop(context):
         reset_epoch_length = True
         governMod.UpdateNetworkParam(
             context,
-            proposer=context["valid_proposer"][0][0],
-            voter=context["valid_proposer"][1][0],
+            proposer=context["valid_proposer_voter"][0][0],
+            voter=context["valid_proposer_voter"][1][0],
             keyChange="validators.epoch.length",
             valChange="1m",
         )
@@ -84,8 +84,8 @@ def test_epoch_main_loop(context):
         reset_min_validator_stake = True
         governMod.UpdateNetworkParam(
             context,
-            proposer=context["valid_proposer"][0][0],
-            voter=context["valid_proposer"][1][0],
+            proposer=context["valid_proposer_voter"][0][0],
+            voter=context["valid_proposer_voter"][1][0],
             keyChange="reward.staking.delegation.minimumValidatorStake",
             valChange="0",
         )
@@ -98,17 +98,12 @@ def test_epoch_main_loop(context):
         reset_max_reward_payout_per_participant = True
         governMod.UpdateNetworkParam(
             context,
-            proposer=context["valid_proposer"][0][0],
-            voter=context["valid_proposer"][1][0],
+            proposer=context["valid_proposer_voter"][0][0],
+            voter=context["valid_proposer_voter"][1][0],
             keyChange="reward.staking.delegation.maxPayoutPerParticipant",
             valChange="0",
         )
         governMod.CheckNetworkParam('reward.staking.delegation.maxPayoutPerParticipant', '0')
-
-    spam_protection_proposal_min_tokens = \
-        [x["value"] for x in nps if
-         x["key"] == "spam.protection.proposal.min.tokens"][0]
-    context["spam_protection_proposal_min_tokens"] = spam_protection_proposal_min_tokens
 
     staked_tokens = stakingMod.erc20_token_formatter(token_instance, fixed=10)
     delegated_tokens = 1
@@ -121,13 +116,13 @@ def test_epoch_main_loop(context):
         start = time.time()
         logging.info("Setup stakeholder - start %s " % time.time())
         stake_holder, pub_wallet, test_eth_account1, no_tokens, tx_hash = stakingMod.set_stake_holder(context, staked_tokens)
-        pk = context["walletsPubKeys"][stake_holder]
+        pk = context["pubkeys"][stake_holder]
         logging.info(f"Setup stakeholder {pk} - {(time.time() - start)} %s secs")
         stake_holderskeys[stake_holder] = pk
         stake_holders.append(stake_holder)
 
     # Get the validator node details from the node wallet
-    validator_pub_key, validator_node_id = get_validator_details_from_nodewallet()
+    validator_pub_key, validator_node_id = stakingMod.get_validator_details_from_nodewallet()
 
     # Get Node details and store the number of validators
     node_details = apiMod.get_node_details()
@@ -399,8 +394,8 @@ def test_rewards_minimum_validator_stake(context):
         reset_epoch_length = True
         governMod.UpdateNetworkParam(
             context,
-            proposer=context["valid_proposer"][0][0],
-            voter=context["valid_proposer"][1][0],
+            proposer=context["valid_proposer_voter"][0][0],
+            voter=context["valid_proposer_voter"][1][0],
             keyChange="validators.epoch.length",
             valChange="5s",
         )
@@ -422,7 +417,7 @@ def test_rewards_minimum_validator_stake(context):
             max_operator_stake = stakedByOperator[n_id]
 
     # Get the validator node details from the node wallet
-    validator_pub_key, validator_node_id = get_validator_details_from_nodewallet()
+    validator_pub_key, validator_node_id = stakingMod.get_validator_details_from_nodewallet()
 
     # Self delegate to validator if no validator stakes are already available
     stake_holders = []
@@ -441,7 +436,7 @@ def test_rewards_minimum_validator_stake(context):
                                                                                               "validator_node0_wallet"])
         logging.info(f"Setup stakeholder {pk} - {(time.time() - start)} %s secs")
         stake_holderskeys[stake_holder] = pk
-        context["walletsPubKeys"][stake_holder] = pk
+        context["pubkeys"][stake_holder] = pk
         stake_holders.append(stake_holder)
         user_delegated_tokens = stakingMod.erc20_token_formatter(token_instance, fixed=1)
         submit_delegation(context, user_delegated_tokens, validator_node_id,
@@ -454,8 +449,8 @@ def test_rewards_minimum_validator_stake(context):
     if int(validators_rewards_minimumValidatorStake) < int(max_operator_stake):
         governMod.UpdateNetworkParam(
             context,
-            proposer=context["valid_proposer"][0][0],
-            voter=context["valid_proposer"][1][0],
+            proposer=context["valid_proposer_voter"][0][0],
+            voter=context["valid_proposer_voter"][1][0],
             keyChange="reward.staking.delegation.minimumValidatorStake",
             valChange=str(max_operator_stake + 10000),
         )
@@ -484,7 +479,7 @@ def test_rewards_minimum_validator_stake(context):
                                                                                       VALIDATOR_CONSTANTS[
                                                                                           "validator_node0_wallet"])
     stake_holderskeys[stake_holder] = pk
-    context["walletsPubKeys"][stake_holder] = pk
+    context["pubkeys"][stake_holder] = pk
     stake_holders.append(stake_holder)
     submit_delegation(context, user_delegated_tokens, validator_node_id,
                       stake_holders[0])
@@ -532,8 +527,8 @@ def test_no_cap_delegation_amount(context,
         reset_epoch_length = True
         governMod.UpdateNetworkParam(
             context,
-            proposer=context["valid_proposer"][0][0],
-            voter=context["valid_proposer"][1][0],
+            proposer=context["valid_proposer_voter"][0][0],
+            voter=context["valid_proposer_voter"][1][0],
             keyChange="validators.epoch.length",
             valChange="1m",
         )
@@ -556,7 +551,7 @@ def test_no_cap_delegation_amount(context,
         start = time.time()
         logging.info("Setup stakeholder - start %s " % time.time())
         stake_holder, pub_wallet, test_eth_account1, no_tokens, tx_hash = stakingMod.set_stake_holder(context, staked_tokens)
-        pk = context["walletsPubKeys"][stake_holder]
+        pk = context["pubkeys"][stake_holder]
         logging.info(f"Setup stakeholder {pk} - {(time.time() - start)} %s secs")
         stake_holderskeys[stake_holder] = pk
         stake_holders.append(stake_holder)
@@ -627,8 +622,8 @@ def test_validator_self_staking_delegation(context,
     if validators_epoch_length != "1m":
         governMod.UpdateNetworkParam(
             context,
-            proposer=context["valid_proposer"][0][0],
-            voter=context["valid_proposer"][1][0],
+            proposer=context["valid_proposer_voter"][0][0],
+            voter=context["valid_proposer_voter"][1][0],
             keyChange="validators.epoch.length",
             valChange="1m",
         )
@@ -644,7 +639,7 @@ def test_validator_self_staking_delegation(context,
     token_instance = stakingMod.contract_info()['token'][0]
 
     # Get the validator node details from the node wallet
-    validator_pub_key, validator_node_id = get_validator_details_from_nodewallet()
+    validator_pub_key, validator_node_id = stakingMod.get_validator_details_from_nodewallet()
 
     # Get and store Validator delegation to check against later
     staked_by_validator = 0
@@ -672,7 +667,7 @@ def test_validator_self_staking_delegation(context,
                                                                                               "validator_node0_wallet"])
         stake_holder = VALIDATOR_CONSTANTS["validator_node0_wallet"]
         pk = validator_pub_key
-        context["walletsPubKeys"][stake_holder] = pk
+        context["pubkeys"][stake_holder] = pk
         logging.info(f"Setup stakeholder {pk} - {(time.time() - start)} %s secs")
         stake_holderskeys[stake_holder] = pk
         stake_holders.append(stake_holder)
@@ -818,7 +813,7 @@ def submit_delegation(
                                           str(delegated_tokens).encode('utf-8'))
     if "errors" in resp:
         return False
-    pk = context["walletsPubKeys"][stake_holder]
+    pk = context["pubkeys"][stake_holder]
     logging.info(f"{pk} Delegated {delegated_tokens} to node {node_id}")
     return
 
@@ -827,26 +822,10 @@ def reset_network_param(network_param_name,
                         context):
     governMod.UpdateNetworkParam(
         context,
-        proposer=context["valid_proposer"][0][0],
-        voter=context["valid_proposer"][1][0],
+        proposer=context["valid_proposer_voter"][0][0],
+        voter=context["valid_proposer_voter"][1][0],
         keyChange=network_param_name,
         valChange=network_param_value,
     )
     governMod.CheckNetworkParam(network_param_name, network_param_value)
 
-def get_validator_details_from_nodewallet():
-    # Try logging on to the wallet
-    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
-    r = wcli.login(VALIDATOR_CONSTANTS["validator_node0_wallet"],
-                   VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"])
-    keys = wcli.listkeys()
-    j_keys = json.loads(keys.text)
-    validator_pub_key = j_keys["keys"][0].get("pub")
-
-    validator_node_id = None
-    node_details = apiMod.get_node_details()
-    for n in node_details:
-        if validator_pub_key == n["pubKey"]:
-            validator_node_id = n["id"]
-
-    return validator_pub_key, validator_node_id

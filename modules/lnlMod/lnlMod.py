@@ -94,7 +94,7 @@ def save_restart_data(context, output_folder, network_params_proposals, deposit_
             data = json.load(feedsjson)
 
         trader = proposers[dep[0]]
-        pubKey = context["walletsPubKeys"][trader]
+        pubKey = context["pubkeys"][trader]
         accounts_json = apiMod.get_api_accounts(partyId=pubKey, epoch_safe=True)
 
         data.append(accounts_json)
@@ -106,7 +106,7 @@ def save_restart_data(context, output_folder, network_params_proposals, deposit_
         with open(output_folder / f"partiesStakeLinkings.json") as feedsjson:
             data = json.load(feedsjson)
         trader = proposers[delegate[1]]
-        pubKey = context["walletsPubKeys"][trader]
+        pubKey = context["pubkeys"][trader]
         response = apiMod.get_parties_stake_linkings(partyId=pubKey)
         data.append(response)
         with open(output_folder / f"partiesStakeLinkings.json", mode='w+', encoding='utf-8') as json_output:
@@ -137,33 +137,19 @@ def update_network_parameters(context, network_params_proposals):
     logging.info("\n" * 3)
 
 
-def get_minimum_stake_for_proposals():
-    min_stake_for_proposals = get_network_setting("spam.protection.proposal.min.tokens")
-    return min_stake_for_proposals
-
-
-def get_network_setting(network_setting):
-    networkparams = apiMod.GetNetworkParams()
-    networkparams = networkparams["networkParameters"]
-    spam_protection_proposal_min_tokens = \
-        [x["value"] for x in networkparams if x["key"] == network_setting][0]
-    min_stake_for_proposals = int(spam_protection_proposal_min_tokens)
-    return min_stake_for_proposals
-
-
 def setup_users_and_wallets(context, users_to_create=1):
     # # users/wallets
     logging.info("Setting up traders/wallets - start")
     start = get_time()
     traders = []
 
-    walletsPubKeys = {}
+    pubkeys = {}
     for u in range(users_to_create):
         r_user = utils.stringRand(10)
         pubKey = walletsMod.wallet_create_auth(r_user, good_pass)
-        walletsPubKeys[r_user] = pubKey
+        pubkeys[r_user] = pubKey
         logging.info("Setup User %s pubkey %s" % (r_user, pubKey))
-    context["walletsPubKeys"] = walletsPubKeys
+    context["pubkeys"] = pubkeys
     logging.info("Setting up traders/wallets - end %s secs" % (get_time() - start))
 
 

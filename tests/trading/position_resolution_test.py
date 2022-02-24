@@ -62,7 +62,7 @@ def test_position_resolution(
                                            tforce="GTC"
                                            )
 
-    party_orders = get_orders_for_party(pubKey=context["walletsPubKeys"][party_to_be_distressed], expectedNoOfOrders=2)
+    party_orders = get_orders_for_party(pubKey=context["pubkeys"][party_to_be_distressed], expectedNoOfOrders=2)
     count_party_active_orders = 0
     count_party_filled_orders = 0
     for i in range(len(party_orders["orders"])):
@@ -125,10 +125,10 @@ def test_position_resolution(
 
     # The above orders should have executed and the party would be distressed by now
     # Check for Settle Distressed Event for the Party
-    check_settle_distressed_event(context, pubKey=context["walletsPubKeys"][party_to_be_distressed])
+    check_settle_distressed_event(context, pubKey=context["pubkeys"][party_to_be_distressed])
 
     # Get party orders after the trader is distressed
-    party_orders = get_orders_for_party(pubKey=context["walletsPubKeys"][party_to_be_distressed], expectedNoOfOrders=2)
+    party_orders = get_orders_for_party(pubKey=context["pubkeys"][party_to_be_distressed], expectedNoOfOrders=2)
     count_party_active_orders = 0
     count_party_cancelled_orders = 0
     for i in range(len(party_orders["orders"])):

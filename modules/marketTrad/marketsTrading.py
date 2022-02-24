@@ -46,9 +46,8 @@ def CheckSubMarginLevels(marglevs=None,
         return False
 
 
-def GetLiqProfile(provider):
+def GetLiqProfile():
     liqProvDict = dict()
-    liqProvDict["provider"] = provider
     liqProvDict["commitment"] = 3905000
     liqProvDict["fee"] = "0.3"
     liqProvDict["bshape"] = [
@@ -128,9 +127,9 @@ def CheckTradeByOrderId(
         elif direction.lower() == "buy":
             assert jsons["trades"][0]["buyOrder"] == orderId
     if buyer:
-        assert jsons["trades"][0]["buyer"] == context["walletsPubKeys"][buyer]
+        assert jsons["trades"][0]["buyer"] == context["pubkeys"][buyer]
     if seller:
-        assert jsons["trades"][0]["seller"] == context["walletsPubKeys"][seller]
+        assert jsons["trades"][0]["seller"] == context["pubkeys"][seller]
     if price:
         assert jsons["trades"][0]["price"] == str(price)
     if size:
@@ -153,9 +152,9 @@ def TradeStreamCheck(context,
                      ):
     # print(trade)
     if buyer:
-        assert context["walletsPubKeys"][buyer] == trade.buyer
+        assert context["pubkeys"][buyer] == trade.buyer
     if seller:
-        assert context["walletsPubKeys"][seller] == trade.seller
+        assert context["pubkeys"][seller] == trade.seller
     if price:
         assert str(price) == str(trade.price)
     if size:
@@ -261,9 +260,9 @@ def CheckFeesForTrade(context,
         elif direction.lower() == "buy":
             assert jsons["trades"][0]["buy_order"] == orderId
     if buyer:
-        assert jsons["trades"][0]["buyer"] == context["walletsPubKeys"][buyer]
+        assert jsons["trades"][0]["buyer"] == context["pubkeys"][buyer]
     if seller:
-        assert jsons["trades"][0]["seller"] == context["walletsPubKeys"][seller]
+        assert jsons["trades"][0]["seller"] == context["pubkeys"][seller]
     if price:
         assert jsons["trades"][0]["price"] == str(price)
     if size:
@@ -283,13 +282,13 @@ def AssertLastTrade(context, marketId, price, buyer, seller, size):
     if price:
         assert jsons["trade"]["price"] == str(price)
     if buyer:
-        if buyer in context["walletsPubKeys"]:
-            assert jsons["trade"]["buyer"] == context["walletsPubKeys"][buyer]
+        if buyer in context["pubkeys"]:
+            assert jsons["trade"]["buyer"] == context["pubkeys"][buyer]
         else:
             assert jsons["trade"]["buyer"] == buyer
     if seller:
-        if seller in context["walletsPubKeys"]:
-            assert jsons["trade"]["seller"] == context["walletsPubKeys"][seller]
+        if seller in context["pubkeys"]:
+            assert jsons["trade"]["seller"] == context["pubkeys"][seller]
         else:
             assert jsons["trade"]["seller"] == seller
     if size:
@@ -297,7 +296,7 @@ def AssertLastTrade(context, marketId, price, buyer, seller, size):
 
 
 def CheckTradesForParty(context, partyId, direction, nettradeType):
-    request = trd.TradesByPartyRequest(party_id=context["walletsPubKeys"][partyId])
+    request = trd.TradesByPartyRequest(party_id=context["pubkeys"][partyId])
     response = grpc_stub_trd_data().TradesByParty(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     # print(jsons)
@@ -320,7 +319,7 @@ def CheckPositionsForParty(
         realisedPNL=None,
         averageEntryPrice=None,
 ):
-    request = trd.PositionsByPartyRequest(party_id=context["walletsPubKeys"][trader])
+    request = trd.PositionsByPartyRequest(party_id=context["pubkeys"][trader])
     response = grpc_stub_trd_data().PositionsByParty(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     # print(jsons)
@@ -341,7 +340,7 @@ def CheckPositionsForParty(
 
 
 def GetPartyPosition(context, trader, posFld):
-    request = trd.PositionsByPartyRequest(party_id=context["walletsPubKeys"][trader])
+    request = trd.PositionsByPartyRequest(party_id=context["pubkeys"][trader])
     response = grpc_stub_trd_data().PositionsByParty(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     # print(jsons)
@@ -353,11 +352,11 @@ def GetPartyPosition(context, trader, posFld):
                 posFld, jsons["positions"][0]
             )
     else:
-        assert False, "{} has no positions".format(context["walletsPubKeys"][trader])
+        assert False, "{} has no positions".format(context["pubkeys"][trader])
 
 
 def CheckNetworkOrder(context, partyId=None, side=None):
-    request = trd.OrdersByPartyRequest(party_id=context["walletsPubKeys"][partyId])
+    request = trd.OrdersByPartyRequest(party_id=context["pubkeys"][partyId])
     response = grpc_stub_trd_data().OrdersByParty(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     net_ords_cnt = 0
@@ -470,7 +469,7 @@ def AssertPositions(context,
         if unrealisedPnL:
             assert pos.position.unrealised_pnl == int(unrealisedPnL)
         if partyId:
-            assert pos.position.party_id == context["walletsPubKeys"][partyId]
+            assert pos.position.party_id == context["pubkeys"][partyId]
         return True
     return None
 
@@ -728,9 +727,9 @@ def GetLiqProvOrders(context, partyId=None, marketId=None):
     start = time.time()
     while time.time() - start < max_wait:
         try:
-            if partyId in context["walletsPubKeys"]:
+            if partyId in context["pubkeys"]:
                 request = trd.LiquidityProvisionsRequest(
-                    market=marketId, party=context["walletsPubKeys"][partyId]
+                    market=marketId, party=context["pubkeys"][partyId]
                 )
             else:
                 assert False, "party not found in the list"
@@ -756,7 +755,7 @@ def GetLiqProvOrders(context, partyId=None, marketId=None):
         except Exception as e:
             raise e
         time.sleep(2)
-    pubKey = context["walletsPubKeys"][partyId]
+    pubKey = context["pubkeys"][partyId]
     assert False, f"No Liq. Prov for: {pubKey} on market: {marketId}"
 
 
@@ -1151,7 +1150,7 @@ def FindTradeInEventBus(context,
         trade = json.loads(trade_str, object_hook=lambda d: SimpleNamespace(**d))
         tr = trade.trade
         if tr.buyOrder == bOrdId:
-            if context["walletsPubKeys"][seller] == tr.seller:
+            if context["pubkeys"][seller] == tr.seller:
                 if TradeStreamCheck(
                         context,
                         tr,
@@ -1169,7 +1168,7 @@ def FindTradeInEventBus(context,
                     return True
         elif sOrdId:
             if tr.sellOrder == sOrdId:
-                if context["walletsPubKeys"][buyer] == tr.buyer:
+                if context["pubkeys"][buyer] == tr.buyer:
                     if TradeStreamCheck(
                             context,
                             tr,
@@ -1274,3 +1273,69 @@ def wait_for_market_terminated(market_id):
 
 def wait_for_market_settled(market_id):
     wait_for_market_state(market_id, "STATE_SETTLED")
+
+
+def Get_Party_OpenVolume(context, trader):
+    req = trd.PositionsByPartyRequest(party_id=context["pubkeys"][trader])
+    response = grpc_stub_trd_data().PositionsByParty(req)
+    jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
+    # print(jsons)
+    return abs(int(jsons["positions"][0]["openVolume"]))
+
+
+def party_proposals_sub(pubKey):
+    pprop_sub_req = trd.ObservePartyProposalsRequest(party_id=pubKey)
+    return grpc_stub_trd_data().ObservePartyProposals(pprop_sub_req, timeout=300)
+
+
+def mdata_sub(marketId):
+    mdata_sub_req = trd.MarketsDataSubscribeRequest(market_id=marketId)
+    return grpc_stub_trd_data().MarketsDataSubscribe(mdata_sub_req, timeout=300)
+
+
+def acct_sub(market, pubKey, asset, accttype, grpc_stub_trd_data):
+    accounts_sub_req = trd.AccountsSubscribeRequest(
+        market_id=market, party_id=pubKey, asset=asset
+    )
+    accounts_sub_req.type = accTypeDict.get(accttype)["Val"]
+    return grpc_stub_trd_data().AccountsSubscribe(accounts_sub_req, timeout=20)
+
+
+def marginlevs_sub(market, pubKey):
+    margins_sub_req = trd.MarginLevelsSubscribeRequest(
+        market_id=market, party_id=pubKey
+    )
+
+    return grpc_stub_trd_data().MarginLevelsSubscribe(margins_sub_req, timeout=15)
+
+
+def acc_sub(market, pubKey, asset, accttype):
+    accounts_sub_req = trd.AccountsSubscribeRequest(
+        market_id=market, party_id=pubKey, asset=asset
+    )
+    accounts_sub_req.type = accTypeDict.get(accttype)["Val"]
+    return grpc_stub_trd_data().AccountsSubscribe(accounts_sub_req, timeout=40)
+
+
+def trades_subscribe_req(marketId, pubKey):
+    trd_sub_req = trd.TradesSubscribeRequest(market_id=marketId, party_id=pubKey)
+    return grpc_stub_trd_data().TradesSubscribe(trd_sub_req, timeout=40)
+
+
+def party_votes_sub(pubKey):
+    votes_sub_req = trd.ObservePartyVotesRequest(party_id=pubKey)
+    return grpc_stub_trd_data().ObservePartyVotes(votes_sub_req, timeout=10)
+
+
+def party_positions_sub(pubKey):
+    ppos_req = trd.PositionsSubscribeRequest(party_id=pubKey)
+    return grpc_stub_trd_data().PositionsSubscribe(ppos_req, timeout=20)
+
+
+def mdepth_sub(marketId):
+    mdepth_sub_req = trd.MarketDepthSubscribeRequest(market_id=marketId)
+    return grpc_stub_trd_data().MarketDepthSubscribe(mdepth_sub_req, timeout=15)
+
+
+def transfers_subscribe_req():
+    return grpc_stub_trd_data().TransferResponsesSubscribe(Empty(), timeout=90)

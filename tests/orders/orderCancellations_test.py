@@ -64,9 +64,9 @@ def test_BulkCancelActivePeggedForTrader(
     specific trader. Assert margin is released back to general acc.
     """
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
-    ruser = prep_data.traders(context, deposit=True, update_balance=True, trader_type='temp')
+    ruser = prep_data.traders(context, deposit=True, update_balance=True, trader_type='temp')[0]
     mprice = marketsTrading.GetMarketData(context["MarketID_Enacted"], 'markPrice')
-    pubKey = context["walletsPubKeys"][ruser]
+    pubKey = context["pubkeys"][ruser]
 
     pre_generalBal = int(
         accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID_Enacted"])
@@ -1081,7 +1081,7 @@ def test_CheckPositionsAccountsForCancelledOrders(context):
     """
     Checks that the positions and
     """
-    request = trd.PositionsByPartyRequest(party_id=context["walletsPubKeys"][traders[5]])
+    request = trd.PositionsByPartyRequest(party_id=context["pubkeys"][traders[5]])
     response = grpc_stub_trd_data().PositionsByParty(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     # print(jsons)
@@ -1089,7 +1089,7 @@ def test_CheckPositionsAccountsForCancelledOrders(context):
     assert abs(int(jsons["positions"][0]["unrealisedPnl"])) == 0
     assert abs(int(jsons["positions"][0]["realisedPnl"])) == 0
     assert int(jsons["positions"][0]["averageEntryPrice"]) == 0
-    request = trd.PartyAccountsRequest(party_id=context["walletsPubKeys"][traders[5]])
+    request = trd.PartyAccountsRequest(party_id=context["pubkeys"][traders[5]])
     response = grpc_stub_trd_data().PartyAccounts(request)
     if response:
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
@@ -1221,7 +1221,7 @@ context
         ordtype="Limit",
     )
     assert isinstance(ordId, str)
-    pubKey = context["walletsPubKeys"][traders[0]]
+    pubKey = context["pubkeys"][traders[0]]
     newpubKey = walletsMod.GenNewWalletKey(context, traders[0])
     astsMod.DepositAsset(context,
         partyId=traders[0],
@@ -2041,10 +2041,10 @@ context
     ordersMod.Cancel_Order(context,market=context["MrktID_1_Enacted"], trader=traders[-1])
     time.sleep(4)
     morders = marketsTrading.GetOrdersByMarket(context["pytest.MrktID_1_Enacted"])
-    pk = context["walletsPubKeys"][traders[-1]]
+    pk = context["pubkeys"][traders[-1]]
     for i in range(len(morders["orders"])):
         assert (
-            not morders["orders"][i]["partyId"] == context["walletsPubKeys"][traders[-1]]
+            not morders["orders"][i]["partyId"] == context["pubkeys"][traders[-1]]
         ), (
             f"Not expected but "
             f"found order:"

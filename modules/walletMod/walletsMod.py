@@ -152,8 +152,6 @@ class WalletClient(object):
             self.token = ""
         return r
 
-
-
     def serviceStatus(self) -> requests.Response:
         """
         List information (excluding private keys) on all keypairs.
@@ -190,7 +188,6 @@ def wallet_sign_tx(wname, wpass, tnx, pubKey):
         return r.json()
 
 
-
 def wallet_create_auth(wname, wpass):
     wallet = WalletClient(BASE_URL["walletserver"])
 
@@ -224,7 +221,7 @@ def wallet_create_auth(wname, wpass):
 def wallet_sign_submit_txn_v2(context, trader, req):
     req["propagate"] = True
     try:
-        req["pubKey"] = context["walletsPubKeys"][trader]
+        req["pubKey"] = context["pubkeys"][trader]
     except KeyError:
         logging.info("Pubkey not setup for trader %s" % trader)
     logging.debug("Signing transaction for trader:%s pk:%s" % (trader, req["pubKey"]))
@@ -240,7 +237,7 @@ def wallet_sign_submit_txn_v2(context, trader, req):
     else:
         stats = apiMod.get_api_statistics()
         logging.debug(f"Current block pre trx signing {stats.statistics.block_height}")
-        r = wallet.signtx_v2(req, context["walletsPubKeys"][trader])
+        r = wallet.signtx_v2(req, context["pubkeys"][trader])
 
         if r.status_code != 200:
             logging.info("Failed to sign tx because " + r.text)
@@ -253,10 +250,10 @@ def GenNewWalletKey(context, trader):
     wcli.login(trader, good_pass)
     meta = random_metadata()
     r = wcli.generatekey(good_pass, meta)
-    context["walletsPubKeys"][trader] = r.json()["key"].get("pub")
-    return context["walletsPubKeys"][trader]
+    context["pubkeys"][trader] = r.json()["key"].get("pub")
+    return context["pubkeys"][trader]
 
 
 def AddWalletFunds(context, trader):
     pubKey  = wallet_create_auth(trader, good_pass)
-    context["walletsPubKeys"][trader] = pubKey
+    context["pubkeys"][trader] = pubKey

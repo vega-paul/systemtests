@@ -1,5 +1,6 @@
 import os
 import shutil
+
 from vegaapiclient.generated.vega import (
     governance as gov,
     vega as vega_pb2,
@@ -10,38 +11,38 @@ import vegaapiclient.generated.vega.oracles.v1 as oracles
 import multiprocessing
 import pathlib
 import logging
+from web3 import Web3, exceptions
 
 ROOT_DIR = os.path.dirname(os.path.abspath(__file__))
-
-env = os.getenv("SYSTEM_TESTS_ENV", "127.0.0.1")
-port_base = int(os.getenv("SYSTEM_TESTS_PORTBASE", 1000))
-non_validators = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 1))
-validators = int(os.getenv("VALIDATOR_NODE_COUNT", 2))
-dockerised_vega_home = pathlib.Path(os.getenv("DOCKERISED_VEGA_HOME", f"{pathlib.Path.home()}/dockerised-st-local"))
-SMART_CONTRACTS_ADDR_DEFAULT = pathlib.Path(f"{dockerised_vega_home}/smartcontracts/addresses.json")
+ENV = os.getenv("SYSTEM_TESTS_ENV", "127.0.0.1")
+PORT_BASE = int(os.getenv("SYSTEM_TESTS_PORTBASE", 1000))
+NON_VALIDATORS = int(os.getenv("NON_VALIDATOR_NODE_COUNT", 1))
+VALIDATORS = int(os.getenv("VALIDATOR_NODE_COUNT", 2))
+DOCKERISED_VEGA_HOME = pathlib.Path(os.getenv("DOCKERISED_VEGA_HOME", f"{pathlib.Path.home()}/dockerised-st-local"))
+SMART_CONTRACTS_ADDR_DEFAULT = pathlib.Path(f"{DOCKERISED_VEGA_HOME}/smartcontracts/addresses.json")
 MAINNET_TEST_CASE = bool(os.getenv("DV_MAINNET"))
 VEGA_CORE_IMAGE_TAG = os.getenv("VEGA_CORE_IMAGE_TAG", "local")
 VEGA_WALLET_IMAGE_TAG = os.getenv("VEGA_WALLET_IMAGE_TAG", "local")
 DATA_NODE_IMAGE_TAG = os.getenv("DATA_NODE_IMAGE_TAG", "local")
-CHECKPOINT_DIR = pathlib.Path(f"{dockerised_vega_home}/vega/node0/.local/state/vega/node/checkpoints/")
-RESUME_CP_DIR = pathlib.Path(f"{dockerised_vega_home}/checkpoint")
+CHECKPOINT_DIR = pathlib.Path(f"{DOCKERISED_VEGA_HOME}/vega/node0/.local/state/vega/node/checkpoints/")
+RESUME_CP_DIR = pathlib.Path(f"{DOCKERISED_VEGA_HOME}/checkpoint")
 USE_CACHE = os.getenv("USE_CACHE", "").lower() == "true"
 
-assert port_base > 0 and non_validators > 0 and validators > 0
+assert PORT_BASE > 0 and NON_VALIDATORS > 0 and VALIDATORS > 0
 
 BASE_URL = {
-    "data_grpc_node": f"{env}:{port_base + 100 + validators * 10 + 7}",
-    "data_gql_node": f"http://{env}:{port_base + 100 + validators * 10 + 8}/query",
-    "data_rest_url": f"http://{env}:{port_base + 100 + validators * 10 + 9}",
-    "core_grpc_node": f"{env}:{port_base + 2}",
-    "core_rest_url": f"http://{env}:{port_base + 3}",
-    "core_gql_node": f"http://{env}:{port_base + 4}/query",
-    "walletserver": f"http://{env}:{port_base + 789}",
-    "faucetserver": f"http://{env}:{port_base + 790}",
-    "ganache_url": f"http://{env}:{port_base + 545}",
-    "smart_contracts": f"http://{env}:{port_base + 80}",
+    "data_grpc_node": f"{ENV}:{PORT_BASE + 100 + VALIDATORS * 10 + 7}",
+    "data_gql_node": f"http://{ENV}:{PORT_BASE + 100 + VALIDATORS * 10 + 8}/query",
+    "data_rest_url": f"http://{ENV}:{PORT_BASE + 100 + VALIDATORS * 10 + 9}",
+    "core_grpc_node": f"{ENV}:{PORT_BASE + 2}",
+    "core_rest_url": f"http://{ENV}:{PORT_BASE + 3}",
+    "core_gql_node": f"http://{ENV}:{PORT_BASE + 4}/query",
+    "walletserver": f"http://{ENV}:{PORT_BASE + 789}",
+    "faucetserver": f"http://{ENV}:{PORT_BASE + 790}",
+    "ganache_url": f"http://{ENV}:{PORT_BASE + 545}",
+    "smart_contracts": f"http://{ENV}:{PORT_BASE + 80}",
     "walletpass": "f4uc3tw4ll3t-v3g4-p4ssphr4e3",
-    "local_vegatools": f"{env}:{port_base + 100 + validators * 10 + 7}"
+    "local_vegatools": f"{ENV}:{PORT_BASE + 100 + VALIDATORS * 10 + 7}"
 }
 
 ERC20_CONTRACT_ADDRESS_FILE = pathlib.Path(os.getenv("SMART_CONTRACTS_ADDRESSES", SMART_CONTRACTS_ADDR_DEFAULT))
@@ -961,4 +962,4 @@ oracleSpecStatus = {
     },
 }
 
-
+w3 = Web3(Web3.HTTPProvider(BASE_URL["ganache_url"]))

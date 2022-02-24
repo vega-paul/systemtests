@@ -23,7 +23,7 @@ prep_data = Prep_data()
 def Limit_Order_Submit(context, market, side, price, trader, tforce, size=1, expireInSecs=None, confirm_order=False,
                        confirm_status='Active', max_retries=2
                        ):
-    pubkey = context["walletsPubKeys"][trader]
+    pubkey = context["pubkeys"][trader]
     ord_id = None
     ord_ref = None
     retry_order_count = 0
@@ -81,7 +81,7 @@ def Limit_Order_Submit(context, market, side, price, trader, tforce, size=1, exp
 
 
 def Market_Order_Submit(context, market,  side, trader, tforce, size=1):
-    pubkey = context["walletsPubKeys"][trader]
+    pubkey = context["pubkeys"][trader]
     ord_ref = f"{pubkey}-{uuid.uuid4()}"
 
     submission = cmd.OrderSubmission(market_id=market)
@@ -113,7 +113,7 @@ def Pegged_Order_Submit(
         pegOffset=None,
         confirm_order=None
 ):
-    pubkey = context["walletsPubKeys"][trader]
+    pubkey = context["pubkeys"][trader]
     ord_id = None
     ord_ref = None
     retry_order_count = 0
@@ -183,7 +183,7 @@ def Exception_Pegged_Order_Submit(context,
                                   pegOffset=None,
                                   errMsg=None,
                                   ):
-    pubkey = context["walletsPubKeys"][trader]
+    pubkey = context["pubkeys"][trader]
     ord_ref = f"{pubkey}-{uuid.uuid4()}"
     submission = cmd.OrderSubmission(market_id=market)
 
@@ -218,7 +218,7 @@ def cancel_traders_orders(context, traders):
     ord_cnt = 0
     time.sleep(3)  # this is required to allow data-node to catch up with core trx
     for t in traders:
-        orders = GetOrdersByParty(context["walletsPubKeys"][t])["orders"]
+        orders = GetOrdersByParty(context["pubkeys"][t])["orders"]
         if len(orders) == 0:
             logging.info(f"No orders found for trader {t}")
         else:
@@ -252,7 +252,7 @@ def cancel_market_orders(context, market):
     time.sleep(3)  # have to sleep to allow data-node to refresh the order status
     orders = marketsTrading.GetOrdersByMarket(market)['orders']
     for o in orders:
-        if o['status'] not in ['STATUS_CANCELLED', 'STATUS_REJECTED', 'STATUS_FILLED']:
+        if o['status'] not in ['STATUS_CANCELLED', 'STATUS_REJECTED', 'STATUS_FILLED', 'STATUS_EXPIRED']:
             logging.info(f'*********order still open {o}')
 
 
@@ -264,7 +264,7 @@ def Cancel_Order(context, market=None, trader=None, orderId=None, confirm_cancel
     if orderId:
         cancellation.order_id = orderId
     order_status = Get_Order_ById(orderId)['status']
-    if order_status not in ['STATUS_FILLED', 'STATUS_CANCELLED', 'STATUS_REJECTED', 'STATUS_STOPPED']:
+    if order_status not in ['STATUS_FILLED', 'STATUS_CANCELLED', 'STATUS_REJECTED', 'STATUS_STOPPED', 'STATUS_EXPIRED']:
         req = {'orderCancellation': MessageToDict(cancellation, including_default_value_fields=True)}
         logging.info(f"Cancelling order for trader {trader} {req}")
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
@@ -306,8 +306,9 @@ def Limit_Order_Submit_Exception(context, market, size, side, price, trader, tfo
             + int(expireInSecs) * 1000000000
         )  # 120000000000
     else:
+
         expires_at = 0
-    pubkey = context["walletsPubKeys"][trader]
+    pubkey = context["pubkeys"][trader]
     ord_ref = f"{pubkey}-{uuid.uuid4()}"
     req = {
         "orderSubmission": {
@@ -328,7 +329,7 @@ def Limit_Order_Submit_Exception(context, market, size, side, price, trader, tfo
 
 
 def Market_Order_Submit_Exception(context, market, size, side, tforce, trader, errMsg=None):
-    pubkey = context["walletsPubKeys"][trader]
+    pubkey = context["pubkeys"][trader]
     ord_ref = f"{pubkey}-{uuid.uuid4()}"
 
     submission = cmd.OrderSubmission(market_id=market)
@@ -696,7 +697,7 @@ def OrderStreamCheck(context,
         if market != order.market_id:
             return False
     if trader:
-        if context["walletsPubKeys"][trader] != order.party_id:
+        if context["pubkeys"][trader] != order.party_id:
             return False
     if price:
         if str(price) != order.price:
@@ -762,8 +763,8 @@ def Verify_Order(context,
     if marketId:
         assert order["marketId"] == marketId, "Market ID mismatch: %s" % order["id"]
     if partyId:
-        if partyId in context["walletsPubKeys"]:
-            assert order["partyId"] == context["walletsPubKeys"][partyId], (
+        if partyId in context["pubkeys"]:
+            assert order["partyId"] == context["pubkeys"][partyId], (
                     "PartyId mismatch: %s" % order["id"]
             )
         else:
@@ -877,7 +878,7 @@ def OrderListHasAllFields(order):
 
 
 def _GetOrdsByParty(context, party_id):
-    request = trd.OrdersByPartyRequest(party_id=context["walletsPubKeys"][party_id])
+    request = trd.OrdersByPartyRequest(party_id=context["pubkeys"][party_id])
     return to_json(orders_by_party(grpc_stub_trd_data, request))
 
 
