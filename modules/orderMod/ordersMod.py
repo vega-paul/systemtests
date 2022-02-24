@@ -1,7 +1,8 @@
+import copy
+import grpc
 import json
 import time
 import uuid
-import grpc
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.json_format import MessageToDict
@@ -221,10 +222,13 @@ def cancel_traders_orders(context, traders):
         if len(orders) == 0:
             logging.info(f"No orders found for trader {t}")
         else:
+            logging.info(f"Found {len(orders)} for trader {t}. Judge if any need cancelling.")
             for ord in orders:
                 if ord['status'] in ["STATUS_ACTIVE", "STATUS_PARKED"]:
                     ord_cnt += 1
+                    logging.info(f"Cancelling order: {ord['id']}")
                     Cancel_Order(context, market=ord['marketId'], trader=t, orderId=ord['id'])
+
     logging.info(f"Cancel Orders {ord_cnt} processed in {time.time() - now}s")
     # if ord_cnt > 0:
     #     time.sleep(3)  # have to sleep to allow data-node to refresh the order status
@@ -1170,7 +1174,8 @@ def EndAuctionBidAsk(context, marketId, bestBid=100, bestAsk=100100):
 
 
 def GetOrdersByParty(pubkey):
-    request = trd.OrdersByPartyRequest(party_id=pubkey)
+    pagination = trd.Pagination(limit=0)
+    request = trd.OrdersByPartyRequest(party_id=pubkey, pagination=pagination)
     response = None
     now = time.time()
     while time.time() < now + 20:
@@ -1193,7 +1198,10 @@ def reset_market(context,
                  bestBid=100,
                  bestAsk=100000,
                  submit_liquidity=False,
-                 keep_orders=False):
+                 keep_orders=False,
+                 recursive=False):
+    original_cancel_traders = copy.deepcopy(cancel_traders)  # Keep a note in case we need to try function at the end
+
     if not cancel_traders:
         cancel_traders = []
     else:
@@ -1228,7 +1236,29 @@ def reset_market(context,
         EndAuctionPriceAndLiquidity(context, market, openBook=True)
         EndAuctionBidAsk(context, market, bestBid, bestAsk)
 
-    marketsTrading.market_check(market, reqd_state=state_reqd)
+    try:
+        marketsTrading.market_check(market, reqd_state=state_reqd)
+    except AssertionError:
+        if not recursive:
+            # Very occasionally there wasn't long enough left to read all required state and cancel the correct orders.
+            # By *this* point, however, data-node has had 5 seconds to catch up, and a single recursive call will allow
+            # another 3 seconds. If state hasn't caught up by this point, that's a bug. If there's still a failure to reset
+            # after here, it's like a sign that something is actually wrong.
+            logging.info("Failed to reset market. Very occasionally, this happens because data-node is slow. Retry once.")
+            reset_market(context,
+                         market=market,
+                         cancel_traders=original_cancel_traders,
+                         state_reqd=state_reqd,
+                         bestBid=bestBid,
+                         bestAsk=bestAsk,
+                         submit_liquidity=submit_liquidity,
+                         keep_orders=keep_orders,
+                         recursive=True, # So that we don't potentially enter an infinite loop!
+                         )
+        else:
+            logging.info("!!!!!!!!!!!!Second attempt to reset market failed!")
+            # We already failed once, we've been called again. raise the error!
+            raise
 
 
 def compare_order(order, expected, actual_val, lookup_dict=None):
