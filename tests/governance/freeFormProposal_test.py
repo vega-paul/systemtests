@@ -2,8 +2,10 @@ import pytest
 from managers import layer
 from modules.govMod import governMod
 from modules.utils import utils
+from modules.genMod import genesis
 import logging
 
+np = genesis.Genesis()
 prep_data = layer.Prep_data()
 
 
@@ -22,7 +24,7 @@ def test_NewFreeFormProposal_Enacted(context):
     Test to satisfy Acceptance Criteria 0028-GOVE-020 , 0028-GOVE-021, 0028-GOVE-023
     """
     # Create the stakeholders
-    stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+    stakeholder_type = ("valid_proposer_voter", 2, int(np.governance_proposal_market_minProposerBalance))
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
@@ -49,7 +51,7 @@ def test_NewFreeFormProposal_Declined(context):
     Test to satisfy Acceptance Criteria 0028-GOVE-020 , 0028-GOVE-021, 0028-GOVE-023
     """
     # Create the stakeholders
-    stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+    stakeholder_type = ("valid_proposer_voter", 2, int(np.governance_proposal_market_minProposerBalance))
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
@@ -76,7 +78,7 @@ def test_NewFreeFormProposal_Open(context):
     Test to satisfy Acceptance Criteria 0028-GOVE-020 , 0028-GOVE-021
     """
     # Create the stakeholders
-    stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+    stakeholder_type = ("valid_proposer_voter", 2, int(np.governance_proposal_market_minProposerBalance))
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
@@ -103,7 +105,7 @@ def test_NewFreeFormProposal_Null_Description(context):
     Test to satisfy Acceptance Criteria 0028-GOVE-019
     """
     # Create the stakeholders
-    stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+    stakeholder_type = ("valid_proposer_voter", 2, int(np.governance_proposal_market_minProposerBalance))
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
@@ -132,7 +134,7 @@ def test_NewFreeFormProposal_Empty_Description(context):
     Test to satisfy Acceptance Criteria 0028-GOVE-019
     """
     # Create the stakeholders
-    stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+    stakeholder_type = ("valid_proposer_voter", 2, int(np.governance_proposal_market_minProposerBalance))
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
@@ -161,7 +163,7 @@ def test_NewFreeFormProposal_255Char_Description(context):
     Test to satisfy Acceptance Criteria 0028-GOVE-019
     """
     # Create the stakeholders
-    stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+    stakeholder_type = ("valid_proposer_voter", 2, int(np.governance_proposal_market_minProposerBalance))
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
@@ -191,7 +193,7 @@ def test_NewFreeFormProposal_256Char_Description(context):
     Test to satisfy Acceptance Criteria 0028-GOVE-019
     """
     # Create the stakeholders
-    stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+    stakeholder_type = ("valid_proposer_voter", 2, int(np.governance_proposal_market_minProposerBalance))
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
@@ -216,7 +218,7 @@ def test_NewFreeFormProposal_Invalid_Hash(context):
     Test to satisfy Acceptance Criteria 0028-GOVE-020
     """
     # Create the stakeholders
-    stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+    stakeholder_type = ("valid_proposer_voter", 2, int(np.governance_proposal_market_minProposerBalance))
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
@@ -240,7 +242,7 @@ def test_NewFreeFormProposal_Invalid_Link(context):
     Test to satisfy Acceptance Criteria 0028-GOVE-021
     """
     # Create the stakeholders
-    stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+    stakeholder_type = ("valid_proposer_voter", 2, int(np.governance_proposal_market_minProposerBalance))
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
@@ -264,7 +266,7 @@ def test_NewFreeFormProposal_With_EnactedTime(context):
     Test to satisfy Acceptance Criteria 0028-GOVE-022
     """
     # Create the stakeholders
-    stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+    stakeholder_type = ("valid_proposer_voter", 2, int(np.governance_proposal_market_minProposerBalance))
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
@@ -289,10 +291,10 @@ def check_proposal_details(context, data=None, ref=None, state=None, partyId=Non
                 data["data"]["proposal"]["state"]
                 == utils.proposalStateDict.get(state)["Name"]
         )
-    if partyId and partyId in context["walletsPubKeys"]:
+    if partyId and partyId in context["pubkeys"]:
         assert (
                 data["data"]["proposal"]["party_id"]
-                == context["walletsPubKeys"][partyId]
+                == context["pubkeys"][partyId]
         )
     assert data["data"]["proposal"]["id"] != ""
 
@@ -302,7 +304,7 @@ def check_proposal_votes(context, data=None, partyId=None, votes=None):
     if votes:
         assert (
                 data["data"][votes][0]["partyId"]
-                == context["walletsPubKeys"][partyId]
+                == context["pubkeys"][partyId]
         )
         if votes == "yes":
             assert (

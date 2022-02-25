@@ -58,7 +58,7 @@ context
     # liqProvDict["shape"] = [
     #     [13, "bestOfferPrice", 1],
     # ]
-    # context["MarketID_Enacted"] = governMod.NewMarket(context,
+    # context["MarketID_Enacted"] = governMod.propose_new_market(context,
     #     proposer=traders[1],
     #     voter=traders[2],
     #     assetId=context["AssetID_Enacted"],
@@ -198,7 +198,7 @@ context
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
@@ -209,7 +209,7 @@ context
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -50], [7, "midPrice", -50]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 50], [5, "midPrice", 50]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -258,7 +258,7 @@ context
     ]
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000
     )
@@ -273,7 +273,7 @@ context
     liqProvDict["shape"] = [
         [13, "bestOfferPrice", 2],
     ]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -348,7 +348,7 @@ context
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
@@ -359,7 +359,7 @@ context
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [7, "midPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [5, "midPrice", 5]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -441,7 +441,7 @@ context
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
@@ -452,7 +452,7 @@ context
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -50], [7, "midPrice", -50]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 50], [5, "midPrice", 50]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -515,7 +515,7 @@ context
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
@@ -526,7 +526,7 @@ context
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [7, "midPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [5, "midPrice", 5]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -583,7 +583,7 @@ context
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
@@ -599,7 +599,7 @@ context
     # [7, 'midPrice', -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
     # [5, 'midPrice', 5]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -653,7 +653,7 @@ context
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
@@ -664,7 +664,7 @@ context
     liqProvDict["fee"] = "0.04"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -50]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 50]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -731,14 +731,14 @@ context
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=6000
     )
     astsMod.DepositAsset(context,partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
     ruser_1 = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
-    context["walletsPubKeys"][ruser_1] = pubKey
+    context["pubkeys"][ruser_1] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
     )
@@ -748,7 +748,7 @@ context
     liqProvDict["fee"] = "0.02"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -2]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -826,7 +826,7 @@ context
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=traders[2],
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -864,14 +864,14 @@ context
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     liqProvDict = dict()
     liqProvDict["provider"] = ruser
     liqProvDict["commitment"] = 0
     liqProvDict["fee"] = "0.02"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
-    governMod.FailPrepareNewMarket(
+    governMod.FailPreparepropose_new_market(
         context,
         proposer=ruser,
         assetId=context["AssetID_Enacted"],
@@ -891,7 +891,7 @@ context
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=5000000
     )
@@ -902,7 +902,7 @@ context
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -50], [2, "midPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -940,7 +940,7 @@ context
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     print(pubKey)
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=5000000
@@ -952,7 +952,7 @@ context
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -991,13 +991,13 @@ context
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=500000
     )
     ruser_1 = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
-    context["walletsPubKeys"][ruser_1] = pubKey
+    context["pubkeys"][ruser_1] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=90000000
     )
@@ -1008,7 +1008,7 @@ context
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser_1,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -1063,13 +1063,13 @@ context
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=90000000
     )
     ruser_1 = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
-    context["walletsPubKeys"][ruser_1] = pubKey
+    context["pubkeys"][ruser_1] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=90000000
     )
@@ -1080,7 +1080,7 @@ context
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser_1,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -1144,13 +1144,13 @@ context
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000
     )
     ruser_1 = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
-    context["walletsPubKeys"][ruser_1] = pubKey
+    context["pubkeys"][ruser_1] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=90000000
     )
@@ -1161,7 +1161,7 @@ context
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser_1,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -1224,13 +1224,13 @@ context
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=90000000
     )
     ruser_1 = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
-    context["walletsPubKeys"][ruser_1] = pubKey
+    context["pubkeys"][ruser_1] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=90000000
     )
@@ -1241,7 +1241,7 @@ context
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser_1,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -1304,7 +1304,7 @@ context
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=90000000
     )
@@ -1315,7 +1315,7 @@ context
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [7, "midPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -1359,7 +1359,7 @@ context
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000
     )
@@ -1370,7 +1370,7 @@ context
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -1401,7 +1401,7 @@ def test_NegativeFee(context):
     liqProvDict["fee"] = "-0.05"
     liqProvDict["bshape"] = [[82, "bestBidPrice", -5], [82, "midPrice", -5]]
     liqProvDict["shape"] = [[73, "bestOfferPrice", 5], [53, "midPrice", 5]]
-    governMod.FailPrepareNewMarket(context,
+    governMod.FailPreparepropose_new_market(context,
         proposer=traders[0],
         assetId=context["AssetID_Enacted"],
         errmsg="invalid liquidity provision fee",
@@ -1419,7 +1419,7 @@ def test_ZeroFee(
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
@@ -1433,7 +1433,7 @@ def test_ZeroFee(
     liqProvDict["fee"] = "0"
     liqProvDict["bshape"] = [[82, "bestBidPrice", -5], [82, "midPrice", -5]]
     liqProvDict["shape"] = [[73, "bestOfferPrice", 5], [53, "midPrice", 5]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -1469,7 +1469,7 @@ def test_GtThanMaxFee(context):
     liqProvDict["fee"] = "0.5"
     liqProvDict["bshape"] = [[82, "bestBidPrice", -5], [82, "midPrice", -5]]
     liqProvDict["shape"] = [[73, "bestOfferPrice", 5], [53, "midPrice", 5]]
-    governMod.FailPrepareNewMarket(context,
+    governMod.FailPreparepropose_new_market(context,
         proposer=traders[0],
         assetId=context["AssetID_Enacted"],
         errmsg="invalid liquidity provision fee",
@@ -1488,14 +1488,14 @@ def test_MultiTraderLPSameFees(
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
     astsMod.DepositAsset(context,partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
     ruser_1 = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
-    context["walletsPubKeys"][ruser_1] = pubKey
+    context["pubkeys"][ruser_1] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
@@ -1508,7 +1508,7 @@ def test_MultiTraderLPSameFees(
     liqProvDict["fee"] = "0.02"
     liqProvDict["bshape"] = [[10, "bestBidPrice", -10], [13, "midPrice", -15]]
     liqProvDict["shape"] = [[10, "bestOfferPrice", 20], [13, "midPrice", 10]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -1557,20 +1557,20 @@ def test_MultiTraderLPDiffFees(
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
     astsMod.DepositAsset(context,partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
     ruser_1 = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
-    context["walletsPubKeys"][ruser_1] = pubKey
+    context["pubkeys"][ruser_1] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
     ruser_2 = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser_2, good_pass)
-    context["walletsPubKeys"][ruser_2] = pubKey
+    context["pubkeys"][ruser_2] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_2, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
@@ -1583,7 +1583,7 @@ def test_MultiTraderLPDiffFees(
     liqProvDict["fee"] = "0.05"
     liqProvDict["bshape"] = [[10, "bestBidPrice", -5], [13, "midPrice", -5]]
     liqProvDict["shape"] = [[10, "bestOfferPrice", 5], [13, "midPrice", 10]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -1644,7 +1644,7 @@ def test_InvalidShape(context):
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", 5], [5, "bestBidPrice", 15]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", -5], [25, "bestOfferPrice", -15]]
-    governMod.FailPrepareNewMarket(context,
+    governMod.FailPreparepropose_new_market(context,
         proposer=traders[2],
         assetId=context["AssetID_Enacted"],
         errmsg="order in buy side shape offset must be",
@@ -1662,7 +1662,7 @@ def test_LargeShapesProportions(
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=5000000
     )
@@ -1689,7 +1689,7 @@ def test_LargeShapesProportions(
         [413, "bestOfferPrice", 5],
         [4113, "midPrice", 3],
     ]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -1739,13 +1739,13 @@ def test_OverMaxShapesAllowed(context):
         [413, "bestOfferPrice", 5],
         [4113, "midPrice", 3],
     ]
-    governMod.FailPrepareNewMarket(context,
+    governMod.FailPreparepropose_new_market(context,
         proposer=traders[2],
         assetId=context["AssetID_Enacted"],
         errmsg="shape size exceed max",
         liqProv=liqProvDict,
     )
-    # newMarketId = governMod.NewMarket(context,
+    # newMarketId = governMod.propose_new_market(context,
     #     proposer=ruser, voter=traders[2],
     #     assetId=context["AssetID_Enacted"], sgm=20.0,
     #     enactTimeOffset=20, state='Passed',
@@ -1774,7 +1774,7 @@ def test_MidPriceOnlyShape(
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[20, "midPrice", -500]]
     liqProvDict["shape"] = [[35, "midPrice", 500]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=traders[2],
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -1819,13 +1819,13 @@ def test_ZeroProportion(context):
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[1, "bestBidPrice", -5]]
     liqProvDict["shape"] = [[0, "bestOfferPrice", 5]]
-    governMod.FailPrepareNewMarket(context,
+    governMod.FailPreparepropose_new_market(context,
         proposer=traders[2],
         assetId=context["AssetID_Enacted"],
         errmsg="order in shape without a proportion",
         liqProv=liqProvDict,
     )
-    # newMarketId = governMod.NewMarket(context,
+    # newMarketId = governMod.propose_new_market(context,
     #     proposer=traders[2], voter=traders[2],
     #     assetId=context["AssetID_Enacted"], sgm=20.0,
     #     enactTimeOffset=20, state='Passed',
@@ -1851,7 +1851,7 @@ def test_WithdrawGenAccTradeLps(
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
@@ -1862,7 +1862,7 @@ def test_WithdrawGenAccTradeLps(
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -50], [7, "midPrice", -50]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 50], [5, "midPrice", 50]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -1879,7 +1879,7 @@ def test_WithdrawGenAccTradeLps(
     if accbal:
         accs = conftest.acc_sub(
             "!",
-            context["walletsPubKeys"][ruser],
+            context["pubkeys"][ruser],
             context["AssetID_Enacted"],
             "General"
         )
@@ -1926,7 +1926,7 @@ def test_InsufficientCommitment(
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1)
     astsMod.DepositAsset(context,partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
     liqProvDict = dict()
@@ -1935,7 +1935,7 @@ def test_InsufficientCommitment(
     liqProvDict["fee"] = "0.05"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=ruser,
         assetId=context["AssetID_Enacted"],
@@ -1967,7 +1967,7 @@ def test_NoBuyShape(context):
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[]]
     liqProvDict["shape"] = [[10, "bestOfferPrice", 500]]
-    governMod.FailPrepareNewMarket(context,
+    governMod.FailPreparepropose_new_market(context,
         proposer=traders[2],
         assetId=context["AssetID_Enacted"],
         errmsg="empty SIDE_BUY shape",
@@ -1987,7 +1987,7 @@ def test_NoSellShape(context):
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -500]]
     liqProvDict["shape"] = [[]]
-    governMod.FailPrepareNewMarket(context,
+    governMod.FailPreparepropose_new_market(context,
         proposer=traders[2],
         assetId=context["AssetID_Enacted"],
         errmsg="empty SIDE_SELL shape",
@@ -2006,13 +2006,13 @@ def test_TradeReplenishLP(
     """
     ruser_1 = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
-    context["walletsPubKeys"][ruser_1] = pubKey
+    context["pubkeys"][ruser_1] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=140000
     )
@@ -2029,7 +2029,7 @@ def test_TradeReplenishLP(
     ]
     # ebus = utils.scan_events(
     #     grpc_stub_trd_data, evtBusTypeList, tmout=35)
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -2104,7 +2104,7 @@ def test_LPValidThenInvalid(
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
     )
@@ -2115,7 +2115,7 @@ def test_LPValidThenInvalid(
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -2179,13 +2179,13 @@ def test_CloseOutLPWithLimitTrades(
     """
     ruser_1 = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
-    context["walletsPubKeys"][ruser_1] = pubKey
+    context["pubkeys"][ruser_1] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=500000
     )
     ruser_2 = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser_2, good_pass)
-    context["walletsPubKeys"][ruser_2] = pubKey
+    context["pubkeys"][ruser_2] = pubKey
     print(pubKey)
     astsMod.DepositAsset(context,
         partyId=ruser_2, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=28600
@@ -2193,7 +2193,7 @@ def test_CloseOutLPWithLimitTrades(
     astsMod.DepositAsset(context,partyId=ruser_2, pubKey=pubKey, assetId="VOTE", amount=1000)
     ruser_3 = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser_3, good_pass)
-    context["walletsPubKeys"][ruser_3] = pubKey
+    context["pubkeys"][ruser_3] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_3, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
     )
@@ -2209,7 +2209,7 @@ def test_CloseOutLPWithLimitTrades(
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5]]
     liqProvDict["shape"] = [[2, "bestOfferPrice", 5]]
-    marketId = governMod.NewMarket(context,
+    marketId = governMod.propose_new_market(context,
         proposer=ruser_2,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -2261,8 +2261,8 @@ def test_CloseOutLPWithLimitTrades(
     # print(allEvents)
     txfrList = marketsTrading.GetTxfrBalListFromEBus(
         allEvents,
-        fromAcct=context["walletsPubKeys"][ruser_2],
-        toAcct=context["walletsPubKeys"][ruser_2],
+        fromAcct=context["pubkeys"][ruser_2],
+        toAcct=context["pubkeys"][ruser_2],
     )
     assert (conftest.txferTypeDict.get("Confiscated")["Name"], 28201) in txfrList
     accountsMod.CheckTraderAcctBal(context,ruser_2, context["AssetID_Enacted"], "General", 0)
@@ -2273,7 +2273,7 @@ def test_CloseOutLPWithLimitTrades(
     assert conftest.liqProvisionDict.get("Cancelled")["Name"] in lpdict.get("status")
     astsMod.DepositAsset(context,
         partyId=ruser_2,
-        pubKey=context["walletsPubKeys"][ruser_2],
+        pubKey=context["pubkeys"][ruser_2],
         assetId=context["AssetID_Enacted"],
         amount=90000000,
     )
@@ -2325,7 +2325,7 @@ def test_CancelAllOrdersMarketLiqMon(
 
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=90000000
     )
@@ -2336,7 +2336,7 @@ def test_CancelAllOrdersMarketLiqMon(
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -2381,7 +2381,7 @@ def test_CancelAllOrdersPartyCont(
 
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=90000000
     )
@@ -2392,7 +2392,7 @@ def test_CancelAllOrdersPartyCont(
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -2432,7 +2432,7 @@ def test_RepriceLPOrders(
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
@@ -2443,7 +2443,7 @@ def test_RepriceLPOrders(
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -2536,7 +2536,7 @@ def test_WashTradeTradeLP(
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=95500000
     )
@@ -2547,7 +2547,7 @@ def test_WashTradeTradeLP(
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -5], [2, "midPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -2599,17 +2599,17 @@ def test_MarginCheckFailLPAfterUncross(
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=550
     )
     astsMod.DepositAsset(context,partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
     ruser_2 = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser_2, good_pass)
-    context["walletsPubKeys"][ruser_2] = pubKey
+    context["pubkeys"][ruser_2] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_2,
-        pubKey=context["walletsPubKeys"][ruser_2],
+        pubKey=context["pubkeys"][ruser_2],
         assetId=context["AssetID_Enacted"],
         amount=90000000,
     )
@@ -2619,7 +2619,7 @@ def test_MarginCheckFailLPAfterUncross(
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[52, "bestBidPrice", -5], [2, "midPrice", -5]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -2664,7 +2664,7 @@ def test_CloseOutWithLPOrder(
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     print(pubKey)
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=5000000
@@ -2681,7 +2681,7 @@ def test_CloseOutWithLPOrder(
         [13, "bestOfferPrice", 5],
     ]
 
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -2698,7 +2698,7 @@ def test_CloseOutWithLPOrder(
     print(lp)
     ruser_1 = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
-    context["walletsPubKeys"][ruser_1] = pubKey
+    context["pubkeys"][ruser_1] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=2178
     )
@@ -2760,7 +2760,7 @@ def test_InvalidAssetLP(
     assetId = governMod.NewAsset(context,traders[0], traders[1])
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,partyId=ruser, pubKey=pubKey, assetId=assetId, amount=50000)
     astsMod.DepositAsset(context,partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
 
@@ -2770,7 +2770,7 @@ def test_InvalidAssetLP(
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -50], [7, "midPrice", -50]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 50], [5, "midPrice", 50]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -2803,7 +2803,7 @@ def test_OnlyMidPriceProbTrad(
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
@@ -2814,7 +2814,7 @@ def test_OnlyMidPriceProbTrad(
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -100], [7, "midPrice", -2]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 100], [5, "midPrice", 2]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -2869,7 +2869,7 @@ def test_FullProbTradingShape(
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
@@ -2880,7 +2880,7 @@ def test_FullProbTradingShape(
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -1], [7, "midPrice", -2]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 1], [5, "midPrice", 2]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -2974,7 +2974,7 @@ def test_NoTxferFeeToInactiveLP(
     ]
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
@@ -2987,7 +2987,7 @@ def test_NoTxferFeeToInactiveLP(
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -100], [7, "midPrice", -200]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 1], [5, "midPrice", 2]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -3092,7 +3092,7 @@ def test_MultiMarketOneLP(
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
@@ -3106,7 +3106,7 @@ def test_MultiMarketOneLP(
     liqProvDict["fee"] = "0.02"
     liqProvDict["bshape"] = [[10, "bestBidPrice", -10], [13, "midPrice", -15]]
     liqProvDict["shape"] = [[10, "bestOfferPrice", 20], [13, "midPrice", 10]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -3116,7 +3116,7 @@ def test_MultiMarketOneLP(
     )
     ordersMod.EndAuctionPriceAndLiquidity(context,newMarketId, traders, openBook=True)
     liqProvDict["commitment"] = 400000
-    newMarketId_1 = governMod.NewMarket(context,
+    newMarketId_1 = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -3157,7 +3157,7 @@ def test_DeclinedMarket(
 ):
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
@@ -3168,7 +3168,7 @@ def test_DeclinedMarket(
     liqProvDict["fee"] = "0.02"
     liqProvDict["bshape"] = [[10, "bestBidPrice", -10], [13, "midPrice", -15]]
     liqProvDict["shape"] = [[10, "bestOfferPrice", 20], [13, "midPrice", 10]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[1],
         voteVal="N",
@@ -3223,7 +3223,7 @@ def test_BondSlashParty(
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
     print(pubKey)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=88000
     )
@@ -3237,7 +3237,7 @@ def test_BondSlashParty(
     liqProvDict["shape"] = [
         [13, "bestOfferPrice", 5],
     ]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -3373,7 +3373,7 @@ def test_MultiPartyBondSlash(
     astsMod.DepositAsset(context,tDict=tradersDict, assetId=context["AssetID_Enacted"], amount=170000)
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=108000
     )
@@ -3387,7 +3387,7 @@ def test_MultiPartyBondSlash(
     liqProvDict["shape"] = [
         [13, "bestOfferPrice", 5],
     ]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -3578,14 +3578,14 @@ def test_CeaseCommitKeepPegged(
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
     astsMod.DepositAsset(context,partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=10000)
     ruser_1 = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
-    context["walletsPubKeys"][ruser_1] = pubKey
+    context["pubkeys"][ruser_1] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=90000000
     )
@@ -3599,7 +3599,7 @@ def test_CeaseCommitKeepPegged(
     liqProvDict["shape"] = [
         [13, "bestOfferPrice", 5],
     ]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -3716,7 +3716,7 @@ def test_AmendCancelPeggedDeployLP(
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
@@ -3727,7 +3727,7 @@ def test_AmendCancelPeggedDeployLP(
     liqProvDict["fee"] = "0.01"
     liqProvDict["bshape"] = [[2, "bestBidPrice", -3], [5, "bestBidPrice", -4]]
     liqProvDict["shape"] = [[13, "bestOfferPrice", 5], [16, "bestOfferPrice", 6]]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -3852,7 +3852,7 @@ def test_MarketOrderFromLP(
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
@@ -3872,7 +3872,7 @@ def test_MarketOrderFromLP(
     liqProvDict["shape"] = [
         [13, "bestOfferPrice", 2],
     ]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -3949,20 +3949,20 @@ def test_LPFeeFactorFromMany(
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000
     )
     astsMod.DepositAsset(context,partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
     ruser_1 = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser_1, good_pass)
-    context["walletsPubKeys"][ruser_1] = pubKey
+    context["pubkeys"][ruser_1] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
     ruser_2 = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser_2, good_pass)
-    context["walletsPubKeys"][ruser_2] = pubKey
+    context["pubkeys"][ruser_2] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_2, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=50000000
     )
@@ -3976,7 +3976,7 @@ def test_LPFeeFactorFromMany(
     liqProvDict["shape"] = [
         [10, "bestOfferPrice", 5],
     ]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -4138,7 +4138,7 @@ def test_LowCollateralLP(
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1200
     )
@@ -4153,7 +4153,7 @@ def test_LowCollateralLP(
     liqProvDict["shape"] = [
         [10, "bestOfferPrice", 5],
     ]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],
@@ -4163,7 +4163,7 @@ def test_LowCollateralLP(
     )
     ruser_1 = utils.stringRand(10)
     pubKey_1  = walletsMod.wallet_create_auth(ruser_1, good_pass)
-    context["walletsPubKeys"][ruser_1] = pubKey_1
+    context["pubkeys"][ruser_1] = pubKey_1
     astsMod.DepositAsset(context,
         partyId=ruser_1,
         pubKey=pubKey_1,
@@ -4236,7 +4236,7 @@ def test_DeployMultiPartyLP(
     )  # 50000000
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=900000
     )
@@ -4250,7 +4250,7 @@ def test_DeployMultiPartyLP(
     liqProvDict["shape"] = [
         [13, "bestOfferPrice", 5],
     ]
-    newMarketId = governMod.NewMarket(context,
+    newMarketId = governMod.propose_new_market(context,
         proposer=ruser,
         voter=traders[2],
         assetId=context["AssetID_Enacted"],

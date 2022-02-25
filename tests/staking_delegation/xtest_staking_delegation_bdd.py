@@ -3,6 +3,8 @@ import time
 import pytest
 from pytest_bdd import given, when, then, scenario, scenarios
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
+from modules.smartContractsMod.stakingMod import web3_instance
+
 
 scenarios("../features/staking_delegation.feature")
 
@@ -38,10 +40,10 @@ def test_self_delegation_rewards_and_withdrawal():
 
 
 @given("Create web3 token and staking bridge instances for token and staking bridge")
-def test_create_instances(fix_web3_instance):
+def test_create_instances():
     web3_instances = {
-        'token': fix_web3_instance('VEGA', 'Base_Faucet_Token_ABI'),
-        'bridge': fix_web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
+        'token': web3_instance('VEGA', 'Base_Faucet_Token_ABI'),
+        'bridge': web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
     }
     return
 
@@ -51,7 +53,7 @@ def test_create_instances(fix_web3_instance):
 async def test_prepare_users_wallets(wallet_create_auth, context):
     r_user = utils.stringRand(10)
     wallet_public_key  = walletsMod.wallet_create_auth(r_user, good_pass)
-    context["walletsPubKeys"][r_user] = wallet_public_key
+    context["pubkeys"][r_user] = wallet_public_key
     context['wallet_public_key'] = wallet_public_key
     context['trader'] = r_user
     logging.info(f"Created trader for delegation {r_user}")
@@ -428,8 +430,8 @@ def test_get_delegate_events(EBusGetMatchingEvents, event_stream, context):
 @given("we check the epoch length to 1m")
 async def test_set_low_epoch(context, getEpochData, pause_until_new_epoch, UpdateNetworkParam, CheckNetworkParam):
     await governMod.UpdateNetworkParam(context,
-        proposer=context["valid_proposer"][0],
-        voter=context["valid_proposer"][1],
+        proposer=context["valid_proposer_voter"][0],
+        voter=context["valid_proposer_voter"][1],
         keyChange="validators.epoch.length",
         valChange="1m",
     )
@@ -793,9 +795,9 @@ async def test_validator_self_delegates(context,
         'delegateSubmission': MessageToDict(submission, including_default_value_fields=True)
     }
     trader = utils.stringRand(10)
-    context["walletsPubKeys"][trader] = context["val_pubkey"]
+    context["pubkeys"][trader] = context["val_pubkey"]
     # passphrase = utils.stringRand(10)
-    # wcli = Wallet.WalletClient(conftest.envs[conftest.env]["walletserver"])
+    # wcli = Wallet.WalletClient(conftest.envs[conftest.ENV]["walletserver"])
     # r = wcli.create(walletname=trader, passphrase=passphrase)
     # assert r.status_code == 200
     # r = wcli.login(walletname=trader, passphrase=passphrase)

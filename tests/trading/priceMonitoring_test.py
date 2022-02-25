@@ -46,7 +46,7 @@ context
     # auct_ebus = utils.scan_events(
     #     grpc_stub_trd_data, auct_evtBusTypeList, tmout=35
     # )
-    # context["MarketID_Enacted"] = governMod.NewMarket(context,
+    # context["MarketID_Enacted"] = governMod.propose_new_market(context,
     #     proposer=traders[0],
     #     voter=traders[2],
     #     assetId=context["AssetID_Enacted"],
@@ -174,19 +174,19 @@ context
     assert len(a) > 0
     assert marketsTrading.WaitMarkPriceUpdate(context["MarketID_Enacted"], 100291) is True
     txfrList = marketsTrading.GetTxfrBalListFromEBus(
-        allevts, fromAcct=context["walletsPubKeys"][traders[0]]
+        allevts, fromAcct=context["pubkeys"][traders[0]]
     )
     assert (conftest.txferTypeDict.get("InfraPayFee")["Name"], 51) in txfrList
     txfrList = marketsTrading.GetTxfrBalListFromEBus(
-        allevts, fromAcct=context["walletsPubKeys"][traders[1]]
+        allevts, fromAcct=context["pubkeys"][traders[1]]
     )
     assert (conftest.txferTypeDict.get("InfraPayFee")["Name"], 51) in txfrList
     txfrList = marketsTrading.GetTxfrBalListFromEBus(
-        allevts, fromAcct=context["walletsPubKeys"][traders[0]]
+        allevts, fromAcct=context["pubkeys"][traders[0]]
     )
     assert (conftest.txferTypeDict.get("LiqPayFee")["Name"], 15044) in txfrList
     txfrList = marketsTrading.GetTxfrBalListFromEBus(
-        allevts, fromAcct=context["walletsPubKeys"][traders[1]]
+        allevts, fromAcct=context["pubkeys"][traders[1]]
     )
     assert (conftest.txferTypeDict.get("LiqPayFee")["Name"], 15044) in txfrList
 
@@ -547,7 +547,7 @@ context, order_param
     # 100000
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=800000
     )
@@ -711,7 +711,7 @@ context, order_param
     allevts = marketsTrading.EBusGetAllEvents(ebus_auct)
     # print(allevts)
     time.sleep(3)
-    txfrList = marketsTrading.GetTxfrBalListFromEBus(allevts, fromAcct=context["walletsPubKeys"][ruser])
+    txfrList = marketsTrading.GetTxfrBalListFromEBus(allevts, fromAcct=context["pubkeys"][ruser])
 
     assert (conftest.txferTypeDict.get("LiqPayFee")["Name"], 795000) in txfrList
     assert (conftest.txferTypeDict.get("InfraPayFee")["Name"], 2650) in txfrList

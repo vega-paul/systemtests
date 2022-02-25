@@ -47,7 +47,7 @@ def test_NoMarginAcctsIfNoOrders(context):
     Tests that the newly created accounts do not
     have Margin accounts if no orders.
     """
-    for pubKey in context["walletsPubKeys"]:
+    for pubKey in context["pubkeys"]:
         request = trd.PartyAccountsRequest(party_id=pubKey)
         response = grpc_stub_trd_data().PartyAccounts(request)
         if response:
@@ -73,7 +73,7 @@ def test_MarginLevels(context):
     Tests that margin levels are empty for the
     newly created accounts if no orders.
     """
-    for pubKey in context["walletsPubKeys"]:
+    for pubKey in context["pubkeys"]:
         request = trd.MarginLevelsRequest(party_id=pubKey)
         response = grpc_stub_trd_data().MarginLevels(request)
         if response:
@@ -98,7 +98,7 @@ context
 
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
     )
@@ -162,7 +162,7 @@ context
 
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
                          )
@@ -231,7 +231,7 @@ context
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
     print(pubKey)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
     )
@@ -297,14 +297,14 @@ context
     #     _executor,
     #     conftest.marginlevs_sub,
     #     context["MrktID_Enacted"],
-    #     pytest.walletsPubKeys[traders[3]],
+    #     pytest.pubkeys[traders[3]],
     #     grpc_stub_trd_data,
     # )
 
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     print(pubKey)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000
     )
@@ -349,7 +349,7 @@ def test_RemainOne_PartFill_IOC(
     """
     mlevs = conftest.marginlevs_sub(
         market=context["MrktID_Enacted"],
-        pubKey=conftest.walletsPubKeys[traders[6]]
+        pubKey=conftest.pubkeys[traders[6]]
     )
 
     ord_ref = ordersMod.Market_Order_Submit(
@@ -455,7 +455,7 @@ context
 
     mlevs_1 = conftest.marginlevs_sub(
         market = context["MrktID_1_Enacted"],
-        pubKey= context["walletsPubKeys"][traders[8]]
+        pubKey= context["pubkeys"][traders[8]]
     )
 
     ebus_ord = utils.scan_events(
@@ -621,10 +621,10 @@ context
     global mdstream
     mlevs = conftest.marginlevs_sub(
         market=context["MarketID_Enacted"],
-        pubKey=context["walletsPubKeys"][traders[5]]
+        pubKey=context["pubkeys"][traders[5]]
     )
     pos_sub_1 = conftest.party_positions_sub(
-        pubKey=context["walletsPubKeys"][traders[5]]
+        pubKey=context["pubkeys"][traders[5]]
     )
 
     ref, id = ordersMod.Limit_Order_Submit(context,
@@ -712,10 +712,10 @@ context
     bestAsk = int(marketsTrading.GetMarketData(context["MarketID_Enacted"])['marketData']['bestOfferPrice'])
 
     astsMod.DepositAsset(context,
-        partyId=traders[3], pubKey=context["walletsPubKeys"][traders[3]], assetId=context["AssetID_Enacted"], amount=100000000
+        partyId=traders[3], pubKey=context["pubkeys"][traders[3]], assetId=context["AssetID_Enacted"], amount=100000000
     )
     astsMod.DepositAsset(context,
-        partyId=traders[4], pubKey=context["walletsPubKeys"][traders[4]], assetId=context["AssetID_Enacted"], amount=10000000000
+        partyId=traders[4], pubKey=context["pubkeys"][traders[4]], assetId=context["AssetID_Enacted"], amount=10000000000
     )
     reset_ord = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
@@ -853,7 +853,7 @@ def test_InsuffMarginUnParkedPegged(
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
     print(pubKey)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000
     )
@@ -1288,7 +1288,7 @@ def test_PosCloseNoCollateral(
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=17000
     )

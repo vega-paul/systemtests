@@ -9,10 +9,14 @@ from modules.assetsMod import astsMod
 from modules.smartContractsMod import stakingMod
 from modules.utils import utils
 from settings import *
+from modules.genMod import genesis
 import logging
 
 
-class Prep_data():
+np = genesis.Genesis()
+
+
+class Prep_data:
 
     def traders(self,
                 context,
@@ -33,8 +37,8 @@ class Prep_data():
             logging.info(f"Creating traders - new set required")
             context[trader_type] = []
         build_list = []
-        if not "walletsPubKeys" in context:
-            context["walletsPubKeys"] = {}
+        if not "pubkeys" in context:
+            context["pubkeys"] = {}
         if trader_type in context:
             if count <= len(context[trader_type]):
                 if not update_balance:
@@ -45,27 +49,32 @@ class Prep_data():
         for tr in range(count):
             user = utils.stringRand(10)
             pubKey = walletsMod.wallet_create_auth(user, good_pass)
-            context["walletsPubKeys"][user] = pubKey
+            context["pubkeys"][user] = pubKey
             context[trader_type].append(user)
-            build_list.append(user)
+            build_list.append((user, deposit_amount))
         if deposit:
             logging.info(f"Creating traders - will deposit {deposit_amount} to asset {asset_to_deposit}")
-            self.deposit_assets(context, build_list, asset=asset_to_deposit, amount=deposit_amount)
+            self.deposit_assets(context, build_list, asset=asset_to_deposit)
         logging.info(f"Creating traders - complete {build_list}")
-        return build_list if len(build_list) > 1 else build_list[0]
+        return [trader[0] for trader in build_list]
 
     def create_asset(self, context, state="Enacted", prefix="AssetID", create_new=False):
         create_new = create_new and not USE_CACHE
         asset = f'{prefix}_{state}'
         logging.info(f"Create asset - {asset} force create {create_new}")
-        if asset not in context or create_new:
+        if create_new:
+            context[asset] = []
+        if asset not in context:
             logging.info("Create asset - checking for stakeholders")
-            stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
-            available_stakeholders = self.stakeholders(context, stakeholder_type,
-                                                       force_new=False)
-            logging.info("Create asset - stakeholders now available")
-            proposer = available_stakeholders[0][0]
-            voter = available_stakeholders[1][0]
+            stakeholder_type_to_use = 'valid_proposer'
+            stakeholders = context.get(stakeholder_type_to_use, [])
+            if len(stakeholders) == 0:
+                stakeholder_type = (stakeholder_type_to_use, 2, int(governMod.token_threshold(type='asset')))
+                stakeholders = self.stakeholders(context, stakeholder_type,
+                                                           force_new=False, deposit=True)
+            logging.info(f"Create asset - {stakeholder_type_to_use} stakeholders available")
+            proposer = stakeholders[0][0]
+            voter = stakeholders[1][0]
             if not asset in context:
                 logging.info("Create asset - in progress")
                 context[asset] = governMod.NewAsset(context,
@@ -74,78 +83,116 @@ class Prep_data():
                                                     state=state)
             found_asset = context[asset]
         else:
+            logging.info(f"Create asset - found {context[asset]} skip create")
             found_asset = context[asset]
-            logging.info(f"Create asset - found asset {found_asset}")
+
         return found_asset
 
-    def deposit_assets(self, context, partys, asset="AssetID_Enacted", amount=100000000):
-        logging.info(f"Deposit asset - {amount} balance to asset {asset} for partys {partys}")
+    def deposit_assets(self, context, partys, asset="AssetID_Enacted"):
         if not asset in context:
             logging.info(f"Deposit asset - creating {asset} asset")
-            asset_workers = self.create_asset(context, create_new=True)
+            self.create_asset(context)
         pool_instance = utils.return_pool(workers=len(partys))
-        logging.info(f"Deposit asset - in progress {partys}")
+        logging.info(f"Deposit asset - in progress processsing={[tuple for tuple in partys]}")
         deposit_worker_tasks = pool_instance.starmap(astsMod.DepositAsset,
-                                                     [(context, None, party,
-                                                       context["walletsPubKeys"][party],
+                                                     [(context, None, tuple[0],
+                                                       context["pubkeys"][tuple[0]],
                                                        context[asset],
-                                                       amount) for
-                                                      party in partys])
+                                                       tuple[1]) for
+                                                      tuple in partys])
         pool_instance.close()
         logging.info(f"Deposit asset - {asset} complete")
         return deposit_worker_tasks
 
-    def stakeholders(self, context, stakeholder_type='stake_holder', force_new=False, deposit=True):
+    def stakeholders(self, context, stakeholder_type=None, force_new=False, top_up_stake=False, deposit=True, deposit_amount=100000000):
         # If using the cache, take (possibly dangerous) shortcuts and don't top up balances.
         force_new = force_new and not USE_CACHE
         deposit = deposit and not USE_CACHE
-        logging.info(f"Create stakeholders - force new {force_new}")
-        holder_list = [stakeholder_type] if type(stakeholder_type) is tuple else [
-            (stakeholder_type, 2, context['spam_protection_proposal_min_tokens'])]
+        logging.info(f"Process stakeholders - type {stakeholder_type} top-up {top_up_stake} deposit {deposit} force new {force_new}")
+        if type(stakeholder_type) is not list:
+            holder_list = [stakeholder_type] if type(stakeholder_type) is tuple else [
+                (stakeholder_type, 1, int(np.governance_proposal_updateNetParam_minProposerBalance), deposit_amount)]
+        else:
+            holder_list = stakeholder_type
         processing_list = []
         existing_stakeholders = []
         for stake_tuple in holder_list:
             stakeholder_type = stake_tuple[0]
-            if force_new:
-                context[stakeholder_type] = []
+            # if force new then empty existing array
+            if force_new: context[stakeholder_type] = []
             number_stake_holder = int(stake_tuple[1])
-            tokens_staked = int(stake_tuple[2])
-            existing_stakeholders = context.get(stakeholder_type, {})
-            len_existing_stakeholders = len(existing_stakeholders)
-            if len_existing_stakeholders >= number_stake_holder and not force_new:
-                logging.info(
-                    f"Create stakeholders - Found entities for {stakeholder_type} stakeholders {existing_stakeholders}")
-                return existing_stakeholders
+            tokens_supplied = stake_tuple[2]
+            if type(tokens_supplied) == float:
+                tokens_normalised = tokens_supplied * (10 ** 18)
+            else:
+                tokens_normalised = tokens_supplied
+            tokens_str = int(tokens_normalised)
+            if deposit:
+                try:
+                    deposit_amount = int(stake_tuple[3])
+                except IndexError:
+                    # if profile does not contain deposit amount then we use default
+                    deposit_amount = deposit_amount
+            else:
+                deposit_amount = None
 
-            processing_list.extend(
-                [(st, stakeholder_type, tokens_staked, None, None) for st in range(number_stake_holder)])
+            # check if new stakeholder type or top-up existing
+            existing_stakeholders = context.get(stakeholder_type, [])
+            if len(existing_stakeholders) == 0 and not top_up_stake:
+                logging.info(
+                    f"Process stakeholders - Extending stakeholder set {stakeholder_type}")
+                # tokens to issue/stake, eth_account, pubkey, bal deposit
+                processing_list.extend(
+                    [(stakeholder_type, tokens_str, None, None, deposit_amount) for st in range(number_stake_holder)])
+            else:
+                if top_up_stake:
+                    logging.info(
+                        f"Process stakeholders - Top-up existing stakeholder set {stakeholder_type}")
+                    # tokens to issue/stake, pubkey, eth account, bal deposit,
+                    processing_list.extend(
+                        [(stakeholder_type,
+                          tokens_str,
+                          context[stakeholder_type][st][2],
+                          context[stakeholder_type][st][1],
+                          deposit_amount) for st in range(number_stake_holder)])
+
         process_count = len(processing_list)
         if process_count > 0:
-            logging.info(f"Create stakeholders - in progress - {processing_list}")
+            logging.info(f"Process stakeholders - in progress - {processing_list}")
             pool_instance = utils.return_pool(workers=process_count)
-            stake_worker_tasks = pool_instance.starmap(stakingMod.set_stake_holder,
-                                                       [(context, tuple[2], eth_index)
-                                                        for eth_index, tuple in
-                                                        enumerate(processing_list)])
+            # context, no_tokens, eth_account, pub_wallet, idx ( unique seq to allow parallelism on eth contracts )
+            stake_worker_tasks = pool_instance.starmap(stakingMod.set_stake_holder, [(context, sh_dets[1], sh_dets[2], sh_dets[3], idx)
+                                                        for idx, sh_dets in enumerate(processing_list)])
 
             pool_instance.close()
-            parties_need_balances = []
-            for idx, return_tuple in enumerate(stake_worker_tasks):
-                processed = processing_list[idx]
-                stakeholder_type = processed[1]
-                stake_holder = return_tuple[0]
-                eth_account = return_tuple[2]
-                pubKey = return_tuple[1]
-                context["walletsPubKeys"][stake_holder] = pubKey
-                context.setdefault(stakeholder_type, [])
-                stake_eth = (stake_holder, eth_account)
-                context[stakeholder_type].append(stake_eth)
-                parties_need_balances.append(stake_holder)
-            if deposit:
-                logging.info(f"Create stakeholders - deposit balances for asset - {parties_need_balances}")
-                deposit_balances = self.deposit_assets(context, parties_need_balances)
+            self._process_stake_worker_tasks(context, stake_worker_tasks, processing_list)
+            logging.info(f"Process stakeholders - completed - {processing_list}")
             return [(id[0], id[1], id[2]) for id in stake_worker_tasks]
+        else:
+            logging.info(f"Process stakeholders - found existing / nothing to process")
         return existing_stakeholders
+
+    def _process_stake_worker_tasks(self, context, stake_worker_tasks, processing_list):
+        parties_need_balances = []
+        for idx, return_tuple in enumerate(stake_worker_tasks):
+            processed = processing_list[idx]
+            stakeholder_type = processed[0]
+            stake_holder = return_tuple[0]
+            pubKey = return_tuple[1]
+            context["pubkeys"][stake_holder] = pubKey
+
+            eth_account = return_tuple[2]
+            deposit_amount = processed[4]
+            stake_eth = (stake_holder, pubKey, eth_account)
+            vals = context.setdefault(stakeholder_type, [])
+            if stake_holder not in vals:
+                context[stakeholder_type].append(stake_eth)
+            if deposit_amount is not None:
+                parties_need_balances.append((stake_holder, deposit_amount))
+
+        if len(parties_need_balances) > 0:
+            logging.info(f"Process stakeholders - deposit balances for asset - {parties_need_balances}")
+            deposit_balances = self.deposit_assets(context, parties_need_balances)
 
     def market(self, context,
                state="Enacted",
@@ -158,60 +205,50 @@ class Prep_data():
                reset=False,
                price_monitoring=False):
         create_new = create_new and not USE_CACHE
-        market = f"{prefix}_{state}"
-        logging.info(f"Create market - {market} - force new {create_new}")
-        if not market in context or create_new:
+        marketKey = f"{prefix}_{state}"
+        logging.info(f"Create market - {marketKey} - force new {create_new}")
+        if not marketKey in context or create_new:
             if not asset_to_use in context:
                 logging.info(f"Create market - No existing asset {asset_to_use}")
-                self.create_asset(context, create_new=True)
-
-            stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+                self.create_asset(context)
+                # create proposer with threshold tokens (and reuse proposer for voting if necessary)
+            stakeholder_type = ("valid_proposer_voter", 2, int(governMod.token_threshold(type='market')))
             available_stakeholders = self.stakeholders(context, stakeholder_type,
                                                        force_new=False)
             proposer = available_stakeholders[0][0]
             self.top_up_stakeholders_if_needed([proposer], asset_to_use)
-            voter = available_stakeholders[1][0]
-            liqProv = marketsTrading.GetLiqProfile(provider=proposer)
             if price_monitoring:
                 horizon = [5]
                 probability = [0.95]
                 auctExt = [6]
-                sgm=2.0
+                sgm = 2.0
             else:
                 horizon = probability = auctExt = None
                 sgm = 1.5
-            logging.info(f"Create market - {market} - in progress")
-            context[market] = governMod.NewMarket(context,
-                                                  proposer=proposer,
-                                                  voter=voter,
-                                                  assetId=context[asset_to_use],
-                                                  liqProv=liqProv,
-                                                  state=state,
-                                                  closeTimeOffset=closeTimeOffset,
-                                                  enactTimeOffset=enactTimeOffset,
-                                                  sgm=sgm,
-                                                  horizon=horizon,
-                                                  probability=probability,
-                                                  auctExt=auctExt
-                                                  )
+            logging.info(f"Create market - {marketKey} - in progress")
+            _market = governMod.Market(context, proposer=proposer, assetId=context[asset_to_use],
+                            rmodp_sgm=sgm,
+                            horizon=horizon, probability=probability, auctExt=auctExt)
+            context[marketKey], event = _market.propose(proposer=proposer, state=state)
             if continuous:
-                logging.info(f"Create market - {market} - adding liquidity")
+                logging.info(f"Create market - {marketKey} - adding liquidity")
                 if 'traders' not in context:
                     context['traders'] = []
-                ordersMod.reset_market(context, market=context[market])
+                ordersMod.reset_market(context, market=context[marketKey])
 
         else:
-            logging.info(f"Create market - {market} - found existing")
-            found_market = context[market]
+            logging.info(f"Create market - {marketKey} - found existing")
+            found_market = context[marketKey]
             state_reqd = "TRADING_MODE_CONTINUOUS" if continuous else "TRADING_MODE_MONITORING_AUCTION"
             if reset or USE_CACHE:  # If we're using the cache, we want to reset the market instead of creating new.
-                logging.info(f"Create market - {market} - resetting order book and price data")
+                logging.info(f"Create market - {marketKey} - resetting order book and price data")
                 ordersMod.reset_market(context, market=found_market, state_reqd=state_reqd)
-            md = marketsTrading.GetMarketData(marketId=context[market])
+            md = marketsTrading.GetMarketData(marketId=context[marketKey])
             assert md[
-                       'marketTradingMode'] == state_reqd, f"Create market - {market} - not {state_reqd}!!!! Found {md['marketTradingMode']}"
+                       'marketTradingMode'] == state_reqd, \
+                f"Create market - {marketKey} - not {state_reqd}!!!! Found {md['marketTradingMode']}"
             logging.info(md)
-        return context[market]
+        return context[marketKey]
 
     def top_up_stakeholders_if_needed(self, stakeholders, asset, min_required=5000000):
         stakeholder_balances = accountsMod.get_balances(stakeholders, asset=self.context[asset])
@@ -293,3 +330,6 @@ class Prep_data():
                                                                    for eth_index, param in enumerate(profile)])
         logging.info(f"Withdrawing assets from vega - submitted - {(time.time() - _now)}s")
         return _contract_logs
+
+
+

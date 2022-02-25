@@ -33,8 +33,8 @@ def test_network_endoflifedate_networkparam(context):
     if validators_epoch_length != "5s":
         reset_validator_epoch_lenght = True
         governMod.UpdateNetworkParam(context,
-            proposer=context["valid_proposer"][0][0],
-            voter=context["valid_proposer"][1][0],
+            proposer=context["valid_proposer_voter"][0][0],
+            voter=context["valid_proposer_voter"][0][0],
             keyChange="validators.epoch.length",
             valChange="5s",
         )
@@ -60,8 +60,8 @@ def test_network_endoflifedate_networkparam(context):
     logging.info(f"networkEndOfLifeDate param is set to {future_date_time}")
 
     governMod.UpdateNetworkParam(context,
-        proposer=context["valid_proposer"][0][0],
-        voter=context["valid_proposer"][1][0],
+        proposer=context["valid_proposer_voter"][0][0],
+        voter=context["valid_proposer_voter"][0][0],
         keyChange="network.checkpoint.networkEndOfLifeDate",
         valChange=future_date_time,
     )
@@ -96,8 +96,8 @@ def test_network_endoflifedate_networkparam(context):
     logging.info(f"networkEndOfLifeDate param is set to never")
 
     governMod.UpdateNetworkParam(context,
-        proposer=context["valid_proposer"][0][0],
-        voter=context["valid_proposer"][1][0],
+        proposer=context["valid_proposer_voter"][0][0],
+        voter=context["valid_proposer_voter"][0][0],
         keyChange="network.checkpoint.networkEndOfLifeDate",
         valChange=future_date_time,
     )
@@ -122,8 +122,8 @@ def test_network_endoflifedate_networkparam(context):
     # TODO: This will be revisited and refactored later once the approach to tear down after tests id agreed / finalised
     if reset_validator_epoch_length == True:
         governMod.UpdateNetworkParam(context,
-            proposer=context["valid_proposer"][0][0],
-            voter=context["valid_proposer"][1][0],
+            proposer=context["valid_proposer_voter"][0][0],
+            voter=context["valid_proposer_voter"][0][0],
             keyChange="validators.epoch.length",
             valChange=validators_epoch_length,
         )

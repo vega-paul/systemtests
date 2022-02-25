@@ -41,8 +41,6 @@ else
 endif
 TEST_FUNCTION ?= ""
 
-# In the mainnet case, we have no smartcontracts file to mount.
-smartcontractsmount=-v "${DOCKERISED_VEGA_HOME}/smartcontracts/addresses.json:/workspace/addresses.json"
 ifeq ($(DV_MAINNET),true)
 	smartcontractsmount=
 endif
@@ -56,6 +54,9 @@ DATA_NODE_IMAGE_TAG ?= "$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
 
 DOCKERISED_VEGA_NAME ?= "st-$(SYSTEM_TESTS_DOCKER_IMAGE_TAG)"
 DOCKERISED_VEGA_HOME ?= "${HOME}/dockerised-${DOCKERISED_VEGA_NAME}"
+
+# In the mainnet case, we have no smartcontracts file to mount.
+smartcontractsmount=-v "${DOCKERISED_VEGA_HOME}/smartcontracts/addresses.json:/workspace/addresses.json"
 
 VEGA_LOG_LEVEL ?= Info
 

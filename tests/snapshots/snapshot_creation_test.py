@@ -15,12 +15,13 @@ import pytest
 
 from definitions import ROOT_DIR
 from settings import VEGATOOLS
-
+from modules.genMod import genesis
 from modules.apiMod import apiMod
 from modules.govMod import governMod
 from modules.smartContractsMod import stakingMod
 from modules.utils import utils
 
+np = genesis.Genesis()
 
 N_SNAPSHOTS_CAP = 10
 SNAPSHOTDB_DIR = os.path.join(ROOT_DIR, "snapshots", "snapshotdbs")
@@ -34,16 +35,13 @@ def set_snapshot_interval(request, context):
     old_value = "10000"
     logging.info("Changing netparam %s to %s" % (net_param, new_value))
 
-    networkparams = apiMod.GetNetworkParams()["networkParameters"]
-    spam_protection_proposal_min_tokens = \
-        [x["value"] for x in networkparams if x["key"] == "spam.protection.proposal.min.tokens"][0]
-    less_min_tokens = int(spam_protection_proposal_min_tokens) - int(spam_protection_proposal_min_tokens[:-1])
+    proposal_min_tokens = np.governance_proposal_updateNetParam_minProposerBalance
+    less_min_tokens = int(proposal_min_tokens) - int(proposal_min_tokens[:-1])
 
-    stake = int(spam_protection_proposal_min_tokens)
+    stake = int(proposal_min_tokens)
     lt_stake = less_min_tokens
 
     stake_profiles = [stake, stake, stake, lt_stake, lt_stake, lt_stake]
-
 
     responses = []
     for sp in stake_profiles:
@@ -55,7 +53,7 @@ def set_snapshot_interval(request, context):
                                                        "proposer_eth":
                                                            [r[1] for r in responses],
                                                        "min_stake_for_proposals":
-                                                           int(spam_protection_proposal_min_tokens) })
+                                                           int(proposal_min_tokens) })
 
     utils.pause_until_new_epoch()
     governMod.UpdateNetworkParam(context,

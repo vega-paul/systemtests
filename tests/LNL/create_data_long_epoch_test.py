@@ -10,7 +10,9 @@ from modules.utils import utils
 from settings import *
 import logging
 from managers.layer import Prep_data
+from modules.genMod import genesis
 
+np = genesis.Genesis()
 prep_data = Prep_data()
 
 
@@ -28,7 +30,7 @@ def test_lnl_create_long_epoch(context):
 
     lnlMod.setup_reward_pool(context)
 
-    stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+    stakeholder_type = ("valid_proposer_voter", 2, int(np.governance.proposal.updateMarket.minProposerBalance))
     responses = prep_data.stakeholders(context, stakeholder_type, force_new=True)
     utils.pause_until_new_epoch()  # ensures future proposals find stakeholders balances
 
@@ -36,7 +38,6 @@ def test_lnl_create_long_epoch(context):
     # adjust network params to enacted and passed
     #
     proposers = [r[0] for r in responses]
-    proposers_eth = [r[2] for r in responses]
 
     # profile matches gov update np func signature
     network_params_proposals = [
@@ -51,7 +52,7 @@ def test_lnl_create_long_epoch(context):
     # setup_assets()
 
     # delegations to nodes
-    min_stake_for_proposals = lnlMod.get_minimum_stake_for_proposals()
+    min_stake_for_proposals = np.spam_protection_delegation_min_tokens
     delegation_profile = [(0, 0, min_stake_for_proposals), (1, 1, min_stake_for_proposals)]
     delegation_hashs = prep_data.pool_delegations(context, delegation_profile, proposers, a_sync=True)
     logging.info(f'Delegation hashs returned from core {delegation_hashs}')

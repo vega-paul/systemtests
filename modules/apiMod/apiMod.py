@@ -3,6 +3,8 @@ import grpc
 import logging
 import sys
 import time
+from modules.apiMod import apiMod
+
 from modules import grpc_stub_trd_data, exceptionHandler
 from modules import grpc_stub_trd_core, grpc_stub_trd_corestate
 from modules.smartContractsMod import stakingMod
@@ -13,7 +15,7 @@ from vegaapiclient.generated.vega.api.v1 import corestate as crs
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
 
-from settings import env, port_base
+from settings import ENV, PORT_BASE
 
 
 def get_api_validators(epoch_seq=None, node_id=None):
@@ -221,6 +223,12 @@ def GetNetworkParams():
     return jsons
 
 
+def return_network_param(key):
+    resp = apiMod.GetNetworkParams()
+    paramVal = [x["value"] for x in resp["networkParameters"] if x["key"] == key]
+    assert len(paramVal) > 0, f"Network param not found: {key}"
+    return paramVal
+
 
 def getEpochData(id=0):
     req = trd.GetEpochRequest(id=id)
@@ -233,7 +241,7 @@ def get_api_voting_power(tm_pub_key=None):
     Get voting power for all validators if no tendermint public key passed.
     Returns dict.
     """
-    url = f"http://{env}:{port_base + 1}/validators"
+    url = f"http://{ENV}:{PORT_BASE + 1}/validators"
     response = get(url)
     assert response.status_code == 200, f"{url} responded with status {response.status_code}"
     validators = response.json()['result']['validators']

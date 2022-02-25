@@ -113,7 +113,7 @@ def test_AuctionLimitOrdersBookedNoMatching_GTC_GTT_GFA(
     else:
         expireInSecs = None
 
-    ord_ref, id = ordersMod.Limit_Order_Submit(context,
+    ord_ref = ordersMod.Limit_Order_Submit(context,
                                                market=context["MarketID_Enacted"],
                                                side="Buy",
                                                price='980',

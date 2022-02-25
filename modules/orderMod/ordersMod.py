@@ -1,7 +1,8 @@
+import copy
+import grpc
 import json
 import time
 import uuid
-import grpc
 from google.protobuf.empty_pb2 import Empty
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.json_format import MessageToDict
@@ -22,7 +23,7 @@ prep_data = Prep_data()
 def Limit_Order_Submit(context, market, side, price, trader, tforce, size=1, expireInSecs=None, confirm_order=False,
                        confirm_status='Active', max_retries=2
                        ):
-    pubkey = context["walletsPubKeys"][trader]
+    pubkey = context["pubkeys"][trader]
     ord_id = None
     ord_ref = None
     retry_order_count = 0
@@ -80,7 +81,7 @@ def Limit_Order_Submit(context, market, side, price, trader, tforce, size=1, exp
 
 
 def Market_Order_Submit(context, market,  side, trader, tforce, size=1):
-    pubkey = context["walletsPubKeys"][trader]
+    pubkey = context["pubkeys"][trader]
     ord_ref = f"{pubkey}-{uuid.uuid4()}"
 
     submission = cmd.OrderSubmission(market_id=market)
@@ -113,7 +114,7 @@ def Pegged_Order_Submit(
         confirm_order=None,
         confirm_status=None,
 ):
-    pubkey = context["walletsPubKeys"][trader]
+    pubkey = context["pubkeys"][trader]
     ord_id = None
     ord_ref = None
     retry_order_count = 0
@@ -186,7 +187,7 @@ def Exception_Pegged_Order_Submit(context,
                                   pegOffset=None,
                                   errMsg=None,
                                   ):
-    pubkey = context["walletsPubKeys"][trader]
+    pubkey = context["pubkeys"][trader]
     ord_ref = f"{pubkey}-{uuid.uuid4()}"
     submission = cmd.OrderSubmission(market_id=market)
 
@@ -225,14 +226,17 @@ def cancel_traders_orders(context, traders):
     ord_cnt = 0
     time.sleep(3)  # this is required to allow data-node to catch up with core trx
     for t in traders:
-        orders = GetOrdersByParty(context["walletsPubKeys"][t])["orders"]
+        orders = GetOrdersByParty(context["pubkeys"][t])["orders"]
         if len(orders) == 0:
             logging.info(f"No orders found for trader {t}")
         else:
+            logging.info(f"Found {len(orders)} for trader {t}. Judge if any need cancelling.")
             for ord in orders:
                 if ord['status'] in ["STATUS_ACTIVE", "STATUS_PARKED"]:
                     ord_cnt += 1
+                    logging.info(f"Cancelling order: {ord['id']}")
                     Cancel_Order(context, market=ord['marketId'], trader=t, orderId=ord['id'])
+
     logging.info(f"Cancel Orders {ord_cnt} processed in {time.time() - now}s")
     # if ord_cnt > 0:
     #     time.sleep(3)  # have to sleep to allow data-node to refresh the order status
@@ -256,7 +260,7 @@ def cancel_market_orders(context, market):
     time.sleep(3)  # have to sleep to allow data-node to refresh the order status
     orders = marketsTrading.GetOrdersByMarket(market)['orders']
     for o in orders:
-        if o['status'] not in ['STATUS_CANCELLED', 'STATUS_REJECTED', 'STATUS_FILLED']:
+        if o['status'] not in ['STATUS_CANCELLED', 'STATUS_REJECTED', 'STATUS_FILLED', 'STATUS_EXPIRED']:
             logging.info(f'*********order still open {o}')
 
 
@@ -268,7 +272,7 @@ def Cancel_Order(context, market=None, trader=None, orderId=None, confirm_cancel
     if orderId:
         cancellation.order_id = orderId
     order_status = Get_Order_ById(orderId)['status']
-    if order_status not in ['STATUS_FILLED', 'STATUS_CANCELLED', 'STATUS_REJECTED', 'STATUS_STOPPED']:
+    if order_status not in ['STATUS_FILLED', 'STATUS_CANCELLED', 'STATUS_REJECTED', 'STATUS_STOPPED', 'STATUS_EXPIRED']:
         req = {'orderCancellation': MessageToDict(cancellation, including_default_value_fields=True)}
         logging.info(f"Cancelling order for trader {trader} {req}")
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
@@ -310,8 +314,9 @@ def Limit_Order_Submit_Exception(context, market, size, side, price, trader, tfo
             + int(expireInSecs) * 1000000000
         )  # 120000000000
     else:
+
         expires_at = 0
-    pubkey = context["walletsPubKeys"][trader]
+    pubkey = context["pubkeys"][trader]
     ord_ref = f"{pubkey}-{uuid.uuid4()}"
     req = {
         "orderSubmission": {
@@ -332,7 +337,7 @@ def Limit_Order_Submit_Exception(context, market, size, side, price, trader, tfo
 
 
 def Market_Order_Submit_Exception(context, market, size, side, tforce, trader, errMsg=None):
-    pubkey = context["walletsPubKeys"][trader]
+    pubkey = context["pubkeys"][trader]
     ord_ref = f"{pubkey}-{uuid.uuid4()}"
 
     submission = cmd.OrderSubmission(market_id=market)
@@ -719,7 +724,7 @@ def OrderStreamCheck(context,
         if market != order.market_id:
             return False
     if trader:
-        if context["walletsPubKeys"][trader] != order.party_id:
+        if context["pubkeys"][trader] != order.party_id:
             return False
     if price:
         if str(price) != order.price:
@@ -785,8 +790,8 @@ def Verify_Order(context,
     if marketId:
         assert order["marketId"] == marketId, "Market ID mismatch: %s" % order["id"]
     if partyId:
-        if partyId in context["walletsPubKeys"]:
-            assert order["partyId"] == context["walletsPubKeys"][partyId], (
+        if partyId in context["pubkeys"]:
+            assert order["partyId"] == context["pubkeys"][partyId], (
                     "PartyId mismatch: %s" % order["id"]
             )
         else:
@@ -900,7 +905,7 @@ def OrderListHasAllFields(order):
 
 
 def _GetOrdsByParty(context, party_id):
-    request = trd.OrdersByPartyRequest(party_id=context["walletsPubKeys"][party_id])
+    request = trd.OrdersByPartyRequest(party_id=context["pubkeys"][party_id])
     return to_json(orders_by_party(grpc_stub_trd_data, request))
 
 
@@ -1211,7 +1216,8 @@ def EndAuctionBidAsk(context, marketId, bestBid=100, bestAsk=100100):
 
 
 def GetOrdersByParty(pubkey):
-    request = trd.OrdersByPartyRequest(party_id=pubkey)
+    pagination = trd.Pagination(limit=0)
+    request = trd.OrdersByPartyRequest(party_id=pubkey, pagination=pagination)
     response = None
     now = time.time()
     while time.time() < now + 20:
@@ -1234,7 +1240,9 @@ def reset_market(context,
                  bestBid=100,
                  bestAsk=100000,
                  submit_liquidity=False,
-                 keep_orders=False):
+                 keep_orders=False,
+                 recursive=False):
+    original_cancel_traders = copy.deepcopy(cancel_traders)  # Keep a note in case we need to try function at the end
     current_state = marketsTrading.GetMarketData(marketId=market, marketData='marketTradingMode')
     # If currently in opening auction, but we want to be in Auction, we have to become continuous first.
     if state_reqd == "TRADING_MODE_MONITORING_AUCTION" and current_state == "TRADING_MODE_OPENING_AUCTION":
@@ -1280,7 +1288,29 @@ def reset_market(context,
         EndAuctionPriceAndLiquidity(context, market, openBook=True)
         EndAuctionBidAsk(context, market, bestBid, bestAsk)
 
-    marketsTrading.market_check(market, reqd_state=state_reqd)
+    try:
+        marketsTrading.market_check(market, reqd_state=state_reqd)
+    except AssertionError:
+        if not recursive:
+            # Very occasionally there wasn't long enough left to read all required state and cancel the correct orders.
+            # By *this* point, however, data-node has had 5 seconds to catch up, and a single recursive call will allow
+            # another 3 seconds. If state hasn't caught up by this point, that's a bug. If there's still a failure to reset
+            # after here, it's like a sign that something is actually wrong.
+            logging.info("Failed to reset market. Very occasionally, this happens because data-node is slow. Retry once.")
+            reset_market(context,
+                         market=market,
+                         cancel_traders=original_cancel_traders,
+                         state_reqd=state_reqd,
+                         bestBid=bestBid,
+                         bestAsk=bestAsk,
+                         submit_liquidity=submit_liquidity,
+                         keep_orders=keep_orders,
+                         recursive=True, # So that we don't potentially enter an infinite loop!
+                         )
+        else:
+            logging.info("!!!!!!!!!!!!Second attempt to reset market failed!")
+            # We already failed once, we've been called again. raise the error!
+            raise
 
 
 def compare_order(order, expected, actual_val, lookup_dict=None):

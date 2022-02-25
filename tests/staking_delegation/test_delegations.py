@@ -21,7 +21,7 @@ def test_delegation_memory_limit(context):
     start = time.time()
     logging.info("Setup stakeholder - start %s " % time.time())
     stake_holder, test_eth_account1, no_tokens, tx_hash = stakingMod.set_stake_holder(context, staked_tokens)
-    pk = context["walletsPubKeys"][stake_holder]
+    pk = context["pubkeys"][stake_holder]
     logging.info(f"Setup stakeholder {pk} - {(time.time() - start)} %s secs")
     stake_holderskeys[stake_holder] = pk
     stake_holders.append(stake_holder)
@@ -37,8 +37,8 @@ def test_delegation_memory_limit(context):
     if validators_epoch_length != epoch_len:
         governMod.UpdateNetworkParam(
             context,
-            proposer=context["valid_proposer"][0],
-            voter=context["valid_proposer"][1],
+            proposer=context["valid_proposer_voter"][0],
+            voter=context["valid_proposer_voter"][1],
             keyChange="validators.epoch.length",
             valChange=epoch_len,
         )

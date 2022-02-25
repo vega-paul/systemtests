@@ -9,8 +9,9 @@ from modules.smartContractsMod import stakingMod
 from modules.utils import utils
 from settings import busEventTypeDict
 from managers import layer
-
+from modules.genMod import genesis
 prep_data = layer.Prep_data()
+np = genesis.Genesis()
 
 
 @pytest.mark.votingpower
@@ -22,7 +23,7 @@ def test_validator_voting_power(context):
     3. Voting power after one undelegation
     """
 
-    stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+    stakeholder_type = ("valid_proposer_voter", 2, int(np.validators.delegation.minAmount))
     responses = prep_data.stakeholders(context, stakeholder_type, force_new=True)
     utils.pause_until_new_epoch()
     proposers = [r[0] for r in responses]
@@ -41,7 +42,7 @@ def test_validator_voting_power(context):
         assert api_vp[tm_key] == '10', f"Validator voting power before submitting delegations was {api_vp[tm_key]}"
 
     # 2. Voting power after delegations/score calculation.
-    min_stake_for_proposals = context["spam_protection_proposal_min_tokens"]
+    min_stake_for_proposals = int(np.validators.delegation.minAmount)
     delegation_profile = [(0, 0, min_stake_for_proposals), (1, 1, min_stake_for_proposals)]
     delegation_hashs = prep_data.pool_delegations(context, delegation_profile, proposers, a_sync=True)
     logging.info(f'Delegation hashs returned from core {delegation_hashs}')

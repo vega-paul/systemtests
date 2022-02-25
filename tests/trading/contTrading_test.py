@@ -68,7 +68,7 @@ def setup_AccountsMarketAsset(
     astsMod.astsMod.DepositAsset(context,context, tDict=tradersDict, assetId=context["AssetID_Enacted"], amount=100000000)
     ruser = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
                          partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=90000000
                          )
@@ -85,7 +85,7 @@ def setup_AccountsMarketAsset(
     ]
 
     # Enacted Market
-    context["MarketID_Enacted"] = governMod.NewMarket(context,
+    context["MarketID_Enacted"] = governMod.propose_new_market(context,
                                                       proposer=ruser,
                                                       voter=traders[2],
                                                       assetId=context["AssetID_Enacted"],
@@ -94,7 +94,7 @@ def setup_AccountsMarketAsset(
     ordersMod.EndAuctionPriceAndLiquidity(context, context["MarketID_Enacted"], traders)
     ordersMod.EndAuctionBidAsk(context, context["MarketID_Enacted"], traders)
     # Enacted Market 1
-    context["MrktID_1_Enacted"] = governMod.NewMarket(context,
+    context["MrktID_1_Enacted"] = governMod.propose_new_market(context,
                                                       proposer=ruser,
                                                       voter=traders[2],
                                                       assetId=context["AssetID_Enacted"],
@@ -106,30 +106,30 @@ def setup_AccountsMarketAsset(
     ordersMod.EndAuctionPriceAndLiquidity(context, context["MrktID_1_Enacted"], traders)
     ordersMod.EndAuctionBidAsk(context, context["MrktID_1_Enacted"], traders)
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[0], good_pass)
-    context["walletsPubKeys"][users[0]] = pubKey
+    context["pubkeys"][users[0]] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
                          partyId=users[0], pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
                          )
 
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[1], good_pass)
-    context["walletsPubKeys"][users[1]] = pubKey
+    context["pubkeys"][users[1]] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
                          partyId=users[1], pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=500000
                          )
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[2], good_pass)
-    context["walletsPubKeys"][users[2]] = pubKey
+    context["pubkeys"][users[2]] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
                          partyId=users[2], pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100
                          )
 
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[4], good_pass)
-    context["walletsPubKeys"][users[4]] = pubKey
+    context["pubkeys"][users[4]] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
                          partyId=users[4], pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100
                          )
 
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[3], good_pass)
-    context["walletsPubKeys"][users[3]] = pubKey
+    context["pubkeys"][users[3]] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
                          partyId=users[3],
                          pubKey=pubKey,
@@ -192,14 +192,14 @@ def test_CheckFeesAggressiveSell(
 
     allEvents = marketsTrading.EBusGetAllEvents(ebus)
     txfrList = marketsTrading.GetTxfrBalListFromEBus(
-        allEvents, fromAcct=context["walletsPubKeys"][traders[1]]
+        allEvents, fromAcct=context["pubkeys"][traders[1]]
     )
     assert (conftest.txferTypeDict.get("PayMakerFee")["Name"], smkrFee) in txfrList
     logging.info("Step5. Check MakerFee amt received into " "account via stream")
     txfrList = marketsTrading.GetTxfrBalListFromEBus(
         allEvents,
-        fromAcct=context["walletsPubKeys"][traders[0]],
-        toAcct=context["walletsPubKeys"][traders[0]],
+        fromAcct=context["pubkeys"][traders[0]],
+        toAcct=context["pubkeys"][traders[0]],
     )
     assert (conftest.txferTypeDict.get("RecMakerFee")["Name"], smkrFee) in txfrList
     assert marketsTrading.FindTradeInEventBus(context,
@@ -296,15 +296,15 @@ def test_CheckFeesAggressiveBuy(
     logging.info("Step3. Check MakerFee amt paid into account via stream")
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
-        fromAcct=context["walletsPubKeys"][context["traders"][2]],
-        toAcct=context["walletsPubKeys"][context["traders"][2]],
+        fromAcct=context["pubkeys"][context["traders"][2]],
+        toAcct=context["pubkeys"][context["traders"][2]],
     )
     assert (txferTypeDict.get("PayMakerFee")["Name"], bmkrFee) in txfrList
     logging.info("Step4. Check MakerFee amt received into " "account via stream")
     txfrList = GetTxfrBalListFromEBus(
         allEvents,
-        fromAcct=context["walletsPubKeys"][context["traders"][1]],
-        toAcct=context["walletsPubKeys"][context["traders"][1]],
+        fromAcct=context["pubkeys"][context["traders"][1]],
+        toAcct=context["pubkeys"][context["traders"][1]],
     )
     assert (txferTypeDict.get("RecMakerFee")["Name"], bmkrFee) in txfrList
     logging.info("Step5. Check trade/fees are for the Aggressive Buy order")
@@ -369,7 +369,7 @@ def test_FillGTC_ToGTC(
     sliqFee = math.ceil(float(pytest.Lfee * 1000 * 9))
     tstrm = conftest.trades_subscribe_req(
         marketId=context["MarketID_Enacted"],
-        pubKey=context["walletsPubKeys"][traders[0]])
+        pubKey=context["pubkeys"][traders[0]])
 
     ordersMod.EndAuctionBidAsk(context, context["MarketID_Enacted"], traders)
 
@@ -452,7 +452,7 @@ def test_FillGTT_ToGTT(
     sliqFee = math.ceil(float(pytest.Lfee * 1200 * 30))
     tstrm = conftest.trades_subscribe_req(
         marketId=context["MarketID_Enacted"],
-        pubKey=context["walletsPubKeys"][traders[0]])
+        pubKey=context["pubkeys"][traders[0]])
 
     evtBusTypeList = [conftest.busEventTypeDict.get("Order")["Val"]]
     ebus_ord = utils.scan_events(
@@ -546,7 +546,7 @@ def test_TradeGTC_ToIOC(
     sliqFee = math.floor(float(pytest.Lfee * 1400 * 20))
     tstrm = conftest.trades_subscribe_req(
         marketId=context["MarketID_Enacted"],
-        pubKey=context["walletsPubKeys"][traders[0]])
+        pubKey=context["pubkeys"][traders[0]])
     ordersMod.EndAuctionBidAsk(context, context["MarketID_Enacted"], traders)
     ordersMod.Limit_Order_Submit(context,
                                  market=context["MarketID_Enacted"],
@@ -632,7 +632,7 @@ def test_TradeGTC_ToFOK(
     sliqFee = math.ceil(float(pytest.Lfee * 1500 * 25))
     tstrm = conftest.trades_subscribe_req(
         marketId=context["MarketID_Enacted"],
-        pubKey=context["walletsPubKeys"][traders[0]])
+        pubKey=context["pubkeys"][traders[0]])
 
     ordersMod.Limit_Order_Submit(context,
                                  market=context["MarketID_Enacted"],
@@ -705,12 +705,12 @@ def test_TradeGTC_ToFOK(
 #     tests.
 #     """
 #     request = trd.TradesByPartyRequest(
-#         party_id=context["walletsPubKeys"][traders[0]])
+#         party_id=context["pubkeys"][traders[0]])
 #     response = grpc_stub_trd_data().TradesByParty(request)
 #     tt_1_jsons = json.loads(MessageToJson(response,
 #                                           including_default_value_fields=True))
 #     request = trd.TradesByPartyRequest(
-#         party_id=context["walletsPubKeys"][traders[1]])
+#         party_id=context["pubkeys"][traders[1]])
 #     response = grpc_stub_trd_data().TradesByParty(request)
 #     tt_2_jsons = json.loads(MessageToJson(response,
 #                                           including_default_value_fields=True))
@@ -723,12 +723,12 @@ def test_TradeGTC_ToFOK(
 #     traded in previous tests.
 #     """
 #     request = trd.PositionsByPartyRequest(
-#         party_id=context["walletsPubKeys"][traders[0]])
+#         party_id=context["pubkeys"][traders[0]])
 #     response = grpc_stub_trd_data().PositionsByParty(request)
 #     tt_1_jsons = json.loads(MessageToJson(response,
 #                                           including_default_value_fields=True))
 #     request = trd.PositionsByPartyRequest(
-#         party_id=context["walletsPubKeys"][traders[1]])
+#         party_id=context["pubkeys"][traders[1]])
 #     response = grpc_stub_trd_data().PositionsByParty(request)
 #     tt_2_jsons = json.loads(MessageToJson(response,
 #                                           including_default_value_fields=True))
@@ -952,8 +952,8 @@ def test_CloseOutTraderSellOrders(
     allEvents = marketsTrading.EBusGetAllEvents(ebus)
     txfrList = marketsTrading.GetTxfrBalListFromEBus(
         allEvents,
-        fromAcct=context["walletsPubKeys"][users[4]],
-        toAcct=context["walletsPubKeys"][users[4]],
+        fromAcct=context["pubkeys"][users[4]],
+        toAcct=context["pubkeys"][users[4]],
     )
     assert (conftest.txferTypeDict.get("Confiscated")["Name"], 38) in txfrList
     # TO DO
@@ -1086,43 +1086,43 @@ def test_MultiCloseOutTradersBuy(
       """
     ruser_4 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_4, good_pass)
-    context["walletsPubKeys"][ruser_4] = pubKey
+    context["pubkeys"][ruser_4] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_4, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=500000
     )
     ruser_5 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_5, good_pass)
-    context["walletsPubKeys"][ruser_5] = pubKey
+    context["pubkeys"][ruser_5] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_5, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100
     )
     ruser_x = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_x, good_pass)
-    context["walletsPubKeys"][ruser_x] = pubKey
+    context["pubkeys"][ruser_x] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_x, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100
     )
     ruser_6 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_6, good_pass)
-    context["walletsPubKeys"][ruser_6] = pubKey
+    context["pubkeys"][ruser_6] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_6, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
     )
     ruser_y = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_y, good_pass)
-    context["walletsPubKeys"][ruser_y] = pubKey
+    context["pubkeys"][ruser_y] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_y, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
     )
     ruser_10 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_10, good_pass)
-    context["walletsPubKeys"][ruser_10] = pubKey
+    context["pubkeys"][ruser_10] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_10, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
     )
     ruser_11 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_11, good_pass)
-    context["walletsPubKeys"][ruser_11] = pubKey
+    context["pubkeys"][ruser_11] = pubKey
     astsMod.DepositAsset(context,
         partyId=ruser_11, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
     )
@@ -1428,10 +1428,10 @@ def test_FullyFillPosFees(
     # pos_sub_1 = asyncio.get_event_loop(). \
     #     run_in_executor(_executor,
     #                     party_positions_sub,
-    #                     context["walletsPubKeys"][order_param[3]],
+    #                     context["pubkeys"][order_param[3]],
     #                     grpc_stub_trd_data)
     pos_sub_2 = conftest.party_positions_sub(
-        pubKey=context["walletsPubKeys"][order_param[8]]
+        pubKey=context["pubkeys"][order_param[8]]
     )
     ordersMod.Limit_Order_Submit(context,
                                  market=context["MarketID_Enacted"],
@@ -2019,19 +2019,19 @@ def test_MultiMarketTrades(
 
     ruser = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
                          partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
                          )
     ruser_1 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_1, good_pass)
-    context["walletsPubKeys"][ruser_1] = pubKey
+    context["pubkeys"][ruser_1] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
                          partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
                          )
     ruser_2 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_2, good_pass)
-    context["walletsPubKeys"][ruser_2] = pubKey
+    context["pubkeys"][ruser_2] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
                          partyId=ruser_2, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
                          )
@@ -2049,11 +2049,11 @@ def test_MultiMarketTrades(
     )
     tstrm = conftest.trades_subscribe_req(
         marketId=context["MarketID_Enacted"],
-        pubKey=context["walletsPubKeys"][ruser])
+        pubKey=context["pubkeys"][ruser])
 
     tstrm_1 = conftest.trades_subscribe_req(
         marketId=context["MrktID_1_Enacted"],
-        pubKey=context["walletsPubKeys"][ruser])
+        pubKey=context["pubkeys"][ruser])
 
     ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                                    market=context["MarketID_Enacted"],
@@ -2186,7 +2186,7 @@ def test_Fill_GFN_To_GFN(
 
     tstrm = conftest.trades_subscribe_req(
         marketId=context["MarketID_Enacted"],
-        pubKey=context["walletsPubKeys"][traders[0]])
+        pubKey=context["pubkeys"][traders[0]])
 
 
     ordersMod.Limit_Order_Submit(context,
@@ -2640,27 +2640,27 @@ def test_MultiMarketCloseOutTradersBuy(
     """
     ruser_4 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_4, good_pass)
-    context["walletsPubKeys"][ruser_4] = pubKey
+    context["pubkeys"][ruser_4] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
                          partyId=ruser_4, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=900000
                          )
     print(ruser_4, pubKey)
     ruser_5 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_5, good_pass)
-    context["walletsPubKeys"][ruser_5] = pubKey
+    context["pubkeys"][ruser_5] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
                          partyId=ruser_5, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=2000
                          )
     print(ruser_5, pubKey)
     ruser_10 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_10, good_pass)
-    context["walletsPubKeys"][ruser_10] = pubKey
+    context["pubkeys"][ruser_10] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
                          partyId=ruser_10, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
                          )
     ruser_11 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_11, good_pass)
-    context["walletsPubKeys"][ruser_11] = pubKey
+    context["pubkeys"][ruser_11] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
                          partyId=ruser_11, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
                          )
@@ -2789,8 +2789,8 @@ def test_MultiMarketCloseOutTradersBuy(
     # print(allEvents)
     # txfrList = marketsTrading.GetTxfrBalListFromEBus(
     #     allEvents,
-    #     fromAcct=context["walletsPubKeys"][ruser_5],
-    #     toAcct=context["walletsPubKeys"][ruser_5])
+    #     fromAcct=context["pubkeys"][ruser_5],
+    #     toAcct=context["pubkeys"][ruser_5])
     # assert (conftest.txferTypeDict.get('MtMLoss')['Name'],
     #         2024) in txfrList
     time.sleep(3)

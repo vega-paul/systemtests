@@ -6,22 +6,22 @@ import time
 import pytest
 import requests
 from google.protobuf.json_format import MessageToDict
-
+from modules.walletMod import walletsMod as Wallet
 from modules.acctsMod import accountsMod
 from modules.apiMod import apiMod
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
-from web3 import Web3, exceptions
 from modules.walletMod import walletsMod
 from modules import grpc_stub_trd_data
 from modules.utils import utils
-from modules.marketTrad import marketsTrading
 from modules.assetsMod import astsMod
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from settings import *
 from timeit import default_timer as get_time
+from multiprocessing.pool import ThreadPool
+from modules.genMod import genesis
 import logging
 
-w3 = Web3(Web3.HTTPProvider(BASE_URL["ganache_url"]))
+np = genesis.Genesis()
 
 
 class ContractsClient(object):
@@ -76,7 +76,9 @@ def erc20_withdrawals(context, trader, trader_eth, amount, confirm_event=True, c
                           assetId=ERC20_asset_id,
                           amount=withdrawal_amt,
                           erc20_address=trader_eth)
-    pubkey = context["walletsPubKeys"][trader]
+    pubkey = context["pubkeys"][trader]
+
+    wth_id = ''
     if confirm_event:
         # obtain withdrawal Id from event
         state = 'STATUS_FINALIZED'
@@ -84,20 +86,37 @@ def erc20_withdrawals(context, trader, trader_eth, amount, confirm_event=True, c
         events = utils.scan_events(
             busEventTypeDict.get("Withdrawal")["Name"],
             search_list=[trader_eth],
-            tmout=now + 60,
+            tmout=now + 30,
             pubkey=pubkey,
             state=state,
             rows_reqd=1
         )
 
-        assert len(events) > 0, f"unable to locate {state} event in withdrawal event stream for pubkey {pubkey}"
+        if len(events) == 0:
+            logging.info(f"unable to locate {state} event in withdrawal event stream for pubkey {pubkey}")
+            logging.info(f"Checking datanode for party withdrawal state {pubkey}")
+            now = time.time()
+            while time.time() < now + 20:
+                try:
+                    req = trd.WithdrawalsRequest(party_id=pubkey)
+                    resp = grpc_stub_trd_data().Withdrawals(req)
+                    wth_id = resp.withdrawals[0].id
+                except grpc.RpcError:
+                    continue
+                else:
+                    if resp.withdrawals[0].status == 'STATUS_FINALIZED':
+                        break
+        else:
+            wth_id = json.loads(events[0])['withdrawal']['id']
 
+    response_ERC20_vega = None
     if confirm_withdrawal or confirm_event:
-        wth_id = json.loads(events[0])['withdrawal']['id']
+        assert len(wth_id) > 0, f"withdrawal ID empty!"
         logging.info(f"Submitting core request to withdraw tokens using id {wth_id}")
         request = trd.ERC20WithdrawalApprovalRequest(withdrawal_id=wth_id)
         logging.info(f"Waiting for core response to withdraw tokens using id {wth_id}")
         c = 0
+
         while True:
             try:
                 response_ERC20_vega = grpc_stub_trd_data().ERC20WithdrawalApproval(request)
@@ -107,13 +126,14 @@ def erc20_withdrawals(context, trader, trader_eth, amount, confirm_event=True, c
             except grpc.RpcError:
                 continue
             except Exception as err:
-                logging.info("Error retrieving response from grpc %s" % err)
+                logging.info(f"Unable to get datanode response from grpc ERC20WithdrawalApproval {err}")
                 c += 1
                 if c > 20:
                     logging.info("Giving up")
                     sys.exit(1)
                 time.sleep(0.2)
                 continue
+    assert response_ERC20_vega is not None, f"ERC20WithdrawalApproval is empty"
 
     logging.info(f"Received core response ERC20WithdrawalApproval {response_ERC20_vega}")
     assert len(response_ERC20_vega.signatures) == 262, f"Withdrawal Approval core response signature bad length"
@@ -138,7 +158,7 @@ def erc20_deposits(context, trader, trader_eth, amount, confirm_event=True, conf
     start = get_time()
     ERC20_asset, ERC20_asset_id = return_erc20_asset_id()
 
-    pubkey = context["walletsPubKeys"][trader]
+    pubkey = context["pubkeys"][trader]
     deposit_amt = erc20_token_formatter(contract_info()["token"][0], fixed=amount)
     logging.info(
         f"Running smart contract depositing {deposit_amt} from eth account {trader_eth} to vega wallet {pubkey}")
@@ -205,7 +225,7 @@ def ERC20Deposit(
 
     #  minting tokens into local wallet
     issueToken(tokens, token_instance, test_eth_account, main_eth_account)
-    
+
     # possible there may be already a balance at the eth address with want to issue to
     updated_token_balance = getTokenWalletBalance(token_instance, test_eth_account)
     assert updated_token_balance > original_token_balance, "Token balance has not been increased via issue function"
@@ -222,7 +242,7 @@ def ERC20Deposit(
     # use bridge contract instance to deposit tokens
 
     deposit_receipt, txn_hash = depositTokentoVegaWallet(bridge_instance, token_address_checksum, updated_token_balance,
-                                                     wallet_public_key, test_eth_account)
+                                                         wallet_public_key, test_eth_account)
 
     assert deposit_receipt.status == 1, "unable to get receipt for erc20 token deposit"
     logging.info(f"Pubkey {wallet_public_key} deposited {updated_token_balance} erc20 tokens")
@@ -307,6 +327,11 @@ def balanceOfToken(
         token_instance,
         to_eth_account):
     balance = token_instance.functions.balanceOf(to_eth_account).call()
+    return balance
+
+
+def totalSupply(token_instance):
+    balance = token_instance.functions.totalSupply().call()
     return balance
 
 
@@ -440,10 +465,12 @@ def removeStakeFromStakingBridge(bridge_instance,
     emit Stake_Removed(msg.sender, amount, vega_public_key);
     }
     """
-    logging.info(f"Contract function to remove {staking_amt} staked tokens from staking bridge to vega wallet {wallet_public_key}")
+    logging.info(
+        f"Contract function to remove {staking_amt} staked tokens from staking bridge for vega wallet {wallet_public_key}")
     txn_hash = bridge_instance.functions.remove_stake(staking_amt, wallet_public_key).transact(
         {'from': eth_account})
     stake_receipt_status = 0
+    stake_receipt = None
     count = 0
     while stake_receipt_status == 0 and (count < 10):
         logging.debug("No Receipt")
@@ -453,7 +480,7 @@ def removeStakeFromStakingBridge(bridge_instance,
         except:
             pass
         time.sleep(0.2)
-    assert stake_receipt is not None
+    assert stake_receipt_status == 1, f"remove_stake failed!"
     logging.info(f"Contract receipt received")
     return stake_receipt, txn_hash
 
@@ -663,54 +690,53 @@ def erc20_token_formatter(token_instance, fixed=None):
     return tokens
 
 
-@pytest.fixture()
-def event_stream(context):
-    return context.get('ebus_evnts')
+#
+# @pytest.fixture()
+# def event_stream(context):
+#     return context.get('ebus_evnts')
+#
+#
+# @pytest.fixture()
+# def event_stream_linking(context):
+#     return context.get('ebus_evnts_linking')
+#
+#
+# @pytest.fixture()
+# def event_stream_delegation(context):
+#     return context.get('ebus_evnts_delegation')
+#
+#
 
-
-@pytest.fixture()
-def event_stream_linking(context):
-    return context.get('ebus_evnts_linking')
-
-
-@pytest.fixture()
-def event_stream_delegation(context):
-    return context.get('ebus_evnts_delegation')
-
-
-@pytest.fixture(scope='module')
-def fix_bridge_instance(context):
-    return context.get('web3_instances')['bridge'][0]
-
-
-@pytest.fixture(scope='module')
-def fix_token_instance(context):
-    return context.get('web3_instances')['token'][0]
-
-
-@pytest.fixture(scope='module')
-def fix_bridge_checksum(context):
-    return context.get('web3_instances')['bridge'][1]
-
-
-@pytest.fixture(scope='module')
-def fix_token_checksum(context):
-    return context.get('web3_instances')['token'][1]
-
-
-@pytest.fixture()
-def the_wallet_public_key(context):
-    return context.get('wallet_public_key')
-
-
-@pytest.fixture()
-def staked_amount(context):
-    return context.get('staked_amount')
-
-
-@pytest.fixture()
-def eth_beginning_balance(context):
-    return context.get('eth_beginning_balance')
+#
+#
+# @pytest.fixture(scope='module')
+# def fix_token_instance(context):
+#     return context.get('web3_instances')['token'][0]
+#
+#
+# @pytest.fixture(scope='module')
+# def fix_bridge_checksum(context):
+#     return context.get('web3_instances')['bridge'][1]
+#
+#
+# @pytest.fixture(scope='module')
+# def fix_token_checksum(context):
+#     return context.get('web3_instances')['token'][1]
+#
+#
+# @pytest.fixture()
+# def the_wallet_public_key(context):
+#     return context.get('wallet_public_key')
+#
+#
+# @pytest.fixture()
+# def staked_amount(context):
+#     return context.get('staked_amount')
+#
+#
+# @pytest.fixture()
+# def eth_beginning_balance(context):
+#     return context.get('eth_beginning_balance')
 
 
 def get_eth_accounts():
@@ -720,35 +746,39 @@ def get_eth_accounts():
 def set_stake_holder(context,
                      no_tokens,
                      eth_account=None,
-                     top_up_token=None,
-                     top_up_eth=None,
                      pub_wallet=None,
-                     stake_holder=None):
-    if no_tokens is None:
-        no_tokens = int(context["spam_protection_proposal_min_tokens"])
-
+                     idx=None):
     main_eth_account = get_eth_accounts()[0]
+    logging.info(f"{no_tokens} {eth_account} {pub_wallet}")
+    if no_tokens is None:
+        no_tokens = int(np.spam_protection_proposal_min_tokens)
     if pub_wallet is None:
+        logging.info(f"Vega wallet supplied - will attempt top-up existing stake")
         stake_holder, pub_wallet = utils.setup_quick_user(context)
-
-    if eth_account is None:
-        eth_account = random.randrange(10)
-    if top_up_token is None:
-        test_eth_account = get_eth_accounts()[eth_account]
     else:
-        test_eth_account = top_up_eth
-        no_tokens = top_up_token
+        stake_holder = utils.inverse_trader_lookup(context, pub_wallet)
+
+    # ensure eth_account is supplied if running worker pool
+    if eth_account is None:
+        if idx is None:
+            idx = random.randint(0, 9)
+        # resolve random eth account from unique sequencer to issue and stake from/to
+        eth_account = get_eth_accounts()[idx]
+    else:
+        # eth account supplied as non-unique index for pool?
+        if len(str(eth_account)) == 1:
+            eth_account = get_eth_accounts()[eth_account]
 
     logging.info(f"Staking {no_tokens} VEGA tokens from {eth_account} to {pub_wallet}")
 
-    issueToken(no_tokens, contract_info()['token'][0], test_eth_account, main_eth_account)
+    issueToken(no_tokens, contract_info()['token'][0], eth_account, main_eth_account)
 
     token_instance = contract_info()['token'][0]
     bridge_checksum = contract_info()['bridge'][1]
 
     approval_receipt = approveTransaction(token_instance,
                                           bridge_checksum,
-                                          no_tokens, test_eth_account)
+                                          no_tokens, eth_account)
 
     assert approval_receipt.status == 1
     bridge_instance = contract_info()['bridge'][0]
@@ -757,7 +787,7 @@ def set_stake_holder(context,
     stake_receipt = stakeAssetToStakingBridge(bridge_instance,
                                               no_tokens,
                                               pub_wallet,
-                                              test_eth_account)
+                                              eth_account)
 
     # logging.info(stake_receipt)
 
@@ -772,7 +802,7 @@ def set_stake_holder(context,
         try:
             sl_state = stake_object.stake_linkings[0].status
             status = events.events._STAKELINKING_STATUS.values_by_number[sl_state].name
-            logging.info(f"Protocol Stake Linking {status}")
+            logging.debug(f"Protocol Stake Linking {status}")
         except Exception:
             continue
         if int(stake_object.current_stake_available) > 0 and len(stake_object.stake_linkings) >= 1 and \
@@ -783,12 +813,8 @@ def set_stake_holder(context,
         c += 1
         if c == 45:
             sys.exit('Unable to confirm party stake for %s' % pub_wallet)
-
     assert found
-    if top_up_token is None:
-        return stake_holder, pub_wallet, test_eth_account, no_tokens, stake_object.stake_linkings[0].tx_hash
-    else:
-        return no_tokens
+    return stake_holder, pub_wallet, eth_account, no_tokens, stake_object.stake_linkings[0].tx_hash
 
 
 def contract_info():
@@ -834,7 +860,7 @@ def setup_stakeholders(context, staking_profile):
     evtBusTypeList = [busEventTypeDict.get("Staking")["Name"]]
     state = 'STATUS_ACCEPTED'
     for r in responses:
-        pubKey = context["walletsPubKeys"][r[0]]
+        pubKey = context["pubkeys"][r[0]]
         accepted_event = {
             'status': state,
             'party': pubKey,
@@ -869,3 +895,142 @@ def delegate_stake_to_nodes(context, delegation_profile, proposers):
         assert "errors" not in resp, "Delegate_Submission returned an error %s" % resp
     logging.info("Delegate stake to nodes - end %s secs" % (get_time() - start))
     logging.info("\n" * 3)
+
+
+def get_validator_details_from_nodewallet():
+    # Try logging on to the wallet
+    wcli = walletsMod.WalletClient(BASE_URL["walletserver"])
+    r = wcli.login(VALIDATOR_CONSTANTS["validator_node0_wallet"],
+                   VALIDATOR_CONSTANTS["validator_node0_nodewallet_pass"])
+    keys = wcli.listkeys()
+    j_keys = json.loads(keys.text)
+    validator_pub_key = j_keys["keys"][0].get("pub")
+
+    validator_node_id = None
+    node_details = apiMod.get_node_details()
+    for n in node_details:
+        if validator_pub_key == n["pubKey"]:
+            validator_node_id = n["id"]
+
+    return validator_pub_key, validator_node_id
+
+
+def wallet_return_token(node_idx):
+    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
+    ruser = utils.stringRand(10)
+    file_path = f"{DOCKERISED_VEGA_HOME}/vega/node-eth-keys/wallet-mnemonics.json"
+    with open(file_path, 'r') as mn_data:
+        ganache_mnemonic = json.load(mn_data)[str(node_idx)]
+        node_mnemonic = ganache_mnemonic['mnemonic']
+        r = wcli.importMnemonic(ruser, good_pass, node_mnemonic)
+        assert r.status_code == 200
+        key_pairs = wcli.generatekey(good_pass, metadata=[]).text
+        pubkey = json.loads(key_pairs)['key']['pub']
+        return ruser, pubkey
+
+
+def all_nodes_self_delegate(context, initial_only=False):
+    node_details = apiMod.get_node_details()
+    if initial_only:
+        total_stakedByOperator = sum(map(lambda dele: int(dele['stakedByOperator']), node_details))
+        if total_stakedByOperator > 0:
+            logging.info(
+                f"Short circuit validator self-delegation - found total stakedByOperator {total_stakedByOperator}")
+            return
+    node_count = int(os.getenv('VALIDATOR_NODE_COUNT', len(node_details)))
+    pool = ThreadPool(processes=node_count)
+    tokens = 2
+    logging.info(f"Running staking/self-delegations for {node_count} nodes ({tokens} VEGA token)")
+    func_calls = []
+    for node_idx in range(node_count):
+        async_result = pool.apply_async(self_delegate, (context, node_idx, tokens))
+        func_calls.append(async_result)
+    results = []
+    for r in func_calls:
+        results.append(r.get())
+    pool.close()
+    return results
+
+
+def self_delegate(context, node_idx, tokens):
+    node_details = apiMod.get_node_details()
+    str_tokens = str(erc20_token_formatter(contract_info()['token'][0], tokens))
+    ruser, node_wallet_pk = wallet_return_token(node_idx)
+    context['pubkeys'][ruser] = node_wallet_pk
+    node_id = [n['id'] for n in node_details if n['pubKey'] == node_wallet_pk][0]
+    logging.info(f"Running staking/self-delegations for {node_id} ({tokens} VEGA token)")
+    assert node_id is not None
+    start_stake = int(apiMod.get_node_details(node=node_id)['stakedByOperator'])
+    set_stake_holder(context,
+                     int(str_tokens),
+                     eth_account=node_idx,
+                     pub_wallet=node_wallet_pk)
+
+    utils.pause_until_new_epoch()
+    delegate_resp = Delegate_Submission(context, node_id, ruser, str_tokens)
+    assert 'txHash' in delegate_resp, f"{delegate_resp}"
+    utils.pause_until_new_epoch()
+    logging.info(f"Validator id {node_id} self-delegated {str_tokens} from vega wallet {node_wallet_pk}")
+    now = time.time()
+    updated_stakedByOperator = 0
+    while now + 20 > time.time():
+        updated_stakedByOperator = apiMod.get_node_details(node=node_id)['stakedByOperator']
+        if int(updated_stakedByOperator) == start_stake + int(str_tokens):
+            logging.info(f"updated_stakedByOperator {updated_stakedByOperator} == {start_stake} + {int(str_tokens)}")
+            break
+    return int(updated_stakedByOperator), start_stake, int(str_tokens)
+
+
+def self_undelegate(context, node_idx, tokens):
+    node_details = apiMod.get_node_details()
+    str_tokens = str(erc20_token_formatter(contract_info()['token'][0], tokens))
+    ruser, node_wallet_pk = wallet_return_token(node_idx)
+    context['pubkeys'][ruser] = node_wallet_pk
+    node_id = [n['id'] for n in node_details if n['pubKey'] == node_wallet_pk][0]
+    logging.info(f"Running staking/self-delegations for {node_id} ({tokens} VEGA token)")
+    assert node_id is not None
+    start_stake = int(apiMod.get_node_details(node=node_id)['stakedByOperator'])
+    undelegate_resp = undelegate_Submission(context,
+                                            node_id,
+                                            ruser,
+                                            str_tokens)
+    assert 'txHash' in undelegate_resp, f"{undelegate_resp}"
+    utils.pause_until_new_epoch()
+    logging.info(
+        f"Validator id {node_id} self-undelegated {str_tokens} to staking bridge via vega wallet {node_wallet_pk}")
+    now = time.time()
+    updated_stakedByOperator = 0
+    while now + 20 > time.time():
+        updated_stakedByOperator = apiMod.get_node_details(node=node_id)['stakedByOperator']
+        if int(updated_stakedByOperator) == start_stake + int(str_tokens):
+            logging.info(f"updated_stakedByOperator {updated_stakedByOperator} == {start_stake} + {int(str_tokens)}")
+            break
+    remaining_node_stake = int(apiMod.get_node_details(node=node_id)['stakedByOperator'])
+    return int(updated_stakedByOperator), start_stake, str_tokens, remaining_node_stake
+
+
+def confirm_datanode_stake_balance(pubkey, status='STATUS_ACCEPTED', exp_bal=None):
+    c = 0
+    logging.info(f"Confirming datanode stake bal {exp_bal} at status {status}")
+    req = trd.PartyStakeRequest(party=pubkey)
+    found = False
+    while True:
+        try:
+            stake_object = grpc_stub_trd_data().PartyStake(req)
+            sl_state = stake_object.stake_linkings[0].status
+            status = events.events._STAKELINKING_STATUS.values_by_number[sl_state].name
+            logging.info(f"Protocol Stake Linking {status}")
+        except Exception:
+            continue
+        else:
+            if exp_bal is not None:
+                if int(stake_object.current_stake_available) == exp_bal and \
+                        stake_object.stake_linkings[0].status == status:
+                    found = True
+                    break
+        time.sleep(0.2)
+        c += 1
+        if c == 45:
+            logging.info(f'Unable to confirm datanode stake bal {exp_bal} for {pubkey}')
+            return False
+    return found

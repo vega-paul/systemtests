@@ -81,7 +81,7 @@ def test_SubmitZeroPriceGTCOrder(context, order_param):
                                            side=order_param[0],
                                            tforce=order_param[1],
                                            trader=context["traders"][0],
-                                           errMsg='{"errors":{"order_submission.price":["is required when the order is of type LIMIT"]}}',
+                                           errMsg='{"errors":{"order_submission.price":["must be positive when the order is of type LIMIT"]}}',
                                            )
 
 
@@ -98,6 +98,7 @@ def test_SubmitZeroSizeGTCOrder(context, order_param):
     size is 0 for GTC/GFN orders
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
+
     # Reset the Market
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
 
@@ -359,15 +360,14 @@ def test_NoFundsSubmitGTTOrder(
 
 
 @pytest.mark.parametrize("order_param", ["Buy", "Sell"])
-@pytest.mark.skip(reason="Not working - being fixed in issue https://github.com/vegaprotocol/protos/issues/300")
+
+@pytest.mark.full
+@pytest.mark.orders
 def test_SubmitNegativePriceLimitOrder(context, order_param):
     """
     Limit Order has failed to submit with
     the negative price.
     """
-    # TODO: Looks like a BUG - Raised Issue https://github.com/vegaprotocol/vega/issues/4837
-    # Revisit when that issue is resolved
-
     # Reset the Market
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
 
@@ -379,7 +379,7 @@ def test_SubmitNegativePriceLimitOrder(context, order_param):
                                            side=order_param,
                                            tforce="GTC",
                                            trader=context["traders"][0],
-                                           errMsg='{"errors":{"order_submission.price":["is required when the order is of type LIMIT"]}}',
+                                           errMsg='{"errors":{"order_submission.price":["must be positive when the order is of type LIMIT"]}}',
                                            )
 
 
@@ -691,7 +691,6 @@ def test_PrepSubMrktOrder_NegSize(context, order_param):
     """
     # Reset the Market
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
-
     ordersMod.Sub_Args_Order(context,
                              marketId=context["MarketID_Enacted"],
                              size=-5,
@@ -713,7 +712,6 @@ def test_PrepSubOrder_NoTiF(context):
     """
     # Reset the Market
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
-
     ordersMod.Sub_Args_Order(context,
                              marketId=context["MarketID_Enacted"],
                              size=10,
@@ -829,7 +827,6 @@ def test_SubmitInvalidSideType(context, order_param):
     """
     # Reset the Market
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
-
     ordersMod.Sub_Args_Order(context,
                              marketId=context["MarketID_Enacted"],
                              size=20,
@@ -896,7 +893,6 @@ def test_SubmitOrderNoSide(context, order_param):
     """
     # Reset the Market
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
-
     ordersMod.Sub_Args_Order(context,
                              marketId=context["MarketID_Enacted"],
                              size=20,
@@ -1367,7 +1363,7 @@ def test_SubmitInvalidPreparePeggedOrders(
         otype = "Market"
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["walletsPubKeys"][ruser] = pubKey
+    context["pubkeys"][ruser] = pubKey
     ordersMod.Exception_Pegged_Order_Submit(
         context,
         trader=ruser,

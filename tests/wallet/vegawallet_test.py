@@ -54,7 +54,7 @@ def test_Logout_GetKey(context):
     wcli.logout()
     with pytest.raises(Exception) as e_info:
         try:
-            wcli.getkey(context["walletsPubKeys"][context["traders"][0]])
+            wcli.getkey(context["pubkeys"][context["traders"][0]])
         except Exception as e:
             raise e
     assert "not logged in" in str(e_info.value)
@@ -91,7 +91,7 @@ def test_Logout_UpdateMeta(context):
     with pytest.raises(Exception) as e_info:
         try:
             wcli.updatekeymetadata(
-                context["walletsPubKeys"][context["traders"][0]],
+                context["pubkeys"][context["traders"][0]],
                 good_pass,
                 Wallet.random_metadata(),
             )
@@ -110,7 +110,7 @@ def test_UpdateMetaNonOwner(context):
     r = wcli.login(context["traders"][0], good_pass)
     assert r.status_code == 200
     r = wcli.updatekeymetadata(
-        context["walletsPubKeys"][context["traders"][1]], good_pass, Wallet.random_metadata()
+        context["pubkeys"][context["traders"][1]], good_pass, Wallet.random_metadata()
     )
     logging.info(f"Resp  is {r.status_code} and Response message {r.text}")
     assert r.status_code == 500
@@ -161,7 +161,7 @@ def test_UpdateMetaWrongPass(context):
     r = wcli.login(context["traders"][0], good_pass)
     assert r.status_code == 200
     r = wcli.updatekeymetadata(
-        context["walletsPubKeys"][context["traders"][0]], bad_pass, Wallet.random_metadata()
+        context["pubkeys"][context["traders"][0]], bad_pass, Wallet.random_metadata()
     )
     logging.info(f"Resp  is {r.status_code} and Response message {r.text}")
     assert r.status_code == 403
@@ -177,10 +177,10 @@ def test_UpdateMetaNoData(context):
     wcli = Wallet.WalletClient(BASE_URL["walletserver"])
     r = wcli.login(context["traders"][0], good_pass)
     assert r.status_code == 200
-    r = wcli.updatekeymetadata(context["walletsPubKeys"][context["traders"][0]], good_pass, [])
+    r = wcli.updatekeymetadata(context["pubkeys"][context["traders"][0]], good_pass, [])
     assert r.status_code == 200
     # assert r.text == '{"success":true}'
-    r = wcli.getkey(context["walletsPubKeys"][context["traders"][0]])
+    r = wcli.getkey(context["pubkeys"][context["traders"][0]])
     j_key = json.loads(r.text)
     assert j_key["key"].get("meta") == []
 
@@ -196,11 +196,11 @@ def test_UpdateMeta(context):
     assert r.status_code == 200
     meta = Wallet.random_metadata()
     r = wcli.updatekeymetadata(
-        context["walletsPubKeys"][context["traders"][0]], good_pass, meta
+        context["pubkeys"][context["traders"][0]], good_pass, meta
     )
     assert r.status_code == 200
     # assert r.text == '{"success":true}'
-    r = wcli.getkey(context["walletsPubKeys"][context["traders"][0]])
+    r = wcli.getkey(context["pubkeys"][context["traders"][0]])
     j_key = json.loads(r.text)
     assert j_key["key"].get("meta") == meta
 
@@ -217,11 +217,11 @@ def test_UpdateMetaEmptyVal(context):
     meta = Wallet.random_metadata()
     meta[0]["value"] = ""
     r = wcli.updatekeymetadata(
-        context["walletsPubKeys"][context["traders"][0]], good_pass, meta
+        context["pubkeys"][context["traders"][0]], good_pass, meta
     )
     assert r.status_code == 200
     # assert r.text == '{"success":true}'
-    r = wcli.getkey(context["walletsPubKeys"][context["traders"][0]])
+    r = wcli.getkey(context["pubkeys"][context["traders"][0]])
     j_key = json.loads(r.text)
     assert j_key["key"].get("meta") == meta
 
@@ -238,11 +238,11 @@ def test_UpdateMetaEmptyKey(context):
     meta = Wallet.random_metadata()
     meta[0]["key"] = ""
     r = wcli.updatekeymetadata(
-        context["walletsPubKeys"][context["traders"][0]], good_pass, meta
+        context["pubkeys"][context["traders"][0]], good_pass, meta
     )
     assert r.status_code == 200
     # assert r.text == '{"success":true}'
-    r = wcli.getkey(context["walletsPubKeys"][context["traders"][0]])
+    r = wcli.getkey(context["pubkeys"][context["traders"][0]])
     j_key = json.loads(r.text)
     assert j_key["key"].get("meta") == meta
 
@@ -259,11 +259,11 @@ def test_UpdateMetaLargeKey(context):
     meta = Wallet.random_metadata()
     meta[0]["key"] = utils.stringRand(10000)
     r = wcli.updatekeymetadata(
-        context["walletsPubKeys"][context["traders"][0]], good_pass, meta
+        context["pubkeys"][context["traders"][0]], good_pass, meta
     )
     assert r.status_code == 200
     # assert r.text == '{"success":true}'
-    r = wcli.getkey(context["walletsPubKeys"][context["traders"][0]])
+    r = wcli.getkey(context["pubkeys"][context["traders"][0]])
     j_key = json.loads(r.text)
     assert j_key["key"].get("meta") == meta
 
@@ -280,11 +280,11 @@ def test_UpdateMetaLargeVal(context):
     meta = Wallet.random_metadata()
     meta[0]["value"] = utils.stringRand(10000)
     r = wcli.updatekeymetadata(
-        context["walletsPubKeys"][context["traders"][0]], good_pass, meta
+        context["pubkeys"][context["traders"][0]], good_pass, meta
     )
     assert r.status_code == 200
     # assert r.text == '{"success":true}'
-    r = wcli.getkey(context["walletsPubKeys"][context["traders"][0]])
+    r = wcli.getkey(context["pubkeys"][context["traders"][0]])
     j_key = json.loads(r.text)
     assert j_key["key"].get("meta") == meta
 
@@ -305,7 +305,7 @@ def test_Logout_SignTnx(context):
         try:
             wcli.signtx(
                 txn,
-                context["walletsPubKeys"][context["traders"][0]]
+                context["pubkeys"][context["traders"][0]]
             )
         except Exception as e:
             raise e
@@ -325,10 +325,10 @@ def test_MetaUpdtFail_SignTnx(context):
     # Some test base64 encoded string
     txn = "U29tZVRlc3Qx"
     meta = Wallet.random_metadata()
-    r = wcli.updatekeymetadata(context["walletsPubKeys"][context["traders"][2]], bad_pass, meta)
+    r = wcli.updatekeymetadata(context["pubkeys"][context["traders"][2]], bad_pass, meta)
     assert r.status_code == 403
     r = wcli.signtx(
-        txn, context["walletsPubKeys"][context["traders"][2]]
+        txn, context["pubkeys"][context["traders"][2]]
     )
     logging.info(f"Response msg = {r.text}")
     assert r.status_code == 200
@@ -345,7 +345,7 @@ def test_SignTnxNotLoggedIn(context):
     # Some test base64 encoded string
     txn = "U29tZVRlc3Qx"
     r = wcli.signtx(
-        txn, context["walletsPubKeys"][context["traders"][1]]
+        txn, context["pubkeys"][context["traders"][1]]
     )
     logging.info(f"Response msg = {r.text}")
     assert r.status_code == 500
@@ -361,11 +361,11 @@ def test_TaintKey_SignTnx(context):
     wcli = Wallet.WalletClient(BASE_URL["walletserver"])
     r = wcli.login(context["traders"][0], good_pass)
     assert r.status_code == 200
-    wcli.taintkey(context["walletsPubKeys"][context["traders"][0]], good_pass)
+    wcli.taintkey(context["pubkeys"][context["traders"][0]], good_pass)
     # Some test base64 encoded string
     txn = "U29tZVRlc3Qx"
     r = wcli.signtx(
-        txn, context["walletsPubKeys"][context["traders"][0]]
+        txn, context["pubkeys"][context["traders"][0]]
     )
     logging.info(f"Response msg = {r.text}")
     assert r.status_code == 500
@@ -382,16 +382,16 @@ def test_MetaUpdtTaintKey_SignTnx(context):
     wcli = Wallet.WalletClient(BASE_URL["walletserver"])
     r = wcli.login(context["traders"][0], good_pass)
     assert r.status_code == 200
-    wcli.taintkey(context["walletsPubKeys"][context["traders"][0]], good_pass)
+    wcli.taintkey(context["pubkeys"][context["traders"][0]], good_pass)
     # Some test base64 encoded string
     txn = "U29tZVRlc3Qx"
     meta = Wallet.random_metadata()
-    wcli.updatekeymetadata(context["walletsPubKeys"][context["traders"][0]], good_pass, meta)
-    r = wcli.getkey(context["walletsPubKeys"][context["traders"][0]])
+    wcli.updatekeymetadata(context["pubkeys"][context["traders"][0]], good_pass, meta)
+    r = wcli.getkey(context["pubkeys"][context["traders"][0]])
     j_key = json.loads(r.text)
     assert j_key["key"].get("meta") == meta
     r = wcli.signtx(
-        txn, context["walletsPubKeys"][context["traders"][0]]
+        txn, context["pubkeys"][context["traders"][0]]
     )
     assert r.status_code == 500
     assert r.text == '{"error":"public key is tainted"}'
@@ -408,7 +408,7 @@ def test_SignTnxNoData(context):
     # Some test base64 encoded string
     txn = ""
     resp = wcli.signtx(
-        txn, context["walletsPubKeys"][context["traders"][1]]
+        txn, context["pubkeys"][context["traders"][1]]
     )
     logging.info(f"Response msg = {resp.text}")
     assert resp.text == '{"errors":{"inputData":["is required"]}}'
@@ -428,7 +428,7 @@ def test_SignTnxInvalidPass(context):
         context["traders"][0],
         bad_pass,
         txn,
-        context["walletsPubKeys"][context["traders"][0]],
+        context["pubkeys"][context["traders"][0]],
     )
     assert r == '{"error":"wrong passphrase"}'
 
@@ -441,7 +441,7 @@ def test_SignNoTnx(context):
     """
     wcli = Wallet.WalletClient(BASE_URL["walletserver"])
     wcli.login(context["traders"][0], good_pass)
-    r = Wallet.wallet_sign_tx(context["traders"][0], good_pass, "", context["walletsPubKeys"][context["traders"][0]])
+    r = Wallet.wallet_sign_tx(context["traders"][0], good_pass, "", context["pubkeys"][context["traders"][0]])
     assert r == '{"errors":{"inputData":["is required"]}}'
 
 
@@ -471,7 +471,7 @@ def test_SignTnxTaintKeySubmit(context):
     wcli.login(context["traders"][0], good_pass)
     # Some test base64 encoded string
     txn = "U29tZVRlc3Qx"
-    new_key = wcli.getkey(context["walletsPubKeys"][context["traders"][0]])
+    new_key = wcli.getkey(context["pubkeys"][context["traders"][0]])
     if new_key.json()["key"].get("tainted"):
         newpubKey = Wallet.GenNewWalletKey(context, context["traders"][0])
     resp = wcli.signtx(
@@ -491,7 +491,7 @@ def test_SignTnxTrimTnxLength(context):
     # Some test base64 encoded string
     txn = "U29tZVR-"
     r = Wallet.wallet_sign_tx(
-        context["traders"][1], good_pass, txn, context["walletsPubKeys"][context["traders"][1]]
+        context["traders"][1], good_pass, txn, context["pubkeys"][context["traders"][1]]
     )
     assert '{"errors":{"inputData":["should be base64 encoded"]}}' in r
 
@@ -507,7 +507,7 @@ def test_SignTnxTAddTnxLength(context):
     # Some test base64 encoded string
     txn = "U29tZVRlc3Qx-ABC"
     r = Wallet.wallet_sign_tx(
-        context["traders"][0], good_pass, txn, context["walletsPubKeys"][context["traders"][0]]
+        context["traders"][0], good_pass, txn, context["pubkeys"][context["traders"][0]]
     )
     assert '{"errors":{"inputData":["should be base64 encoded"]}}' in r
 
@@ -520,7 +520,7 @@ def test_SignTnxBuffOverflow(context):
     txn = "U29tZVRlc3Qx"
     txn = utils.stringRand(1000) + txn
     r = Wallet.wallet_sign_tx(
-        context["traders"][2], good_pass, txn, context["walletsPubKeys"][context["traders"][2]]
+        context["traders"][2], good_pass, txn, context["pubkeys"][context["traders"][2]]
     )
     assert 'base64Signature' in r
 
@@ -539,7 +539,7 @@ def test_ListKeys(context):
     j_keys = json.loads(keys.text)
     check = False
     for i in range(0, len(j_keys["keys"])):
-        if context["walletsPubKeys"][context["traders"][0]] == j_keys["keys"][i].get("pub"):
+        if context["pubkeys"][context["traders"][0]] == j_keys["keys"][i].get("pub"):
             check = True
             break
     assert check

@@ -69,7 +69,7 @@ def test_WithdrawAllUnParkPegged(
                          )
     accs = conftest.acc_sub(
         "!",
-        context["walletsPubKeys"][ruser],
+        context["pubkeys"][ruser],
         context["AssetID_Enacted"],
         "General")
 
@@ -1754,7 +1754,7 @@ def test_WithdrawAllFilledGTTOrder(
 
     accs = conftest.acc_sub(
         "!",
-        context["walletsPubKeys"][ruser],
+        context["pubkeys"][ruser],
         context["AssetID_Enacted"],
         "General")
 
@@ -1830,7 +1830,7 @@ def test_WithdrawAllRejectGTCOrder(
                          )
     accs = conftest.acc_sub(
         "!",
-        context["walletsPubKeys"][ruser],
+        context["pubkeys"][ruser],
         context["AssetID_Enacted"],
         "General")
 
@@ -1988,7 +1988,7 @@ def test_StopLimitOrderOnCloseout(
                          )
     accs = conftest.acc_sub(
         "!",
-        context["walletsPubKeys"][ruser],
+        context["pubkeys"][ruser],
         context["AssetID_Enacted"],
         "General")
     ord_ref_1 = ordersMod.Limit_Order_Submit(context,
@@ -2901,7 +2901,7 @@ def test_StopActivePeggedOnCloseOut(
             trader=ruser, accType="General", asset=context["AssetID_Enacted"]
         )
     )
-    print(context["walletsPubKeys"][ruser])
+    print(context["pubkeys"][ruser])
     if bal > 0:
         astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID_Enacted"], amount=int(bal))
         accbal = int(accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID_Enacted"]))
@@ -3146,7 +3146,7 @@ def test_WithdrawAllCloseOutPeggedOrders(
     print("ruser_4")
     pubKey = walletsMod.wallet_create_auth(ruser_4, good_pass)
     print(pubKey)
-    context["walletsPubKeys"][ruser_4] = pubKey
+    context["pubkeys"][ruser_4] = pubKey
     astsMod.DepositAsset(context,
                          partyId=ruser_4, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=500000
                          )
@@ -3154,25 +3154,25 @@ def test_WithdrawAllCloseOutPeggedOrders(
     print("ruser_5")
     pubKey = walletsMod.wallet_create_auth(ruser_5, good_pass)
     print(pubKey)
-    context["walletsPubKeys"][ruser_5] = pubKey
+    context["pubkeys"][ruser_5] = pubKey
     astsMod.DepositAsset(context,
                          partyId=ruser_5, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000
                          )
     ruser_x = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_x, good_pass)
-    context["walletsPubKeys"][ruser_x] = pubKey
+    context["pubkeys"][ruser_x] = pubKey
     astsMod.DepositAsset(context,
                          partyId=ruser_x, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000
                          )
     ruser_6 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_6, good_pass)
-    context["walletsPubKeys"][ruser_6] = pubKey
+    context["pubkeys"][ruser_6] = pubKey
     astsMod.DepositAsset(context,
                          partyId=ruser_6, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
                          )
     ruser_y = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_y, good_pass)
-    context["walletsPubKeys"][ruser_y] = pubKey
+    context["pubkeys"][ruser_y] = pubKey
     astsMod.DepositAsset(context,
                          partyId=ruser_y, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
                          )
@@ -3180,7 +3180,7 @@ def test_WithdrawAllCloseOutPeggedOrders(
     pubKey = walletsMod.wallet_create_auth(ruser_10, good_pass)
     print("ruser_10")
     print(pubKey)
-    context["walletsPubKeys"][ruser_10] = pubKey
+    context["pubkeys"][ruser_10] = pubKey
     astsMod.DepositAsset(context,
                          partyId=ruser_10, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
                          )
@@ -3188,7 +3188,7 @@ def test_WithdrawAllCloseOutPeggedOrders(
     pubKey = walletsMod.wallet_create_auth(ruser_11, good_pass)
     print("ruser_11")
     print(pubKey)
-    context["walletsPubKeys"][ruser_11] = pubKey
+    context["pubkeys"][ruser_11] = pubKey
     astsMod.DepositAsset(context,
                          partyId=ruser_11, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
                          )
@@ -3305,7 +3305,7 @@ def test_WithdrawAllCloseOutPeggedOrders(
                                                )
             == 1
     ), "Network good closeout trade" " for Seller: {}".format(
-        context["walletsPubKeys"][ruser_10]
+        context["pubkeys"][ruser_10]
     )
     assert (
             marketsTrading.CheckTradesForParty(context,
@@ -3313,7 +3313,7 @@ def test_WithdrawAllCloseOutPeggedOrders(
                                                )
             == 1
     ), "Network bad closeout trade" " for Buyer: {}".format(
-        context["walletsPubKeys"][ruser_10]
+        context["pubkeys"][ruser_10]
     )
     assert marketsTrading.CheckNetworkOrder(context, partyId=ruser_5, side="Sell") == 1
     assert (

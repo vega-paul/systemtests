@@ -62,7 +62,7 @@ context
             if "Deposit" in act and context["AssetID_Enacted"]:
                 amount = int("".join(filter(lambda d: str.isdigit(d) or d == ".", act)))
                 pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
-                context["walletsPubKeys"][trader] = pubKey
+                context["pubkeys"][trader] = pubKey
                 astsMod.DepositAsset(context,
                     partyId=trader,
                     pubKey=pubKey,
@@ -80,7 +80,7 @@ context
     liqProvDict["shape"] = [
         [13, "bestOfferPrice", "100"],
     ]
-    context["MarketID_Enacted"] = governMod.NewMarket(context,
+    context["MarketID_Enacted"] = governMod.propose_new_market(context,
         proposer=traders[0],
         voter=traders[1],
         enactTimeOffset=35,

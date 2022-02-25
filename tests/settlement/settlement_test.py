@@ -17,7 +17,7 @@ context = None  # Let's not pass context around everywhere.
 
 @pytest.fixture(scope='module')
 def available_stakeholders(context):
-    stakeholder_type = ("valid_proposer", 2, context["spam_protection_proposal_min_tokens"])
+    stakeholder_type = "valid_proposer_voter"
     return prep_data.stakeholders(context, stakeholder_type,
                                   force_new=False)
 
@@ -36,7 +36,7 @@ def proposer(context,
 
 @pytest.fixture(scope='module')
 def liq_prov(proposer):
-    return marketsTrading.GetLiqProfile(provider=proposer)
+    return marketsTrading.GetLiqProfile()
 
 
 @pytest.fixture(scope='module')
@@ -59,7 +59,6 @@ def test_settlement_with_simple_oracle(
         context,
         proposer,
         liq_prov,
-        voter,
         traders,
         asset,
 ):
@@ -78,19 +77,13 @@ def test_settlement_with_simple_oracle(
                               settlement_value="0",  # We should pay attention to all settlement values from this oracle
                               termination_key_name="oracle.test.termination" + utils.stringRand(5),
                               termination_value="True",)
-    market = governMod.NewMarket(context,
-                                 proposer=proposer,
-                                 voter=voter,
-                                 assetId=asset,
-                                 liqProv=liq_prov,
-                                 state="Enacted",
-                                 oracle=oracle,
-                                 )
+    _market = governMod.Market(context,proposer=proposer,assetId=asset,liqProv=liq_prov,oracle=oracle)
+    marketId, end_state = _market.propose(proposer, state="Enacted")
     # Take market into continuous trading so that we can open a position for two traders.
-    ordersMod.reset_market(context, market, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
+    ordersMod.reset_market(context, marketId, keep_orders=True)  # We have no orders to keep, but saves a few seconds.
     order1 = ordersMod.Limit_Order_Submit(
         context,
-        market=market,
+        market=marketId,
         size=5,
         price=1000,
         side="Buy",
@@ -99,7 +92,7 @@ def test_settlement_with_simple_oracle(
     )
     order2ref, order2id = ordersMod.Limit_Order_Submit(
         context,
-        market=market,
+        market=marketId,
         size=5,
         price=1000,
         side="Sell",
@@ -109,28 +102,28 @@ def test_settlement_with_simple_oracle(
     )
     WaitOrderFilled(order2ref)
     # Check *some* margin has been taken
-    assert all(get_balances(traders, type="ACCOUNT_TYPE_MARGIN", asset=asset, market=market))
+    assert all(get_balances(traders, type="ACCOUNT_TYPE_MARGIN", asset=asset, market=marketId))
     # Check that the general account has been debited. Magic numbers are unfortunate, but this is how much the risk
     # algo wants in margin in a default market for this trade
     CheckAccBalances(traders, starting_balances, [-288, -3057], asset=asset)
     # Send oracle message to cause the market to enter Trading Terminated
     oracle.send_message({oracle.termination_key_name: "True"})
-    wait_for_market_terminated(market)
+    wait_for_market_terminated(marketId)
     # Now send a message to cause the market to settle. (Market requires information about a fair settlement price)
     oracle.send_message({oracle.settlement_key_name: "500"})
-    wait_for_market_settled(market)
+    wait_for_market_settled(marketId)
     # Original trade at 5 * 1000. Market settles outstanding positions.
     # Trader 1: Loses 500 * 5. = -2500. However, receives "makerFee" as passive party, so overall: -2480.
     # Trader 2: Gains 500 * 5, but paid fees ({"makerFee":"20","infrastructureFee":"5","liquidityFee":"1500"}) as
     # aggressor in opening trader. 2500 - 1525 = 975 profit.
     CheckAccBalances(traders, starting_balances, [-2480, +975], wait=5, asset=asset)
     # Check no margin balance remaining
-    assert not any(get_balances(traders, type="ACCOUNT_TYPE_MARGIN", market=market, asset=asset))
+    assert not any(get_balances(traders, type="ACCOUNT_TYPE_MARGIN", market=marketId, asset=asset))
     # Check we get an error if we attempt to trade again.
     with pytest.raises(AssertionError, match=r".*Unable to confirm order.*"):
         order3ref, order3id = ordersMod.Limit_Order_Submit(
             context,
-            market=market,
+            market=marketId,
             size=5,
             price=1000,
             side="Sell",

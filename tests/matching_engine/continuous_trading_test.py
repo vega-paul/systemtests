@@ -541,7 +541,6 @@ def test_MarketOrderRejectionsWrongTIF(
     ),
     indirect=True,
 )
-@pytest.mark.usefixtures('market_reset')
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
@@ -554,6 +553,7 @@ def test_FilledLimitOrder_GTT_GTC_GFN(
     For Good 'Til Time (GTT) / Good 'Till Cancelled (GTC) / Good For Normal (GFN) orders:
     Incoming LIMIT orders match if possible, any remaining is placed on the book.
     """
+    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
     if order_param[0] == "GTT":
         expireInSecs = 60
     else:

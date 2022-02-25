@@ -32,7 +32,7 @@ def faucet_mint(key: str, asset: str, amount: str):
 def GetDepositsForParty(context):
     def _GetDepositsForParty(partyId=None):
         request = trd.DepositsRequest(
-            party_id=context["walletsPubKeys"][partyId]
+            party_id=context["pubkeys"][partyId]
         )
         response = grpc_stub_trd_data().Deposits(request)
         if response:
@@ -48,7 +48,7 @@ def GetDepositsForParty(context):
 
 def GetWithdrawalsForParty(context, partyId=None):
     request = trd.WithdrawalsRequest(
-        party_id=context["walletsPubKeys"][partyId]
+        party_id=context["pubkeys"][partyId]
     )
     response = grpc_stub_trd_data().Withdrawals(request)
     if response:

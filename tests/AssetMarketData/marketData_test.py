@@ -46,7 +46,7 @@ def test_CheckDepositsForParties(context):
         deposits = astsMod.GetDepositsForParty(trader)
         if not deposits:
             assert False, "Expected deposits but found none for pubkey: {}".format(
-                context["walletsPubKeys"][trader]
+                context["pubkeys"][trader]
             )
         else:
             assert len(deposits) == 1
@@ -61,7 +61,7 @@ def test_CheckWithdrawalsForParties(context):
         wdrawals = astsMod.GetWithdrawalsForParty(context,trader)
         if not wdrawals:
             assert False, "Expected withdrawals but found none for pubkey: {}".format(
-                context["walletsPubKeys"][trader]
+                context["pubkeys"][trader]
             )
         else:
             assert len(wdrawals) == 1
@@ -885,7 +885,7 @@ def test_OrdersByPartyId(context, order_param):
         confirm_order=True
     )
     logging.info("Step2. Retrieve the order by party")
-    request = trd.OrdersByPartyRequest(party_id=context["walletsPubKeys"][context["traders"][order_param[3]]])
+    request = trd.OrdersByPartyRequest(party_id=context["pubkeys"][context["traders"][order_param[3]]])
     response = grpc_stub_trd_data().OrdersByParty(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     logging.info("Step3. Check data structure of the orders")
@@ -977,10 +977,10 @@ def test_PartyById(context):
     Retrieves parties by PartyID
     """
     for trader in traders:
-        request = trd.PartyByIDRequest(party_id=context["walletsPubKeys"][trader])
+        request = trd.PartyByIDRequest(party_id=context["pubkeys"][trader])
         response = grpc_stub_trd_data().PartyByID(request)
         jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
-        assert jsons["party"]["id"] == context["walletsPubKeys"][trader]
+        assert jsons["party"]["id"] == context["pubkeys"][trader]
 
 
 def test_GetAllParties(context):
@@ -991,5 +991,5 @@ def test_GetAllParties(context):
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     assert len(jsons["parties"]) > 0, "Parties not returned"
     all_parties = [x["id"] for x in jsons["parties"] if x["id"] != "network"]
-    for party in context["walletsPubKeys"].values():
+    for party in context["pubkeys"].values():
         assert party in all_parties

@@ -68,9 +68,9 @@ def dv_resume_start(checkpoint_file=None, genesis=None):
     args= [
         "--resume",
         "--validators",
-        f"{settings.validators}",
+        f"{settings.VALIDATORS}",
         "--nonvalidators",
-        f"{settings.non_validators}",
+        f"{settings.NON_VALIDATORS}",
         "--vega-version",
         f"{settings.VEGA_CORE_IMAGE_TAG}",
         "--vegawallet-version",

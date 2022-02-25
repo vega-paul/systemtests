@@ -1,9 +1,6 @@
-import logging
-
 import grpc
 import json
 import time
-import pytest
 import pandas as pd
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
@@ -12,7 +9,6 @@ from modules.apiMod import apiMod
 import managers
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from settings import *
-
 
 def accounts_subscribe_req(market, pubKey, asset, type="General"):
     accounts_sub_req = trd.AccountsSubscribeRequest(
@@ -57,9 +53,9 @@ def CheckBalTransfers(tstrm=None, txfrRef=None, asset=None, accType=None, bal=No
 
 
 def GetAccBalance(context, market, trader, asset, type="General"):
-    pubKey = context["walletsPubKeys"][trader]
+    pubKey = context["pubkeys"][trader]
     logging.info(f"Retrieving account balance for {trader}: {pubKey}, {asset}, {type}")
-    accs = accounts_subscribe_req(market, context["walletsPubKeys"][trader], asset, type)
+    accs = accounts_subscribe_req(market, context["pubkeys"][trader], asset, type)
     try:
         for acc in accs:
             if (
@@ -91,7 +87,7 @@ def get_balances(traders,
     subscribe requests. TODO: GetAccBalances Possibly doesn't even work."""
     balances = []
     for trader in traders:
-        accounts = apiMod.get_api_accounts(partyId=managers.layer.Prep_data.context['walletsPubKeys'][trader])["accounts"]
+        accounts = apiMod.get_api_accounts(partyId=managers.layer.Prep_data.context['pubkeys'][trader])["accounts"]
         logging.info(accounts)
         logging.info(asset)
         accounts = [account for account in accounts if account["type"] == type]
@@ -206,10 +202,10 @@ def GetMarketAcctBal(marketId, acctype, asset):
 def GetPartyAccountBal(context, trader, accType, asset, marketId=None):
     # start = time.time()
     # while time.time() - start < max_wait:
-    request = trd.PartyAccountsRequest(party_id=context["walletsPubKeys"][trader])
+    request = trd.PartyAccountsRequest(party_id=context["pubkeys"][trader])
     # request.type = conftest.accTypeDict.get("Unspecified")["Val"]
     response = grpc_stub_trd_data().PartyAccounts(request)
-    pk = context["walletsPubKeys"][trader]
+    pk = context["pubkeys"][trader]
     jsons = json.loads(
         MessageToJson(response, including_default_value_fields=True)
     )
@@ -223,7 +219,7 @@ def GetPartyAccountBal(context, trader, accType, asset, marketId=None):
 
 
 def CheckTraderAcctBal(context, trader, asset, kind, balance):
-    request = trd.PartyAccountsRequest(party_id=context["walletsPubKeys"][trader])
+    request = trd.PartyAccountsRequest(party_id=context["pubkeys"][trader])
     response = grpc_stub_trd_data().PartyAccounts(request)
     if response:
         jsons = json.loads(
@@ -233,7 +229,7 @@ def CheckTraderAcctBal(context, trader, asset, kind, balance):
         checked = False
         # print(jsons['accounts'])
         for i in range(0, len(jsons["accounts"])):
-            assert jsons["accounts"][i]["owner"] == context["walletsPubKeys"][trader]
+            assert jsons["accounts"][i]["owner"] == context["pubkeys"][trader]
             if (
                     jsons["accounts"][i]["asset"] == asset
                     and jsons["accounts"][i]["type"]
