@@ -1,25 +1,21 @@
-from tests import conftest
-import pytest
-import time
 import math
-from modules.orderMod import ordersMod
-from modules.walletMod import walletsMod
-from modules.assetsMod import astsMod
-from modules.acctsMod import accountsMod
-from modules.marketTrad import marketsTrading
-from modules.govMod import governMod
-from modules.utils import utils
-from settings import *
-from modules import grpc_stub_trd_data
-import managers.layer
-import logging
+import time
+
+import pytest
+
 from managers import layer
+from modules import grpc_stub_trd_data
+from modules.acctsMod import accountsMod
+from modules.assetsMod import astsMod
+from modules.marketTrad import marketsTrading
+from modules.orderMod import ordersMod
+from modules.utils import utils
+from modules.walletMod import walletsMod
+from settings import *
+from tests import conftest
 
 prep_data = layer.Prep_data()
 
-traders = []
-for n in range(10):
-    traders.append(utils.stringRand(10))
 
 @pytest.fixture(autouse=True, scope='module')
 def setup(context):
@@ -29,16 +25,36 @@ def setup(context):
     return
 
 
-@pytest.mark.parametrize(
-    "order_param",
-    ([200, "Sell", traders[2], "GTC", "bestOfferPrice", 3000, "bestStaticOfferPrice"],),
-    indirect=True,
-)
+@pytest.fixture(scope='module')
+def traders(context,
+            setup):
+    return prep_data.traders(context, count=5)
+
+
+@pytest.fixture(scope='module')
+def trader(traders):
+    return traders[0]
+
+
+@pytest.fixture(scope='function')
+def market(context):
+    return prep_data.market(context, reset=True)
+
+
+@pytest.fixture(scope='function')
+def auction_market(context):
+    return prep_data.market(context, prefix="MarketAuction", continuous=False, reset=True)
+
+
+# @pytest.mark.parametrize(
+#     "order_param",
+#     ([200, "Sell", traders[2], "GTC", "bestOfferPrice", 3000, "bestStaticOfferPrice"],),
+#     indirect=True,
+# )
 @pytest.mark.skip(reason="allow bvt to run")
 def test_WithdrawAllUnParkPegged(
         context,
         order_param,
-
 ):
     """
     Trader submits Pegged order and withdraw all the
@@ -134,142 +150,372 @@ def test_WithdrawAllUnParkPegged(
     time.sleep(3)
 
 
+@pytest.mark.full
 @pytest.mark.parametrize(
     "order_param",
-    ([2, "Sell", traders[2], "GTC", "bestOfferPrice", 3000, "bestStaticOfferPrice"],),
-    indirect=True,
+    (
+            {
+                "size": 2,
+                "side": "Sell",
+                "tif": "GTC",
+                "peg_ref": "bestOfferPrice",
+                "peg_off": 3000,
+                # "bestStaticOfferPrice",
+            },
+    )
 )
-@pytest.mark.skip(reason="allow bvt to run")
 def test_ParkActiveRefExpirePegged(
         context,
         order_param,
-
+        traders,
+        auction_market,
 ):
     """
     Check Active Pegged orders gets Parked when reference
     order expires.
     """
     ordersMod.Limit_Order_Submit(context,
-                                 market=context["MarketID_Enacted"],
+                                 market=auction_market,
                                  size=10,
                                  price=24000,
                                  side="Buy",
-                                 trader=context["traders"][1],
+                                 trader=traders[1],
                                  tforce="GTC",
                                  )
     ordersMod.Limit_Order_Submit(context,
-                                 market=context["MarketID_Enacted"],
+                                 market=auction_market,
                                  size=10,
                                  price=25000,
                                  side="Sell",
-                                 trader=context["traders"][2],
+                                 trader=traders[2],
                                  tforce="GTT",
                                  expireInSecs=6,
                                  )
-    # expectedPrice = 25000 + order_param[5]
-    evtBusTypeList = [conftest.busEventTypeDict.get("Order")["Val"]]
-    ebus_ord = utils.scan_events(
-        grpc_stub_trd_data, evtBusTypeList, tmout=15
-    )
+
     oref = ordersMod.Pegged_Order_Submit(context,
-                                         market=context["MarketID_Enacted"],
-                                         size=order_param[0],
-                                         side=order_param[1],
-                                         trader=order_param[2],
-                                         tforce=order_param[3],
-                                         pegRef=order_param[4],
-                                         pegOffset=order_param[5],
+                                         market=auction_market,
+                                         size=order_param["size"],
+                                         side=order_param["side"],
+                                         trader=traders[2],
+                                         tforce=order_param["tif"],
+                                         pegRef=order_param["peg_ref"],
+                                         pegOffset=order_param["peg_off"],
                                          )
-    ordEvts = marketsTrading.EBusGetAllEvents(ebus_ord)
-    ordId = ordersMod.CheckOrderOnStream(context,
-                                         market=context["MarketID_Enacted"],
-                                         trader=order_param[2],
-                                         size=order_param[0],
-                                         side=order_param[1],
-                                         price=0,
-                                         status="Parked",
-                                         ordRef=oref,
-                                         tforce=order_param[3],
-                                         ordtype="Limit",
-                                         ebusOrdList=ordEvts,
-                                         )
-    ordersMod.Cancel_Order(context, market=context["MarketID_Enacted"], trader=order_param[2], orderId=ordId)
-    ordersMod.Cancel_Order(context, market=context["MarketID_Enacted"], trader=context["traders"][1])
-    time.sleep(3)
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market=auction_market,
+                                        trader=traders[2],
+                                        size=order_param["size"],
+                                        side=order_param["side"],
+                                        price=0,
+                                        status="Parked",
+                                        ordRef=oref,
+                                        tforce=order_param["tif"],
+                                        ordtype="Limit",
+                                        )
 
-
+@pytest.mark.pegged
+@pytest.mark.full
 @pytest.mark.parametrize(
     "order_param",
     (
-            [2, "Sell", traders[1], "GTT", "bestOfferPrice", 3000, "bestStaticOfferPrice"],
-            [5, "Buy", traders[1], "GTT", "midPrice", 500, "staticMidPrice", 6],
+            {
+                "size": 2,
+                "side": "Sell",
+                "tif": "GTT",
+                "peg_ref": "bestOfferPrice",
+                "peg_off": 3000,
+                # "bestStaticOfferPrice",
+            },
+            {
+                "size": 5,
+                "side": "Buy",
+                "tif": "GTT",
+                "peg_ref": "midPrice",
+                "peg_off": 500,
+                # "staticMidPrice"
+            },
     ),
     indirect=True,
 )
-@pytest.mark.skip(reason="allow bvt to run")
 def test_TimeExpireParkedPeggedOrder(
         context,
         order_param,
-
+        trader,
+        auction_market,
 ):
     """
+    0037-OPEG-008
     Check Parked Pegged orders expires as per expiresAt timestamp.
     """
-    expireAt = None
-    if order_param[3] == "GTT":
-        expireAt = 6
 
-    evtBusTypeList = [conftest.busEventTypeDict.get("Order")["Val"]]
-    ebus_ord = utils.scan_events(
-        grpc_stub_trd_data, evtBusTypeList, tmout=15
-    )
+    expireAt = None
+    if order_param["tif"] == "GTT":
+        expireAt = 6
     oref = ordersMod.Pegged_Order_Submit(context,
-                                         market=context["MarketID_Enacted"],
-                                         size=order_param[0],
-                                         side=order_param[1],
-                                         trader=order_param[2],
-                                         tforce=order_param[3],
-                                         pegRef=order_param[4],
-                                         pegOffset=order_param[5],
+                                         market=auction_market,
+                                         size=order_param["size"],
+                                         side=order_param["side"],
+                                         trader=trader,
+                                         tforce=order_param["tif"],
+                                         pegRef=order_param["peg_ref"],
+                                         pegOffset=order_param["peg_off"],
                                          expireInSecs=expireAt,
                                          )
-    assert (
-            ordersMod.CheckOrderOnStream(context,
-                                         market=context["MarketID_Enacted"],
-                                         trader=order_param[2],
-                                         size=order_param[0],
-                                         side=order_param[1],
-                                         price=0,
-                                         status="Parked",
-                                         ordRef=oref,
-                                         tforce=order_param[3],
-                                         ordtype="Limit",
-                                         )
-            is not None
-    )
-    ordEvts = marketsTrading.EBusGetAllEvents(ebus_ord)
-    assert (
-            ordersMod.CheckOrderOnStream(context,
-                                         market=context["MarketID_Enacted"],
-                                         trader=order_param[2],
-                                         size=order_param[0],
-                                         price=0,
-                                         side=order_param[1],
-                                         status="Expired",
-                                         ordRef=oref,
-                                         tforce=order_param[3],
-                                         ordtype="Limit",
-                                         ebusOrdList=ordEvts,
-                                         )
-            is not None
-    )
+    order = ordersMod.Get_Order_ByRef(oref)
+    logging.info(f"Order is in state: {order}")
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market=auction_market,
+                                        trader=trader,
+                                        size=order_param["size"],
+                                        side=order_param["side"],
+                                        price=0,
+                                        status="Parked",
+                                        ordRef=oref,
+                                        tforce=order_param["tif"],
+                                        ordtype="Limit",
+                                        )
+
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market=auction_market,
+                                        trader=trader,
+                                        size=order_param["size"],
+                                        price=0,
+                                        side=order_param["side"],
+                                        status="Expired",
+                                        ordRef=oref,
+                                        tforce=order_param["tif"],
+                                        ordtype="Limit",
+                                        )
 
 
+@pytest.mark.pegged
+@pytest.mark.full
 @pytest.mark.parametrize(
     "order_param",
-    ([5, "Sell", traders[1], "GTC", "midPrice", 500, "staticMidPrice", 6],),
+    (
+            {
+                "size": 2,
+                "side": "Sell",
+                "tif": "GTT",
+                "peg_ref": "bestOfferPrice",
+                "peg_off": 3000,
+                # "bestStaticOfferPrice",
+            },
+            {
+                "size": 5,
+                "side": "Buy",
+                "tif": "GTT",
+                "peg_ref": "midPrice",
+                "peg_off": 500,
+                # "staticMidPrice"
+            },
+    ),
     indirect=True,
 )
+def test_TimeExpireActivePeggedOrder(
+        context,
+        order_param,
+        trader,
+):
+    """
+    0037-OPEG-008
+    Check Parked Pegged orders expires as per expiresAt timestamp.
+    """
+
+    expireAt = None
+    if order_param["tif"] == "GTT":
+        expireAt = 6
+    oref = ordersMod.Pegged_Order_Submit(context,
+                                         market=context["MarketID_Enacted"],
+                                         size=order_param["size"],
+                                         side=order_param["side"],
+                                         trader=trader,
+                                         tforce=order_param["tif"],
+                                         pegRef=order_param["peg_ref"],
+                                         pegOffset=order_param["peg_off"],
+                                         expireInSecs=expireAt,
+                                         )
+    order = ordersMod.Get_Order_ByRef(oref)
+    logging.info(f"Order is in state: {order}")
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market=context["MarketID_Enacted"],
+                                        trader=trader,
+                                        size=order_param["size"],
+                                        side=order_param["side"],
+                                        price=0,
+                                        status="Active",
+                                        ordRef=oref,
+                                        tforce=order_param["tif"],
+                                        ordtype="Limit",
+                                        )
+
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market=context["MarketID_Enacted"],
+                                        trader=trader,
+                                        size=order_param["size"],
+                                        price=0,
+                                        side=order_param["side"],
+                                        status="Expired",
+                                        ordRef=oref,
+                                        tforce=order_param["tif"],
+                                        ordtype="Limit",
+                                        )
+
+
+@pytest.mark.pegged
+@pytest.mark.full
+def test_pegged_order_position_maintained_when_other_refs_change(
+        context,
+        traders,
+        market,
+):
+    """
+    0037-OPEG-009, 0037-OPEG-010
+    Pegged orders are not repriced and do not lose time priority when their specific reference price is unchanged,
+    even if other peg reference prices move.
+    """
+    # Create new reference bestOfferPrice order. Size 1.
+    # Create a pegged order at that reference, which should be behind that. Size 1.
+    # Create another order at the same price, which should be behind both. Size 1.
+    # Order book has depth 3 at this price.
+    o1_ref, o1_id = ordersMod.Limit_Order_Submit(context,
+                                                 market=market,
+                                                 size=1,
+                                                 price=1000,
+                                                 side="Buy",
+                                                 trader=traders[1],
+                                                 tforce="GTC",
+                                                 confirm_order=True,
+                                                 )
+    peg_ref, peg_id = ordersMod.Pegged_Order_Submit(context,
+                                                    market=market,
+                                                    size=1,
+                                                    side="Buy",
+                                                    trader=traders[2],
+                                                    pegRef="bestBidPrice",
+                                                    pegOffset=0,
+                                                    tforce="GTC",
+                                                    confirm_order=True,
+                                                    confirm_status="Active"
+                                                    )
+    o2_ref, o2_id = ordersMod.Limit_Order_Submit(context,
+                                                 market=market,
+                                                 size=1,
+                                                 price=1000,
+                                                 side="Buy",
+                                                 trader=traders[3],
+                                                 tforce="GTC",
+                                                 confirm_order=True,
+                                                 )
+    marketsTrading.CheckMarketData(market, bestBid=1000, bestBidVolume=3, bestOffer=1200, wait=5)
+    # Now place an order which will move both mid
+    o3_ref, o3_id = ordersMod.Limit_Order_Submit(context,
+                                                 market=market,
+                                                 size=1,
+                                                 price=1100,
+                                                 side="Sell",
+                                                 trader=traders[4],
+                                                 tforce="GTC",
+                                                 confirm_order=True,
+                                                 )
+    marketsTrading.CheckMarketData(market, bestBid=1000, bestBidVolume=3, bestOffer=1100, wait=5)
+    o4_ref, o4_id = ordersMod.Limit_Order_Submit(context,
+                                                 market=market,
+                                                 size=2,
+                                                 price=1000,
+                                                 side="Sell",
+                                                 trader=traders[3],
+                                                 tforce="GTC",
+                                                 confirm_order=True,
+                                                 )
+    # Check the 2 buys and 1 sell matched, and that the 3rd buy is still active.
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market,
+                                        trader=traders[1],
+                                        status="Filled",
+                                        price="1000",
+                                        size=1,
+                                        ordRef=o1_ref,
+                                        )
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market,
+                                        trader=traders[2],
+                                        status="Filled",
+                                        price="1000",
+                                        size=1,
+                                        ordRef=peg_ref,
+                                        ), "Pegged order not filled. This order should have been filled if it maintained position in the book."
+    ordersMod.CheckOrderStatus(order_ref=o2_ref,
+                               status="STATUS_ACTIVE")
+
+
+@pytest.mark.pegged
+@pytest.mark.full
+def test_pegged_orders_round_mid_price(
+        context,
+        traders,
+        market,
+):
+    """
+    0037-OPEG-011, 0037-OPEG-013
+    If the midprice is calculated to be a fraction (e.g. 102.5), it should be rounded up for a buy and rounded down for
+    a sell.
+    """
+    o1_ref, o1_id = ordersMod.Limit_Order_Submit(context,
+                                                 market=market,
+                                                 size=1,
+                                                 price=1000,
+                                                 side="Buy",
+                                                 trader=traders[1],
+                                                 tforce="GTC",
+                                                 confirm_order=True,
+                                                 )
+    o2_ref, o2_id = ordersMod.Limit_Order_Submit(context,
+                                                 market=market,
+                                                 size=1,
+                                                 price=1009,
+                                                 side="Sell",
+                                                 trader=traders[2],
+                                                 tforce="GTC",
+                                                 confirm_order=True,
+                                                 )
+    # Mid is always reported as rounded down.
+    marketsTrading.CheckMarketData(market, bestBid=1000, mid=1004, bestOffer=1009, wait=5)
+    peg1_ref, peg1_id = ordersMod.Pegged_Order_Submit(context,
+                                                    market=market,
+                                                    size=1,
+                                                    side="Buy",
+                                                    trader=traders[3],
+                                                    pegRef="midPrice",
+                                                    pegOffset=3,
+                                                    tforce="GTC",
+                                                    confirm_order=True,
+                                                    confirm_status="Active"
+                                                    )
+    peg2_ref, peg2_id = ordersMod.Pegged_Order_Submit(context,
+                                                    market=market,
+                                                    size=1,
+                                                    side="Sell",
+                                                    trader=traders[4],
+                                                    pegRef="midPrice",
+                                                    pegOffset=1,
+                                                    tforce="GTC",
+                                                    confirm_order=True,
+                                                    confirm_status="Active"
+                                                    )
+    assert ordersMod.Get_Order_ByRef(peg1_ref)["price"] == "1002"
+    assert ordersMod.Get_Order_ByRef(peg2_ref)["price"] == "1005"
+    # Check that the pegged orders didn't change any of the market data prices.
+    marketsTrading.CheckMarketData(market, bestBid=1002, mid=1003, bestOffer=1005,
+                                   bestStaticBid=1000, midStatic=1004, bestStaticOffer=1009, wait=5)
+
+
+
+# @pytest.mark.parametrize(
+#     "order_param",
+#     ([5, "Sell", traders[1], "GTC", "midPrice", 500, "staticMidPrice", 6],),
+#     indirect=True,
+# )
 @pytest.mark.skip(reason="allow bvt to run")
 def test_ParkUnParkFillPeggedOrder(
         context,
@@ -445,11 +691,11 @@ def test_ParkUnParkFillPeggedOrder(
     #         x[0]['status'] == 'STATUS_ACTIVE')]) == 3
 
 
-@pytest.mark.parametrize(
-    "order_param",
-    ([5, "Sell", traders[1], "GTC", "midPrice", 500, "staticMidPrice", 6],),
-    indirect=True,
-)
+# @pytest.mark.parametrize(
+#     "order_param",
+#     ([5, "Sell", traders[1], "GTC", "midPrice", 500, "staticMidPrice", 6],),
+#     indirect=True,
+# )
 @pytest.mark.skip(reason="allow bvt to run")
 def test_MDepthParkUnParkFillPeggedOrder(
         context,
@@ -737,9 +983,9 @@ def test_RejectedGTT_InsufficientFees(
     )
 
 
-@pytest.mark.parametrize(
-    "order_param", [["Buy", "Sell", "IOC"], ["Sell", "Buy", "GTC"]], indirect=True
-)
+# @pytest.mark.parametrize(
+#     "order_param", [["Buy", "Sell", "IOC"], ["Sell", "Buy", "GTC"]], indirect=True
+# )
 #
 @pytest.mark.skip(reason="allow bvt to run")
 def test_RejectedIOCFOKGTC_InSuffFees(
@@ -2101,33 +2347,33 @@ def test_PartiallyFilledGFNOrder(
     )
 
 
-@pytest.mark.parametrize(
-    "order_param",
-    (
-            [35, "Buy", traders[3], "GTC", "midPrice", 500, "staticMidPrice"],
-            # 10250
-            [
-                16,
-                "Buy",
-                traders[4],
-                "GTC",
-                "bestBidPrice",
-                -2000,
-                "bestStaticBidPrice",
-            ],  # 8500
-            [
-                19,
-                "Sell",
-                traders[5],
-                "GTT",
-                "bestOfferPrice",
-                3000,
-                "bestStaticOfferPrice",
-            ],  # 14000 -> originally GTT
-            [45, "Sell", traders[3], "GTC", "midPrice", 500, "staticMidPrice"],
-    ),
-    indirect=True,
-)
+# @pytest.mark.parametrize(
+#     "order_param",
+#     (
+#             [35, "Buy", traders[3], "GTC", "midPrice", 500, "staticMidPrice"],
+#             # 10250
+#             [
+#                 16,
+#                 "Buy",
+#                 traders[4],
+#                 "GTC",
+#                 "bestBidPrice",
+#                 -2000,
+#                 "bestStaticBidPrice",
+#             ],  # 8500
+#             [
+#                 19,
+#                 "Sell",
+#                 traders[5],
+#                 "GTT",
+#                 "bestOfferPrice",
+#                 3000,
+#                 "bestStaticOfferPrice",
+#             ],  # 14000 -> originally GTT
+#             [45, "Sell", traders[3], "GTC", "midPrice", 500, "staticMidPrice"],
+#     ),
+#     indirect=True,
+# )
 @pytest.mark.skip(reason="allow bvt to run")
 def test_SubmitActivePeggedOrders(
         context,
@@ -2190,14 +2436,14 @@ def test_SubmitActivePeggedOrders(
     )
 
 
-@pytest.mark.parametrize(
-    "order_param",
-    (
-            [25, 10250, "Sell", traders[6], "GTC", "Buy", 10000, traders[6]],
-            [45, 8500, "Sell", traders[8], "GTC", "Buy", 14000, traders[7]],
-    ),
-    indirect=True,
-)
+# @pytest.mark.parametrize(
+#     "order_param",
+#     (
+#             [25, 10250, "Sell", traders[6], "GTC", "Buy", 10000, traders[6]],
+#             [45, 8500, "Sell", traders[8], "GTC", "Buy", 14000, traders[7]],
+#     ),
+#     indirect=True,
+# )
 @pytest.mark.skip(reason="allow bvt to run")
 def test_FullyFilledPeggedOrder(
         context,
@@ -2250,16 +2496,15 @@ def test_FullyFilledPeggedOrder(
     )
 
 
-@pytest.mark.parametrize(
-    "order_param",
-    (
-            [2, "Sell", traders[2], "GTT", "bestOfferPrice", 3000, "bestStaticOfferPrice"],
-            [5, "Buy", traders[2], "GTT", "bestBidPrice", 1500, "bestStaticBidPrice"],
-            [5, "Buy", traders[2], "GTT", "midPrice", 3000, "staticMidPrice"],
-    ),
-    indirect=True,
-)
-@pytest.mark.skip(reason="allow bvt to run")
+# @pytest.mark.parametrize(
+#     "order_param",
+#     (
+#             [2, "Sell", traders[2], "GTT", "bestOfferPrice", 3000, "bestStaticOfferPrice"],
+#             [5, "Buy", traders[2], "GTT", "bestBidPrice", 1500, "bestStaticBidPrice"],
+#             [5, "Buy", traders[2], "GTT", "midPrice", 3000, "staticMidPrice"],
+#     ),
+#     indirect=True,
+# )
 def test_TimeExpireActivePeggedOrder(
         context,
         order_param,
@@ -2331,23 +2576,23 @@ def test_TimeExpireActivePeggedOrder(
                            )
 
 
-@pytest.mark.parametrize(
-    "order_param",
-    (
-            [
-                2,
-                "Sell",
-                traders[2],
-                "GTT",
-                "bestOfferPrice",
-                500,
-                "bestStaticOfferPrice",
-                -2,
-            ],
-            [5, "Buy", traders[3], "GTC", "midPrice", 500, "staticMidPrice", 6],
-    ),
-    indirect=True,
-)
+# @pytest.mark.parametrize(
+#     "order_param",
+#     (
+#             [
+#                 2,
+#                 "Sell",
+#                 traders[2],
+#                 "GTT",
+#                 "bestOfferPrice",
+#                 500,
+#                 "bestStaticOfferPrice",
+#                 -2,
+#             ],
+#             [5, "Buy", traders[3], "GTC", "midPrice", 500, "staticMidPrice", 6],
+#     ),
+#     indirect=True,
+# )
 @pytest.mark.skip(reason="allow bvt to run")
 def test_SizeAmendCancelPeggedOrder(
         context,
@@ -2427,31 +2672,31 @@ def test_SizeAmendCancelPeggedOrder(
     )
 
 
-@pytest.mark.parametrize(
-    "order_param",
-    (
-            [
-                [
-                    26,
-                    "Buy",
-                    traders[3],
-                    "GTC",
-                    "midPrice",
-                    -1,
-                    "staticMidPrice",
-                    25,
-                    999,
-                    "Sell",
-                    traders[6],
-                    "GTC",
-                    "Buy",
-                    1000,
-                    traders[6],
-                ]
-            ]
-    ),
-    indirect=True,
-)
+# @pytest.mark.parametrize(
+#     "order_param",
+#     (
+#             [
+#                 [
+#                     26,
+#                     "Buy",
+#                     traders[3],
+#                     "GTC",
+#                     "midPrice",
+#                     -1,
+#                     "staticMidPrice",
+#                     25,
+#                     999,
+#                     "Sell",
+#                     traders[6],
+#                     "GTC",
+#                     "Buy",
+#                     1000,
+#                     traders[6],
+#                 ]
+#             ]
+#     ),
+#     indirect=True,
+# )
 @pytest.mark.skip(reason="allow bvt to run")
 def test_PartiallyFilledPeggedOrder(
         context,
@@ -3094,28 +3339,28 @@ def test_WithdrawAllCloseOutPeggedOrders(
     )
 
 
-@pytest.mark.parametrize(
-    "order_param",
-    [
-        (
-                1,
-                "Buy",
-                traders[-1],
-                "GTC",
-                "bestBidPrice",
-                -20,
-                "bestStaticBidPrice",
-                1,
-                "Sell",
-                traders[-1],
-                "GTC",
-                "bestOfferPrice",
-                10,
-                "bestStaticOfferPrice",
-        ),
-    ],
-    indirect=True,
-)
+# @pytest.mark.parametrize(
+#     "order_param",
+#     [
+#         (
+#                 1,
+#                 "Buy",
+#                 traders[-1],
+#                 "GTC",
+#                 "bestBidPrice",
+#                 -20,
+#                 "bestStaticBidPrice",
+#                 1,
+#                 "Sell",
+#                 traders[-1],
+#                 "GTC",
+#                 "bestOfferPrice",
+#                 10,
+#                 "bestStaticOfferPrice",
+#         ),
+#     ],
+#     indirect=True,
+# )
 @pytest.mark.skip(reason="allow bvt to run")
 def test_RepriceParkedPeggedOrder(
         context,

@@ -23,8 +23,15 @@ def available_stakeholders(context):
 
 
 @pytest.fixture(scope='module')
-def proposer(available_stakeholders):
-    return available_stakeholders[0][0]
+def proposer(context,
+             available_stakeholders,
+             asset,
+             ):
+    prop = available_stakeholders[0][0]
+    # Need to pass asset, but we need the "ID", and asset fixture has pubkey.
+    a = list(context.keys())[list(context.values()).index(asset)]
+    prep_data.top_up_stakeholders_if_needed(stakeholders=[prop], asset=a)
+    return prop
 
 
 @pytest.fixture(scope='module')
@@ -56,8 +63,8 @@ def test_settlement_with_simple_oracle(
         asset,
 ):
     """
+    0002-STTL-001
     Open orders are settled when active market receives termination signal/price from oracle.
-    Test to satisfy Acceptance Criteria 0028-GOVE-019
     """
     traders = traders[:2]  # Only need two traders for this test
     starting_balances = get_balances(traders, asset=asset)

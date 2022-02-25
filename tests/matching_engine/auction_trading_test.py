@@ -236,6 +236,7 @@ def test_AuctionPeggedOrdersParked_GTC_GTT_GFA(
                                         )
 
 
+@pytest.mark.pegged
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine

@@ -1,15 +1,17 @@
 import json
+import logging
 import random
 import time
-from google.protobuf.json_format import MessageToDict, MessageToJson
+
 import requests
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
-from vegaapiclient.generated.vega.commands.v1 import commands as cmd
-from settings import *
+from google.protobuf.json_format import MessageToDict, MessageToJson
+
+from modules import grpc_stub_trd_data
 from modules.acctsMod import accountsMod
 from modules.walletMod import walletsMod
-import logging
-from modules import grpc_stub_trd_data
+from settings import *
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 
 
 def faucet_mint(key: str, asset: str, amount: str):
@@ -67,6 +69,9 @@ def DepositAsset(context,
                  amount=None,
                  invalidDeposit=None,
                  ):
+    final_bal = amount + int(
+        accountsMod.GetPartyAccountBal(context, partyId, "General", assetId)
+        or 0)
     if tDict:
         for trdr, pkey in tDict.items():
             assert faucet_mint(pkey, assetId, amount)
@@ -75,19 +80,17 @@ def DepositAsset(context,
         if str(response.text).rstrip("\n") == '{"success":true}':
             accBal = 0
             now = time.time()
-            while now + 30 > time.time():
+            while accBal != final_bal and now + 30 > time.time():
                 accBal = int(
                     accountsMod.GetPartyAccountBal(context, partyId, "General", assetId)
                     or 0
                 )
-                if accBal == amount:
-                    break
-            assert accBal == amount, f"Deposit failed"
-            logging.info(f"Deposit confirmed - balance now {accBal}")
+            assert accBal == final_bal, f"Deposit failed, {accBal} != {final_bal}"
+            logging.info(f"Deposit confirmed - balance now {final_bal}")
         else:
             assert False, f"Deposit asset: {assetId} failed {response.text}"
 
-    return pubKey, assetId, amount
+    return pubKey, assetId, final_bal
 
 
 def WithdrawAsset(

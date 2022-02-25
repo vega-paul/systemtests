@@ -8,6 +8,7 @@ from tests import conftest
 import time
 from vegaapiclient.generated.vega import events
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+import managers
 from modules import grpc_stub_trd_data, exceptionHandler
 from modules.orderMod import ordersMod
 from modules.apiMod import apiMod
@@ -108,9 +109,25 @@ def WaitMarkPriceUpdate(marketId, markPriceupdt):
         return None
 
 
+def WaitTradeByOrderId(order_id, wait=5):
+    now = time.time()
+    trade = None
+    while time.time() < now + wait:
+        try:
+            trade = CheckTradeByOrderId(managers.layer.Prep_data.context, orderId=order_id)
+            if trade:
+                break
+        except AssertionError:
+            pass
+        logging.info(f"Waiting for trade for order: {order_id}. Waiting up to {time.time() - now} secs.")
+        time.sleep(0.2)
+    assert trade, f"Did not find trade for order: {order_id}"
+
+
 def CheckTradeByOrderId(
         context, direction=None, orderId=None, buyer=None, seller=None, price=None, size=None
 ):
+    logging.info(f"Checking trades by order id: {orderId}")
     request = trd.TradesByOrderRequest(order_id=orderId)
     try:
         response = grpc_stub_trd_data().TradesByOrder(request)
@@ -121,19 +138,23 @@ def CheckTradeByOrderId(
     logging.info(f"Checking trades {jsons}")
     if not jsons["trades"]:
         return None
-    if direction:
-        if direction.lower() == "sell":
-            assert jsons["trades"][0]["sellOrder"] == orderId
-        elif direction.lower() == "buy":
-            assert jsons["trades"][0]["buyOrder"] == orderId
-    if buyer:
-        assert jsons["trades"][0]["buyer"] == context["pubkeys"][buyer]
-    if seller:
-        assert jsons["trades"][0]["seller"] == context["pubkeys"][seller]
-    if price:
-        assert jsons["trades"][0]["price"] == str(price)
-    if size:
-        assert jsons["trades"][0]["size"] == size
+    found = False
+    for trade in jsons["trades"]:
+        if direction:
+            if direction.lower() == "sell":
+                if trade["sellOrder"] != orderId: continue
+            elif direction.lower() == "buy":
+                if trade["buyOrder"] != orderId: continue
+        if buyer:
+            if trade["buyer"] != context["pubkeys"][buyer]: continue
+        if seller:
+            if trade["seller"] != context["pubkeys"][seller]: continue
+        if price:
+            if trade["price"] != str(price): continue
+        if size:
+            if trade["size"] != size: continue
+        found = True
+    assert found, f"Could not find trade in {jsons['trades']}"
     return True
 
 
@@ -553,49 +574,72 @@ def CheckMarketData(
         markPrice=None,
         bestBid=None,
         bestOffer=None,
+        mid=None,
+        bestStaticBid=None,
+        bestStaticOffer=None,
+        midStatic=None,
+        bestBidVolume=None,
+        bestOfferVolume=None,
         openInterest=None,
         state=None,
         sstake=None,
         tstake=None,
         mvalproxy=None,
         status=None,
+        wait=0,
 ):
-    try:
-        request = trd.MarketDataByIDRequest(market_id=marketId)
-        response = grpc_stub_trd_data().MarketDataByID(request)
-
-    except Exception as e:
-        print(str(e))
-        return True
-    if response:
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True)
-        )
-        if jsons:
-            if markPrice:
-                assert jsons["marketData"]["markPrice"] == str(markPrice)
-            if bestBid:
-                assert jsons["marketData"]["bestBidPrice"] == str(bestBid)
-            if bestOffer:
-                assert jsons["marketData"]["bestOfferPrice"] == str(bestOffer)
-            if openInterest:
-                assert jsons["marketData"]["openInterest"] == str(openInterest)
-            if state:
-                assert (
-                        jsons["marketData"]["marketTradingMode"]
-                        == tradingModeDict.get(state)["Name"]
-                )
-            if status:
-                assert (
-                        jsons["marketData"]["status"]
-                        == tradingModeDict.get(state)["Name"]
-                )
-            if sstake:
-                assert jsons["marketData"]["suppliedStake"] == str(sstake)
-            if tstake:
-                assert jsons["marketData"]["targetStake"] == str(tstake)
-            if mvalproxy:
-                assert jsons["marketData"]["marketValueProxy"] == str(mvalproxy)
+    if wait != 0:
+        until = time.time() + wait
+        last_err = None
+        while time.time() < until:
+            try:
+                return CheckMarketData(marketId, markPrice, bestBid, bestOffer, bestBidVolume, bestOfferVolume, openInterest,
+                               state, sstake, tstake, mvalproxy, status, wait=0)
+            except AssertionError:
+                logging.info(f"Market not ready yet. Waiting up to {until - time.time()} seconds.")
+                time.sleep(0.2)
+        # Once we fall out the bottom of this loop, we'll run through the function as normal, meaning we'll fail
+        # the final check if the market is still not OK.
+    data = GetMarketData(marketId)
+    assert data is not None
+    logging.info(data)
+    if data:
+        if markPrice:
+            assert data["markPrice"] == str(markPrice)
+        if mid:
+            assert data["midPrice"] == str(mid)
+        if bestBid:
+            assert data["bestBidPrice"] == str(bestBid)
+        if bestOffer:
+            assert data["bestOfferPrice"] == str(bestOffer)
+        if bestBidVolume:
+            assert data["bestBidVolume"] == str(bestBidVolume)
+        if bestOfferVolume:
+            assert data["bestOfferVolume"] == str(bestOfferVolume)
+        if midStatic:
+            assert data["staticMidPrice"] == str(midStatic)
+        if bestStaticBid:
+            assert data["bestStaticBidPrice"] == str(bestStaticBid)
+        if bestStaticOffer:
+            assert data["bestStaticOfferPrice"] == str(bestStaticOffer)
+        if openInterest:
+            assert data["openInterest"] == str(openInterest)
+        if state:
+            assert (
+                    data["marketTradingMode"]
+                    == tradingModeDict.get(state)["Name"]
+            )
+        if status:
+            assert (
+                    data["status"]
+                    == tradingModeDict.get(state)["Name"]
+            )
+        if sstake:
+            assert data["suppliedStake"] == str(sstake)
+        if tstake:
+            assert data["targetStake"] == str(tstake)
+        if mvalproxy:
+            assert data["marketValueProxy"] == str(mvalproxy)
 
 
 def CheckMrktDataStream(
@@ -1224,7 +1268,7 @@ def market_check(marketId, reqd_state='TRADING_MODE_CONTINUOUS'):
         for o in orders:
             if o['status'] not in ['STATUS_CANCELLED', 'STATUS_REJECTED', 'STATUS_FILLED', 'STATUS_STOPPED', 'STATUS_PARTIALLY_FILLED']:
                 logging.info(f'order still open {o}')
-        assert False, f"Market has not reached {reqd_state}"
+        assert False, f"Market has not reached {reqd_state}. Currently in {state}"
     else:
         took = time.time() - now
         logging.info(f"Market {marketId} is {state} took {took}s")

@@ -2,11 +2,10 @@ import time
 
 import pytest
 
-from modules.govMod import governMod
-from modules.orderMod import ordersMod
-from modules.marketTrad import marketsTrading
-import logging
 from managers import layer
+from modules.marketTrad import marketsTrading
+from modules.orderMod import ordersMod
+from settings import *
 
 prep_data = layer.Prep_data()
 
@@ -262,6 +261,7 @@ def test_FilledIOCOrder(
     marketsTrading.AssertMarketData(context["MarketID_Enacted"], 'markPrice', '950')
 
 
+@pytest.mark.pegged
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
@@ -269,8 +269,8 @@ def test_PeggedOrderActive(
         context
 ):
     """
-    0068-MATC-006
-    Incoming PEGGED orders will be rejected by the wallet as they are not valid.
+    0068-MATC-006, 0068-MATC-011, 0037-OPEG-015
+    Incoming IOC or FOK PEGGED orders will be rejected by the wallet as they are not valid.
     """
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
 
@@ -500,30 +500,6 @@ def test_UnFilledFOKLimitOrder(
     marketsTrading.AssertMarketData(context["MarketID_Enacted"], 'markPrice', '950')
 
 
-@pytest.mark.smoke
-@pytest.mark.full
-@pytest.mark.matching_engine
-def test_PeggedFOKOrderActive(
-        context
-):
-    """
-    0068-MATC-011
-    Incoming PEGGED orders will be rejected by the wallet as they are not valid.
-    """
-    ordersMod.reset_market(context, market=context["MarketID_Enacted"])
-
-    logging.info("Step1. Submit Limit order that Fills with Pegged")
-    wallet_response = ordersMod.Pegged_Order_Submit(context,
-                                                    market=context["MarketID_Enacted"],
-                                                    side='Buy',
-                                                    trader=context["traders"][0],
-                                                    tforce='FOK',
-                                                    pegOffset=100,
-                                                    pegRef='bestBidPrice'
-                                                    )
-    assert "is expected to have a time in force of type GTT or GTC when the order is pegged" in wallet_response
-
-
 @pytest.mark.parametrize(
     "order_param",
     (
@@ -619,6 +595,7 @@ def test_FilledLimitOrder_GTT_GTC_GFN(
     ),
     indirect=True,
 )
+@pytest.mark.pegged
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
@@ -627,7 +604,7 @@ def test_ActivePeggedOrder_GTT_GTC_GFN(
         order_param
 ):
     """
-    0068-MATC-015
+    0068-MATC-015, 0037-OPEG-002
     For Good 'Til Time (GTT) / Good 'Till Cancelled (GTC) / Good For Normal (GFN) orders:
     Incoming PEGGED orders are repriced and placed on the book if the price is valid
     """
@@ -666,6 +643,7 @@ def test_ActivePeggedOrder_GTT_GTC_GFN(
     ),
     indirect=True,
 )
+@pytest.mark.pegged
 @pytest.mark.matching_engine
 @pytest.mark.smoke
 @pytest.mark.full
@@ -674,7 +652,7 @@ def test_ParkedPeggedOrder_GTT_GTC_GFN(
         order_param
 ):
     """
-    0068-MATC-016
+    0068-MATC-016, 0037-OPEG-015
     For Good 'Til Time (GTT) / Good 'Till Cancelled (GTC) / Good For Normal (GFN) orders:
     Incoming PEGGED orders are repriced and placed on the book if the price is valid,
     otherwise they are parked.
@@ -961,6 +939,7 @@ def test_GFACancelledExitAuction(
                                         )
 
 
+@pytest.mark.pegged
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
@@ -969,8 +948,8 @@ def test_PeggedOrdersRepricedExitAuction(
 
 ):
     """
-    0068-MATC-032
-    When a market market exits an auction:
+    0068-MATC-032, 0037-OPEG-005
+    When a market exits an auction:
     PEGGED orders are repriced where possible.
     """
     ordersMod.reset_market(context, market=context["MarketID_Enacted"],
@@ -1007,6 +986,7 @@ def test_PeggedOrdersRepricedExitAuction(
                                         )
 
 
+@pytest.mark.pegged
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
@@ -1015,7 +995,7 @@ def test_cancelActiveAndParkedOrdersInTrading(
 
 ):
     """
-    0068-MATC-033
+    0068-MATC-033, 0037-OPEG-007
     Any persistent order that is currently ACTIVE or PARKED can be canceled.
     """
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
@@ -1039,9 +1019,21 @@ def test_cancelActiveAndParkedOrdersInTrading(
                                                           side='Buy',
                                                           trader=context["traders"][0],
                                                           tforce='GTC',
-                                                          pegOffset=100,
+                                                          pegOffset=1000,  # Should send this into parked
                                                           pegRef='bestBidPrice',
-                                                          confirm_order=True)
+                                                          confirm_order=True,
+                                                          confirm_status="Parked"
+                                                          )
+    active_peg, active_peg_id = ordersMod.Pegged_Order_Submit(context,
+                                                              market=context["MarketID_Enacted"],
+                                                              side='Buy',
+                                                              trader=context["traders"][0],
+                                                              tforce='GTC',
+                                                              pegOffset=100,
+                                                              pegRef='bestBidPrice',
+                                                              confirm_order=True,
+                                                              confirm_status="Active",
+                                                              )
 
     ordersMod.cancel_traders_orders(context, traders=[context["traders"][0]])
     assert ordersMod.CheckOrderOnStream(context,
@@ -1072,8 +1064,18 @@ def test_cancelActiveAndParkedOrdersInTrading(
                                         tforce="GTC",
                                         ordtype="Limit"
                                         )
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market=context["MarketID_Enacted"],
+                                        trader=context["traders"][0],
+                                        side='Buy',
+                                        status="Cancelled",
+                                        ordRef=active_peg,
+                                        tforce="GTC",
+                                        ordtype="Limit"
+                                        )
 
 
+@pytest.mark.pegged
 @pytest.mark.full
 @pytest.mark.smoke
 @pytest.mark.matching_engine
@@ -1082,7 +1084,7 @@ def test_amend_price_active_and_parked_orders_in_trading(
 
 ):
     """
-    0068-MATC-034
+    0068-MATC-034, 0037-OPEG-006, 0037-OPEG-012, 0037-OPEG-014, 0037-OPEG-016
     The price of any persistent order can be updated
     """
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
@@ -1106,18 +1108,47 @@ def test_amend_price_active_and_parked_orders_in_trading(
                                                         side='Buy',
                                                         trader=context["traders"][0],
                                                         tforce='GTC',
+                                                        pegOffset=1000,
+                                                        pegRef='bestBidPrice',
+                                                        confirm_order=True,
+                                                        confirm_status="Parked")
+    active_peg, active_peg_id = ordersMod.Pegged_Order_Submit(context,
+                                                        market=context["MarketID_Enacted"],
+                                                        side='Buy',
+                                                        trader=context["traders"][0],
+                                                        tforce='GTC',
                                                         pegOffset=100,
                                                         pegRef='bestBidPrice',
-                                                        confirm_order=True)
+                                                        confirm_order=True,
+                                                        confirm_status="Active")
+    ordersMod.CheckOrderOnStream(context, market=context["MarketID_Enacted"], trader=context["traders"][0],
+                                 ordRef=active_peg, pegOrdRef='bestBidPrice', pegOrdOff=100,
+                                 first=True, expected_events=1, price=861)
 
     ordersMod.Amend_Order(context, market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=GFA_id,
                           price=971, confirm_amendment=True)
     ordersMod.Amend_Order(context, market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=GTT_id,
-                          price=971)
+                          price=971, confirm_amendment=True)
+    # The last two amends will cause the pegged orders to have their price amended.
+    ordersMod.CheckOrderOnStream(context, market=context["MarketID_Enacted"], trader=context["traders"][0],
+                                 ordRef=active_peg, pegOrdRef='bestBidPrice', pegOrdOff=100, amendVer=1,
+                                 first=False, expected_events=2, price=871)
+    assert ordersMod.Get_Order_ByRef(active_peg)["version"] == "1"  # Version should not be affected by price change.
+    # Check that the parked order is still parked.
+    ordersMod.CheckOrderStatus(order_ref=parked_ref, status="STATUS_PARKED")
+    # Now deliberately amend the pegged orders and check that takes effect.
     ordersMod.Amend_Order(context, market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=pegg_id,
-                          pegRef='bestOfferPrice', pegOff=110)
+                          pegRef='bestBidPrice', pegOff=110, confirm_amendment=True)
+    ordersMod.CheckOrderOnStream(context, market=context["MarketID_Enacted"], trader=context["traders"][0],
+                                 ordRef=parked_ref, pegOrdRef='bestBidPrice', pegOrdOff=110, amendVer=2,
+                                 price=861)  # Only expect 1 matching event due to status change.
+    ordersMod.Amend_Order(context, market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=active_peg_id,
+                          pegRef='bestBidPrice', pegOff=120, confirm_amendment=True)
+    ordersMod.CheckOrderOnStream(context, market=context["MarketID_Enacted"], trader=context["traders"][0],
+                                 ordRef=active_peg, pegOrdRef='bestBidPrice', pegOrdOff=120, amendVer=2,
+                                 status="Active", price=851)
 
-
+@pytest.mark.pegged
 @pytest.mark.full
 @pytest.mark.smoke
 @pytest.mark.matching_engine
@@ -1126,7 +1157,7 @@ def test_amend_size_active_and_parked_orders_in_trading(
 
 ):
     """
-    0068-MATC-035
+    0068-MATC-035, 0037-OPEG-016
     The size of any persistent order can be updated
     """
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
@@ -1150,16 +1181,34 @@ def test_amend_size_active_and_parked_orders_in_trading(
                                                         side='Buy',
                                                         trader=context["traders"][0],
                                                         tforce='GTC',
-                                                        pegOffset=100,
+                                                        pegOffset=1000,
                                                         pegRef='bestBidPrice',
-                                                        confirm_order=True)
+                                                        confirm_order=True,
+                                                        confirm_status="Parked",
+                                                        )
+    active_peg, active_peg_id = ordersMod.Pegged_Order_Submit(context,
+                                                              market=context["MarketID_Enacted"],
+                                                              side='Buy',
+                                                              trader=context["traders"][0],
+                                                              tforce='GTC',
+                                                              pegOffset=100,
+                                                              pegRef='bestBidPrice',
+                                                              confirm_order=True,
+                                                              confirm_status="Active",
+                                                              )
 
     ordersMod.Amend_Order(context, market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=GFA_id,
                           sizeDelta=2, confirm_amendment=True)
     ordersMod.Amend_Order(context, market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=GTT_id,
                           sizeDelta=2, confirm_amendment=True)
+    # Also amend pegged orders. Confirm this has no effect on the "Parked" status of the parked order, and leaves
+    # the active order active.
     ordersMod.Amend_Order(context, market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=pegg_id,
                           sizeDelta=2, confirm_amendment=True)
+    ordersMod.CheckOrderStatus(order_id=pegg_id, status="STATUS_PARKED")
+    ordersMod.Amend_Order(context, market=context["MarketID_Enacted"], trader=context["traders"][0],
+                          orderId=active_peg_id, sizeDelta=2, confirm_amendment=True)
+    ordersMod.CheckOrderStatus(order_id=active_peg_id, status="STATUS_ACTIVE")
 
 
 @pytest.mark.full

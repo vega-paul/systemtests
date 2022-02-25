@@ -14,6 +14,12 @@ eventscanner_path = os.path.join(ROOT_DIR, 'eventscanner')
 import logging
 
 
+# Ignore the bdd python files, they'll only file
+collect_ignore_glob = [
+    "*_bdd.py"
+]
+
+
 # As per: https://docs.pytest.org/en/latest/example/simple.html#making-test-result-information-available-in-fixtures
 # Enable querying success/failure of test.
 @pytest.hookimpl(tryfirst=True, hookwrapper=True)

@@ -118,7 +118,7 @@ def scan_events(
         evts,
         marketId=None,
         trader=None,
-        tmout=time.time() + 10,
+        tmout=None,
         pubkey=None,
         ref=None,
         prop=None,
@@ -128,8 +128,12 @@ def scan_events(
         extra=None,
         node_id=None,
         epoch_seq=None,
-        rows_reqd=None
+        rows_reqd=None,
+        version=None,
 ):
+    if tmout is None:
+        tmout = time.time() + 10
+
     # collect events from txt and filter if provided
     if search_list is None:
         search_list = []
@@ -189,13 +193,15 @@ def scan_events(
 
                         # return specific order events if ref supplied
                         if "ORDER" in event_type:
+                            version_string = f'"version":"{version}'
                             if row_check(row, state) and row_check(row, ref) and row_check(row, marketId):
-                                add_row = True
-                                if OnlyFirstOrder:  # only interested in one order to lets return
-                                    lets_return = True
-                                else:
-                                    # if we require 2nd order and already captured 1st then return
-                                    if len(events_selected) == 1: lets_return = True
+                                if not version or row_check(row, version_string):
+                                    add_row = True
+                                    if OnlyFirstOrder:  # only interested in one order to lets return
+                                        lets_return = True
+                                    # If we've otherwise now found the right number of events
+                                    elif len(events_selected) >= rows_reqd:
+                                        lets_return = True
 
                         if "TRADE" in event_type:
                             if row_check(row, marketId):

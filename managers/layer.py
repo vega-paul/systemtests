@@ -1,6 +1,5 @@
 import time
-from decimal import Decimal
-
+from modules.acctsMod import accountsMod
 from modules.apiMod import apiMod
 from modules.govMod import governMod
 from modules.orderMod import ordersMod
@@ -217,6 +216,7 @@ class Prep_data:
             available_stakeholders = self.stakeholders(context, stakeholder_type,
                                                        force_new=False)
             proposer = available_stakeholders[0][0]
+            self.top_up_stakeholders_if_needed([proposer], asset_to_use)
             if price_monitoring:
                 horizon = [5]
                 probability = [0.95]
@@ -239,13 +239,29 @@ class Prep_data:
         else:
             logging.info(f"Create market - {marketKey} - found existing")
             found_market = context[marketKey]
-            if reset:
+            state_reqd = "TRADING_MODE_CONTINUOUS" if continuous else "TRADING_MODE_MONITORING_AUCTION"
+            if reset or USE_CACHE:  # If we're using the cache, we want to reset the market instead of creating new.
                 logging.info(f"Create market - {marketKey} - resetting order book and price data")
-                ordersMod.reset_market(context, market=found_market)
+                ordersMod.reset_market(context, market=found_market, state_reqd=state_reqd)
             md = marketsTrading.GetMarketData(marketId=context[marketKey])
-            assert md['marketTradingMode'] == 'TRADING_MODE_CONTINUOUS', f"Create market - {marketKey} - not continuous!!!!"
+            assert md[
+                       'marketTradingMode'] == state_reqd, \
+                f"Create market - {marketKey} - not {state_reqd}!!!! Found {md['marketTradingMode']}"
             logging.info(md)
         return context[marketKey]
+
+    def top_up_stakeholders_if_needed(self, stakeholders, asset, min_required=5000000):
+        stakeholder_balances = accountsMod.get_balances(stakeholders, asset=self.context[asset])
+        logging.info(f"Proposer asset balance is: {stakeholder_balances}")
+        top_up = [(s, b) for s, b in zip(stakeholders, stakeholder_balances) if b < min_required]
+
+        if top_up:
+            parties = [t[0] for t in top_up]
+            logging.info(f"Topping up stakeholders: {parties}. Balances were: {[t[1] for t in top_up]}")
+            self.deposit_assets(self.context, parties, asset=asset)
+        else:
+            logging.info(f"Determined stakeholders do not need topping up.")
+
 
     def pool_np_proposals(self, context, profile, a_sync=False):
         logging.info(f"Create NP proposals - submitting - {profile}")
