@@ -5,7 +5,7 @@ import random
 import time
 import pytest
 import requests
-from google.protobuf.json_format import MessageToDict
+from google.protobuf.json_format import MessageToDict, MessageToJson
 from modules.walletMod import walletsMod as Wallet
 from modules.acctsMod import accountsMod
 from modules.apiMod import apiMod
@@ -1034,3 +1034,4 @@ def confirm_datanode_stake_balance(pubkey, status='STATUS_ACCEPTED', exp_bal=Non
             logging.info(f'Unable to confirm datanode stake bal {exp_bal} for {pubkey}')
             return False
     return found
+

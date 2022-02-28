@@ -495,79 +495,103 @@ def test_np_ProposeMarketWithdrawTokens(
 
 
     staked_bal = stakingMod.stakingBridgeBalance(fix_bridge_instance, proposer_ethkey, proposer_pubkey)
+    logging.info(f"Proposer {proposer_pubkey} stake balance was {staked_bal}")
     assert stakingMod.removeStakeFromStakingBridge(fix_bridge_instance, staked_bal, proposer_pubkey, proposer_ethkey)[0].status == 1
     new_staked_bal = stakingMod.stakingBridgeBalance(fix_bridge_instance, proposer_ethkey, proposer_pubkey)
+    logging.info(f"Proposer {proposer_pubkey} stake balance now {new_staked_bal}")
+    assert new_staked_bal == 0,f"Staked balance after un-staking is not zero"
     assert stakingMod.confirm_datanode_stake_balance(proposer_pubkey, exp_bal=new_staked_bal)
     proposal.vote(prop_id, voter_profile=[voter1], vote_profile=['Y'], vote_closure_time=10)
     assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=prop_id, max_wait=60)
 
 
-def test_VoteInvalidProposalID(
-        context
-):
+@pytest.mark.npnew
+def test_np_VoteInvalidProposalID(context):
     """
     Vote is submitted on non-existing Proposal Id.
     Exception is thrown by the gRPC.
     """
-    invPropId = "P9999999999-9999999999"
-    assert (
-            governMod.SubmitVoteForProposal(context,
-                                            trader=context["valid_proposer_voter"][0], propID=invPropId, voteYN="Y"
-                                            )
-            is True
-    )
-    time.sleep(2)
-    req = trd.GetProposalByIDRequest(proposal_id=invPropId)
-    with pytest.raises(ValueError) as e_info:
-        try:
-            grpc_stub_trd_data().GetProposalByID(req)
-        except grpc.RpcError as e:
-            if e.code() == grpc.StatusCode.INTERNAL:
-                exceptionHandler.get_status_metadata(e)
-            else:
-                raise e
-        except Exception as e:
-            raise e
-    assert "missing proposal id" in str(e_info.value)
+    voter1 = context['threshold_voter_traders'][0]
+    propID = "P9999999999-9999999999"
+    governMod.SubmitVoteForProposal(context, voter1, propID, vote_profile=None, vote_closure_time=10)
+    assert "proposal not found" in str(utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[propID], tmout=time.time()+30)), f"Proposal error not found in TX_ERROR event"
 
 
-def test_VoteEnactedMarket(
+
+@pytest.mark.npnew
+def test_np_VoteEnactedMarket(
         context
 ):
     """
     Vote has been cast on the Proposal that has already been
     Enacted. Vote is disregarded.
     """
-    assert governMod.SubmitVoteForProposal(context,
-                                           trader=context["valid_proposer_voter"][0], propID=context["ProposalID_Enacted"],
-                                           voteYN="Y"
-                                           )
-    assert not governMod.CheckVoteForProposalId(context, context["valid_proposer_voter"][0], context["ProposalID_Enacted"],
-                                                "yes")
+    proposer = context['threshold_proposer_traders'][0]
+    voter = context['threshold_proposer_traders'][1]
+    voter2 = context['threshold_proposer_traders'][2]
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=np.spam_protection_max_votes)
+    prop_id, event = proposal.propose(proposer, state='Enacted', voter_profile=[proposer, voter, voter2],
+                                      vote_profile=['Y', 'Y', 'N'])
+    assert governMod.GetProposalByID(prop_id)['data']['proposal']['state'] \
+           == utils.proposalStateDict['Enacted'].get("Name")
+    proposal.vote(prop_id, voter_profile=[voter], vote_profile=['N'], vote_closure_time=10)
+    assert "proposal not found" in str(utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[prop_id], tmout=time.time()+30)), f"Proposal error not found in TX_ERROR event"
 
 
-def test_VoteDeclinedMarket(
+@pytest.mark.npnew
+def test_np_VoteDeclinedMarket(
         context
 ):
     """
     Vote has been cast on the Proposal that has already been
     Declined. Vote is disregarded.
     """
+    proposer = context['threshold_proposer_traders'][0]
+    voter = context['threshold_proposer_traders'][1]
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=np.spam_protection_max_votes,
+                            closeTimeOffset=8, enactTimeOffset=10)
+    prop_id, event = proposal.propose(proposer, vote_profile=['N'],  voter_profile=[voter], state='Declined')
+    proposal.vote(prop_id, voter_profile=[voter], vote_profile=['Y'], vote_closure_time=10)
+    assert "proposal not found" in str(utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[prop_id], tmout=time.time()+30)), f"Proposal error not found in TX_ERROR event"
 
-    assert governMod.SubmitVoteForProposal(context,
-                                           trader=context["valid_proposer_voter"][0], propID=context["ProposalID_Declined"],
-                                           voteYN="Y"
-                                           )
-    assert not governMod.CheckVoteForProposalId(context, context["valid_proposer_voter"][0], context["ProposalID_Declined"],
-                                                "yes")
 
-
-def test_NewMarketClosedProposal(
+@pytest.mark.npnew
+def test_np_NewMarketClosedProposal(
         context
 ):
     """
     New NP Proposal has Closed without any Votes.
     The Proposal is Declined.
+    """
+    proposer = context['threshold_proposer_traders'][0]
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=np.spam_protection_max_votes,
+                            closeTimeOffset=8, enactTimeOffset=10)
+    prop_id, event = proposal.propose(proposer, state='Open')
+    assert governMod.CheckFinalProposalState(context, '', 'Declined', propId=prop_id, max_wait=20)
+
+
+@pytest.mark.npnew
+def test_np_RejectProposalMarketExpired(
+        context
+):
+    """
+    New NP Proposal is not created if
+    the NP closetime and enacttime is in the past.
+    """
+    proposer = context['threshold_proposer_traders'][0]
+    proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=np.spam_protection_max_votes,
+                            closeTimeOffset=-10, enactTimeOffset=-10)
+    wallet_response = proposal.propose(proposer, state='Open')
+    assert "cannot be after or equal to closing time" in wallet_response
+
+
+@pytest.mark.npnew
+def test_np_Vote_WithdrawAllDuringVote(
+        context,
+        fix_bridge_instance
+):
+    """
+    New NP Proposal has 1 Yes Votes from token
     """
     global liqProvDict
     ref = utils.stringRand(15)
@@ -726,66 +750,6 @@ def test_HundredYesVoteProposal(
         )
     assert governMod.GetVoteCountForProposalId(context, propId=propId, vote="yes") == 100
     assert governMod.GetVoteCountForProposalId(context, propId=propId, vote="no") == 0
-
-
-def test_Vote_WithdrawAllDuringVote(
-        context
-):
-    """
-    New NP Proposal has 3 Yes Votes from token
-    holders. VOTE balance from those holders have gone to 0 during
-    before voting closes.
-    NP should be Declined.
-    """
-    global liqProvDict
-
-    # need 3 erc20 deposits
-    # will need to withdraw erc20 also
-
-    holders = []
-
-    ref = utils.stringRand(15)
-    tm = calendar.timegm(time.gmtime())
-    governMod.new_market_submission(context,
-                                    trader=holders[0],
-                                    ref=ref,
-                                    tickSize=1,
-                                    closeTimeOffSec=40,
-                                    enactTimeOffSec=40,
-                                    validTimeOffSec=1,
-                                    ins_code="CRYPTO:GBPUSD/AUG20",
-                                    ins_name="Aug 2020 GBP vs USD future",
-                                    ins_base="GBP",
-                                    ins_quote="USD",
-                                    f_maturity="2021-12-30T22:59:59Z",
-                                    f_asset=context["AssetID_Enacted"],
-                                    rmod_ravp=0.01,
-                                    rmod_tau=0.00011407711613050422,
-                                    rmodp_r=0.016,
-                                    rmodp_sgm=0.09,
-                                    rmodp_mu=0.1,
-                                    dec=5,
-                                    cmt_amnt=liqProvDict.get("commitment"),
-                                    lpfee=liqProvDict.get("fee"),
-                                    lp_sells=liqProvDict.get("shape"),
-                                    lp_buys=liqProvDict.get("bshape"),
-                                    )
-    prop_id = governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Open", tmout=tm + 40)
-    votersList = [
-        (holders[1], "Y"),
-        (holders[2], "Y"),
-        (holders[3], "Y"),
-    ]
-    for vote in votersList:
-        assert governMod.SubmitVoteForProposal(context,
-                                               trader=vote[0], propID=prop_id, voteYN=vote[1]
-                                               )
-    for trader in l_traders:
-        astsMod.WithdrawAsset(context, trader=trader, assetId="VOTE", amount=100)
-    assert (
-            governMod.CheckFinalProposalState(context, ref=ref, state="Declined", partyId="pt_16") is not None
-    )
-
 
 def test_DeclineNoMajorityStake(
         context

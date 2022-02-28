@@ -88,8 +88,6 @@ class NetworkParam(Proposal):
         self.valTimeOffset = valTimeOffset
         self.keyChange = keyChange
         self.valChange = valChange
-        if self.valTimeOffset >= self.closeTimeOffset:
-            sys.exit("validTimeOffSec >= closeTimeOffSec")
         self.submission = cmd.ProposalSubmission(
             terms=gov.ProposalTerms(
                 update_network_parameter=gov.UpdateNetworkParameter(

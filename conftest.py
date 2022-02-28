@@ -226,10 +226,6 @@ def pytest_configure(config):
     file after command line options have been parsed.
     """
 
-
-
-
-
 def pytest_unconfigure(config):
     """
     called before test process is exited.

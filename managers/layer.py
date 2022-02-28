@@ -111,7 +111,7 @@ class Prep_data:
         logging.info(f"Process stakeholders - type {stakeholder_type} top-up {top_up_stake} deposit {deposit} force new {force_new}")
         if type(stakeholder_type) is not list:
             holder_list = [stakeholder_type] if type(stakeholder_type) is tuple else [
-                (stakeholder_type, 1, int(np.governance_proposal_updateNetParam_minProposerBalance), deposit_amount)]
+                (stakeholder_type, 1, int(governMod.token_threshold()), deposit_amount)]
         else:
             holder_list = stakeholder_type
         processing_list = []
@@ -198,8 +198,6 @@ class Prep_data:
                state="Enacted",
                prefix="MarketID",
                asset_to_use='AssetID_Enacted',
-               closeTimeOffset=6,
-               enactTimeOffset=8,
                create_new=False,
                continuous=True,
                reset=False,
