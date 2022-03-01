@@ -105,7 +105,7 @@ def test_multiple_assets_infrastructure_fees(
         ordersMod.EndAuctionPriceAndLiquidity(context, market, openBook=True)
         logging.info('EndAuctionBidAsk')
         ordersMod.EndAuctionBidAsk(context, market, bestBid=50000, bestAsk=100100)
-        ord_ref = ordersMod.Limit_Order_Submit(
+        ord_ref, ord_id = ordersMod.Limit_Order_Submit(
             context,
             market=market,
             size=1,

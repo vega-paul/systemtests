@@ -1,7 +1,8 @@
 import pytest
-from modules.orderMod import ordersMod
-from modules.marketTrad import marketsTrading
+
 from managers import layer
+from modules.marketTrad import marketsTrading
+from modules.orderMod import ordersMod
 
 prep_data = layer.Prep_data()
 
@@ -113,7 +114,7 @@ def test_AuctionLimitOrdersBookedNoMatching_GTC_GTT_GFA(
     else:
         expireInSecs = None
 
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                                market=context["MarketID_Enacted"],
                                                side="Buy",
                                                price='980',
@@ -164,7 +165,7 @@ def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(
     assert int(_ipb) == 0
     assert int(_ivb) == 0
 
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                            market=context["MarketID_Enacted"],
                                            side="Sell",
                                            price='1000',
@@ -172,7 +173,7 @@ def test_LimitOrdersBookedNoMatching_GTC_GTT_GFA(
                                            tforce=order_param[0],
                                            expireInSecs=expireInSecs)
 
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                            market=context["MarketID_Enacted"],
                                            side="Buy",
                                            price='1000',
@@ -216,7 +217,7 @@ def test_AuctionPeggedOrdersParked_GTC_GTT_GFA(
     else:
         expireInSecs = None
 
-    ord_ref = ordersMod.Pegged_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Pegged_Order_Submit(context,
                                             market=context["MarketID_Enacted"],
                                             side="Buy",
                                             trader=context["traders"][1],
@@ -251,13 +252,13 @@ def test_PeggedParkedIntoAuction(
     """
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
 
-    ord_ref = ordersMod.Pegged_Order_Submit(context,
-                                            market=context["MarketID_Enacted"],
-                                            side="Sell",
-                                            trader=context["traders"][1],
-                                            tforce="GTC",
-                                            pegOffset=1000,
-                                            pegRef='bestOfferPrice')
+    ord_ref, ord_id = ordersMod.Pegged_Order_Submit(context,
+                                                    market=context["MarketID_Enacted"],
+                                                    side="Sell",
+                                                    trader=context["traders"][1],
+                                                    tforce="GTC",
+                                                    pegOffset=1000,
+                                                    pegRef='bestOfferPrice')
 
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
@@ -298,12 +299,12 @@ def test_GFN_OrdersCancelledIntoAuction(
     """
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
 
-    ord_ref = ordersMod.Limit_Order_Submit(context,
-                                           market=context["MarketID_Enacted"],
-                                           side="Sell",
-                                           price=960,
-                                           trader=context["traders"][1],
-                                           tforce='GFN')
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
+                                                   market=context["MarketID_Enacted"],
+                                                   side="Sell",
+                                                   price=960,
+                                                   trader=context["traders"][1],
+                                                   tforce='GFN')
 
     ordersMod.reset_market(context, market=context["MarketID_Enacted"],
                            state_reqd='TRADING_MODE_MONITORING_AUCTION',
@@ -334,19 +335,19 @@ def test_GTC_GTT_OrdersActiveIntoAuction(
     """
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
 
-    ord_ref_GTT = ordersMod.Limit_Order_Submit(context,
-                                               market=context["MarketID_Enacted"],
-                                               side="Sell",
-                                               price=960,
-                                               trader=context["traders"][1],
-                                               tforce="GTT",
-                                               expireInSecs=120)
-    ord_ref_GTC = ordersMod.Limit_Order_Submit(context,
-                                               market=context["MarketID_Enacted"],
-                                               side="Sell",
-                                               price=960,
-                                               trader=context["traders"][0],
-                                               tforce="GTC")
+    ord_ref_GTT, o_gtt_id = ordersMod.Limit_Order_Submit(context,
+                                                         market=context["MarketID_Enacted"],
+                                                         side="Sell",
+                                                         price=960,
+                                                         trader=context["traders"][1],
+                                                         tforce="GTT",
+                                                         expireInSecs=120)
+    ord_ref_GTC, o_gtc_id = ordersMod.Limit_Order_Submit(context,
+                                                         market=context["MarketID_Enacted"],
+                                                         side="Sell",
+                                                         price=960,
+                                                         trader=context["traders"][0],
+                                                         tforce="GTC")
 
     ordersMod.reset_market(context, market=context["MarketID_Enacted"],
                            state_reqd='TRADING_MODE_MONITORING_AUCTION',
@@ -386,26 +387,26 @@ def test_cancelActiveAndParkedOrdersInAuction(
     ordersMod.reset_market(context, market=context["MarketID_Enacted"],
                            state_reqd='TRADING_MODE_MONITORING_AUCTION')
 
-    active_GFA = ordersMod.Limit_Order_Submit(context,
-                                              market=context["MarketID_Enacted"],
-                                              side="Buy",
-                                              price=960,
-                                              trader=context["traders"][0],
-                                              tforce="GFA")
-    active_GTT = ordersMod.Limit_Order_Submit(context,
-                                              market=context["MarketID_Enacted"],
-                                              side="Buy",
-                                              price=961,
-                                              trader=context["traders"][0],
-                                              tforce="GTT",
-                                              expireInSecs=120)
-    parked_ref = ordersMod.Pegged_Order_Submit(context,
-                                               market=context["MarketID_Enacted"],
-                                               side='Buy',
-                                               trader=context["traders"][0],
-                                               tforce='GTC',
-                                               pegOffset=100,
-                                               pegRef='bestBidPrice')
+    active_GFA, act_gfa_id = ordersMod.Limit_Order_Submit(context,
+                                                          market=context["MarketID_Enacted"],
+                                                          side="Buy",
+                                                          price=960,
+                                                          trader=context["traders"][0],
+                                                          tforce="GFA")
+    active_GTT, act_gtt_id = ordersMod.Limit_Order_Submit(context,
+                                                          market=context["MarketID_Enacted"],
+                                                          side="Buy",
+                                                          price=961,
+                                                          trader=context["traders"][0],
+                                                          tforce="GTT",
+                                                          expireInSecs=120)
+    parked_ref, parked_id = ordersMod.Pegged_Order_Submit(context,
+                                                          market=context["MarketID_Enacted"],
+                                                          side='Buy',
+                                                          trader=context["traders"][0],
+                                                          tforce='GTC',
+                                                          pegOffset=100,
+                                                          pegRef='bestBidPrice')
 
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],

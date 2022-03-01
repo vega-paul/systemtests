@@ -1476,7 +1476,7 @@ def test_SubmitEnactedGTCOrder(context):
                          assetId=context["AssetID_Enacted"],
                          amount=1000,
                          )
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=21,
                                              price=22,
@@ -1840,7 +1840,7 @@ def test_ExpiredMarketSubmitOrders(
     assert (
             governMod.GetNewMarketIdFromPropStream(context, ref=ref, state="Enacted") is not None
     )
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
                                          market=prop_id,
                                          size=order_param[0],
                                          side=order_param[1],
@@ -1877,7 +1877,7 @@ def test_ExpiredMarketSubmitOrders(
             is not None
     )
     time.sleep(50)
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=prop_id, size=10, price=9000, side="Buy",
                                              trader=context["valid_proposer_voter"][0], tforce="GTC"
                                              )
@@ -1895,7 +1895,7 @@ def test_ExpiredMarketSubmitOrders(
                                          )
             is not None
     )
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
                                          market=prop_id,
                                          size=order_param[0],
                                          side=order_param[1],

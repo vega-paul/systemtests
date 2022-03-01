@@ -131,7 +131,7 @@ def test_LimitGTCAboveMark(
     mprice = marketsTrading.GetMarkPrice(context["MarketID_Enacted"])
     print(mprice)
     newPrice = int(mprice) + int("1".ljust(len(mprice), "0"))
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=5,
         price=newPrice,
@@ -166,7 +166,7 @@ def test_LimitGTCBelowMark(
     mprice = marketsTrading.GetMarkPrice(context["MarketID_Enacted"])
     print(mprice)
     newPrice = int(mprice) - int("1".ljust(len(mprice), "0"))
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=5,
         price=newPrice,
@@ -227,7 +227,7 @@ def test_PriceOrderAmendment(
     print(mprice)
     newPrice = int(mprice) - int("1".ljust(len(mprice), "0"))
     amendPrice = int(mprice) - int("2".ljust(len(mprice), "0"))
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=1,
         price=newPrice,
@@ -292,7 +292,7 @@ def test_OrderCancellation(
     mprice = marketsTrading.GetMarkPrice(context["MarketID_Enacted"])
     print(mprice)
     newPrice = int(mprice) - int("1".ljust(len(mprice), "0"))
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=1,
         price=newPrice,

@@ -1,3 +1,4 @@
+import logging
 import time
 
 import pytest
@@ -141,13 +142,13 @@ def test_IOCLimitOrderNoMatchLeftActive(
                                                confirm_order=True
                                                )
 
-    ioc_ord_ref = ordersMod.Limit_Order_Submit(context,
-                                               market=context["MarketID_Enacted"],
-                                               price=960,
-                                               side="Sell",
-                                               trader=context["traders"][1],
-                                               tforce="IOC"
-                                               )
+    ioc_ord_ref, ioc_id = ordersMod.Limit_Order_Submit(context,
+                                                       market=context["MarketID_Enacted"],
+                                                       price=960,
+                                                       side="Sell",
+                                                       trader=context["traders"][1],
+                                                       tforce="IOC"
+                                                       )
 
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
@@ -185,14 +186,14 @@ def test_IOCLimitOrderPartialMatchCancelled(
                                                confirm_order=True
                                                )
 
-    ord_ref = ordersMod.Limit_Order_Submit(context,
-                                           market=context["MarketID_Enacted"],
-                                           size=2,
-                                           price=950,
-                                           side="Sell",
-                                           trader=context["traders"][2],
-                                           tforce="IOC"
-                                           )
+    ord_ref, id = ordersMod.Limit_Order_Submit(context,
+                                               market=context["MarketID_Enacted"],
+                                               size=2,
+                                               price=950,
+                                               side="Sell",
+                                               trader=context["traders"][2],
+                                               tforce="IOC"
+                                               )
 
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
@@ -261,12 +262,21 @@ def test_FilledIOCOrder(
     marketsTrading.AssertMarketData(context["MarketID_Enacted"], 'markPrice', '950')
 
 
+@pytest.mark.parametrize(
+    "order_param",
+    (
+            ["FOK"],
+            ["IOC"],
+    ),
+    indirect=True,
+)
 @pytest.mark.pegged
 @pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.matching_engine
 def test_PeggedOrderActive(
-        context
+        context,
+        order_param
 ):
     """
     0068-MATC-006, 0068-MATC-011, 0037-OPEG-015
@@ -278,9 +288,10 @@ def test_PeggedOrderActive(
                                                     market=context["MarketID_Enacted"],
                                                     side='Buy',
                                                     trader=context["traders"][3],
-                                                    tforce='IOC',
+                                                    tforce=order_param[0],
                                                     pegOffset=100,
-                                                    pegRef='bestBidPrice'
+                                                    pegRef='bestBidPrice',
+                                                    confirm_order=False,  # Expecting an error.
                                                     )
     # wallet will reject
 
@@ -422,14 +433,14 @@ def test_FilledFOKLimitOrder(
                                                confirm_order=True
                                                )
 
-    ord_ref = ordersMod.Limit_Order_Submit(context,
-                                           market=context["MarketID_Enacted"],
-                                           size=2,
-                                           price=950,
-                                           side="Sell",
-                                           trader=context["traders"][2],
-                                           tforce="FOK"
-                                           )
+    ord_ref, id = ordersMod.Limit_Order_Submit(context,
+                                               market=context["MarketID_Enacted"],
+                                               size=2,
+                                               price=950,
+                                               side="Sell",
+                                               trader=context["traders"][2],
+                                               tforce="FOK"
+                                               )
 
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
@@ -476,14 +487,14 @@ def test_UnFilledFOKLimitOrder(
                                                confirm_order=True
                                                )
 
-    ord_ref = ordersMod.Limit_Order_Submit(context,
-                                           market=context["MarketID_Enacted"],
-                                           size=2,
-                                           price=950,
-                                           side="Sell",
-                                           trader=context["traders"][2],
-                                           tforce="FOK"
-                                           )
+    ord_ref, id = ordersMod.Limit_Order_Submit(context,
+                                               market=context["MarketID_Enacted"],
+                                               size=2,
+                                               price=950,
+                                               side="Sell",
+                                               trader=context["traders"][2],
+                                               tforce="FOK"
+                                               )
 
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
@@ -614,15 +625,15 @@ def test_ActivePeggedOrder_GTT_GTC_GFN(
     else:
         expireInSecs = None
 
-    oref = ordersMod.Pegged_Order_Submit(context,
-                                         market=context["MarketID_Enacted"],
-                                         side='Buy',
-                                         trader=context["traders"][2],
-                                         tforce=order_param[0],
-                                         pegOffset=100,
-                                         pegRef='bestBidPrice',
-                                         expireInSecs=expireInSecs
-                                         )
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
+                                              market=context["MarketID_Enacted"],
+                                              side='Buy',
+                                              trader=context["traders"][2],
+                                              tforce=order_param[0],
+                                              pegOffset=100,
+                                              pegRef='bestBidPrice',
+                                              expireInSecs=expireInSecs
+                                              )
 
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
@@ -663,15 +674,15 @@ def test_ParkedPeggedOrder_GTT_GTC_GFN(
     else:
         expireInSecs = None
 
-    oref = ordersMod.Pegged_Order_Submit(context,
-                                         market=context["MarketID_Enacted"],
-                                         side='Buy',
-                                         trader=context["traders"][1],
-                                         tforce=order_param[0],
-                                         pegOffset=1000,
-                                         pegRef='bestBidPrice',
-                                         expireInSecs=expireInSecs
-                                         )
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
+                                              market=context["MarketID_Enacted"],
+                                              side='Buy',
+                                              trader=context["traders"][1],
+                                              tforce=order_param[0],
+                                              pegOffset=1000,
+                                              pegRef='bestBidPrice',
+                                              expireInSecs=expireInSecs
+                                              )
 
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
@@ -801,40 +812,39 @@ def test_UncrossBookOnExitAuction(
     ordersMod.reset_market(context, market=context["MarketID_Enacted"],
                            state_reqd='TRADING_MODE_MONITORING_AUCTION')
 
-    gtc_order = ordersMod.Limit_Order_Submit(context,
-                                             market=context["MarketID_Enacted"],
-                                             side="Buy",
-                                             price=970,
-                                             trader=context["traders"][2],
-                                             tforce='GTC',
-                                             )
+    gtc_order, gtc_id = ordersMod.Limit_Order_Submit(context,
+                                                     market=context["MarketID_Enacted"],
+                                                     side="Buy",
+                                                     price=970,
+                                                     trader=context["traders"][2],
+                                                     tforce='GTC',
+                                                     )
 
-    gtt_order_match = ordersMod.Limit_Order_Submit(context,
-                                                   market=context["MarketID_Enacted"],
-                                                   side="Buy",
-                                                   price=980,
-                                                   trader=context["traders"][2],
-                                                   tforce='GTT',
-                                                   expireInSecs=120
-                                                   )
+    gtt_order_match, gtt_mach_id = ordersMod.Limit_Order_Submit(context,
+                                                                market=context["MarketID_Enacted"],
+                                                                side="Buy",
+                                                                price=980,
+                                                                trader=context["traders"][2],
+                                                                tforce='GTT',
+                                                                expireInSecs=120
+                                                                )
 
-    gtc_order_match = ordersMod.Limit_Order_Submit(context,
-                                                   market=context["MarketID_Enacted"],
-                                                   side="Sell",
-                                                   price=970,
-                                                   trader=context["traders"][3],
-                                                   tforce='GTC'
-                                                   )
+    gtc_order_match, gtc_mach_id = ordersMod.Limit_Order_Submit(context,
+                                                                market=context["MarketID_Enacted"],
+                                                                side="Sell",
+                                                                price=970,
+                                                                trader=context["traders"][3],
+                                                                tforce='GTC'
+                                                                )
 
-    gtt_order = ordersMod.Limit_Order_Submit(context,
-                                             market=context["MarketID_Enacted"],
-                                             side="Sell",
-                                             price=980,
-                                             trader=context["traders"][3],
-                                             tforce='GTC'
-                                             )
+    gtt_order, gtt_id = ordersMod.Limit_Order_Submit(context,
+                                                     market=context["MarketID_Enacted"],
+                                                     side="Sell",
+                                                     price=980,
+                                                     trader=context["traders"][3],
+                                                     tforce='GTC'
+                                                     )
 
-    time.sleep(3)
     marketsTrading.market_check(context["MarketID_Enacted"])
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
@@ -917,13 +927,13 @@ def test_GFACancelledExitAuction(
     ordersMod.reset_market(context, market=context["MarketID_Enacted"],
                            state_reqd='TRADING_MODE_MONITORING_AUCTION')
 
-    check_limit_buy = ordersMod.Limit_Order_Submit(context,
-                                                   market=context["MarketID_Enacted"],
-                                                   side="Buy",
-                                                   price=970,
-                                                   trader=context["traders"][0],
-                                                   tforce='GFA',
-                                                   )
+    check_limit_buy, ch_lm_id = ordersMod.Limit_Order_Submit(context,
+                                                             market=context["MarketID_Enacted"],
+                                                             side="Buy",
+                                                             price=970,
+                                                             trader=context["traders"][0],
+                                                             tforce='GFA',
+                                                             )
 
     ordersMod.reset_market(context, market=context["MarketID_Enacted"],
                            keep_orders=True)
@@ -955,14 +965,14 @@ def test_PeggedOrdersRepricedExitAuction(
     ordersMod.reset_market(context, market=context["MarketID_Enacted"],
                            state_reqd='TRADING_MODE_MONITORING_AUCTION')
 
-    pegged_ref = ordersMod.Pegged_Order_Submit(context,
-                                               market=context["MarketID_Enacted"],
-                                               side='Buy',
-                                               trader=context["traders"][2],
-                                               tforce='GTC',
-                                               pegOffset=100,
-                                               pegRef='bestBidPrice'
-                                               )
+    pegged_ref, pegged_id = ordersMod.Pegged_Order_Submit(context,
+                                                          market=context["MarketID_Enacted"],
+                                                          side='Buy',
+                                                          trader=context["traders"][2],
+                                                          tforce='GTC',
+                                                          pegOffset=100,
+                                                          pegRef='bestBidPrice'
+                                                          )
 
     assert ordersMod.CheckOrderOnStream(context,
                                         market=context["MarketID_Enacted"],
@@ -1276,12 +1286,12 @@ def test_update_cancelled_orders_rejected_trading(
                                                                      trader=context["traders"][1],
                                                                      tforce='GFN',
                                                                      confirm_order=True)
-    limit_filled_a = ordersMod.Limit_Order_Submit(context,
-                                                  market=context["MarketID_Enacted"],
-                                                  side="Buy",
-                                                  price=960,
-                                                  trader=context["traders"][3],
-                                                  tforce='GFN')
+    limit_filled_a, lm_fl_a_id = ordersMod.Limit_Order_Submit(context,
+                                                              market=context["MarketID_Enacted"],
+                                                              side="Buy",
+                                                              price=960,
+                                                              trader=context["traders"][3],
+                                                              tforce='GFN')
 
     limit_filled = ordersMod.CheckOrderOnStream(context,
                                                 market=context["MarketID_Enacted"],
@@ -1293,12 +1303,12 @@ def test_update_cancelled_orders_rejected_trading(
                                                 ordtype="Limit"
                                                 )
 
-    limit_expired_ref = ordersMod.Limit_Order_Submit(context, market=context["MarketID_Enacted"],
-                                                     side="Sell",
-                                                     price=960,
-                                                     trader=context["traders"][1],
-                                                     tforce='GTT',
-                                                     expireInSecs=5)
+    limit_expired_ref, lm_ex_id = ordersMod.Limit_Order_Submit(context, market=context["MarketID_Enacted"],
+                                                               side="Sell",
+                                                               price=960,
+                                                               trader=context["traders"][1],
+                                                               tforce='GTT',
+                                                               expireInSecs=5)
     time.sleep(5)
     limit_expired = ordersMod.CheckOrderOnStream(context,
                                                  market=context["MarketID_Enacted"],

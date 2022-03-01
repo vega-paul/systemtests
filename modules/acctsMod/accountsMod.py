@@ -1,14 +1,17 @@
-import grpc
 import json
 import time
+
+import grpc
 import pandas as pd
-from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
+from google.protobuf.json_format import MessageToJson
+
+import managers
 from modules import grpc_stub_trd_data
 from modules.apiMod import apiMod
-import managers
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from settings import *
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+
 
 def accounts_subscribe_req(market, pubKey, asset, type="General"):
     accounts_sub_req = trd.AccountsSubscribeRequest(
@@ -88,19 +91,40 @@ def get_balances(traders,
     balances = []
     for trader in traders:
         accounts = apiMod.get_api_accounts(partyId=managers.layer.Prep_data.context['pubkeys'][trader])["accounts"]
-        logging.info(accounts)
-        logging.info(asset)
+        logging.info(f"Found accounts: {accounts}")
         accounts = [account for account in accounts if account["type"] == type]
         if asset:
             accounts = [account for account in accounts if account["asset"] == asset]
         if market:
             accounts = [account for account in accounts if account["marketId"] == market]
-
-        assert len(accounts) == 1
+        if len(accounts) == 0:
+            logging.info(f"Found no account of that type for trader {trader}.")
+            balances.append(0)
+            continue
+        assert len(accounts) == 1, f"Found {accounts}"
         balance = int(accounts[0]["balance"])
         logging.info(f"Retrieved balance for trader: {trader} : {balance}")
         balances.append(balance)
     return balances
+
+
+def wait_for_balances_greater(traders,
+                              comparison_balances,
+                              type="ACCOUNT_TYPE_GENERAL",
+                              asset=None,
+                              market=None,
+                              wait=5,
+                              ):
+    assert len(traders) == len(comparison_balances)
+    now = time.time()
+    while now + wait > time.time():
+        balances = get_balances(traders, type, asset, market)
+        logging.info(f"Found balances: {balances}")
+        results = [a > b for a, b in zip(balances, comparison_balances)]
+        if all(results):
+            return
+        time.sleep(0.2)
+    raise AssertionError(f"Balances for traders not greater than comparison balances. {traders}, {balances}, {comparison_balances}")
 
 
 def CheckAccBalances(traders, start_balances, diff=None, wait=0, asset=None):

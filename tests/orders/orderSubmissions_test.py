@@ -73,7 +73,7 @@ def test_WithdrawAllUnParkPegged(
         context["AssetID_Enacted"],
         "General")
 
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
                                          size=order_param[0],
                                          side=order_param[1],
@@ -192,7 +192,7 @@ def test_ParkActiveRefExpirePegged(
                                  expireInSecs=6,
                                  )
 
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
                                          market=auction_market,
                                          size=order_param["size"],
                                          side=order_param["side"],
@@ -251,7 +251,7 @@ def test_TimeExpireParkedPeggedOrder(
     expireAt = None
     if order_param["tif"] == "GTT":
         expireAt = 6
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
                                          market=auction_market,
                                          size=order_param["size"],
                                          side=order_param["side"],
@@ -325,7 +325,7 @@ def test_TimeExpireActivePeggedOrder(
     expireAt = None
     if order_param["tif"] == "GTT":
         expireAt = 6
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
                                          size=order_param["size"],
                                          side=order_param["side"],
@@ -528,7 +528,7 @@ def test_ParkUnParkFillPeggedOrder(
     expireAt = None
     if order_param[3] == "GTT":
         expireAt = 60
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
                                          size=order_param[0],
                                          side=order_param[1],
@@ -711,7 +711,7 @@ def test_MDepthParkUnParkFillPeggedOrder(
         expireAt = 60
 
     mdstrm = conftest.mdepth_sub(context["MarketID_Enacted"])
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
                                          size=order_param[0],
                                          side=order_param[1],
@@ -830,7 +830,7 @@ def test_ActiveGTCOrder(
     logging.info("Step1. Get current markPrice")
     mprice = marketsTrading.GetMarkPrice(context["MarketID_Enacted"])
     logging.info("Step2. Submit Limit Order")
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=10,
                                              price=22,
@@ -864,7 +864,7 @@ def test_NoPartiallyFilledFOK(
     Order status is set to Stopped.
     """
     mprice = marketsTrading.GetMarkPrice(context["MarketID_Enacted"])
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                            market=context["MarketID_Enacted"],
                                            size=5,
                                            price=100,
@@ -883,7 +883,7 @@ def test_NoPartiallyFilledFOK(
                                          ordtype="Limit",
                                          )
     assert ordId is not None, f"Expected orderId for: {ord_ref}"
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=10,
                                              price=100,
@@ -928,7 +928,7 @@ def test_RejectedGTT_InsufficientFees(
     # bal = GetPartyAccountBal(
     #     ruser_a, 'General',
     #     context["AssetID_Enacted"])
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=20,
                                              price=100,
@@ -958,7 +958,7 @@ def test_RejectedGTT_InsufficientFees(
                          )
     # bal = GetPartyAccountBal(
     #     ruser, 'General', context["AssetID_Enacted"])
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=19,
                                              price=100,
@@ -999,7 +999,7 @@ def test_RejectedIOCFOKGTC_InSuffFees(
     Order status is set to Rejected.
     Margin acc. goes back to 0.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=100,
                                              price=100,
@@ -1024,7 +1024,7 @@ def test_RejectedIOCFOKGTC_InSuffFees(
     astsMod.DepositAsset(context,
                          partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=578
                          )
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=19,
                                              price=100,
@@ -1065,7 +1065,7 @@ def test_RejectMarketOrd_InsufficientFees(
     Order status is set to Rejected.
     Margin acc. goes back to 0.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=300,
                                              price=100,
@@ -1136,7 +1136,7 @@ def test_RejectedGTC_MarginCheckFail(context):
     are too big causing Margin Check Failure.
     Order status is set to Rejected.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=500000000000,
                                              price=220000,
@@ -1198,7 +1198,7 @@ def test_FilledGTCOrder(context):
     Submit GTC order which gets Filled
     by another order. markPrice is updated.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=19,
                                              price=25,
@@ -1254,7 +1254,7 @@ def test_PartiallyFilledGTC(
     markPrice is being updated.
     """
     marketsTrading.EndLiqMonAuct(context["MarketID_Enacted"], traders)
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=30,
                                              price=33,
@@ -1299,7 +1299,7 @@ def test_PartiallyFilledGTC(
     )
     time.sleep(2)
     marketsTrading.AssertMarketData(context["MarketID_Enacted"], 'markPrice', "33")
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=context["MarketID_Enacted"],
                                         size=10,
                                         price=33,
@@ -1328,7 +1328,7 @@ def test_FilledGTTOrder(context):
     Submit GTT order which gets Filled
     by another order. markPrice is updated.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=50,
                                              price=38,
@@ -1384,7 +1384,7 @@ def test_ExpiredGTTOrder(
     Submit GTT order which Expires without
     being Filled. markPrice is not updated.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=300,
                                              price=40,
@@ -1430,7 +1430,7 @@ def test_PartiallyFilledGTTOrder(
     Submit GTT order which gets Partially Filled
     by another order. markPrice is updated.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=20,
                                              price=220,
@@ -1452,7 +1452,7 @@ def test_PartiallyFilledGTTOrder(
                                          )
             is not None
     )
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=context["MarketID_Enacted"],
                                         size=50,
                                         price=220,
@@ -1474,7 +1474,7 @@ def test_PartiallyFilledGTTOrder(
                                           )
     time.sleep(2)
     marketsTrading.AssertMarketData(context["MarketID_Enacted"], 'markPrice', "220")
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=30,
                                              price=220,
@@ -1516,7 +1516,7 @@ def test_ExpirePartiallyFilledGTTOrder(
     Submit GTT order which gets Partially Filled
     and then Expires. markPrice is updated.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=70,
                                              price=15,
@@ -1579,7 +1579,7 @@ def test_FilledFOKOrder(context):
     User can submit a FOK Limit order.
     Order status is set to Filled.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=1,
                                              price=10,
@@ -1600,7 +1600,7 @@ def test_FilledFOKOrder(context):
                                          )
             is not None
     )
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=1,
                                              price=10,
@@ -1634,7 +1634,7 @@ def test_PartiallyFilled_IOCOrder(
     Submit IOC Limit order which can be only Partially Filled
     by another order. IOC order is PartiallyFilled.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=5,
                                              price=8,
@@ -1653,7 +1653,7 @@ def test_PartiallyFilled_IOCOrder(
                                           ordtype="Limit",
                                           )
     assert ord_id is not None
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=context["MarketID_Enacted"],
                                         size=8,
                                         price=8,
@@ -1711,7 +1711,7 @@ def test_RejectedGTT_MarginCheckFail(context):
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
 
     logging.info("Step1. Submit Order with huge price and size")
-    ord_ref_1 = ordersMod.Limit_Order_Submit(
+    ord_ref_1, o_id_1 = ordersMod.Limit_Order_Submit(
         context,
         market=context["MarketID_Enacted"],
         size=500000000000,
@@ -1758,7 +1758,7 @@ def test_WithdrawAllFilledGTTOrder(
         context["AssetID_Enacted"],
         "General")
 
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=10,
                                              price=10000,
@@ -1834,7 +1834,7 @@ def test_WithdrawAllRejectGTCOrder(
         context["AssetID_Enacted"],
         "General")
 
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=5,
                                              price=10000,
@@ -1921,7 +1921,7 @@ def test_FillGFNToGFNOrder(
     logging.info("Step1. Get current markPrice")
     mprice = marketsTrading.GetMarkPrice(context["MarketID_Enacted"])
     logging.info("Step2. Submit Limit Order of type GFN")
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=21,
                                              price=22,
@@ -1991,7 +1991,7 @@ def test_StopLimitOrderOnCloseout(
         context["pubkeys"][ruser],
         context["AssetID_Enacted"],
         "General")
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=5,
                                              price=20,
@@ -2020,7 +2020,7 @@ def test_StopLimitOrderOnCloseout(
     assert accountsMod.GetSubStreamAcc(
         accs, context["AssetID_Enacted"], "General", 0
     ), "General acc bal for asset: {} not set to 0".format(context["AssetID_Enacted"])
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=context["MarketID_Enacted"],
                                         size=100,
                                         price=30000,
@@ -2042,7 +2042,7 @@ def test_StopLimitOrderOnCloseout(
                                          )
             is not None
     )
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=context["MarketID_Enacted"],
                                         size=100,
                                         price=30000,
@@ -2080,7 +2080,7 @@ def test_StopLimitOrderOnCloseout(
                                  tforce="GTC",
                                  )
 
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=context["MarketID_Enacted"],
                                         size=5,
                                         price=15000,
@@ -2102,7 +2102,7 @@ def test_StopLimitOrderOnCloseout(
                                          )
             is not None
     )
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=context["MarketID_Enacted"],
                                         size=5,
                                         price=15000,
@@ -2197,7 +2197,7 @@ def test_EstimateMarginsOnOrders(
     an order. Calling EstimateMargins method calculates the
     correct margin levels.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=5,
                                              price=24500,
@@ -2267,7 +2267,7 @@ def test_PartiallyFilledGFNOrder(
     Order is PartiallyFilled with another order.
     """
     logging.info("Step1. Submit Limit Order of type GFN")
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                            market=context["MarketID_Enacted"],
                                            size=5,
                                            price=11500,
@@ -2290,7 +2290,7 @@ def test_PartiallyFilledGFNOrder(
             is not None
     )
 
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                            market=context["MarketID_Enacted"],
                                            size=25,
                                            price=11000,
@@ -2316,7 +2316,7 @@ def test_PartiallyFilledGFNOrder(
     time.sleep(4)
     logging.info("Step4. Check markPrice remains the same")
     marketsTrading.AssertMarketData(context["MarketID_Enacted"], 'markPrice', "11500")
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                            market=context["MarketID_Enacted"],
                                            size=10,
                                            price=10500,
@@ -2409,7 +2409,7 @@ def test_SubmitActivePeggedOrders(
         ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
 
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
                                          size=order_param[0],
                                          side=order_param[1],
@@ -2469,7 +2469,7 @@ def test_FullyFilledPeggedOrder(
                                  expireInSecs=expireAt,
                                  )
 
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=context["MarketID_Enacted"],
                                         size=order_param[0],
                                         price=order_param[1],
@@ -2540,7 +2540,7 @@ def test_TimeExpireActivePeggedOrder(
         ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
 
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
                                          size=order_param[0],
                                          side=order_param[1],
@@ -2628,7 +2628,7 @@ def test_SizeAmendCancelPeggedOrder(
         ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
     expectedPrice = int(ref) + order_param[5]
 
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
                                          size=order_param[0],
                                          side=order_param[1],
@@ -2732,7 +2732,7 @@ def test_PartiallyFilledPeggedOrder(
         ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
 
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
                                          size=order_param[0],
                                          side=order_param[1],
@@ -2760,7 +2760,7 @@ def test_PartiallyFilledPeggedOrder(
     if order_param[4] == "GTT":
         expireAt = 60
 
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=context["MarketID_Enacted"],
                                         size=order_param[7],
                                         price=order_param[8],
@@ -2950,7 +2950,7 @@ def test_StopActivePeggedOnCloseOut(
                                  trader=context["traders"][3],
                                  tforce="GTC",
                                  )
-    # oref = ordersMod.Limit_Order_Submit(context,market=context["MarketID_Enacted"],
+    # oref, oid = ordersMod.Limit_Order_Submit(context,market=context["MarketID_Enacted"],
     #                           size=30,
     #                           price=1000, side='Sell',
     #                           trader=context["traders"][4],
@@ -3020,7 +3020,7 @@ def test_WithdrawAllCloseOutPeggedOrders(
     astsMod.DepositAsset(context,
                          partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000
                          )
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=10,
                                              price=4500,
@@ -3101,7 +3101,7 @@ def test_WithdrawAllCloseOutPeggedOrders(
     astsMod.DepositAsset(context,
                          partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=3200
                          )
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=3,
                                              price=300,

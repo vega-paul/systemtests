@@ -248,13 +248,13 @@ class Prep_data:
             logging.info(md)
         return context[marketKey]
 
-    def top_up_stakeholders_if_needed(self, stakeholders, asset, min_required=5000000):
+    def top_up_stakeholders_if_needed(self, stakeholders, asset, min_required=5000000, top_up_amount=100000000):
         stakeholder_balances = accountsMod.get_balances(stakeholders, asset=self.context[asset])
         logging.info(f"Proposer asset balance is: {stakeholder_balances}")
         top_up = [(s, b) for s, b in zip(stakeholders, stakeholder_balances) if b < min_required]
 
         if top_up:
-            parties = [t[0] for t in top_up]
+            parties = [(t[0], top_up_amount) for t in top_up]
             logging.info(f"Topping up stakeholders: {parties}. Balances were: {[t[1] for t in top_up]}")
             self.deposit_assets(self.context, parties, asset=asset)
         else:

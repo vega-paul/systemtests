@@ -680,7 +680,7 @@ context
         assetId=context["AssetID_Enacted"],
         amount=1000,
     )
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=5,
         price=75,
@@ -728,7 +728,7 @@ context
         context["MarketID_Enacted"],
         context["pubkeys"][ruser],
     )
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=5,
         price=2000,
@@ -774,7 +774,7 @@ context
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
     )
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=5,
         price=750,

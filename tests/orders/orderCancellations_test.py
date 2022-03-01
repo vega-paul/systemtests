@@ -1,22 +1,23 @@
 
 import json
-
-from modules.acctsMod import accountsMod
-from vegaapiclient.generated.vega.api.v1 import core as trd
-from tests import conftest
-from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
-import pytest
+import logging
 import time
-from modules.orderMod import ordersMod
-from modules.walletMod import walletsMod
+
+import pytest
+from google.protobuf.json_format import MessageToJson
+
+from managers.layer import Prep_data
+from modules import grpc_stub_trd_data
+from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.marketTrad import marketsTrading
+from modules.orderMod import ordersMod
 from modules.utils import utils
+from modules.walletMod import walletsMod
 from settings import *
-from modules import grpc_stub_trd_data
-from google.protobuf.json_format import MessageToJson
-import logging
-from managers.layer import Prep_data
+from tests import conftest
+from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
+from vegaapiclient.generated.vega.api.v1 import core as trd
 
 prep_data = Prep_data()
 
@@ -198,7 +199,7 @@ context,
         #                    )
         time.sleep(2)
     marketsTrading.EndLiqMonAuct(context,context["MarketID_Enacted"], traders)
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -227,7 +228,7 @@ context,
         trader=context["traders"][2],
         tforce="GTC",
     )
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=48,
         price=800,
@@ -266,7 +267,7 @@ context
     Order is Partially Filled by another order.
     User successfully cancels the order.
     """
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=10000,
@@ -372,7 +373,7 @@ context
     """
     marketsTrading.EndLiqMonAuct(context,context["MarketID_Enacted"], traders)
     logging.info("Step1. Submit Limit Order of type GFN")
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=5,
         price=11500,
@@ -395,7 +396,7 @@ context
         is not None
     )
 
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=25,
         price=11000,
@@ -469,7 +470,7 @@ def test_ParkActivePeggedRefCancelled(
     #                    trader=context["traders"][1],
     #                    tforce='GTC',
     #                    )
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=3,
         price=199000,
@@ -490,7 +491,7 @@ def test_ParkActivePeggedRefCancelled(
     )
     expectedPrice = 199000 + order_param[5]
     #
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -551,7 +552,7 @@ def test_CancelGTCOrder(context
     """
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
     logging.info("Step1. Submit Limit Buy GTC order")
-    ord_ref_1 = ordersMod.Limit_Order_Submit(
+    ord_ref_1, o_id_1 = ordersMod.Limit_Order_Submit(
         context,
         market=context["MarketID_Enacted"],
         size=19,
@@ -597,7 +598,7 @@ context
     Order status is set to Cancelled.
     """
     marketsTrading.EndLiqMonAuct(context,context["MarketID_Enacted"], traders)
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=400000,
@@ -644,7 +645,7 @@ context
     Order status is set to Cancelled.
     User Cancels the order for the second time.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=400000,
@@ -694,7 +695,7 @@ context
     Order is PartiallyFilled by another order.
     User successfully cancels GTC order.
     """
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=30,
         price=25,
@@ -749,7 +750,7 @@ context
     User is unable to Cancel Filled order.
     """
     marketsTrading.EndLiqMonAuct(context,context["MarketID_Enacted"], traders)
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=40,
@@ -804,7 +805,7 @@ context
     Order is Filled by another order.
     User is unable to Cancel Filled order.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=41,
         price=25,
@@ -942,7 +943,7 @@ context
     User Submits a GTT order that expires.
     User is unable to Cancel Expired order.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=300,
         price=40,
@@ -1018,7 +1019,7 @@ context
     """
     User is unable to Cancel order using wrong Market ID.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=19,
         price=25,
@@ -1050,7 +1051,7 @@ context
     """
     User is unable to Cancel order using different Party ID.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=19,
         price=25,
@@ -1118,7 +1119,7 @@ context
     """
     Unable to Cancel order if Market ID not specified.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=19,
         price=25,
@@ -1152,7 +1153,7 @@ context
     for OrderID that has extra characters.
     Order is not Cancelled.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=19,
         price=25,
@@ -1202,7 +1203,7 @@ context
     User generates new key and attempts to Cancel
     the order. Order is still Active.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=19,
         price=25,
@@ -1259,7 +1260,7 @@ context
     User Cancels the order.
     Order status is set to Cancelled.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=19,
         price=25,
@@ -1562,7 +1563,7 @@ context,
             tforce="GTC",
         )
         time.sleep(2)
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -1619,7 +1620,7 @@ context,
     if order_param[3] == "GTT":
         expireAt = 60
 
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -1687,7 +1688,7 @@ context,
         trader=context["traders"][2],
         tforce="GFN",
     )
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=300,
         price=100,
@@ -1795,7 +1796,7 @@ context,
     """
     marketsTrading.EndLiqMonAuct(context,context["MarketID_Enacted"], traders)
     for i in range(0, 10):
-        oref = ordersMod.Pegged_Order_Submit(context,
+        oref, oid = ordersMod.Pegged_Order_Submit(context,
             market=context["MarketID_Enacted"],
             size=order_param[7],
             side=order_param[8],
@@ -1883,7 +1884,7 @@ context,
         )
         time.sleep(2)
     for i in range(0, 2):
-        oref = ordersMod.Pegged_Order_Submit(context,
+        oref, oid = ordersMod.Pegged_Order_Submit(context,
             market=context["MarketID_Enacted"],
             size=order_param[0],
             side=order_param[1],
@@ -1902,7 +1903,7 @@ context,
             tforce=order_param[3],
             ordtype="Limit",
         )
-        oref = ordersMod.Pegged_Order_Submit(context,
+        oref, oid = ordersMod.Pegged_Order_Submit(context,
             market=context["MarketID_Enacted"],
             size=order_param[7],
             side=order_param[8],
@@ -1991,7 +1992,7 @@ context,
         # ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"],
         #                         marketData=order_param[6]))
     # expectedPrice = int(ref) + order_param[5]
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],

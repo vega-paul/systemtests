@@ -59,7 +59,7 @@ context
     #     auctExt=[6, 8],
     # )
     # time.sleep(1)
-    # oref = ordersMod.Limit_Order_Submit(context,
+    # oref, oid = ordersMod.Limit_Order_Submit(context,
     #     market=context["MarketID_Enacted"],
     #     size=1,
     #     price=100000,
@@ -117,7 +117,7 @@ context
     Both triggers have been hit and auction is extended.
     """
 
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=1,
         side="Sell",
@@ -462,7 +462,7 @@ def test_TriggerWithAmendOrder(
         trader=context["traders"][1],
         tforce="GTC",
     )
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=5,
         side="Buy",

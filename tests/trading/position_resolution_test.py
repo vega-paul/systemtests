@@ -43,7 +43,7 @@ def test_position_resolution(
     assert party_margin_acc_bal == 0
 
     # Populate the order for the trader to be distressed - this will be order that will be filled
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                            market=context["MarketID_Enacted"],
                                            size=2,
                                            price=105,
@@ -53,7 +53,7 @@ def test_position_resolution(
                                            )
     # Populate another order for the trader to be distressed - this order will NOT be filled
     # But will be cancelled when the trader is distressed
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                            market=context["MarketID_Enacted"],
                                            size=1,
                                            price=5000,
@@ -93,7 +93,7 @@ def test_position_resolution(
 
     # Place orders for the above traders to move the price up and distress the trader with small deposit
     # The below orders will fill and move the price UP
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                            market=context["MarketID_Enacted"],
                                            size=200,
                                            price=4000,
@@ -102,7 +102,7 @@ def test_position_resolution(
                                            tforce="GTC"
                                            )
 
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                            market=context["MarketID_Enacted"],
                                            size=200,
                                            price=4000,
@@ -111,7 +111,7 @@ def test_position_resolution(
                                            tforce="GTC"
                                            )
 
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                            market=context["MarketID_Enacted"],
                                            size=200,
                                            price=4001,

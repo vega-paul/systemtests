@@ -37,6 +37,7 @@ BASE_URL = {
     "core_grpc_node": f"{ENV}:{PORT_BASE + 2}",
     "core_rest_url": f"http://{ENV}:{PORT_BASE + 3}",
     "core_gql_node": f"http://{ENV}:{PORT_BASE + 4}/query",
+    "tendermint_node": f"http://{ENV}:{PORT_BASE + 1}",
     "walletserver": f"http://{ENV}:{PORT_BASE + 789}",
     "faucetserver": f"http://{ENV}:{PORT_BASE + 790}",
     "ganache_url": f"http://{ENV}:{PORT_BASE + 545}",

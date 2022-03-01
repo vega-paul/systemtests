@@ -4,7 +4,7 @@ from managers import layer
 from modules.acctsMod.accountsMod import CheckAccBalances
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
-from modules.acctsMod.accountsMod import get_balances
+from modules.acctsMod.accountsMod import get_balances, wait_for_balances_greater
 from modules.marketTrad.marketsTrading import wait_for_market_terminated, wait_for_market_settled
 from modules.orderMod import ordersMod
 from modules.orderMod.ordersMod import WaitOrderFilled
@@ -18,8 +18,7 @@ context = None  # Let's not pass context around everywhere.
 @pytest.fixture(scope='module')
 def available_stakeholders(context):
     stakeholder_type = "valid_proposer_voter"
-    return prep_data.stakeholders(context, stakeholder_type,
-                                  force_new=False)
+    return prep_data.stakeholders(context, stakeholder_type, force_new=False)
 
 
 @pytest.fixture(scope='module')
@@ -51,6 +50,7 @@ def traders(context):
 @pytest.fixture(scope='module')
 def asset(context):
     return prep_data.create_asset(context)
+
 
 @pytest.mark.full
 @pytest.mark.smoke
@@ -102,7 +102,7 @@ def test_settlement_with_simple_oracle(
     )
     WaitOrderFilled(order2ref)
     # Check *some* margin has been taken
-    assert all(get_balances(traders, type="ACCOUNT_TYPE_MARGIN", asset=asset, market=marketId))
+    wait_for_balances_greater(traders, [0, 0], type="ACCOUNT_TYPE_MARGIN", asset=asset, market=marketId)
     # Check that the general account has been debited. Magic numbers are unfortunate, but this is how much the risk
     # algo wants in margin in a default market for this trade
     CheckAccBalances(traders, starting_balances, [-288, -3057], asset=asset)
@@ -120,7 +120,7 @@ def test_settlement_with_simple_oracle(
     # Check no margin balance remaining
     assert not any(get_balances(traders, type="ACCOUNT_TYPE_MARGIN", market=marketId, asset=asset))
     # Check we get an error if we attempt to trade again.
-    with pytest.raises(AssertionError, match=r".*Unable to confirm order.*"):
+    with pytest.raises(AssertionError, match=r".*Unable to.*"):
         order3ref, order3id = ordersMod.Limit_Order_Submit(
             context,
             market=marketId,

@@ -262,7 +262,7 @@ def test_CheckFeesAggressiveBuy(
     logging.info(
         "Step1. Place Limit Sell order 6@75000 on the " "newly Enacted market"
     )
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                            market=context["MarketID_Enacted"],
                                            size=6,
                                            price=75000,
@@ -467,7 +467,7 @@ def test_FillGTT_ToGTT(
                                  tforce="GTT",
                                  expireInSecs=120,
                                  )
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                            market=context["MarketID_Enacted"],
                                            size=30,
                                            price=1200,
@@ -991,7 +991,7 @@ def test_FillGTT_ToIOC(
                                  tforce="GTT",
                                  expireInSecs=120,
                                  )
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                            market=context["MarketID_Enacted"],
                                            size=5,
                                            price=1000,
@@ -1274,7 +1274,7 @@ def test_NoTradeGTC_ToStopped(
     GTC order is not matched with Rejected order
     """
     mprice = int(marketsTrading.GetMarkPrice(marketId=context["MarketID_Enacted"]))
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                            market=context["MarketID_Enacted"],
                                            size=20,
                                            price=mprice * 5,
@@ -1344,7 +1344,7 @@ def test_NoTradeGTC_ToExpiredGTT(
                                  expireInSecs=4,
                                  )
     time.sleep(5)
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                            market=context["MarketID_Enacted"],
                                            size=20,
                                            side="Sell",
@@ -2137,7 +2137,7 @@ def test_SubmitInvalidTiFs(context):
     is Continuous.
     """
 
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                            market=context["MarketID_Enacted"],
                                            size=5,
                                            side="Sell",
@@ -2246,7 +2246,7 @@ def test_Fill_GFN_To_IOC_FOK(
                                  trader=context["traders"][1],
                                  tforce="GFN",
                                  )
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=10,
                                              side="Sell",
@@ -2350,7 +2350,7 @@ def test_PeggedPassiveBuy(
     if order_param[8] == "GTT":
         expireAt = 60
     ovbef = marketsTrading.GetPartyPosition(context, trader=order_param[7], posFld="openVolume")
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
                                          size=order_param[5],
                                          side=order_param[6],
@@ -2373,7 +2373,7 @@ def test_PeggedPassiveBuy(
                                          )
             is not None
     )
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=context["MarketID_Enacted"],
                                         size=order_param[0],
                                         price=order_param[1],
@@ -2468,7 +2468,7 @@ def test_PeggedPassiveSell(
                                  trader=order_param[10],
                                  tforce=order_param[11],
                                  )
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=context["MarketID_Enacted"],
                                         size=order_param[12],
                                         price=order_param[13],
@@ -2561,7 +2561,7 @@ def test_NoFillPeggedWashedTrade(
                                  trader=context["traders"][1],
                                  tforce="GTC",
                                  )
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
                                          size=order_param[0],
                                          side=order_param[1],

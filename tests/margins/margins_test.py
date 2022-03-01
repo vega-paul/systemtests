@@ -103,7 +103,7 @@ context
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
     )
 
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=1,
         price=1410000,
@@ -113,7 +113,7 @@ context
         confirm_order=True
     )
 
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=1,
         price=1410000,
@@ -122,7 +122,7 @@ context
         tforce="GTC",
     )
 
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=1,
         side="Sell",
@@ -462,7 +462,7 @@ context
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=15
     )
 
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=4,
         price=1000,
@@ -862,7 +862,7 @@ def test_InsuffMarginUnParkedPegged(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=15
     )
 
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=20000,
         side="Buy",
@@ -1049,7 +1049,7 @@ context
     #                           ordtype='Limit'
     #                           ) is not None
 
-    # ord_ref_1 = ordersMod.Limit_Order_Submit(context,market=context["MarketID_Enacted"],
+    # ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,market=context["MarketID_Enacted"],
     #                                size=19,
     #                                price=100, side='Sell',
     #                                trader=ruser,
@@ -1173,7 +1173,7 @@ def test_MarginCheckFailOnActivePeggedOrder(
         grpc_stub_trd_data, evtBusTypeList, tmout=15
     )
 
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -1237,7 +1237,7 @@ def test_NoMarginOnParkedPeggedOrder(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=15
     )
 
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -1292,7 +1292,7 @@ def test_PosCloseNoCollateral(
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=17000
     )
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=2500,
@@ -1313,7 +1313,7 @@ def test_PosCloseNoCollateral(
         )
         is not None
     )
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=2500,

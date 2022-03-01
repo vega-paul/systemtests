@@ -1,14 +1,15 @@
 import logging
-import pytest
 import math
-from modules.genMod import genesis
-from modules.acctsMod import accountsMod
-from modules.marketTrad import marketsTrading
-from modules.govMod import governMod
-from modules.orderMod import ordersMod
-from modules.apiMod import apiMod
-from modules.utils import utils
+
+import pytest
+
 from managers import layer
+from modules.acctsMod import accountsMod
+from modules.genMod import genesis
+from modules.govMod import governMod
+from modules.marketTrad import marketsTrading
+from modules.orderMod import ordersMod
+from modules.utils import utils
 
 prep_data = layer.Prep_data()
 np = genesis.Genesis()
@@ -241,25 +242,25 @@ def test_fees_pegged_order(context):
     """
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
 
-    ord_ref = ordersMod.Pegged_Order_Submit(context,
-                                            market=context["MarketID_Enacted"],
-                                            size=3,
-                                            side="Sell",
-                                            trader=context['fees_trader'][1],
-                                            tforce="GTC",
-                                            pegRef="midPrice",
-                                            pegOffset=500,
-                                            )
+    ord_ref, ord_id = ordersMod.Pegged_Order_Submit(context,
+                                                    market=context["MarketID_Enacted"],
+                                                    size=3,
+                                                    side="Sell",
+                                                    trader=context['fees_trader'][1],
+                                                    tforce="GTC",
+                                                    pegRef="midPrice",
+                                                    pegOffset=500,
+                                                    )
     order_data = ordersMod.Get_Order_ByRef(ord_ref)
 
-    ord_ref = ordersMod.Limit_Order_Submit(context,
-                                           market=context["MarketID_Enacted"],
-                                           size=2,
-                                           price=1500,
-                                           side="Buy",
-                                           trader=context['fees_trader'][2],
-                                           tforce="GTC",
-                                           )
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
+                                                   market=context["MarketID_Enacted"],
+                                                   size=2,
+                                                   price=1500,
+                                                   side="Buy",
+                                                   trader=context['fees_trader'][2],
+                                                   tforce="GTC",
+                                                   )
 
     order_data = ordersMod.Get_Order_ByRef(ord_ref)
 
@@ -324,14 +325,14 @@ def test_fees_amend_price(context):
     (0029-FEES-005)
     """
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
-    ord_ref = ordersMod.Limit_Order_Submit(context,
-                                           market=context["MarketID_Enacted"],
-                                           size=10,
-                                           price=200,
-                                           side="Buy",
-                                           trader=context['fees_trader'][0],
-                                           tforce="GTC",
-                                           )
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
+                                                   market=context["MarketID_Enacted"],
+                                                   size=10,
+                                                   price=200,
+                                                   side="Buy",
+                                                   trader=context['fees_trader'][0],
+                                                   tforce="GTC",
+                                                   )
     ord_id = ordersMod.CheckOrderOnStream(context,
                                           market=context["MarketID_Enacted"],
                                           trader=context['fees_trader'][0],
@@ -363,14 +364,14 @@ def test_fees_amend_price(context):
     t0_balance = t0_bg + t0_bm
     infra_balance = accountsMod.GetInfraAccountBal(assetId=context['AssetID_Enacted'])
 
-    ord_ref = ordersMod.Limit_Order_Submit(context,
-                                           market=context["MarketID_Enacted"],
-                                           size=10,
-                                           price=99,
-                                           side="Sell",
-                                           trader=context['fees_trader'][1],
-                                           tforce="FOK",
-                                           )
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
+                                                   market=context["MarketID_Enacted"],
+                                                   size=10,
+                                                   price=99,
+                                                   side="Sell",
+                                                   trader=context['fees_trader'][1],
+                                                   tforce="FOK",
+                                                   )
 
     order_data = ordersMod.Get_Order_ByRef(ord_ref)
     marketsTrading.CheckFeesForTrade(context, orderId=order_data['id'])

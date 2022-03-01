@@ -59,7 +59,7 @@ context, order_param
     """
     if order_param[3] == "GTT":
         expireAt = 60
-    oref = ordersMod.Pegged_Order_Submit(
+    oref, oid = ordersMod.Pegged_Order_Submit(
         context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
@@ -123,7 +123,7 @@ def test_AmendSize_Pegged_Parked(
     """
     if order_param[3] == "GTT":
         expireAt = 60
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -194,7 +194,7 @@ def test_AmendSizeToZero_Pegged_Parked(
     """
     if order_param[3] == "GTT":
         expireAt = 60
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -265,7 +265,7 @@ def test_AmendPrice_Pegged_Parked(
 
     if order_param[3] == "GTT":
         expireAt = 60
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -333,7 +333,7 @@ def test_AmendPriceSize_Reject_Pegged_Parked(
     """
     if order_param[3] == "GTT":
         expireAt = 60
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -424,7 +424,7 @@ def test_Amend_Pegged_TForce_Parked(
     ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
     if ref != 0:
         assert False, " {} must be 0".format(order_param[6])
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -528,7 +528,7 @@ def test_Amend_Pegged_RefOffset_Parked(
     """
     if order_param[3] == "GTT":
         expireAt = 60
-        oref = ordersMod.Pegged_Order_Submit(context,
+        oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -620,7 +620,7 @@ def test_Amend_Pegged_InvalidRefOffset_Parked(
     """
     if order_param[3] == "GTT":
         expireAt = 60
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -696,7 +696,7 @@ def test_AmendExpPeristParkPeggedOrder(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=4550,
@@ -714,7 +714,7 @@ def test_AmendExpPeristParkPeggedOrder(
         tforce="GTC",
         ordtype="Limit",
     )
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -811,7 +811,7 @@ def test_Amend_Persistent_CheckFees(
         tforce="GTC",
     )
     mprice = int(marketsTrading.GetMarkPrice(marketId=context["MarketID_Enacted"]))
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=param_req[1],
         price=mprice,
@@ -894,7 +894,7 @@ def test_AmendInsuffFees(
     User Amends the order which if traded will
     fail due to Insufficient fees.
     """
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=100,
@@ -917,7 +917,7 @@ def test_AmendInsuffFees(
         )
         is not None
     )
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=100,
@@ -946,7 +946,7 @@ def test_AmendInsuffFees(
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=578
     )
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=20,
         price=100,
@@ -969,7 +969,7 @@ def test_AmendInsuffFees(
         )
         is not None
     )
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=120,
@@ -1033,7 +1033,7 @@ context
     order. Order is successfully amended.
     """
 
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=15,
         price=20,
@@ -1137,7 +1137,7 @@ def test_AmendPartFillMarketGTCGTT(
     which Fills with the Buy order.
     """
 
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=100,
         price=500,
@@ -1283,7 +1283,7 @@ def test_AmendSubExpireTimeGTTOrder(
     Submit Limit GTT order.
     Amend expiresAt field.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=3000,
@@ -1360,7 +1360,7 @@ context
     Result: Order Status will be set to Expired
     """
 
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=15,
         price=3500,
@@ -1426,7 +1426,7 @@ context
     The order's price is being amended.
     Result: Order has a new Price
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=21,
         price=22,
@@ -1552,7 +1552,7 @@ context
     Trader amends order by decreasing its size.
     Result: Order has a new smaller Size
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=3400,
@@ -1626,7 +1626,7 @@ context
     below the original size.
     Result: Order is Cancelled
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=3100,
@@ -1690,7 +1690,7 @@ context
     Trader amends order by decreasing its size to 0.
     Result: Order is Cancelled
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=3600,
@@ -1755,7 +1755,7 @@ context
     Different Trader tries to amends order price.
     Result: Order is not amended
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=3350,
@@ -1810,7 +1810,7 @@ context
     Trader amends order to GTT.
     Result: Order becomes GTT order
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=3800,
@@ -1884,7 +1884,7 @@ context
     Trader generates new key and add funds.
     Attempt to amend GTC order fails.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=17,
         price=2200,
@@ -1950,7 +1950,7 @@ context
     """
     wcli = Wallet.WalletClient(BASE_URL["walletserver"])
     wcli.login(traders[0], good_pass)
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=21,
         price=22,
@@ -1997,7 +1997,7 @@ context
     User amends order with new price and size that causes
     margin check to fail.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=5,
         price=1500,
@@ -2061,7 +2061,7 @@ context
     the amend request:
     Result: Order Status will be set to Expired
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=40000,
@@ -2125,7 +2125,7 @@ context
     Amends a GTT order setting it TiF to GTC:
     Result: Order Status will be set to GTC
     """
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=4500,
@@ -2200,7 +2200,7 @@ context
     Trader updates order to a GTT and expiresAt in the past.
     Order is Expired.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=4550,
@@ -2266,7 +2266,7 @@ context
     Original GTT order has been submitted.
     sizeDelta has been modified.
     """
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=5000,
@@ -2341,7 +2341,7 @@ context
     Amend GTT order size to 0.
     Order is Cancelled.
     """
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=5500,
@@ -2408,7 +2408,7 @@ context
     Amend order price as first amend.
     Amend order size as the second amend.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=6000,
@@ -2506,7 +2506,7 @@ context
     Amend order price and sizeDelta.
     Amend order size as the second amend.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=6200,
@@ -2593,7 +2593,7 @@ context
         tforce="GTT",
         expireInSecs=120,
     )
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=1,
         price=5050,
@@ -2657,7 +2657,7 @@ context
         tforce="GTT",
         expireInSecs=120,
     )
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=5,
         price=6250,
@@ -2711,7 +2711,7 @@ context
     Trader tries to amend the size delta of the order.
     Result: Order is not amended and stays as is.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=21,
         price=2250,
@@ -2766,7 +2766,7 @@ context
     """
     mprice = marketsTrading.GetMarkPrice(context["MarketID_Enacted"])
     print(mprice)
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=200,
         price=20,
@@ -2821,7 +2821,7 @@ context
     Amend all available fields
     at once (sizeDelta,price,TiF).
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=1000,
@@ -2907,7 +2907,7 @@ context
     #                     context["MarketID_Enacted"],
     #                     context["pubkeys"][context["traders"][7]],
     #                     grpc_stub_trd_data)
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=2,
         price=10,
@@ -2974,7 +2974,7 @@ context
     expiresAt in the past.
     Order is Amended.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=2500,
@@ -3064,7 +3064,7 @@ context
     order_batch = orders_batch_1
     expireAt = utils.AddSubVegaTime(150)
     for i in range(len(order_batch)):
-        ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
             market=context["MarketID_Enacted"],
             size=order_batch[i][0],
             price=order_batch[i][1],
@@ -3141,7 +3141,7 @@ context
     Order cannot be modified with invalid TiF - GFA
     as market trading period is not in Auction.
     """
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=5000,
@@ -3202,7 +3202,7 @@ context
     """
     Original GTT order cannot be amended to GFN.
     """
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=5055,
@@ -3267,7 +3267,7 @@ context
     The order cannot be amended
     to the GFN order.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=6,
         price=1010,
@@ -3324,7 +3324,7 @@ context
     """
     Original GFN order cannot be amended to GTT.
     """
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=5,
@@ -3379,7 +3379,7 @@ context
     The order cannot be amended
     to the GTC order.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=6,
         price=10,
@@ -3433,7 +3433,7 @@ context
     mprice = marketsTrading.GetMarkPrice(context["MarketID_Enacted"])
     print(mprice)
     newPrice = int(mprice) + int("1".ljust(len(mprice), "0"))
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=newPrice,
@@ -3618,7 +3618,7 @@ context,
         time.sleep(2)
         ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -3747,7 +3747,7 @@ context,
         time.sleep(2)
         ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -3867,7 +3867,7 @@ context,
         time.sleep(2)
         ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -3964,7 +3964,7 @@ context,
         amendPrice = -ref
     elif order_param[6] == "bestStaticBidPrice":
         amendPrice = ref * -1
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -4057,7 +4057,7 @@ context,
         time.sleep(2)
         ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[5]))
     expectedPrice = ref + order_param[4]
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -4176,7 +4176,7 @@ context,
         time.sleep(2)
         ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -4300,7 +4300,7 @@ context,
         time.sleep(2)
         ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -4403,7 +4403,7 @@ context,
         time.sleep(2)
         ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -4495,7 +4495,7 @@ context,
     if order_param[6] == "staticMidPrice" or order_param[6] == "bestStaticBidPrice":
         amendPrice = -ref + 500
 
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -4613,7 +4613,7 @@ context,
         time.sleep(2)
         ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -4676,7 +4676,7 @@ context
     User tries to amend the order with the valid margin.
     and fails.
     """
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=500000000000,
         price=220000,
@@ -4779,7 +4779,7 @@ context,
         ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
     print(expectedPrice)
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -4807,7 +4807,7 @@ context,
     if order_param[4] == "GTT":
         expireAt = 60
 
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[7],
         price=order_param[8],
@@ -4928,7 +4928,7 @@ context,
         ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
 
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -4956,7 +4956,7 @@ context,
     if order_param[4] == "GTT":
         expireAt = 60
 
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[7],
         price=order_param[8],
@@ -5031,7 +5031,7 @@ def test_AmendAfterWithdraw(
     astsMod.DepositAsset(context,
         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
     )
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=10,
         price=6000,
@@ -5086,7 +5086,7 @@ def test_AmendAfterWithdraw(
     #                    trader=context["traders"][5],
     #                    tforce='GTT',
     #                    expireInSecs=120)
-    # ord_ref = ordersMod.Limit_Order_Submit(context,market=context["MarketID_Enacted"],
+    # ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,market=context["MarketID_Enacted"],
     #                              size=10,
     #                              price=6000,
     #                              side='Sell',
@@ -5170,7 +5170,7 @@ def test_Amend_ActivePegged_ManyTimes(
         )
         time.sleep(2)
         ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],
@@ -5317,7 +5317,7 @@ context,
         time.sleep(2)
         ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
     expectedPrice = ref + order_param[5]
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
         side=order_param[1],

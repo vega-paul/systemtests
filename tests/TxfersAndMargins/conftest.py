@@ -92,7 +92,7 @@ def OrderPlacement(Limit_Order_Submit, CheckOrderOnStream, Amend_Order):
         price = int(szPr[1])
         if slippage:
             if not ordId:
-                oref = ordersMod.Limit_Order_Submit(context,
+                oref, oid = ordersMod.Limit_Order_Submit(context,
                     market=market,
                     size=size,
                     price=price,

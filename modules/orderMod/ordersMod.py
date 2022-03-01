@@ -1,4 +1,6 @@
 import copy
+import logging
+
 import grpc
 import json
 import time
@@ -15,12 +17,13 @@ from modules.walletMod import walletsMod
 from modules import grpc_stub_trd_data, exceptionHandler
 from modules.marketTrad import marketsTrading
 from modules.utils import utils
+from modules.utils import tendermint
 from managers.layer import Prep_data
 
 prep_data = Prep_data()
 
 
-def Limit_Order_Submit(context, market, side, price, trader, tforce, size=1, expireInSecs=None, confirm_order=False,
+def Limit_Order_Submit(context, market, side, price, trader, tforce, size=1, expireInSecs=None, confirm_order=True,
                        confirm_status='Active', max_retries=2
                        ):
     pubkey = context["pubkeys"][trader]
@@ -52,9 +55,11 @@ def Limit_Order_Submit(context, market, side, price, trader, tforce, size=1, exp
         }
         logging.info(f"Submitting Limit order with ref: {ord_ref} {req}")
         wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+        logging.info(f"Order wallet response: {wallet_response}")
         if "txHash" not in wallet_response:
+            assert not confirm_order, f"Unexpected error for order: {wallet_response}"
             return wallet_response
-
+        txHash = wallet_response["txHash"]
         if confirm_order:
             ord_id = CheckOrderOnStream(
                 context,
@@ -70,14 +75,26 @@ def Limit_Order_Submit(context, market, side, price, trader, tforce, size=1, exp
             if ord_id not in [None, False]:
                 break
             retry_order_count += 1
+            logging.info(
+                f"Could not find order in event stream. Checking to see if it can be found via API...")
+            try:
+                Get_Order_ByRef(ord_ref)
+            except:
+                logging.info("Nope! For additional info, just dumping all orders by this party, in case that sheds any light...")
+                logging.info(f"This party has the following orders: {GetOrdersByParty(pubkey)}")
+                logging.info(f"Checking the original transaction hash in tendermint to see if it knows about it...")
+                tendermint.transaction_verify(txHash)
+                raise
             logging.info(f"Limit Order confirm failed - retrying...{retry_order_count}")
         else:
             break
     if confirm_order:
+        if ord_id in [None, False]:
+            logging.info(f"Could not find order in event stream. Checking to see if it can be found via API: {Get_Order_ByRef(ord_ref)}")
         assert ord_id not in [None, False], f"Unable to confirm order from events after retries"
         return ord_ref, ord_id
     else:
-        return ord_ref
+        return ord_ref, None
 
 
 def Market_Order_Submit(context, market,  side, trader, tforce, size=1):
@@ -111,7 +128,7 @@ def Pegged_Order_Submit(
         expireInSecs=None,
         pegRef=None,
         pegOffset=None,
-        confirm_order=None,
+        confirm_order=True,
         confirm_status=None,
 ):
     pubkey = context["pubkeys"][trader]
@@ -600,6 +617,14 @@ def CheckOrderOnStream(
         )
         if len(ebus_evnts) == 0:
             logging.info(f"Failed to find order in stream ref {ordRef}")
+            ebus_evnts = utils.scan_events(
+                busEventTypeDict.get("Order")["Name"],
+                search_list=[],
+                tmout=time.time() + 10,
+                ref=ordRef,
+                OnlyFirstOrder=first
+            )
+            logging.info(f"Removing '{search_state}' requirement finds these events: {ebus_evnts}")
             return False
 
         if not first:

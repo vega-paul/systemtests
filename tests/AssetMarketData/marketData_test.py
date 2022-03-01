@@ -479,7 +479,7 @@ def test_MarketDepthExpiredOrder(
     ebus_ord = utils.scan_events(
         grpc_stub_trd_data, evtBusTypeList, tmout=7
     )
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
         market=context["MrktID_Enacted"],
         size=15,
         price=33,
@@ -550,7 +550,7 @@ def test_MarketDepthCancelOrder(
     """
     for i in range(len(traders)):
         ordersMod.Cancel_Order(context,market=context["MrktID_Enacted"], trader=traders[i])
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=context["MrktID_Enacted"],
         size=10,
         price=38,
@@ -874,7 +874,7 @@ def test_OrdersByPartyId(context, order_param):
     """
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
     logging.info("Step1. Submit Limit order")
-    ordersMod.Limit_Order_Submit(
+    oref, oid = ordersMod.Limit_Order_Submit(
         context,
         market=context["MarketID_Enacted"],
         size=order_param[0],
@@ -885,6 +885,9 @@ def test_OrdersByPartyId(context, order_param):
         confirm_order=True
     )
     logging.info("Step2. Retrieve the order by party")
+    # First, make sure we can retrieve the order at all. This proves data-node has received the event.
+    ordersMod.Get_Order_ById(orderId=oid)
+    # Now retrieve by party.
     request = trd.OrdersByPartyRequest(party_id=context["pubkeys"][context["traders"][order_param[3]]])
     response = grpc_stub_trd_data().OrdersByParty(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
@@ -910,7 +913,7 @@ def test_OrdersByOrderId(
     Check that orders can be retrieved
     with OrdersByOrderId.
     """
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=context["MrktID_Enacted"],
         size=order_param[0],
         price=order_param[1],
@@ -957,7 +960,7 @@ def test_OrderByReference(
     Check that orders can be retrieved
     with OrdersByReference.
     """
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=context["MrktID_Enacted"],
         size=order_param[0],
         price=order_param[1],

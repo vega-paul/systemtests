@@ -68,7 +68,7 @@ def submitVerifyLimitOrder(
             expSec = None
             if order_batch[i][4] == "GTT":
                 expSec = 120
-            ord_ref = ordersMod.Limit_Order_Submit(context,
+            ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                 market=MarketID,
                 size=order_batch[i][0],
                 price=order_batch[i][1],
@@ -286,7 +286,7 @@ def test_Amendments(
     setup_Wallets(traders=traders_batch_7)
     order_batch = orders_batch_7
     for i in range(len(order_batch)):
-        ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
             market=MarketID,
             size=order_batch[i][0],
             price=order_batch[i][1],
@@ -352,7 +352,7 @@ def test_Cancellations(
     setup_Wallets(traders=traders_batch_8)
     order_batch = orders_batch_8
     for i in range(len(order_batch)):
-        ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
             market=MarketID,
             size=order_batch[i][0],
             price=order_batch[i][1],

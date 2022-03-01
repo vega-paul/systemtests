@@ -169,7 +169,7 @@ context
         tforce="GTC",
     )
 
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=15,
         price=5000,

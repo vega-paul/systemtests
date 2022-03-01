@@ -63,7 +63,7 @@ def test_RejectLimitOrdersInAuction(
     Submit Limit order types which are not allowed during
     the Auction.
     """
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=context["MarketID_Enacted"],
                                         size=5,
                                         price=10000,
@@ -128,7 +128,7 @@ def test_RejectGFNOrders(
     Submits GFN orders during Auctions trading.
     Orders are Rejected.
     """
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                            market=context["MarketID_Enacted"],
                                            size=5,
                                            side="Sell",
@@ -175,7 +175,7 @@ def test_Amend_GFA_SizePrice(
     Amends size and price of the GFA order.
     """
 
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=context["MarketID_Enacted"],
                                         size=6,
                                         price=12000,
@@ -225,7 +225,7 @@ def test_Amend_GFA_ZeroSize(
     Order should be Cancelled.
     """
 
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=context["MarketID_Enacted"],
                                         size=5,
                                         price=10000,
@@ -271,7 +271,7 @@ def test_Amend_GFA_NegSize(
     Order should be Cancelled.
     """
 
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=context["MarketID_Enacted"],
                                         size=5,
                                         price=10000,
@@ -317,7 +317,7 @@ def test_Amend_GTC_to_GFA(
     Order cannot be amended.
     """
 
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=context["MarketID_Enacted"],
                                         size=5,
                                         price=8000,
@@ -368,7 +368,7 @@ def test_Amend_GTT_to_GFA(
     Order cannot be amended.
     """
 
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=context["MarketID_Enacted"],
                                         size=5,
                                         price=9000,
@@ -423,7 +423,7 @@ def test_Amend_GFA_to_FOK_IOC(
     Order cannot be amended.
     """
 
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=context["MarketID_Enacted"],
                                         size=25,
                                         price=1500,
@@ -487,7 +487,7 @@ def test_Amend_Pegged_to_GFA(
     if order_param[3] == "GTT":
         expireAt = 60
 
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
                                          size=order_param[0],
                                          side=order_param[1],
@@ -540,7 +540,7 @@ def test_Amend_GFA_Pegged(
     Fails to amend GFA order to Pegged.
     """
 
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=context["MarketID_Enacted"],
                                         size=6,
                                         price=12000,
@@ -592,7 +592,7 @@ def test_Cancel_LimitInAuction(
     Order status is set to Cancelled.
     """
     if param_req != "GTT":
-        ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                                  market=context["MarketID_Enacted"],
                                                  size=10,
                                                  price=4000,
@@ -601,7 +601,7 @@ def test_Cancel_LimitInAuction(
                                                  tforce=param_req,
                                                  )
     else:
-        ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+        ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                                  market=context["MarketID_Enacted"],
                                                  size=10,
                                                  price=4000,
@@ -660,7 +660,7 @@ def test_Cancel_PeggedInAuction(
     if order_param[3] == "GTT":
         expireAt = 60
 
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
                                          size=order_param[0],
                                          side=order_param[1],
@@ -713,7 +713,7 @@ def test_Amend_Size_Pegged_InAuction(
     """
     if order_param[3] == "GTT":
         expireAt = 60
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
                                          size=order_param[0],
                                          side=order_param[1],
@@ -773,7 +773,7 @@ def test_Amend_Size_Pegged_InAuction(
 #     test_asset = context["AssetID_Enacted"]
 #     infrabal = accountsMod.GetInfraAccountBal(test_asset)
 #     auction_market = prep_data.market(context, continuous=False)
-#     oref = ordersMod.Limit_Order_Submit(context,
+#     oref, oid = ordersMod.Limit_Order_Submit(context,
 #                                         market=auction_market,
 #                                         size=5,
 #                                         price=9000,
@@ -803,7 +803,7 @@ def test_Amend_Size_Pegged_InAuction(
 #         tforce="GFA",
 #     )
 #
-#     oref = ordersMod.Limit_Order_Submit(context,
+#     oref, oid = ordersMod.Limit_Order_Submit(context,
 #                                         market=auction_market,
 #                                         size=4,
 #                                         price=8000,
@@ -853,7 +853,7 @@ def test_Amend_Size_Pegged_InAuction(
 #         tforce="GFA",
 #     )
 #
-#     oref = ordersMod.Limit_Order_Submit(context,
+#     oref, oid = ordersMod.Limit_Order_Submit(context,
 #                                         market=auction_market,
 #                                         size=3,
 #                                         price=3000,
@@ -1024,7 +1024,7 @@ def test_OpenAuction_ContTrade(
         conftest.busEventTypeDict.get("Trade")["Val"],
     ]
     ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=7)
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                            market=newMarketId,
                                            size=4,
                                            price=1200,
@@ -1190,7 +1190,7 @@ def test_OpenAuction_SelfTrade(
                                          )
             is not None
     )
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=newMarketId,
                                         size=5,
                                         price=mprice * 2,
@@ -1361,7 +1361,7 @@ def test_WithdrawAllFundsDuringAuction(
                                  trader=context["traders"][0],
                                  tforce="GFA",
                                  )
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
                                            market=newMarketId,
                                            size=5,
                                            side="Sell",
@@ -1396,7 +1396,7 @@ def test_WithdrawAllFundsDuringAuction(
                                  trader=context["traders"][1],
                                  tforce="GFA",
                                  )
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=newMarketId,
                                              size=4,
                                              price=3000,
@@ -1418,7 +1418,7 @@ def test_WithdrawAllFundsDuringAuction(
             is not None
     )
     assert ord_id is not None
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=newMarketId,
                                         size=3,
                                         price=3000,
@@ -1672,7 +1672,7 @@ def test_MultipleOpenAuction(
         grpc_stub_trd_data, auct_evtBusTypeList, tmout=70
     )
     ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=75)
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=marketId, size=5, price=9000, side="Buy", trader=context["traders"][0],
                                         tforce="GFA"
                                         )
@@ -1687,7 +1687,7 @@ def test_MultipleOpenAuction(
                                             ordtype="Limit",
                                             )
 
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=marketId_1,
                                         size=5,
                                         price=9000,
@@ -1721,7 +1721,7 @@ def test_MultipleOpenAuction(
                                  trader=context["traders"][1],
                                  tforce="GFA",
                                  )
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=marketId, size=4, price=8000, side="Buy", trader=context["traders"][0],
                                         tforce="GFA"
                                         )
@@ -1738,7 +1738,7 @@ def test_MultipleOpenAuction(
                                          )
             is not None
     )
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=marketId_1,
                                         size=4,
                                         price=8000,
@@ -1811,7 +1811,7 @@ def test_MultipleOpenAuction(
                                  trader=context["traders"][2],
                                  tforce="GFA",
                                  )
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=marketId,
                                         size=3,
                                         price=3000,
@@ -1829,7 +1829,7 @@ def test_MultipleOpenAuction(
                                             tforce="GFA",
                                             ordtype="Limit",
                                             )
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=marketId_1,
                                         size=3,
                                         price=3000,
@@ -2026,7 +2026,7 @@ def test_OpenAuction_CancelAllOrders(
                                    enactTimeOffset=40,
                                    liqProv=liqProvDict,
                                    )
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=marketId, size=5, price=9000, side="Buy", trader=ruser, tforce="GFA"
                                         )
     ordersMod.CheckOrderOnStream(context,
@@ -2043,7 +2043,7 @@ def test_OpenAuction_CancelAllOrders(
                                  market=marketId, size=5, side="Sell", price=9000, trader=ruser_1, tforce="GFA"
                                  )
 
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=marketId, size=4, price=8000, side="Buy", trader=ruser, tforce="GFA"
                                         )
     ordersMod.CheckOrderOnStream(context,
@@ -2078,7 +2078,7 @@ def test_OpenAuction_CancelAllOrders(
                                  tforce="GFA",
                                  )
 
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=marketId, size=3, price=3000, side="Sell", trader=ruser_1, tforce="GFA"
                                         )
     assert (
@@ -2285,7 +2285,7 @@ def test_OpenAuction_AmendOrders(
                                    enactTimeOffset=40,
                                    liqProv=liqProvDict,
                                    )
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=marketId, size=15, price=7500, side="Buy", trader=ruser, tforce="GTC"
                                         )
     ordId = ordersMod.CheckOrderOnStream(context,
@@ -2302,7 +2302,7 @@ def test_OpenAuction_AmendOrders(
     ordersMod.Amend_Order(context,
                           market=marketId, trader=ruser, orderId=ordId, sizeDelta=75, timeInForce="GTC"
                           )
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=marketId, size=8, side="Sell", price=7600, trader=ruser_1, tforce="GTC"
                                         )
     ordId = ordersMod.CheckOrderOnStream(context,
@@ -2319,7 +2319,7 @@ def test_OpenAuction_AmendOrders(
                           market=marketId, trader=ruser_1, orderId=ordId, price=7200, sizeDelta=92
                           )
 
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=marketId, size=14, price=8000, side="Buy", trader=ruser, tforce="GFA"
                                         )
     ordId = ordersMod.CheckOrderOnStream(context,
@@ -2360,7 +2360,7 @@ def test_OpenAuction_AmendOrders(
                                  trader=ruser,
                                  tforce="GTC",
                                  )
-    oref = ordersMod.Pegged_Order_Submit(context,
+    oref, oid = ordersMod.Pegged_Order_Submit(context,
                                          market=marketId,
                                          size=17,
                                          side="Buy",
@@ -2388,7 +2388,7 @@ def test_OpenAuction_AmendOrders(
                           pegRef="Unspecified",
                           pegOff=-100,
                           )
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=marketId, size=30, price=6200, side="Sell", trader=ruser_1, tforce="GFA"
                                         )
     assert (
@@ -2619,7 +2619,7 @@ def test_OpenAuction_MatchAll(
                                    liqProv=liqProvDict,
                                    )
     for i in range(5):
-        oref = ordersMod.Limit_Order_Submit(context,
+        oref, oid = ordersMod.Limit_Order_Submit(context,
                                             market=marketId,
                                             size=3 + i,
                                             price=(i + 1) * 5000,
@@ -2641,7 +2641,7 @@ def test_OpenAuction_MatchAll(
                 is not None
         )
     for i in range(4, -1, -1):
-        oref = ordersMod.Limit_Order_Submit(context,
+        oref, oid = ordersMod.Limit_Order_Submit(context,
                                             market=marketId,
                                             size=3 + i,
                                             price=(i + 1) * 1000,
@@ -2839,7 +2839,7 @@ def test_AuctPosCloseNoCollateral(
                                    liqProv=liqProvDict,
                                    )
 
-    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=marketId, size=10, price=2500, side="Buy", trader=ruser,
                                              tforce="GTC"
                                              )
@@ -2856,7 +2856,7 @@ def test_AuctPosCloseNoCollateral(
                                          )
             is not None
     )
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=marketId,
                                         size=10,
                                         price=2500,
@@ -2964,7 +2964,7 @@ def test_LiqMonAuction_NoUncrossOnGFA(
     # auct_evtBusTypeList = [conftest.busEventTypeDict.get('Auction')['Val']]
     # auct_ebus = utils.scan_events(
     #     grpc_stub_trd_data, auct_evtBusTypeList, tmout=32)
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=marketId, size=5, price=9000, side="Buy", trader=ruser, tforce="GFA"
                                         )
     assert (
@@ -2984,7 +2984,7 @@ def test_LiqMonAuction_NoUncrossOnGFA(
                                  market=marketId, size=5, side="Sell", price=9000, trader=ruser_1, tforce="GFA"
                                  )
 
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=marketId, size=4, price=8000, side="Buy", trader=ruser, tforce="GFA"
                                         )
     assert (
@@ -3021,7 +3021,7 @@ def test_LiqMonAuction_NoUncrossOnGFA(
     #                    tforce='GFA',
     #                    )
     #
-    # oref = ordersMod.Limit_Order_Submit(context,market=marketId,
+    # oref, oid = ordersMod.Limit_Order_Submit(context,market=marketId,
     #                           size=3,
     #                           price=3000,
     #                           side='Sell',

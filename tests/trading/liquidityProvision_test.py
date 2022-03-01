@@ -102,7 +102,7 @@ context
     market data.
     """
     for i in range(0, 5):
-        oref = ordersMod.Pegged_Order_Submit(context,
+        oref, oid = ordersMod.Pegged_Order_Submit(context,
             market=context["MarketID_Enacted"],
             size=order_param[0],
             side=order_param[1],
@@ -128,7 +128,7 @@ context
             trader=order_param[2],
             tforce=order_param[3],
         )
-        oref = ordersMod.Pegged_Order_Submit(context,
+        oref, oid = ordersMod.Pegged_Order_Submit(context,
             market=context["MarketID_Enacted"],
             size=order_param[7],
             side=order_param[8],
@@ -2564,7 +2564,7 @@ def test_WashTradeTradeLP(
     #                    trader=context["traders"][0],
     #                    tforce='GTC',
     #                    )
-    oref = ordersMod.Limit_Order_Submit(context,
+    oref, oid = ordersMod.Limit_Order_Submit(context,
         market=newMarketId,
         size=1300,
         price=9500,
@@ -3739,7 +3739,7 @@ def test_AmendCancelPeggedDeployLP(
         auctExt=[6, 8],
         liqProv=liqProvDict,
     )
-    ord_ref = ordersMod.Pegged_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Pegged_Order_Submit(context,
         market=newMarketId,
         size=1620,
         side="Buy",
@@ -3758,7 +3758,7 @@ def test_AmendCancelPeggedDeployLP(
         tforce="GTC",
         ordtype="Limit",
     )
-    ord_ref = ordersMod.Pegged_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Pegged_Order_Submit(context,
         market=newMarketId,
         size=14676,
         side="Sell",
@@ -4028,7 +4028,7 @@ def test_LPFeeFactorFromMany(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=newMarketId,
         size=5,
         price=1040,
@@ -4066,7 +4066,7 @@ def test_LPFeeFactorFromMany(
         trader=context["traders"][0],
         tforce="GTC",
     )
-    ord_ref = ordersMod.Limit_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=newMarketId,
         size=5,
         price=1060,
