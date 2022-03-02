@@ -5,7 +5,7 @@ import pytest
 from google.protobuf.empty_pb2 import Empty
 from modules import grpc_stub_trd_data
 from modules.apiMod import apiMod
-from modules.smartContractsMod import stakingMod
+from modules.smartContractsMod import contractMod
 from modules.utils import utils
 from settings import busEventTypeDict
 from managers import layer
@@ -23,7 +23,7 @@ def test_validator_voting_power(context):
     3. Voting power after one undelegation
     """
 
-    stakeholder_type = ("valid_proposer_voter", 2, int(np.validators.delegation.minAmount))
+    stakeholder_type = ("valid_proposer", 2, int(np.validators.delegation.minAmount))
     responses = prep_data.stakeholders(context, stakeholder_type, force_new=True)
     utils.pause_until_new_epoch()
     proposers = [r[0] for r in responses]
@@ -89,7 +89,7 @@ def test_validator_voting_power(context):
     ref_vp = apiMod.get_api_voting_power(undelegate_node_tm)
     logging.info(f"Reference voting power before undelegation: {ref_vp}")
 
-    resp = stakingMod.undelegate_Submission(context, undelegate_node_id, trader, undelegate_amount)
+    resp = contractMod.undelegate_Submission(context, undelegate_node_id, trader, undelegate_amount)
     assert "errors" not in resp, f"Undelegate submit returned an error {resp}"
     utils.pause_until_new_epoch()
 

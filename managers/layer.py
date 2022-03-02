@@ -6,7 +6,7 @@ from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
 from modules.walletMod import walletsMod
 from modules.assetsMod import astsMod
-from modules.smartContractsMod import stakingMod
+from modules.smartContractsMod import contractMod
 from modules.utils import utils
 from settings import *
 from modules.genMod import genesis
@@ -141,14 +141,15 @@ class Prep_data:
             if len(existing_stakeholders) == 0 and not top_up_stake:
                 logging.info(
                     f"Process stakeholders - Extending stakeholder set {stakeholder_type}")
-                # tokens to issue/stake, eth_account, pubkey, bal deposit
+                # type, tokens to issue/stake, eth_account, pubkey, bal deposit
                 processing_list.extend(
                     [(stakeholder_type, tokens_str, None, None, deposit_amount) for st in range(number_stake_holder)])
             else:
                 if top_up_stake:
                     logging.info(
                         f"Process stakeholders - Top-up existing stakeholder set {stakeholder_type}")
-                    # tokens to issue/stake, pubkey, eth account, bal deposit,
+                    # type, tokens to issue/stake, pubkey, eth account, bal deposit,
+                    existing = context[stakeholder_type]
                     processing_list.extend(
                         [(stakeholder_type,
                           tokens_str,
@@ -161,7 +162,7 @@ class Prep_data:
             logging.info(f"Process stakeholders - in progress - {processing_list}")
             pool_instance = utils.return_pool(workers=process_count)
             # context, no_tokens, eth_account, pub_wallet, idx ( unique seq to allow parallelism on eth contracts )
-            stake_worker_tasks = pool_instance.starmap(stakingMod.set_stake_holder, [(context, sh_dets[1], sh_dets[2], sh_dets[3], idx)
+            stake_worker_tasks = pool_instance.starmap(contractMod.set_stake_holder, [(context, sh_dets[1], sh_dets[2], sh_dets[3], idx)
                                                         for idx, sh_dets in enumerate(processing_list)])
 
             pool_instance.close()
@@ -210,7 +211,7 @@ class Prep_data:
                 logging.info(f"Create market - No existing asset {asset_to_use}")
                 self.create_asset(context)
                 # create proposer with threshold tokens (and reuse proposer for voting if necessary)
-            stakeholder_type = ("valid_proposer_voter", 2, int(governMod.token_threshold(type='market')))
+            stakeholder_type = ("valid_proposer", 2, int(governMod.token_threshold(type='market')))
             available_stakeholders = self.stakeholders(context, stakeholder_type,
                                                        force_new=False)
             proposer = available_stakeholders[0][0]
@@ -285,7 +286,7 @@ class Prep_data:
         else:
             _pool_call = _pool_instance.starmap
         all_nodes = apiMod.get_node_details()
-        _hash = _pool_call(stakingMod.Delegate_Submission, [(context,
+        _hash = _pool_call(contractMod.Delegate_Submission, [(context,
                                                              all_nodes[param[0]].get('id'),
                                                              proposers[param[1]],
                                                              str(param[2]).encode('utf-8'))
@@ -302,7 +303,7 @@ class Prep_data:
         else:
             _pool_call = _pool_instance.starmap
 
-        _contract_logs = _pool_call(stakingMod.erc20_deposits, [(context,
+        _contract_logs = _pool_call(contractMod.erc20_deposits, [(context,
                                                                  traders[param[0]],
                                                                  traders_eth[param[0]],
                                                                  param[1])
@@ -321,7 +322,7 @@ class Prep_data:
 
         # there must be enough unique eth accounts to support running the contract withdrawals
         # concurrently using the eth account - hence we use a unique index for each worker
-        _contract_logs = _pool_call(stakingMod.erc20_withdrawals, [(context,
+        _contract_logs = _pool_call(contractMod.erc20_withdrawals, [(context,
                                                                     traders[param[0]],
                                                                     traders_eth[param[0]],
                                                                     param[1])

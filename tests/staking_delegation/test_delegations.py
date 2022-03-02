@@ -1,7 +1,7 @@
 import time
 import pytest
 from google.protobuf.empty_pb2 import Empty
-from modules.smartContractsMod import stakingMod
+from modules.smartContractsMod import contractMod
 from modules.apiMod import apiMod
 from modules.govMod import governMod
 from modules.utils import utils
@@ -14,13 +14,13 @@ def test_delegation_memory_limit(context):
 
     # setup stakeholder matrix
 
-    staked_tokens = stakingMod.erc20_token_formatter(stakingMod.contract_info()["token"][0], fixed=10)
+    staked_tokens = contractMod.erc20_token_formatter(contractMod.contract_info()["token"][0], fixed=10)
     stake_holders = []
     stake_holderskeys = {}
 
     start = time.time()
     logging.info("Setup stakeholder - start %s " % time.time())
-    stake_holder, test_eth_account1, no_tokens, tx_hash = stakingMod.set_stake_holder(context, staked_tokens)
+    stake_holder, test_eth_account1, no_tokens, tx_hash = contractMod.set_stake_holder(context, staked_tokens)
     pk = context["pubkeys"][stake_holder]
     logging.info(f"Setup stakeholder {pk} - {(time.time() - start)} %s secs")
     stake_holderskeys[stake_holder] = pk
@@ -37,8 +37,8 @@ def test_delegation_memory_limit(context):
     if validators_epoch_length != epoch_len:
         governMod.UpdateNetworkParam(
             context,
-            proposer=context["valid_proposer_voter"][0],
-            voter=context["valid_proposer_voter"][1],
+            proposer=context["valid_proposer"][0],
+            voter=context["valid_proposer"][1],
             keyChange="validators.epoch.length",
             valChange=epoch_len,
         )
@@ -58,7 +58,7 @@ def test_delegation_memory_limit(context):
     for submit in range(no_of_epochs):
         logging.info("Epoch %s" % grpc_stub_trd_data().GetEpoch(Empty()).epoch.seq)
         for d in range(no_of_delegations):
-            resp = stakingMod.Delegate_Submission(context, node_id, trader, str(staked_tokens).encode('utf-8'))
+            resp = contractMod.Delegate_Submission(context, node_id, trader, str(staked_tokens).encode('utf-8'))
             if "txHash" not in resp:
                 logging.info("Delegate_Submission returned an error %s" % resp)
                 return False

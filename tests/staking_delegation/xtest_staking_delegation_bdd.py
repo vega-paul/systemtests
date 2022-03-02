@@ -3,7 +3,7 @@ import time
 import pytest
 from pytest_bdd import given, when, then, scenario, scenarios
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
-from modules.smartContractsMod.stakingMod import web3_instance
+from modules.smartContractsMod.contractMod import web3_instance
 
 
 scenarios("../features/staking_delegation.feature")
@@ -430,8 +430,8 @@ def test_get_delegate_events(EBusGetMatchingEvents, event_stream, context):
 @given("we check the epoch length to 1m")
 async def test_set_low_epoch(context, getEpochData, pause_until_new_epoch, UpdateNetworkParam, CheckNetworkParam):
     await governMod.UpdateNetworkParam(context,
-        proposer=context["valid_proposer_voter"][0],
-        voter=context["valid_proposer_voter"][1],
+        proposer=context["valid_proposer"][0],
+        voter=context["valid_proposer"][1],
         keyChange="validators.epoch.length",
         valChange="1m",
     )

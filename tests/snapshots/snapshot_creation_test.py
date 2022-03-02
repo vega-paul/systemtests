@@ -18,7 +18,7 @@ from settings import VEGATOOLS
 from modules.genMod import genesis
 from modules.apiMod import apiMod
 from modules.govMod import governMod
-from modules.smartContractsMod import stakingMod
+from modules.smartContractsMod import contractMod
 from modules.utils import utils
 
 np = genesis.Genesis()
@@ -45,7 +45,7 @@ def set_snapshot_interval(request, context):
 
     responses = []
     for sp in stake_profiles:
-        result = stakingMod.set_stake_holder(context, sp)
+        result = contractMod.set_stake_holder(context, sp)
         responses.append(result)
 
     request.config.cache.set("spam_stakeholder_data", {"proposers":

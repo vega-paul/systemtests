@@ -7,7 +7,7 @@ from modules.apiMod import apiMod
 
 from modules import grpc_stub_trd_data, exceptionHandler
 from modules import grpc_stub_trd_core, grpc_stub_trd_corestate
-from modules.smartContractsMod import stakingMod
+from modules.smartContractsMod import contractMod
 from requests import get
 import modules.exceptionHandler
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
@@ -165,7 +165,7 @@ def get_api_asset_reward_pool(asset=None):
         return 0
     if asset is None:
         # Assume caller wants the Vega reward pool if unspecified
-        asset = stakingMod.return_erc20_asset_id()[1]
+        asset = contractMod.return_erc20_asset_id()[1]
     accounts = [account for account in assetPoolResp.accounts if account.asset == asset]
     assert len(accounts) == 1
     reward_balance = accounts[0].balance

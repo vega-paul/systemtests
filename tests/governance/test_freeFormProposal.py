@@ -10,9 +10,8 @@ prep_data = layer.Prep_data()
 
 
 @pytest.fixture(autouse=True, scope='module')
-def setup(context):
+def freeform_setup(context):
     return
-
 
 
 @pytest.mark.freeformproposals
@@ -24,7 +23,7 @@ def test_NewFreeFormProposal_Enacted(context):
     Test to satisfy Acceptance Criteria 0028-GOVE-020 , 0028-GOVE-021, 0028-GOVE-023
     """
     # Create the stakeholders
-    stakeholder_type = ("valid_proposer_voter", 2, int(np.governance_proposal_market_minProposerBalance))
+    stakeholder_type = ("valid_proposer", 2, int(np.governance_proposal_market_minProposerBalance))
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
@@ -51,7 +50,7 @@ def test_NewFreeFormProposal_Declined(context):
     Test to satisfy Acceptance Criteria 0028-GOVE-020 , 0028-GOVE-021, 0028-GOVE-023
     """
     # Create the stakeholders
-    stakeholder_type = ("valid_proposer_voter", 2, int(np.governance_proposal_market_minProposerBalance))
+    stakeholder_type = ("valid_proposer", 2, int(np.governance_proposal_market_minProposerBalance))
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
@@ -78,7 +77,7 @@ def test_NewFreeFormProposal_Open(context):
     Test to satisfy Acceptance Criteria 0028-GOVE-020 , 0028-GOVE-021
     """
     # Create the stakeholders
-    stakeholder_type = ("valid_proposer_voter", 2, int(np.governance_proposal_market_minProposerBalance))
+    stakeholder_type = ("valid_proposer", 2, int(np.governance_proposal_market_minProposerBalance))
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
@@ -105,7 +104,7 @@ def test_NewFreeFormProposal_Null_Description(context):
     Test to satisfy Acceptance Criteria 0028-GOVE-019
     """
     # Create the stakeholders
-    stakeholder_type = ("valid_proposer_voter", 2, int(np.governance_proposal_market_minProposerBalance))
+    stakeholder_type = ("valid_proposer", 2, int(np.governance_proposal_market_minProposerBalance))
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
@@ -134,7 +133,7 @@ def test_NewFreeFormProposal_Empty_Description(context):
     Test to satisfy Acceptance Criteria 0028-GOVE-019
     """
     # Create the stakeholders
-    stakeholder_type = ("valid_proposer_voter", 2, int(np.governance_proposal_market_minProposerBalance))
+    stakeholder_type = ("valid_proposer", 2, int(np.governance_proposal_market_minProposerBalance))
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
@@ -163,7 +162,7 @@ def test_NewFreeFormProposal_255Char_Description(context):
     Test to satisfy Acceptance Criteria 0028-GOVE-019
     """
     # Create the stakeholders
-    stakeholder_type = ("valid_proposer_voter", 2, int(np.governance_proposal_market_minProposerBalance))
+    stakeholder_type = ("valid_proposer", 2, int(np.governance_proposal_market_minProposerBalance))
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
@@ -193,7 +192,7 @@ def test_NewFreeFormProposal_256Char_Description(context):
     Test to satisfy Acceptance Criteria 0028-GOVE-019
     """
     # Create the stakeholders
-    stakeholder_type = ("valid_proposer_voter", 2, int(np.governance_proposal_market_minProposerBalance))
+    stakeholder_type = ("valid_proposer", 2, int(np.governance_proposal_market_minProposerBalance))
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
@@ -218,7 +217,7 @@ def test_NewFreeFormProposal_Invalid_Hash(context):
     Test to satisfy Acceptance Criteria 0028-GOVE-020
     """
     # Create the stakeholders
-    stakeholder_type = ("valid_proposer_voter", 2, int(np.governance_proposal_market_minProposerBalance))
+    stakeholder_type = ("valid_proposer", 2, int(np.governance_proposal_market_minProposerBalance))
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
@@ -242,7 +241,7 @@ def test_NewFreeFormProposal_Invalid_Link(context):
     Test to satisfy Acceptance Criteria 0028-GOVE-021
     """
     # Create the stakeholders
-    stakeholder_type = ("valid_proposer_voter", 2, int(np.governance_proposal_market_minProposerBalance))
+    stakeholder_type = ("valid_proposer", 2, int(np.governance_proposal_market_minProposerBalance))
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")
@@ -266,7 +265,7 @@ def test_NewFreeFormProposal_With_EnactedTime(context):
     Test to satisfy Acceptance Criteria 0028-GOVE-022
     """
     # Create the stakeholders
-    stakeholder_type = ("valid_proposer_voter", 2, int(np.governance_proposal_market_minProposerBalance))
+    stakeholder_type = ("valid_proposer", 2, int(np.governance_proposal_market_minProposerBalance))
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
     logging.info("Create Freeform Proposal - stakeholders now available")

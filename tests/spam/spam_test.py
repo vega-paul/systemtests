@@ -3,7 +3,7 @@ import itertools
 import pytest
 from modules.govMod import governMod
 from modules import grpc_stub_trd_data
-from modules.smartContractsMod import stakingMod
+from modules.smartContractsMod import contractMod
 from modules.apiMod import apiMod
 from modules.utils import utils
 from modules.genMod import genesis
@@ -30,7 +30,7 @@ def setupSpamTestData(request, context):
 
     responses = []
     for sp in stake_profiles:
-        result = stakingMod.set_stake_holder(context, sp)
+        result = contractMod.set_stake_holder(context, sp)
         responses.append(result)
 
     logging.info("Setup stakeholders - end %s secs" % (time.time() - start))
@@ -192,7 +192,7 @@ def test_spam_unstake_during_epoch(
     proposers = cache["proposers"]
     proposer_eth = cache["proposer_eth"]
     pubkey = context["pubkeys"][proposers[0]]
-    bridge_instance, bridge_contract_address = stakingMod.web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
+    bridge_instance, bridge_contract_address = contractMod.web3_instance('staking_bridge', 'Vega_Staking_Bridge_ABI')
 
     #  reset to start of 2m epoch
     utils.pause_until_new_epoch()
@@ -204,10 +204,10 @@ def test_spam_unstake_during_epoch(
 
     logging.info(f"Proposal Stake available is {current_stake}")
 
-    stake_receipt, txn_hash = stakingMod.removeStakeFromStakingBridge(bridge_instance,
-                                                                      min_stake_for_proposals,
-                                                                      pubkey,
-                                                                      proposer_eth[0])
+    stake_receipt, txn_hash = contractMod.removeStakeFromStakingBridge(bridge_instance,
+                                                                       min_stake_for_proposals,
+                                                                       pubkey,
+                                                                       proposer_eth[0])
 
     assert stake_receipt.status == 1, 'removeStakeFromStakingBridge for spam test has not been successful'
 
@@ -225,7 +225,7 @@ def test_spam_unstake_during_epoch(
     to_eth_account = proposer_eth[0]
     # User did not have any propose tokens at the start of the epoch. Enough tokens are transferred to them before they submit a proposal
     pubkey = context["pubkeys"][proposers[0]]
-    stake_receipt, txn_hash = stakingMod.transferStake(bridge_instance,
+    stake_receipt, txn_hash = contractMod.transferStake(bridge_instance,
                                                        min_stake_for_proposals,
                                                        pubkey,
                                                        from_eth_account,

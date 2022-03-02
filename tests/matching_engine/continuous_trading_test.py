@@ -663,7 +663,7 @@ def test_ParkedPeggedOrder_GTT_GTC_GFN(
         order_param
 ):
     """
-    0068-MATC-016, 0037-OPEG-015
+    0068-MATC-016, 0037-OPEG-017
     For Good 'Til Time (GTT) / Good 'Till Cancelled (GTC) / Good For Normal (GFN) orders:
     Incoming PEGGED orders are repriced and placed on the book if the price is valid,
     otherwise they are parked.

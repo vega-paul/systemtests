@@ -12,10 +12,11 @@ from _pytest.outcomes import Failed
 from google.protobuf.json_format import MessageToJson, MessageToDict
 from types import SimpleNamespace
 from modules import grpc_stub_trd, exceptionHandler, grpc_stub_trd_data
-import modules.smartContractsMod.stakingMod
+import modules.smartContractsMod.contractMod
 from modules.apiMod import apiMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
+from modules.smartContractsMod import contractMod
 from modules.utils import utils
 from modules.walletMod import walletsMod
 from settings import *
@@ -28,7 +29,9 @@ from vegaapiclient.generated.vega import (
 )
 from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 from vegaapiclient.generated.vega.commands.v1 import oracles as orcl
+from managers import layer
 
+prep_data = layer.Prep_data()
 
 def define_price_monitoring_trigger(horizon, probability, auctExt):
     pmTrigs = []
@@ -79,7 +82,7 @@ class Proposal:
 
 class NetworkParam(Proposal):
 
-    def __init__(self, context, closeTimeOffset=10, enactTimeOffset=12, valTimeOffset=0, keyChange=None,
+    def __init__(self, context, closeTimeOffset=12, enactTimeOffset=14, valTimeOffset=0, keyChange=None,
                  valChange=None):
         super().__init__()
         self.context = context
@@ -207,6 +210,10 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
                                  tmout=vote_closure_time)
 
         if len(ebus) == 0: continue
+        if state == 'Rejected':
+            if json.loads(ebus[0])['proposal']['state'] == 'STATE_REJECTED':
+                return json.loads(ebus[0])['proposal']['reason']
+
         search_state = 'STATE_OPEN'
         for e in ebus:
             json_event = json.loads(e)
@@ -908,6 +915,7 @@ def GetProposalByRef(context, ref=None, state=None, partyId=None):
 def CheckFinalProposalState(context, ref, state, propId=None, partyId=None, rejectReason=None,
                             max_wait=max_wait):
     start = time.time()
+    logging.info(f"Checking final proposal state is {state} propID {propId} or for ref {ref} waiting {max_wait}s")
     while time.time() - start < max_wait:
         try:
             if propId:
@@ -921,6 +929,7 @@ def CheckFinalProposalState(context, ref, state, propId=None, partyId=None, reje
                         continue
                 if not jsons["data"]["proposal"]["state"] == utils.proposalStateDict.get(state)["Name"]:
                     continue
+                logging.info(f"Matched proposal with required state at {state}")
                 return True
             else:
                 req = trd.GetProposalByReferenceRequest(reference=ref)
@@ -937,6 +946,7 @@ def CheckFinalProposalState(context, ref, state, propId=None, partyId=None, reje
                         continue
                 if not jsons["data"]["proposal"]["state"] == utils.proposalStateDict.get(state)["Name"]:
                     continue
+                logging.info(f"Matched proposal with required state at {state} (returning propID)")
                 return jsons["data"]["proposal"]["id"]
         except grpc.RpcError as e:
             if e.code() == grpc.StatusCode.INTERNAL:
@@ -1544,7 +1554,7 @@ def NewAsset(context,
 
 
 def token_threshold(type='np'):
-    total_supply = modules.smartContractsMod.stakingMod.totalSupply(modules.smartContractsMod.stakingMod.contract_info()['token'][0])
+    total_supply = modules.smartContractsMod.contractMod.totalSupply(modules.smartContractsMod.contractMod.contract_info()['token'][0])
     genesis = Genesis()
     rp = 0
     if type == 'np':
@@ -1555,5 +1565,13 @@ def token_threshold(type='np'):
         rp = Decimal(genesis.governance_proposal_asset_requiredParticipation)
     threshold = total_supply * rp
     return int(threshold)
+
+
+def param_change(context, keyChange, valChange):
+    prep_data.stakeholders(context)
+    proposer = context['valid_proposer'][0]
+    proposal = NetworkParam(context, keyChange=keyChange, valChange=valChange)
+    prop_id, event = proposal.propose(proposer, state='Enacted')
+    CheckNetworkParam(keyChange, valChange)
 
 

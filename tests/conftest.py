@@ -1,4 +1,5 @@
-import modules.smartContractsMod.stakingMod
+import modules.smartContractsMod.contractMod
+from modules.smartContractsMod import contractMod
 from modules.utils import utils
 from settings import *
 import logging
@@ -24,7 +25,7 @@ def test_run_setup(request, context):
     # having to pass it around
     # TODO: If we stop creating brand new objects in each module, we can store it on the object instead.
     layer.Prep_data.context = context
-    modules.smartContractsMod.stakingMod.all_nodes_self_delegate(context, initial_only=True)
+    modules.smartContractsMod.contractMod.all_nodes_self_delegate(context, initial_only=True)
     if not (os.getenv("DISABLE_EPOCH_OVERRIDE") or MAINNET_TEST_CASE):
         # Mainnet test cases don't allow modifying things.
         # LNL (possibly others) doesn't want it
@@ -93,12 +94,12 @@ def order_param(request):
 
 @pytest.fixture()
 def fix_bridge_instance(context):
-    return modules.smartContractsMod.stakingMod.contract_info()['bridge'][0]
+    return modules.smartContractsMod.contractMod.contract_info()['bridge'][0]
 
 
 @pytest.fixture()
 def fix_token_instance(context):
-    return modules.smartContractsMod.stakingMod.contract_info()['token'][0]
+    return modules.smartContractsMod.contractMod.contract_info()['token'][0]
 
 
 

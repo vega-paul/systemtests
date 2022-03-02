@@ -17,7 +17,7 @@ context = None  # Let's not pass context around everywhere.
 
 @pytest.fixture(scope='module')
 def available_stakeholders(context):
-    stakeholder_type = "valid_proposer_voter"
+    stakeholder_type = "valid_proposer"
     return prep_data.stakeholders(context, stakeholder_type, force_new=False)
 
 

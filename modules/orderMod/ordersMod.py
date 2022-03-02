@@ -423,7 +423,7 @@ def Amend_Order(
         return wallet_response
 
     if error_msg:
-        assert error_msg in find_tx_error_event_by_hash(wallet_response['txHash'])
+        assert error_msg in utils.find_tx_error_event_by_hash(wallet_response['txHash'])
         return
 
     if confirm_amendment:
@@ -451,17 +451,6 @@ def Amend_Order(
 
     return
 
-
-def find_tx_error_event_by_hash(txHash):
-    ebus_evnts = utils.scan_events(
-        busEventTypeDict.get("TxErrEvent")["Name"],
-        search_list=[txHash],
-        tmout=time.time() + 10
-    )
-    if len(ebus_evnts) == 0:
-        logging.info(f"Failed to find TxErrEvent with txHash {txHash}")
-        return ''
-    return ebus_evnts[0]
 
 
 

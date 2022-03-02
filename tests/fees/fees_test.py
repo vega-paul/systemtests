@@ -480,24 +480,24 @@ def test_change_network_params(context, order_param):
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
 
     governMod.UpdateNetworkParam(context,
-                                 proposer=context["valid_proposer_voter"][0][0],
-                                 voter=context["valid_proposer_voter"][1][0],
+                                 proposer=context["valid_proposer"][0][0],
+                                 voter=context["valid_proposer"][1][0],
                                  keyChange="market.fee.factors.makerFee",
                                  valChange=str(order_param[0]),
                                  )
     governMod.CheckNetworkParam("market.fee.factors.makerFee", str(order_param[0]))
 
     governMod.UpdateNetworkParam(context,
-                                 proposer=context["valid_proposer_voter"][0][0],
-                                 voter=context["valid_proposer_voter"][1][0],
+                                 proposer=context["valid_proposer"][0][0],
+                                 voter=context["valid_proposer"][1][0],
                                  keyChange="market.fee.factors.infrastructureFee",
                                  valChange=str(order_param[1]),
                                  )
     governMod.CheckNetworkParam("market.fee.factors.infrastructureFee", str(order_param[1]))
 
     governMod.UpdateNetworkParam(context,
-                                 proposer=context["valid_proposer_voter"][0][0],
-                                 voter=context["valid_proposer_voter"][1][0],
+                                 proposer=context["valid_proposer"][0][0],
+                                 voter=context["valid_proposer"][1][0],
                                  keyChange="market.liquidity.maximumLiquidityFeeFactorLevel",
                                  valChange=str(order_param[2]),
                                  )
@@ -611,24 +611,24 @@ def test_fee_factors(context):
     are available via an API such as the market data API or market framework. (0029-FEES-012)
     """
     governMod.UpdateNetworkParam(context,
-                                 proposer=context["valid_proposer_voter"][0][0],
-                                 voter=context["valid_proposer_voter"][1][0],
+                                 proposer=context["valid_proposer"][0][0],
+                                 voter=context["valid_proposer"][1][0],
                                  keyChange="market.fee.factors.makerFee",
                                  valChange=context['fee_factors']['maker_fee'],
                                  )
     governMod.CheckNetworkParam("market.fee.factors.makerFee", context['fee_factors']['maker_fee'])
 
     governMod.UpdateNetworkParam(context,
-                                 proposer=context["valid_proposer_voter"][0][0],
-                                 voter=context["valid_proposer_voter"][1][0],
+                                 proposer=context["valid_proposer"][0][0],
+                                 voter=context["valid_proposer"][1][0],
                                  keyChange="market.fee.factors.infrastructureFee",
                                  valChange=context['fee_factors']['infrastructure_fee'],
                                  )
     governMod.CheckNetworkParam("market.fee.factors.infrastructureFee", context['fee_factors']['infrastructure_fee'])
 
     governMod.UpdateNetworkParam(context,
-                                 proposer=context["valid_proposer_voter"][0][0],
-                                 voter=context["valid_proposer_voter"][1][0],
+                                 proposer=context["valid_proposer"][0][0],
+                                 voter=context["valid_proposer"][1][0],
                                  keyChange="market.liquidity.maximumLiquidityFeeFactorLevel",
                                  valChange=context['fee_factors']['liquidity_fee'],
                                  )

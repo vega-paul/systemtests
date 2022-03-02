@@ -14,7 +14,7 @@ from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
 from modules.govMod import governMod
 from modules.marketTrad import marketsTrading
-from modules.smartContractsMod import stakingMod
+from modules.smartContractsMod import contractMod
 from modules.walletMod import walletsMod
 from modules.utils import utils
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
@@ -153,41 +153,6 @@ def setup_users_and_wallets(context, users_to_create=1):
     logging.info("Setting up traders/wallets - end %s secs" % (get_time() - start))
 
 
-def setup_reward_pool(context, wait_for_balance=False):
-    """Puts tokens in the global reward pool. Optionally waits for the balance to appear."""
-    epoch_data = apiMod.getEpochData()
-    starting_balance = int(apiMod.get_api_asset_reward_pool())
-    reward_epoch_expiry_time = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
-    logging.info(f"Current epoch expires at: {reward_epoch_expiry_time}. Current time is {time.time()}")
-    assert not (wait_for_balance and (reward_epoch_expiry_time - time.time() < 30)), \
-        "Probably not safe to call this function when epoch end is so close."
-    logging.info("LNL Deposit rewards pool- start")
-    pool_start = get_time()
-    main_eth_account = stakingMod.get_eth_accounts()[0]
-    token_instance = stakingMod.contract_info()['token'][0]
-    tokens = 100
-    vega_pool = '0' * 64
-    deposit_logs = stakingMod.ERC20Deposit(
-        bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
-        token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
-        wallet_public_key=vega_pool,
-        test_eth_account=main_eth_account,
-        main_eth_account=main_eth_account,
-        no_of_tokens_to_mint_override=stakingMod.erc20_token_formatter(token_instance, fixed=tokens)
-    )
-    logging.info("LNL Deposit rewards pool- end %s secs" % (get_time() - pool_start))
-    if wait_for_balance:
-        timeout = 60
-        start = time.time()
-        balance = int(apiMod.get_api_asset_reward_pool())
-        expected_balance = tokens*10**18
-        while (time.time() - start < timeout) and balance != expected_balance:
-            time.sleep(0.2)
-            balance = int(apiMod.get_api_asset_reward_pool())
-            logging.info(f"Global reward balance is: {balance}")
-        assert balance == expected_balance
-
-
 ##############################################################
 # Helper functions for assert_test
 
@@ -263,7 +228,7 @@ def check_account_balances(data_save_epoch):
             # Notably the new balance will be different to the value stored in the file for the VEGA token,
             # due to rewards being distributed. We know which epoch we took the balance, we know what epoch
             # it is now, so we know how many rewards it should have been given.
-            if pre_check_account["asset"] == stakingMod.return_erc20_asset_id()[1]:
+            if pre_check_account["asset"] == contractMod.return_erc20_asset_id()[1]:
                 # We need extra 1000 tokens per epoch.
                 extra_rewards = ((apiMod.getEpochData().epoch.seq - int(data_save_epoch))) * 1000
                 logging.info(f"Compensating for extra rewards in VEGA token account. Adding {extra_rewards} tokens.")
@@ -510,7 +475,7 @@ def check_can_accrue_new_rewards(context, checkpoint_delegations):
     # Check rewards again now that we're in a new epoch. This enables us to check that the network is capable of handing
     # out new rewards after it restarts.
     new_epoch = apiMod.getEpochData().epoch.seq
-    setup_reward_pool(context)
+    contractMod.setup_reward_pool(context)
     # It takes some time for the rewards to go in. Not easy to reliably detects when this happens right now, so
     # just confirm we see some rewards in an epoch fairly soon.
     if new_epoch == apiMod.getEpochData().epoch.seq:

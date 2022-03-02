@@ -9,7 +9,7 @@ from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 import binascii
 from modules.walletMod import walletsMod
 from modules.utils import utils
-from modules.smartContractsMod import stakingMod
+from modules.smartContractsMod import contractMod
 from modules.apiMod import apiMod
 from modules.marketTrad import marketsTrading
 from modules.acctsMod import accountsMod
@@ -72,7 +72,7 @@ context
 
     # ENACTED Asset
     logging.info('Create and Enact Asset using VEGA staked wallets')
-    context["AssetID_Enacted"] = governMod.NewAsset(context, context["valid_proposer_voter"][0], context["valid_proposer_voter"][1])
+    context["AssetID_Enacted"] = governMod.NewAsset(context, context["valid_proposer"][0], context["valid_proposer"][1])
 
     for trader in traders:
         if trader not in tradersDict:
@@ -83,11 +83,11 @@ context
     astsMod.DepositAsset(context,tDict=tradersDict, assetId=context["AssetID_Enacted"], amount=1000000)
     logging.info('Deposit Asset balance for staked wallets')
     astsMod.DepositAsset(context,
-        partyId=context["valid_proposer_voter"][0], pubKey=context["pubkeys"][context["valid_proposer_voter"][0]],
+        partyId=context["valid_proposer"][0], pubKey=context["pubkeys"][context["valid_proposer"][0]],
         assetId=context["AssetID_Enacted"], amount=90000000
     )
     astsMod.DepositAsset(context,
-        partyId=context["valid_proposer_voter"][1], pubKey=context["pubkeys"][context["valid_proposer_voter"][1]],
+        partyId=context["valid_proposer"][1], pubKey=context["pubkeys"][context["valid_proposer"][1]],
         assetId=context["AssetID_Enacted"], amount=90000000
     )
 
@@ -102,32 +102,32 @@ context
     ]
     # DECLINED
     # context["AssetID_Declined"] = governMod.NewAsset(context,
-    #     context["valid_proposer_voter"][0],
-    #     =context["valid_proposer_voter"][1],
+    #     context["valid_proposer"][0],
+    #     =context["valid_proposer"][1],
     #     voteVal="N",
     #     state="Declined"
     # )
     #
     # # PASSED
     # pytest.AssetID_Passed = governMod.NewAsset(context,
-    #     context["valid_proposer_voter"][0],
-    #     =context["valid_proposer_voter"][1],
+    #     context["valid_proposer"][0],
+    #     =context["valid_proposer"][1],
     #     enactTimeOffset=35000,
     #     voteVal="Y",
     #     state="Passed"
     # )
     # pytest.debug = "Y"
     # context["AssetID_Open"] = governMod.NewAsset(context,
-    #     context["valid_proposer_voter"][0],
-    #     =context["valid_proposer_voter"][1],
+    #     context["valid_proposer"][0],
+    #     =context["valid_proposer"][1],
     #     closeTimeOffset=35000,
     #     enactTimeOffset=36000,
     #     voteVal="Y",
     #     state="Open",
     # )
     context["MarketID_Enacted"] = governMod.propose_new_market(context,
-        context["valid_proposer_voter"][0],
-        context["valid_proposer_voter"][1],
+        context["valid_proposer"][0],
+        context["valid_proposer"][1],
         assetId=context["AssetID_Enacted"],
         ravp=0.01,
         sgm=0.09,
@@ -437,7 +437,7 @@ context
     """
     governMod.Exception_NewBuiltInAsset_Proposal(
         context,
-        trader=context["valid_proposer_voter"][0],
+        trader=context["valid_proposer"][0],
         ref=utils.stringRand(15),
         errMsg="failed to prepare a proposal",
         closeTimeOffSec=7,
@@ -457,7 +457,7 @@ def test_ProposeBuiltIn_Asset_NoName(context):
 
     governMod.Exception_NewBuiltInAsset_Proposal(
         context,
-        trader=context["valid_proposer_voter"][0],
+        trader=context["valid_proposer"][0],
         ref=utils.stringRand(15),
         errMsg="failed to prepare a proposal",
         closeTimeOffSec=7,
@@ -476,7 +476,7 @@ def test_ProposeBuiltIn_Asset_NoTotalSupply(context):
     """
     governMod.Exception_NewBuiltInAsset_Proposal(
         context,
-        trader=context["valid_proposer_voter"][0],
+        trader=context["valid_proposer"][0],
         ref=utils.stringRand(15),
         errMsg="failed to prepare a proposal",
         closeTimeOffSec=7,
@@ -496,7 +496,7 @@ def test_ProposeBuiltIn_Asset_NoDecimals(context):
 
     governMod.Exception_NewBuiltInAsset_Proposal(
         context,
-        trader=context["valid_proposer_voter"][0],
+        trader=context["valid_proposer"][0],
         ref=utils.stringRand(15),
         errMsg="failed to prepare a proposal",
         closeTimeOffSec=7,
@@ -516,7 +516,7 @@ def test_ProposeBuiltIn_NegativeDecimals(context):
 
     governMod.Exception_NewBuiltInAsset_Proposal(
         context,
-        trader=context["valid_proposer_voter"][0],
+        trader=context["valid_proposer"][0],
         ref=utils.stringRand(15),
         errMsg="failed to prepare a proposal",
         closeTimeOffSec=7,
@@ -536,7 +536,7 @@ def test_ProposeBuiltIn_MaxFaucetAmtZero(context):
     """
 
     governMod.Exception_NewBuiltInAsset_Proposal(context,
-        trader=context["valid_proposer_voter"][0],
+        trader=context["valid_proposer"][0],
         ref=utils.stringRand(15),
         errMsg="failed to prepare a proposal",
         closeTimeOffSec=7,
@@ -565,7 +565,7 @@ context
     closing_timestamp=calendar.timegm(time.gmtime())
     governMod.NewBuiltInAsset_Proposal_Chain_Submission(
         context,
-        trader=context["valid_proposer_voter"][0],
+        trader=context["valid_proposer"][0],
         ref=ref,
         closeTimeOffSec=30,
         enactTimeOffSec=35,
@@ -579,10 +579,10 @@ context
 
     prop_id = None
     vstrm = conftest.party_votes_sub(
-        context["pubkeys"][context["valid_proposer_voter"][1]]
+        context["pubkeys"][context["valid_proposer"][1]]
     )
-    assert governMod.SubmitVoteForProposal(context, trader=context["valid_proposer_voter"][1], propID=prop_id, voteYN="Y", vote_closure_time=closing_timestamp + 30)
-    assert governMod.FindProposalVoteOnStream(context, vstrm, trader=context["valid_proposer_voter"][1], propID=prop_id, voteYN="Y")
+    assert governMod.SubmitVoteForProposal(context, trader=context["valid_proposer"][1], propID=prop_id, voteYN="Y", vote_closure_time=closing_timestamp + 30)
+    assert governMod.FindProposalVoteOnStream(context, vstrm, trader=context["valid_proposer"][1], propID=prop_id, voteYN="Y")
 
 
 
@@ -599,7 +599,7 @@ def test_CloseLessThanValidTimestamp(context):
 
     governMod.Exception_NewBuiltInAsset_Proposal(
         context,
-        trader=context["valid_proposer_voter"][0],
+        trader=context["valid_proposer"][0],
         ref=utils.stringRand(15),
         errMsg="failed to prepare a proposal",
         closeTimeOffSec=10,
@@ -632,7 +632,7 @@ context
         assetid = get_test_asset_id(context, assetidState)
         governMod.new_market_submission(
             context,
-            trader=context["valid_proposer_voter"][0],
+            trader=context["valid_proposer"][0],
             ref=ref,
             tickSize=1,
             closeTimeOffSec=10,
@@ -660,7 +660,7 @@ context
                 context,
                 ref=ref,
                 state="Rejected",
-                partyId=context["valid_proposer_voter"][0],
+                partyId=context["valid_proposer"][0],
                 rejectReason="InvalidAsset",
             )
             is not None

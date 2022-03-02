@@ -1,7 +1,7 @@
 import logging
 import pytest
 from modules.govMod import governMod
-from modules.smartContractsMod import stakingMod
+from modules.smartContractsMod import contractMod
 from modules.orderMod import ordersMod
 from modules.assetsMod import astsMod
 from modules.apiMod import apiMod
@@ -23,14 +23,14 @@ def test_multiple_assets_infrastructure_fees(
     """
 
     # Make sure we have rewards in the global pool
-    lnlMod.setup_reward_pool(context)
+    contractMod.setup_reward_pool(context)
     np_threshold = governMod.token_threshold(type='np')
     staking_profile = [{"stake": np_threshold, "eth_account": 1},
                        {"stake": np_threshold * 2, "eth_account": 2},
                        {"stake": np_threshold * 3, "eth_account": 3},
                        {"stake": np_threshold * 4, "eth_account": 4}
                        ]
-    responses = stakingMod.setup_stakeholders(context, staking_profile)
+    responses = contractMod.setup_stakeholders(context, staking_profile)
     proposers = [r[0] for r in responses]
     # Update network proposals that we care about
     proposals = [{"proposer": proposers[0], "keyChange": "reward.staking.delegation.payoutDelay", "valChange": "1h",
@@ -44,7 +44,7 @@ def test_multiple_assets_infrastructure_fees(
     delegation_profile = [{'node': 0, 'trader': 0, 'vega_tokens': np_threshold},
                           {'node': 1, 'trader': 1, 'vega_tokens': np_threshold}]
 
-    stakingMod.delegate_stake_to_nodes(context, delegation_profile, proposers)
+    contractMod.delegate_stake_to_nodes(context, delegation_profile, proposers)
 
     # Do some trading in multiple assets/markets to earn fees.
     logging.info('**Enacting Asset using VEGA staked wallets**')
@@ -53,7 +53,7 @@ def test_multiple_assets_infrastructure_fees(
         logging.info(f"Creating new asset: {assetname}.")
         # Set up the stakeholders
         logging.info("Create asset - checking for stakeholders")
-        stakeholder_type = ("valid_proposer_voter", 1, int(np.governance.proposal.asset.minProposerBalance))
+        stakeholder_type = ("valid_proposer", 1, int(np.governance.proposal.asset.minProposerBalance))
         available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                         force_new=False)
         logging.info("Create asset - stakeholders now available")
@@ -68,7 +68,7 @@ def test_multiple_assets_infrastructure_fees(
         logging.info('Created Asset %s' % asset)
 
         liqProvDict = dict()
-        liqProvDict["provider"] = context["valid_proposer_voter"][0]
+        liqProvDict["provider"] = context["valid_proposer"][0]
         liqProvDict["commitment"] = 390500
         liqProvDict["fee"] = "0.3"
         liqProvDict["bshape"] = [

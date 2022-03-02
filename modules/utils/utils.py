@@ -306,18 +306,18 @@ def wait_until_epoch_length_updated(getEpochData, epoch_length):
     logging.info(f"Epoch length updated. Epoch: {cur_epoch} Length: {epoch_expiry - epoch_start}")
 
 
-def reset_epoch(context):
-    if not governMod.CheckNetworkParam('validators.epoch.length', '5s'):
+def reset_epoch(context, epoch_len='5s'):
+    if not governMod.CheckNetworkParam('validators.epoch.length', epoch_len):
         logging.info(f"Resetting epoch length for tests")
-        prep_data.stakeholders(context, stakeholder_type=('valid_proposer_voter', 2, governMod.token_threshold(type='np')))
+        prep_data.stakeholders(context, stakeholder_type=('valid_proposer', 2, governMod.token_threshold(type='np')))
         governMod.UpdateNetworkParam(context,
-                                     proposer=context["valid_proposer_voter"][0][0],
-                                     voter=context["valid_proposer_voter"][1][0],
+                                     proposer=context["valid_proposer"][0][0],
+                                     voter=context["valid_proposer"][1][0],
                                      keyChange="validators.epoch.length",
-                                     valChange="5s",
+                                     valChange=epoch_len,
                                      )
         pause_until_new_epoch()
-        assert governMod.CheckNetworkParam('validators.epoch.length', '5s')
+        assert governMod.CheckNetworkParam('validators.epoch.length', epoch_len)
 
 
 def inverse_trader_lookup(context, pubkey):
@@ -341,5 +341,18 @@ def pm_market_profile():
          'sgm': 2.0,
          }
     return p
+
+
+def find_tx_error_event_by_hash(txHash):
+    ebus_evnts = scan_events(
+        busEventTypeDict.get("TxErrEvent")["Name"],
+        search_list=[txHash],
+        tmout=time.time() + 10
+    )
+    if len(ebus_evnts) == 0:
+        logging.info(f"Failed to find TxErrEvent with txHash {txHash}")
+        return ''
+    return ebus_evnts[0]
+
 
 

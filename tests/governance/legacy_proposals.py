@@ -12,7 +12,7 @@ from modules.govMod import governMod
 from modules.orderMod import ordersMod
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
-from modules.smartContractsMod import stakingMod
+from modules.smartContractsMod import contractMod
 from modules.marketTrad import marketsTrading
 from modules import *
 from tests import conftest
@@ -68,10 +68,10 @@ prep_data = layer.Prep_data()
 #     tradersDict[trader] = pubKey
 #     context["pubkeys"][trader] = pubKey
 #
-# context["AssetID_Enacted"] = governMod.NewAsset(context,context["valid_proposer_voter"][0], context["valid_proposer_voter"][1])
+# context["AssetID_Enacted"] = governMod.NewAsset(context,context["valid_proposer"][0], context["valid_proposer"][1])
 #
 # logging.info('Deposit Asset balance for staked wallets')
-# for sh in context["valid_proposer_voter"]:
+# for sh in context["valid_proposer"]:
 #     astsMod.DepositAsset(context,
 #         partyId=sh, pubKey=context["pubkeys"][sh],
 #         assetId=context["AssetID_Enacted"], amount=10000000
@@ -103,7 +103,7 @@ prep_data = layer.Prep_data()
 #             pubKey = GenNewWalletKey(trader)
 #         tradersDict[trader] = pubKey
 #
-#     for sh in context["valid_proposer_voter"]:
+#     for sh in context["valid_proposer"]:
 #         context["pubkeys"][sh] = context["pubkeys"][sh]
 #
 #
@@ -145,11 +145,11 @@ prep_data = layer.Prep_data()
 #
 #     logging.info('Deposit Asset balance for staked wallets')
 #     astsMod.DepositAsset(context,
-#         partyId=context["valid_proposer_voter"][0], pubKey=context["pubkeys"][context["valid_proposer_voter"][0]],
+#         partyId=context["valid_proposer"][0], pubKey=context["pubkeys"][context["valid_proposer"][0]],
 #         assetId=context["AssetID_Enacted"], amount=1
 #     )
 #     astsMod.DepositAsset(context,
-#         partyId=context["valid_proposer_voter"][1], pubKey=context["pubkeys"][context["valid_proposer_voter"][1]],
+#         partyId=context["valid_proposer"][1], pubKey=context["pubkeys"][context["valid_proposer"][1]],
 #         assetId=context["AssetID_Enacted"], amount=1
 # #     )
 #
@@ -206,24 +206,24 @@ def setup(context):
     """
 
     # tradersDict = {}
-    # for trader in context["valid_proposer_voter"]:
+    # for trader in context["valid_proposer"]:
     #     pubKey = context["pubkeys"][trader]
     #     tradersDict[trader] = pubKey
 
-    # context["AssetID_Enacted"] = governMod.NewAsset(context,context["valid_proposer_voter"][0], context["valid_proposer_voter"][1])
+    # context["AssetID_Enacted"] = governMod.NewAsset(context,context["valid_proposer"][0], context["valid_proposer"][1])
     #
     # astsMod.DepositAsset(context,
-    #     partyId=context["valid_proposer_voter"][0], pubKey=context["pubkeys"][context["valid_proposer_voter"][0]], assetId=context["AssetID_Enacted"], amount=90000000
+    #     partyId=context["valid_proposer"][0], pubKey=context["pubkeys"][context["valid_proposer"][0]], assetId=context["AssetID_Enacted"], amount=90000000
     # )
     # astsMod.DepositAsset(context,
-    #     partyId=context["valid_proposer_voter"][1], pubKey=context["pubkeys"][context["valid_proposer_voter"][1]], assetId=context["AssetID_Enacted"], amount=90000000
+    #     partyId=context["valid_proposer"][1], pubKey=context["pubkeys"][context["valid_proposer"][1]], assetId=context["AssetID_Enacted"], amount=90000000
     # )
 
     # global liqProvDict
     # # OPEN
     # context["MarketID_Open"] = governMod.propose_new_market(context,
-    #     proposer=context["valid_proposer_voter"][0],
-    #     voter=context["valid_proposer_voter"][1],
+    #     proposer=context["valid_proposer"][0],
+    #     voter=context["valid_proposer"][1],
     #     closeTimeOffset=50000,
     #     enactTimeOffset=86000,
     #     assetId=context["AssetID_Enacted"],
@@ -234,8 +234,8 @@ def setup(context):
     # logging.info("Open Market %s" % context["MarketID_Open"])
     # # ENACTED
     # context["MarketID_Enacted"] = governMod.propose_new_market(context,
-    #     proposer=context["valid_proposer_voter"][0],
-    #     voter=context["valid_proposer_voter"][1],
+    #     proposer=context["valid_proposer"][0],
+    #     voter=context["valid_proposer"][1],
     #     assetId=context["AssetID_Enacted"],
     #     liqProv=liqProvDict,
     # )
@@ -243,8 +243,8 @@ def setup(context):
     # logging.info("Enacted Market %s" % context["MarketID_Enacted"])
     # # DECLINED
     # context["MarketID_Declined"] = governMod.propose_new_market(context,
-    #     proposer=context["valid_proposer_voter"][0],
-    #     voter=context["valid_proposer_voter"][1],
+    #     proposer=context["valid_proposer"][0],
+    #     voter=context["valid_proposer"][1],
     #     vote_profile="N",
     #     assetId=context["AssetID_Enacted"],
     #     state="Declined",
@@ -254,8 +254,8 @@ def setup(context):
     # logging.info("Declined Market %s" % context["MarketID_Declined"])
     # # PASSED
     # context["pytest.MarketID_Passed"] = governMod.propose_new_market(context,
-    #     proposer=context["valid_proposer_voter"][0],
-    #     voter=context["valid_proposer_voter"][1],
+    #     proposer=context["valid_proposer"][0],
+    #     voter=context["valid_proposer"][1],
     #     enactTimeOffset=50000,
     #     state="Passed",
     #     assetId=context["AssetID_Enacted"],
@@ -265,8 +265,8 @@ def setup(context):
     # logging.info("Passed Market %s" % context["pytest.MarketID_Passed"])
     # # REJECTED
     # context["MarketID_Rejected"] = governMod.propose_new_market(context,
-    #      proposer=context["valid_proposer_voter"][0],
-    #      voter=context["valid_proposer_voter"][1],
+    #      proposer=context["valid_proposer"][0],
+    #      voter=context["valid_proposer"][1],
     #      state='Rejected',
     #      assetId=context["AssetID_Enacted"],
     #      liqProv=liqProvDict_rejected

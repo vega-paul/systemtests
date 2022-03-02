@@ -16,7 +16,7 @@ from modules.govMod import governMod
 from modules.orderMod import ordersMod
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
-from modules.smartContractsMod import stakingMod
+from modules.smartContractsMod import contractMod
 from modules.marketTrad import marketsTrading
 from modules import *
 from tests import conftest

@@ -751,12 +751,15 @@ def set_stake_holder(context,
     main_eth_account = get_eth_accounts()[0]
     logging.info(f"{no_tokens} {eth_account} {pub_wallet}")
     if no_tokens is None:
+        logging.info(f"Tokens not supplied - will default spam minimum for proposals")
         no_tokens = int(np.spam_protection_proposal_min_tokens)
     if pub_wallet is None:
-        logging.info(f"Vega wallet supplied - will attempt top-up existing stake")
         stake_holder, pub_wallet = utils.setup_quick_user(context)
+        top_up = False
     else:
+        logging.info(f"Vega wallet supplied - will attempt top-up existing stake")
         stake_holder = utils.inverse_trader_lookup(context, pub_wallet)
+        top_up = True
 
     # ensure eth_account is supplied if running worker pool
     if eth_account is None:
@@ -770,6 +773,12 @@ def set_stake_holder(context,
             eth_account = get_eth_accounts()[eth_account]
 
     logging.info(f"Staking {no_tokens} VEGA tokens from {eth_account} to {pub_wallet}")
+
+    if top_up:
+        bridge = contract_info()['bridge'][0]
+        cur_bal = stakingBridgeBalance(bridge, eth_account, pub_wallet)
+    else:
+        cur_bal = 0
 
     issueToken(no_tokens, contract_info()['token'][0], eth_account, main_eth_account)
 
@@ -792,29 +801,10 @@ def set_stake_holder(context,
     # logging.info(stake_receipt)
 
     assert stake_receipt.status == 1
-
-    c = 0
-    logging.info("Waiting for Protocol Stake linking STATUS_ACCEPTED")
-    req = trd.PartyStakeRequest(party=pub_wallet)
-    found = False
-    while True:
-        stake_object = grpc_stub_trd_data().PartyStake(req)
-        try:
-            sl_state = stake_object.stake_linkings[0].status
-            status = events.events._STAKELINKING_STATUS.values_by_number[sl_state].name
-            logging.debug(f"Protocol Stake Linking {status}")
-        except Exception:
-            continue
-        if int(stake_object.current_stake_available) > 0 and len(stake_object.stake_linkings) >= 1 and \
-                stake_object.stake_linkings[0].status == events.events.StakeLinking.STATUS_ACCEPTED:
-            found = True
-            break
-        time.sleep(0.2)
-        c += 1
-        if c == 45:
-            sys.exit('Unable to confirm party stake for %s' % pub_wallet)
+    expected_bal = cur_bal + no_tokens
+    found = confirm_datanode_stake_balance(pub_wallet, expected_bal, status='STATUS_ACCEPTED')
     assert found
-    return stake_holder, pub_wallet, eth_account, no_tokens, stake_object.stake_linkings[0].tx_hash
+    return stake_holder, pub_wallet, eth_account, no_tokens
 
 
 def contract_info():
@@ -1009,29 +999,72 @@ def self_undelegate(context, node_idx, tokens):
     return int(updated_stakedByOperator), start_stake, str_tokens, remaining_node_stake
 
 
-def confirm_datanode_stake_balance(pubkey, status='STATUS_ACCEPTED', exp_bal=None):
+def confirm_datanode_stake_balance(pubkey, exp_bal, status='STATUS_ACCEPTED'):
     c = 0
     logging.info(f"Confirming datanode stake bal {exp_bal} at status {status}")
     req = trd.PartyStakeRequest(party=pubkey)
     found = False
+
     while True:
+        c += 1
+        if c == 300:
+            logging.info(f'Unable to confirm datanode stake bal {exp_bal} for {pubkey}')
+            return False
         try:
             stake_object = grpc_stub_trd_data().PartyStake(req)
             sl_state = stake_object.stake_linkings[0].status
-            status = events.events._STAKELINKING_STATUS.values_by_number[sl_state].name
-            logging.info(f"Protocol Stake Linking {status}")
-        except Exception:
-            continue
+            sl_status = events.events._STAKELINKING_STATUS.values_by_number[sl_state].name
+            sl_amt = stake_object.stake_linkings[0].amount
+            if c % 5 == 0:
+                logging.info(f"Protocol Stake Linking {sl_status} {sl_amt}")
+        except grpc.RpcError as grpc_err:
+            logging.info(f"PartyStake grpc error {grpc_err}")
+        except Exception as err:
+            logging.info(f"PartyStake error {err}")
+            pass
         else:
-            if exp_bal is not None:
-                if int(stake_object.current_stake_available) == exp_bal and \
-                        stake_object.stake_linkings[0].status == status:
-                    found = True
-                    break
+            if int(stake_object.current_stake_available) == exp_bal and \
+                    sl_status == status:
+                found = True
+                logging.info(f"Confirmed stake balance {exp_bal} on datanode")
+                break
         time.sleep(0.2)
-        c += 1
-        if c == 45:
-            logging.info(f'Unable to confirm datanode stake bal {exp_bal} for {pubkey}')
-            return False
     return found
 
+
+def setup_reward_pool(context, wait_for_balance=False):
+    """Puts tokens in the global reward pool. Optionally waits for the balance to appear."""
+    epoch_data = apiMod.getEpochData()
+    starting_balance = int(apiMod.get_api_asset_reward_pool())
+    reward_epoch_expiry_time = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+    logging.info(f"Current epoch expires at: {reward_epoch_expiry_time}. Current time is {time.time()}")
+    assert not (wait_for_balance and (reward_epoch_expiry_time - time.time() < 30)), \
+        "Probably not safe to call this function when epoch end is so close."
+    logging.info("Deposit rewards pool- start")
+    pool_start = get_time()
+    main_eth_account = get_eth_accounts()[0]
+    token_instance = contract_info()['token'][0]
+    tokens = 100
+    vega_pool = '0' * 64
+    deposit_logs = ERC20Deposit(
+        bridge_contract=('erc20_bridge_1', 'ERC20_bridge_ABI'),
+        token_contract=('VEGA', 'Base_Faucet_Token_ABI'),
+        wallet_public_key=vega_pool,
+        test_eth_account=main_eth_account,
+        main_eth_account=main_eth_account,
+        no_of_tokens_to_mint_override=erc20_token_formatter(token_instance, fixed=tokens)
+    )
+    logging.info("Deposit rewards pool- end %s secs" % (get_time() - pool_start))
+    if wait_for_balance:
+        timeout = 60
+        c = 0
+        start = time.time()
+        balance = int(apiMod.get_api_asset_reward_pool())
+        expected_balance = tokens*10**18
+        while (time.time() - start < timeout) and balance != expected_balance:
+            time.sleep(0.2)
+            balance = int(apiMod.get_api_asset_reward_pool())
+            c += 1
+            if c % 5 == 0:
+                logging.info(f"Global reward balance is: {balance}")
+        assert balance == expected_balance

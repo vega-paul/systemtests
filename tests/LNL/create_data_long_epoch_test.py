@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 import time
 from modules.lnlMod import lnlMod
-from modules.smartContractsMod import stakingMod
+from modules.smartContractsMod import contractMod
 from modules.utils import utils
 from settings import *
 import logging
@@ -28,9 +28,9 @@ def test_lnl_create_long_epoch(context):
     logging.info("LNL Generate data step - start")
     test_start = get_time()
 
-    lnlMod.setup_reward_pool(context)
+    contractMod.setup_reward_pool(context)
 
-    stakeholder_type = ("valid_proposer_voter", 2, int(np.governance.proposal.updateMarket.minProposerBalance))
+    stakeholder_type = ("valid_proposer", 2, int(np.governance.proposal.updateMarket.minProposerBalance))
     responses = prep_data.stakeholders(context, stakeholder_type, force_new=True)
     utils.pause_until_new_epoch()  # ensures future proposals find stakeholders balances
 
@@ -57,7 +57,7 @@ def test_lnl_create_long_epoch(context):
     delegation_hashs = prep_data.pool_delegations(context, delegation_profile, proposers, a_sync=True)
     logging.info(f'Delegation hashs returned from core {delegation_hashs}')
 
-    traders_eth = [stakingMod.get_eth_accounts()[x] for x in range(5,7)]
+    traders_eth = [contractMod.get_eth_accounts()[x] for x in range(5, 7)]
     # token deposits from eth to vega wallets via erc20 bridge
     deposit_profiles = [(0, 4), (1, 20)]
     now = time.time()
@@ -86,7 +86,7 @@ def test_lnl_create_long_epoch(context):
     lnlMod.update_network_parameters(context, network_params_proposals)
     utils.wait_until_epoch_length_updated(apiMod.getEpochData, 10 * 60)
     # Make sure we have some money in the pool, so that we can expect rewards at the end of the loaded epoch.
-    lnlMod.setup_reward_pool(context, wait_for_balance=True)
+    contractMod.setup_reward_pool(context, wait_for_balance=True)
 
     lnlMod.save_restart_data(context, output_folder, network_params_proposals, deposit_profiles, delegation_profile, proposers)
 

@@ -33,6 +33,7 @@ def pytest_runtest_makereport(item, call):
 
     if rep.failed:
         logging.info(f"Marking test as failed for use in tearDown")
+        logging.info(f"stderr {rep.failed}")
         item.failed = rep.failed
 
 
