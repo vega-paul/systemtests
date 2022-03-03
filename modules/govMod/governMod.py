@@ -212,7 +212,7 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
         if len(ebus) == 0: continue
         if state == 'Rejected':
             if json.loads(ebus[0])['proposal']['state'] == 'STATE_REJECTED':
-                return json.loads(ebus[0])['proposal']['reason']
+                return json.loads(ebus[0])['proposal']['id'], json.loads(ebus[0])['proposal']['reason']
 
         search_state = 'STATE_OPEN'
         for e in ebus:
@@ -222,7 +222,7 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
             if event_state == search_state:
                 logging.info(f"Found {search_state} proposal {prop_id}")
                 break
-            return prop_id, json_event['proposal'].get('state'), json_event
+            return prop_id, json_event
 
         prop_id = json.loads(ebus[0])['proposal'].get('id')
         logging.info(f"Proposal Id {prop_id} at state {event_state}")
@@ -1568,8 +1568,8 @@ def token_threshold(type='np'):
 
 
 def param_change(context, keyChange, valChange):
-    prep_data.stakeholders(context)
-    proposer = context['valid_proposer'][0]
+    prep_data.stakeholders(context, stakeholder_type=('valid_proposer', 2, token_threshold(type='np')))
+    proposer = context['valid_proposer'][0][0]
     proposal = NetworkParam(context, keyChange=keyChange, valChange=valChange)
     prop_id, event = proposal.propose(proposer, state='Enacted')
     CheckNetworkParam(keyChange, valChange)

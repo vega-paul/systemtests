@@ -429,7 +429,20 @@ def Amend_Order(
     if confirm_amendment:
         if expires_at == '':
             expires_at = None
-        found_ref = Get_Order_ById(orderId=orderId, ver=new_version)['reference']
+
+        order_version = new_version
+        find_second_order_event = False
+        found_ref = Get_Order_ById(orderId=orderId, ver=order_version, assert_response=False)
+        if found_ref is not None:
+            found_ref = found_ref['reference']
+        else:
+            found_order = Get_Order_ById(orderId=orderId, ver=1)
+            found_ref = found_order['reference']
+            order_version = new_version - 1
+            find_second_order_event = True
+            price = found_order["price"]
+            new_size = found_order["size"]
+
         ord_id = CheckOrderOnStream(
             context,
             ordRef=found_ref,
@@ -848,7 +861,7 @@ def Verify_Order(context,
         )
 
 
-def Get_Order_ById(orderId, ver=1):
+def Get_Order_ById(orderId, ver=1, assert_response=True):
     now = time.time()
     while now + 10 > time.time():
         try:
@@ -859,7 +872,10 @@ def Get_Order_ById(orderId, ver=1):
             time.sleep(0.2)
         else:
             return jsons["order"]
-    assert False, f"Unable to retrieve order_by_id {orderId} {ver}"
+    if assert_response:
+        assert False, f"Unable to retrieve order_by_id {orderId} {ver}"
+    else:
+        return None
 
 
 

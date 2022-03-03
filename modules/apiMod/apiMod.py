@@ -15,7 +15,7 @@ from vegaapiclient.generated.vega.api.v1 import corestate as crs
 from google.protobuf.json_format import MessageToJson
 from google.protobuf.empty_pb2 import Empty
 
-from settings import ENV, PORT_BASE
+from settings import ENV, PORT_BASE, BASE_URL
 
 
 def get_api_validators(epoch_seq=None, node_id=None):
@@ -227,7 +227,7 @@ def return_network_param(key):
     resp = apiMod.GetNetworkParams()
     paramVal = [x["value"] for x in resp["networkParameters"] if x["key"] == key]
     assert len(paramVal) > 0, f"Network param not found: {key}"
-    return paramVal
+    return paramVal[0]
 
 
 def getEpochData(id=0):
@@ -283,3 +283,47 @@ def get_api_assets():
 
 def get_vega_time():
     return float(grpc_stub_trd_data().GetVegaTime(Empty()).timestamp)
+
+def get_core_rest_api_markets():
+    """
+    Retrieve all markets from Core Rest API endpoint
+    """
+    url = BASE_URL["core_rest_url"]
+    url = f"{url}/markets"
+    response = get(url)
+    assert response.status_code == 200, f"{url} responded with status {response.status_code}"
+    markets = response.json()["markets"]
+    return markets
+
+def get_datanode_rest_api_markets():
+    """
+    Retrieve all markets from Datanode Rest API endpoint
+    """
+    url = BASE_URL["data_rest_url"]
+    url = f"{url}/markets"
+    response = get(url)
+    assert response.status_code == 200, f"{url} responded with status {response.status_code}"
+    markets = response.json()["markets"]
+    return markets
+
+def get_datanode_rest_api_market(market_id=None):
+    """
+    Retrieve market from Datanode Rest API endpoint
+    """
+    url = BASE_URL["data_rest_url"]
+    url = f"{url}/markets/{market_id}"
+    response = get(url)
+    assert response.status_code == 200, f"{url} responded with status {response.status_code}"
+    market = response.json()["market"]
+    return market
+
+def get_datanode_rest_api_market_data(market_id=None):
+    """
+    Retrieve market data from Datanode Rest API endpoint
+    """
+    url = BASE_URL["data_rest_url"]
+    url = f"{url}/markets-data/{market_id}"
+    response = get(url)
+    assert response.status_code == 200, f"{url} responded with status {response.status_code}"
+    market_data = response.json()
+    return market_data
