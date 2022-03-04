@@ -1,0 +1,32 @@
+# Changelog
+
+## Unreleased
+
+### 🚨 Breaking changes
+- [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
+
+### 🗑️  Deprecation
+- [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
+
+### 🛠  Improvements
+- [527](https://github.com/vegaprotocol/system-tests/pull/527) - Add test coverage for `0037-OPEG-pegged_orders.md`
+- [526](https://github.com/vegaprotocol/system-tests/pull/526) - Set fee factor network parameters to genesis values
+- [523](https://github.com/vegaprotocol/system-tests/pull/523)- Add logging for failing fees tests
+- [486](https://github.com/vegaprotocol/system-tests/pull/486) - Refactors `governMod.NewMarket` and declares and oracle case
+- [503](https://github.com/vegaprotocol/system-tests/pull/503) - Test checkpoints when restart spans epochs
+- [493](https://github.com/vegaprotocol/system-tests/pull/493) - Iterate over the file to find missing (rejected) events
+- [488](https://github.com/vegaprotocol/system-tests/pull/488) - Skip modify network settings in mainnet checkpoint test cases
+- [484](https://github.com/vegaprotocol/system-tests/pull/484) - Update of voting power script for pipeline run
+- [433](https://github.com/vegaprotocol/system-tests/pull/433) - Add full nightly tests run in Jenkins
+- [388](https://github.com/vegaprotocol/system-tests/pull/388) - Update `EthereumConfig` with latest proto definition
+- [381](https://github.com/vegaprotocol/system-tests/pull/381) - Change to strings and disallow negative offset
+- [372](https://github.com/vegaprotocol/system-tests/pull/372) - Replace sleeps in system tests with retry loops
+- [367](https://github.com/vegaprotocol/system-tests/pull/367) - Update process for finding `addresses.json`
+- [330](https://github.com/vegaprotocol/system-tests/pull/330) - Test checkpoints when restart is within one epoch
+- [266](https://github.com/vegaprotocol/system-tests/pull/266) - Implement event scanner to replace gRPC `ObserveEventBus`
+- [260](https://github.com/vegaprotocol/system-tests/pull/260) - Specify pytest markers in test jobs
+- [217](https://github.com/vegaprotocol/system-tests/pull/217) - Run `BVT` tests only
+- [215](https://github.com/vegaprotocol/system-tests/pull/215) - Check for one stake linking of status `ACCEPTED`
+
+### 🐛 Fixes
+- [438](https://github.com/vegaprotocol/system-tests/pull/438) - Fix `LNL` tests after rewards refactor`
