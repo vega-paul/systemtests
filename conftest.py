@@ -1,9 +1,32 @@
+import pathlib
+import pkgutil
+import pytest
+# Register all asserts in helper functions to do useful asserts! By default, pytest only rewrites test files,
+# but we want to do useful asserts in helper functions.
+# This has to happen before we import any of those modules.
+def get_modules(path, prefix=None):
+    p = pathlib.Path(path).absolute()
+    if prefix is None:
+        prefix = path + "."
+    final_list = list(pkgutil.iter_modules([path], prefix))
+    print(final_list)
+    dirs = [str(x) for x in p.iterdir() if x.is_dir()]
+    for dir in dirs:
+        prefix = prefix + dir.split("/")[-1] + "."
+        final_list.extend(get_modules(dir, prefix))
+    return final_list
+
+assert_rewrite_files = get_modules("managers")
+assert_rewrite_files.extend(get_modules("modules"))
+assert_rewrite_files = [a.name for a in assert_rewrite_files]
+pytest.register_assert_rewrite(*assert_rewrite_files)
+
+
 import functools
 import glob
 import inspect
 import json
 import os
-import pathlib
 import psutil
 import subprocess
 import sys
