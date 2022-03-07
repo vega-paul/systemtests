@@ -7,17 +7,18 @@ import pytest
 def get_modules(path, prefix=None):
     p = pathlib.Path(path).absolute()
     if prefix is None:
-        prefix = path + "."
-    final_list = list(pkgutil.iter_modules([path], prefix))
-    print(final_list)
+        prefix = path.parts[-1] + "."
+    final_list = list(pkgutil.iter_modules([str(path)], prefix))
     dirs = [str(x) for x in p.iterdir() if x.is_dir()]
     for dir in dirs:
         prefix = prefix + dir.split("/")[-1] + "."
         final_list.extend(get_modules(dir, prefix))
     return final_list
 
-assert_rewrite_files = get_modules("managers")
-assert_rewrite_files.extend(get_modules("modules"))
+
+current_dir = pathlib.Path(__file__).resolve().parent
+assert_rewrite_files = get_modules(pathlib.Path(current_dir, "managers"))
+assert_rewrite_files.extend(get_modules(pathlib.Path(current_dir, "modules")))
 assert_rewrite_files = [a.name for a in assert_rewrite_files]
 pytest.register_assert_rewrite(*assert_rewrite_files)
 
