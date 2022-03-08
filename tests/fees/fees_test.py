@@ -69,7 +69,7 @@ def test_fee_collection(context):
     infra_balance = accountsMod.GetInfraAccountBal(assetId=context['AssetID'])
     logging.info(f"Infrastructure account balance before trade: {infra_balance}")
 
-    ord_ref = ordersMod.Market_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
                                             market=context["MarketID_Enacted"],
                                             size=1,
                                             side="Sell",
@@ -448,7 +448,7 @@ def test_price_cont_trad_taker_insufficient_balance(context):
     infra_balance = accountsMod.GetInfraAccountBal(assetId=context['AssetID'])
     logging.info(f"Infrastructure account balance before trade: {infra_balance}")
 
-    ord_ref = ordersMod.Market_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
                                             market=context["MarketID_Enacted"],
                                             size=1,
                                             side="Sell",
@@ -543,7 +543,7 @@ def test_change_network_params(context, order_param):
     infra_balance = accountsMod.GetInfraAccountBal(assetId=context['AssetID'])
     logging.info(f"Infrastructure account balance before trade: {infra_balance}")
 
-    ord_ref = ordersMod.Market_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
                                             market=context["MarketID_Enacted"],
                                             size=1,
                                             side="Sell",

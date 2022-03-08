@@ -49,7 +49,7 @@ def test_FilledIOCMarketPartialOrder(
                                                confirm_order=True
                                                )
 
-    ord_ref = ordersMod.Market_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
                                             market=context["MarketID_Enacted"],
                                             size=20000,
                                             side="Sell",
@@ -98,7 +98,7 @@ def test_FilledIOCMarketOrder(
                                                confirm_order=True
                                                )
 
-    ord_ref = ordersMod.Market_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
                                             market=context["MarketID_Enacted"],
                                             size=2,
                                             side="Sell",
@@ -240,7 +240,7 @@ def test_FilledIOCOrder(
                                                confirm_order=True
                                                )
 
-    ord_ref = ordersMod.Market_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
                                             market=context["MarketID_Enacted"],
                                             size=2,
                                             side="Sell",
@@ -329,7 +329,7 @@ def test_FilledFOKMarketOrder(
                                                confirm_order=True
                                                )
 
-    fok_ord_ref = ordersMod.Market_Order_Submit(context,
+    fok_ord_ref, fok_ord_id = ordersMod.Market_Order_Submit(context,
                                                 market=context["MarketID_Enacted"],
                                                 size=2,
                                                 side="Sell",
@@ -381,7 +381,7 @@ def test_UnFilledFOKMarketOrder(
                                                confirm_order=True
                                                )
     # submit order bigger than liquidity orders to clear book
-    ord_ref = ordersMod.Market_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
                                             market=context["MarketID_Enacted"],
                                             size=200000,
                                             side="Sell",
@@ -1094,7 +1094,7 @@ def test_amend_price_active_and_parked_orders_in_trading(
 
 ):
     """
-    0068-MATC-034, 0037-OPEG-006, 0037-OPEG-012, 0037-OPEG-014, 0037-OPEG-016
+    0068-MATC-034, 0037-OPEG-006, 0037-OPEG-012, 0037-OPEG-014, 0037-OPEG-016, 0004-AMND-015
     The price of any persistent order can be updated
     """
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
@@ -1224,11 +1224,12 @@ def test_amend_size_active_and_parked_orders_in_trading(
 @pytest.mark.full
 @pytest.mark.smoke
 @pytest.mark.matching_engine
+@pytest.mark.amend
 def test_amend_tif_persistent_orders_in_trading(
         context
 ):
     """
-    0068-MATC-036
+    0068-MATC-036, 0004-AMND-006
     Changing the TIF can only occur between GTC and GTT.
     Any attempt to amend to another TIF flag is rejected.
     A GTT must have an expiresAt value but a GTC must not have one.
@@ -1274,7 +1275,7 @@ def test_update_cancelled_orders_rejected_trading(
 
 ):
     """
-    0068-MATC-037
+    0068-MATC-037, 0004-AMND-017, 0004-AMND-018, 0004-AMND-019
     An update to an order that is not ACTIVE or PARKED (Stopped, Cancelled, Expired, Filled) will be rejected
     """
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])

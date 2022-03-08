@@ -134,7 +134,7 @@ def test_CancelOrderWashedTrade(
     User Submits a order that doesn't get matched due to Wash Trade.
     Order is Stopped and party is unable to Cancel Stopped order.
     """
-    ord_ref = ordersMod.Market_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=1,
         side=order_param[0],
@@ -339,7 +339,7 @@ context
         tforce="GTC",
     )
 
-    ord_ref = ordersMod.Market_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=7,
         side="Buy",
@@ -871,7 +871,7 @@ context
         tforce="GTC",
     )
 
-    ord_ref = ordersMod.Market_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=5,
         side="Buy",
@@ -912,7 +912,7 @@ context
         trader=context["traders"][3],
         tforce="GTC",
     )
-    ord_ref = ordersMod.Market_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=15,
         side="Sell",

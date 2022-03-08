@@ -1012,11 +1012,12 @@ def confirm_datanode_stake_balance(pubkey, exp_bal, status='STATUS_ACCEPTED'):
             return False
         try:
             stake_object = grpc_stub_trd_data().PartyStake(req)
-            sl_state = stake_object.stake_linkings[0].status
-            sl_status = events.events._STAKELINKING_STATUS.values_by_number[sl_state].name
-            sl_amt = stake_object.stake_linkings[0].amount
-            if c % 5 == 0:
-                logging.info(f"Protocol Stake Linking {sl_status} {sl_amt}")
+            if len(stake_object.stake_linkings) > 0:
+                sl_state = stake_object.stake_linkings[0].status
+                sl_status = events.events._STAKELINKING_STATUS.values_by_number[sl_state].name
+                sl_amt = stake_object.stake_linkings[0].amount
+                if c % 5 == 0:
+                    logging.info(f"Protocol Stake Linking {sl_status} {sl_amt}")
         except grpc.RpcError as grpc_err:
             logging.info(f"PartyStake grpc error {grpc_err}")
         except Exception as err:

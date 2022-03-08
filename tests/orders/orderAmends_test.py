@@ -1,24 +1,23 @@
 import base64
+import math
+import time
+
+import pytest
+
+import managers.layer
+from modules import grpc_stub_trd_data
+from modules.acctsMod import accountsMod
+from modules.assetsMod import astsMod
+from modules.marketTrad import marketsTrading
+from modules.orderMod import ordersMod
+from modules.utils import utils
+from modules.walletMod import walletsMod
 from modules.walletMod import walletsMod as Wallet
-import asyncio
-from vegaapiclient.generated.vega.api.v1 import core as trd
-from concurrent.futures import ThreadPoolExecutor
-from vegaapiclient.generated.vega.commands.v1 import commands as cmd
+from settings import *
 from tests import conftest
 from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
-import pytest
-import time
-import math
-from modules.orderMod import ordersMod
-from modules.walletMod import walletsMod
-from modules.assetsMod import astsMod
-from modules.acctsMod import accountsMod
-from modules.marketTrad import marketsTrading
-from modules.utils import utils
-from settings import *
-from modules import grpc_stub_trd_data
-import managers.layer
-import logging
+from vegaapiclient.generated.vega.api.v1 import core as trd
+from vegaapiclient.generated.vega.commands.v1 import commands as cmd
 
 prep_data = managers.layer.Prep_data()
 
@@ -29,6 +28,10 @@ def setup(context):
     prep_data.traders(context, count=5, deposit=True, new_trader_set=True)
     prep_data.market(context, create_new=True)
     return
+
+@pytest.fixture(scope='module')
+def traders(context):
+    return prep_data.traders(context, count=5)
 
 @pytest.mark.parametrize(
     "order_param",
@@ -484,7 +487,6 @@ def test_Amend_Pegged_TForce_Parked(
 
 
 
-@pytest.mark.skip(reason="ignore allow bvt run")
 @pytest.mark.parametrize(
     "order_param",
     [
@@ -494,10 +496,10 @@ def test_Amend_Pegged_TForce_Parked(
             3,
             "GTT",
             "bestBidPrice",
-            -300,
+            1000,
             "bestStaticBidPrice",
             "midPrice",
-            -400,
+            1100,
             "staticMidPrice",
         ),
         (
@@ -506,22 +508,23 @@ def test_Amend_Pegged_TForce_Parked(
             3,
             "GTT",
             "midPrice",
-            -250,
+            1205,
             "staticMidPrice",
             "bestBidPrice",
-            -500,
+            1305,
             "bestStaticBidPrice",
         ),
     ],
     indirect=True,
 )
-
-
+@pytest.mark.amend
+@pytest.mark.full
 def test_Amend_Pegged_RefOffset_Parked(
    context,
     order_param
 ):
     """
+    0037-OPEG-014
     Pegged order is Parked.
     User Amends the reference and offset with the valid values.
     Order is amended with the new reference/offset.
@@ -538,21 +541,20 @@ def test_Amend_Pegged_RefOffset_Parked(
         pegOffset=order_param[5],
         expireInSecs=expireAt,
     )
-    ord_id = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
-        trader=context["traders"][order_param[2]],
-        size=order_param[0],
-        price=0,
-        status="Parked",
-        ordRef=oref,
-        tforce=order_param[3],
-        ordtype="Limit",
-    )
-    time.sleep(3)
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market=context["MarketID_Enacted"],
+                                        trader=context["traders"][order_param[2]],
+                                        size=order_param[0],
+                                        price=0,
+                                        status="Parked",
+                                        ordRef=oref,
+                                        tforce=order_param[3],
+                                        ordtype="Limit",
+                                        )
     ordersMod.Amend_Order(context,
         market=context["MarketID_Enacted"],
         trader=context["traders"][order_param[2]],
-        orderId=ord_id,
+        orderId=oid,
         pegRef=order_param[7],
         pegOff=order_param[8],
     )
@@ -573,8 +575,7 @@ def test_Amend_Pegged_RefOffset_Parked(
         )
         is not None
     )
-    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][order_param[2]], orderId=ord_id)
-
+    ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][order_param[2]], orderId=oid)
 
 
 @pytest.mark.skip(reason="ignore allow bvt run")
@@ -1233,7 +1234,7 @@ context
     Trader attempts to Amend the order and it fails.
     Order remains the same.
     """
-    ord_ref = ordersMod.Market_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=15,
         side="Buy",
@@ -1417,11 +1418,15 @@ context
     )
 
 
-
+@pytest.mark.full
+@pytest.mark.smoke
+@pytest.mark.amend
 def test_AmendPriceGTCOrder(
-context
+        context,
+        traders,
 ):
     """
+    0004-AMND-009, 0004-AMND-011
     Trader submits Buy GTC order.
     The order's price is being amended.
     Result: Order has a new Price
@@ -1445,14 +1450,14 @@ context
         ordtype="Limit",
     )
     ordersMod.Amend_Order(context,
-        market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=ord_id, price=2000
+        market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=ord_id, price=1000
     )
     assert (
         ordersMod.CheckOrderOnStream(context,
             market=context["MarketID_Enacted"],
             trader=context["traders"][0],
             size=21,
-            price=2000,
+            price=1000,
             status="Active",
             ordRef=ord_ref_1,
             tforce="GTC",
@@ -1461,14 +1466,14 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
+    order = ordersMod.Get_Order_ById(ord_id, ver=2)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
         marketId=context["MarketID_Enacted"],
         partyId=traders[0],
         size="21",
-        price="2000",
+        price="1000",
         remaining="21",
         tif="GTC",
         status="Active",
@@ -1478,7 +1483,7 @@ context
     ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=21,
-        price=2000,
+        price=1000,
         side="Sell",
         trader=context["traders"][1],
         tforce="GTT",
@@ -1489,7 +1494,7 @@ context
 @pytest.mark.full
 @pytest.mark.smoke
 def test_AmendSizeIncreaseGTCOrder(
-        context
+        context,
 ):
     """
     Trader submits Buy GTC order.
@@ -2812,11 +2817,40 @@ context
     )
 
 
+@pytest.mark.full
+@pytest.mark.amend
+def test_amend_all_fields_on_pegged_order(context,
+                                          traders,
+                                          market):
+    """
+    0004-AMND-012
+    All amendable fields can be amended in the same amend message
+    """
+    oref_1, oid_1 = ordersMod.Pegged_Order_Submit(context,
+                                              market=market,
+                                              size=1,
+                                              side="Buy",
+                                              trader=traders[0],
+                                              tforce="GTC",
+                                              pegRef="midPrice",
+                                              pegOffset=1,
+                                              )
+    # Now amend all fields at once.
+    ordersMod.Amend_Order(context, market, traders[0], orderId=oid_1, sizeDelta=1, pegOff=2, pegRef="bestBidPrice",
+                          timeInForce="GTT", expireInSecs="10")
+    logging.info(f"Found this order at: {ordersMod.Get_Order_ById(orderId=oid_1)}")
+    ordersMod.CheckOrderOnStream(context, market=market, trader=traders[0], ordRef=oref_1, size=2, side="Buy",
+                                 status="Cancelled", pegOrdOff=2, pegOrdRef="bestBidPrice", price=1010)
 
+
+
+@pytest.mark.full
+@pytest.mark.amend
 def test_AmendGTT_GTC_PriceSize(
 context
 ):
     """
+    0004-AMND-012
     Submit Limit GTT order.
     Amend all available fields
     at once (sizeDelta,price,TiF).
@@ -2862,8 +2896,7 @@ context
         )
         is not None
     )
-    order = ordersMod.Get_Order_ById(ord_id)
-    print(order)
+    order = ordersMod.Get_Order_ById(ord_id, ver=2)
     ordersMod.Verify_Order(context,
         order,
         id=ord_id,
@@ -3566,13 +3599,15 @@ context
     )
 
 
-
+@pytest.mark.full
+@pytest.mark.amend
 def test_CheckAmendsUpdatedAt(context):
     """
+    0004-AMND-008
     Checks that all of the amended trades have
     field updatedAt value set.
     """
-    jsons = ordersMod.GetOrdersByMarket(context["MarketID_Enacted"])
+    jsons = marketsTrading.GetOrdersByMarket(context["MarketID_Enacted"])
     if not jsons["orders"]:
         assert False, "No orders for market: {}".format(context["MarketID_Enacted"])
     for i in range(0, len(jsons["orders"])):
@@ -3580,6 +3615,33 @@ def test_CheckAmendsUpdatedAt(context):
             assert jsons["orders"][i]["updatedAt"] != "", (
                 "updatedAt not set for order: %s" % jsons["orders"][i]["id"]
             )
+
+
+@pytest.mark.full
+@pytest.mark.amend
+def test_check_amends_updated_at_updated_when_no_change(context,
+                                                        market,
+                                                        traders):
+    """
+    0004-AMND-014
+    Amnd UpdatedAt still updated when no other values change.
+    """
+    oref_1, oid_1 = ordersMod.Limit_Order_Submit(
+        context,
+        market=market,
+        size=1,
+        side="Buy",
+        trader=traders[0],
+        tforce="GTC",
+        price=950,
+    )
+    order = ordersMod.Get_Order_ById(orderId=oid_1)
+    updated_at = int(order['updatedAt'])
+    logging.info(f"Found {order}")
+    ordersMod.Amend_Order(context, market, traders[0], orderId=oid_1, sizeDelta=0, timeInForce="GTC", price=950)
+    order = ordersMod.Get_Order_ById(orderId=oid_1, ver=2)
+    assert int(order['updatedAt']) > updated_at
+
 
 
 
@@ -5353,3 +5415,391 @@ context,
         tif=order_param[3],
         kind="Limit",
     )
+
+
+@pytest.mark.full
+@pytest.mark.amend
+def test_amend_pegged_fields_on_non_pegged_order(context,
+                                                 market,
+                                                 trader, ):
+    """
+    0004-AMND-016
+    Attempting to alter pegged details on a non pegged or will cause the amend to be rejected.
+    """
+    oref_1, oid_1 = ordersMod.Limit_Order_Submit(
+        context,
+        market=market,
+        size=1,
+        side="Buy",
+        trader=trader,
+        tforce="GTC",
+        price=950
+    )
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market,
+                                        trader,
+                                        ordRef=oref_1,
+                                        status="Active",
+                                        price=950,
+                                        size=1)
+    ordersMod.Amend_Order(context, market, trader, orderId=oid_1, pegRef="midPrice", error_msg="OrderError: cannot amend pegged details on a non pegged order")
+
+    oref_2, oid_2 = ordersMod.Limit_Order_Submit(
+        context,
+        market=market,
+        size=1,
+        side="Buy",
+        trader=trader,
+        tforce="GTC",
+        price=950
+    )
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market,
+                                        trader,
+                                        ordRef=oref_2,
+                                        status="Active",
+                                        price=950,
+                                        size=1)
+    ordersMod.Amend_Order(context, market, trader, orderId=oid_2, pegOff=5, error_msg="OrderError: cannot amend pegged details on a non pegged order")
+
+
+@pytest.mark.full
+@pytest.mark.amend
+def test_amended_price_order_inserted_at_back_of_book(context,
+                                                      market,
+                                                      traders,
+                                                      ):
+    """
+    0004-AMND-002
+    Price change amends remove the order from the book and insert the order at the back of the queue at the new price
+    level.
+    """
+    # Place an order to buy at 900. Place another order to buy at 950.
+    # Amend order 1 to buy at 950.
+    # Sell at 950. Should prioritise the second (non-amended order). First order placed at the back of the book.
+    oref_1, oid_1 = ordersMod.Limit_Order_Submit(
+        context,
+        market=market,
+        size=1,
+        side="Buy",
+        trader=traders[0],
+        tforce="GTC",
+        price=900,
+    )
+    oref_2, oid_2 = ordersMod.Limit_Order_Submit(
+        context,
+        market=market,
+        size=1,
+        side="Buy",
+        trader=traders[1],
+        tforce="GTC",
+        price=950
+    )
+    ordersMod.Amend_Order(context, market, traders[0], orderId=oid_1, price=950)
+    oref_3, oid_3 = ordersMod.Limit_Order_Submit(
+        context,
+        market=market,
+        size=1,
+        side="Sell",
+        trader=traders[2],
+        tforce="GTC",
+        price=950
+    )
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market,
+                                        traders[1],
+                                        ordRef=oref_2,
+                                        status="Filled",
+                                        price=950,
+                                        size=1)
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market,
+                                        traders[2],
+                                        ordRef=oref_3,
+                                        status="Filled",
+                                        price=950,
+                                        size=1)
+    # Finally place another and check that the amended order can still be filled.
+    oref_4, oid_4 = ordersMod.Limit_Order_Submit(
+        context,
+        market=market,
+        size=1,
+        side="Sell",
+        trader=traders[2],
+        tforce="GTC",
+        price=950
+    )
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market,
+                                        traders[0],
+                                        ordRef=oref_1,
+                                        status="Filled",
+                                        price=950,
+                                        size=1)
+
+
+@pytest.mark.full
+@pytest.mark.amend
+def test_amended_reduce_size_keeps_place_in_book(context,
+                                                 market,
+                                                 traders,
+                                                 ):
+    """
+    0004-AMND-003
+    Reducing the quantity leaves the order in its current spot but reduces the remaining amount accordingly.
+    """
+    # Place an order to buy 2 at 950. Place another order to buy at 950.
+    # Amend order 1 to buy 1 at 950.
+    # Sell at 950. Should prioritise the first (amended order).
+    oref_1, oid_1 = ordersMod.Limit_Order_Submit(
+        context,
+        market=market,
+        size=2,
+        side="Buy",
+        trader=traders[0],
+        tforce="GTC",
+        price=950,
+    )
+    oref_2, oid_2 = ordersMod.Limit_Order_Submit(
+        context,
+        market=market,
+        size=1,
+        side="Buy",
+        trader=traders[1],
+        tforce="GTC",
+        price=950
+    )
+    ordersMod.Amend_Order(context, market, traders[0], orderId=oid_1, sizeDelta=-1)
+    oref_3, oid_3 = ordersMod.Limit_Order_Submit(
+        context,
+        market=market,
+        size=1,
+        side="Sell",
+        trader=traders[2],
+        tforce="GTC",
+        price=950
+    )
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market,
+                                        traders[0],
+                                        ordRef=oref_1,
+                                        status="Filled",
+                                        price=950,
+                                        size=1,
+                                        )
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market,
+                                        traders[2],
+                                        ordRef=oref_3,
+                                        status="Filled",
+                                        price=950,
+                                        size=1)
+    # Finally place another and check that the other order can still be filled.
+    oref_4, oid_4 = ordersMod.Limit_Order_Submit(
+        context,
+        market=market,
+        size=1,
+        side="Sell",
+        trader=traders[2],
+        tforce="GTC",
+        price=950
+    )
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market,
+                                        traders[1],
+                                        ordRef=oref_2,
+                                        status="Filled",
+                                        price=950,
+                                        size=1)
+
+
+@pytest.mark.full
+@pytest.mark.amend
+def test_amended_increase_size_loses_place_in_book(context,
+                                                   market,
+                                                   traders,
+                                                   ):
+    """
+    0004-AMND-005
+    Increasing the quantity causes the order to be removed from the book and inserted at the back of the price level
+    queue with the updated quantity
+    """
+    # Place an order to buy 1 at 950. Place another order to buy at 950.
+    # Amend order 1 to buy 2 at 950.
+    # Sell at 950. Should prioritise the second order.
+    oref_1, oid_1 = ordersMod.Limit_Order_Submit(
+        context,
+        market=market,
+        size=1,
+        side="Buy",
+        trader=traders[0],
+        tforce="GTC",
+        price=950,
+    )
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market,
+                                        traders[0],
+                                        ordRef=oref_1,
+                                        status="Active",
+                                        price=950,
+                                        size=1)
+    oref_2, oid_2 = ordersMod.Limit_Order_Submit(
+        context,
+        market=market,
+        size=1,
+        side="Buy",
+        trader=traders[1],
+        tforce="GTC",
+        price=950
+    )
+    ordersMod.Amend_Order(context, market, traders[0], orderId=oid_1, sizeDelta=1)
+    oref_3, oid_3 = ordersMod.Limit_Order_Submit(
+        context,
+        market=market,
+        size=1,
+        side="Sell",
+        trader=traders[2],
+        tforce="GTC",
+        price=950
+    )
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market,
+                                        traders[0],
+                                        ordRef=oref_1,
+                                        status="Active",
+                                        price=950,
+                                        size=1,
+                                        )
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market,
+                                        traders[1],
+                                        ordRef=oref_2,
+                                        status="Filled",
+                                        price=950,
+                                        size=1)
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market,
+                                        traders[2],
+                                        ordRef=oref_3,
+                                        status="Filled",
+                                        price=950,
+                                        size=1)
+    # Finally place another and check that the other order can still be filled.
+    oref_4, oid_4 = ordersMod.Limit_Order_Submit(
+        context,
+        market=market,
+        size=2,
+        side="Sell",
+        trader=traders[2],
+        tforce="GTC",
+        price=950
+    )
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market,
+                                        traders[0],
+                                        ordRef=oref_1,
+                                        status="Filled",
+                                        price=950,
+                                        size=2)
+
+
+@pytest.mark.skip("Amend in auction does not uncross. Vega issue 4943")
+@pytest.mark.full
+@pytest.mark.amend
+def test_amended_in_auction(context,
+                            traders,
+                            ):
+    """
+    0004-AMND-010
+    Amend order in auction.
+    """
+    auction_market = prep_data.market(context, state="ENACTED", continuous=False, prefix="OpAuc", create_new=True)
+    marketsTrading.market_check(auction_market, "TRADING_MODE_OPENING_AUCTION")
+    oref_1, oid_1 = ordersMod.Limit_Order_Submit(
+        context,
+        market=auction_market,
+        size=2,
+        side="Buy",
+        trader=traders[0],
+        tforce="GTC",
+        price=900,
+    )
+    oref_2, oid_2 = ordersMod.Limit_Order_Submit(
+        context,
+        market=auction_market,
+        size=1,
+        side="Sell",
+        trader=traders[1],
+        tforce="GTC",
+        price=950,
+    )
+    oref_3, oid_3 = ordersMod.Limit_Order_Submit(
+        context,
+        market=auction_market,
+        size=1,
+        side="Sell",
+        trader=traders[2],
+        tforce="GTC",
+        price=1000,
+    )
+    ordersMod.Amend_Order(context, auction_market, traders[0], orderId=oid_1, price=950)
+    marketsTrading.market_check(auction_market)
+    assert ordersMod.CheckOrderOnStream(context,
+                                        auction_market,
+                                        traders[1],
+                                        ordRef=oref_2,
+                                        status="PartiallyFilled",
+                                        price=950,
+                                        size=1,
+                                        )
+
+
+@pytest.mark.skip("Invalid test? Question spec. Can only send integer values for amend size.")
+@pytest.mark.full
+@pytest.mark.amend
+def test_amend_size_bad_increment(context,
+                                  market,
+                                  traders,
+                                  ):
+    """
+    0004-AMND-004
+    Quantity after amendment must be a multiple of the smallest increment possible given the Position Decimal Places
+    (PDP) specified in the Market Framework, i.e. is PDP = 2 then quantity must be a whole multiple of 0.01.
+    """
+    # Default market allows 5dp
+    oref_1, oid_1 = ordersMod.Limit_Order_Submit(
+        context,
+        market=market,
+        size=1,
+        side="Buy",
+        trader=traders[0],
+        tforce="GTC",
+        price=950,
+    )
+    ordersMod.Amend_Order(context, market, traders[0], orderId=oid_1, sizeDelta=1.12345)
+    ordersMod.Amend_Order(context, market, traders[0], orderId=oid_1, sizeDelta=1.123456, error_msg="Jake's error")
+    oref_2, oid_2 = ordersMod.Limit_Order_Submit(
+        context,
+        market=market,
+        size=1,
+        side="Sell",
+        trader=traders[1],
+        tforce="GTC",
+        price=950,
+    )
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market,
+                                        traders[0],
+                                        ordRef=oref_1,
+                                        status="Filled",
+                                        price=950,
+                                        size=2.12345,
+                                        )
+    assert ordersMod.CheckOrderOnStream(context,
+                                        market,
+                                        traders[1],
+                                        ordRef=oref_2,
+                                        status="Filled",
+                                        price=950,
+                                        size=2.12345,
+                                        )

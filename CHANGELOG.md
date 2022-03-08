@@ -9,9 +9,10 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [592](https://github.com/vegaprotocol/system-tests/pull/592) - Add test coverage for `0004-AMND-amends.md`
 - [527](https://github.com/vegaprotocol/system-tests/pull/527) - Add test coverage for `0037-OPEG-pegged_orders.md`
 - [526](https://github.com/vegaprotocol/system-tests/pull/526) - Set fee factor network parameters to genesis values
-- [523](https://github.com/vegaprotocol/system-tests/pull/523)- Add logging for failing fees tests
+- [523](https://github.com/vegaprotocol/system-tests/pull/523) - Add logging for failing fees tests
 - [486](https://github.com/vegaprotocol/system-tests/pull/486) - Refactors `governMod.NewMarket` and declares and oracle case
 - [503](https://github.com/vegaprotocol/system-tests/pull/503) - Test checkpoints when restart spans epochs
 - [493](https://github.com/vegaprotocol/system-tests/pull/493) - Iterate over the file to find missing (rejected) events

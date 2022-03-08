@@ -779,10 +779,10 @@ def test_graphQl_CheckMetaData():
     votes_fields = ['totalNumber', 'totalWeight', 'totalTokens']
     for prop in json_data["data"].get("proposals"):
         if prop:
-            assert all([prop.get(field, 'missing') is not 'missing' for field in keyfields])
-            assert all([prop['terms'].get(field, 'missing') is not 'missing' for field in terms_fields])
-            assert all([prop['votes']['no'].get(field, 'missing') is not 'missing' for field in votes_fields])
-            assert all([prop['votes']['yes'].get(field, 'missing') is not 'missing' for field in votes_fields])
+            assert all([prop.get(field, 'missing') != 'missing' for field in keyfields])
+            assert all([prop['terms'].get(field, 'missing') != 'missing' for field in terms_fields])
+            assert all([prop['votes']['no'].get(field, 'missing') != 'missing' for field in votes_fields])
+            assert all([prop['votes']['yes'].get(field, 'missing') != 'missing' for field in votes_fields])
     logging.info(f"graphql query {query} validated")
 
 

@@ -556,7 +556,7 @@ def test_TradeGTC_ToIOC(
                                  trader=context["traders"][0],
                                  tforce="GTC",
                                  )
-    ord_ref = ordersMod.Market_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
                                             market=context["MarketID_Enacted"],
                                             size=20,
                                             side="Sell",
@@ -642,7 +642,7 @@ def test_TradeGTC_ToFOK(
                                  trader=context["traders"][0],
                                  tforce="GTC",
                                  )
-    ord_ref = ordersMod.Market_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
                                             market=context["MarketID_Enacted"],
                                             size=25,
                                             side="Sell",
@@ -1044,7 +1044,7 @@ def test_FillGTT_ToFOK(
                                  tforce="GTT",
                                  expireInSecs=120,
                                  )
-    ord_ref = ordersMod.Market_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
                                             market=context["MarketID_Enacted"],
                                             size=8,
                                             side="Sell",
@@ -1292,7 +1292,7 @@ def test_NoTradeGTC_ToStopped(
                                           ordtype="Limit",
                                           )
     assert ord_id is not None
-    ord_ref = ordersMod.Market_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
                                             market=context["MarketID_Enacted"],
                                             size=2000,
                                             side="Sell",
