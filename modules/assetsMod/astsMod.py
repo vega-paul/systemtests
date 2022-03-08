@@ -20,12 +20,14 @@ def faucet_mint(key: str, asset: str, amount: str):
     logging.info(f"Minting asset request {req}")
     now = time.time()
     response = ''
+    c = 0
     while now + 30 > time.time():
         response = requests.post(f"{faucet_url}/api/v1/mint", json=req)
-        if response.status_code != 200:
+        if response.status_code != 200 and c % 5 == 0:
             logging.info(f"Minting unsuccessful {faucet_url} {req} {response.status_code} {response.text}")
         else:
             break
+        c += 1
     return response
 
 
@@ -88,7 +90,7 @@ def DepositAsset(context,
             assert accBal == final_bal, f"Deposit failed, {accBal} != {final_bal}"
             logging.info(f"Deposit confirmed - balance now {final_bal}")
         else:
-            assert False, f"Deposit asset: {assetId} failed {response.text}"
+            return f"Deposit asset: {assetId} failed {response.text}"
 
     return pubKey, assetId, final_bal
 

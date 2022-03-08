@@ -41,7 +41,7 @@ from modules.utils import utils
 #     pytest.ProposalID_Passed = (None,)
 #     pytest.MarketID_Rejected = (None,)
 #     pytest.ProposalID_Rejected = (None,)
-#     context["AssetID_Enacted"] = None
+#     context["AssetID"] = None
 
 
 liqProvDict = {}
@@ -86,13 +86,13 @@ context
     and ENACTED
     """
 
-    context["AssetID_Enacted"] = governMod.NewAsset(context,context["valid_proposer"][0], context["valid_proposer"][1])
+    context["AssetID"] = governMod.NewAsset(context,context["valid_proposer"][0], context["valid_proposer"][1])
     tradersDict = {}
     for trader in traders:
         if trader not in tradersDict:
             pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
             tradersDict[trader] = pubKey
-    astsMod.DepositAsset(context,tDict=tradersDict, assetId=context["AssetID_Enacted"], amount=100000000)
+    astsMod.DepositAsset(context,tDict=tradersDict, assetId=context["AssetID"], amount=100000000)
     liqProvDict = dict()
     liqProvDict["commitment"] = 2500
     liqProvDict["fee"] = "0.3"
@@ -106,137 +106,10 @@ context
     context["MarketID_Enacted"] = governMod.propose_new_market(context,
         proposer=context["valid_proposer"][0],
         voter=context["valid_proposer"][1],
-        assetId=context["AssetID_Enacted"],
+        assetId=context["AssetID"],
         liqProv=liqProvDict,
     )
-    ordersMod.EndAuctionPriceAndLiquidity(context,context["MarketID_Enacted"], traders)
-    ordersMod.EndAuctionBidAsk(context,context["MarketID_Enacted"], traders)
-
-
-
-def test_UpdateNetParam_InfraFee(
-context
-):
-    """
-    Update of the Network Parameter Infrastructure Fees.
-    Update is voted with a single Yes vote and Enacted.
-    """
-    logging.info("Step1. Submit proposal for the update of the Network Parameter")
-    governMod.UpdateNetworkParam(context,
-        proposer=context["valid_proposer"][0],
-        voter=context["valid_proposer"][1],
-        enactTimeOffset=7,
-        closeTimeOffset=7,
-        valTimeOffset=6,
-        keyChange="market.fee.factors.infrastructureFee",
-        valChange="0.0011",
-    )
-    governMod.UpdateNetworkParam(context,
-        proposer=context["valid_proposer"][0],
-        voter=context["valid_proposer"][1],
-        enactTimeOffset=7,
-        closeTimeOffset=7,
-        valTimeOffset=6,
-        keyChange="market.liquidity.providers.fee.distributionTimeStep",
-        valChange="1h",
-    )
-    logging.info("Step2. Check that network param has been updated")
-    governMod.CheckNetworkParam("market.fee.factors.infrastructureFee", "0.0011")
-    utils.pause_until_new_epoch()
-    (_Mfee, _Lfee, _Ifee) = marketsTrading.GetFeeFactorForMarket(
-        context["MarketID_Enacted"]
-    )
-    liqFeeAccBal  = accountsMod.GetMarketAcctBal(
-        marketId=context["MarketID_Enacted"],
-        acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
-    )
-    # print(pytest.Mfee, pytest.Lfee, pytest.Ifee)
-    smkrFee = math.ceil(float(_Mfee * 5000 * 15))
-    sinfraFee = math.ceil(float(0.0011 * 5000 * 15))
-    sliqFee = math.ceil(float(_Lfee * 5000 * 15))
-    infrBalBeg = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
-
-    tstrm = conftest.trades_subscribe_req(marketId=context["MarketID_Enacted"],
-                                          pubKey=context["pubkeys"][context["valid_proposer"][0]])
-
-    ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
-        size=15,
-        price=5000,
-        side="Buy",
-        trader=context["valid_proposer"][0],
-        tforce="GTC",
-    )
-
-    ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
-        market=context["MarketID_Enacted"],
-        size=15,
-        price=5000,
-        side="Sell",
-        trader=context["valid_proposer"][1],
-        tforce="GTC",
-    )
-    ord_id = ordersMod.CheckOrderOnStream(context,
-        market=context["MarketID_Enacted"],
-        trader=context["valid_proposer"][1],
-        size=15,
-        price=5000,
-        status="Filled",
-        ordRef=ord_ref,
-        tforce="GTC",
-        ordtype="Limit",
-        side="Sell"
-    )
-    assert ord_id is not None
-    assert (
-            marketsTrading.CheckTrade(
-                tstrm,
-                sOrdId=ord_id,
-                buyer=context["valid_proposer"][0],
-                seller=context["valid_proposer"][1],
-                price=5000,
-                size=15,
-                smkrFee=smkrFee,
-                sinfraFee=sinfraFee,
-                sliqFee=sliqFee,
-            )
-            is True
-    )
-    infrBal = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
-    assert (
-            infrBal == sinfraFee + infrBalBeg
-    ), "InfrafeeAcc Bal. expected: {} Got: {}".format(infrBal, infrBalBeg)
-    currliqbal  = accountsMod.GetMarketAcctBal(
-        marketId=context["MarketID_Enacted"],
-        acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
-    )
-    assert currliqbal == (
-            liqFeeAccBal + sliqFee
-    ), "LiqfeeAcc Bal. expected: {} Got: {}".format(
-        (liqFeeAccBal + sliqFee), currliqbal
-    )
-    # CheckMarketAcctBal(marketId=context["MarketID_Enacted"],
-    #                    acctype='Liquidity',
-    #                    asset=context["AssetID_Enacted"],
-    #                    balance=0)
-    governMod.UpdateNetworkParam(context,
-        proposer=context["valid_proposer"][0],
-        voter=context["valid_proposer"][1],
-        keyChange="market.fee.factors.infrastructureFee",
-        valChange="0.001",
-    )
-    governMod.UpdateNetworkParam(context,
-        proposer=context["valid_proposer"][0],
-        voter=context["valid_proposer"][1],
-        enactTimeOffset=7,
-        closeTimeOffset=7,
-        valTimeOffset=6,
-        keyChange="market.liquidity.providers.fee.distributionTimeStep",
-        valChange="0s",
-    )
-
+    ordersMod.submit_orders_to_add_price_liquidity(context,context["MarketID_Enacted"], traders)
 
 
 def test_UpdateNetParam_ScalingFactor(
@@ -370,7 +243,7 @@ context
         proposer=ref,
         voter=traders[1],
         enactTimeOffset=22,
-        assetId=context["AssetID_Enacted"],
+        assetId=context["AssetID"],
         state="Open",
         liqProv=liqProvDict,
     )
@@ -418,7 +291,7 @@ context
         ins_base="GBP",
         ins_quote="BTC",
         f_maturity="2021-12-30T22:59:59Z",
-        f_asset=context["AssetID_Enacted"],
+        f_asset=context["AssetID"],
         rmod_ravp=0.01,
         rmod_tau=0.00011407711613050422,
         rmodp_r=0.016,

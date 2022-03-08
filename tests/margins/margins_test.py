@@ -94,13 +94,13 @@ context
     position to 0.
     Margin acc balance should be 0.
     """
-    ordersMod.EndAuctionBidAsk(context,context["MarketID_Enacted"], traders, bestBid=1, bestAsk=2000000)
+    ordersMod.submit_orders_to_add_price_liquidity(context,context["MarketID_Enacted"], bestBid=1, bestAsk=2000000)
 
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
+        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=100000000
     )
 
     ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
@@ -142,10 +142,10 @@ context
         confirm_order=True
     )
     accountsMod.WaitUpdatePartyAccountBal(context,
-        party=ruser, accType="Margin", assetId=context["AssetID_Enacted"], expbal=0
+        party=ruser, accType="Margin", assetId=context["AssetID"], expbal=0
     )
     accountsMod.WaitUpdatePartyAccountBal(context,
-        party=ruser, accType="General", assetId=context["AssetID_Enacted"], expbal=100011280
+        party=ruser, accType="General", assetId=context["AssetID"], expbal=100011280
     )
     assert marketsTrading.GetPartyPosition(context, trader=ruser, posFld="openVolume") == "0"
 
@@ -164,7 +164,7 @@ context
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
+        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=100000000
                          )
 
     ord_ref_1, id = ordersMod.Limit_Order_Submit(context,
@@ -204,7 +204,7 @@ context
         confirm_order=True
     )
     ordersMod.Amend_Order(context,market=context["MarketID_Enacted"], trader=ruser, orderId=ord_id, price=200)
-    ordersMod.EndAuctionBidAsk(context,context["MarketID_Enacted"], traders)
+    ordersMod.submit_orders_to_add_price_liquidity(context,context["MarketID_Enacted"])
 
     ppos = int(marketsTrading.GetPartyPosition(context,trader=ruser, posFld="openVolume"))
     i = 0
@@ -214,7 +214,7 @@ context
         if i > 15:
             assert False, f"Position: {ppos}, Exp: 0"
     accountsMod.WaitUpdatePartyAccountBal(context,
-        party=ruser, accType="Margin", assetId=context["AssetID_Enacted"], expbal=0
+        party=ruser, accType="Margin", assetId=context["AssetID"], expbal=0
     )
 
 
@@ -233,7 +233,7 @@ context
     print(pubKey)
     context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
+        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=10000000
     )
 
     ebus_ord = utils.scan_events(
@@ -260,8 +260,8 @@ context
         confirm_order=True
     )
 
-    maccbal = int(accountsMod.GetPartyAccountBal(context,context, ruser, "Margin", context["AssetID_Enacted"]))
-    gaccbal = int(accountsMod.GetPartyAccountBal(context,context, ruser, "General", context["AssetID_Enacted"]))
+    maccbal = int(accountsMod.GetPartyAccountBal(context,context, ruser, "Margin", context["AssetID"]))
+    gaccbal = int(accountsMod.GetPartyAccountBal(context,context, ruser, "General", context["AssetID"]))
 
     oref, id = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
@@ -272,16 +272,16 @@ context
         tforce="GTC",
         confirm_order=True
     )
-    # assert accountsMod.GetSubStreamAcc(accs, context["AssetID_Enacted"], 'Margin', 0), \
+    # assert accountsMod.GetSubStreamAcc(accs, context["AssetID"], 'Margin', 0), \
     #     "Margin acc bal not set to 0"
     # #time.sleep(2)
     # ov = marketsTrading.GetPartyPosition(context,trader=ruser, posFld='openVolume')
     # print(ov)
     accountsMod.WaitUpdatePartyAccountBal(context,
-        party=ruser, accType="Margin", assetId=context["AssetID_Enacted"], expbal=maccbal
+        party=ruser, accType="Margin", assetId=context["AssetID"], expbal=maccbal
     )
     accountsMod.WaitUpdatePartyAccountBal(context,
-        party=ruser, accType="General", assetId=context["AssetID_Enacted"], expbal=gaccbal
+        party=ruser, accType="General", assetId=context["AssetID"], expbal=gaccbal
     )
 
 
@@ -306,7 +306,7 @@ context
     print(pubKey)
     context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000
+        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=1000
     )
 
     ord_ref_1, id = ordersMod.Limit_Order_Submit(
@@ -320,8 +320,8 @@ context
         confirm_order=True
     )
 
-    maccbal_bef = int(accountsMod.GetPartyAccountBal(context,context, ruser, "Margin", context["AssetID_Enacted"]))
-    gaccbal_bef = int(accountsMod.GetPartyAccountBal(context,context, ruser, "General", context["AssetID_Enacted"]))
+    maccbal_bef = int(accountsMod.GetPartyAccountBal(context,context, ruser, "Margin", context["AssetID"]))
+    gaccbal_bef = int(accountsMod.GetPartyAccountBal(context,context, ruser, "General", context["AssetID"]))
 
     ref,id = ordersMod.Limit_Order_Submit(
         context,
@@ -334,8 +334,8 @@ context
         confirm_order=True
     )
 
-    maccbal_aft = int(accountsMod.GetPartyAccountBal(context,context, ruser, "Margin", context["AssetID_Enacted"]))
-    gaccbal_aft = int(accountsMod.GetPartyAccountBal(context,context, ruser, "General", context["AssetID_Enacted"]))
+    maccbal_aft = int(accountsMod.GetPartyAccountBal(context,context, ruser, "Margin", context["AssetID"]))
+    gaccbal_aft = int(accountsMod.GetPartyAccountBal(context,context, ruser, "General", context["AssetID"]))
     marketsTrading.AssertMarketData(context["MrktID_Enacted"], 'markPrice', "100000")
 
 
@@ -363,7 +363,7 @@ def test_RemainOne_PartFill_IOC(
 
     marketsTrading.CheckSubMarginLevels(
         mlevs,
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         maintMargin=3199997,
         initMargin=3839996,
         searchLev=3519996,
@@ -385,7 +385,7 @@ context
     Trader cancels Buy order and margin is released.
     """
 
-    margin_before = accountsMod.GetPartyAccountBal(context,traders[7], "Margin", context["AssetID_Enacted"])
+    margin_before = accountsMod.GetPartyAccountBal(context,traders[7], "Margin", context["AssetID"])
     margin_before = margin_before or 0
     
     ord_to_cancel, id_to_cancel = ordersMod.Limit_Order_Submit(context,
@@ -422,7 +422,7 @@ context
         kind="Limit",
     )
 
-    # pre_cancel_margin = accountsMod.GetPartyAccountBal(context,traders[7], "Margin", context["AssetID_Enacted"])
+    # pre_cancel_margin = accountsMod.GetPartyAccountBal(context,traders[7], "Margin", context["AssetID"])
 
     ordersMod.Cancel_Order(context,market=context["MarketID_Enacted"], trader=context["traders"][7], orderId=id_to_cancel)
 
@@ -439,7 +439,7 @@ context
         )
         is not None
     )
-    assert accountsMod.GetPartyAccountBal(context,traders[7], "Margin", context["AssetID_Enacted"]) == margin_before
+    assert accountsMod.GetPartyAccountBal(context,traders[7], "Margin", context["AssetID"]) == margin_before
 
 
 
@@ -521,7 +521,7 @@ context
     )
     #time.sleep(2)
     # AssertMarkPrice(context["MarketID_Enacted"], '100000')
-    # marketTrading.CheckSubMarginLevels(mlevs, asset=context["AssetID_Enacted"],
+    # marketTrading.CheckSubMarginLevels(mlevs, asset=context["AssetID"],
     #                      maintMargin=43,
     #                      initMargin=51,
     #                      searchLev=47,
@@ -536,7 +536,7 @@ context
     )
     assert marketsTrading.CheckSubMarginLevels(
         mlevs_1,
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         maintMargin=43,
         initMargin=51,
         searchLev=47,
@@ -636,7 +636,7 @@ context
         tforce="GTC",
         confirm_order=True
     )
-    marketsTrading.CheckSubMarginLevels(mlevs, asset=context["AssetID_Enacted"],
+    marketsTrading.CheckSubMarginLevels(mlevs, asset=context["AssetID"],
                          initMargin=31578)
     ord_ref = ordersMod.Market_Order_Submit(context,
         market=context["MarketID_Enacted"],
@@ -712,10 +712,10 @@ context
     bestAsk = int(marketsTrading.GetMarketData(context["MarketID_Enacted"])['marketData']['bestOfferPrice'])
 
     astsMod.DepositAsset(context,
-        partyId=traders[3], pubKey=context["pubkeys"][traders[3]], assetId=context["AssetID_Enacted"], amount=100000000
+        partyId=traders[3], pubKey=context["pubkeys"][traders[3]], assetId=context["AssetID"], amount=100000000
     )
     astsMod.DepositAsset(context,
-        partyId=traders[4], pubKey=context["pubkeys"][traders[4]], assetId=context["AssetID_Enacted"], amount=10000000000
+        partyId=traders[4], pubKey=context["pubkeys"][traders[4]], assetId=context["AssetID"], amount=10000000000
     )
     reset_ord = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
@@ -773,7 +773,7 @@ def test_RejectedIOC_MarginCheckFail(
     User submits IOC Market order which is Rejected
     as it fails Margin check. markPrice is not updated.
     """
-    ordersMod.EndAuctionBidAsk(context,context["MarketID_Enacted"], traders)
+    ordersMod.submit_orders_to_add_price_liquidity(context, context["MarketID_Enacted"])
     marketsTrading.CheckMarketData(marketId=context["MarketID_Enacted"], state="Continuous")
     mpriceBef = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData="markPrice"))
 
@@ -855,7 +855,7 @@ def test_InsuffMarginUnParkedPegged(
     print(pubKey)
     context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000
+        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=1000
     )
 
     ebus_ord = utils.scan_events(
@@ -899,8 +899,8 @@ def test_InsuffMarginUnParkedPegged(
         )
         is not None
     )
-    maccbal_bef = int(accountsMod.GetPartyAccountBal(context,context, ruser, "Margin", context["AssetID_Enacted"]))
-    gaccbal_bef = int(accountsMod.GetPartyAccountBal(context,context, ruser, "General", context["AssetID_Enacted"]))
+    maccbal_bef = int(accountsMod.GetPartyAccountBal(context,context, ruser, "Margin", context["AssetID"]))
+    gaccbal_bef = int(accountsMod.GetPartyAccountBal(context,context, ruser, "General", context["AssetID"]))
 
     ebus_ord = utils.scan_events(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=15
@@ -949,8 +949,8 @@ def test_InsuffMarginUnParkedPegged(
         ebusOrdList=orders
     )
     # #time.sleep(3)
-    maccbal = int(accountsMod.GetPartyAccountBal(context,context, ruser, "Margin", context["AssetID_Enacted"]))
-    gaccbal = int(accountsMod.GetPartyAccountBal(context,context, ruser, "General", context["AssetID_Enacted"]))
+    maccbal = int(accountsMod.GetPartyAccountBal(context,context, ruser, "Margin", context["AssetID"]))
+    gaccbal = int(accountsMod.GetPartyAccountBal(context,context, ruser, "General", context["AssetID"]))
     assert maccbal_bef == maccbal, "Margin acc. bal. should be the same"
     assert gaccbal_bef == gaccbal, "General acc. bal. should be the same"
 
@@ -967,7 +967,7 @@ context
     ruser_a = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser_a, good_pass)
     astsMod.DepositAsset(context,
-        partyId=ruser_a, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000
+        partyId=ruser_a, pubKey=pubKey, assetId=context["AssetID"], amount=100000
     )
 
     evtBusTypeList = [conftest.busEventTypeDict.get("Order")["Val"]]
@@ -999,9 +999,9 @@ context
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
     print(pubKey)
     astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=578
+        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=578
     )
-    bal = accountsMod.GetPartyAccountBal(context,context, ruser, "General", context["AssetID_Enacted"])
+    bal = accountsMod.GetPartyAccountBal(context,context, ruser, "General", context["AssetID"])
     print(bal)
     ordersMod.Pegged_Order_Submit(context,
         market=context["MarketID_Enacted"],
@@ -1016,7 +1016,7 @@ context
     pubKey  = walletsMod.wallet_create_auth(ruser_b, good_pass)
     print(pubKey)
     astsMod.DepositAsset(context,
-        partyId=ruser_b, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000
+        partyId=ruser_b, pubKey=pubKey, assetId=context["AssetID"], amount=100000
     )
     ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
@@ -1033,9 +1033,9 @@ context
         price=1002,
     )
     #time.sleep(2)
-    maccbal = int(accountsMod.GetPartyAccountBal(context,context, ruser, "Margin", context["AssetID_Enacted"]))
+    maccbal = int(accountsMod.GetPartyAccountBal(context,context, ruser, "Margin", context["AssetID"]))
     print(maccbal)
-    gaccbal = int(accountsMod.GetPartyAccountBal(context,context, ruser, "General", context["AssetID_Enacted"]))
+    gaccbal = int(accountsMod.GetPartyAccountBal(context,context, ruser, "General", context["AssetID"]))
     print(gaccbal)
 
     # assert ordersMod.CheckOrderOnStream(context,market=context["MarketID_Enacted"],
@@ -1265,7 +1265,7 @@ def test_NoMarginOnParkedPeggedOrder(
         ebusOrdList=ordEvts
     )
     #time.sleep(3)
-    assert accountsMod.GetPartyAccountBal(context,order_param[2], "Margin", context["AssetID_Enacted"]) == "0"
+    assert accountsMod.GetPartyAccountBal(context,order_param[2], "Margin", context["AssetID"]) == "0"
 
 
 @pytest.mark.xfail(reason="https://github.com/vegaprotocol/vega/issues/2878")
@@ -1290,7 +1290,7 @@ def test_PosCloseNoCollateral(
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=17000
+        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=17000
     )
     ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],

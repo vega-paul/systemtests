@@ -16,7 +16,6 @@ import modules.smartContractsMod.contractMod
 from modules.apiMod import apiMod
 from modules.orderMod import ordersMod
 from modules.marketTrad import marketsTrading
-from modules.smartContractsMod import contractMod
 from modules.utils import utils
 from modules.walletMod import walletsMod
 from settings import *
@@ -32,6 +31,7 @@ from vegaapiclient.generated.vega.commands.v1 import oracles as orcl
 from managers import layer
 
 prep_data = layer.Prep_data()
+
 
 def define_price_monitoring_trigger(horizon, probability, auctExt):
     pmTrigs = []
@@ -72,7 +72,8 @@ class Proposal:
 
     def propose(self, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted'):
         assert self.submission is not None
-        proposal_response = propose(self, proposer=proposer, voter_profile=voter_profile, ref=ref, vote_profile=vote_profile, state=state)
+        proposal_response = propose(self, proposer=proposer, voter_profile=voter_profile, ref=ref,
+                                    vote_profile=vote_profile, state=state)
         return proposal_response
 
     def vote(self, propID, voter_profile, vote_profile, vote_closure_time, confirm_vote=False):
@@ -99,14 +100,17 @@ class NetworkParam(Proposal):
             )
         )
 
+
 class Market(Proposal):
 
     def __init__(self, context, proposer, assetId=None,
                  rmod_ravp=0.001, rmodp_r=0.016, rmodp_sgm=1.5, rmodp_mu=0, horizon=None, probability=None,
                  auctExt=None, maturity=None, liqProv=None, oracle=None, product="Future", dec=5,
                  ins_code="CRYPTO:VEGA CORE SYS TEST", ins_name="Futures System-Tests Market", ins_base="GBP",
-                 ins_quote="USD", rmod_tau=0.00011407711613050422, closeTimeOffset=8, enactTimeOffset=10, valTimeOffset=0):
+                 ins_quote="USD", rmod_tau=0.00011407711613050422, closeTimeOffset=8, enactTimeOffset=10,
+                 valTimeOffset=0):
         super().__init__()
+        self.liqProv = liqProv
         self.context = context
         self.closeTimeOffset = closeTimeOffset
         self.enactTimeOffset = enactTimeOffset
@@ -121,8 +125,17 @@ class Market(Proposal):
         self.probability = probability
         self.auctExt = auctExt
         self.maturity = maturity
-        self.liqProv = liqProv
         self.oracle = oracle
+        if self.oracle is None:
+            self.oracle = Oracle(context,
+                                      proposer,
+                                      settlement_key_name="oracle.test.settlement" + utils.stringRand(5),
+                                      settlement_condition="GtThanEqual",
+                                      settlement_value="0",
+                                      # We should pay attention to all settlement values from this oracle
+                                      termination_key_name="oracle.test.termination" + utils.stringRand(5),
+                                      termination_value="True", )
+
         self.ins_code = ins_code
         self.ins_name = ins_name
         self.ins_base = ins_base
@@ -131,7 +144,7 @@ class Market(Proposal):
         self.rmod_tau = rmod_tau
         self.dec = dec
         if self.assetId is None:
-            self.assetId = context['AssetID_Enacted']
+            self.assetId = context['AssetID']
         if self.liqProv is None:
             self.liqProv = marketsTrading.GetLiqProfile()
             logging.info(f"No liquidity profile submitted (will use default)")
@@ -175,6 +188,47 @@ class Market(Proposal):
                 ),
             )
         )
+
+
+class Asset(Proposal):
+    def __int__(self, context, closeTimeOffSec=8, enactTimeOffSec=10, validTimeOffSec=5,
+                name='new_asset', sym='GTK', ref=None, totalSupply=100000000000, decimals=5, maxDeposit=100000000):
+        super().__init__()
+        self.context = context
+        self.closeTimeOffset = closeTimeOffSec
+        self.enactTimeOffset = enactTimeOffSec
+        self.valTimeOffset = validTimeOffSec
+        self.name = name
+        self.sym = sym
+        self.totalSupply = totalSupply
+        self.decimals = decimals
+        self.maxDeposit = maxDeposit
+        if ref is None:
+            self.ref = utils.stringRand(10)
+        else:
+            self.ref = ref
+        submission = cmd.ProposalSubmission(
+            terms=gov.ProposalTerms(
+                closing_timestamp=calendar.timegm(time.gmtime()) + closeTimeOffSec,
+                enactment_timestamp=calendar.timegm(time.gmtime())
+                                    + enactTimeOffSec,
+                validation_timestamp=calendar.timegm(time.gmtime())
+                                     + validTimeOffSec,
+                new_asset=gov.NewAsset(
+                    changes=assets.AssetDetails(
+                        name=name,
+                        symbol=sym,
+                        total_supply=totalSupply,
+                        decimals=decimals,
+                        quantum="1",
+                        builtin_asset=assets.BuiltinAsset(
+                            max_faucet_amount_mint=str(maxDeposit),
+                        )
+                    )
+                ),
+            )
+        )
+        submission.reference = ref
 
 
 def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted'):
@@ -233,7 +287,7 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
 
         # Required state is now Enacted / Passed
 
-        vote_response = proposal.vote(prop_id, voter_profile,  vote_profile, vote_closure_time)
+        vote_response = proposal.vote(prop_id, voter_profile, vote_profile, vote_closure_time)
         # even if vote tx failed at wallet then we need to get the final proposal event state
         ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
                                  search_list=[],
@@ -260,8 +314,8 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
     assert False, f"Unable to process proposal trx after {max_prop_retry} retries"
 
 
-def vote(proposal, propID, voter_profile,  vote_profile=None, vote_closure_time=None,
-                          confirm_vote=False):
+def vote(proposal, propID, voter_profile, vote_profile=None, vote_closure_time=None,
+         confirm_vote=False):
     context = proposal.context
     vote_response = SubmitVoteForProposal(context, voter_profile, propID, vote_profile, vote_closure_time, confirm_vote)
     return vote_response
@@ -269,7 +323,6 @@ def vote(proposal, propID, voter_profile,  vote_profile=None, vote_closure_time=
 
 def SubmitVoteForProposal(context, voter_profile, propID, vote_profile=None, vote_closure_time=None,
                           confirm_vote=False):
-
     if vote_profile is None:
         vote_profile = ['Y']
     else:
@@ -396,9 +449,6 @@ def NewAsset(context,
         logging.info("Found {} Asset: {}".format(state, prop_id))
         return prop_id
     assert False, f"Unable to process proposal trx after {max_prop_retry} retries"
-
-
-
 
 
 def UpdateNetworkParam(
@@ -1337,224 +1387,103 @@ def GetProposalByID(propID=None, extra_wait=0):
     logging.info(f"Failed to return a response from GetProposalByID {propID}")
 
 
-def NewMarket(
-        context,
-        proposer,
-        voter,
-        assetId=None,
-        closeTimeOffset=8,
-        enactTimeOffset=10,
-        validTimeOffset=0,
-        ravp=0.001,
-        r=0.016,
-        sgm=1.5,
-        mu=0,
-        voteVal="Y",
-        state="Enacted",
-        horizon=None,
-        probability=None,
-        auctExt=None,
-        maturity=None,
-        liqProv=None,
-        oracle=None,
-):
-    if liqProv is None:
-        assert False, "LP must be submitted with proposal"
-
-    if maturity is None:
-        fmt = "%Y-%m-%dT%H:%M:%SZ"
-        t = datetime.datetime.now() + datetime.timedelta(seconds=(86400 * 90))
-        maturity = datetime.datetime.strftime(t, fmt)
-
-    party = context["pubkeys"][proposer]
-
-    prop_retry = 0
-    while prop_retry <= max_prop_retry:
-
-        prop_retry += 1
-
-        now = time.time()
-        vote_closure_time = now + closeTimeOffset
-        enactment_time = now + enactTimeOffset
-        ref = utils.stringRand(15)
-
-        logging.info(
-            f"PROPOSING NEW MARKET Party {party} {ref} at state {utils.propstate(state)} - retry {prop_retry}")
-
-        submission_success = NewMarket_Proposal_Chain_Submission(
-            context=context,
-            trader=proposer,
-            ref=ref,
-            closeTimeOffSec=closeTimeOffset,
-            enactTimeOffSec=enactTimeOffset,
-            validTimeOffSec=validTimeOffset,
-            ins_code="CRYPTO:VEGA CORE SYS TEST",
-            ins_name="Futures System-Tests Market",
-            ins_base="GBP",
-            ins_quote="USD",
-            f_maturity=maturity,
-            f_asset=assetId,
-            rmod_ravp=ravp,
-            rmod_tau=0.00011407711613050422,
-            rmodp_r=r,
-            rmodp_sgm=sgm,
-            rmodp_mu=mu,
-            dec=5,
-            horizon=horizon,
-            probability=probability,
-            auctExt=auctExt,
-            cmt_amnt=liqProv.get("commitment"),
-            lpfee=liqProv.get("fee"),
-            lp_sells=liqProv.get("shape"),
-            lp_buys=liqProv.get("bshape"),
-            oracle=oracle,
-
-        )
-
-        if not submission_success:
-            continue
-
-        ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
-                                       search_list=[],
-                                       ref=ref,
-                                       tmout=vote_closure_time,
-                                       state='STATE_OPEN')
-        if len(ebus) == 0:
-            continue
-        else:
-            prop_id = json.loads(ebus[0])['proposal'].get('id')
-            logging.info(f"Proposal Id = {prop_id}")
-
-        if state == "Rejected" or state == "Open":
-            return prop_id
-
-        if voter is None:
-            return prop_id
-
-        # Required state is now Enacted / Passed
-
-        found_vote = SubmitVoteForProposal(
-            voter_profile=voter,
-            propID=prop_id,
-            vote_profile=voteVal,
-            context=context,
-            vote_closure_time=vote_closure_time
-        )
-        if not found_vote:
-            continue
-
-        ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
-                                       search_list=[],
-                                       ref=ref,
-                                       tmout=enactment_time + 10,
-                                       state=utils.proposalStateDict[state].get("Name"),
-                                       prop=prop_id)
-        if len(ebus) == 0:
-            continue
-        else:
-            assert len(ebus) == 1, f"Unable to continue with proposal without one event"
-        end_state_prop_id = json.loads(ebus[0])['proposal'].get('id')
-        logging.info("Found {} Market: {}".format(state, prop_id))
-        logging.info(marketsTrading.GetMarketData(marketId=prop_id))
-
-        return end_state_prop_id
-    assert False, f"Unable to process proposal trx after {max_prop_retry} retries"
-
-
-def NewAsset(context,
-             proposer,
-             voter,
-             closeTimeOffset=8,
-             enactTimeOffset=10,
-             voteVal="Y",
-             state="Enacted",
-             maxDep=100000000,
-             name="My New Asset",
-             submit_only=False
-             ):
-    party = context["pubkeys"][proposer]
-
-    prop_retry = 0
-    prop_id = None
-    while prop_retry <= max_prop_retry:
-
-        prop_retry += 1
-
-        now = time.time()
-        vote_closure_time = now + closeTimeOffset
-        enactment_time = now + enactTimeOffset
-        ref = utils.stringRand(15)
-
-        logging.info(f"PROPOSING NEW ASSET Party {ref} {party} at state {utils.propstate(state)} submit_only={submit_only} - retry {prop_retry}")
-
-        submission_success = NewBuiltInAsset_Proposal_Chain_Submission(
-            context=context,
-            trader=proposer,
-            ref=ref,
-            closeTimeOffSec=closeTimeOffset,
-            enactTimeOffSec=enactTimeOffset,
-            validTimeOffSec=5,
-            name=name,
-            sym="GTK",
-            totalSupply="100000000000",
-            decimals=5,
-            maxDeposit=maxDep,
-        )
-
-        if not submission_success:
-            continue
-
-        if submit_only:
-            logging.info(f"NewAsset 'submission only' required - returning")
-            return
-
-        ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
-                                       search_list=[],
-                                       tmout=vote_closure_time,
-                                       ref=ref,
-                                       state='STATE_OPEN')
-        if len(ebus) == 0:
-            continue
-        else:
-            prop_id = json.loads(ebus[0])['proposal'].get('id')
-            logging.info(f"Proposal Id = {prop_id}")
-
-        if prop_id is None:
-            return None
-
-        if state == "Open":
-            return prop_id
-
-        found_vote = SubmitVoteForProposal(
-            voter_profile=voter,
-            propID=prop_id,
-            vote_profile=voteVal,
-            context=context,
-            vote_closure_time=vote_closure_time
-        )
-
-        if not found_vote:
-            continue
-
-        end_state = utils.proposalStateDict[state].get("Name")
-        logging.info(f"Search for event containing final proposal state {end_state}")
-        ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
-                                       search_list=[],
-                                       tmout=enactment_time + 10,
-                                       ref=ref,
-                                       state=end_state)
-        if len(ebus) == 0:
-            continue
-        else:
-            assert len(ebus) == 1, f"Unable to continue with proposal without one event"
-        prop_id = json.loads(ebus[0])['proposal'].get('id')
-        logging.info("Found {} Asset: {}".format(state, prop_id))
-        return prop_id
-    assert False, f"Unable to process proposal trx after {max_prop_retry} retries"
+#
+# def NewAsset(context,
+#              proposer,
+#              voter,
+#              closeTimeOffset=8,
+#              enactTimeOffset=10,
+#              voteVal="Y",
+#              state="Enacted",
+#              maxDep=100000000,
+#              name="My New Asset",
+#              submit_only=False
+#              ):
+#     party = context["pubkeys"][proposer]
+#
+#     prop_retry = 0
+#     prop_id = None
+#     while prop_retry <= max_prop_retry:
+#
+#         prop_retry += 1
+#
+#         now = time.time()
+#         vote_closure_time = now + closeTimeOffset
+#         enactment_time = now + enactTimeOffset
+#         ref = utils.stringRand(15)
+#
+#         logging.info(
+#             f"PROPOSING NEW ASSET Party {ref} {party} at state {utils.propstate(state)} submit_only={submit_only} - retry {prop_retry}")
+#
+#         submission_success = NewBuiltInAsset_Proposal_Chain_Submission(
+#             context=context,
+#             trader=proposer,
+#             ref=ref,
+#             closeTimeOffSec=closeTimeOffset,
+#             enactTimeOffSec=enactTimeOffset,
+#             validTimeOffSec=5,
+#             name=name,
+#             sym="GTK",
+#             totalSupply="100000000000",
+#             decimals=5,
+#             maxDeposit=maxDep,
+#         )
+#
+#         if not submission_success:
+#             continue
+#
+#         if submit_only:
+#             logging.info(f"NewAsset 'submission only' required - returning")
+#             return
+#
+#         ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
+#                                  search_list=[],
+#                                  tmout=vote_closure_time,
+#                                  ref=ref,
+#                                  state='STATE_OPEN')
+#         if len(ebus) == 0:
+#             continue
+#         else:
+#             prop_id = json.loads(ebus[0])['proposal'].get('id')
+#             logging.info(f"Proposal Id = {prop_id}")
+#
+#         if prop_id is None:
+#             return None
+#
+#         if state == "Open":
+#             return prop_id
+#
+#         found_vote = SubmitVoteForProposal(
+#             voter_profile=voter,
+#             propID=prop_id,
+#             vote_profile=voteVal,
+#             context=context,
+#             vote_closure_time=vote_closure_time
+#         )
+#
+#         if not found_vote:
+#             continue
+#
+#         end_state = utils.proposalStateDict[state].get("Name")
+#         logging.info(f"Search for event containing final proposal state {end_state}")
+#         ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
+#                                  search_list=[],
+#                                  tmout=enactment_time + 10,
+#                                  ref=ref,
+#                                  state=end_state)
+#         if len(ebus) == 0:
+#             continue
+#         else:
+#             assert len(ebus) == 1, f"Unable to continue with proposal without one event"
+#         prop_id = json.loads(ebus[0])['proposal'].get('id')
+#         logging.info("Found {} Asset: {}".format(state, prop_id))
+#         return prop_id
+#     assert False, f"Unable to process proposal trx after {max_prop_retry} retries"
 
 
 def token_threshold(type='np'):
-    total_supply = modules.smartContractsMod.contractMod.totalSupply(modules.smartContractsMod.contractMod.contract_info()['token'][0])
+    total_supply = modules.smartContractsMod.contractMod.totalSupply(
+        modules.smartContractsMod.contractMod.contract_info()['token'][0])
     genesis = Genesis()
     rp = 0
     if type == 'np':
@@ -1568,10 +1497,9 @@ def token_threshold(type='np'):
 
 
 def param_change(context, keyChange, valChange):
-    prep_data.stakeholders(context, stakeholder_type=('valid_proposer', 2, token_threshold(type='np')))
+    prep_data.stakeholders(context)
     proposer = context['valid_proposer'][0][0]
     proposal = NetworkParam(context, keyChange=keyChange, valChange=valChange)
-    prop_id, event = proposal.propose(proposer, state='Enacted')
+    response = proposal.propose(proposer, state='Enacted')
     CheckNetworkParam(keyChange, valChange)
-
-
+    return response

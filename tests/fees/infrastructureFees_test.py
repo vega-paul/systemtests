@@ -101,10 +101,8 @@ def test_multiple_assets_infrastructure_fees(
                              amount=100000000)
 
         # Do some trading on the market so that infrastructure fees are owed.
-        logging.info('EndAuctionPriceAndLiquidity')
-        ordersMod.EndAuctionPriceAndLiquidity(context, market, openBook=True)
-        logging.info('EndAuctionBidAsk')
-        ordersMod.EndAuctionBidAsk(context, market, bestBid=50000, bestAsk=100100)
+        logging.info('submit_orders_to_add_price_liquidity')
+        ordersMod.submit_orders_to_add_price_liquidity(context, market, bestBid=50000, bestAsk=100100, openBook=True)
         ord_ref, ord_id = ordersMod.Limit_Order_Submit(
             context,
             market=market,

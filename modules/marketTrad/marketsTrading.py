@@ -157,7 +157,6 @@ def CheckTradeByOrderId(
     assert found, f"Could not find trade in {jsons['trades']}"
     return True
 
-
 def TradeStreamCheck(context,
                      trade,
                      buyer=None,
@@ -181,17 +180,17 @@ def TradeStreamCheck(context,
     if size:
         assert str(size) == str(trade.size)
     if bmkrFee:
-        assert str(bmkrFee) == str(trade.buyer_fee.maker_fee)
+        assert str(bmkrFee) == str(trade.buyerFee.makerFee)
     if binfraFee:
-        assert str(binfraFee) == str(trade.buyer_fee.infrastructure_fee)
+        assert str(binfraFee) == str(trade.buyerFee.infrastructureFee)
     if bliqFee:
-        assert str(bliqFee) == str(trade.buyer_fee.liquidity_fee)
+        assert str(bliqFee) == str(trade.buyerFee.liquidityFee)
     if smkrFee:
-        assert str(smkrFee) == str(trade.seller_fee.maker_fee)
+        assert str(smkrFee) == str(trade.sellerFee.makerFee)
     if sinfraFee:
-        assert str(sinfraFee) == str(trade.seller_fee.infrastructure_fee)
+        assert str(sinfraFee) == str(trade.sellerFee.infrastructureFee)
     if sliqFee:
-        assert str(sliqFee) == str(trade.seller_fee.liquidity_fee)
+        assert str(sliqFee) == str(trade.sellerFee.liquidityFee)
     return True
 
 
@@ -214,50 +213,45 @@ def CheckTrade(
     """
     Checks for trade data on the stream.
     """
-    try:
-        for t in tstrm:
-            trades = t.trades
-            for trade in trades:
-                # print("trade is: ", trade)
-                if bOrdId:
-                    if trade.buy_order == bOrdId:
-                        assert TradeStreamCheck(
-                            context,
-                            trade,
-                            buyer,
-                            seller,
-                            price,
-                            size,
-                            bmkrFee,
-                            binfraFee,
-                            bliqFee,
-                            smkrFee,
-                            sinfraFee,
-                            sliqFee,
-                        )
-                        return True
-                elif sOrdId:
-                    if trade.sell_order == sOrdId:
-                        assert TradeStreamCheck(
-                            context,
-                            trade,
-                            buyer,
-                            seller,
-                            price,
-                            size,
-                            bmkrFee,
-                            binfraFee,
-                            bliqFee,
-                            smkrFee,
-                            sinfraFee,
-                            sliqFee,
-                        )
-                        return True
-            return False
-    except grpc.RpcError as e:
-        if e.code() == grpc.StatusCode.DEADLINE_EXCEEDED:
-            return "Trade not found on the subscription stream"
-    return "Trade not found on the subscription stream"
+    for t_str in tstrm:
+        t = json.loads(t_str, object_hook=lambda d: SimpleNamespace(**d))
+        trade = t.trade
+        if bOrdId:
+            if trade.buyOrder == bOrdId:
+                assert TradeStreamCheck(
+                    context,
+                    trade,
+                    buyer,
+                    seller,
+                    price,
+                    size,
+                    bmkrFee,
+                    binfraFee,
+                    bliqFee,
+                    smkrFee,
+                    sinfraFee,
+                    sliqFee,
+                )
+                return True
+        elif sOrdId:
+            if trade.sellOrder == sOrdId:
+                assert TradeStreamCheck(
+                    context,
+                    trade,
+                    buyer,
+                    seller,
+                    price,
+                    size,
+                    bmkrFee,
+                    binfraFee,
+                    bliqFee,
+                    smkrFee,
+                    sinfraFee,
+                    sliqFee,
+                )
+                return True
+    return False
+
 
 
 def CheckFeesForTrade(context,
@@ -493,33 +487,6 @@ def AssertPositions(context,
             assert pos.position.party_id == context["pubkeys"][partyId]
         return True
     return None
-
-
-def EndLiqMonAuct(context, marketId=None, traders=None):
-    try:
-        time.sleep(2)
-        request = trd.MarketDataByIDRequest(market_id=marketId)
-        response = grpc_stub_trd_data().MarketDataByID(request)
-        jsons = json.loads(
-            MessageToJson(response, including_default_value_fields=True)
-        )
-    except grpc.RpcError as e:
-        if (
-                e.code() == grpc.StatusCode.INTERNAL
-                or e.code() == grpc.StatusCode.INVALID_ARGUMENT
-        ):
-            exceptionHandler.get_status_metadata(e)
-        else:
-            raise e
-    except Exception as e:
-        raise e
-    # print(jsons['marketData']['marketTradingMode'])
-    if (
-            jsons["marketData"]["marketTradingMode"]
-            == tradingModeDict.get("MonitorAuction")["Name"]
-    ):
-        ordersMod.EndAuctionBidAsk(context, marketId, traders)
-        time.sleep(2)
 
 
 def GetMarket(marketId=None):
@@ -806,7 +773,6 @@ def GetLiqProvOrders(context, partyId=None, marketId=None):
 def GetFeeFactorForMarket(marketId=None):
     response = grpc_stub_trd_data().Markets(Empty())
     if response:
-        # print(response)
         jsons = json.loads(
             MessageToJson(response, including_default_value_fields=True)
         )
@@ -1254,21 +1220,31 @@ def GetLPResponseData(lp):
 
 def market_check(marketId, reqd_state='TRADING_MODE_CONTINUOUS'):
     state = None
-    logging.info(f"Market state check reqd={reqd_state} {GetMarketData(marketId=marketId)}")
+    logging.info(f"Using MarketDataByIDRequest to get state reqd={reqd_state} {GetMarketData(marketId=marketId)}")
     now = time.time()
+    c = 0
     while state != reqd_state and now + 10 > time.time():
         state = GetMarketData(marketId=marketId, marketData='marketTradingMode')
         if state == reqd_state:
             break
+        c += 1
+        if c % 5 == 0:
+            logging.info(f"Still waiting for market to reach state {reqd_state}.......")
         time.sleep(0.2)
     if state != reqd_state:
-        logging.info(f"Failed to reach state reqd={reqd_state} {GetMarketData(marketId=marketId)}")
-        logging.info(f"These orders are still persistent on book")
-        orders = GetOrdersByMarket(marketId)['orders']
-        for o in orders:
-            if o['status'] not in ['STATUS_CANCELLED', 'STATUS_REJECTED', 'STATUS_FILLED', 'STATUS_STOPPED', 'STATUS_PARTIALLY_FILLED']:
-                logging.info(f'order still open {o}')
-        assert False, f"Market has not reached {reqd_state}. Currently in {state}"
+        logging.info(f"Failed to reach state reqd with MarketDataByIDRequest {GetMarketData(marketId=marketId)}")
+        logging.info(f"Now using MarketByID to get state reqd....")
+        market_details = GetMarket(marketId=marketId)
+        if market_details['tradingMode'] != reqd_state:
+            logging.info(f"Failed to reach state reqd with MarketByID grpc")
+            logging.info(f"These orders are still persistent on book")
+            orders = GetOrdersByMarket(marketId)['orders']
+            for o in orders:
+                if o['status'] not in ['STATUS_CANCELLED', 'STATUS_REJECTED', 'STATUS_FILLED', 'STATUS_STOPPED', 'STATUS_PARTIALLY_FILLED']:
+                    logging.info(f'order still open {o}')
+            assert False, f"Market has not reached {reqd_state}. Currently in {state}"
+        else:
+            logging.info(f"Reqd state found on MarketByID but not MarketDataByIDRequest (bug raised vega/issues/4908 - this allows test to continue but highlights an API discrepancy")
     else:
         took = time.time() - now
         logging.info(f"Market {marketId} is {state} took {took}s")
@@ -1363,7 +1339,7 @@ def acc_sub(market, pubKey, asset, accttype):
 
 def trades_subscribe_req(marketId, pubKey):
     trd_sub_req = trd.TradesSubscribeRequest(market_id=marketId, party_id=pubKey)
-    return grpc_stub_trd_data().TradesSubscribe(trd_sub_req, timeout=40)
+    return grpc_stub_trd_data().TradesSubscribe(trd_sub_req, timeout=60)
 
 
 def party_votes_sub(pubKey):

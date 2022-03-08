@@ -13,7 +13,7 @@ from vegaapiclient.generated.data_node.api.v1 import trading_data as trd
 from modules.utils import utils
 from managers import layer
 from decorators import *
-from modules.govMod.governMod import Market, NetworkParam, Genesis
+from modules.govMod.governMod import Asset, NetworkParam, Genesis
 
 prep_data = layer.Prep_data()
 network_params = Genesis()
@@ -272,6 +272,7 @@ def test_proposal_vote_y_taintKey(
     User  taints the key in the wallet.
     Proposal is Enacted
     0028-GOVE-005
+    0028-GOVE-008
     """
     proposer = context['threshold_proposer_traders'][0]
     voter_to_taint = context['threshold_proposer_traders'][3]
@@ -385,6 +386,7 @@ def test_InvalidEnactTime(context):
     Submits New proposal where closingTime is
     greater than enactmentTime.
     Proposal is not created.
+    0028-GOVE-009
     """
     proposer = context['threshold_proposer_traders'][0]
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
@@ -399,6 +401,7 @@ def test_InvalidAuctionDuration(context):
     """
     Fails to create a proposal where Auction duration is
     greater than the maximum allowed
+    0028-GOVE-010
     """
 
     proposer = context['threshold_proposer_traders'][0]
@@ -506,7 +509,7 @@ def test_VoteInvalidProposalID(context):
     voter1 = context['threshold_voter_traders'][0]
     propID = "P9999999999-9999999999"
     voter_response = governMod.SubmitVoteForProposal(context, voter1, propID, vote_profile=None, vote_closure_time=10)
-    assert "proposal not found" in str(
+    assert "proposal does not exist" in str(
         utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[propID],
                           tmout=time.time() + 30)), f"Proposal error not found in TX_ERROR event"
 
@@ -530,7 +533,7 @@ def test_VoteEnactedMarket(
     assert governMod.GetProposalByID(prop_id)['data']['proposal']['state'] \
            == utils.proposalStateDict['Enacted'].get("Name")
     proposal.vote(prop_id, voter_profile=[voter], vote_profile=['N'], vote_closure_time=10)
-    assert "proposal not found" in str(
+    assert "proposal does not exist" in str(
         utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[prop_id],
                           tmout=time.time() + 30)), f"Proposal error not found in TX_ERROR event"
 
@@ -551,7 +554,7 @@ def test_VoteDeclinedMarket(
                             closeTimeOffset=15, enactTimeOffset=15)
     prop_id, event = proposal.propose(proposer, vote_profile=['N'], voter_profile=[voter], state='Declined')
     proposal.vote(prop_id, voter_profile=[voter], vote_profile=['Y'], vote_closure_time=10)
-    assert "proposal not found" in str(
+    assert "proposal does not exist" in str(
         utils.scan_events(busEventTypeDict.get("TxErrEvent")["Name"], search_list=[prop_id],
                           tmout=time.time() + 10)), f"Proposal error not found in TX_ERROR event"
 
@@ -783,4 +786,5 @@ def test_graphQl_CheckMetaData():
             assert all([prop['votes']['no'].get(field, 'missing') is not 'missing' for field in votes_fields])
             assert all([prop['votes']['yes'].get(field, 'missing') is not 'missing' for field in votes_fields])
     logging.info(f"graphql query {query} validated")
+
 

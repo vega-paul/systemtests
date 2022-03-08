@@ -15,7 +15,6 @@ def get_modules(path, prefix=None):
         final_list.extend(get_modules(dir, prefix))
     return final_list
 
-
 current_dir = pathlib.Path(__file__).resolve().parent
 assert_rewrite_files = get_modules(pathlib.Path(current_dir, "managers"))
 assert_rewrite_files.extend(get_modules(pathlib.Path(current_dir, "modules")))

@@ -16,6 +16,8 @@ import logging
 np = genesis.Genesis()
 
 
+
+
 class Prep_data:
 
     def traders(self,
@@ -23,7 +25,7 @@ class Prep_data:
                 count=1,
                 deposit=False,
                 update_balance=False,
-                asset_to_deposit="AssetID_Enacted",
+                asset_to_deposit="AssetID",
                 deposit_amount=100000000,
                 trader_type='traders',
                 new_trader_set=False):
@@ -58,13 +60,12 @@ class Prep_data:
         logging.info(f"Creating traders - complete {build_list}")
         return [trader[0] for trader in build_list]
 
-    def create_asset(self, context, state="Enacted", prefix="AssetID", create_new=False):
+    def create_asset(self, context, state="Enacted", asset_name="AssetID", create_new=False):
         create_new = create_new and not USE_CACHE
-        asset = f'{prefix}_{state}'
-        logging.info(f"Create asset - {asset} force create {create_new}")
+        logging.info(f"Create asset - {asset_name} force create {create_new}")
         if create_new:
-            context[asset] = []
-        if asset not in context:
+            context[asset_name] = []
+        if asset_name not in context:
             logging.info("Create asset - checking for stakeholders")
             stakeholder_type_to_use = 'valid_proposer'
             stakeholders = context.get(stakeholder_type_to_use, [])
@@ -74,24 +75,24 @@ class Prep_data:
                                                            force_new=False, deposit=True)
             logging.info(f"Create asset - {stakeholder_type_to_use} stakeholders available")
             proposer = stakeholders[0][0]
-            voter = stakeholders[1][0]
-            if not asset in context:
+            voter = proposer
+            if not asset_name in context:
                 logging.info("Create asset - in progress")
-                context[asset] = governMod.NewAsset(context,
+                context[asset_name] = governMod.NewAsset(context,
                                                     proposer=proposer,
                                                     voter=voter,
                                                     state=state)
-            found_asset = context[asset]
+            found_asset = context[asset_name]
         else:
-            logging.info(f"Create asset - found {context[asset]} skip create")
-            found_asset = context[asset]
+            logging.info(f"Create asset - found {context[asset_name]} skip create")
+            found_asset = context[asset_name]
 
         return found_asset
 
-    def deposit_assets(self, context, partys, asset="AssetID_Enacted"):
+    def deposit_assets(self, context, partys, asset="AssetID"):
         if not asset in context:
             logging.info(f"Deposit asset - creating {asset} asset")
-            self.create_asset(context)
+            self.create_asset(context, asset_name=asset)
         pool_instance = utils.return_pool(workers=len(partys))
         logging.info(f"Deposit asset - in progress processsing={[tuple for tuple in partys]}")
         deposit_worker_tasks = pool_instance.starmap(astsMod.DepositAsset,
@@ -104,7 +105,7 @@ class Prep_data:
         logging.info(f"Deposit asset - {asset} complete")
         return deposit_worker_tasks
 
-    def stakeholders(self, context, stakeholder_type=None, force_new=False, top_up_stake=False, deposit=True, deposit_amount=100000000):
+    def stakeholders(self, context, stakeholder_type='valid_proposer', force_new=False, top_up_stake=False, deposit=True, deposit_amount=100000000):
         # If using the cache, take (possibly dangerous) shortcuts and don't top up balances.
         force_new = force_new and not USE_CACHE
         deposit = deposit and not USE_CACHE
@@ -198,7 +199,7 @@ class Prep_data:
     def market(self, context,
                state="Enacted",
                prefix="MarketID",
-               asset_to_use='AssetID_Enacted',
+               asset_to_use='AssetID',
                create_new=False,
                continuous=True,
                reset=False,
@@ -209,7 +210,7 @@ class Prep_data:
         if not marketKey in context or create_new:
             if not asset_to_use in context:
                 logging.info(f"Create market - No existing asset {asset_to_use}")
-                self.create_asset(context)
+                self.create_asset(context, asset_name=asset_to_use)
                 # create proposer with threshold tokens (and reuse proposer for voting if necessary)
             stakeholder_type = ("valid_proposer", 2, int(governMod.token_threshold(type='market')))
             available_stakeholders = self.stakeholders(context, stakeholder_type,
@@ -230,11 +231,15 @@ class Prep_data:
                             horizon=horizon, probability=probability, auctExt=auctExt)
             context[marketKey], event = _market.propose(proposer=proposer, state=state)
             if continuous:
-                logging.info(f"Create market - {marketKey} - adding liquidity")
+                logging.info(f"Create market - {marketKey} - resetting market")
                 if 'traders' not in context:
                     context['traders'] = []
-                ordersMod.reset_market(context, market=context[marketKey])
 
+                if 'liquidity_providers' not in context:
+                    # ensure we deposit tokens to the same asset used for market settlement
+                    _tr = self.traders(context, count=2, trader_type='liquidity_providers', deposit=True, asset_to_deposit=asset_to_use)
+
+                ordersMod.reset_market(context, market=context[marketKey])
         else:
             logging.info(f"Create market - {marketKey} - found existing")
             found_market = context[marketKey]
@@ -330,5 +335,23 @@ class Prep_data:
         logging.info(f"Withdrawing assets from vega - submitted - {(time.time() - _now)}s")
         return _contract_logs
 
+    def pool_limit_orders(self, context, order_profile_dict, a_sync=False):
+        logging.info(f"Submitting orders - start - {order_profile_dict}")
+        _now = time.time()
+        _pool_instance = utils.return_pool(workers=len(order_profile_dict))
+        if a_sync:
+            _pool_call = _pool_instance.starmap_async
+        else:
+            _pool_call = _pool_instance.starmap
+        _order_logs = _pool_call(kwarg_map, [(ordersMod.Limit_Order_Submit, context,
+                                              dict_kwargs) for dict_kwargs in order_profile_dict])
+        _pool_instance.close()
+        logging.info(f"Submitting orders - completed - {(time.time() - _now)}s")
+        assert len(_order_logs) == len(order_profile_dict), f"Not all workers completed sucessfully"
+        return _order_logs
 
 
+def kwarg_map(f, *arg):
+    args, kwargs = arg
+    logging.info(f"-->submit order for worker {kwargs}")
+    return f(args, **kwargs)

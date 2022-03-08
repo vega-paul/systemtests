@@ -27,7 +27,7 @@ good_pass = BASE_URL["walletpass"]
 
 
 def pytest_namespace():
-    return {"AssetID_Enacted": None, "MarketID_Enacted": None}
+    return {"AssetID": None, "MarketID_Enacted": None}
 
 
 @pytest.fixture(scope="module")
@@ -71,7 +71,7 @@ async def createWallets_topUpAccounts(
         #              assetId='VOTE',
         #              amount=100)
         print(trader, "- ", pubKey)
-    context["AssetID_Enacted"] = GetERC20AssetId("tBTC")
+    context["AssetID"] = GetERC20AssetId("tBTC")
     resp = GetNetworkParams()
     print(resp)
 
@@ -80,13 +80,13 @@ async def createWallets_topUpAccounts(
     #     pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
     #     astsMod.DepositAsset(context,partyId=trader,
     #                  pubKey=pubKey,
-    #                  assetId=context["AssetID_Enacted"],
+    #                  assetId=context["AssetID"],
     #                  amount=10000000)
 
     # context["MarketID_Enacted"] = governMod.propose_new_market(context,
     #     proposer=traders[0], voter=traders[0], closeTimeOffset=601,
     #     enactTimeOffset=1201, state='Passed',
-    #     assetId=context["AssetID_Enacted"], ebustmout=615)
+    #     assetId=context["AssetID"], ebustmout=615)
 
 
 @pytest.mark.skip(reason='sanity')

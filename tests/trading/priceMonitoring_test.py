@@ -27,12 +27,12 @@ context
     #     pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
     #     tradersDict[trader] = pubKey
     # astsMod.DepositAsset(context,tDict=tradersDict, assetId="VOTE", amount=100)
-    # context["AssetID_Enacted"] = governMod.NewAsset(context,traders[0], traders[1])
+    # context["AssetID"] = governMod.NewAsset(context,traders[0], traders[1])
     # for trader in traders:
     #     if trader not in tradersDict:
     #         pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
     #         tradersDict[trader] = pubKey
-    # astsMod.DepositAsset(context,tDict=tradersDict, assetId=context["AssetID_Enacted"], amount=100000000)
+    # astsMod.DepositAsset(context,tDict=tradersDict, assetId=context["AssetID"], amount=100000000)
     # liqProvDict = dict()
     # liqProvDict["commitment"] = 16000000
     # liqProvDict["fee"] = "0.3"
@@ -49,7 +49,7 @@ context
     # context["MarketID_Enacted"] = governMod.propose_new_market(context,
     #     proposer=traders[0],
     #     voter=traders[2],
-    #     assetId=context["AssetID_Enacted"],
+    #     assetId=context["AssetID"],
     #     sgm=2.0,
     #     enactTimeOffset=20,
     #     state="Passed",
@@ -549,7 +549,7 @@ context, order_param
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=800000
+        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=800000
     )
     marketsTrading.CheckMarketData(marketId=context["MarketID_Enacted"], state="Continuous")
 
@@ -722,8 +722,8 @@ context, order_param
         )
         == 1
     )
-    accountsMod.CheckTraderAcctBal(context,ruser, context["AssetID_Enacted"], "General", 0)
-    accountsMod.CheckTraderAcctBal(context,ruser, context["AssetID_Enacted"], "Margin", 0)
+    accountsMod.CheckTraderAcctBal(context,ruser, context["AssetID"], "General", 0)
+    accountsMod.CheckTraderAcctBal(context,ruser, context["AssetID"], "Margin", 0)
     marketsTrading.CheckPositionsForParty(context,
         ruser, openVolume=0, unrealisedPNL=0, realisedPNL=0, averageEntryPrice=0
     )

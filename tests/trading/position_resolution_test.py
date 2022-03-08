@@ -193,10 +193,10 @@ def get_party_balance(context, trader=None):
     party_margin_acc_bal = 0
 
     party_gen_acc_bal = accountsMod.GetPartyAccountBal(context=context, trader=trader,
-                                                       accType="General", asset=context["AssetID_Enacted"])
+                                                       accType="General", asset=context["AssetID"])
     logging.info(f"Party General Account balance is {party_gen_acc_bal}")
     party_margin_acc_bal = accountsMod.GetPartyAccountBal(context=context, trader=trader,
-                                                          accType="Margin", asset=context["AssetID_Enacted"])
+                                                          accType="Margin", asset=context["AssetID"])
     logging.info(f"Party Margin Account balance is {party_margin_acc_bal}")
     return party_gen_acc_bal, party_margin_acc_bal
 

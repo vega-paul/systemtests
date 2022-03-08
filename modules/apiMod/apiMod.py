@@ -178,15 +178,20 @@ def get_api_statistics():
 
 
 def get_node_details(node=None):
-    try:
-        response = grpc_stub_trd_data().GetNodes(Empty())
-    except grpc.RpcError as e:
-        if e.code() == grpc.StatusCode.INTERNAL:
-            exceptionHandler.get_status_metadata(e)
-        else:
+    now = time.time()
+    response = None
+    while now + 10 > time.time():
+        try:
+            response = grpc_stub_trd_data().GetNodes(Empty())
+        except grpc.RpcError as e:
+            if e.code() == grpc.StatusCode.INTERNAL:
+                exceptionHandler.get_status_metadata(e)
+            else:
+                raise e
+        except Exception as e:
             raise e
-    except Exception as e:
-        raise e
+        else:
+            break
     assert response is not None
     if node is not None:
         node_dict_list = json.loads(MessageToJson(response, including_default_value_fields=True))['nodes']
