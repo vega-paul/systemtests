@@ -51,7 +51,7 @@ def test_CheckDepositsForParties(context):
         else:
             assert len(deposits) == 1
 
-            assert deposits["deposits"][0]["asset"] == context["AssetID_Enacted"]
+            assert deposits["deposits"][0]["asset"] == context["AssetID"]
             assert deposits["deposits"][0]["amount"] == "10000000"
 
 
@@ -65,7 +65,7 @@ def test_CheckWithdrawalsForParties(context):
             )
         else:
             assert len(wdrawals) == 1
-            assert wdrawals["withdrawals"][0]["asset"] == context["AssetID_Enacted"]
+            assert wdrawals["withdrawals"][0]["asset"] == context["AssetID"]
             assert wdrawals["withdrawals"][0]["amount"] == "1000"
 
 

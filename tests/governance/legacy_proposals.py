@@ -68,13 +68,13 @@ prep_data = layer.Prep_data()
 #     tradersDict[trader] = pubKey
 #     context["pubkeys"][trader] = pubKey
 #
-# context["AssetID_Enacted"] = governMod.NewAsset(context,context["valid_proposer"][0], context["valid_proposer"][1])
+# context["AssetID"] = governMod.NewAsset(context,context["valid_proposer"][0], context["valid_proposer"][1])
 #
 # logging.info('Deposit Asset balance for staked wallets')
 # for sh in context["valid_proposer"]:
 #     astsMod.DepositAsset(context,
 #         partyId=sh, pubKey=context["pubkeys"][sh],
-#         assetId=context["AssetID_Enacted"], amount=10000000
+#         assetId=context["AssetID"], amount=10000000
 #     )
 
 # return
@@ -146,11 +146,11 @@ prep_data = layer.Prep_data()
 #     logging.info('Deposit Asset balance for staked wallets')
 #     astsMod.DepositAsset(context,
 #         partyId=context["valid_proposer"][0], pubKey=context["pubkeys"][context["valid_proposer"][0]],
-#         assetId=context["AssetID_Enacted"], amount=1
+#         assetId=context["AssetID"], amount=1
 #     )
 #     astsMod.DepositAsset(context,
 #         partyId=context["valid_proposer"][1], pubKey=context["pubkeys"][context["valid_proposer"][1]],
-#         assetId=context["AssetID_Enacted"], amount=1
+#         assetId=context["AssetID"], amount=1
 # #     )
 #
 #
@@ -210,13 +210,13 @@ def setup(context):
     #     pubKey = context["pubkeys"][trader]
     #     tradersDict[trader] = pubKey
 
-    # context["AssetID_Enacted"] = governMod.NewAsset(context,context["valid_proposer"][0], context["valid_proposer"][1])
+    # context["AssetID"] = governMod.NewAsset(context,context["valid_proposer"][0], context["valid_proposer"][1])
     #
     # astsMod.DepositAsset(context,
-    #     partyId=context["valid_proposer"][0], pubKey=context["pubkeys"][context["valid_proposer"][0]], assetId=context["AssetID_Enacted"], amount=90000000
+    #     partyId=context["valid_proposer"][0], pubKey=context["pubkeys"][context["valid_proposer"][0]], assetId=context["AssetID"], amount=90000000
     # )
     # astsMod.DepositAsset(context,
-    #     partyId=context["valid_proposer"][1], pubKey=context["pubkeys"][context["valid_proposer"][1]], assetId=context["AssetID_Enacted"], amount=90000000
+    #     partyId=context["valid_proposer"][1], pubKey=context["pubkeys"][context["valid_proposer"][1]], assetId=context["AssetID"], amount=90000000
     # )
 
     # global liqProvDict
@@ -226,7 +226,7 @@ def setup(context):
     #     voter=context["valid_proposer"][1],
     #     closeTimeOffset=50000,
     #     enactTimeOffset=86000,
-    #     assetId=context["AssetID_Enacted"],
+    #     assetId=context["AssetID"],
     #     state="Open",
     #     liqProv=liqProvDict,
     # )
@@ -236,7 +236,7 @@ def setup(context):
     # context["MarketID_Enacted"] = governMod.propose_new_market(context,
     #     proposer=context["valid_proposer"][0],
     #     voter=context["valid_proposer"][1],
-    #     assetId=context["AssetID_Enacted"],
+    #     assetId=context["AssetID"],
     #     liqProv=liqProvDict,
     # )
     # context["ProposalID_Enacted"] = context["MarketID_Enacted"]
@@ -246,7 +246,7 @@ def setup(context):
     #     proposer=context["valid_proposer"][0],
     #     voter=context["valid_proposer"][1],
     #     vote_profile="N",
-    #     assetId=context["AssetID_Enacted"],
+    #     assetId=context["AssetID"],
     #     state="Declined",
     #     liqProv=liqProvDict,
     # )
@@ -258,7 +258,7 @@ def setup(context):
     #     voter=context["valid_proposer"][1],
     #     enactTimeOffset=50000,
     #     state="Passed",
-    #     assetId=context["AssetID_Enacted"],
+    #     assetId=context["AssetID"],
     #     liqProv=liqProvDict,
     # )
     # context["ProposalID_Passed"] = context["pytest.MarketID_Passed"]
@@ -268,7 +268,7 @@ def setup(context):
     #      proposer=context["valid_proposer"][0],
     #      voter=context["valid_proposer"][1],
     #      state='Rejected',
-    #      assetId=context["AssetID_Enacted"],
+    #      assetId=context["AssetID"],
     #      liqProv=liqProvDict_rejected
     # )
     # context["ProposalID_Rejected"] = context["MarketID_Rejected"]

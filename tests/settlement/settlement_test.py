@@ -45,11 +45,13 @@ def voter(available_stakeholders):
 
 @pytest.fixture(scope='function')
 def traders(context):
-    return prep_data.traders(context, count=5, deposit=True, trader_type='traders')
+    return prep_data.traders(context, count=2, deposit=True, trader_type='traders')
+
 
 @pytest.fixture(scope='module')
 def asset(context):
-    return prep_data.create_asset(context)
+    new_asset = prep_data.create_asset(context)
+    return new_asset
 
 
 @pytest.mark.full

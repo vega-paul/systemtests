@@ -84,7 +84,7 @@ def logger_init():
 
 
 def return_pool(workers=None):
-    workers = workers if not None else multiprocessing.cpu_count()
+    workers = workers if not None else multiprocessing.cpu_count() -1
     q_listener, q = logger_init()
     return multiprocessing.get_context('spawn').Pool(workers, worker_init, [q])
 
@@ -150,6 +150,7 @@ def scan_events(
         start_scan = time.time()
         logging.info(
             f"Event scanning {event_type} tmout {tmout} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder}")
+        logging.info(f'search list=>{[sl for sl in search_list]}')
         if type(event_type) is str:
             try:
                 logfilepath = eventscanner_path + event_type + '.txt'
@@ -205,7 +206,12 @@ def scan_events(
 
                         if "TRADE" in event_type:
                             if row_check(row, marketId):
-                                add_row = True
+                                if len(search_list) > 0 and \
+                                        not any([search_string in row for search_string in search_list]):
+                                    continue
+                                else:
+                                    add_row = True
+
 
                         if any(substring in event_type for substring in ["DEPOSIT", "WITHDRAWAL"]):
                             if row_check(row, pubkey) and row_check(row, state):
@@ -329,6 +335,10 @@ def inverse_trader_lookup(context, pubkey):
     trader = next(key for key, value in context['pubkeys'].items() if value == pubkey)
     return trader
 
+
+def inverse_asset_lookup(context, assetId):
+    trader = next(key for key, value in context.items() if value == assetId)
+    return trader
 
 def market_profile(profile):
     profiles = []

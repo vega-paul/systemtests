@@ -70,7 +70,7 @@ def test_BulkCancelActivePeggedForTrader(
     pubKey = context["pubkeys"][ruser]
 
     pre_generalBal = int(
-        accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID_Enacted"])
+        accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID"])
         or 0
     )
 
@@ -106,11 +106,11 @@ def test_BulkCancelActivePeggedForTrader(
     assert [o['status'] == 'STATUS_CANCELLED' for o in cancelled_orders]
     time.sleep(5) # allow time for data-node to refresh
     generalBal = int(
-        accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID_Enacted"])
+        accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID"])
         or 0
     )
     marginBal = int(
-        accountsMod.GetPartyAccountBal(context, ruser, "Margin", context["AssetID_Enacted"])
+        accountsMod.GetPartyAccountBal(context, ruser, "Margin", context["AssetID"])
         or 0
     )
     assert generalBal == pre_generalBal, f"General account for party {pubKey} has changed after cancellations to {generalBal} from {pre_generalBal}"
@@ -1099,7 +1099,7 @@ def test_CheckPositionsAccountsForCancelledOrders(context):
         for i in range(0, len(jsons["accounts"])):
             if "type" in jsons["accounts"][i]:
                 if jsons["accounts"][i]["type"] == "GENERAL" and (
-                    jsons["accounts"][i]["asset"] == context["AssetID_Enacted"]
+                    jsons["accounts"][i]["asset"] == context["AssetID"]
                 ):
                     assert tradersBTCBal[traders[5]] == int(
                         jsons["accounts"][i]["balance"]
@@ -1227,7 +1227,7 @@ context
     astsMod.DepositAsset(context,
         partyId=traders[0],
         pubKey=newpubKey,
-        assetId=context["AssetID_Enacted"],
+        assetId=context["AssetID"],
         amount=1000000,
     )
 
@@ -1714,7 +1714,7 @@ context,
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=578
+        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=578
     )
     ord_ref_1 = ordersMod.Market_Order_Submit(context,
         market=context["MarketID_Enacted"],

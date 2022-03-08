@@ -878,7 +878,7 @@ def test_Amend_Persistent_CheckFees(
         bliqFee=bliqFee,
     )
     balList = marketsTrading.GetAccBalListFromEBus(
-        tradeEvents, asset=context["AssetID_Enacted"], accType="Infra"
+        tradeEvents, asset=context["AssetID"], accType="Infra"
     )
     assert param_req[3] in balList
     marketsTrading.CheckMarketData(marketId=context["MarketID_Enacted"], markPrice=param_req[2])
@@ -944,7 +944,7 @@ def test_AmendInsuffFees(
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=578
+        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=578
     )
     ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
@@ -1907,7 +1907,7 @@ context
     astsMod.DepositAsset(context,
         partyId=traders[0],
         pubKey=newpubKey,
-        assetId=context["AssetID_Enacted"],
+        assetId=context["AssetID"],
         amount=100000000,
     )
     ordersMod.Amend_Order(context,
@@ -2926,7 +2926,7 @@ context
         tforce="GTT",
         ordtype="Limit",
     )
-    # CheckSubMarginLevels(mlevs, asset=context["AssetID_Enacted"], maintMargin=7,
+    # CheckSubMarginLevels(mlevs, asset=context["AssetID"], maintMargin=7,
     #                      initMargin=8, searchLev=7, collRelLev=9)
 
     ordersMod.Amend_Order(context,
@@ -5029,7 +5029,7 @@ def test_AmendAfterWithdraw(
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
+        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=1000000
     )
     ord_ref, ord_id = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
@@ -5053,11 +5053,11 @@ def test_AmendAfterWithdraw(
     )
     accbal = int(
         accountsMod.GetPartyAccountBal(
-            trader=ruser, accType="General", asset=context["AssetID_Enacted"]
+            trader=ruser, accType="General", asset=context["AssetID"]
         )
     )
     if accbal > 0:
-        astsMod.WithdrawAsset(context,trader=ruser, assetId=context["AssetID_Enacted"], amount=accbal)
+        astsMod.WithdrawAsset(context,trader=ruser, assetId=context["AssetID"], amount=accbal)
     time.sleep(3)
     ordersMod.Amend_Order(context,
         market=context["MarketID_Enacted"], trader=ruser, orderId=ord_id, sizeDelta=10000

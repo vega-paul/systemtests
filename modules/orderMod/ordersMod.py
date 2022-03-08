@@ -1,6 +1,6 @@
 import copy
 import logging
-
+import concurrent.futures
 import grpc
 import json
 import time
@@ -19,12 +19,13 @@ from modules.marketTrad import marketsTrading
 from modules.utils import utils
 from modules.utils import tendermint
 from managers.layer import Prep_data
+from modules.apiMod import apiMod
 
 prep_data = Prep_data()
 
 
 def Limit_Order_Submit(context, market, side, price, trader, tforce, size=1, expireInSecs=None, confirm_order=True,
-                       confirm_status='Active', max_retries=2
+                       max_retries=2
                        ):
     pubkey = context["pubkeys"][trader]
     ord_id = None
@@ -1170,79 +1171,34 @@ def ensure_order_submit_id(payload):
     return payload["submitId"]
 
 
-def EndAuctionPriceAndLiquidity(context, marketId, openBook=False):
+def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk=100100):
     logging.info("Provide market liquidity - submitting orders to cross and remain uncrossed")
     if 'liquidity_providers' not in context:
-        _tr = prep_data.traders(context, count=2, trader_type='liquidity_providers', deposit=True)
-    else:
-        _tr = context['liquidity_providers']
-    Limit_Order_Submit(
-        context,
-        market=marketId,
-        size=5,
-        price=1001,
-        side="Buy",
-        trader=_tr[0],
-        tforce="GTC",
-    )
-    Limit_Order_Submit(
-        context,
-        market=marketId,
-        size=5,
-        price=951,
-        side="Sell",
-        trader=_tr[1],
-        tforce="GTC",
-    )
-    Limit_Order_Submit(
-        context,
-        market=marketId,
-        size=5,
-        price=900,
-        side="Buy",
-        trader=_tr[0],
-        tforce="GTC",
-    )
-    Limit_Order_Submit(
-        context,
-        market=marketId,
-        size=5,
-        price=1200,
-        side="Sell",
-        trader=_tr[1],
-        tforce="GTC",
-    )
-    if not openBook:
-        Cancel_Order(context, market=marketId, trader=_tr[0])
-        Cancel_Order(context, market=marketId, trader=_tr[1])
-    time.sleep(3)
+        prep_data.traders(context, trader_type='liquidity_providers', count=2, deposit=True)
+    _tr = context['liquidity_providers']
 
+    order_profile_dict = [{"market": marketId, 'size':5, 'price':1001, 'side':'Buy', 'trader':_tr[0], 'tforce':'GTC'},
+                          {"market": marketId, 'size':5, 'price':951, 'side':'Sell', 'trader':_tr[1], 'tforce':'GTC'},
+                          {"market": marketId, 'size':5, 'price':900, 'side':'Buy', 'trader':_tr[0], 'tforce':'GTC'},
+                          {"market": marketId, 'size':5, 'price':1200, 'side':'Sell', 'trader':_tr[1], 'tforce':'GTC'},
+                          {"market": marketId, 'size':1, 'price':bestBid, 'side':'Buy', 'trader':_tr[0], 'tforce':'GTC'},
+                          {"market": marketId, 'size':1, 'price':bestAsk, 'side':'Sell', 'trader':_tr[1], 'tforce':'GTC'}]
+    order_list = prep_data.pool_limit_orders(context, order_profile_dict)
 
-def EndAuctionBidAsk(context, marketId, bestBid=100, bestAsk=100100):
-    if 'liquidity_providers' not in context:
-        _tr = prep_data.traders(context, count=2, trader_type='liquidity_providers', deposit=True)
-    else:
-        _tr = context['liquidity_providers']
-    logging.info(f"Provide market liquidity - bestOffer/Bid")
-    Limit_Order_Submit(
-        context,
-        market=marketId,
-        size=1,
-        price=bestBid,
-        side="Buy",
-        trader=_tr[0],
-        tforce="GTC",
-    )
-    Limit_Order_Submit(
-        context,
-        market=marketId,
-        size=1,
-        price=bestAsk,
-        side="Sell",
-        trader=_tr[1],
-        tforce="GTC",
-    )
-    # time.sleep(3)
+    # one pair of orders should have matched so we wait for that
+
+    passive_id = order_list[0][1]
+    aggressive_id = order_list[1][1]
+    trade = []
+    now = time.time()
+    logging.info(f"Waiting for liq orders to produce trade....")
+    while now + 20 > time.time():
+        trade = utils.scan_events(busEventTypeDict.get("Trade")["Name"],
+                                  search_list=[passive_id, aggressive_id])
+        if len(trade) > 0:
+            logging.info(f"Trade found")
+            break
+    assert len(trade) > 0, f"Core did not match market reset orders in 20s- trade missing - market state in jeopardy!"
 
 
 def GetOrdersByParty(pubkey):
@@ -1315,8 +1271,7 @@ def reset_market(context,
             logging.info("Reset - Cancelling traders orders....")
             cancel_traders_orders(context, context['traders'])
         logging.info("Reset - Resubmitting liquidity....")
-        EndAuctionPriceAndLiquidity(context, market, openBook=True)
-        EndAuctionBidAsk(context, market, bestBid, bestAsk)
+        submit_orders_to_add_price_liquidity(context, market, bestBid, bestAsk)
 
     try:
         marketsTrading.market_check(market, reqd_state=state_reqd)

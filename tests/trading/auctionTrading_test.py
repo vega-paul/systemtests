@@ -770,7 +770,7 @@ def test_Amend_Size_Pegged_InAuction(
 #     Orders during the Opening Auctions that have
 #     uncrossed generate the trades
 #     """
-#     test_asset = context["AssetID_Enacted"]
+#     test_asset = context["AssetID"]
 #     infrabal = accountsMod.GetInfraAccountBal(test_asset)
 #     auction_market = prep_data.market(context, continuous=False)
 #     oref, oid = ordersMod.Limit_Order_Submit(context,
@@ -972,7 +972,7 @@ def test_OpenAuction_ContTrade(
                                       voter=traders[2],
                                       enactTimeOffset=20,
                                       state="Passed",
-                                      assetId=context["AssetID_Enacted"],
+                                      assetId=context["AssetID"],
                                       liqProv=liqProvDict,
                                       )
     (Mfee, Lfee, Ifee) = marketsTrading.GetFeeFactorForMarket(newMarketId)
@@ -1088,14 +1088,14 @@ def test_OpenAuction_ContTrade(
 
     liqaccbalList = marketsTrading.GetAccBalListFromEBus(
         account_events,
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         marketId=newMarketId,
         accType="Liquidity",
         owner="*",
     )
     assert 1440 in liqaccbalList
     infraaccbalList = marketsTrading.GetAccBalListFromEBus(
-        account_events, asset=context["AssetID_Enacted"], accType="Infra", owner="*"
+        account_events, asset=context["AssetID"], accType="Infra", owner="*"
     )
     assert 5 in infraaccbalList
 
@@ -1119,7 +1119,7 @@ def test_OpenAuction_SelfTrade(
     newMarketId = governMod.propose_new_market(context,
                                       proposer=traders[1],
                                       voter=traders[2],
-                                      assetId=context["AssetID_Enacted"],
+                                      assetId=context["AssetID"],
                                       enactTimeOffset=20,
                                       state="Passed",
                                       liqProv=liqProvDict,
@@ -1166,7 +1166,7 @@ def test_OpenAuction_SelfTrade(
     assert marketsTrading.EBusCheckAuctionEnd(ebus, marketId=newMarketId) is True
     marketsTrading.CheckMarketData(marketId=newMarketId, state="Continuous")
     mprice = int(marketsTrading.GetMarkPrice(marketId=newMarketId))
-    infrabal = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
+    infrabal = accountsMod.GetInfraAccountBal(context["AssetID"])
     ord_ref, id = ordersMod.Limit_Order_Submit(context,
                                                market=newMarketId,
                                                size=5,
@@ -1213,11 +1213,11 @@ def test_OpenAuction_SelfTrade(
                                          )
             is not None
     )
-    assert accountsMod.GetInfraAccountBal(context["AssetID_Enacted"]) == infrabal
+    assert accountsMod.GetInfraAccountBal(context["AssetID"]) == infrabal
     accountsMod.CheckMarketAcctBal(
         marketId=newMarketId,
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         balance="0",
     )
 
@@ -1241,7 +1241,7 @@ def test_OpenAuction_MarginCheckFail(
     newMarketId = governMod.propose_new_market(context,
                                       proposer=traders[1],
                                       voter=traders[2],
-                                      assetId=context["AssetID_Enacted"],
+                                      assetId=context["AssetID"],
                                       enactTimeOffset=30,
                                       state="Passed",
                                       liqProv=liqProvDict,
@@ -1327,7 +1327,7 @@ def test_WithdrawAllFundsDuringAuction(
     for trader in traders[:4]:
         pubKey = walletsMod.wallet_create_auth(trader, good_pass)
         astsMod.DepositAsset(context, partyId=trader, pubKey=pubKey, assetId=newAssetId, amount=100000)
-    infrabalbeg = int(accountsMod.GetInfraAccountBal(context["AssetID_Enacted"]))
+    infrabalbeg = int(accountsMod.GetInfraAccountBal(context["AssetID"]))
 
     newMarketId = governMod.propose_new_market(context,
                                       proposer=traders[1],
@@ -1467,11 +1467,11 @@ def test_WithdrawAllFundsDuringAuction(
                                      rows_reqd=1
                                      )
     assert marketsTrading.EBusCheckAuctionEnd(auct_ebus, marketId=newMarketId) is True
-    assert accountsMod.GetInfraAccountBal(context["AssetID_Enacted"]) == infrabalbeg
+    assert accountsMod.GetInfraAccountBal(context["AssetID"]) == infrabalbeg
     accountsMod.CheckMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         balance="0",
     )
 
@@ -1491,45 +1491,45 @@ def test_NoCloseOutInOpenAuction(
     pubKey = walletsMod.wallet_create_auth(ruser_4, good_pass)
     context["pubkeys"][ruser_4] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser_4, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=500000
+                         partyId=ruser_4, pubKey=pubKey, assetId=context["AssetID"], amount=500000
                          )
     ruser_5 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_5, good_pass)
     context["pubkeys"][ruser_5] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser_5, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100
+                         partyId=ruser_5, pubKey=pubKey, assetId=context["AssetID"], amount=100
                          )
     print("5: ", pubKey)
     ruser_x = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_x, good_pass)
     context["pubkeys"][ruser_x] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser_x, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100
+                         partyId=ruser_x, pubKey=pubKey, assetId=context["AssetID"], amount=100
                          )
     print("x: ", pubKey)
     ruser_6 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_6, good_pass)
     context["pubkeys"][ruser_6] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser_6, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
+                         partyId=ruser_6, pubKey=pubKey, assetId=context["AssetID"], amount=100000000
                          )
     ruser_y = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_y, good_pass)
     context["pubkeys"][ruser_y] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser_y, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
+                         partyId=ruser_y, pubKey=pubKey, assetId=context["AssetID"], amount=100000000
                          )
     ruser_10 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_10, good_pass)
     context["pubkeys"][ruser_10] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser_10, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
+                         partyId=ruser_10, pubKey=pubKey, assetId=context["AssetID"], amount=10000000
                          )
     ruser_11 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_11, good_pass)
     context["pubkeys"][ruser_11] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser_11, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
+                         partyId=ruser_11, pubKey=pubKey, assetId=context["AssetID"], amount=10000000
                          )
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
@@ -1543,7 +1543,7 @@ def test_NoCloseOutInOpenAuction(
     newMarketId = governMod.propose_new_market(context,
                                       proposer=traders[1],
                                       voter=traders[2],
-                                      assetId=context["AssetID_Enacted"],
+                                      assetId=context["AssetID"],
                                       enactTimeOffset=70,
                                       state="Passed",
                                       liqProv=liqProvDict,
@@ -1635,7 +1635,7 @@ def test_MultipleOpenAuction(
     Orders during the Opening Auctions that have
     uncrossed generate the trades in their respective markets.
     """
-    infrabal = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
+    infrabal = accountsMod.GetInfraAccountBal(context["AssetID"])
     evtBusTypeList = utils.scan_events(busEventTypeDict.get("Trade")["Name"],
                                           tmout=time.time() + 10,
                                           marketId=newMarketId)
@@ -1652,7 +1652,7 @@ def test_MultipleOpenAuction(
     marketId = governMod.propose_new_market(context,
                                    proposer=traders[1],
                                    voter=traders[2],
-                                   assetId=context["AssetID_Enacted"],
+                                   assetId=context["AssetID"],
                                    state="Passed",
                                    enactTimeOffset=80,
                                    liqProv=liqProvDict,
@@ -1663,7 +1663,7 @@ def test_MultipleOpenAuction(
     marketId_1 = governMod.propose_new_market(context,
                                      proposer=traders[1],
                                      voter=traders[2],
-                                     assetId=context["AssetID_Enacted"],
+                                     assetId=context["AssetID"],
                                      state="Passed",
                                      enactTimeOffset=60,
                                      liqProv=liqProvDict,
@@ -1962,29 +1962,29 @@ def test_MultipleOpenAuction(
                                               )
     ordersMod.CheckOrdersAfterAuctionEnd(marketId)
     ordersMod.CheckOrdersAfterAuctionEnd(marketId_1)
-    assert accountsMod.GetInfraAccountBal(context["AssetID_Enacted"]) == infrabal
+    assert accountsMod.GetInfraAccountBal(context["AssetID"]) == infrabal
     accountsMod.CheckMarketAcctBal(
         marketId=marketId,
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         balance="0",
     )
     accountsMod.CheckMarketAcctBal(
         marketId=marketId,
         acctype="Insurance",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         balance="0",
     )
     accountsMod.CheckMarketAcctBal(
         marketId=marketId_1,
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         balance="0",
     )
     accountsMod.CheckMarketAcctBal(
         marketId=marketId_1,
         acctype="Insurance",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         balance="0",
     )
 
@@ -2001,13 +2001,13 @@ def test_OpenAuction_CancelAllOrders(
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
+                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=1000000
                          )
     ruser_1 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_1, good_pass)
     context["pubkeys"][ruser_1] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
+                         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID"], amount=1000000
                          )
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
@@ -2021,7 +2021,7 @@ def test_OpenAuction_CancelAllOrders(
     marketId = governMod.propose_new_market(context,
                                    proposer=traders[1],
                                    voter=traders[2],
-                                   assetId=context["AssetID_Enacted"],
+                                   assetId=context["AssetID"],
                                    state="Passed",
                                    enactTimeOffset=40,
                                    liqProv=liqProvDict,
@@ -2158,13 +2158,13 @@ def test_OpenAuction_PeggedOrders(
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
+                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=1000000
                          )
     ruser_1 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_1, good_pass)
     context["pubkeys"][ruser_1] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
+                         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID"], amount=1000000
                          )
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
@@ -2178,7 +2178,7 @@ def test_OpenAuction_PeggedOrders(
     marketId = governMod.propose_new_market(context,
                                    proposer=traders[1],
                                    voter=traders[2],
-                                   assetId=context["AssetID_Enacted"],
+                                   assetId=context["AssetID"],
                                    state="Passed",
                                    enactTimeOffset=30,
                                    liqProv=liqProvDict,
@@ -2260,13 +2260,13 @@ def test_OpenAuction_AmendOrders(
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
+                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=100000000
                          )
     ruser_1 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_1, good_pass)
     context["pubkeys"][ruser_1] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
+                         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID"], amount=100000000
                          )
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
@@ -2280,7 +2280,7 @@ def test_OpenAuction_AmendOrders(
     marketId = governMod.propose_new_market(context,
                                    proposer=traders[1],
                                    voter=traders[2],
-                                   assetId=context["AssetID_Enacted"],
+                                   assetId=context["AssetID"],
                                    state="Passed",
                                    enactTimeOffset=40,
                                    liqProv=liqProvDict,
@@ -2609,11 +2609,11 @@ def test_OpenAuction_MatchAll(
     liqProvDict["shape"] = [
         [13, "bestOfferPrice", "5"],
     ]
-    infrabal = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
+    infrabal = accountsMod.GetInfraAccountBal(context["AssetID"])
     marketId = governMod.propose_new_market(context,
                                    proposer=traders[1],
                                    voter=traders[2],
-                                   assetId=context["AssetID_Enacted"],
+                                   assetId=context["AssetID"],
                                    state="Passed",
                                    enactTimeOffset=40,
                                    liqProv=liqProvDict,
@@ -2663,17 +2663,17 @@ def test_OpenAuction_MatchAll(
                 is not None
         )
     ordersMod.CheckOrdersAfterAuctionEnd(marketId)
-    assert accountsMod.GetInfraAccountBal(context["AssetID_Enacted"]) == infrabal
+    assert accountsMod.GetInfraAccountBal(context["AssetID"]) == infrabal
     accountsMod.CheckMarketAcctBal(
         marketId=marketId,
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         balance="0",
     )
     accountsMod.CheckMarketAcctBal(
         marketId=marketId,
         acctype="Insurance",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         balance="0",
     )
 
@@ -2690,14 +2690,14 @@ def test_OpenAuct_WithdrawAllPeggedOrders(
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
+                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=1000000
                          )
     ruser_1 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_1, good_pass)
     print(pubKey)
     context["pubkeys"][ruser_1] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
+                         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID"], amount=1000000
                          )
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
@@ -2711,7 +2711,7 @@ def test_OpenAuct_WithdrawAllPeggedOrders(
     marketId = governMod.propose_new_market(context,
                                    proposer=traders[1],
                                    voter=traders[2],
-                                   assetId=context["AssetID_Enacted"],
+                                   assetId=context["AssetID"],
                                    state="Passed",
                                    enactTimeOffset=40,
                                    liqProv=liqProvDict,
@@ -2746,11 +2746,11 @@ def test_OpenAuct_WithdrawAllPeggedOrders(
     time.sleep(3)
     accbal = int(
         accountsMod.GetPartyAccountBal(
-            trader=ruser_1, accType="General", asset=context["AssetID_Enacted"]
+            trader=ruser_1, accType="General", asset=context["AssetID"]
         )
     )
     if accbal:
-        astsMod.WithdrawAsset(context, trader=ruser_1, assetId=context["AssetID_Enacted"], amount=accbal)
+        astsMod.WithdrawAsset(context, trader=ruser_1, assetId=context["AssetID"], amount=accbal)
     ordersMod.Limit_Order_Submit(context,
                                  market=marketId,
                                  size=10,
@@ -2819,7 +2819,7 @@ def test_AuctPosCloseNoCollateral(
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=17000
+                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=17000
                          )
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
@@ -2833,7 +2833,7 @@ def test_AuctPosCloseNoCollateral(
     marketId = governMod.propose_new_market(context,
                                    proposer=traders[1],
                                    voter=traders[2],
-                                   assetId=context["AssetID_Enacted"],
+                                   assetId=context["AssetID"],
                                    state="Passed",
                                    enactTimeOffset=20,
                                    liqProv=liqProvDict,
@@ -2912,8 +2912,8 @@ def test_AuctPosCloseNoCollateral(
     time.sleep(5)
     ov = int(marketsTrading.GetPartyPosition(context, trader=ruser, posFld="openVolume"))
     assert ov == 0, f"Expected Open Vol: {ov}"
-    assert accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID_Enacted"]) == "17000"
-    assert accountsMod.GetPartyAccountBal(context, ruser, "Margin", context["AssetID_Enacted"]) == "0"
+    assert accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID"]) == "17000"
+    assert accountsMod.GetPartyAccountBal(context, ruser, "Margin", context["AssetID"]) == "0"
 
 
 def test_LiqMonAuction_NoUncrossOnGFA(
@@ -2928,13 +2928,13 @@ def test_LiqMonAuction_NoUncrossOnGFA(
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
+                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=1000000
                          )
     ruser_1 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_1, good_pass)
     context["pubkeys"][ruser_1] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
+                         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID"], amount=1000000
                          )
     liqProvDict = dict()
     liqProvDict["commitment"] = 26000
@@ -2948,12 +2948,12 @@ def test_LiqMonAuction_NoUncrossOnGFA(
     marketId = governMod.propose_new_market(context,
                                    proposer=traders[1],
                                    voter=traders[2],
-                                   assetId=context["AssetID_Enacted"],
+                                   assetId=context["AssetID"],
                                    state="Passed",
                                    enactTimeOffset=20,
                                    liqProv=liqProvDict,
                                    )
-    ordersMod.EndAuctionPriceAndLiquidity(context, marketId, traders)
+    ordersMod.submit_orders_to_add_price_liquidity(context, marketId, traders)
     marketsTrading.CheckMarketData(marketId=marketId, state="MonitorAuction")
     # evtBusTypeList = [conftest.busEventTypeDict.get('RiskFactor')['Val'],
     #                   conftest.busEventTypeDict.get('MarketData')['Val']]
@@ -3102,7 +3102,7 @@ def test_LiqMonAuction_SelfTrade(
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=5000000
+                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=5000000
                          )
     astsMod.DepositAsset(context, partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
     evtBusTypeList = [
@@ -3121,12 +3121,12 @@ def test_LiqMonAuction_SelfTrade(
     newMarketId = governMod.propose_new_market(context,
                                       proposer=ruser,
                                       voter=traders[2],
-                                      assetId=context["AssetID_Enacted"],
+                                      assetId=context["AssetID"],
                                       enactTimeOffset=20,
                                       state="Passed",
                                       liqProv=liqProvDict,
                                       )
-    ordersMod.EndAuctionPriceAndLiquidity(context, newMarketId, traders)
+    ordersMod.submit_orders_to_add_price_liquidity(context, newMarketId, traders)
     marketsTrading.CheckMarketData(marketId=newMarketId, state="MonitorAuction")
     ebus = utils.scan_events(grpc_stub_trd_data, evtBusTypeList, tmout=7)
     ordersMod.Limit_Order_Submit(context,
@@ -3164,7 +3164,7 @@ def test_LiqMonAuction_SelfTrade(
     assert len(lpdict.get("buys")) == len(lpdict.get("sells")) == 1
     ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
     assert (
-            accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID_Enacted"], marketId=newMarketId)
+            accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"], marketId=newMarketId)
             == "26000"
     )
     lpPartyList = marketsTrading.GetMarketData(newMarketId, "liqProviderParties")

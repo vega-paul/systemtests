@@ -179,7 +179,7 @@ def test_SubmitInvalidMarketIdOrder(
                                          )
             is False
     )
-    assert accountsMod.GetPartyAccountBal(context, context["traders"][0], "Margin", context["AssetID_Enacted"]) is 0
+    assert accountsMod.GetPartyAccountBal(context, context["traders"][0], "Margin", context["AssetID"]) is 0
 
 
 @pytest.mark.full
@@ -1177,7 +1177,7 @@ def test_OpenAuction_InvalidGTTOrders(
     newMarketId = governMod.NewMarket(context,
                                       proposer=traders[1],
                                       voter=traders[2],
-                                      assetId=context["AssetID_Enacted"],
+                                      assetId=context["AssetID"],
                                       enactTimeOffset=20,
                                       state="Passed",
                                       liqProv=liqProvDict,

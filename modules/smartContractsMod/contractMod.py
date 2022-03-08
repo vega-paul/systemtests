@@ -1020,7 +1020,8 @@ def confirm_datanode_stake_balance(pubkey, exp_bal, status='STATUS_ACCEPTED'):
         except grpc.RpcError as grpc_err:
             logging.info(f"PartyStake grpc error {grpc_err}")
         except Exception as err:
-            logging.info(f"PartyStake error {err}")
+            if c % 5 == 0:
+                logging.info(f"PartyStake error {err}")
             pass
         else:
             if int(stake_object.current_stake_available) == exp_bal and \

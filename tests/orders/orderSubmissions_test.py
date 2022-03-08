@@ -65,12 +65,12 @@ def test_WithdrawAllUnParkPegged(
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     astsMod.DepositAsset(context,
-                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
+                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=10000000
                          )
     accs = conftest.acc_sub(
         "!",
         context["pubkeys"][ruser],
-        context["AssetID_Enacted"],
+        context["AssetID"],
         "General")
 
     oref, oid = ordersMod.Pegged_Order_Submit(context,
@@ -99,12 +99,12 @@ def test_WithdrawAllUnParkPegged(
     time.sleep(3)
     bal = accountsMod.GetPartyAccountBal(
         context,
-        trader=ruser, accType="General", asset=context["AssetID_Enacted"]
+        trader=ruser, accType="General", asset=context["AssetID"]
     )
-    astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID_Enacted"], amount=int(bal))
+    astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID"], amount=int(bal))
     assert accountsMod.GetSubStreamAcc(
-        accs, context["AssetID_Enacted"], "General", 0
-    ), "General acc bal for asset: {} not set to 0".format(context["AssetID_Enacted"])
+        accs, context["AssetID"], "General", 0
+    ), "General acc bal for asset: {} not set to 0".format(context["AssetID"])
     ordersMod.Limit_Order_Submit(context,
                                  market=context["MarketID_Enacted"],
                                  size=10,
@@ -923,11 +923,11 @@ def test_RejectedGTT_InsufficientFees(
     ruser_a = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_a, good_pass)
     astsMod.DepositAsset(context,
-                         partyId=ruser_a, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000
+                         partyId=ruser_a, pubKey=pubKey, assetId=context["AssetID"], amount=1000
                          )
     # bal = GetPartyAccountBal(
     #     ruser_a, 'General',
-    #     context["AssetID_Enacted"])
+    #     context["AssetID"])
     ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=20,
@@ -954,10 +954,10 @@ def test_RejectedGTT_InsufficientFees(
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     astsMod.DepositAsset(context,
-                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=578
+                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=578
                          )
     # bal = GetPartyAccountBal(
-    #     ruser, 'General', context["AssetID_Enacted"])
+    #     ruser, 'General', context["AssetID"])
     ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=19,
@@ -1022,7 +1022,7 @@ def test_RejectedIOCFOKGTC_InSuffFees(
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     astsMod.DepositAsset(context,
-                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=578
+                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=578
                          )
     ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
@@ -1047,7 +1047,7 @@ def test_RejectedIOCFOKGTC_InSuffFees(
             is not None
     )
     time.sleep(3)
-    assert accountsMod.GetPartyAccountBal(context, ruser, "Margin", context["AssetID_Enacted"]) == "0"
+    assert accountsMod.GetPartyAccountBal(context, ruser, "Margin", context["AssetID"]) == "0"
     ordersMod.Cancel_Order(context, market=context["MarketID_Enacted"], trader=context["traders"][0], orderId=ordId)
     time.sleep(2)
 
@@ -1091,10 +1091,10 @@ def test_RejectMarketOrd_InsufficientFees(
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     astsMod.DepositAsset(context,
-                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=578
+                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=578
                          )
     # bal = accountsMod.GetPartyAccountBal(
-    #     ruser, 'General', context["AssetID_Enacted"])
+    #     ruser, 'General', context["AssetID"])
     ord_ref_1 = ordersMod.Market_Order_Submit(context,
                                               market=context["MarketID_Enacted"],
                                               size=19,
@@ -1117,7 +1117,7 @@ def test_RejectMarketOrd_InsufficientFees(
             is not None
     )
     time.sleep(3)
-    assert accountsMod.GetPartyAccountBal(context, ruser, "Margin", context["AssetID_Enacted"]) == "0"
+    assert accountsMod.GetPartyAccountBal(context, ruser, "Margin", context["AssetID"]) == "0"
     ordersMod.Limit_Order_Submit(context,
                                  market=context["MarketID_Enacted"],
                                  size=300,
@@ -1749,13 +1749,13 @@ def test_WithdrawAllFilledGTTOrder(
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     astsMod.DepositAsset(context,
-                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
+                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=10000000
                          )
 
     accs = conftest.acc_sub(
         "!",
         context["pubkeys"][ruser],
-        context["AssetID_Enacted"],
+        context["AssetID"],
         "General")
 
     ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
@@ -1783,12 +1783,12 @@ def test_WithdrawAllFilledGTTOrder(
     time.sleep(1)
     bal = accountsMod.GetPartyAccountBal(
         context,
-        trader=ruser, accType="General", asset=context["AssetID_Enacted"]
+        trader=ruser, accType="General", asset=context["AssetID"]
     )
-    astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID_Enacted"], amount=int(bal))
+    astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID"], amount=int(bal))
     assert accountsMod.GetSubStreamAcc(
-        accs, context["AssetID_Enacted"], "General", 0
-    ), "General acc bal for asset: {} not set to 0".format(context["AssetID_Enacted"])
+        accs, context["AssetID"], "General", 0
+    ), "General acc bal for asset: {} not set to 0".format(context["AssetID"])
     ordersMod.Limit_Order_Submit(context,
                                  market=context["MarketID_Enacted"],
                                  size=10,
@@ -1826,12 +1826,12 @@ def test_WithdrawAllRejectGTCOrder(
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     astsMod.DepositAsset(context,
-                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
+                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=10000000
                          )
     accs = conftest.acc_sub(
         "!",
         context["pubkeys"][ruser],
-        context["AssetID_Enacted"],
+        context["AssetID"],
         "General")
 
     ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
@@ -1858,12 +1858,12 @@ def test_WithdrawAllRejectGTCOrder(
     time.sleep(3)
     bal = accountsMod.GetPartyAccountBal(
         context,
-        trader=ruser, accType="General", asset=context["AssetID_Enacted"]
+        trader=ruser, accType="General", asset=context["AssetID"]
     )
-    astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID_Enacted"], amount=int(bal))
+    astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID"], amount=int(bal))
     assert accountsMod.GetSubStreamAcc(
-        accs, context["AssetID_Enacted"], "General", 0
-    ), "General acc bal for asset: {} not set to 0".format(context["AssetID_Enacted"])
+        accs, context["AssetID"], "General", 0
+    ), "General acc bal for asset: {} not set to 0".format(context["AssetID"])
     ord_ref_2 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
                                              size=5,
@@ -1984,12 +1984,12 @@ def test_StopLimitOrderOnCloseout(
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     astsMod.DepositAsset(context,
-                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=3200
+                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=3200
                          )
     accs = conftest.acc_sub(
         "!",
         context["pubkeys"][ruser],
-        context["AssetID_Enacted"],
+        context["AssetID"],
         "General")
     ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
@@ -2013,13 +2013,13 @@ def test_StopLimitOrderOnCloseout(
     time.sleep(3)
     bal = accountsMod.GetPartyAccountBal(
         context,
-        trader=ruser, accType="General", asset=context["AssetID_Enacted"]
+        trader=ruser, accType="General", asset=context["AssetID"]
     )
 
-    astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID_Enacted"], amount=int(bal))
+    astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID"], amount=int(bal))
     assert accountsMod.GetSubStreamAcc(
-        accs, context["AssetID_Enacted"], "General", 0
-    ), "General acc bal for asset: {} not set to 0".format(context["AssetID_Enacted"])
+        accs, context["AssetID"], "General", 0
+    ), "General acc bal for asset: {} not set to 0".format(context["AssetID"])
     oref, oid = ordersMod.Limit_Order_Submit(context,
                                         market=context["MarketID_Enacted"],
                                         size=100,
@@ -2069,7 +2069,7 @@ def test_StopLimitOrderOnCloseout(
     ruser_a = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_a, good_pass)
     astsMod.DepositAsset(context,
-                         partyId=ruser_a, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
+                         partyId=ruser_a, pubKey=pubKey, assetId=context["AssetID"], amount=10000000
                          )
     ordersMod.Limit_Order_Submit(context,
                                  market=context["MarketID_Enacted"],
@@ -2155,7 +2155,7 @@ def test_EstimateFeesPersistentOrders(
     Calling EstimateFee method should calculate the
     correct fees.
     """
-    infrBalStart = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
+    infrBalStart = accountsMod.GetInfraAccountBal(context["AssetID"])
     (Mfee, Lfee, Ifee) = marketsTrading.GetFeeFactorForMarket(context["MarketID_Enacted"])
     if not Mfee and not Lfee and not Ifee:
         assert False, "Couldn't get fees for the market: {}".format(
@@ -2171,7 +2171,7 @@ def test_EstimateFeesPersistentOrders(
     assert fees["fee"]["infrastructureFee"] == infraFee
     assert fees["fee"]["liquidityFee"] == liqFee
     assert fees["fee"]["makerFee"] == mkrFee
-    infrBal = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
+    infrBal = accountsMod.GetInfraAccountBal(context["AssetID"])
     assert infrBal == infrBalStart, "InfrafeeAcc Bal. expected: {} Got: {}".format(
         infrBalStart, infrBal
     )
@@ -2857,7 +2857,7 @@ def test_StopActivePeggedOnCloseOut(
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     astsMod.DepositAsset(context,
-                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=15800
+                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=15800
                          )
     ordersMod.Limit_Order_Submit(context,
                                  market=context["MarketID_Enacted"],
@@ -2898,18 +2898,18 @@ def test_StopActivePeggedOnCloseOut(
     bal = int(
         accountsMod.GetPartyAccountBal(
             context,
-            trader=ruser, accType="General", asset=context["AssetID_Enacted"]
+            trader=ruser, accType="General", asset=context["AssetID"]
         )
     )
     print(context["pubkeys"][ruser])
     if bal > 0:
-        astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID_Enacted"], amount=int(bal))
-        accbal = int(accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID_Enacted"]))
+        astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID"], amount=int(bal))
+        accbal = int(accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID"]))
         i = 0
         while accbal != 0:
             time.sleep(1)
             i += 1
-            accbal = int(accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID_Enacted"]))
+            accbal = int(accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID"]))
             if i > 15:
                 assert False, f"General acc bal: {accbal}, Exp: 0"
     ordersMod.Limit_Order_Submit(context,
@@ -3018,7 +3018,7 @@ def test_WithdrawAllCloseOutPeggedOrders(
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     astsMod.DepositAsset(context,
-                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000
+                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=100000
                          )
     ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
@@ -3045,10 +3045,10 @@ def test_WithdrawAllCloseOutPeggedOrders(
     # time.sleep(1)
     # EndLiqMonAuct(context["MarketID_Enacted"], traders)
     bal = accountsMod.GetPartyAccountBal(
-        context, trader=ruser, accType="General", asset=context["AssetID_Enacted"]
+        context, trader=ruser, accType="General", asset=context["AssetID"]
     )
-    astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID_Enacted"], amount=int(bal))
-    accbal = int(accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID_Enacted"]))
+    astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID"], amount=int(bal))
+    accbal = int(accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID"]))
     i = 0
     while accbal != 0:
         time.sleep(1)
@@ -3058,7 +3058,7 @@ def test_WithdrawAllCloseOutPeggedOrders(
                 context,
                 ruser,
                 "General",
-                context["AssetID_Enacted"],
+                context["AssetID"],
             )
         )
         if i > 15:
@@ -3099,7 +3099,7 @@ def test_WithdrawAllCloseOutPeggedOrders(
     ruser = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser, good_pass)
     astsMod.DepositAsset(context,
-                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=3200
+                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=3200
                          )
     ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
                                              market=context["MarketID_Enacted"],
@@ -3123,11 +3123,11 @@ def test_WithdrawAllCloseOutPeggedOrders(
     assert ord_id is not None
     time.sleep(3)
     bal = accountsMod.GetPartyAccountBal(
-        context, trader=ruser, accType="General", asset=context["AssetID_Enacted"]
+        context, trader=ruser, accType="General", asset=context["AssetID"]
     )
 
-    astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID_Enacted"], amount=int(bal))
-    accbal = int(accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID_Enacted"]))
+    astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID"], amount=int(bal))
+    accbal = int(accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID"]))
     i = 0
     while accbal != 0:
         time.sleep(1)
@@ -3137,7 +3137,7 @@ def test_WithdrawAllCloseOutPeggedOrders(
                 context,
                 ruser,
                 "General",
-                context["AssetID_Enacted"],
+                context["AssetID"],
             )
         )
         if i > 15:
@@ -3148,7 +3148,7 @@ def test_WithdrawAllCloseOutPeggedOrders(
     print(pubKey)
     context["pubkeys"][ruser_4] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser_4, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=500000
+                         partyId=ruser_4, pubKey=pubKey, assetId=context["AssetID"], amount=500000
                          )
     ruser_5 = utils.stringRand(10)
     print("ruser_5")
@@ -3156,25 +3156,25 @@ def test_WithdrawAllCloseOutPeggedOrders(
     print(pubKey)
     context["pubkeys"][ruser_5] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser_5, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000
+                         partyId=ruser_5, pubKey=pubKey, assetId=context["AssetID"], amount=1000
                          )
     ruser_x = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_x, good_pass)
     context["pubkeys"][ruser_x] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser_x, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000
+                         partyId=ruser_x, pubKey=pubKey, assetId=context["AssetID"], amount=1000
                          )
     ruser_6 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_6, good_pass)
     context["pubkeys"][ruser_6] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser_6, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
+                         partyId=ruser_6, pubKey=pubKey, assetId=context["AssetID"], amount=100000000
                          )
     ruser_y = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_y, good_pass)
     context["pubkeys"][ruser_y] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser_y, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
+                         partyId=ruser_y, pubKey=pubKey, assetId=context["AssetID"], amount=100000000
                          )
     ruser_10 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_10, good_pass)
@@ -3182,7 +3182,7 @@ def test_WithdrawAllCloseOutPeggedOrders(
     print(pubKey)
     context["pubkeys"][ruser_10] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser_10, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
+                         partyId=ruser_10, pubKey=pubKey, assetId=context["AssetID"], amount=10000000
                          )
     ruser_11 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_11, good_pass)
@@ -3190,7 +3190,7 @@ def test_WithdrawAllCloseOutPeggedOrders(
     print(pubKey)
     context["pubkeys"][ruser_11] = pubKey
     astsMod.DepositAsset(context,
-                         partyId=ruser_11, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
+                         partyId=ruser_11, pubKey=pubKey, assetId=context["AssetID"], amount=10000000
                          )
     ordersMod.EndAuctionBidAsk(context, context["MarketID_Enacted"], traders)
     ordersMod.Limit_Order_Submit(context,
@@ -3326,15 +3326,15 @@ def test_WithdrawAllCloseOutPeggedOrders(
     marketsTrading.CheckPositionsForParty(context,
                                           ruser_5, openVolume=0, unrealisedPNL=0, realisedPNL=1455, averageEntryPrice=0
                                           )
-    accountsMod.CheckTraderAcctBal(context, ruser_5, context["AssetID_Enacted"], "General", 0)
+    accountsMod.CheckTraderAcctBal(context, ruser_5, context["AssetID"], "General", 0)
     marketsTrading.CheckPositionsForParty(context,
                                           ruser_x, openVolume=0, unrealisedPNL=0, realisedPNL=-1000, averageEntryPrice=0
                                           )
-    accountsMod.CheckTraderAcctBal(context, ruser_x, context["AssetID_Enacted"], "General", 0)
+    accountsMod.CheckTraderAcctBal(context, ruser_x, context["AssetID"], "General", 0)
     accountsMod.CheckMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Insurance",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         balance="0",
     )
 

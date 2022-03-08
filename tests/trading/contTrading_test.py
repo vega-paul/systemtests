@@ -60,17 +60,17 @@ def setup_AccountsMarketAsset(
         tradersDict[trader] = pubKey
     astsMod.astsMod.DepositAsset(context,context, tDict=tradersDict, assetId="VOTE", amount=1000)
     # ENACTED Asset
-    context["AssetID_Enacted"] = governMod.NewAsset(context, traders[0], traders[1])
+    context["AssetID"] = governMod.NewAsset(context, traders[0], traders[1])
     for trader in traders:
         if trader not in tradersDict:
             pubKey = walletsMod.walletsMod.wallet_create_auth(trader, good_pass)
             tradersDict[trader] = pubKey
-    astsMod.astsMod.DepositAsset(context,context, tDict=tradersDict, assetId=context["AssetID_Enacted"], amount=100000000)
+    astsMod.astsMod.DepositAsset(context,context, tDict=tradersDict, assetId=context["AssetID"], amount=100000000)
     ruser = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
-                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=90000000
+                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=90000000
                          )
     astsMod.astsMod.DepositAsset(context,context, partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=1000)
     liqProvDict = dict()
@@ -88,44 +88,44 @@ def setup_AccountsMarketAsset(
     context["MarketID_Enacted"] = governMod.propose_new_market(context,
                                                       proposer=ruser,
                                                       voter=traders[2],
-                                                      assetId=context["AssetID_Enacted"],
+                                                      assetId=context["AssetID"],
                                                       liqProv=liqProvDict,
                                                       )
-    ordersMod.EndAuctionPriceAndLiquidity(context, context["MarketID_Enacted"], traders)
+    ordersMod.submit_orders_to_add_price_liquidity(context, context["MarketID_Enacted"], traders)
     ordersMod.EndAuctionBidAsk(context, context["MarketID_Enacted"], traders)
     # Enacted Market 1
     context["MrktID_1_Enacted"] = governMod.propose_new_market(context,
                                                       proposer=ruser,
                                                       voter=traders[2],
-                                                      assetId=context["AssetID_Enacted"],
+                                                      assetId=context["AssetID"],
                                                       liqProv=liqProvDict,
                                                       )
     (pytest.Mfee, pytest.Lfee, pytest.Ifee) = marketsTrading.GetFeeFactorForMarket(
         context["MarketID_Enacted"]
     )
-    ordersMod.EndAuctionPriceAndLiquidity(context, context["MrktID_1_Enacted"], traders)
+    ordersMod.submit_orders_to_add_price_liquidity(context, context["MrktID_1_Enacted"], traders)
     ordersMod.EndAuctionBidAsk(context, context["MrktID_1_Enacted"], traders)
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[0], good_pass)
     context["pubkeys"][users[0]] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
-                         partyId=users[0], pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
+                         partyId=users[0], pubKey=pubKey, assetId=context["AssetID"], amount=10000000
                          )
 
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[1], good_pass)
     context["pubkeys"][users[1]] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
-                         partyId=users[1], pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=500000
+                         partyId=users[1], pubKey=pubKey, assetId=context["AssetID"], amount=500000
                          )
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[2], good_pass)
     context["pubkeys"][users[2]] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
-                         partyId=users[2], pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100
+                         partyId=users[2], pubKey=pubKey, assetId=context["AssetID"], amount=100
                          )
 
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[4], good_pass)
     context["pubkeys"][users[4]] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
-                         partyId=users[4], pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100
+                         partyId=users[4], pubKey=pubKey, assetId=context["AssetID"], amount=100
                          )
 
     pubKey = walletsMod.walletsMod.wallet_create_auth(users[3], good_pass)
@@ -133,7 +133,7 @@ def setup_AccountsMarketAsset(
     astsMod.astsMod.DepositAsset(context,context,
                          partyId=users[3],
                          pubKey=pubKey,
-                         assetId=context["AssetID_Enacted"],
+                         assetId=context["AssetID"],
                          amount=100000000,
                          )
     transferStrm = conftest.transfers_subscribe_req()
@@ -148,11 +148,11 @@ def test_CheckFeesAggressiveSell(
     Aggressive Sell order trade causes Seller to pay Fees.
     """
     global transferStrm
-    infraFeeAccBal = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
+    infraFeeAccBal = accountsMod.GetInfraAccountBal(context["AssetID"])
     liqFeeAccBal = accountsMod.GetMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
     )
     oi = marketsTrading.GetMarketData(context["MarketID_Enacted"], "openInterest")
     smkrFee = float(pytest.Mfee * 110000 * 6)
@@ -216,21 +216,21 @@ def test_CheckFeesAggressiveSell(
     infraFeeAccBal += sinfraFee
     liqFeeAccBal += sliqFee
     time.sleep(3)
-    infrBal = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
+    infrBal = accountsMod.GetInfraAccountBal(context["AssetID"])
     assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
         infraFeeAccBal, infrBal
     )
     currliqbal = accountsMod.GetMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
     )
     assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(
         liqFeeAccBal, currliqbal
     )
     # CheckMarketAcctBal(marketId=context["MarketID_Enacted"],
     #                    acctype='Liquidity',
-    #                    asset=context["AssetID_Enacted"],
+    #                    asset=context["AssetID"],
     #                    balance=liqFeeAccBal)
     new_oi = marketsTrading.GetMarketData(context["MarketID_Enacted"], "openInterest")
     assert new_oi == oi + 6, "OpenInterest mismatch"
@@ -243,7 +243,7 @@ def test_CheckFeesAggressiveBuy(
     """
     Aggressive Buy order trade causes Buyer to pay Fees.
     """
-    infraFeeAccBal = GetInfraAccountBal(context["AssetID_Enacted"])
+    infraFeeAccBal = GetInfraAccountBal(context["AssetID"])
     # oi = marketsTrading.GetMarketData(context["MarketID_Enacted"], 'openInterest')
     (pytest.Mfee, pytest.Lfee, pytest.Ifee) = GetFeeFactorForMarket(
         context["MarketID_Enacted"]
@@ -321,7 +321,7 @@ def test_CheckFeesAggressiveBuy(
     )
     infraFeeAccBal += binfraFee
     logging.info("Step6. Check Infrastructure acc bal updated")
-    infrBal = GetInfraAccountBal(context["AssetID_Enacted"])
+    infrBal = GetInfraAccountBal(context["AssetID"])
     assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
         infraFeeAccBal, infrBal
     )
@@ -329,7 +329,7 @@ def test_CheckFeesAggressiveBuy(
     CheckMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         balance=285000,
     )
     lpPartyList = marketsTrading.GetMarketData(context["MarketID_Enacted"], "liqProviderParties")
@@ -357,11 +357,11 @@ def test_FillGTC_ToGTC(
     GTC order is matched with another GTC order.
     """
     global transferStrm
-    infraFeeAccBal = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
+    infraFeeAccBal = accountsMod.GetInfraAccountBal(context["AssetID"])
     liqFeeAccBal = accountsMod.GetMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
     )
     oi = marketsTrading.GetMarketData(context["MarketID_Enacted"], "openInterest")
     smkrFee = math.ceil(float(pytest.Mfee * 1000 * 9))
@@ -409,14 +409,14 @@ def test_FillGTC_ToGTC(
     )
     infraFeeAccBal += sinfraFee
     liqFeeAccBal += sliqFee
-    infrBal = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
+    infrBal = accountsMod.GetInfraAccountBal(context["AssetID"])
     assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
         infraFeeAccBal, infrBal
     )
     currliqbal = accountsMod.GetMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
     )
     assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(
         liqFeeAccBal, currliqbal
@@ -426,7 +426,7 @@ def test_FillGTC_ToGTC(
     assert 1000 == marketsTrading.GetMarketData(context["MarketID_Enacted"], "markPrice")
     # CheckMarketAcctBal(marketId=context["MarketID_Enacted"],
     #                    acctype='Liquidity',
-    #                    asset=context["AssetID_Enacted"],
+    #                    asset=context["AssetID"],
     #                    balance='0')
     # CheckMarketData(marketId=context["MarketID_Enacted"],
     #                 markPrice=100,
@@ -440,11 +440,11 @@ def test_FillGTT_ToGTT(
     GTT order is matched with another GTT order
     """
     global transferStrm
-    infraFeeAccBal = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
+    infraFeeAccBal = accountsMod.GetInfraAccountBal(context["AssetID"])
     liqFeeAccBal = accountsMod.GetMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
     )
     oi = marketsTrading.GetMarketData(context["MarketID_Enacted"], "openInterest")
     smkrFee = math.ceil(float(pytest.Mfee * 1200 * 30))
@@ -504,21 +504,21 @@ def test_FillGTT_ToGTT(
     )
     infraFeeAccBal += sinfraFee
     liqFeeAccBal += sliqFee
-    infrBal = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
+    infrBal = accountsMod.GetInfraAccountBal(context["AssetID"])
     assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
         infraFeeAccBal, infrBal
     )
     currliqbal = accountsMod.GetMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
     )
     assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(
         liqFeeAccBal, currliqbal
     )
     # CheckMarketAcctBal(marketId=context["MarketID_Enacted"],
     #                    acctype='Liquidity',
-    #                    asset=context["AssetID_Enacted"],
+    #                    asset=context["AssetID"],
     #                    balance='0')
     new_oi = marketsTrading.GetMarketData(context["MarketID_Enacted"], "openInterest")
     assert new_oi == oi + 30, "OpenInterest mismatch"
@@ -534,11 +534,11 @@ def test_TradeGTC_ToIOC(
     """
     GTC order is matched with another IOC order
     """
-    infraFeeAccBal = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
+    infraFeeAccBal = accountsMod.GetInfraAccountBal(context["AssetID"])
     liqFeeAccBal = accountsMod.GetMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
     )
     oi = marketsTrading.GetMarketData(context["MarketID_Enacted"], "openInterest")
     smkrFee = math.floor(float(pytest.Mfee * 1400 * 20))
@@ -590,21 +590,21 @@ def test_TradeGTC_ToIOC(
     infraFeeAccBal += sinfraFee
     liqFeeAccBal += sliqFee
     time.sleep(3)
-    infrBal = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
+    infrBal = accountsMod.GetInfraAccountBal(context["AssetID"])
     assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
         infraFeeAccBal, infrBal
     )
     currliqbal = accountsMod.GetMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
     )
     assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(
         liqFeeAccBal, currliqbal
     )
     # CheckMarketAcctBal(marketId=context["MarketID_Enacted"],
     #                    acctype='Liquidity',
-    #                    asset=context["AssetID_Enacted"],
+    #                    asset=context["AssetID"],
     #                    balance='0')
     new_oi = marketsTrading.GetMarketData(context["MarketID_Enacted"], "openInterest")
     assert new_oi == oi + 20, "OpenInterest mismatch"
@@ -620,11 +620,11 @@ def test_TradeGTC_ToFOK(
     """
     GTC order is matched with another FOK order
     """
-    infraFeeAccBal = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
+    infraFeeAccBal = accountsMod.GetInfraAccountBal(context["AssetID"])
     liqFeeAccBal = accountsMod.GetMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
     )
     oi = marketsTrading.GetMarketData(context["MarketID_Enacted"], "openInterest")
     smkrFee = math.ceil(float(pytest.Mfee * 1500 * 25))
@@ -675,21 +675,21 @@ def test_TradeGTC_ToFOK(
     infraFeeAccBal += sinfraFee
     liqFeeAccBal += sliqFee
     time.sleep(3)
-    infrBal = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
+    infrBal = accountsMod.GetInfraAccountBal(context["AssetID"])
     assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
         infraFeeAccBal, infrBal
     )
     currliqbal = accountsMod.GetMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
     )
     assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(
         liqFeeAccBal, currliqbal
     )
     # CheckMarketAcctBal(marketId=context["MarketID_Enacted"],
     #                    acctype='Liquidity',
-    #                    asset=context["AssetID_Enacted"],
+    #                    asset=context["AssetID"],
     #                    balance='0')
     new_oi = marketsTrading.GetMarketData(context["MarketID_Enacted"], "openInterest")
     assert new_oi == oi + 25, "OpenInterest mismatch"
@@ -829,11 +829,11 @@ def test_CloseOutTraderBuyOrders(
     marketsTrading.CheckPositionsForParty(context,
                                           users[2], openVolume=0, unrealisedPNL=0, realisedPNL=-104, averageEntryPrice=0
                                           )
-    accountsMod.CheckTraderAcctBal(context, users[2], context["AssetID_Enacted"], "General", 0)
+    accountsMod.CheckTraderAcctBal(context, users[2], context["AssetID"], "General", 0)
     accountsMod.CheckMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Insurance",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         balance="0",
     )
     marketsTrading.AssertMarkPrice(context["MarketID_Enacted"], "100")
@@ -931,11 +931,11 @@ def test_CloseOutTraderSellOrders(
     marketsTrading.CheckPositionsForParty(context,
                                           users[4], openVolume=0, unrealisedPNL=0, realisedPNL=-102, averageEntryPrice=0
                                           )
-    accountsMod.CheckTraderAcctBal(context, users[4], context["AssetID_Enacted"], "General", 0)
+    accountsMod.CheckTraderAcctBal(context, users[4], context["AssetID"], "General", 0)
     accountsMod.CheckMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Insurance",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         balance="38",
     )
     # AssertMarkPrice( context["MarketID_Enacted"], '20')
@@ -1088,43 +1088,43 @@ def test_MultiCloseOutTradersBuy(
     pubKey = walletsMod.wallet_create_auth(ruser_4, good_pass)
     context["pubkeys"][ruser_4] = pubKey
     astsMod.DepositAsset(context,
-        partyId=ruser_4, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=500000
+        partyId=ruser_4, pubKey=pubKey, assetId=context["AssetID"], amount=500000
     )
     ruser_5 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_5, good_pass)
     context["pubkeys"][ruser_5] = pubKey
     astsMod.DepositAsset(context,
-        partyId=ruser_5, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100
+        partyId=ruser_5, pubKey=pubKey, assetId=context["AssetID"], amount=100
     )
     ruser_x = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_x, good_pass)
     context["pubkeys"][ruser_x] = pubKey
     astsMod.DepositAsset(context,
-        partyId=ruser_x, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100
+        partyId=ruser_x, pubKey=pubKey, assetId=context["AssetID"], amount=100
     )
     ruser_6 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_6, good_pass)
     context["pubkeys"][ruser_6] = pubKey
     astsMod.DepositAsset(context,
-        partyId=ruser_6, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
+        partyId=ruser_6, pubKey=pubKey, assetId=context["AssetID"], amount=100000000
     )
     ruser_y = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_y, good_pass)
     context["pubkeys"][ruser_y] = pubKey
     astsMod.DepositAsset(context,
-        partyId=ruser_y, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
+        partyId=ruser_y, pubKey=pubKey, assetId=context["AssetID"], amount=100000000
     )
     ruser_10 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_10, good_pass)
     context["pubkeys"][ruser_10] = pubKey
     astsMod.DepositAsset(context,
-        partyId=ruser_10, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
+        partyId=ruser_10, pubKey=pubKey, assetId=context["AssetID"], amount=10000000
     )
     ruser_11 = utils.stringRand(10)
     pubKey = walletsMod.wallet_create_auth(ruser_11, good_pass)
     context["pubkeys"][ruser_11] = pubKey
     astsMod.DepositAsset(context,
-        partyId=ruser_11, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
+        partyId=ruser_11, pubKey=pubKey, assetId=context["AssetID"], amount=10000000
     )
 
     Limit_Order_Submit(
@@ -1239,7 +1239,7 @@ def test_MultiCloseOutTradersBuy(
         ruser_5, openVolume=0, unrealisedPNL=0, realisedPNL=-104, averageEntryPrice=0
     )
     logging.info("Step9. Check General acc bal = 0")
-    CheckTraderAcctBal(ruser_5, context["AssetID_Enacted"], "General", 0)
+    CheckTraderAcctBal(ruser_5, context["AssetID"], "General", 0)
     logging.info(
         "Step10. Check another closed out party positions are 0" " and negative PnL"
     )
@@ -1247,12 +1247,12 @@ def test_MultiCloseOutTradersBuy(
         ruser_x, openVolume=0, unrealisedPNL=0, realisedPNL=-104, averageEntryPrice=0
     )
     logging.info("Step11. Check other closed out trader General acc bal = 0")
-    CheckTraderAcctBal(ruser_x, context["AssetID_Enacted"], "General", 0)
+    CheckTraderAcctBal(ruser_x, context["AssetID"], "General", 0)
     logging.info("Step12. Check Insurance acc bal = 0")
     CheckMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Insurance",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         balance="0",
     )
     logging.info("Step13. Check markPrice updated")
@@ -1418,11 +1418,11 @@ def test_FullyFillPosFees(
     Check Positions, Infra, Liquidity, OpenInterest when orders are
     fully matched.
     """
-    infraFeeAccBal = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
+    infraFeeAccBal = accountsMod.GetInfraAccountBal(context["AssetID"])
     liqFeeAccBal = accountsMod.GetMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
     )
     oi = marketsTrading.GetMarketData(context["MarketID_Enacted"], "openInterest")
     # pos_sub_1 = asyncio.get_event_loop(). \
@@ -1496,7 +1496,7 @@ def test_FullyFillPosFees(
                                    unrealisedPnL=order_param[21],
                                    )
     time.sleep(3)
-    infrBal = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
+    infrBal = accountsMod.GetInfraAccountBal(context["AssetID"])
     infraFeeAccBal += 13
     assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
         infraFeeAccBal, infrBal
@@ -1505,7 +1505,7 @@ def test_FullyFillPosFees(
     currliqbal = accountsMod.GetMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
     )
     assert currliqbal == liqFeeAccBal, "LiqfeeAcc Bal. expected: {} Got: {}".format(
         liqFeeAccBal, currliqbal
@@ -1644,13 +1644,13 @@ def test_PartialFills(
     #                            openInt=398,
     #                            mrktStatus='Continuous') is True
     # EBusMarketAccounts(ebus, marketId='!',
-    #                    asset=context["AssetID_Enacted"],
+    #                    asset=context["AssetID"],
     #                    accType='Infra',
     #                    balance=1065)
     # EBusMarketAccounts(ebus,
     #                    marketId=context["MarketID_Enacted"],
     #                    accType='Liquidity',
-    #                    asset=context["AssetID_Enacted"],
+    #                    asset=context["AssetID"],
     #                    balance='313358')
     ordersMod.Market_Order_Submit(context,
                                   market=context["MarketID_Enacted"],
@@ -1666,13 +1666,13 @@ def test_PartialFills(
     # print(allEvents)
     liqaccbalList = marketsTrading.GetAccBalListFromEBus(
         allEvents,
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         marketId=context["MarketID_Enacted"],
         accType="Liquidity",
         owner="*",
     )
     infraaccbalList = marketsTrading.GetAccBalListFromEBus(
-        allEvents, asset=context["AssetID_Enacted"], accType="Infra", owner="*"
+        allEvents, asset=context["AssetID"], accType="Infra", owner="*"
     )
     # mdList = ['markPrice', 'openInterest', 'marketTradingMode']
     # GetMDatalListFromEBus(eventsList=allEvents, mdList=mdList,
@@ -1789,13 +1789,13 @@ def test_MultiWashTrades(
                                           averageEntryPrice=0,
                                           )
     # EBusMarketAccounts(ebus, marketId='!',
-    #                    asset=context["AssetID_Enacted"],
+    #                    asset=context["AssetID"],
     #                    accType='Infra',
     #                    balance=1066)
     # EBusMarketAccounts(ebus,
     #                    marketId=context["MarketID_Enacted"],
     #                    accType='Liquidity',
-    #                    asset=context["AssetID_Enacted"],
+    #                    asset=context["AssetID"],
     #                    balance='313388')
 
 
@@ -1884,19 +1884,19 @@ def test_CheckMakeRecFees(
     assert accountsMod.CheckBalTransfers(
         transferStrm,
         txfrRef="PayMakerFee",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         accType="Maker",
         bal=smkrFee,
     )
     assert accountsMod.CheckBalTransfers(
         transferStrm,
         txfrRef="RecMakerFee",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         accType="General",
         bal=smkrFee,
     ), True
     # EBusMarketAccounts(ebus, marketId='!',
-    #                    asset=context["AssetID_Enacted"],
+    #                    asset=context["AssetID"],
     #                    accType='Infra',
     #                    balance=1077)
     smkrFee = math.ceil(float(pytest.Mfee * order_param[0] * 25))
@@ -1919,19 +1919,19 @@ def test_CheckMakeRecFees(
     assert accountsMod.CheckBalTransfers(
         transferStrm,
         txfrRef="PayMakerFee",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         accType="Maker",
         bal=smkrFee,
     )
     assert accountsMod.CheckBalTransfers(
         transferStrm,
         txfrRef="RecMakerFee",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         accType="General",
         bal=smkrFee,
     )
     # EBusMarketAccounts(ebus, marketId='!',
-    #                    asset=context["AssetID_Enacted"],
+    #                    asset=context["AssetID"],
     #                    accType='Infra',
     #                    balance=1142)
     bmkrFee = math.ceil(float(pytest.Mfee * order_param[19] * 1000))
@@ -1954,19 +1954,19 @@ def test_CheckMakeRecFees(
     assert accountsMod.CheckBalTransfers(
         transferStrm,
         txfrRef="PayMakerFee",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         accType="Maker",
         bal=bmkrFee,
     )
     assert accountsMod.CheckBalTransfers(
         transferStrm,
         txfrRef="RecMakerFee",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         accType="General",
         bal=bmkrFee,
     )
     # EBusMarketAccounts(ebus, marketId='!',
-    #                    asset=context["AssetID_Enacted"],
+    #                    asset=context["AssetID"],
     #                    accType='Infra',
     #                    balance=1252)
     smkrFee = math.ceil(float(pytest.Mfee * order_param[19] * 11000) / 2)
@@ -1989,19 +1989,19 @@ def test_CheckMakeRecFees(
     assert accountsMod.CheckBalTransfers(
         transferStrm,
         txfrRef="PayMakerFee",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         accType="Maker",
         bal=smkrFee,
     )
     assert accountsMod.CheckBalTransfers(
         transferStrm,
         txfrRef="RecMakerFee",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         accType="General",
         bal=smkrFee,
     )
     # EBusMarketAccounts(ebus, marketId='!',
-    #                    asset=context["AssetID_Enacted"],
+    #                    asset=context["AssetID"],
     #                    accType='Infra',
     #                    balance=1307)
 
@@ -2021,19 +2021,19 @@ def test_MultiMarketTrades(
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser, good_pass)
     context["pubkeys"][ruser] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
-                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
+                         partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=1000000
                          )
     ruser_1 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_1, good_pass)
     context["pubkeys"][ruser_1] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
-                         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
+                         partyId=ruser_1, pubKey=pubKey, assetId=context["AssetID"], amount=1000000
                          )
     ruser_2 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_2, good_pass)
     context["pubkeys"][ruser_2] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
-                         partyId=ruser_2, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
+                         partyId=ruser_2, pubKey=pubKey, assetId=context["AssetID"], amount=1000000
                          )
     smkrFee = math.ceil(float(pytest.Mfee * 10000 * 5))
     sinfraFee = math.ceil(float(pytest.Ifee * 10000 * 5))
@@ -2041,11 +2041,11 @@ def test_MultiMarketTrades(
     bmkrFee_1 = math.ceil(float(builtinMfee * 5000 * 10))
     binfraFee_1 = math.ceil(float(builtinIfee * 5000 * 10))
     bliqFee_1 = math.ceil(float(builtinLfee * 5000 * 10))
-    infraFeeAccBal = int(marketsTrading.GetInfraAccountBal(context["AssetID_Enacted"]))
+    infraFeeAccBal = int(marketsTrading.GetInfraAccountBal(context["AssetID"]))
     liqFeeAccBal = accountsMod.GetMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
     )
     tstrm = conftest.trades_subscribe_req(
         marketId=context["MarketID_Enacted"],
@@ -2111,14 +2111,14 @@ def test_MultiMarketTrades(
             is True
     )
     time.sleep(2)
-    infrBal = accountsMod.GetInfraAccountBal(context["AssetID_Enacted"])
+    infrBal = accountsMod.GetInfraAccountBal(context["AssetID"])
     assert infrBal == infraFeeAccBal, "InfrafeeAcc Bal. expected: {} Got: {}".format(
         infraFeeAccBal, infrBal
     )
     accountsMod.CheckMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Liquidity",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         balance=liqFeeAccBal,
     )
     # CheckMarketData(marketId=context["MarketID_Enacted"],
@@ -2642,27 +2642,27 @@ def test_MultiMarketCloseOutTradersBuy(
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_4, good_pass)
     context["pubkeys"][ruser_4] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
-                         partyId=ruser_4, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=900000
+                         partyId=ruser_4, pubKey=pubKey, assetId=context["AssetID"], amount=900000
                          )
     print(ruser_4, pubKey)
     ruser_5 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_5, good_pass)
     context["pubkeys"][ruser_5] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
-                         partyId=ruser_5, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=2000
+                         partyId=ruser_5, pubKey=pubKey, assetId=context["AssetID"], amount=2000
                          )
     print(ruser_5, pubKey)
     ruser_10 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_10, good_pass)
     context["pubkeys"][ruser_10] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
-                         partyId=ruser_10, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
+                         partyId=ruser_10, pubKey=pubKey, assetId=context["AssetID"], amount=10000000
                          )
     ruser_11 = utils.stringRand(10)
     pubKey = walletsMod.walletsMod.wallet_create_auth(ruser_11, good_pass)
     context["pubkeys"][ruser_11] = pubKey
     astsMod.astsMod.DepositAsset(context,context,
-                         partyId=ruser_11, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=10000000
+                         partyId=ruser_11, pubKey=pubKey, assetId=context["AssetID"], amount=10000000
                          )
     # evtBusTypeList = [conftest.busEventTypeDict.get('Txfer')['Val'],
     #                   conftest.busEventTypeDict.get('Trade')['Val'],
@@ -2800,15 +2800,15 @@ def test_MultiMarketCloseOutTradersBuy(
     marketsTrading.CheckPositionsForParty(context,
                                           ruser_5, openVolume=0, unrealisedPNL=0, realisedPNL=-2024, averageEntryPrice=0
                                           )
-    accountsMod.CheckTraderAcctBal(context, ruser_5, context["AssetID_Enacted"], "General", 0)
+    accountsMod.CheckTraderAcctBal(context, ruser_5, context["AssetID"], "General", 0)
 
     accountsMod.CheckMarketAcctBal(
         marketId=context["MarketID_Enacted"],
         acctype="Insurance",
-        asset=context["AssetID_Enacted"],
+        asset=context["AssetID"],
         balance="0",
     )
-    assert accountsMod.GetPartyAccountBal(context, ruser_5, "Margin", context["AssetID_Enacted"]) == "0"
+    assert accountsMod.GetPartyAccountBal(context, ruser_5, "Margin", context["AssetID"]) == "0"
     # AssertMarkPrice(context["MarketID_Enacted"], '100')
     # marketsTrading.AssertLastTrade(context,marketId=context["MarketID_Enacted"],
     #                 price='100',

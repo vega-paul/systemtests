@@ -41,7 +41,7 @@ def get_test_asset_id(context, state):
 
 def pytest_namespace():
     return {
-        "AssetID_Enacted": None,
+        "AssetID": None,
         "AssetID_Declined": None,
         "AssetID_Open": None,
         "AssetID_Passed": None,
@@ -72,7 +72,7 @@ context
 
     # ENACTED Asset
     logging.info('Create and Enact Asset using VEGA staked wallets')
-    context["AssetID_Enacted"] = governMod.NewAsset(context, context["valid_proposer"][0], context["valid_proposer"][1])
+    context["AssetID"] = governMod.NewAsset(context, context["valid_proposer"][0], context["valid_proposer"][1])
 
     for trader in traders:
         if trader not in tradersDict:
@@ -80,15 +80,15 @@ context
             tradersDict[trader] = pubKey
 
     logging.info('Deposit Asset balances for each trader')
-    astsMod.DepositAsset(context,tDict=tradersDict, assetId=context["AssetID_Enacted"], amount=1000000)
+    astsMod.DepositAsset(context,tDict=tradersDict, assetId=context["AssetID"], amount=1000000)
     logging.info('Deposit Asset balance for staked wallets')
     astsMod.DepositAsset(context,
-        partyId=context["valid_proposer"][0], pubKey=context["pubkeys"][context["valid_proposer"][0]],
-        assetId=context["AssetID_Enacted"], amount=90000000
+        partyId=context["valid_proposer"][0], pubKey=context["walletsPubKeys"][context["valid_proposer"][0]],
+        assetId=context["AssetID"], amount=90000000
     )
     astsMod.DepositAsset(context,
-        partyId=context["valid_proposer"][1], pubKey=context["pubkeys"][context["valid_proposer"][1]],
-        assetId=context["AssetID_Enacted"], amount=90000000
+        partyId=context["valid_proposer"][1], pubKey=context["walletsPubKeys"][context["valid_proposer"][1]],
+        assetId=context["AssetID"], amount=90000000
     )
 
     liqProvDict = dict()
@@ -125,16 +125,16 @@ context
     #     voteVal="Y",
     #     state="Open",
     # )
-    context["MarketID_Enacted"] = governMod.propose_new_market(context,
+    context["MarketID_Enacted"] = governMod.NewMarket(context,
         context["valid_proposer"][0],
         context["valid_proposer"][1],
-        assetId=context["AssetID_Enacted"],
+        assetId=context["AssetID"],
         ravp=0.01,
         sgm=0.09,
         mu=0.1,
         liqProv=liqProvDict,
     )
-    ordersMod.EndAuctionPriceAndLiquidity(context, context["MarketID_Enacted"], traders)
+    ordersMod.submit_orders_to_add_price_liquidity(context, context["MarketID_Enacted"], traders)
 
 
 
@@ -147,7 +147,7 @@ context
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["pubkeys"][ruser] = pubKey
+    context["walletsPubKeys"][ruser] = pubKey
 
     ref = utils.stringRand(15)
     governMod.NewBuiltInAsset_Proposal_Chain_Submission(
@@ -172,10 +172,10 @@ def test_Deposit_BuiltIn_Asset(context):
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["pubkeys"][ruser] = pubKey
+    context["walletsPubKeys"][ruser] = pubKey
     logging.info("Step1. Deposit 200 for the Enacted Asset - GTK")
     astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=200
+        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=200
     )
 
 
@@ -186,7 +186,7 @@ def test_Deposit_BuiltIn_Asset_NegAmt(context):
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
     response = astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount="-200", invalidDeposit=True
+        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount="-200", invalidDeposit=True
     )
     assert '{"error":"amount request exceed maximal amount of 100000000"}' in response
 
@@ -197,11 +197,11 @@ def test_Deposit_BuiltIn_AmtGreatMaxDep(context):
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["pubkeys"][ruser] = pubKey
+    context["walletsPubKeys"][ruser] = pubKey
     response = astsMod.DepositAsset(context,
         partyId=ruser,
         pubKey=pubKey,
-        assetId=context["AssetID_Enacted"],
+        assetId=context["AssetID"],
         invalidDeposit=True,
         amount=100000001,
     )
@@ -220,7 +220,7 @@ def test_Deposit_NotEnactedAsset(context):
     for assetidState in ["Declined", "Passed", "Open"]:
         assetid = get_test_asset_id(assetidState)
 
-        context["pubkeys"][ruser] = pubKey
+        context["walletsPubKeys"][ruser] = pubKey
         response = astsMod.DepositAsset(context,
             partyId=ruser,
             pubKey=pubKey,
@@ -239,7 +239,7 @@ context
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["pubkeys"][ruser] = pubKey
+    context["walletsPubKeys"][ruser] = pubKey
     response = astsMod.DepositAsset(context,
         partyId=ruser,
         pubKey=pubKey,
@@ -262,7 +262,7 @@ context
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
     accs = conftest.acc_sub(
         "!",
-        context["pubkeys"][ruser],
+        context["walletsPubKeys"][ruser],
         "VOTE",
         "General")
     astsMod.DepositAsset(context,partyId=ruser, pubKey=pubKey, assetId="VOTE", amount=100)
@@ -285,7 +285,7 @@ context
     ruser = utils.stringRand(10)
     assetId = astsMod.GetRandomBuiltInAssetId()
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["pubkeys"][ruser] = pubKey
+    context["walletsPubKeys"][ruser] = pubKey
     astsMod.WithdrawAsset(context, trader=ruser, assetId=assetId, amount=100, invalidWithdraw=True)
     assert accountsMod.GetPartyAccountBal(context, ruser, "General", assetId) is None
 
@@ -300,7 +300,7 @@ def test_Withdraw_InvalidAssetId(context):
 
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["pubkeys"][ruser] = pubKey
+    context["walletsPubKeys"][ruser] = pubKey
     astsMod.ExceptionWithdrawAsset(
         context,
         trader=ruser,
@@ -323,21 +323,21 @@ def test_Withdraw_Max_BuiltInAsset(
     accs = conftest.acc_sub(
         "!",
         pubKey,
-        context["AssetID_Enacted"],
+        context["AssetID"],
         "General")
 
     astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
+        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=100000000
     )
     assert (
-       accountsMod.GetSubStreamAcc(accs, context["AssetID_Enacted"], "General", 100000000) is True
+       accountsMod.GetSubStreamAcc(accs, context["AssetID"], "General", 100000000) is True
     ), "General acc bal for asset: {} party: {} not set to 100000000".format(
-        context["AssetID_Enacted"], pubKey
+        context["AssetID"], pubKey
     )
-    astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID_Enacted"], amount=100000000)
+    astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID"], amount=100000000)
     assert (
-       accountsMod.GetSubStreamAcc(accs, context["AssetID_Enacted"], "General", 0) is True
-    ), "General acc bal for asset: {} not set to 0".format(context["AssetID_Enacted"])
+       accountsMod.GetSubStreamAcc(accs, context["AssetID"], "General", 0) is True
+    ), "General acc bal for asset: {} not set to 0".format(context["AssetID"])
 
 
 
@@ -355,10 +355,10 @@ context
     ebus = utils.scan_events(conftest.busEventTypeDict.get("TxErrEvent")["Val"], tmout=30)
 
     astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
+        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=100000000
     )
-    astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID_Enacted"], amount=100000001)
-    assert accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID_Enacted"]) == "100000000"
+    astsMod.WithdrawAsset(context, trader=ruser, assetId=context["AssetID"], amount=100000001)
+    assert accountsMod.GetPartyAccountBal(context, ruser, "General", context["AssetID"]) == "100000000"
     evts = marketsTrading.EBusGetAllEvents(ebus)
     return
 
@@ -372,7 +372,7 @@ context
     assetId = astsMod.GetRandomBuiltInAssetId()
     ruser = utils.stringRand(10)
     pubkey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["pubkeys"][ruser] = pubkey
+    context["walletsPubKeys"][ruser] = pubkey
     resp = astsMod.ExceptionWithdrawAsset(context, trader=ruser, assetId=assetId, amount="-100")
     assert resp == '{"withdraw_submission.amount": ["is required"]}'
 
@@ -389,7 +389,7 @@ context
 
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
-    context["pubkeys"][ruser] = pubKey
+    context["walletsPubKeys"][ruser] = pubKey
     astsMod.WithdrawAsset(context,
         trader=ruser, assetId=context["AssetID_Declined"], amount=100, invalidWithdraw=True
     )
@@ -408,7 +408,7 @@ context
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(traders[2], good_pass)
-    context["pubkeys"][ruser] = pubKey
+    context["walletsPubKeys"][ruser] = pubKey
     astsMod.WithdrawAsset(context,
         trader=ruser, assetId=context["AssetID_Passed"], amount=100, invalidWithdraw=True
     )
@@ -422,7 +422,7 @@ def test_Withdraws_Open_Builtin(context):
     """
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(traders[2], good_pass)
-    context["pubkeys"][ruser] = pubKey
+    context["walletsPubKeys"][ruser] = pubKey
     astsMod.WithdrawAsset(context,
         trader=ruser, assetId=context["AssetID_Open"], amount=100, invalidWithdraw=True
     )
@@ -579,7 +579,7 @@ context
 
     prop_id = None
     vstrm = conftest.party_votes_sub(
-        context["pubkeys"][context["valid_proposer"][1]]
+        context["walletsPubKeys"][context["valid_proposer"][1]]
     )
     assert governMod.SubmitVoteForProposal(context, trader=context["valid_proposer"][1], propID=prop_id, voteYN="Y", vote_closure_time=closing_timestamp + 30)
     assert governMod.FindProposalVoteOnStream(context, vstrm, trader=context["valid_proposer"][1], propID=prop_id, voteYN="Y")
@@ -630,7 +630,7 @@ context
     print(ref)
     for assetidState in ["Declined", "Passed", "Open"]:
         assetid = get_test_asset_id(context, assetidState)
-        governMod.new_market_submission(
+        governMod.NewMarket_Proposal_Chain_Submission(
             context,
             trader=context["valid_proposer"][0],
             ref=ref,
@@ -676,11 +676,11 @@ context
     """
     astsMod.DepositAsset(context,
         partyId=traders[1],
-        pubKey=context["pubkeys"][traders[1]],
-        assetId=context["AssetID_Enacted"],
+        pubKey=context["walletsPubKeys"][traders[1]],
+        assetId=context["AssetID"],
         amount=1000,
     )
-    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=5,
         price=75,
@@ -714,21 +714,21 @@ context
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
     astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=100000000
+        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=100000000
     )
     ruser_2 = utils.stringRand(10)
     pubKey_2  = walletsMod.wallet_create_auth(ruser_2, good_pass)
     astsMod.DepositAsset(context,
         partyId=ruser_2,
         pubKey=pubKey_2,
-        assetId=context["AssetID_Enacted"],
+        assetId=context["AssetID"],
         amount=100000000,
     )
     tstrm = conftest.trades_subscribe_req(
         context["MarketID_Enacted"],
-        context["pubkeys"][ruser],
+        context["walletsPubKeys"][ruser],
     )
-    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=5,
         price=2000,
@@ -772,9 +772,9 @@ context
     ruser = utils.stringRand(10)
     pubKey  = walletsMod.wallet_create_auth(ruser, good_pass)
     astsMod.DepositAsset(context,
-        partyId=ruser, pubKey=pubKey, assetId=context["AssetID_Enacted"], amount=1000000
+        partyId=ruser, pubKey=pubKey, assetId=context["AssetID"], amount=1000000
     )
-    ord_ref_1, ord_id_1 = ordersMod.Limit_Order_Submit(context,
+    ord_ref_1 = ordersMod.Limit_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=5,
         price=750,

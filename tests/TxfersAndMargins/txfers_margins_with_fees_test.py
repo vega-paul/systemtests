@@ -53,20 +53,20 @@ context
     for trader in traders:
         pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
         astsMod.DepositAsset(context,partyId=trader, pubKey=pubKey, assetId="VOTE", amount=1000)
-    context["AssetID_Enacted"] = governMod.NewAsset(context,traders[0], traders[1], maxDep=10000000000)
+    context["AssetID"] = governMod.NewAsset(context,traders[0], traders[1], maxDep=10000000000)
 
     step = testScenList[0].get("Step")
     if "Fund" in step:
         for trader in traders:
             act = testScenList[0].get(trader)
-            if "Deposit" in act and context["AssetID_Enacted"]:
+            if "Deposit" in act and context["AssetID"]:
                 amount = int("".join(filter(lambda d: str.isdigit(d) or d == ".", act)))
                 pubKey  = walletsMod.wallet_create_auth(trader, good_pass)
                 context["pubkeys"][trader] = pubKey
                 astsMod.DepositAsset(context,
                     partyId=trader,
                     pubKey=pubKey,
-                    assetId=context["AssetID_Enacted"],
+                    assetId=context["AssetID"],
                     amount=amount,
                 )
     # Enacted Market
@@ -85,7 +85,7 @@ context
         voter=traders[1],
         enactTimeOffset=35,
         state="Passed",
-        assetId=context["AssetID_Enacted"],
+        assetId=context["AssetID"],
         ravp=0.001,
         sgm=2.5,
         mu=0,
@@ -161,6 +161,6 @@ context
             ValidateAccsTxfersViaEbus(
                 eBusMon,
                 marketId=context["MarketID_Enacted"],
-                assetId=context["AssetID_Enacted"],
+                assetId=context["AssetID"],
                 expected=testItem,
             )
