@@ -1223,13 +1223,21 @@ def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk
     trade = []
     now = time.time()
     logging.info(f"Waiting for liq orders to produce trade....")
-    while now + 20 > time.time():
+    wait_time = 30
+    while now + wait_time > time.time():
         trade = utils.scan_events(busEventTypeDict.get("Trade")["Name"],
                                   search_list=[passive_id, aggressive_id])
         if len(trade) > 0:
-            logging.info(f"Trade found")
+            secs = time.time() - now
+            logging.info(f"Trade found in {secs}s")
             break
-    assert len(trade) > 0, f"Core did not match market reset orders in 20s- trade missing - market state in jeopardy!"
+    if len(trade) == 0:
+        logging.info('dump all orders for analysis as was unable to find trade')
+        orders = marketsTrading.GetOrdersByMarket(marketId)
+        for ord in orders:
+            logging.info(ord)
+
+    assert len(trade) > 0, f"Core did not match market reset orders in {wait_time}s- trade missing - market state in jeopardy!"
 
 
 def GetOrdersByParty(pubkey):
