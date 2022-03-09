@@ -1117,7 +1117,7 @@ def ProvideLiquidity(context,
                      ):
     bshp = LiqProOrderShapes(buyshape)
     sshp = LiqProOrderShapes(sellshape)
-    LiqProvisionSubmission(
+    return LiqProvisionSubmission(
         context,
         marketId=marketId,
         trader=trader,

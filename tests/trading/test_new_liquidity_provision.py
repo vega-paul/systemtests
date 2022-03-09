@@ -4,6 +4,7 @@ import time
 import pytest
 
 from managers import layer
+from pprint import pprint
 from modules import grpc_stub_trd_data
 from modules.acctsMod import accountsMod
 from modules.assetsMod import astsMod
@@ -54,49 +55,93 @@ def build_liquidity_dict(provider, commitment, fee, buy_shape, sell_shape):
 
 
 # A liquidity provisioning order must specify orders for both sides of the book (0038-OLIQ-002)
-def test_LargeShapesProportions(
-        context
+def test_NewLargeShapesProportions(
+        context,
+        traders,
+        market
 ):
     """
     Provides Liquidity Provision with large shapes and proportions.
     LP Submission is accepted.
     """
+
+    ordersMod.reset_market(context, market=market)
+    ruser = prep_data.traders(context, deposit=True, update_balance=True, trader_type='temp')[0]
+    market_data = marketsTrading.GetMarketData(market)
+    pubKey = context["pubkeys"][ruser]
+
+    print("Market data is initally:")
+    pprint(market_data)
+
+    market_orders = marketsTrading.GetOrdersByMarket(market)
+
+    print("Market orders are initially:")
+    pprint(market_orders)
+
+    orders = ordersMod.GetOrdersByParty(pubKey)["orders"]
+    assert len(orders) == 0
+
+    pre_generalBal = int(
+        accountsMod.GetPartyAccountBal(context, ruser, "General", market)
+        or 0
+    )
+    print("Initial balance:")
+    pprint(pre_generalBal)
+
     buy_shape = [
-        [7, "bestBidPrice", -5],
-        [7, "midPrice", -3],
-        [867, "midPrice", -4],
-        [153, "midPrice", -2],
-        [83, "bestBidPrice", -2],
-        [45, "bestBidPrice", -9],
-        [55, "bestBidPrice", -7],
-        [35, "midPrice", -11],
+        [7, "bestBidPrice", 5],
+        [7, "midPrice", 3],
+
     ]
     sell_shape = [
         [3, "bestOfferPrice", 5],
         [13, "midPrice", 7],
-        [952, "bestOfferPrice", 8],
-        [911, "midPrice", 9],
-        [413, "bestOfferPrice", 5],
-        [4113, "midPrice", 3],
     ]
-    liquidity_prov = build_liquidity_dict(traders[3], 30000, "0.01", buy_shape, sell_shape)
     
-    ordersMod.ProvideLiquidity(
-        marketId=context["AssetID_Enacted"],
-        trader=traders[3],
+    result = ordersMod.ProvideLiquidity(
+        context,
+        marketId=context["AssetID"],
+        trader=ruser,
         commitment=200000,
         fee="0.000001",
         buyshape=buy_shape,
         sellshape=sell_shape,
     )
+
+    print("Result of providing liquidity")
+    pprint(result)
     
-    ordersMod.EndAuctionPriceAndLiquidity(context, market, traders)
-    ordersMod.EndAuctionBidAsk(context, market, traders, bestBid=1000, bestAsk=1100)
+    # ordersMod.EndAuctionPriceAndLiquidity(context, market)
+    # ordersMod.EndAuctionBidAsk(context, market, bestBid=1000, bestAsk=1100)
+
+
+    time.sleep(13)
     marketsTrading.CheckMarketData(marketId=market, state="Continuous")
-    time.sleep(3)
-    lp = marketsTrading.GetLiqProvOrders(context,partyId=traders[3], marketId=market)
-    lpdict = marketsTrading.GetLPResponseData(lp)
-    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
+
+    market_data = marketsTrading.GetMarketData(market)
+
+    print("Market data is finally:")
+    pprint(market_data)
+
+    market_orders = marketsTrading.GetOrdersByMarket(market)
+
+    print("Market orders are finally:")
+    pprint(market_orders)
+
+    final_balance = int(
+        accountsMod.GetPartyAccountBal(context, ruser, "General", market)
+        or 0
+    )
+    print("Final balance:")
+    pprint(final_balance)
+
+    orders = ordersMod.GetOrdersByParty(pubKey)["orders"]
+    assert len(orders) == 4
+
+
+    #lp = marketsTrading.GetLiqProvOrders(context,partyId=traders[3], marketId=market)
+    #lpdict = marketsTrading.GetLPResponseData(lp)
+    #assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
 
 
 # All orders created by an LP commitment must be pegged orders (0038-OLIQ-003)
