@@ -70,13 +70,14 @@ def test_NewLargeShapesProportions(
     market_data = marketsTrading.GetMarketData(market)
     pubKey = context["pubkeys"][ruser]
 
-    print("Market data is initally:")
+    print("Market data is initially:")
     pprint(market_data)
 
-    market_orders = marketsTrading.GetOrdersByMarket(market)
+    lp = marketsTrading.GetLiqProvOrders(context, marketId=market)
+    lpdict = marketsTrading.GetLPResponseData(lp)
 
-    print("Market orders are initially:")
-    pprint(market_orders)
+    print("Market LP orders are initially:")
+    pprint(lp)
 
     orders = ordersMod.GetOrdersByParty(pubKey)["orders"]
     assert len(orders) == 0
@@ -98,18 +99,18 @@ def test_NewLargeShapesProportions(
         [13, "midPrice", 7],
     ]
     
-    result = ordersMod.ProvideLiquidity(
-        context,
-        marketId=context["AssetID"],
-        trader=ruser,
-        commitment=200000,
-        fee="0.000001",
-        buyshape=buy_shape,
-        sellshape=sell_shape,
-    )
-
-    print("Result of providing liquidity")
-    pprint(result)
+    # result = ordersMod.ProvideLiquidity(
+    #     context,
+    #     marketId=context["AssetID"],
+    #     trader=ruser,
+    #     commitment=200000,
+    #     fee="0.000001",
+    #     buyshape=buy_shape,
+    #     sellshape=sell_shape,
+    # )
+    #
+    # print("Result of providing liquidity")
+    # pprint(result)
     
     # ordersMod.EndAuctionPriceAndLiquidity(context, market)
     # ordersMod.EndAuctionBidAsk(context, market, bestBid=1000, bestAsk=1100)
@@ -123,10 +124,11 @@ def test_NewLargeShapesProportions(
     print("Market data is finally:")
     pprint(market_data)
 
-    market_orders = marketsTrading.GetOrdersByMarket(market)
+    lp = marketsTrading.GetLiqProvOrders(context, marketId=market)
+    lpdict = marketsTrading.GetLPResponseData(lp)
 
-    print("Market orders are finally:")
-    pprint(market_orders)
+    print("Market LP orders are finally:")
+    pprint(lp)
 
     final_balance = int(
         accountsMod.GetPartyAccountBal(context, ruser, "General", market)

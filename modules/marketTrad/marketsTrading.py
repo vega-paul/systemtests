@@ -15,6 +15,7 @@ from modules.apiMod import apiMod
 from types import SimpleNamespace
 from settings import *
 import logging
+from pprint import pprint
 
 
 
@@ -738,7 +739,9 @@ def GetLiqProvOrders(context, partyId=None, marketId=None):
     start = time.time()
     while time.time() - start < max_wait:
         try:
-            if partyId in context["pubkeys"]:
+            if partyId is None:
+                request = trd.LiquidityProvisionsRequest(market=marketId)
+            elif partyId in context["pubkeys"]:
                 request = trd.LiquidityProvisionsRequest(
                     market=marketId, party=context["pubkeys"][partyId]
                 )
@@ -752,7 +755,8 @@ def GetLiqProvOrders(context, partyId=None, marketId=None):
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True)
             )
-            # print(jsons)
+            #print("LP orders query response:")
+            #pprint(jsons)
             if jsons["liquidityProvisions"]:
                 return jsons
         except grpc.RpcError as e:
