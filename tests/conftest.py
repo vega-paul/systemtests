@@ -6,6 +6,7 @@ import logging
 import pytest
 from managers import layer
 
+
 prep_data = layer.Prep_data()
 
 
@@ -102,7 +103,30 @@ def fix_token_instance(context):
     return modules.smartContractsMod.contractMod.contract_info()['token'][0]
 
 
+##############################################################################
+# Handy helper fixtures for modules.
+# Tests can utilise these fixtures
+# to conveniently grab the current trader/market etc...
+# If a module wishes to override the default number or behaviour of these,
+# it can override the behaviour by redefining the same fixture in that module.
 
 
+@pytest.fixture(scope='function')
+def traders(context,
+            ):
+    return prep_data.traders(context, count=5)
 
 
+@pytest.fixture(scope='function')
+def trader(traders):
+    return traders[0]
+
+
+@pytest.fixture(scope='function')
+def market(context):
+    return prep_data.market(context, reset=True)
+
+
+@pytest.fixture(scope='function')
+def auction_market(context):
+    return prep_data.market(context, prefix="MarketAuction", continuous=False, reset=True)

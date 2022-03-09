@@ -655,11 +655,9 @@ def test_Vote_votingClosed(
     voter_details = context['threshold_voter'][0]
     voter = voter_details[0]
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
-                            closeTimeOffset=18, enactTimeOffset=30)
-    prop_id, event = proposal.propose(proposer, state='Open')
-    proposal.vote(prop_id, voter_profile=[voter], vote_profile=['Y'], vote_closure_time=5)
-    assert governMod.CheckFinalProposalState(context, '', 'Passed', propId=prop_id, max_wait=20)
-    proposal.vote(prop_id, voter_profile=[voter], vote_profile=['N'], vote_closure_time=5)
+                            closeTimeOffset=30, enactTimeOffset=30)
+    prop_id, event = proposal.propose(proposer, voter_profile=[voter], vote_profile=['Y'], state='Passed', confirm_vote=True)
+    proposal.vote(prop_id, voter_profile=[voter], vote_profile=['N'])
     assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=prop_id, max_wait=20)
 
 
@@ -781,10 +779,10 @@ def test_graphQl_CheckMetaData():
     votes_fields = ['totalNumber', 'totalWeight', 'totalTokens']
     for prop in json_data["data"].get("proposals"):
         if prop:
-            assert all([prop.get(field, 'missing') is not 'missing' for field in keyfields])
-            assert all([prop['terms'].get(field, 'missing') is not 'missing' for field in terms_fields])
-            assert all([prop['votes']['no'].get(field, 'missing') is not 'missing' for field in votes_fields])
-            assert all([prop['votes']['yes'].get(field, 'missing') is not 'missing' for field in votes_fields])
+            assert all([prop.get(field, 'missing') != 'missing' for field in keyfields])
+            assert all([prop['terms'].get(field, 'missing') != 'missing' for field in terms_fields])
+            assert all([prop['votes']['no'].get(field, 'missing') != 'missing' for field in votes_fields])
+            assert all([prop['votes']['yes'].get(field, 'missing') != 'missing' for field in votes_fields])
     logging.info(f"graphql query {query} validated")
 
 

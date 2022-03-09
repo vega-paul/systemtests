@@ -97,7 +97,7 @@ def test_RejectMarketOrderInAuction(param_req, context):
     Submitting Market order during an
     Auction period sets them to Rejected.
     """
-    oref = ordersMod.Market_Order_Submit(context,
+    oref, oid = ordersMod.Market_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
                                          size=25,
                                          side="Sell",

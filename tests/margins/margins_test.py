@@ -352,7 +352,7 @@ def test_RemainOne_PartFill_IOC(
         pubKey=conftest.pubkeys[traders[6]]
     )
 
-    ord_ref = ordersMod.Market_Order_Submit(
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(
         context,
         market=context["MrktID_Enacted"],
         size=500,
@@ -555,7 +555,7 @@ def test_StoppedFOK_NonMatch(context):
     ordersMod.reset_market(context, market=context["MarketID_Enacted"])
 
     logging.info("Step1. Submit Market FOK order")
-    ord_ref = ordersMod.Market_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
                                             market=context["MarketID_Enacted"],
                                             size=500,
                                             side="Buy",
@@ -585,7 +585,7 @@ def test_RejectedFOK_MarginCheckFail(context):
     Margin check fails and order is Rejected.
     """
 
-    ord_ref = ordersMod.Market_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=2500000000,
         side="Buy",
@@ -638,7 +638,7 @@ context
     )
     marketsTrading.CheckSubMarginLevels(mlevs, asset=context["AssetID"],
                          initMargin=31578)
-    ord_ref = ordersMod.Market_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=5,
         side="Sell",
@@ -674,7 +674,7 @@ def test_StoppedIOC_NonMatch(context):
     """
     mpriceBef = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData="markPrice"))
 
-    ord_ref = ordersMod.Market_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=100,
         side="Sell",
@@ -781,7 +781,7 @@ def test_RejectedIOC_MarginCheckFail(
         grpc_stub_trd_data, [conftest.busEventTypeDict.get("Order")["Val"]], tmout=15
     )
 
-    ord_ref = ordersMod.Market_Order_Submit(context,
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
         market=context["MarketID_Enacted"],
         size=100000000000,
         side="Buy",

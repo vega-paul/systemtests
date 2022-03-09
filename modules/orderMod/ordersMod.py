@@ -76,16 +76,7 @@ def Limit_Order_Submit(context, market, side, price, trader, tforce, size=1, exp
             if ord_id not in [None, False]:
                 break
             retry_order_count += 1
-            logging.info(
-                f"Could not find order in event stream. Checking to see if it can be found via API...")
-            try:
-                Get_Order_ByRef(ord_ref)
-            except:
-                logging.info("Nope! For additional info, just dumping all orders by this party, in case that sheds any light...")
-                logging.info(f"This party has the following orders: {GetOrdersByParty(pubkey)}")
-                logging.info(f"Checking the original transaction hash in tendermint to see if it knows about it...")
-                tendermint.transaction_verify(txHash)
-                raise
+            trace_missing_order(ord_ref, pubkey, txHash)
             logging.info(f"Limit Order confirm failed - retrying...{retry_order_count}")
         else:
             break
@@ -98,7 +89,22 @@ def Limit_Order_Submit(context, market, side, price, trader, tforce, size=1, exp
         return ord_ref, None
 
 
-def Market_Order_Submit(context, market,  side, trader, tforce, size=1):
+def trace_missing_order(ord_ref, pubkey, txHash):
+    """Attempts to trace a missing order to provide additional information for diagnostics."""
+    logging.info(
+        f"Could not find order in event stream. Checking to see if it can be found via API...")
+    try:
+        Get_Order_ByRef(ord_ref)
+    except:
+        logging.info(
+            "Nope! For additional info, just dumping all orders by this party, in case that sheds any light...")
+        logging.info(f"This party has the following orders: {GetOrdersByParty(pubkey)}")
+        logging.info(f"Checking the original transaction hash in tendermint to see if it knows about it...")
+        tendermint.transaction_verify(txHash)
+        raise
+
+
+def Market_Order_Submit(context, market,  side, trader, tforce, size=1, confirm_order=True):
     pubkey = context["pubkeys"][trader]
     ord_ref = f"{pubkey}-{uuid.uuid4()}"
 
@@ -113,10 +119,27 @@ def Market_Order_Submit(context, market,  side, trader, tforce, size=1):
     }
     logging.info(f"Submitting market order with ref: {ord_ref} {req}")
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    logging.info(f"Order wallet response: {wallet_response}")
     if "txHash" not in wallet_response:
         return wallet_response
-    else:
-        return ord_ref
+
+    txHash = wallet_response["txHash"]
+    ord_id = None
+    if confirm_order:
+        ord_id = CheckOrderOnStream(
+            context,
+            market=market,
+            trader=trader,
+            size=size,
+            side=side,
+            ordRef=ord_ref,
+            tforce=tforce,
+            ordtype="Market"
+        )
+        if ord_id in [None, False]:
+            trace_missing_order(ord_ref, pubkey, txHash)
+            raise AssertionError(f"Could not find order in event stream. See logs for details: {ord_ref}")
+    return ord_ref, ord_id
 
 
 def Pegged_Order_Submit(
@@ -387,7 +410,7 @@ def Amend_Order(
         pegRef=None,
         status='Active',
         reason=None,
-        confirm_amendment=None,
+        confirm_amendment=True,
         error_msg=None,
         new_version=2,
         expected_events=None,  # Override how many events we expect to have seen on the stream, i.e: Parked > Active
@@ -420,11 +443,19 @@ def Amend_Order(
         'orderAmendment': MessageToDict(amend, including_default_value_fields=True)
     }
     wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    logging.info(f"Order wallet response: {wallet_response}")
     if not "txHash" in wallet_response:
-        return wallet_response
+        logging.info(f"Error amending order: {wallet_response}")
+        # If we don't want to check error message or confirm the amendment happened, return response to caller.
+        if not (confirm_amendment or error_msg):
+            return wallet_response
 
     if error_msg:
-        assert error_msg in utils.find_tx_error_event_by_hash(wallet_response['txHash'])
+        err = utils.find_tx_error_event_by_hash(wallet_response['txHash'])
+        assert err
+        err = json.loads(err)
+        logging.info(err)
+        assert error_msg in err["txErrEvent"]["errMsg"]
         return
 
     if confirm_amendment:

@@ -2705,7 +2705,7 @@ def test_CloseOutWithLPOrder(
     # ebus = utils.scan_events(
     #     grpc_stub_trd_data, evtBusTypeList, tmout=5)
 
-    oref = ordersMod.Market_Order_Submit(context,
+    oref, oid = ordersMod.Market_Order_Submit(context,
         market=newMarketId, size=2, side="Sell", trader=ruser_1, tforce="FOK"
     )
     assert (

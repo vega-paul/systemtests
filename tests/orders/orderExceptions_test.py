@@ -179,7 +179,7 @@ def test_SubmitInvalidMarketIdOrder(
                                          )
             is False
     )
-    assert accountsMod.GetPartyAccountBal(context, context["traders"][0], "Margin", context["AssetID"]) is 0
+    assert accountsMod.GetPartyAccountBal(context, context["traders"][0], "Margin", context["AssetID"]) == 0
 
 
 @pytest.mark.full
@@ -496,10 +496,12 @@ def test_AmendNegPriceGTCOrder(
 
 @pytest.mark.full
 @pytest.mark.orders
+@pytest.mark.amend
 def test_AmendExpiredGTTOrder(
         context
 ):
     """
+    0004-AMND-019
     Trader submits Limit order that soon expires.
     After expiry, trader attempts to amend the order price.
     Order is not amended.
@@ -579,10 +581,13 @@ def test_AmendExpiredGTTOrder(
                            )
 
 
+@pytest.mark.full
+@pytest.mark.amend
 def test_AmendSizePartiallyFilledIOCOrder(
         context
 ):
     """
+    0004=AMND-001
     Trader submits Limit order.
     Another Market order is submitted which is PartiallyFilled
     with Limit order.
@@ -602,13 +607,13 @@ def test_AmendSizePartiallyFilledIOCOrder(
                                  tforce="GTC",
                                  )
 
-    ord_ref = ordersMod.Market_Order_Submit(context,
-                                            market=context["MarketID_Enacted"],
-                                            size=16000,
-                                            side="Sell",
-                                            trader=context["traders"][1],
-                                            tforce="IOC",
-                                            )
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
+                                                    market=context["MarketID_Enacted"],
+                                                    size=16000,
+                                                    side="Sell",
+                                                    trader=context["traders"][1],
+                                                    tforce="IOC",
+                                                    )
     ord_id = ordersMod.CheckOrderOnStream(context,
                                           market=context["MarketID_Enacted"],
                                           trader=context["traders"][1],
@@ -619,7 +624,8 @@ def test_AmendSizePartiallyFilledIOCOrder(
                                           size=16000,
                                           )
     ordersMod.Amend_Order(context,
-                          market=context["MarketID_Enacted"], trader=context["traders"][1], orderId=ord_id, price=20
+                          market=context["MarketID_Enacted"], trader=context["traders"][1], orderId=ord_id, price=20,
+                          error_msg="OrderError: Invalid Order ID",
                           )
 
     order = ordersMod.Get_Order_ById(ord_id)
@@ -1059,11 +1065,13 @@ def test_NoWash_DifferentMarkets(
 @pytest.mark.parametrize("order_param", ["IOC", "FOK"])
 @pytest.mark.full
 @pytest.mark.orders
+@pytest.mark.amend
 def test_AmendGTC_IOC_FOK_Order(
         context,
         order_param,
 ):
     """
+    0004-AMND-007
     Trader attempts to amend order from GTC->IOC/FOK.
     Orders cannot be amended.
     Acceptance Criteria - 0004-AMND-additional-tests
@@ -1094,10 +1102,10 @@ def test_AmendGTC_IOC_FOK_Order(
                           trader=context["traders"][0],
                           orderId=ord_id,
                           timeInForce=order_param,
+                          error_msg="OrderError: Cannot amend TIF to FOK or IOC",
                           )
 
     order = ordersMod.Get_Order_ById(ord_id)
-    print(order)
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id,
@@ -1115,11 +1123,13 @@ def test_AmendGTC_IOC_FOK_Order(
 @pytest.mark.parametrize("order_param", ["IOC", "FOK"])
 @pytest.mark.full
 @pytest.mark.orders
+@pytest.mark.amend
 def test_AmendGTT_IOC_FOK_Order(
         context,
         order_param,
 ):
     """
+    0004-AMND-007
     Trader amend order timeInForce GTT->IOC/FOK.
     Order is not amended.
     Acceptance Criteria - 0004-AMND-additional-tests
@@ -1139,10 +1149,10 @@ def test_AmendGTT_IOC_FOK_Order(
                           trader=context["traders"][0],
                           orderId=ord_id,
                           timeInForce=order_param,
+                          error_msg="OrderError: Cannot amend TIF to FOK or IOC",
                           )
 
     order = ordersMod.Get_Order_ById(ord_id)
-    print(order)
     ordersMod.Verify_Order(context,
                            order,
                            id=ord_id,
@@ -1493,7 +1503,7 @@ def test_SubmitMarketInsuffAssets(
     Submit Market orders where the trader has no sufficient funds.
     Acceptance Criteria - 0025-OCRE-additional-tests
     """
-    oref = ordersMod.Market_Order_Submit(context,
+    oref, oid = ordersMod.Market_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
                                          size=order_param[0],
                                          side=order_param[1],
@@ -1611,94 +1621,104 @@ def test_Submit_Pegged_InsuffBal_Active(
 @pytest.mark.parametrize(
     "order_param",
     [
-        (100, "Buy", traders[2], "GTT", "midPrice", 15, "staticMidPrice", "FOK"),
-        (
-                100,
-                "Sell",
-                traders[1],
-                "GTT",
-                "bestOfferPrice",
-                10,
-                "bestStaticOfferPrice",
-                "IOC",
-        ),
+        {
+            "size": 100,
+            "side": "Buy",
+            "trader": 2,
+            "tif": "GTT",
+            "peg_ref": "midPrice",
+            "price_delta": 15,
+            "m_ref": "staticMidPrice",
+            "amnd_tif": "FOK"
+         },
+{
+            "size": 100,
+            "side": "Sell",
+            "trader": 1,
+            "tif": "GTT",
+            "peg_ref": "bestOfferPrice",
+            "price_delta": 10,
+            "m_ref": "bestStaticOfferPrice",
+            "amnd_tif": "IOC"
+         },
     ],
     indirect=True,
 )
-@pytest.mark.skip(reason="allow bvt to run")
+@pytest.mark.pegged
+@pytest.mark.amend
+@pytest.mark.full
 def test_Amend_Pegged_InvalidTForce_Active(
         context,
         order_param,
-
 ):
     """
     Pegged orders is Active.
     User Amends the timeInForce from GTT to an invalid TiF.
     """
-    if order_param[3] == "GTT":
+    if order_param["tif"] == "GTT":
         expireAt = 60
-    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
+    ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param["m_ref"]))
     print(ref)
     if ref < 20:
-        if order_param[4] == "midPrice" or order_param[4] == "bestBidPrice":
+        if order_param["ref"] == "midPrice" or order_param["ref"] == "bestBidPrice":
             ordersMod.Limit_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
                                          size=20,
-                                         price=1000 + order_param[5],
-                                         side=order_param[1],
-                                         trader=context["traders"][1],
+                                         price=1000 + order_param["price_delta"],
+                                         side=order_param["side"],
+                                         trader=context["traders"][order_param["trader"]],
                                          tforce="GTC",
                                          )
             ordersMod.Limit_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
                                          size=20,
-                                         price=1000 - order_param[5],
+                                         price=1000 - order_param["price_delta"],
                                          side="Sell",
-                                         trader=context["traders"][2],
+                                         trader=context["traders"][order_param["trader"]],
                                          tforce="GTC",
                                          )
         time.sleep(2)
-        ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param[6]))
-    expectedPrice = ref + order_param[5]
+        ref = int(marketsTrading.GetMarketData(context["MarketID_Enacted"], marketData=order_param["m_ref"]))
+    expectedPrice = ref + order_param["price_delta"] if order_param["side"] == "Sell" \
+        else ref - order_param["price_delta"]
     oref, oid = ordersMod.Pegged_Order_Submit(context,
                                          market=context["MarketID_Enacted"],
-                                         size=order_param[0],
-                                         side=order_param[1],
-                                         trader=order_param[2],
-                                         tforce=order_param[3],
-                                         pegRef=order_param[4],
-                                         pegOffset=order_param[5],
+                                         size=order_param["size"],
+                                         side=order_param["side"],
+                                         trader=context["traders"][order_param["trader"]],
+                                         tforce=order_param["tif"],
+                                         pegRef=order_param["peg_ref"],
+                                         pegOffset=order_param["price_delta"],
                                          expireInSecs=expireAt,
                                          )
     ord_id = ordersMod.CheckOrderOnStream(context,
                                           market=context["MarketID_Enacted"],
-                                          trader=order_param[2],
-                                          size=order_param[0],
-                                          side=order_param[1],
+                                          trader=context["traders"][order_param["trader"]],
+                                          size=order_param["size"],
+                                          side=order_param["side"],
                                           price=expectedPrice,
                                           status="Active",
                                           ordRef=oref,
-                                          tforce=order_param[3],
+                                          tforce=order_param["tif"],
                                           ordtype="Limit",
                                           )
-    time.sleep(3)
     ordersMod.Amend_Order(context,
                           market=context["MarketID_Enacted"],
-                          trader=order_param[2],
+                          trader=context["traders"][order_param["trader"]],
                           orderId=ord_id,
-                          timeInForce=order_param[7],
+                          timeInForce=order_param["amnd_tif"],
+                          error_msg="OrderError: Cannot amend TIF to FOK or IOC",
                           )
-    time.sleep(3)
     order = ordersMod.Get_Order_ById(ord_id)
     ordersMod.Verify_Order(context,
                            order,
                            marketId=context["MarketID_Enacted"],
-                           partyId=order_param[2],
-                           size=order_param[0],
-                           side=order_param[1],
+                           partyId=context["traders"][order_param["trader"]],
+                           size=order_param["size"],
+                           side=order_param["side"],
                            price=expectedPrice,
                            status="Active",
-                           tif=order_param[3],
+                           tif=order_param["tif"],
                            kind="Limit",
                            )
 
@@ -2099,3 +2119,34 @@ def test_Amend_Pegged_FailPrice_Active(
                            tif=order_param[3],
                            kind="Limit",
                            )
+
+
+@pytest.mark.parametrize("tif", ["IOC", "FOK"])
+@pytest.mark.full
+@pytest.mark.orders
+def test_amend_market_order(
+        context,
+        market,
+        trader,
+        tif,
+):
+    """
+    0004-AMND-001
+    Trader attempts to amend a market order.
+    Order is not amended.
+    """
+    ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
+                                            market,
+                                            "Buy",
+                                            trader,
+                                            tif,
+                                            size=1,
+                                            )
+
+    ordersMod.Amend_Order(context,
+                          market,
+                          trader,
+                          ord_id,
+                          sizeDelta=2,
+                          error_msg="OrderError: Invalid Order ID",
+                          )

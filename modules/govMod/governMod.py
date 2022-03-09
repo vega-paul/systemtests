@@ -70,13 +70,13 @@ class Proposal:
     def __init__(self):
         self.submission = None
 
-    def propose(self, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted'):
+    def propose(self, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted', confirm_vote=False):
         assert self.submission is not None
         proposal_response = propose(self, proposer=proposer, voter_profile=voter_profile, ref=ref,
-                                    vote_profile=vote_profile, state=state)
+                                    vote_profile=vote_profile, state=state, confirm_vote=confirm_vote)
         return proposal_response
 
-    def vote(self, propID, voter_profile, vote_profile, vote_closure_time, confirm_vote=False):
+    def vote(self, propID, voter_profile, vote_profile, vote_closure_time=None, confirm_vote=False):
         vote_response = vote(self, propID, voter_profile, vote_profile, vote_closure_time, confirm_vote)
         return vote_response
 
@@ -231,7 +231,7 @@ class Asset(Proposal):
         submission.reference = ref
 
 
-def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted'):
+def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', state='Enacted', confirm_vote=False):
     party = proposal.context["pubkeys"][proposer]
     if ref is None:
         ref = utils.stringRand(10)
@@ -287,7 +287,8 @@ def propose(proposal, proposer, voter_profile=None, ref=None, vote_profile='Y', 
 
         # Required state is now Enacted / Passed
 
-        vote_response = proposal.vote(prop_id, voter_profile, vote_profile, vote_closure_time)
+        vote_response = proposal.vote(prop_id, voter_profile, vote_profile, vote_closure_time, confirm_vote)
+
         # even if vote tx failed at wallet then we need to get the final proposal event state
         ebus = utils.scan_events(busEventTypeDict.get("Proposal")["Name"],
                                  search_list=[],
@@ -348,13 +349,15 @@ def SubmitVoteForProposal(context, voter_profile, propID, vote_profile=None, vot
         if not 'txHash' in wallet_response:
             return wallet_response
         if not confirm_vote: continue
+        vote_search = [v['Name']for v in proposalVoteDict.values() if v['Val'] == vote_num][0]
         allow_time_for_block_to_return = 4
         vstrm = utils.scan_events(busEventTypeDict.get("Vote")["Name"],
-                                  search_list=[{"value": vote}],
+                                  search_list=[vote_search],
                                   tmout=vote_closure_time + allow_time_for_block_to_return,
-                                  prop=propID)
-        assert len(vstrm) > 0, f"Unable to locate vote {propID} {vote}"
-        logging.info(f"Found proposal voter {voter} vote on event stream {propID} {vote} ? {vstrm > 0}")
+                                  prop=propID,
+                                  rows_reqd=1)
+        assert len(vstrm) > 0, f"Unable to locate vote {propID} {vote_search}"
+        logging.info(f"Found proposal voter {voter} vote on event stream {propID} {vote_search}")
     return True
 
 

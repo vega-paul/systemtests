@@ -25,27 +25,6 @@ def setup(context):
     return
 
 
-@pytest.fixture(scope='module')
-def traders(context,
-            setup):
-    return prep_data.traders(context, count=5)
-
-
-@pytest.fixture(scope='module')
-def trader(traders):
-    return traders[0]
-
-
-@pytest.fixture(scope='function')
-def market(context):
-    return prep_data.market(context, reset=True)
-
-
-@pytest.fixture(scope='function')
-def auction_market(context):
-    return prep_data.market(context, prefix="MarketAuction", continuous=False, reset=True)
-
-
 # @pytest.mark.parametrize(
 #     "order_param",
 #     ([200, "Sell", traders[2], "GTC", "bestOfferPrice", 3000, "bestStaticOfferPrice"],),

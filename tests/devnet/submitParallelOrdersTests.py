@@ -113,7 +113,7 @@ def submitVerifyMarketOrder(
 ):
     def _subVerMrktOrd(order_batch):
         for i in range(len(order_batch)):
-            ord_ref = ordersMod.Market_Order_Submit(context,
+            ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
                 market=MarketID,
                 size=order_batch[i][0],
                 side=order_batch[i][1],
