@@ -37,7 +37,6 @@ def proposals_setup(context):
     prep_data.stakeholders(context, stakeholder_type=stake_holder_profiles)
     context['threshold_proposer_traders'] = [x[0] for x in context['threshold_proposer']]
 
-
 @pytest.mark.full
 @pytest.mark.networkparam_changes
 def test_UpdateNetParam_InfraFee(

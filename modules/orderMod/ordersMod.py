@@ -1204,8 +1204,7 @@ def ensure_order_submit_id(payload):
 
 def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk=100100):
     logging.info("Provide market liquidity - submitting orders to cross and remain uncrossed")
-    if 'liquidity_providers' not in context:
-        prep_data.traders(context, trader_type='liquidity_providers', count=2, deposit=True)
+    prep_data.traders(context, trader_type='liquidity_providers', count=2, deposit=True, update_balance=True)
     _tr = context['liquidity_providers']
 
     order_profile_dict = [{"market": marketId, 'size':5, 'price':1001, 'side':'Buy', 'trader':_tr[0], 'tforce':'GTC'},

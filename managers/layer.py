@@ -46,6 +46,8 @@ class Prep_data:
                 if not update_balance:
                     logging.info(f'Creating traders - returning {count} found {trader_type} list')
                     return context[trader_type][:count]
+                else:
+                    logging.info(f"Will top up balances for {trader_type} list")
         else:
             context[trader_type] = []
         for tr in range(count):

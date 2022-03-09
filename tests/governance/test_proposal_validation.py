@@ -642,7 +642,8 @@ def test_Vote_WithdrawAllDuringVote(
     assert governMod.CheckFinalProposalState(context, '', 'Declined', propId=prop_id, max_wait=60)
 
 
-@pytest.mark.full
+
+@pytest.mark
 @pytest.mark.proposals
 def test_Vote_votingClosed(
         context
