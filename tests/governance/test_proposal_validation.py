@@ -643,7 +643,7 @@ def test_Vote_WithdrawAllDuringVote(
 
 
 
-@pytest.mark
+@pytest.mark.full
 @pytest.mark.proposals
 def test_Vote_votingClosed(
         context
