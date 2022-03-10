@@ -46,6 +46,8 @@ class Prep_data:
                 if not update_balance:
                     logging.info(f'Creating traders - returning {count} found {trader_type} list')
                     return context[trader_type][:count]
+                else:
+                    logging.info(f"Will top up balances for {trader_type} list")
         else:
             context[trader_type] = []
         for tr in range(count):
@@ -139,7 +141,7 @@ class Prep_data:
 
             # check if new stakeholder type or top-up existing
             existing_stakeholders = context.get(stakeholder_type, [])
-            if len(existing_stakeholders) == 0 and not top_up_stake:
+            if len(existing_stakeholders) < number_stake_holder and not top_up_stake:
                 logging.info(
                     f"Process stakeholders - Extending stakeholder set {stakeholder_type}")
                 # type, tokens to issue/stake, eth_account, pubkey, bal deposit
@@ -347,7 +349,7 @@ class Prep_data:
                                               dict_kwargs) for dict_kwargs in order_profile_dict])
         _pool_instance.close()
         logging.info(f"Submitting orders - completed - {(time.time() - _now)}s")
-        assert len(_order_logs) == len(order_profile_dict), f"Not all workers completed sucessfully"
+        assert len(_order_logs) == len(order_profile_dict), f"Not all workers completed successfully"
         return _order_logs
 
 

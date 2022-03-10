@@ -1252,8 +1252,7 @@ def ensure_order_submit_id(payload):
 
 def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk=100100):
     logging.info("Provide market liquidity - submitting orders to cross and remain uncrossed")
-    if 'liquidity_providers' not in context:
-        prep_data.traders(context, trader_type='liquidity_providers', count=2, deposit=True)
+    prep_data.traders(context, trader_type='liquidity_providers', count=2, deposit=True, update_balance=True)
     _tr = context['liquidity_providers']
 
     order_profile_dict = [{"market": marketId, 'size':5, 'price':1001, 'side':'Buy', 'trader':_tr[0], 'tforce':'GTC'},
@@ -1271,13 +1270,21 @@ def submit_orders_to_add_price_liquidity(context, marketId, bestBid=100, bestAsk
     trade = []
     now = time.time()
     logging.info(f"Waiting for liq orders to produce trade....")
-    while now + 20 > time.time():
+    wait_time = 30
+    while now + wait_time > time.time():
         trade = utils.scan_events(busEventTypeDict.get("Trade")["Name"],
                                   search_list=[passive_id, aggressive_id])
         if len(trade) > 0:
-            logging.info(f"Trade found")
+            secs = time.time() - now
+            logging.info(f"Trade found in {secs}s")
             break
-    assert len(trade) > 0, f"Core did not match market reset orders in 20s- trade missing - market state in jeopardy!"
+    if len(trade) == 0:
+        logging.info('dump all orders for analysis as was unable to find trade')
+        orders = marketsTrading.GetOrdersByMarket(marketId)
+        for ord in orders:
+            logging.info(ord)
+
+    assert len(trade) > 0, f"Core did not match market reset orders in {wait_time}s- trade missing - market state in jeopardy!"
 
 
 def GetOrdersByParty(pubkey):

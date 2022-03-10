@@ -19,6 +19,7 @@ prep_data = layer.Prep_data()
 network_params = Genesis()
 
 
+
 @timefunc
 @pytest.fixture(autouse=True, scope='module')
 def proposals_setup(context):
@@ -31,12 +32,12 @@ def proposals_setup(context):
     prep_data.traders(context, 3, trader_type='no_tokens')
     vote_token = governMod.token_threshold(type='np')
     stake_holder_profiles = [
-        ('threshold_proposer', 4, vote_token),
-        ('threshold_voter', 3, vote_token),
+        ('threshold_proposer', 3, vote_token),
+        ('threshold_voter', 2, vote_token),
         ('less_threshold_voter', 2, vote_token - (1 * (10 ** 18))),
         ('lowGeneralBalance', 1, vote_token, 1)
     ]
-    prep_data.stakeholders(context, stakeholder_type=stake_holder_profiles)
+    logs = prep_data.stakeholders(context, stakeholder_type=stake_holder_profiles)
     context['threshold_proposer_traders'] = [x[0] for x in context['threshold_proposer']]
     context['less_threshold_voter_traders'] = [x[0] for x in context['less_threshold_voter']]
     context['threshold_voter_traders'] = [x[0] for x in context['threshold_voter']]
@@ -452,7 +453,7 @@ def test_Vote_No_Stake_AddFunds(
     proposer = context['threshold_proposer_traders'][0]
 
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
-                            closeTimeOffset=30, enactTimeOffset=32)
+                            closeTimeOffset=60, enactTimeOffset=62)
     prop_id, event = proposal.propose(proposer, state='Open')
     proposal.vote(prop_id, voter_profile=[voter1], vote_profile=['N'], vote_closure_time=10)
 
@@ -587,7 +588,7 @@ def test_close_time_too_soon(
     """
     proposer = context['threshold_proposer_traders'][0]
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
-                            closeTimeOffset=5, enactTimeOffset=10)
+                            closeTimeOffset=1, enactTimeOffset=10)
     rejection_response = proposal.propose(proposer, state='Rejected')
     assert "PROPOSAL_ERROR_CLOSE_TIME_TOO_SOON" in rejection_response
 
@@ -641,6 +642,7 @@ def test_Vote_WithdrawAllDuringVote(
     assert governMod.CheckFinalProposalState(context, '', 'Declined', propId=prop_id, max_wait=60)
 
 
+
 @pytest.mark.full
 @pytest.mark.proposals
 def test_Vote_votingClosed(
@@ -652,14 +654,12 @@ def test_Vote_votingClosed(
     are rejected 0028-GOVE-006
     """
     proposer = context['threshold_proposer_traders'][0]
-    voter_details = context['threshold_voter'][0]
-    voter = voter_details[0]
+    voter = context['threshold_voter_traders'][0]
     proposal = NetworkParam(context, keyChange='spam.protection.max.votes', valChange=network_params.spam_protection_max_votes,
-                            closeTimeOffset=30, enactTimeOffset=30)
+                            closeTimeOffset=30, enactTimeOffset=32)
     prop_id, event = proposal.propose(proposer, voter_profile=[voter], vote_profile=['Y'], state='Passed', confirm_vote=True)
     proposal.vote(prop_id, voter_profile=[voter], vote_profile=['N'])
     assert governMod.CheckFinalProposalState(context, '', 'Enacted', propId=prop_id, max_wait=20)
-
 
 @pytest.mark.full
 @pytest.mark.proposals
