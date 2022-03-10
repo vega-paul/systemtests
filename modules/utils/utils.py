@@ -15,7 +15,8 @@ from managers.layer import Prep_data
 
 prep_data = Prep_data()
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger()
+queue_listener = None
 
 
 def propstate(in_state):
@@ -58,35 +59,41 @@ def setup_quick_user(context):
 
 
 def worker_init(q):
-    # all records from worker processes go to qh and then into q
-    qh = QueueHandler(q)
-    logger = logging.getLogger()
+    handler = QueueHandler(q)
+    logger.handlers.clear()
+    logger.addHandler(handler)
     logger.setLevel(logging.INFO)
-    # logger.addHandler(qh)
 
 
 def logger_init():
-    q = multiprocessing.Queue()
-    # this is the handler for all log records
-    handler = logging.StreamHandler()
-    handler.setFormatter(logging.Formatter("%(levelname)s: %(asctime)s - %(process)s - %(message)s"))
-
-    # ql gets records from the queue and sends them to the handler
-    ql = QueueListener(q, handler)
-    ql.start()
-
-    logger = logging.getLogger()
+    global queue_listener
+    logging_queue = None
+    queue_handler = None
+    if type(logging.getLogger().handlers[0]) is QueueHandler:
+        queue_handler = logging.getLogger().handlers[0]
+        logging_queue = queue_handler.queue
+    else:
+        logging_queue = multiprocessing.Manager().Queue()
+        queue_handler = QueueHandler(logging_queue)
+        queue_handler.setLevel(logging.INFO)
+        queue_listener = QueueListener(logging_queue, respect_handler_level=False)
+        queue_listener.start()
+    non_queue_handlers = [h for h in logger.handlers if h not in queue_listener.handlers and type(h) is not QueueHandler]
+    for handler in non_queue_handlers:
+        handler.setLevel(logging.INFO)
+    queue_listener.handlers = tuple(list(queue_listener.handlers) + non_queue_handlers)
+    logger.handlers.clear()
+    logger.addHandler(queue_handler)
     logger.setLevel(logging.INFO)
-    # add the handler to the logger so records from this process are handled
-    # logger.addHandler(handler)
-
-    return ql, q
+    queue_handler.setLevel(logging.INFO)
+    return logging_queue
 
 
 def return_pool(workers=None):
-    workers = workers if not None else multiprocessing.cpu_count() -1
-    q_listener, q = logger_init()
-    return multiprocessing.get_context('spawn').Pool(workers, worker_init, [q])
+    logging.info("Returning a pool")
+    workers = workers if not None else multiprocessing.cpu_count() - 1
+    logging_queue = logger_init()
+    return multiprocessing.get_context('spawn').Pool(workers, worker_init, [logging_queue])
 
 
 def AddSubVegaTime(secs):
