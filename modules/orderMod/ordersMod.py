@@ -1091,6 +1091,31 @@ def LiqProvisionCancellation(
     return wallet_response
 
 
+def LiqProvisionAmendment(
+        context,
+        marketId=None,
+        trader=None,
+        commitAmt=None,
+        fee=None,
+        sells=None,
+        buys=None,
+        ref=None,
+):
+    submission = cmd.LiquidityProvisionAmendment(market_id=marketId)
+    submission.fee = str(fee)
+    submission.commitment_amount = str(commitAmt)
+    submission.buys.extend(buys)
+    submission.sells.extend(sells)
+    submission.reference = ref
+    req = {
+        'liquidityProvisionAmendment': MessageToDict(submission, including_default_value_fields=True)
+    }
+    wallet_response = walletsMod.wallet_sign_submit_txn_v2(context, trader, req)
+    logging.info(f"Submitted LiqProvisionAmendment with ref: {req} {wallet_response}")
+    #assert "txHash" in wallet_response
+    return wallet_response
+
+
 def LiqProOrderShapes(shapeL=None):
     ordList = []
     if shapeL is None:
@@ -1118,6 +1143,29 @@ def ProvideLiquidity(context,
     bshp = LiqProOrderShapes(buyshape)
     sshp = LiqProOrderShapes(sellshape)
     return LiqProvisionSubmission(
+        context,
+        marketId=marketId,
+        trader=trader,
+        commitAmt=commitment,
+        fee=fee,
+        sells=sshp,
+        buys=bshp,
+        ref=ref,
+    )
+
+
+def AmendLiquidity(context,
+                     marketId=None,
+                     trader=None,
+                     commitment=None,
+                     fee=None,
+                     buyshape=None,
+                     sellshape=None,
+                     ref="",
+                     ):
+    bshp = LiqProOrderShapes(buyshape)
+    sshp = LiqProOrderShapes(sellshape)
+    return LiqProvisionAmendment(
         context,
         marketId=marketId,
         trader=trader,
@@ -1256,7 +1304,7 @@ def reset_market(context,
                  state_reqd='TRADING_MODE_CONTINUOUS',
                  bestBid=100,
                  bestAsk=100000,
-                 submit_liquidity=False,
+                 submit_liquidity=True,
                  keep_orders=False,
                  recursive=False):
     original_cancel_traders = copy.deepcopy(cancel_traders)  # Keep a note in case we need to try function at the end
@@ -1301,8 +1349,9 @@ def reset_market(context,
         if not keep_orders:
             logging.info("Reset - Cancelling traders orders....")
             cancel_traders_orders(context, context['traders'])
-        logging.info("Reset - Resubmitting liquidity....")
-        submit_orders_to_add_price_liquidity(context, market, bestBid, bestAsk)
+        if submit_liquidity:
+            logging.info("Reset - Resubmitting liquidity....")
+            submit_orders_to_add_price_liquidity(context, market, bestBid, bestAsk)
 
     try:
         marketsTrading.market_check(market, reqd_state=state_reqd)
