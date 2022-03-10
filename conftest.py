@@ -26,6 +26,7 @@ import functools
 import glob
 import inspect
 import json
+import logging
 import os
 import psutil
 import subprocess
@@ -34,8 +35,9 @@ import time
 import pytest
 from settings import ROOT_DIR, VEGATOOLS
 eventscanner_path = os.path.join(ROOT_DIR, 'eventscanner')
-import logging
 
+
+import modules.utils.utils
 
 # Ignore the bdd python files, they'll only file
 collect_ignore_glob = [
@@ -174,6 +176,10 @@ def all_test_setup_teardown(request):
     request.node.failed = False
     last_log_lines = get_last_log_lines()
     yield
+    # Ensure we got all the logging out of the other workers before moving on.
+    if modules.utils.utils.queue_listener:
+        modules.utils.utils.queue_listener.stop()
+        modules.utils.utils.queue_listener.start()
     test_finish_time = time.time()
     logging.info("*"*60)
     logging.info(f"End {request.node.name} {round(test_finish_time-test_start_time,2)}s")
