@@ -15,7 +15,6 @@ from modules.apiMod import apiMod
 from types import SimpleNamespace
 from settings import *
 import logging
-from pprint import pprint
 
 
 
@@ -735,7 +734,6 @@ def MarketDepthStream(md_strm, bdepth=None, sdepth=None):
 
 def GetLiqProvOrders(context, partyId=None, marketId=None):
     start = time.time()
-    print("MarketID in GetLiqProvider is", GetLiqProvOrders)
     while time.time() - start < max_wait:
         try:
             if partyId is None:
@@ -754,8 +752,6 @@ def GetLiqProvOrders(context, partyId=None, marketId=None):
             jsons = json.loads(
                 MessageToJson(response, including_default_value_fields=True)
             )
-            #print("LP orders query response:")
-            #pprint(jsons)
             if jsons["liquidityProvisions"]:
                 return jsons
         except grpc.RpcError as e:
