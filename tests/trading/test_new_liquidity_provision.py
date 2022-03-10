@@ -19,27 +19,13 @@ from modules.govMod import governMod
 prep_data = layer.Prep_data()
 
 
-@pytest.fixture(autouse=True, scope='module')
+@pytest.fixture(autouse=True, scope='function')
 def setup(context):
     prep_data.traders(context, count=1, deposit=True, new_trader_set=True, trader_type='whales')
     prep_data.traders(context, count=5, deposit=True, new_trader_set=True)
     prep_data.market(context, create_new=True)
     return
 
-@pytest.fixture(scope='module')
-def traders(context,
-            setup):
-    return prep_data.traders(context, count=5)
-
-
-@pytest.fixture(scope='module')
-def trader(traders):
-    return traders[0]
-
-
-@pytest.fixture(scope='function')
-def market(context):
-    return prep_data.market(context, reset=True)
 
 
 def build_liquidity_dict(provider, commitment, fee, buy_shape, sell_shape):
@@ -51,37 +37,29 @@ def build_liquidity_dict(provider, commitment, fee, buy_shape, sell_shape):
     liqProvDict["shape"] = sell_shape # [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
     return liqProvDict
 
-# Useful to check orderbook
-# marketsTrading.CheckMarketData(market, bestBid=1002, mid=1003, bestOffer=1005, bestStaticBid=1000, midStatic=1004, bestStaticOffer=1009, wait=5)
-
-
 # A liquidity provisioning order must specify orders for both sides of the book (0038-OLIQ-002)
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.deb
 @pytest.mark.liquidity_prov
 def test_NewLargeShapesProportions(
         context,
-        traders,
-        market
 ):
     """
     Provides Liquidity Provision with large shapes and proportions.
     LP Submission is accepted.
     """
     # Setup trader
-    ordersMod.reset_market(context, market=market)
     ruser = prep_data.traders(context, deposit=True, update_balance=True, trader_type='temp')[0]
     pub_key = context["pubkeys"][ruser]
 
+    market = context["MarketID_Enacted"]
+    traders = context["traders"]
     # Check market data
     market_data = marketsTrading.GetMarketData(market)
-    print("Market data is initially:")
-    pprint(market_data)
 
     # Get initial LP orders and check ruser does not have LP orders
     lp = marketsTrading.GetLiqProvOrders(context, marketId=market)
-    print("Market LP orders are initially:")
-    pprint(lp)
 
     orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
     assert len(orders) == 0
@@ -94,8 +72,6 @@ def test_NewLargeShapesProportions(
         accountsMod.GetPartyAccountBal(context, ruser, "General", market)
         or 0
     )
-    print("Initial balance:")
-    pprint(pre_generalBal)
 
     buy_shape = [
         [7, "bestBidPrice", 5],
@@ -117,21 +93,12 @@ def test_NewLargeShapesProportions(
         sellshape=sell_shape,
     )
 
-    print("Result of providing liquidity")
-    pprint(result)
-
-    time.sleep(2)
+    time.sleep(3)
     marketsTrading.CheckMarketData(marketId=market, state="Continuous")
 
     market_data = marketsTrading.GetMarketData(market)
 
-    print("Market data is finally:")
-    pprint(market_data)
-
     lp = marketsTrading.GetLiqProvOrders(context, marketId=market)
-
-    print("Market LP orders are finally:")
-    pprint(lp)
 
     final_balance = int(
         accountsMod.GetPartyAccountBal(context, ruser, "General", market)
@@ -143,46 +110,46 @@ def test_NewLargeShapesProportions(
     orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
     assert len(orders) == 4
 
-    market_orders = marketsTrading.GetOrdersByMarket(market)
-    assert len(market_orders) == 5
+    market_orders = marketsTrading.GetOrdersByMarket(market)['orders']
+    assert len(market_orders) == 12
+
+    # Fetch LP orders, check balance and LP orders being active
 
 
 # All orders created by an LP commitment must be pegged orders (0038-OLIQ-003)
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.deb
 @pytest.mark.liquidity_prov
 def test_RepriceLPOrders(
         context,
-        traders,
-        market,
 ):
     """
     Liquidity orders are repriced when reference price
     changes.
     """
     # Setup trader
-    ordersMod.reset_market(context, market=market)
     ruser = prep_data.traders(context, deposit=True, update_balance=True, trader_type='temp')[0]
     pub_key = context["pubkeys"][ruser]
 
+    market = context["MarketID_Enacted"]
+    traders = context["traders"]
     # Check market data
     market_data = marketsTrading.GetMarketData(market)
-    print("Market data is initially:")
-    pprint(market_data)
 
     # Get initial LP orders and check ruser does not have LP orders
     lp = marketsTrading.GetLiqProvOrders(context, marketId=market)
-    print("Market LP orders are initially:")
-    pprint(lp)
 
     orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
     assert len(orders) == 0
 
     # Check that market only has one order before submitting LP
     market_orders = marketsTrading.GetOrdersByMarket(market)["orders"]
+
     assert len(market_orders) == 8
 
-    buy_shape, sell_shape = [[2, "bestBidPrice", 5], [2, "midPrice", 5]], [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
+    buy_shape, sell_shape = [[2, "bestBidPrice", 5], [2, "midPrice", 5]], [[13, "bestOfferPrice", 5],
+                                                                           [13, "midPrice", 5]]
     result = ordersMod.ProvideLiquidity(
         context,
         marketId=market,
@@ -192,10 +159,11 @@ def test_RepriceLPOrders(
         buyshape=buy_shape,
         sellshape=sell_shape,
     )
+    assert result.get("txHash") != ''
     print("Result of providing liquidity")
     pprint(result)
 
-    time.sleep(2)
+    time.sleep(4)
     marketsTrading.CheckMarketData(marketId=market, state="Continuous")
 
     market_orders = marketsTrading.GetOrdersByMarket(market)["orders"]
@@ -207,7 +175,7 @@ def test_RepriceLPOrders(
     print("Trader's orders after providing LP:")
     pprint(result)
     assert len(orders) == 4
-    
+
     # Now submit a limit order on each side
     ordersMod.Limit_Order_Submit(context,
                                  market=market,
@@ -224,12 +192,11 @@ def test_RepriceLPOrders(
                                  side="Buy",
                                  trader=traders[1],
                                  tforce="GTC")
-    time.sleep(2)
-    
+    time.sleep(4)
+
     # Fetch and display LP orders and LP response
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
-    print("")
-    pprint(lp)
+
     lpdict = marketsTrading.GetLPResponseData(lp)
 
     market_orders = marketsTrading.GetOrdersByMarket(market)["orders"]
@@ -239,8 +206,8 @@ def test_RepriceLPOrders(
     assert len(lpdict.get("buys")) == 2
     assert len(lpdict.get("sells")) == 2
     time.sleep(2)
-    
-    # Fetch and verify orders 
+
+    # Fetch and verify orders
     order = ordersMod.Get_Order_ById(lpdict.get("sells")[0])
     print(order)
     ordersMod.Verify_Order(context,
@@ -253,7 +220,7 @@ def test_RepriceLPOrders(
                            side="Sell",
                            kind="Limit")
     time.sleep(2)
-        
+
     order = ordersMod.Get_Order_ById(lpdict.get("sells")[1])
     print(order)
     ordersMod.Verify_Order(context,
@@ -265,7 +232,7 @@ def test_RepriceLPOrders(
                            status="Active",
                            side="Sell",
                            kind="Limit")
-    
+
     order = ordersMod.Get_Order_ById(lpdict.get("buys")[0])
     print(order)
     ordersMod.Verify_Order(context,
@@ -277,7 +244,7 @@ def test_RepriceLPOrders(
                            status="Active",
                            side="Buy",
                            kind="Limit")
-    
+
     order = ordersMod.Get_Order_ById(lpdict.get("buys")[1])
     print(order)
     ordersMod.Verify_Order(context,
@@ -294,11 +261,10 @@ def test_RepriceLPOrders(
 # Filled orders are replaced immediately to confirm to the LP commitment shapes (0038-OLIQ-004)
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.deb
 @pytest.mark.liquidity_prov
 def test_TradeLPOrder(
         context,
-        traders,
-        market,
 ):
     """
     LP orders are traded
@@ -312,19 +278,17 @@ def test_TradeLPOrder(
     ]
 
     # Setup trader
-    ordersMod.reset_market(context, market=market)
     ruser = prep_data.traders(context, deposit=True, update_balance=True, trader_type='temp')[0]
     pub_key = context["pubkeys"][ruser]
 
+    market = context["MarketID_Enacted"]
+    traders = context["traders"]
+
     # Check market data
     market_data = marketsTrading.GetMarketData(market)
-    print("Market data is initially:")
-    pprint(market_data)
 
     # Get initial LP orders and check ruser does not have LP orders
     lp = marketsTrading.GetLiqProvOrders(context, marketId=market)
-    print("Market LP orders are initially:")
-    pprint(lp)
 
     orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
     assert len(orders) == 0
@@ -332,7 +296,7 @@ def test_TradeLPOrder(
     # Check that market only has one order before submitting LP
     market_orders = marketsTrading.GetOrdersByMarket(market)["orders"]
     assert len(market_orders) == 8
-    
+
     buy_shape, sell_shape = [[2, "bestBidPrice", 2]], [[13, "bestOfferPrice", 2]]
     result = ordersMod.ProvideLiquidity(
         context,
@@ -343,132 +307,124 @@ def test_TradeLPOrder(
         buyshape=buy_shape,
         sellshape=sell_shape,
     )
-    print("Result of providing liquidity")
-    pprint(result)
-    time.sleep(2)
-    
+    # assert result is correct
+    assert result.get("txHash") != ''
+
+    time.sleep(4)
+
     marketsTrading.CheckMarketData(marketId=market, state="Continuous")
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
-    pprint(lp)
-    
+
     # Fetch LP response data and test for sell/buy orders
     lpdict_init = marketsTrading.GetLPResponseData(lp)
     assert "" not in lpdict_init.get("sells")
     assert "" not in lpdict_init.get("buys")
     assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict_init.get("status")
-    
+
     # Submit market order
     ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
-        market=market, size=2, side="Sell", trader=traders[2], tforce="FOK"
-    )
+                                                    market=market, size=2, side="Sell", trader=traders[2], tforce="FOK"
+                                                    )
 
     order_data = ordersMod.Get_Order_ByRef(ord_ref)
     market_trades = marketsTrading.GetTradesForMarket(marketId=market)
     logging.info(f"Market Trades: \n{market_trades}")
     test_trade = next((t for t in market_trades if t['sellOrder'] == order_data['id']), None)
-    
+
     # Submit limit order on each side
     ordersMod.Limit_Order_Submit(context,
-        market=market,
-        size=1,
-        price=1060,
-        side="Sell",
-        trader=traders[1],
-        tforce="GTC",
-    )
+                                 market=market,
+                                 size=1,
+                                 price=1060,
+                                 side="Sell",
+                                 trader=traders[1],
+                                 tforce="GTC",
+                                 )
     ordersMod.Limit_Order_Submit(context,
-        market=market,
-        size=1,
-        price=1050,
-        side="Buy",
-        trader=traders[0],
-        tforce="GTC",
+                                 market=market,
+                                 size=1,
+                                 price=1050,
+                                 side="Buy",
+                                 trader=traders[0],
+                                 tforce="GTC",
+                                 )
+
+    time.sleep(4)
+    # Check account balance
+    assert (
+            accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"], marketId=market)
+            == 37000
     )
 
-    # Check account balance 
-    assert (
-        accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"], marketId=market)
-        == 37000
-    )
-    
     # Fetch liquidity proivision orders and test they exist and are active
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
     lpdict = marketsTrading.GetLPResponseData(lp)
+
     assert "" not in lpdict.get("sells")
     assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
     assert "" not in lpdict.get("buys")
     assert len(lpdict.get("buys")) == 1
     assert len(lpdict.get("sells")) == 1
-    # ordersMod.CheckLPOrders(lpd=lpdict_init, status='Cancelled')
     ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
 
 
 # Order from liquidity provision and from normal order submission are correctly cumulated in order book's total size (0034-PROB-001);
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.faulty
 @pytest.mark.liquidity_prov
 def test_MarketDepthLevel2(
         context,
-        traders,
-        market):
+):
     """
     Tests the marketdepth if there are both Buy
     and Sells orders in the book in a different
     prices.
     """
-    #for i in range(len(traders)):
-    #    ordersMod.Cancel_Order(context,market=market, trader=traders[i])
-    ordersMod.reset_market(context, market=market)
+    market = context["MarketID_Enacted"]
 
     for i in range(1, 3):
         ordersMod.Limit_Order_Submit(context,
-            market=market,
-            size=2,
-            price=5 * i,
-            side="Buy",
-            trader=context["traders"][0],
-            tforce="GTC",
-        )
+                                     market=market,
+                                     size=2,
+                                     price=5 * i,
+                                     side="Buy",
+                                     trader=context["traders"][0],
+                                     tforce="GTC",
+                                     )
     for i in range(1, 3):
         ordersMod.Limit_Order_Submit(context,
-            market=market,
-            size=2,
-            price=11 * i,
-            side="Sell",
-            trader=context["traders"][1],
-            tforce="GTC",
-        )
-    time.sleep(4)
-    buyDepth = [
-        {"price": "10", "numberOfOrders": "1", "volume": "2"},
-        {"price": "5", "numberOfOrders": "1", "volume": "2"},
-    ]
-    sellDepth = [
-        {"price": "11", "numberOfOrders": "1", "volume": "2"},
-        {"price": "22", "numberOfOrders": "1", "volume": "2"},
-    ]
+                                     market=market,
+                                     size=2,
+                                     price=11 * i,
+                                     side="Sell",
+                                     trader=context["traders"][1],
+                                     tforce="GTC",
+                                     )
+    time.sleep(10)
+    buyDepth =  [{'numberOfOrders': '1', 'price': '900', 'volume': '1'},
+         {'numberOfOrders': '1', 'price': '899', 'volume': '1738'},
+         {'numberOfOrders': '1', 'price': '100', 'volume': '1'},
+         {'numberOfOrders': '1', 'price': '10', 'volume': '2'},
+         {'numberOfOrders': '1', 'price': '5', 'volume': '2'}]
+
+    sellDepth = [{'numberOfOrders': '1', 'price': '1200', 'volume': '5'},
+          {'numberOfOrders': '1', 'price': '1201', 'volume': '1301'},
+          {'numberOfOrders': '1', 'price': '100000', 'volume': '1'}]
+
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buyDepth, selldepth=sellDepth
     )
 
 
-# LP pegged volume is pushed inside price monitoring bounds(0034-PROB-002);
-
-# LP pegged volume is pushed by Price Monitoring lower bound(0034-PROB-003);
-
-# LP Volume being pushed by limit of Probability of Trading (capped at 1e-8)(0034-PROB-004).
-
-# Probability of trading decreases away from the mid-price
-
 
 # If amending a commitment size would reduce the market's supplied liquidity below the target stake, the amendment will be rejected (see 0035 Liquidity Monitoring) (0038-OLIQ-005)
 @pytest.mark.smoke
 @pytest.mark.full
+@pytest.mark.faulty
 @pytest.mark.liquidity_prov
 def test_CeaseLPBellowTargetStake(
         context,
-        traders,
-        market,
 ):
     """
     Party tries to stops providing LP, but the
@@ -476,8 +432,8 @@ def test_CeaseLPBellowTargetStake(
     stake threshold.
     """
     # Setup trader
-    ordersMod.reset_market(context, market=market)
-    pub_key = context["pubkeys"][traders[1]]
+    market = context["MarketID_Enacted"]
+    traders = context["traders"]
 
     time.sleep(2)
 
@@ -485,47 +441,36 @@ def test_CeaseLPBellowTargetStake(
 
     stakeholder_type = ("valid_proposer", 2, int(governMod.token_threshold(type='market')))
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
-                                               force_new=False)
-    print("Stakeholders are:", available_stakeholders)
+                                                    force_new=False)
 
     ordersMod.cancel_traders_orders(context, [available_stakeholders[0][0]])
-    time.sleep(1)
-    lp = marketsTrading.GetLiqProvOrders(context, marketId=market)
-    print("Market LP orders are initially:")
-    pprint(lp)
-
-    print("Traders are:", context["pubkeys"][traders[0]], context["pubkeys"][traders[1]], context["pubkeys"][traders[2]], context["pubkeys"][traders[3]], context["pubkeys"][traders[4]])
-    pprint(traders)
+    time.sleep(4)
 
     buy_shape = [[2, "bestBidPrice", 5], [2, "midPrice", 5]]
     sell_shape = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
 
-    result = ordersMod.AmendLiquidity(context, marketId=market, fee=0.02, trader=available_stakeholders[0][0], commitment=1500, buyshape=buy_shape, sellshape=sell_shape)
-    time.sleep(1)
-    print("Result of new LP")
-    pprint(result)
-
-    # allevts = marketsTrading.EBusGetAllEvents(auct_ebus)
-    # print(allevts)
-    
-    # Check balance of general and margin accounts
-    #accountsMod.WaitUpdatePartyAccountBal(context,
-    #    party=ruser, accType="General", assetId=context["AssetID"], expbal=4954612
-    #)
-    #accountsMod.WaitUpdatePartyAccountBal(context,
-    #    party=ruser, accType="Margin", assetId=context["AssetID"], expbal=19388
-    #)
+    result = ordersMod.AmendLiquidity(context, marketId=market, fee=0.02, trader=available_stakeholders[0][0],
+                                      commitment=1500, buyshape=buy_shape, sellshape=sell_shape)
+    assert result.get("txHash") != ''
+    time.sleep(5)
 
 
     # Get initial LP orders and check ruser does not have LP orders
     lp = marketsTrading.GetLiqProvOrders(context, marketId=market)
-    print("Market LP orders are now:")
-    pprint(lp)
+
 
     result = ordersMod.AmendLiquidity(context, marketId=market, fee=0.02, trader=available_stakeholders[0][0],
-                                     commitment=1348, buyshape=buy_shape, sellshape=sell_shape)
-    time.sleep(1)
-    print("Result of final LP")
-    pprint(result)
+                                      commitment=1348, buyshape=buy_shape, sellshape=sell_shape)
+    assert result.get("txHash") != ''
+    time.sleep(5)
 
-    # Fetch LP orders, check balance and LP orders being active
+
+
+# TODO:
+# LP pegged volume is pushed inside price monitoring bounds(0034-PROB-002);
+
+# LP pegged volume is pushed by Price Monitoring lower bound(0034-PROB-003);
+
+# LP Volume being pushed by limit of Probability of Trading (capped at 1e-8)(0034-PROB-004).
+
+# Probability of trading decreases away from the mid-price

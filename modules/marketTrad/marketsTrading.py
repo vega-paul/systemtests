@@ -416,7 +416,6 @@ def GetActiveNetworkOrder():
     return None
 
 
-@pytest.fixture(scope="module")
 def MarketDepthLoop():
     def _MarketDepthLoop(jsons, depth, direction):
         for i in range(len(depth)):
@@ -437,14 +436,13 @@ def CheckMarketDepth(marketId, buydepth=None, selldepth=None):
     response = grpc_stub_trd_data().MarketDepth(request)
     jsons = json.loads(MessageToJson(response, including_default_value_fields=True))
     if jsons:
-        # print(jsons)
         assert jsons["marketId"] == marketId
         if buydepth:
-            MarketDepthLoop(jsons, buydepth, "buy")
+            MarketDepthLoop()(jsons, buydepth, "buy")
         else:
             assert jsons["buy"] == []
         if selldepth:
-            MarketDepthLoop(jsons, selldepth, "sell")
+            MarketDepthLoop()(jsons, selldepth, "sell")
         else:
             assert jsons["sell"] == []
     else:
@@ -737,6 +735,7 @@ def MarketDepthStream(md_strm, bdepth=None, sdepth=None):
 
 def GetLiqProvOrders(context, partyId=None, marketId=None):
     start = time.time()
+    print("MarketID in GetLiqProvider is", GetLiqProvOrders)
     while time.time() - start < max_wait:
         try:
             if partyId is None:
