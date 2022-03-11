@@ -104,6 +104,7 @@ class Prep_data:
                                                        tuple[1]) for
                                                       tuple in partys])
         pool_instance.close()
+        pool_instance.join()
         logging.info(f"Deposit asset - {asset} complete")
         return deposit_worker_tasks
 
@@ -167,8 +168,8 @@ class Prep_data:
             # context, no_tokens, eth_account, pub_wallet, idx ( unique seq to allow parallelism on eth contracts )
             stake_worker_tasks = pool_instance.starmap(contractMod.set_stake_holder, [(context, sh_dets[1], sh_dets[2], sh_dets[3], idx)
                                                         for idx, sh_dets in enumerate(processing_list)])
-
             pool_instance.close()
+            pool_instance.join()
             self._process_stake_worker_tasks(context, stake_worker_tasks, processing_list)
             logging.info(f"Process stakeholders - completed - {processing_list}")
             return [(id[0], id[1], id[2]) for id in stake_worker_tasks]
@@ -281,6 +282,8 @@ class Prep_data:
                                                             param[0], param[1], param[2], param[3], param[4], param[5],
                                                             param[6], param[7], param[8])
                                                            for param in profile])
+        _pool_instance.close()
+        _pool_instance.join()
         logging.info(f"Create NP Proposals - submitted - {(time.time() - _now)}s")
         return _props
 
@@ -298,6 +301,8 @@ class Prep_data:
                                                              proposers[param[1]],
                                                              str(param[2]).encode('utf-8'))
                                                             for param in profile])
+        _pool_instance.close()
+        _pool_instance.join()
         logging.info(f"Create stake delegation/nominations - submitted - {(time.time() - _now)}s")
         return _hash
 
@@ -315,6 +320,8 @@ class Prep_data:
                                                                  traders_eth[param[0]],
                                                                  param[1])
                                                                 for param in profile])
+        _pool_instance.close()
+        _pool_instance.join()
         logging.info(f"Depositing assets - submitted - {(time.time() - _now)}s")
         return _contract_logs
 
@@ -334,6 +341,8 @@ class Prep_data:
                                                                     traders_eth[param[0]],
                                                                     param[1])
                                                                    for eth_index, param in enumerate(profile)])
+        _pool_instance.close()
+        _pool_instance.join()
         logging.info(f"Withdrawing assets from vega - submitted - {(time.time() - _now)}s")
         return _contract_logs
 
@@ -348,6 +357,7 @@ class Prep_data:
         _order_logs = _pool_call(kwarg_map, [(ordersMod.Limit_Order_Submit, context,
                                               dict_kwargs) for dict_kwargs in order_profile_dict])
         _pool_instance.close()
+        _pool_instance.join()
         logging.info(f"Submitting orders - completed - {(time.time() - _now)}s")
         assert len(_order_logs) == len(order_profile_dict), f"Not all workers completed successfully"
         return _order_logs
