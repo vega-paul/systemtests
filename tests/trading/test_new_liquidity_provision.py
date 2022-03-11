@@ -509,7 +509,7 @@ def test_TradeLPOrder(
     assert "" not in lpdict.get("sells")
     assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
     assert "" not in lpdict.get("buys")
-    assert len(lpdict.get("buys")) == 0
+    assert len(lpdict.get("buys")) == 1
     assert len(lpdict.get("sells")) == 1
     ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
 
