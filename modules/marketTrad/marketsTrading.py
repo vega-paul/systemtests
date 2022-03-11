@@ -448,6 +448,12 @@ def CheckMarketDepth(marketId, buydepth=None, selldepth=None):
         assert False, "Couldn't get MarketDepth for market: %s" % marketId
 
 
+def GetMarketDepth(marketId):
+    request = trd.MarketDepthRequest(
+        market_id=marketId,
+    )
+    response = grpc_stub_trd_data().MarketDepth(request)
+    return json.loads(MessageToJson(response, including_default_value_fields=True))
 
 @pytest.fixture(scope="module")
 def GetStatistics(grpc_stub_trd_data):

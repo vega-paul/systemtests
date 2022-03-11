@@ -283,19 +283,61 @@ def test_TradeLPOrder(
 
     market = context["MarketID_Enacted"]
     traders = context["traders"]
+    print("pubkeys are")
+    print(context["pubkeys"], pub_key)
 
+    print("traders are")
+    pprint(context["traders"])
     # Check market data
     market_data = marketsTrading.GetMarketData(market)
+    print("market data is")
+    pprint(market_data)
 
     # Get initial LP orders and check ruser does not have LP orders
     lp = marketsTrading.GetLiqProvOrders(context, marketId=market)
+    assert len(lp.get("liquidityProvisions")[0].get('buys')) == 1
+    assert len(lp.get("liquidityProvisions")[0].get('sells')) == 1
+    lpdict_init = marketsTrading.GetLPResponseData(lp)
+    print("lp init are")
+    pprint(lpdict_init)
+    assert "" not in lpdict_init.get("sells")
+    assert "" not in lpdict_init.get("buys")
+    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict_init.get("status")
 
     orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
     assert len(orders) == 0
 
     # Check that market only has one order before submitting LP
     market_orders = marketsTrading.GetOrdersByMarket(market)["orders"]
+    print("general orders init:")
+    pprint(market_orders)
     assert len(market_orders) == 8
+
+    print("user's orders before submitting liquidity is")
+    pprint([order for order in market_orders if order.get('partyId') == pub_key])
+
+    market_depth = marketsTrading.GetMarketDepth(market)
+    print("Market depth before providing liq is")
+    pprint(market_depth)
+
+
+    expected_buys_pre_provision = [
+         {'numberOfOrders': '1', 'price': '900', 'volume': '5'},
+         {'numberOfOrders': '1', 'price': '899', 'volume': '1738'},
+         {'numberOfOrders': '1', 'price': '100', 'volume': '1'}]
+
+    expected_sells_pre_provision = [
+        {'numberOfOrders': '1', 'price': '1200', 'volume': '5'},
+        {'numberOfOrders': '1', 'price': '1201', 'volume': '1301'},
+        {'numberOfOrders': '1', 'price': '100000', 'volume': '1'}]
+
+    marketsTrading.CheckMarketDepth(
+        marketId=market, buydepth=expected_buys_pre_provision, selldepth=expected_sells_pre_provision
+    )
+
+    market_trades = marketsTrading.GetTradesForMarket(marketId=market)
+    print("Market trades before liquidity are")
+    pprint(market_trades)
 
     buy_shape, sell_shape = [[2, "bestBidPrice", 2]], [[13, "bestOfferPrice", 2]]
     result = ordersMod.ProvideLiquidity(
@@ -309,28 +351,122 @@ def test_TradeLPOrder(
     )
     # assert result is correct
     assert result.get("txHash") != ''
+    time.sleep(5)
 
-    time.sleep(4)
+    market_depth = marketsTrading.GetMarketDepth(market)
+    print("Market depth after providing liq is")
+    pprint(market_depth)
+
+    expected_buys_post_provision = [
+        {'numberOfOrders': '1', 'price': '900', 'volume': '5'},
+        {'numberOfOrders': '1', 'price': '899', 'volume': '1738'},
+        {'numberOfOrders': '1', 'price': '898', 'volume': '17'},
+        {'numberOfOrders': '1', 'price': '100', 'volume': '1'}]
+
+    expected_sells_post_provision = [
+        {'numberOfOrders': '1', 'price': '1200', 'volume': '5'},
+        {'numberOfOrders': '1', 'price': '1201', 'volume': '1301'},
+        {'numberOfOrders': '1', 'price': '1202', 'volume': '13'},
+        {'numberOfOrders': '1', 'price': '100000', 'volume': '1'}]
+
+    marketsTrading.CheckMarketDepth(
+        marketId=market, buydepth=expected_buys_post_provision, selldepth=expected_sells_post_provision
+    )
+
+    print("general orders post:")
+    market_orders = marketsTrading.GetOrdersByMarket(market)["orders"]
+
+    print("user's orders AFTER submitting liquidity is")
+    pprint([order for order in market_orders if order.get('partyId') == pub_key])
+    assert len(market_orders) == 10
+    print("Market orders after providing liquidity")
+    pprint(market_orders)
+
+    market_data = marketsTrading.GetMarketData(market)
+    print("market data post liq prov is")
+    pprint(market_data)
 
     marketsTrading.CheckMarketData(marketId=market, state="Continuous")
-    lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
+    # Get post LP-provision orders and check it went through
+    lp = marketsTrading.GetLiqProvOrders(context, marketId=market)
+    lpdict_post = marketsTrading.GetLPResponseData(lp)
+    print("lpdict pst are")
+    pprint(lpdict_post)
+    print("liq orders is")
+    pprint(lp)
+    assert len(lp.get("liquidityProvisions")) == 2
+
 
     # Fetch LP response data and test for sell/buy orders
-    lpdict_init = marketsTrading.GetLPResponseData(lp)
-    assert "" not in lpdict_init.get("sells")
-    assert "" not in lpdict_init.get("buys")
-    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict_init.get("status")
+    lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
+    lpdict_post = marketsTrading.GetLPResponseData(lp)
+    print("lpdict pst for user are")
+    pprint(lpdict_post)
+    assert "" not in lpdict_post.get("sells")
+    assert "" not in lpdict_post.get("buys")
+    assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict_post.get("status")
 
+    market_trades = marketsTrading.GetTradesForMarket(marketId=market)
+    assert len(market_trades) == 1
+    print("Market trades before trading are")
+    pprint(market_trades)
+
+    print("NOW TRADING")
     # Submit market order
     ord_ref, ord_id = ordersMod.Market_Order_Submit(context,
-                                                    market=market, size=2, side="Sell", trader=traders[2], tforce="FOK"
+                                                    market=market, size=13, side="Sell", trader=traders[2], tforce="FOK"
                                                     )
+    time.sleep(8)
+
+    market_depth = marketsTrading.GetMarketDepth(market)
+    print("Market depth after trading is")
+    pprint(market_depth)
+
+    market_data = marketsTrading.GetMarketData(market)
+    print("market data post trade prov is")
+    pprint(market_data)
+
+    expected_buys_post_trade = [
+         {'numberOfOrders': '1', 'price': '100', 'volume': '1'},
+         {'numberOfOrders': '1', 'price': '99', 'volume': '15778'},
+         {'numberOfOrders': '1', 'price': '98', 'volume': '152'}]
+
+    expected_sells_post_trade = [
+        {'numberOfOrders': '1', 'price': '1200', 'volume': '5'},
+        {'numberOfOrders': '1', 'price': '1201', 'volume': '1301'},
+        {'numberOfOrders': '1', 'price': '1202', 'volume': '13'},
+        {'numberOfOrders': '1', 'price': '100000', 'volume': '1'}]
+
+    marketsTrading.CheckMarketDepth(
+        marketId=market, buydepth=expected_buys_post_trade, selldepth=expected_sells_post_trade
+    )
+
 
     order_data = ordersMod.Get_Order_ByRef(ord_ref)
     market_trades = marketsTrading.GetTradesForMarket(marketId=market)
-    logging.info(f"Market Trades: \n{market_trades}")
+    assert len(market_trades) == 3
+    print("Market trades after trading are")
+    pprint(market_trades)
     test_trade = next((t for t in market_trades if t['sellOrder'] == order_data['id']), None)
+    assert test_trade['price'] == '900'
+    assert test_trade['size'] == '5'
 
+    lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
+    lpdict_post = marketsTrading.GetLPResponseData(lp)
+    print("lpdict after trades for user are")
+    pprint(lpdict_post)
+
+    print("lps after trades for user are")
+    pprint(lp)
+
+    print("general orders traded:")
+    market_orders = marketsTrading.GetOrdersByMarket(market)["orders"]
+    print("user's orders after trading liquidity is")
+    pprint([order for order in market_orders if order.get('partyId') == pub_key])
+    assert len(market_orders) == 11
+    pprint(market_orders)
+
+    print("NOW SUBMITTING LIMIT ORDERS")
     # Submit limit order on each side
     ordersMod.Limit_Order_Submit(context,
                                  market=market,
@@ -350,6 +486,11 @@ def test_TradeLPOrder(
                                  )
 
     time.sleep(4)
+
+    print("general orders final:")
+    market_orders = marketsTrading.GetOrdersByMarket(market)["orders"]
+    assert len(market_orders) == 13
+    pprint(market_orders)
     # Check account balance
     assert (
             accountsMod.GetPartyAccountBal(context, ruser, "Bond", context["AssetID"], marketId=market)
@@ -358,12 +499,17 @@ def test_TradeLPOrder(
 
     # Fetch liquidity proivision orders and test they exist and are active
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
+    assert len(lp.get("liquidityProvisions")[0].get('buys')) == 1
+    assert len(lp.get("liquidityProvisions")[0].get('sells')) == 1
+
     lpdict = marketsTrading.GetLPResponseData(lp)
+    print("lp last is")
+    pprint(lpdict)
 
     assert "" not in lpdict.get("sells")
     assert conftest.liqProvisionDict.get("Active")["Name"] in lpdict.get("status")
     assert "" not in lpdict.get("buys")
-    assert len(lpdict.get("buys")) == 1
+    assert len(lpdict.get("buys")) == 0
     assert len(lpdict.get("sells")) == 1
     ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
 
