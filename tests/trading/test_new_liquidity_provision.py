@@ -38,7 +38,6 @@ def build_liquidity_dict(provider, commitment, fee, buy_shape, sell_shape):
     return liqProvDict
 
 # A liquidity provisioning order must specify orders for both sides of the book (0038-OLIQ-002)
-@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.deb
 @pytest.mark.liquidity_prov
@@ -50,7 +49,7 @@ def test_NewLargeShapesProportions(
     LP Submission is accepted.
     """
     # Setup trader
-    ruser = prep_data.traders(context, deposit=True, update_balance=True, trader_type='temp')[0]
+    ruser = prep_data.traders(context, deposit=True, update_balance=True, trader_type='unique')[0]
     pub_key = context["pubkeys"][ruser]
 
     market = context["MarketID_Enacted"]
@@ -117,7 +116,6 @@ def test_NewLargeShapesProportions(
 
 
 # All orders created by an LP commitment must be pegged orders (0038-OLIQ-003)
-@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.deb
 @pytest.mark.liquidity_prov
@@ -129,7 +127,7 @@ def test_RepriceLPOrders(
     changes.
     """
     # Setup trader
-    ruser = prep_data.traders(context, deposit=True, update_balance=True, trader_type='temp')[0]
+    ruser = prep_data.traders(context, deposit=True, update_balance=True, trader_type='unique')[0]
     pub_key = context["pubkeys"][ruser]
 
     market = context["MarketID_Enacted"]
@@ -259,7 +257,6 @@ def test_RepriceLPOrders(
 
 
 # Filled orders are replaced immediately to confirm to the LP commitment shapes (0038-OLIQ-004)
-@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.deb
 @pytest.mark.liquidity_prov
@@ -278,7 +275,7 @@ def test_TradeLPOrder(
     ]
 
     # Setup trader
-    ruser = prep_data.traders(context, deposit=True, update_balance=True, trader_type='temp')[0]
+    ruser = prep_data.traders(context, deposit=True, update_balance=True, trader_type='unique')[0]
     pub_key = context["pubkeys"][ruser]
 
     market = context["MarketID_Enacted"]
@@ -448,7 +445,7 @@ def test_TradeLPOrder(
     print("Market trades after trading are")
     pprint(market_trades)
     test_trade = next((t for t in market_trades if t['sellOrder'] == order_data['id']), None)
-    assert test_trade['price'] == '900'
+    assert test_trade['price'] == '899'
     assert test_trade['size'] == '5'
 
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
@@ -515,11 +512,10 @@ def test_TradeLPOrder(
 
 
 # Order from liquidity provision and from normal order submission are correctly cumulated in order book's total size (0034-PROB-001);
-@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.faulty
 @pytest.mark.liquidity_prov
-def test_MarketDepthLevel2(
+def test_CheckLPOrdersEffectOnOrderbook(
         context,
 ):
     """
@@ -529,33 +525,30 @@ def test_MarketDepthLevel2(
     """
     market = context["MarketID_Enacted"]
 
-    for i in range(1, 3):
-        ordersMod.Limit_Order_Submit(context,
-                                     market=market,
-                                     size=2,
-                                     price=5 * i,
-                                     side="Buy",
-                                     trader=context["traders"][0],
-                                     tforce="GTC",
-                                     )
-    for i in range(1, 3):
-        ordersMod.Limit_Order_Submit(context,
-                                     market=market,
-                                     size=2,
-                                     price=11 * i,
-                                     side="Sell",
-                                     trader=context["traders"][1],
-                                     tforce="GTC",
-                                     )
-    time.sleep(10)
-    buyDepth =  [{'numberOfOrders': '1', 'price': '900', 'volume': '1'},
-         {'numberOfOrders': '1', 'price': '899', 'volume': '1738'},
-         {'numberOfOrders': '1', 'price': '100', 'volume': '1'},
-         {'numberOfOrders': '1', 'price': '10', 'volume': '2'},
-         {'numberOfOrders': '1', 'price': '5', 'volume': '2'}]
+    order_profile_dict = [
+        {"market": market, 'size': 2, 'price': 1000, 'side': 'Buy', 'trader': context["traders"][0], 'tforce': 'GTC'},
+        {"market": market, 'size': 3, 'price': 795, 'side': 'Buy', 'trader': context["traders"][0], 'tforce': 'GTC'},
+        {"market": market, 'size': 4, 'price': 1300, 'side': 'Sell', 'trader': context["traders"][1], 'tforce': 'GTC'},
+        {"market": market, 'size': 2, 'price': 1100, 'side': 'Sell', 'trader': context["traders"][1], 'tforce': 'GTC'}
+    ]
+    prep_data.pool_limit_orders(context, order_profile_dict)
 
-    sellDepth = [{'numberOfOrders': '1', 'price': '1200', 'volume': '5'},
-          {'numberOfOrders': '1', 'price': '1201', 'volume': '1301'},
+    time.sleep(13)
+
+    market_depth = marketsTrading.GetMarketDepth(market)
+    print("Market depth after providing liq is")
+    pprint(market_depth)
+
+    buyDepth = [{'numberOfOrders': '1', 'price': '1000', 'volume': '2'},
+         {'numberOfOrders': '1', 'price': '999', 'volume': '1564'},
+         {'numberOfOrders': '1', 'price': '900', 'volume': '5'},
+         {'numberOfOrders': '1', 'price': '795', 'volume': '3'},
+         {'numberOfOrders': '1', 'price': '100', 'volume': '1'}]
+
+    sellDepth = [{'numberOfOrders': '1', 'price': '1100', 'volume': '2'},
+          {'numberOfOrders': '1', 'price': '1101', 'volume': '1419'},
+          {'numberOfOrders': '1', 'price': '1200', 'volume': '5'},
+          {'numberOfOrders': '1', 'price': '1300', 'volume': '4'},
           {'numberOfOrders': '1', 'price': '100000', 'volume': '1'}]
 
     marketsTrading.CheckMarketDepth(
@@ -565,7 +558,6 @@ def test_MarketDepthLevel2(
 
 
 # If amending a commitment size would reduce the market's supplied liquidity below the target stake, the amendment will be rejected (see 0035 Liquidity Monitoring) (0038-OLIQ-005)
-@pytest.mark.smoke
 @pytest.mark.full
 @pytest.mark.faulty
 @pytest.mark.liquidity_prov
@@ -581,10 +573,7 @@ def test_CeaseLPBellowTargetStake(
     market = context["MarketID_Enacted"]
     traders = context["traders"]
 
-    time.sleep(2)
-
     # Get initial LP orders and check ruser does not have LP orders
-
     stakeholder_type = ("valid_proposer", 2, int(governMod.token_threshold(type='market')))
     available_stakeholders = prep_data.stakeholders(context, stakeholder_type,
                                                     force_new=False)
@@ -609,6 +598,24 @@ def test_CeaseLPBellowTargetStake(
                                       commitment=1348, buyshape=buy_shape, sellshape=sell_shape)
     assert result.get("txHash") != ''
     time.sleep(5)
+
+    buyDepth = [{'numberOfOrders': '1', 'price': '1045', 'volume': '1'},
+         {'numberOfOrders': '1', 'price': '900', 'volume': '5'},
+         {'numberOfOrders': '1', 'price': '895', 'volume': '1'},
+         {'numberOfOrders': '1', 'price': '100', 'volume': '1'}]
+
+    sellDepth = [{'numberOfOrders': '1', 'price': '1055', 'volume': '1'},
+          {'numberOfOrders': '1', 'price': '1200', 'volume': '5'},
+          {'numberOfOrders': '1', 'price': '1205', 'volume': '1'},
+          {'numberOfOrders': '1', 'price': '100000', 'volume': '1'}]
+
+    market_depth = marketsTrading.GetMarketDepth(market)
+    print("Market depth after providing liq is")
+    pprint(market_depth)
+
+    marketsTrading.CheckMarketDepth(
+        marketId=market, buydepth=buyDepth, selldepth=sellDepth
+    )
 
 
 
