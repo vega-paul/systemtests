@@ -29,7 +29,7 @@ def build_liquidity_dict(provider, commitment, fee, buy_shape, sell_shape):
     liqProvDict["shape"] = sell_shape
     return liqProvDict
 
-# A liquidity provisioning order must specify orders for both sides of the book (0038-OLIQ-002)
+
 @pytest.mark.full
 @pytest.mark.deb
 @pytest.mark.liquidity_prov
@@ -39,6 +39,7 @@ def test_NewLargeShapesProportions(
     """
     Provides Liquidity Provision with large shapes and proportions.
     LP Submission is accepted.
+    A liquidity provisioning order must specify orders for both sides of the book (0038-OLIQ-002)
     """
     # Setup trader
     ruser = prep_data.traders(context, deposit=True, update_balance=True, trader_type='unique')[0]
@@ -85,7 +86,6 @@ def test_NewLargeShapesProportions(
     assert len(market_orders) == 12
 
 
-# All orders created by an LP commitment must be pegged orders (0038-OLIQ-003)
 @pytest.mark.full
 @pytest.mark.deb
 @pytest.mark.liquidity_prov
@@ -93,8 +93,8 @@ def test_RepriceLPOrders(
         context,
 ):
     """
-    Liquidity orders are repriced when reference price
-    changes.
+    Liquidity orders are repriced when reference price changes.
+    All orders created by an LP commitment must be pegged orders (0038-OLIQ-003)
     """
     # Setup trader
     ruser = prep_data.traders(context, deposit=True, update_balance=True, trader_type='unique')[0]
@@ -209,7 +209,6 @@ def test_RepriceLPOrders(
                            kind="Limit")
 
 
-# Filled orders are replaced immediately to confirm to the LP commitment shapes (0038-OLIQ-004)
 @pytest.mark.full
 @pytest.mark.deb
 @pytest.mark.liquidity_prov
@@ -217,9 +216,8 @@ def test_TradeLPOrder(
         context,
 ):
     """
-    LP orders are traded
-    during Cont. trading with the Market orders.
-    LP orders are refreshed.
+    LP orders are traded during Cont. trading with the Market orders and LP orders are refreshed.
+    Filled orders are replaced immediately to confirm to the LP commitment shapes (0038-OLIQ-004)
     """
 
     # Setup trader
@@ -387,8 +385,6 @@ def test_TradeLPOrder(
     ordersMod.CheckLPOrders(lpd=lpdict, status="Active")
 
 
-# Order from liquidity provision and from normal order submission
-# are correctly cumulated in order book's total size (0034-PROB-001)
 @pytest.mark.full
 @pytest.mark.faulty
 @pytest.mark.liquidity_prov
@@ -396,9 +392,8 @@ def test_CheckLPOrdersEffectOnOrderbook(
         context,
 ):
     """
-    Tests the marketdepth if there are both Buy
-    and Sells orders in the book in a different
-    prices.
+    Order from liquidity provision and from normal order submission
+    are correctly cumulated in order book's total size (0034-PROB-001)
     """
     market = context["MarketID_Enacted"]
 
@@ -429,8 +424,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
     )
 
 
-# If amending a commitment size would reduce the market's supplied liquidity below the target stake,
-# the amendment will be rejected (see 0035 Liquidity Monitoring) (0038-OLIQ-005)
+
 @pytest.mark.full
 @pytest.mark.faulty
 @pytest.mark.liquidity_prov
@@ -438,9 +432,9 @@ def test_CeaseLPBellowTargetStake(
         context,
 ):
     """
-    Party tries to stops providing LP, but the
-    request is Rejected as it is below the target
-    stake threshold.
+    Party tries to stops providing LP, but the request is Rejected as it is below the target stake threshold.
+    If amending a commitment size would reduce the market's supplied liquidity below the target stake,
+    the amendment will be rejected (see 0035 Liquidity Monitoring) (0038-OLIQ-005)
     """
     # Setup trader
     market = context["MarketID_Enacted"]
