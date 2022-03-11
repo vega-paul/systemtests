@@ -31,8 +31,6 @@ def build_liquidity_dict(provider, commitment, fee, buy_shape, sell_shape):
 
 
 @pytest.mark.full
-@pytest.mark.deb
-@pytest.mark.liquidity_prov
 def test_NewLargeShapesProportions(
         context,
 ):
@@ -87,8 +85,6 @@ def test_NewLargeShapesProportions(
 
 
 @pytest.mark.full
-@pytest.mark.deb
-@pytest.mark.liquidity_prov
 def test_RepriceLPOrders(
         context,
 ):
@@ -210,8 +206,6 @@ def test_RepriceLPOrders(
 
 
 @pytest.mark.full
-@pytest.mark.deb
-@pytest.mark.liquidity_prov
 def test_TradeLPOrder(
         context,
 ):
@@ -386,8 +380,6 @@ def test_TradeLPOrder(
 
 
 @pytest.mark.full
-@pytest.mark.faulty
-@pytest.mark.liquidity_prov
 def test_CheckLPOrdersEffectOnOrderbook(
         context,
 ):
@@ -426,8 +418,6 @@ def test_CheckLPOrdersEffectOnOrderbook(
 
 
 @pytest.mark.full
-@pytest.mark.faulty
-@pytest.mark.liquidity_prov
 def test_CeaseLPBellowTargetStake(
         context,
 ):
