@@ -28,7 +28,9 @@ def propstate(in_state):
 
 def pause_until_new_epoch(max_wait=30, no_epochs=1):
     epoch_data = grpc_stub_trd_data().GetEpoch(Empty())
-    epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000  # billionths of a second
+    epoch_expiry = (
+        float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
+    )  # billionths of a second
     cur_epoch = int(epoch_data.epoch.seq)
     logging.info(f"Current epoch {cur_epoch} pausing for {no_epochs} epochs...")
     while time.time() < epoch_expiry + max_wait:
@@ -40,7 +42,9 @@ def pause_until_new_epoch(max_wait=30, no_epochs=1):
             break
         else:
             time.sleep(0.2)
-    assert new_epoch == cur_epoch + no_epochs, f"Did not reach epoch {cur_epoch + no_epochs}."
+    assert (
+        new_epoch == cur_epoch + no_epochs
+    ), f"Did not reach epoch {cur_epoch + no_epochs}."
 
 
 def stringRand(size):
@@ -78,7 +82,11 @@ def logger_init():
         queue_handler.setLevel(logging.INFO)
         queue_listener = QueueListener(logging_queue, respect_handler_level=False)
         queue_listener.start()
-    non_queue_handlers = [h for h in logger.handlers if h not in queue_listener.handlers and type(h) is not QueueHandler]
+    non_queue_handlers = [
+        h
+        for h in logger.handlers
+        if h not in queue_listener.handlers and type(h) is not QueueHandler
+    ]
     for handler in non_queue_handlers:
         handler.setLevel(logging.INFO)
     queue_listener.handlers = tuple(list(queue_listener.handlers) + non_queue_handlers)
@@ -93,19 +101,21 @@ def return_pool(workers=None):
     logging.info("Returning a pool")
     workers = workers if not None else multiprocessing.cpu_count() - 1
     logging_queue = logger_init()
-    return multiprocessing.get_context('spawn').Pool(workers, worker_init, [logging_queue])
+    return multiprocessing.get_context("spawn").Pool(
+        workers, worker_init, [logging_queue]
+    )
 
 
 def AddSubVegaTime(secs):
     if secs > 0:
         return (
-                int(grpc_stub_trd_data().GetVegaTime(Empty()).timestamp)
-                + int(secs) * 1000000000
+            int(grpc_stub_trd_data().GetVegaTime(Empty()).timestamp)
+            + int(secs) * 1000000000
         )
     elif secs < 0:
         newTime = (
-                int(grpc_stub_trd_data().GetVegaTime(Empty()).timestamp)
-                - abs(int(secs)) * 1000000000
+            int(grpc_stub_trd_data().GetVegaTime(Empty()).timestamp)
+            - abs(int(secs)) * 1000000000
         )
         # print(newTime)
         return newTime
@@ -122,21 +132,21 @@ def is_json(myjson):
 
 
 def scan_events(
-        evts,
-        marketId=None,
-        trader=None,
-        tmout=None,
-        pubkey=None,
-        ref=None,
-        prop=None,
-        state=None,
-        search_list=None,
-        OnlyFirstOrder=True,
-        extra=None,
-        node_id=None,
-        epoch_seq=None,
-        rows_reqd=None,
-        version=None,
+    evts,
+    marketId=None,
+    trader=None,
+    tmout=None,
+    pubkey=None,
+    ref=None,
+    prop=None,
+    state=None,
+    search_list=None,
+    OnlyFirstOrder=True,
+    extra=None,
+    node_id=None,
+    epoch_seq=None,
+    rows_reqd=None,
+    version=None,
 ):
     if tmout is None:
         tmout = time.time() + 10
@@ -148,7 +158,7 @@ def scan_events(
     eventscanner_path = f"{ROOT_DIR}/eventscanner/"
 
     # cap timeout if needed for open proposals
-    if state == 'STATE_OPEN' and (tmout - time.time()) > 30:
+    if state == "STATE_OPEN" and (tmout - time.time()) > 30:
         logging.info("Event bus search timeout capped")
         tmout = time.time() + 30
 
@@ -156,15 +166,17 @@ def scan_events(
     for event_type in evts:
         start_scan = time.time()
         logging.info(
-            f"Event scanning {event_type} tmout {tmout} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder}")
-        logging.info(f'search list=>{[sl for sl in search_list]}')
+            f"Event scanning {event_type} tmout {tmout} marketId {marketId} trader {trader} pubkey {pubkey} ref {ref} prop {prop} state {state} OnlyFirstOrder {OnlyFirstOrder}"
+        )
+        logging.info(f"search list=>{[sl for sl in search_list]}")
         if type(event_type) is str:
             try:
-                logfilepath = eventscanner_path + event_type + '.txt'
+                logfilepath = eventscanner_path + event_type + ".txt"
                 logfile = open(logfilepath, "r")
             except FileNotFoundError:
                 logging.info(
-                    f"Didn't find log file for {event_type}. Scanner may not have created file yet. Waiting patiently until {tmout}...")
+                    f"Didn't find log file for {event_type}. Scanner may not have created file yet. Waiting patiently until {tmout}..."
+                )
                 while not pathlib.Path(logfilepath).exists() and time.time() < tmout:
                     time.sleep(0.2)
                 logfile = open(logfilepath, "r")
@@ -189,7 +201,11 @@ def scan_events(
                         if "VOTE" in event_type:
                             if row_check(row, prop):
                                 if len(search_list) > 0 and not any(
-                                        [search_string in row for search_string in search_list]):
+                                    [
+                                        search_string in row
+                                        for search_string in search_list
+                                    ]
+                                ):
                                     continue
                                 add_row = True
 
@@ -202,28 +218,47 @@ def scan_events(
                         # return specific order events if ref supplied
                         if "ORDER" in event_type:
                             version_string = f'"version":"{version}'
-                            if row_check(row, state) and row_check(row, ref) and row_check(row, trader) \
-                                    and row_check(row, marketId):
+                            if (
+                                row_check(row, state)
+                                and row_check(row, ref)
+                                and row_check(row, trader)
+                                and row_check(row, marketId)
+                            ):
                                 if not version or row_check(row, version_string):
                                     add_row = True
-                                    if OnlyFirstOrder:  # only interested in one order to lets return
+                                    if (
+                                        OnlyFirstOrder
+                                    ):  # only interested in one order to lets return
                                         lets_return = True
                                     # If we've otherwise now found the right number of events
-                                    elif rows_reqd and len(events_selected) >= rows_reqd:
+                                    elif (
+                                        rows_reqd and len(events_selected) >= rows_reqd
+                                    ):
                                         lets_return = True
 
                         if "TRADE" in event_type:
                             if row_check(row, marketId):
-                                if len(search_list) > 0 and \
-                                        not any([search_string in row for search_string in search_list]):
+                                if len(search_list) > 0 and not any(
+                                    [
+                                        search_string in row
+                                        for search_string in search_list
+                                    ]
+                                ):
                                     continue
                                 else:
                                     add_row = True
 
-                        if any(substring in event_type for substring in ["DEPOSIT", "WITHDRAWAL"]):
+                        if any(
+                            substring in event_type
+                            for substring in ["DEPOSIT", "WITHDRAWAL"]
+                        ):
                             if row_check(row, pubkey) and row_check(row, state):
                                 if len(search_list) > 0 and not any(
-                                        [search_string in row for search_string in search_list]):
+                                    [
+                                        search_string in row
+                                        for search_string in search_list
+                                    ]
+                                ):
                                     continue
                                 add_row = True
 
@@ -238,7 +273,12 @@ def scan_events(
                         if event_type == "BUS_EVENT_TYPE_MARKET_DATA":
                             if row_check(row, marketId):
                                 if len(search_list) > 0:
-                                    if not any([search_string in row for search_string in search_list]):
+                                    if not any(
+                                        [
+                                            search_string in row
+                                            for search_string in search_list
+                                        ]
+                                    ):
                                         continue
                                     else:
                                         add_row = True
@@ -268,7 +308,9 @@ def scan_events(
                             add_row = True
 
                         if event_type == "BUS_EVENT_TYPE_AUCTION":
-                            if row_check(row, marketId) and row_check(row, search_list[0]):
+                            if row_check(row, marketId) and row_check(
+                                row, search_list[0]
+                            ):
                                 add_row = True
                                 # lets_return = True
 
@@ -276,7 +318,9 @@ def scan_events(
                         events_selected.append(row)
                         rows_collected += 1
                         if rows_reqd is not None and rows_collected == rows_reqd:
-                            logging.info(f"Reached maximum required event rows {rows_reqd}")
+                            logging.info(
+                                f"Reached maximum required event rows {rows_reqd}"
+                            )
                             lets_return = True
                         if lets_return:
                             logging.debug(f"Found event - short circuit event scanner")
@@ -285,7 +329,9 @@ def scan_events(
                 time.sleep(0.1)
 
             elapsed_scan = time.time() - start_scan
-            logging.info(f"Event scan exhausted found {len(events_selected)} events in {elapsed_scan}secs")
+            logging.info(
+                f"Event scan exhausted found {len(events_selected)} events in {elapsed_scan}secs"
+            )
             logging.debug("Events collected %s" % [event for event in events_selected])
 
     if len(events_selected) == 0:
@@ -312,7 +358,8 @@ def wait_until_epoch_length_updated(getEpochData, epoch_length):
     while (epoch_expiry - epoch_start) != epoch_length and time.time() - now < timeout:
         if cur_epoch > last_epoch:
             logging.info(
-                f"Waiting for updated epoch length {epoch_length}. Epoch: {cur_epoch} Length: {epoch_expiry - epoch_start}")
+                f"Waiting for updated epoch length {epoch_length}. Epoch: {cur_epoch} Length: {epoch_expiry - epoch_start}"
+            )
             logging.info(f"Time until current epoch expiry: {epoch_expiry - now}")
         time.sleep(0.2)
         last_epoch = cur_epoch
@@ -320,26 +367,38 @@ def wait_until_epoch_length_updated(getEpochData, epoch_length):
         cur_epoch = epoch_data.epoch.seq
         epoch_start = float(epoch_data.epoch.timestamps.start_time) / 1000000000
         epoch_expiry = float(epoch_data.epoch.timestamps.expiry_time) / 1000000000
-    assert time.time() - now < timeout, f"Timed out waiting for epoch length to update. Expected: {epoch_length} Current length: {epoch_expiry - epoch_start}"
-    logging.info(f"Epoch length updated. Epoch: {cur_epoch} Length: {epoch_expiry - epoch_start}")
+    assert (
+        time.time() - now < timeout
+    ), f"Timed out waiting for epoch length to update. Expected: {epoch_length} Current length: {epoch_expiry - epoch_start}"
+    logging.info(
+        f"Epoch length updated. Epoch: {cur_epoch} Length: {epoch_expiry - epoch_start}"
+    )
 
 
-def reset_epoch(context, epoch_len='5s'):
-    if not governMod.CheckNetworkParam('validators.epoch.length', epoch_len):
+def reset_epoch(context, epoch_len="5s"):
+    if not governMod.CheckNetworkParam("validators.epoch.length", epoch_len):
         logging.info(f"Resetting epoch length for tests")
-        prep_data.stakeholders(context, stakeholder_type=('valid_proposer', 2, governMod.token_threshold(type='np')))
-        governMod.UpdateNetworkParam(context,
-                                     proposer=context["valid_proposer"][0][0],
-                                     voter=context["valid_proposer"][1][0],
-                                     keyChange="validators.epoch.length",
-                                     valChange=epoch_len,
-                                     )
+        prep_data.stakeholders(
+            context,
+            stakeholder_type=(
+                "valid_proposer",
+                2,
+                governMod.token_threshold(type="np"),
+            ),
+        )
+        governMod.UpdateNetworkParam(
+            context,
+            proposer=context["valid_proposer"][0][0],
+            voter=context["valid_proposer"][1][0],
+            keyChange="validators.epoch.length",
+            valChange=epoch_len,
+        )
         pause_until_new_epoch()
-        assert governMod.CheckNetworkParam('validators.epoch.length', epoch_len)
+        assert governMod.CheckNetworkParam("validators.epoch.length", epoch_len)
 
 
 def inverse_trader_lookup(context, pubkey):
-    trader = next(key for key, value in context['pubkeys'].items() if value == pubkey)
+    trader = next(key for key, value in context["pubkeys"].items() if value == pubkey)
     return trader
 
 
@@ -347,21 +406,22 @@ def inverse_asset_lookup(context, assetId):
     trader = next(key for key, value in context.items() if value == assetId)
     return trader
 
+
 def market_profile(profile):
     profiles = []
-    profile.append = {'closeTimeOffset': 6,
-         'enactTimeOffset': 8}
+    profile.append = {"closeTimeOffset": 6, "enactTimeOffset": 8}
     return p
 
 
 def pm_market_profile():
-    p = {'closeTimeOffset': 6,
-         'enactTimeOffset': 8,
-         'horizon': 5,
-         'probability': 0.95,
-         'auctExt': 6,
-         'sgm': 2.0,
-         }
+    p = {
+        "closeTimeOffset": 6,
+        "enactTimeOffset": 8,
+        "horizon": 5,
+        "probability": 0.95,
+        "auctExt": 6,
+        "sgm": 2.0,
+    }
     return p
 
 
@@ -369,12 +429,9 @@ def find_tx_error_event_by_hash(txHash):
     ebus_evnts = scan_events(
         busEventTypeDict.get("TxErrEvent")["Name"],
         search_list=[txHash],
-        tmout=time.time() + 10
+        tmout=time.time() + 10,
     )
     if len(ebus_evnts) == 0:
         logging.info(f"Failed to find TxErrEvent with txHash {txHash}")
-        return ''
+        return ""
     return ebus_evnts[0]
-
-
-
