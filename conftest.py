@@ -130,6 +130,15 @@ def set_up(request):
     check_scanners_for_errors(popens)
     yield
     kill_scanners(popens)
+    flush_logging()
+
+
+def flush_logging():
+    # Logging stops after running this funtion. If we don't do this, the test thread can error because it might attempt
+    # to kill the thread while the listener thread is emptying logs, and hence still has the logging lock.
+    if modules.utils.utils.queue_listener:
+        logging.info("Closing the logger thread.")
+        modules.utils.utils.queue_listener.stop()
 
 
 def kill_scanners(popens):
