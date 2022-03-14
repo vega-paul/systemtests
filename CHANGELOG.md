@@ -10,6 +10,7 @@
 
 ### 🛠  Improvements
 - [606](https://github.com/vegaprotocol/system-tests/pull/606) - Add test coverage for`0038-OLIQ-003 liquidity provision
+- [610](https://github.com/vegaprotocol/system-tests/pull/610) - Add test coverage for `0057-TRAN-transfers.md`
 - [592](https://github.com/vegaprotocol/system-tests/pull/592) - Add test coverage for `0004-AMND-amends.md`
 - [527](https://github.com/vegaprotocol/system-tests/pull/527) - Add test coverage for `0037-OPEG-pegged_orders.md`
 - [526](https://github.com/vegaprotocol/system-tests/pull/526) - Set fee factor network parameters to genesis values

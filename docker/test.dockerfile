@@ -27,6 +27,6 @@ RUN \
 	wget -q -O /usr/local/bin/buf https://github.com/bufbuild/buf/releases/download/v$BUF_VER/buf-Linux-$(uname -m) && \
 	chmod 0755 /usr/local/bin/buf
 
-RUN DEBIAN_FRONTEND=noninteractive apt install -y --no-install-recommends gcc g++
+RUN apt update && DEBIAN_FRONTEND=noninteractive apt install -y --no-install-recommends gcc g++
 COPY requirements.txt /workspace/requirements.txt
 RUN python3 -m pip install -r /workspace/requirements.txt
