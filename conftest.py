@@ -175,6 +175,15 @@ def get_caller_doc():
                         return member.__doc__
 
 
+@pytest.hookimpl(tryfirst=True, hookwrapper=True)
+def pytest_runtest_call(item):
+    yield
+    # Ensure we got all the logging out of the other workers before moving on.
+    if modules.utils.utils.queue_listener:
+        modules.utils.utils.queue_listener.stop()
+        modules.utils.utils.queue_listener.start()
+
+
 # Relies on pytest_runtest_makereport plugin, defined elsewhere in this module.
 @pytest.fixture(scope="function", autouse=True)
 def all_test_setup_teardown(request):
@@ -185,10 +194,6 @@ def all_test_setup_teardown(request):
     request.node.failed = False
     last_log_lines = get_last_log_lines()
     yield
-    # Ensure we got all the logging out of the other workers before moving on.
-    if modules.utils.utils.queue_listener:
-        modules.utils.utils.queue_listener.stop()
-        modules.utils.utils.queue_listener.start()
     test_finish_time = time.time()
     logging.info("*"*60)
     logging.info(f"End {request.node.name} {round(test_finish_time-test_start_time,2)}s")
