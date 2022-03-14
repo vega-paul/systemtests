@@ -423,6 +423,10 @@ accTypeDict = {
         "Val": vega_pb2.AccountType.ACCOUNT_TYPE_BOND,
         "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_BOND),
     },
+    "Reward": {
+        "Val": vega_pb2.AccountType.ACCOUNT_TYPE_GLOBAL_REWARD,
+        "Name": vega_pb2.AccountType.Name(vega_pb2.ACCOUNT_TYPE_GLOBAL_REWARD),
+    },
 }
 
 txferTypeDict = {
