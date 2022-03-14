@@ -202,13 +202,14 @@ def scan_events(
                         # return specific order events if ref supplied
                         if "ORDER" in event_type:
                             version_string = f'"version":"{version}'
-                            if row_check(row, state) and row_check(row, ref) and row_check(row, marketId):
+                            if row_check(row, state) and row_check(row, ref) and row_check(row, trader) \
+                                    and row_check(row, marketId):
                                 if not version or row_check(row, version_string):
                                     add_row = True
                                     if OnlyFirstOrder:  # only interested in one order to lets return
                                         lets_return = True
                                     # If we've otherwise now found the right number of events
-                                    elif len(events_selected) >= rows_reqd:
+                                    elif rows_reqd and len(events_selected) >= rows_reqd:
                                         lets_return = True
 
                         if "TRADE" in event_type:
@@ -218,7 +219,6 @@ def scan_events(
                                     continue
                                 else:
                                     add_row = True
-
 
                         if any(substring in event_type for substring in ["DEPOSIT", "WITHDRAWAL"]):
                             if row_check(row, pubkey) and row_check(row, state):

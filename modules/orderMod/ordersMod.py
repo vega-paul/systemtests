@@ -19,7 +19,6 @@ from modules.marketTrad import marketsTrading
 from modules.utils import utils
 from modules.utils import tendermint
 from managers.layer import Prep_data
-from modules.apiMod import apiMod
 
 prep_data = Prep_data()
 
@@ -611,6 +610,31 @@ def Sub_Args_Order(
     assert errMsg in wallet_response, f"Unable to find {errMsg} in {wallet_response}"
 
 
+def CheckLPOrderbookOrdersOnStream(market, trader=None, liq_prov_id=None, status=None, only_first=True, expected_events=None, ebus_evnts=None):
+    if ebus_evnts is None:
+        ebus_evnts = utils.scan_events(
+            busEventTypeDict.get("Order")["Name"],
+            search_list=[],
+            tmout=time.time() + 10,
+            marketId=market,
+            trader=trader,
+            ref="liquidityProvisionId",
+            OnlyFirstOrder=False,
+            state=status,
+        )
+        if len(ebus_evnts) == 0:
+            logging.info(f"Failed to find LP orderbook orders in stream")
+            no_status_orders = CheckLPOrderbookOrdersOnStream(market, trader, liq_prov_id=None, ebus_evnts=ebus_evnts)
+            logging.info(f"Removing status:'{status}' requirement finds these events: {no_status_orders}")
+            return False
+        loaded_orders = (json.loads(e)['order'] for e in ebus_evnts)
+        if trader is not None:
+            loaded_orders = filter(lambda o: o.get('partyId') == trader, loaded_orders)
+        if liq_prov_id is not None:
+            loaded_orders = filter(lambda o: o.get('liquidityProvisionId') == liq_prov_id, loaded_orders)
+        return next(loaded_orders) if only_first else list(loaded_orders)[:expected_events]
+
+
 def CheckOrderOnStream(
         context,
         market,
@@ -656,7 +680,7 @@ def CheckOrderOnStream(
                 search_list=[],
                 tmout=time.time() + 10,
                 ref=ordRef,
-                OnlyFirstOrder=first
+                OnlyFirstOrder=first,
             )
             logging.info(f"Removing '{search_state}' requirement finds these events: {ebus_evnts}")
             return False

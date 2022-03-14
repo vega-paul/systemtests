@@ -206,7 +206,8 @@ class Prep_data:
                create_new=False,
                continuous=True,
                reset=False,
-               price_monitoring=False):
+               price_monitoring=False,
+               liquidity_profile=None):
         create_new = create_new and not USE_CACHE
         marketKey = f"{prefix}_{state}"
         logging.info(f"Create market - {marketKey} - force new {create_new}")
@@ -231,7 +232,7 @@ class Prep_data:
             logging.info(f"Create market - {marketKey} - in progress")
             _market = governMod.Market(context, proposer=proposer, assetId=context[asset_to_use],
                             rmodp_sgm=sgm,
-                            horizon=horizon, probability=probability, auctExt=auctExt)
+                            horizon=horizon, probability=probability, auctExt=auctExt, liqProv=liquidity_profile)
             context[marketKey], event = _market.propose(proposer=proposer, state=state)
             if continuous:
                 logging.info(f"Create market - {marketKey} - resetting market")

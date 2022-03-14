@@ -4,8 +4,10 @@ import pytest
 
 from managers import layer
 from modules.acctsMod import accountsMod
+from modules.utils import utils
 from modules.marketTrad import marketsTrading
 from modules.orderMod import ordersMod
+from settings import busEventTypeDict
 from tests import conftest
 from modules.govMod import governMod
 
@@ -74,8 +76,21 @@ def test_NewLargeShapesProportions(
 
     assert result.get("txHash") != ''
 
-    time.sleep(3)
+    lp_ob_orders = ordersMod.CheckLPOrderbookOrdersOnStream(market, trader=pub_key, only_first=False, expected_events=4)
+
+    assert len(lp_ob_orders) == 4
+    assert lp_ob_orders[0].get('price') == '895' and lp_ob_orders[0].get('side') == "SIDE_BUY"
+    assert lp_ob_orders[1].get('price') == '1047' and lp_ob_orders[1].get('side') == "SIDE_BUY"
+    assert lp_ob_orders[2].get('price') == '1205' and lp_ob_orders[2].get('side') == "SIDE_SELL"
+    assert lp_ob_orders[3].get('price') == '1057' and lp_ob_orders[3].get('side') == "SIDE_SELL"
+
     marketsTrading.CheckMarketData(marketId=market, state="Continuous")
+
+    lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
+    lpdict = marketsTrading.GetLPResponseData(lp)
+    while lp_ob_orders[3].get('id') not in lpdict.get("sells"):
+        lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
+        lpdict = marketsTrading.GetLPResponseData(lp)
 
     orders = ordersMod.GetOrdersByParty(pub_key)["orders"]
     assert len(orders) == 4
@@ -354,7 +369,7 @@ def test_TradeLPOrder(
                                  tforce="GTC",
                                  )
 
-    time.sleep(4)
+    time.sleep(3)
 
     market_orders = marketsTrading.GetOrdersByMarket(market)["orders"]
     assert len(market_orders) == 13
@@ -397,7 +412,7 @@ def test_CheckLPOrdersEffectOnOrderbook(
     ]
     prep_data.pool_limit_orders(context, order_profile_dict)
 
-    time.sleep(13)
+    time.sleep(3)
 
     buy_depth = [{'numberOfOrders': '1', 'price': '1000', 'volume': '2'},
          {'numberOfOrders': '1', 'price': '999', 'volume': '1564'},
@@ -435,30 +450,66 @@ def test_CeaseLPBellowTargetStake(
                                                     force_new=False)
 
     ordersMod.cancel_traders_orders(context, [available_stakeholders[0][0]])
-    time.sleep(4)
+    time.sleep(3)
+
+    buy_depth = [{'numberOfOrders': '1', 'price': '900', 'volume': '5'},
+         {'numberOfOrders': '1', 'price': '899', 'volume': '1738'},
+         {'numberOfOrders': '1', 'price': '100', 'volume': '1'}]
+
+    sell_depth = [{'numberOfOrders': '1', 'price': '1200', 'volume': '5'},
+          {'numberOfOrders': '1', 'price': '1201', 'volume': '1301'},
+          {'numberOfOrders': '1', 'price': '100000', 'volume': '1'}]
+
+    marketsTrading.CheckMarketDepth(marketId=market, buydepth=buy_depth, selldepth=sell_depth)
 
     buy_shape = [[2, "bestBidPrice", 5], [2, "midPrice", 5]]
     sell_shape = [[13, "bestOfferPrice", 5], [13, "midPrice", 5]]
 
     result = ordersMod.AmendLiquidity(context, marketId=market, fee=0.02, trader=available_stakeholders[0][0],
-                                      commitment=1500, buyshape=buy_shape, sellshape=sell_shape)
+                                      commitment=2600, buyshape=buy_shape, sellshape=sell_shape)
     assert result.get("txHash") != ''
-    time.sleep(5)
+
+    time.sleep(3)
+
+    buy_depth = [{'numberOfOrders': '1', 'price': '1045', 'volume': '1'},
+                 {'numberOfOrders': '1', 'price': '900', 'volume': '5'},
+                 {'numberOfOrders': '1', 'price': '895', 'volume': '1'},
+                 {'numberOfOrders': '1', 'price': '100', 'volume': '1'}]
+
+    sell_depth = [{'numberOfOrders': '1', 'price': '1055', 'volume': '1'},
+                  {'numberOfOrders': '1', 'price': '1200', 'volume': '5'},
+                  {'numberOfOrders': '1', 'price': '1205', 'volume': '1'},
+                  {'numberOfOrders': '1', 'price': '100000', 'volume': '1'}]
+
+    marketsTrading.CheckMarketDepth(marketId=market, buydepth=buy_depth, selldepth=sell_depth)
+
+    buy_shape = [[3, "bestBidPrice", 6], [3, "midPrice", 6]]
+    sell_shape = [[12, "bestOfferPrice", 6], [14, "midPrice", 6]]
+
+    result = ordersMod.AmendLiquidity(context, marketId=market, fee=0.02, trader=available_stakeholders[0][0],
+                                      commitment=1600, buyshape=buy_shape, sellshape=sell_shape)
+    assert result.get("txHash") != ''
+    time.sleep(3)
+
+    buy_depth = [{'numberOfOrders': '1', 'price': '1044', 'volume': '1'},
+                 {'numberOfOrders': '1', 'price': '900', 'volume': '5'},
+                 {'numberOfOrders': '1', 'price': '894', 'volume': '1'},
+                 {'numberOfOrders': '1', 'price': '100', 'volume': '1'}]
+
+    sell_depth = [{'numberOfOrders': '1', 'price': '1056', 'volume': '1'},
+                  {'numberOfOrders': '1', 'price': '1200', 'volume': '5'},
+                  {'numberOfOrders': '1', 'price': '1206', 'volume': '1'},
+                  {'numberOfOrders': '1', 'price': '100000', 'volume': '1'}]
+
+    marketsTrading.CheckMarketDepth(
+        marketId=market, buydepth=buy_depth, selldepth=sell_depth
+    )
 
     result = ordersMod.AmendLiquidity(context, marketId=market, fee=0.02, trader=available_stakeholders[0][0],
                                       commitment=1348, buyshape=buy_shape, sellshape=sell_shape)
     assert result.get("txHash") != ''
-    time.sleep(5)
 
-    buy_depth = [{'numberOfOrders': '1', 'price': '1045', 'volume': '1'},
-         {'numberOfOrders': '1', 'price': '900', 'volume': '5'},
-         {'numberOfOrders': '1', 'price': '895', 'volume': '1'},
-         {'numberOfOrders': '1', 'price': '100', 'volume': '1'}]
-
-    sell_depth = [{'numberOfOrders': '1', 'price': '1055', 'volume': '1'},
-          {'numberOfOrders': '1', 'price': '1200', 'volume': '5'},
-          {'numberOfOrders': '1', 'price': '1205', 'volume': '1'},
-          {'numberOfOrders': '1', 'price': '100000', 'volume': '1'}]
+    time.sleep(3)
 
     marketsTrading.CheckMarketDepth(
         marketId=market, buydepth=buy_depth, selldepth=sell_depth
