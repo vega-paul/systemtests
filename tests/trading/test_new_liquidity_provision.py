@@ -493,8 +493,6 @@ def test_CheckLPOrdersEffectOnOrderbook(
     ]
     prep_data.pool_limit_orders(context, order_profile_dict)
 
-    time.sleep(3)
-
     buy_depth = [
         {"numberOfOrders": "1", "price": "1000", "volume": "2"},
         {"numberOfOrders": "1", "price": "999", "volume": "1564"},

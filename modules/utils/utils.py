@@ -289,6 +289,10 @@ def scan_events(
                             if row_check(row, marketId):
                                 add_row = True
 
+                        if event_type == "BUS_EVENT_TYPE_LIQUIDITY_PROVISION":
+                            if row_check(row, marketId):
+                                add_row = True
+
                         if event_type == "BUS_EVENT_TYPE_VALIDATOR_SCORE":
                             if row_check(row, epoch_seq) and row_check(row, node_id):
                                 add_row = True

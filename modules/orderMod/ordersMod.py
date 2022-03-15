@@ -714,6 +714,43 @@ def CheckLPOrderbookOrdersOnStream(
             next(loaded_orders) if only_first else list(loaded_orders)[:expected_events]
         )
 
+def CheckLPsOnStream(
+    market,
+    trader=None,
+    liq_prov_id=None,
+    tx_id=None,
+    only_first=True,
+    expected_events=None,
+    ebus_evnts=None,
+):
+    if ebus_evnts is None:
+        ebus_evnts = utils.scan_events(
+            busEventTypeDict.get("LiqProvision")["Name"],
+            search_list=[],
+            tmout=time.time() + 10,
+            marketId=market,
+            ref=tx_id,
+            OnlyFirstOrder=False,
+        )
+        if len(ebus_evnts) == 0:
+            logging.info(f"Failed to find LP orders in stream")
+            no_status_orders = CheckLPsOnStream(
+                market, trader, ebus_evnts=ebus_evnts,
+            )
+            logging.info(
+                f"Removing status:'{tx_id}' requirement finds these events: {no_status_orders}"
+            )
+            return False
+        loaded_lps = (json.loads(e)["order"] for e in ebus_evnts)
+        if trader is not None:
+            loaded_lps = filter(lambda o: o.get("partyId") == trader, loaded_lps)
+        if liq_prov_id is not None:
+            loaded_lps = filter(
+                lambda o: o.get("liquidityProvision").get("id") == liq_prov_id, loaded_lps
+            )
+        return (
+            next(loaded_lps) if only_first else list(loaded_lps)[:expected_events]
+        )
 
 def CheckOrderOnStream(
     context,
