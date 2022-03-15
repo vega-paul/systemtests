@@ -168,26 +168,25 @@ def test_RepriceLPOrders(
     assert len(orders) == 4
 
     # Now submit a limit order on each side
-    ordersMod.Limit_Order_Submit(
-        context,
-        market=market,
-        size=200,
-        price=1400,
-        side="Sell",
-        trader=traders[0],
-        tforce="GTC",
-    )
-
-    ordersMod.Limit_Order_Submit(
-        context,
-        market=market,
-        size=200,
-        price=1300,
-        side="Buy",
-        trader=traders[1],
-        tforce="GTC",
-    )
-    time.sleep(4)
+    order_profile_dict = [
+        {
+            "market": market,
+            "size": 200,
+            "price": 1400,
+            "side": "Sell",
+            "trader": traders[0],
+            "tforce": "GTC",
+        },
+        {
+            "market": market,
+            "size": 200,
+            "price": 1300,
+            "side": "Buy",
+            "trader": traders[1],
+            "tforce": "GTC",
+        },
+    ]
+    prep_data.pool_limit_orders(context, order_profile_dict)
 
     # Fetch and display LP orders and LP response
     lp = marketsTrading.GetLiqProvOrders(context, partyId=ruser, marketId=market)
@@ -401,26 +400,25 @@ def test_TradeLPOrder(
     assert len(market_orders) == 11
 
     # Submit limit order on each side
-    ordersMod.Limit_Order_Submit(
-        context,
-        market=market,
-        size=1,
-        price=1060,
-        side="Sell",
-        trader=traders[1],
-        tforce="GTC",
-    )
-    ordersMod.Limit_Order_Submit(
-        context,
-        market=market,
-        size=1,
-        price=1050,
-        side="Buy",
-        trader=traders[0],
-        tforce="GTC",
-    )
-
-    time.sleep(3)
+    order_profile_dict = [
+        {
+            "market": market,
+            "size": 1,
+            "price": 1060,
+            "side": "Sell",
+            "trader": traders[1],
+            "tforce": "GTC",
+        },
+        {
+            "market": market,
+            "size": 1,
+            "price": 1050,
+            "side": "Sell",
+            "trader": traders[0],
+            "tforce": "GTC",
+        },
+    ]
+    prep_data.pool_limit_orders(context, order_profile_dict)
 
     market_orders = marketsTrading.GetOrdersByMarket(market)["orders"]
     assert len(market_orders) == 13
