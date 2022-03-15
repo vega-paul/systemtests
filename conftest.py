@@ -134,11 +134,14 @@ def set_up(request):
 
 
 def flush_logging():
-    # Logging stops after running this funtion. If we don't do this, the test thread can error because it might attempt
+    # Logging stops after running this function. If we don't do this, the test thread can error because it might attempt
     # to kill the thread while the listener thread is emptying logs, and hence still has the logging lock.
     if modules.utils.utils.queue_listener:
         logging.info("Closing the logger thread.")
-        modules.utils.utils.queue_listener.stop()
+        try:
+            modules.utils.utils.queue_listener.stop()
+        except BrokenPipeError:
+            pass
 
 
 def kill_scanners(popens):
@@ -183,7 +186,7 @@ def pytest_runtest_call(item):
         try:
             modules.utils.utils.queue_listener.stop()
         except BrokenPipeError:
-            logging.info("Listener already stopped.")
+            pass
         modules.utils.utils.queue_listener.start()
 
 
