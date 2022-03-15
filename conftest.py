@@ -180,7 +180,10 @@ def pytest_runtest_call(item):
     yield
     # Ensure we got all the logging out of the other workers before moving on.
     if modules.utils.utils.queue_listener:
-        modules.utils.utils.queue_listener.stop()
+        try:
+            modules.utils.utils.queue_listener.stop()
+        except BrokenPipeError:
+            logging.info("Listener already stopped.")
         modules.utils.utils.queue_listener.start()
 
 
