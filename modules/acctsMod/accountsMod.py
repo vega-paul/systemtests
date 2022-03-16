@@ -34,7 +34,7 @@ def CheckBalTransfers(tstrm=None, txfrRef=None, asset=None, accType=None, bal=No
         # print(tsub)
         # print(dir(tsub))
         # print(type(tsub))
-        txfers = tsub.response.transfers
+        txfers = tsub.response.Transfers
         for txfer in txfers:
             # print(txfer)
             if txfer.reference == txferTypeDict.get(txfrRef)["Name"]:
