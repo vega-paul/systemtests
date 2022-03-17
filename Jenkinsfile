@@ -111,6 +111,14 @@ pipeline {
                         sh 'mdspell --en-gb --ignore-acronyms --ignore-numbers --no-suggestions --report "**/*.md"'
                     }
                 }
+                stage('approbation') {
+                    steps {
+                        script {
+                            runApprobation ignoreFailure: !isPRBuild(),
+                                systemTests: commitHash
+                        }
+                    }
+                }
             }
         }
 
