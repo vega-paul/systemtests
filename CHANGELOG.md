@@ -9,6 +9,7 @@
 - [](https://github.com/vegaprotocol/system-tests/pull/xxx) -
 
 ### 🛠  Improvements
+- [616](https://github.com/vegaprotocol/system-tests/pull/616) - Add Approbation to CI pipeline
 - [606](https://github.com/vegaprotocol/system-tests/pull/606) - Add test coverage for `0038-OLIQ-003 liquidity provision`
 - [610](https://github.com/vegaprotocol/system-tests/pull/610) - Add test coverage for `0057-TRAN-transfers.md`
 - [592](https://github.com/vegaprotocol/system-tests/pull/592) - Add test coverage for `0004-AMND-amends.md`
