@@ -1,3 +1,4 @@
+/* groovylint-disable CompileStatic, DuplicateMapLiteral, DuplicateStringLiteral, GStringExpressionWithinString, LineLength, NestedBlockDepth, NoDef, SpaceInsideParentheses, UnnecessaryGetter, VariableName, VariableTypeRequired */
 @Library('vega-shared-library') _
 
 /* properties of scmVars (example):
@@ -77,18 +78,18 @@ pipeline {
                 stage('[FIXME] Python') {
                     options { retry(3) }
                     steps {
-                        echo "TODO: enable linter and fix all the issues"
-                        // sh "git ls-files '*.py'"
-                        // sh "git ls-files '*.py' | xargs flake8"
-                        // sh "git ls-files '*.py' | xargs black -l 79 --check --diff"
+                        echo 'TODO: enable linter and fix all the issues'
+                    // sh "git ls-files '*.py'"
+                    // sh "git ls-files '*.py' | xargs flake8"
+                    // sh "git ls-files '*.py' | xargs black -l 79 --check --diff"
                     }
                 }
                 stage('[FIXME] shellcheck') {
                     options { retry(3) }
                     steps {
-                        echo "TODO: enable linter and fix all the issues"
-                        // sh "git ls-files '*.sh'"
-                        // sh "git ls-files '*.sh' | xargs shellcheck"
+                        echo 'TODO: enable linter and fix all the issues'
+                    // sh "git ls-files '*.sh'"
+                    // sh "git ls-files '*.sh' | xargs shellcheck"
                     }
                 }
                 stage('yamllint') {
@@ -108,7 +109,9 @@ pipeline {
                 stage('markdown spellcheck') {
                     options { retry(3) }
                     steps {
-                        sh 'mdspell --en-gb --ignore-acronyms --ignore-numbers --no-suggestions --report "**/*.md"'
+                        ansiColor('xterm') {
+                            sh 'mdspell --en-gb --ignore-acronyms --ignore-numbers --no-suggestions --report "**/*.md"'
+                        }
                     }
                 }
                 stage('approbation') {

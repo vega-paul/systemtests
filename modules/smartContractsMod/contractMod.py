@@ -20,6 +20,7 @@ from timeit import default_timer as get_time
 from multiprocessing.pool import ThreadPool
 from modules.genMod import genesis
 import logging
+import modules.vegacapsule.commands as vegacapsule
 
 np = genesis.Genesis()
 
@@ -905,10 +906,10 @@ def get_validator_details_from_nodewallet():
     return validator_pub_key, validator_node_id
 
 
-def wallet_return_token(node_idx):
+def get_wallet_token_dv(node_idx):
     wcli = Wallet.WalletClient(BASE_URL["walletserver"])
     ruser = utils.stringRand(10)
-    file_path = f"{DOCKERISED_VEGA_HOME}/vega/node-eth-keys/wallet-mnemonics.json"
+    file_path = f"{NETWORK_HOME_PATH}/vega/node-eth-keys/wallet-mnemonics.json"
     with open(file_path, 'r') as mn_data:
         ganache_mnemonic = json.load(mn_data)[str(node_idx)]
         node_mnemonic = ganache_mnemonic['mnemonic']
@@ -917,6 +918,26 @@ def wallet_return_token(node_idx):
         key_pairs = wcli.generatekey(good_pass, metadata=[]).text
         pubkey = json.loads(key_pairs)['key']['pub']
         return ruser, pubkey
+
+
+def get_wallet_token_capsule(node_idx):
+    wcli = Wallet.WalletClient(BASE_URL["walletserver"])
+    ruser = utils.stringRand(10)
+    nodes_data = vegacapsule.list_validators()
+    node_data = nodes_data[node_idx]
+    node_mnemonic = node_data['NodeWalletInfo']['VegaWalletRecoveryPhrase']
+    r = wcli.importMnemonic(ruser, good_pass, node_mnemonic)
+    assert r.status_code == 200
+    key_pairs = wcli.generatekey(good_pass, metadata=[]).text
+    pubkey = json.loads(key_pairs)['key']['pub']
+    return ruser, pubkey
+
+
+def wallet_return_token(node_idx):
+    if (USE_VEGACAPSULE):
+        return get_wallet_token_capsule(node_idx)
+
+    return get_wallet_token_dv(node_idx)
 
 
 def all_nodes_self_delegate(context, initial_only=False):

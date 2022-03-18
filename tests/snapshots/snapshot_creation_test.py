@@ -113,8 +113,8 @@ def transfer_snapshots(snapshot_store):
     '''
 
     dv_name = os.getenv("DOCKERISED_VEGA_NAME", None)
-    dv_home = os.getenv("DOCKERISED_VEGA_HOME", None)
-    assert dv_home, "DOCKERISED_VEGA_HOME is not set"
+    dv_home = os.getenv("NETWORK_HOME_PATH", None)
+    assert dv_home, "NETWORK_HOME_PATH is not set"
     assert dv_name, "DOCKERISED_VEGA_NAME is not set"
 
     snapshot_data = []

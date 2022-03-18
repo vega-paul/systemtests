@@ -94,3 +94,212 @@ Note that `-v` and `-s` can be combined to make include/exclude lists. Examples:
 * `-s all -v something` Make everything except `something` silent.
 
 Check `systemtests.sh` and look for `parse_args` for details on what things can be made verbose/silent.
+
+
+# Run system tests with vega capsule
+
+There are several commands implemented in the `Makefile`, which help you set the network up and start system tests. 
+
+To start using them, clone the following repositories:
+
+- vegacapsule
+- system-tests
+- vega
+- data-node
+- vegawallet
+- protos
+- vegatools
+
+Now you have change your directory to the `.../system-tests/scripts`, and you should be able run the following commands:
+
+
+- `make vegacapsule-build`, `make vegacapsule-rebuild` - The command prepares all directories for system-tests and builds all the binaries required to run the network and tests.
+- `make vegacapsule-start-nomad` - The command starts the nomad server. This command does run the nomad in the foreground, so it MUST run in the separated terminal.
+- `make vegacapsule-start-network` - The command prepares all network files and starts it. It expects the nomad server to be running in another terminal window.
+- `make vegacapsule-test` - Run the tests
+- `make vegacapsule-stop-network` - The command stops the network
+- `make vegacapsule-cleanup` - The command stops the network and remove all temporary filers
+
+Example session of running system-tests:
+
+```bash
+	cd .../system-tests/scripts
+
+	export USE_VEGACAPSULE=true
+	make vegacapsule-cleanup
+	make vegacapsule-build
+	make vegacapsule-start-nomad
+
+	# Now open new terminal
+	export USE_VEGACAPSULE=true
+	make vegacapsule-start-network
+
+	export TEST_FUNCTION="";
+	export TEST_MARK="smoke";
+	export TEST_DIRECTORY="";
+	make vegacapsule-test
+	
+```
+
+### Run system tests with vega capsule - manual way. 
+
+#### 1. Directory structure
+
+You have to clone repositories in the following directory tree:
+
+```
+workspace/
+├─ devops-infra/
+├─ vegacapsule/
+├─ vega/
+├─ data-node/
+├─ system-tests/
+├─ vegawallet/
+├─ protos/
+├─ vegatools/
+```
+
+Repositories to clone:
+
+- [devops-infra: https://github.com/vegaprotocol/devops-infra/](https://github.com/vegaprotocol/devops-infra/)
+- [vegacapsule: https://github.com/vegaprotocol/vegacapsule/](https://github.com/vegaprotocol/vegacapsule/)
+- [vega: https://github.com/vegaprotocol/vega/](https://github.com/vegaprotocol/vega/)
+- [data-node: https://github.com/vegaprotocol/data-node/](https://github.com/vegaprotocol/data-node/)
+- [system-test: https://github.com/vegaprotocol/system-test/](https://github.com/vegaprotocol/system-test/)
+- [vegawallet: https://github.com/vegaprotocol/vegawallet/](https://github.com/vegaprotocol/vegawallet/)
+- [protos: https://github.com/vegaprotocol/protos/](https://github.com/vegaprotocol/protos/)
+- [vegatools: https://github.com/vegaprotocol/vegatools/](https://github.com/vegaprotocol/vegatools/)
+
+
+#### 2. Build binaries
+
+1. Create the tests directory
+
+```
+mkdir -p .../workspace/tests
+```
+
+2. Build the following binaries
+
+```bash
+### build vegacapsule
+cd .../workspace/vegacapsule
+go build -o .../workspace/tests/vegacapsule ./main.go
+# if you are using macbook you have to build the linux binary for system-tests in docker
+GOOS=linux GOARCH=amd64 go build -o .../workspace/tests/vegacapsule-linu ./main.go
+
+### buld vega core
+cd .../woprkspace/vega
+go build -o .../workspace/tests/vega ./cmd/vega/
+
+### build data node
+cd .../workspace/data-node
+go build -o .../workspace/tests/data-node ./cmd/data-node/
+
+### vegawallet
+cd .../workspace/vegawallet
+go build -o .../workspace/tests/vegawallet ./main.go
+```
+
+Finally, your directory structure should look like below:
+
+```
+workspace/
+├─ devops-infra/
+├─ vegacapsule/
+├─ vega/
+├─ data-node/
+├─ system-tests/
+├─ vegawallet/
+├─ protos/
+├─ vegatools/
+├─ tests/
+	├─ vegacapsule
+	├─ vegacapsule-linux (optional)
+	├─ vega
+	├─ data-node
+	├─ vegawallet
+```
+
+#### 3. Start network with vega capsule
+
+```bash
+# copy vega capsule config into tests directory
+cd .../workspace/tests
+cp .../workspace/system-tests/vegacapsule/capsule_config.hcl .
+
+# Start the network
+./vegacapsule network bootstrap --home-path ./testnet --config-path ./capsule_config.hcl
+
+# Dump validators into file(required to setup multisig contract)
+./vegacapsule nodes ls-validators --home-path ./testnet > ./testnet/validators.json
+
+# Dump smartcontracts addresses file
+mkdir -p ./testnet/smartcontracts;
+./vegacapsule state get-smartcontracts-addresses --home-path ./testnet > ./testnet/smartcontracts/addresses.json
+```
+
+Now your updated directory structure should looks similar:
+
+```
+workspace/
+...
+├─ tests/
+	├─ vegacapsule
+	├─ vegacapsule-linux (optional)
+	├─ vega
+	├─ data-node
+	├─ vegawallet
+	├─ testnet/
+		├─ validators.json
+		├─ smartcontracts
+			├─ addresses.json
+		├─ data/
+		├─ faucet/
+		├─ tendermint/
+		├─ vega/
+		├─ wallet/
+		├─ config.hcl
+		├─ network.dat
+```
+
+
+#### 4. Setup multisig smart contract running in ganache
+
+This step will be automated in future. It requires some changes both in `vegacapsule` and `vega core`.
+
+```bash
+cd .../workspace/system-tests/vegacapsule/multisig-setup/
+
+npm install
+node main.js ".../workspace/testnet/smartcontracts/addresses.json" ".../workspace/testnet/validators.json"
+```
+
+#### 5. Prepare system-tests containers
+
+```bash
+cd .../workspace/system-tests/scripts/
+
+make check
+make prepare-test-docker-image
+make build-test-proto
+```
+
+
+#### 6. Run system-tests
+
+```bash
+cd .../workspace/system-tests/scripts/
+
+export NETWORK_HOME_PATH=".../workspace/testnet"
+export TEST_FUNCTION=""
+export TEST_MARK="smoke"
+export TEST_DIRECTORY=""
+export USE_VEGACAPSULE=true
+
+# You may want to use vegacapsule/base_urls_macos.json
+export VEGACAPSULE_BIN=".../workspace/vegacapsule-linux"
+
+
+make test
+```
